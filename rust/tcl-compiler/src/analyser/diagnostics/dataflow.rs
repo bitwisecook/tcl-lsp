@@ -2090,7 +2090,7 @@ file; this call falls through to the 'unknown' handler."
                 } else {
                     format!(
                         "Condition '{}' is always false; \
-                         the alternate branch is unreachable",
+                         the consequent branch is unreachable",
                         branch.condition,
                     )
                 };
