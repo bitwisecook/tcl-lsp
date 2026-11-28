@@ -1,6 +1,6 @@
 # How do relative and absolute object names in iRules resolve across partitions and object families?
 
-- **Status:** partly answered
+- **Status:** answered on 21.1 for pools, data groups, snatpools, monitors and profiles
 - **Asked by:** `experiments/name-handling/f5/questions/`object-path-resolution.md
 - **Waiting on it:** the local object-name matching policies (`tcl-bigip::object_names`)
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
@@ -23,9 +23,11 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 |---|---|---|---|---|
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | rule loader | Load and reference tracking for pools only: see the partition-reference question. | [rule-partition-references-21.1](../rule-partition-references-21.1.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | attach + TMM traffic | Relative `pool` names resolve against the attaching virtual server's partition, then `/Common`, regardless of the rule's own partition; another partition's pool is refused at attach. | [object-path-runtime-partitions](../../tcl/bigip-bq-object-path-runtime-partitions.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | attach + TMM traffic, tmsh | From a virtual server and rule in `/TenantA/sub`: relative `pool` and `class` names search `/TenantA/sub`, then the parent `/TenantA`, then `/Common`; an absolute `/TenantA/w_parent` and `/Common/dg_here` are honoured exactly; an absolute path into a partition that lacks the object is refused at rule load (`Unable to find pool (/TenantB/w_suffix)`), not resolved by suffix; a relative snatpool is accepted at attach. tmsh property references follow the same walk: `monitor bnc_mon` from `/TenantA/sub` stored `/TenantA/bnc_mon`, and a relative profile picked `/TenantA/bnc_http`, then `/Common/bnc_http` once the tenant copy was deleted. | [object-path-nested-folders-and-families](../../tcl/bigip-bq-object-path-nested-folders-and-families.md) |
 
 All evidence files for this question:
 
+- [object-path-nested-folders-and-families](../../tcl/bigip-bq-object-path-nested-folders-and-families.md)
 - [object-path-runtime-partitions](../../tcl/bigip-bq-object-path-runtime-partitions.md)
 
 ## Original question text
@@ -43,8 +45,8 @@ Moved on 2026-11-28 to [`evidence/bigip/questions/object-path-resolution.md`](..
 
 ## What the answers mean
 
-The answers speak for themselves; no interpretation beyond them.
+Relative names in iRules and in tmsh properties are resolved by the same folder walk from the referencing virtual server's folder: the folder, each parent up to the partition root, then `/Common`. Absolute names are exact and are checked at rule load; relative ones only at attach.
 
 ## Still open
 
-Nested folders, repeated slashes and colons; monitors, nodes, profiles, GTM and certificates; `:port` and IPv6 operands.
+Repeated slashes and literal colons in names; node, certificate and GTM references (GTM is not provisioned on this unit); `:port` and IPv6 operands are covered by the address-grammar evidence (`evidence/bigip/tmsh-21.1-address-grammars.md`).
