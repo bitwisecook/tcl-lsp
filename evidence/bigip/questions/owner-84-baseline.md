@@ -44,6 +44,13 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 1:
 
 ## What the answers mean
 
+Owner note (2026-11-28): F5's Tcl was split off from Tcl 8.4.6 and has been heavily customised since. The
+measurements agree. All F5 contexts report 8.4.6, yet they differ from stock 8.4 in shift masking
+([expr-wide-shift](expr-wide-shift.md)), negative `format %c` ([format-c-negative](format-c-negative.md)), word operators
+in every host ([expr-word-operators](expr-word-operators.md)), `info vartype`, word size per host
+([scriptd-interpreter-identity](scriptd-interpreter-identity.md)) and load-time checking. So 8.4.6 is the branch point, but
+F5 behaviour should be cited from a measurement rather than inferred from any stock 8.4 patch level.
+
 Evidence for the decision, not the decision.
 
 ## Still open
