@@ -27,11 +27,19 @@ mod body_identity;
 mod function_identity;
 
 mod body_command_dis_oracle;
+mod cfg_builder;
 mod inlining;
 mod inlining_interproc_residual;
+mod native_control_carrier;
 mod optimiser_codegen_residual;
+mod ordered_locals;
 mod release_optimiser_safety;
 mod release_units;
+mod runtime_entry;
+mod site_claims;
+mod smoke;
+#[allow(dead_code)]
+mod test_support;
 
 /// Installs the shipped command surfaces; every test calls it before its
 /// first registry read.

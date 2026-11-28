@@ -16,35 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use std::collections::{HashMap, HashSet};
-use tcl_compiler::alias::CommandAliasMap;
-use tcl_compiler::command_binding::{
-    RetainedSourceBodyInventory, SourceAnalysisOptions, SourceCommandBindings, TrustedPackageLoader,
-};
-use tcl_compiler::expr_parser::parse_expr_for_profile_with_lexer_config;
-use tcl_compiler::ir::{
-    CommandBindingSite, CommandTokens, ForeachIterator, MethodDef, MethodKind, Module, Procedure,
-    Script, Statement,
-};
-use tcl_compiler::lowering::execution_regions::stock_body_provider_loader;
-use tcl_compiler::lowering::source_body_syntax::{
-    SourceBodySyntaxCache, SourceBodySyntaxRequest, SourceBodySyntaxTemplate,
-};
-use tcl_compiler::lowering_hooks::{
-    ArgTokenKind, LoweringCommand, ResolvedLowering, extract_proved_expr_arg,
-};
-use tcl_dialect::model::surface_admits;
-use tcl_lexer::SourceSegmentationPurpose;
-use tcl_lexer::TokenType;
-use tcl_registry::definer::{
-    DefinitionBodyGrammar, InitTiming, MemberCurrentNamespace, MemberEffect, MemberReceiver,
-    MemberRow,
-};
-use tcl_registry::events::{IrulesCommandPlacement, IrulesExecutionContext};
-use tcl_registry::hooks::LoweringHookId;
-use tcl_registry::{ArgRole, CommandRegistry, InvocationArguments, InvocationWord};
-use tcl_source::segment::SegmentedCommand;
-use tcl_syntax::word_rules::WordValueRules;
+use tcl_compiler::ir::{Module, Statement};
+use tcl_registry::CommandRegistry;
 
 // tcl-lsp — a language server and toolchain for Tcl
 // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
@@ -66,7 +39,7 @@ use tcl_syntax::word_rules::WordValueRules;
 
 // Executable native control retains its compiler's original source vector.
 
-use crate::compile_service::BytecodeCompileService;
+use tcl_codegen::compile_service::BytecodeCompileService;
 use tcl_compiler::lowering::*;
 use tcl_runtime_api::{CompileService, ScriptCompileTarget};
 
@@ -91,8 +64,44 @@ fn native_control_module(
     )
 }
 
+fn assert_original_control_guard(
+    compiled: &tcl_bytecode::FunctionAsm,
+    entry: &tcl_runtime_api::NativeCompilationEntry,
+) {
+    use tcl_runtime_api::native_compilation::NativeCompilerSelectionPrerequisite;
+    let root = entry
+        .namespaces
+        .iter()
+        .find(|namespace| namespace.path == tcl_core_types::ByteNamespacePath::root())
+        .expect("the actual native entry retains its root namespace owner");
+    let original = entry
+        .lookup_command_bytes(root.token, b"if")
+        .unwrap()
+        .unwrap();
+    let retained = compiled
+        .instructions
+        .iter()
+        .flat_map(tcl_bytecode::Instruction::native_compiler_selections)
+        .find_map(|selection| {
+            let NativeCompilerSelectionPrerequisite::Command(required) = &selection.prerequisite
+            else {
+                return None;
+            };
+            (required.invocation_word.as_bytes() == b"if").then_some(required)
+        })
+        .expect("original control keeps its instruction-time compiler guard");
+    assert_eq!(retained.interpreter, entry.interpreter);
+    assert_eq!(retained.token, original.token);
+    assert_eq!(
+        retained.implementation_generation,
+        original.implementation_generation
+    );
+    assert_eq!(Some(&retained.compiler), original.compiler.as_ref());
+}
+
 #[test]
 fn original_control_compiler_enters_the_original_expression_worklist() {
+    crate::install_surfaces();
     for name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let profile = tcl_dialect::DialectProfile::find(name).unwrap();
         let entry: crate::test_support::CapturedNativeEntry =
@@ -136,43 +145,9 @@ fn original_control_compiler_enters_the_original_expression_worklist() {
     }
 }
 
-fn assert_original_control_guard(
-    compiled: &tcl_bytecode::FunctionAsm,
-    entry: &tcl_runtime_api::NativeCompilationEntry,
-) {
-    use tcl_runtime_api::native_compilation::NativeCompilerSelectionPrerequisite;
-    let root = entry
-        .namespaces
-        .iter()
-        .find(|namespace| namespace.path == tcl_core_types::ByteNamespacePath::root())
-        .expect("the actual native entry retains its root namespace owner");
-    let original = entry
-        .lookup_command_bytes(root.token, b"if")
-        .unwrap()
-        .unwrap();
-    let retained = compiled
-        .instructions
-        .iter()
-        .flat_map(tcl_bytecode::Instruction::native_compiler_selections)
-        .find_map(|selection| {
-            let NativeCompilerSelectionPrerequisite::Command(required) = &selection.prerequisite
-            else {
-                return None;
-            };
-            (required.invocation_word.as_bytes() == b"if").then_some(required)
-        })
-        .expect("original control keeps its instruction-time compiler guard");
-    assert_eq!(retained.interpreter, entry.interpreter);
-    assert_eq!(retained.token, original.token);
-    assert_eq!(
-        retained.implementation_generation,
-        original.implementation_generation
-    );
-    assert_eq!(Some(&retained.compiler), original.compiler.as_ref());
-}
-
 #[test]
 fn original_control_carrier_rejects_changed_words_and_absent_compiler_entry() {
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl8.4").unwrap();
     let entry: crate::test_support::CapturedNativeEntry =
         crate::test_support::captured_native_entry(profile);
@@ -208,6 +183,7 @@ fn original_control_carrier_rejects_changed_words_and_absent_compiler_entry() {
 
 #[test]
 fn renamed_or_aliased_control_has_no_original_stock_compiler_carrier() {
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let entry: crate::test_support::CapturedNativeEntry =
         crate::test_support::captured_native_entry(profile);
@@ -229,6 +205,7 @@ fn renamed_or_aliased_control_has_no_original_stock_compiler_carrier() {
 
 #[test]
 fn replaced_control_preserves_initial_compiler_selection_for_runtime_replay() {
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let entry: crate::test_support::CapturedNativeEntry =
         crate::test_support::captured_native_entry(profile);

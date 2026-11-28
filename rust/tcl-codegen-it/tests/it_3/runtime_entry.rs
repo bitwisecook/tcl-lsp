@@ -16,20 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
-use tcl_compiler::command_binding::{MayBinding, ModuleCommandBindings, ResolvedCommandTarget};
-use tcl_names::command::{
-    BindingKind, CommandIdentity, RuntimeCommandTokenIdentity, SourceCommandKey,
-};
-use tcl_names::namespace::SourceNamespaceKey;
 use tcl_runtime_api::native_compilation::{NativeCommandImplementation, NativeCompilationBinding};
 
-use tcl_compiler::command_binding::runtime_entry::*;
-use tcl_compiler::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
-use tcl_registry::native_compilation::{
-    NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
-};
 use tcl_runtime_api::native_compilation::{
     NativeCompilationEntry, NativeCompilationNamespace, NativeInterpreterIdentity,
 };
@@ -177,6 +165,7 @@ fn entry(implementation: NativeCommandImplementation) -> NativeCompilationEntry 
 
 #[test]
 fn compile_service_emits_original_mutable_named_invocation_without_static_tag() {
+    crate::install_surfaces();
     use tcl_runtime_api::CompileService;
     for name in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         let profile = tcl_registry::model::ingress::resolve_environment(name).analyser_profile();
@@ -187,7 +176,7 @@ fn compile_service_emits_original_mutable_named_invocation_without_static_tag() 
         select_fixture_native_point(&mut snapshot, version);
         snapshot.profile = profile.cache_key();
         snapshot.invocation_policy = Some(profile.cache_key());
-        let service = crate::compile_service::BytecodeCompileService::for_profile(profile);
+        let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
         let compiled = service
             .compile_script_with_entry(
                 tcl_runtime_api::ScriptCompileTarget {

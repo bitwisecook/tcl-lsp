@@ -62,29 +62,3 @@ mod test_body_identity;
 mod test_support;
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod smoke {
-    /// The pipeline end to end: lower, build the CFG, emit bytecode.
-    #[test]
-    fn smoke_emits_bytecode_for_a_script() {
-        let registry = tcl_registry::CommandRegistry::build_default();
-        let config = tcl_lexer::LexerConfig::default();
-        let ir = tcl_compiler::lowering::lower_script_module_for_bytecode(
-            "set x 1\nputs $x\n",
-            "",
-            &registry,
-            config,
-            None,
-            false,
-        );
-        let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
-            &ir, false, &registry, config,
-        );
-        let module = crate::codegen::codegen_module(&cfg, &ir, &registry).expect("emits");
-        assert_ne!(
-            module.top_level.instructions,
-            [] as [tcl_bytecode::Instruction; 0]
-        );
-    }
-}
