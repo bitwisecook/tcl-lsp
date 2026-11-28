@@ -1,6 +1,6 @@
 # How do relative and absolute object names in iRules resolve across partitions and object families?
 
-- **Status:** answered on 21.1 for pools, data groups, snatpools, monitors and profiles
+- **Status:** answered on 21.1
 - **Asked by:** `experiments/name-handling/f5/questions/`object-path-resolution.md
 - **Waiting on it:** the local object-name matching policies (`tcl-bigip::object_names`)
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
@@ -23,6 +23,7 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 |---|---|---|---|---|
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | rule loader | Load and reference tracking for pools only: see the partition-reference question. | [rule-partition-references-21.1](../rule-partition-references-21.1.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | attach + TMM traffic | Relative `pool` names resolve against the attaching virtual server's partition, then `/Common`, regardless of the rule's own partition; another partition's pool is refused at attach. | [object-path-runtime-partitions](../../tcl/bigip-bq-object-path-runtime-partitions.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | rule loader (GTM provisioned for the test) | GTM: a `gtm rule` `pool NAME` is never checked at load (relative, absolute, missing or another partition's all load) and is not tracked (the pool can be deleted while the rule names it); `ACCESS::oauth sign -key` and `SSL::c3d cert` names are not checked either. | [gtm-rule-references-21.1](../gtm-rule-references-21.1.md) · [object-path-spellings-21.1](../object-path-spellings-21.1.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | rule loader | Spellings: names cannot contain `:`; tmsh normalises `//Common//x` at creation but a rule's absolute reference is matched exactly (`//Common/x`, `/Common//x`, trailing `/`, `:80` refused); `Common/x` without a leading slash is treated as relative; `node` takes only an address; `SSL::profile` names are never checked at load. | [object-path-spellings-21.1](../object-path-spellings-21.1.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | attach + TMM traffic, tmsh | From a virtual server and rule in `/TenantA/sub`: relative `pool` and `class` names search `/TenantA/sub`, then the parent `/TenantA`, then `/Common`; an absolute `/TenantA/w_parent` and `/Common/dg_here` are honoured exactly; an absolute path into a partition that lacks the object is refused at rule load (`Unable to find pool (/TenantB/w_suffix)`), not resolved by suffix; a relative snatpool is accepted at attach. tmsh property references follow the same walk: `monitor bnc_mon` from `/TenantA/sub` stored `/TenantA/bnc_mon`, and a relative profile picked `/TenantA/bnc_http`, then `/Common/bnc_http` once the tenant copy was deleted. | [object-path-nested-folders-and-families](../../tcl/bigip-bq-object-path-nested-folders-and-families.md) |
 
@@ -80,4 +81,4 @@ Relative names in iRules and in tmsh properties are resolved by the same folder 
 
 ## Still open
 
-GTM pool and server references (GTM is not provisioned on this unit).
+Nothing for 21.x.
