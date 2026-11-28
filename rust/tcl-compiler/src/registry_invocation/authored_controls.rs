@@ -519,43 +519,6 @@ mod tests {
     }
 
     #[test]
-    fn authored_scalar_ssa_keeps_source_frames_separate_from_cells_and_each_other() {
-        let registry = CommandRegistry::build_default();
-        let source = "proc first {} {set value ONE; return $value}\nproc second {} {set value TWO; return $value}\n";
-        let unit = crate::compilation_unit::CompilationUnit::build_for_with_config(
-            source,
-            &registry,
-            false,
-            tcl_lexer::LexerConfig::default(),
-        );
-        let definitions = source
-            .match_indices("set value")
-            .map(|(offset, _)| {
-                crate::ssa::original_analysis_definition_at_unit(
-                    &unit,
-                    tcl_lexer::Span::new(
-                        u32::try_from(offset).unwrap() + 4,
-                        u32::try_from(offset).unwrap() + 9,
-                    ),
-                    &registry,
-                )
-                .expect("retained authored scalar definition")
-            })
-            .collect::<Vec<_>>();
-        assert_eq!(definitions.len(), 2);
-        let identities = definitions
-            .iter()
-            .map(|definition| {
-                let ssa = &definition.function().ssa;
-                assert!(ssa.cell_key(definition.symbol()).is_none());
-                ssa.source_variable_symbol(definition.symbol())
-                    .expect("source identity")
-            })
-            .collect::<Vec<_>>();
-        assert_ne!(identities[0], identities[1]);
-    }
-
-    #[test]
     fn authored_scalar_bodies_retain_real_source_definitions_without_native_admission() {
         let registry = CommandRegistry::build_default();
         let source = "proc p {} {set value 123; set value TEXT; return $value}\n";

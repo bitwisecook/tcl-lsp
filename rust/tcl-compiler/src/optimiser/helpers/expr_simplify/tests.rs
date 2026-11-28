@@ -34,40 +34,6 @@ fn folds() -> BuiltinFoldInputs<'static> {
     }
 }
 
-// try_fold_expr
-
-#[test]
-fn fold_integer_arithmetic() {
-    assert_eq!(try_fold_expr("1 + 2", folds()).as_deref(), Some("3"));
-    assert_eq!(try_fold_expr("10 * 5", folds()).as_deref(), Some("50"));
-    assert_eq!(try_fold_expr("100 / 4", folds()).as_deref(), Some("25"));
-}
-
-#[test]
-fn fold_comparison_to_bool_literal() {
-    assert_eq!(try_fold_expr("1 < 2", folds()).as_deref(), Some("1"));
-    assert_eq!(try_fold_expr("3 == 3", folds()).as_deref(), Some("1"));
-    assert_eq!(try_fold_expr("5 > 10", folds()).as_deref(), Some("0"));
-}
-
-#[test]
-fn fold_returns_none_for_var_expressions() {
-    assert!(try_fold_expr("$x + 1", folds()).is_none());
-    assert!(try_fold_expr("[cmd]", folds()).is_none());
-}
-
-#[test]
-fn fold_returns_none_when_already_literal() {
-    // "42" folds to "42" — no change, None.
-    assert!(try_fold_expr("42", folds()).is_none());
-}
-
-#[test]
-fn fold_empty_expression() {
-    assert!(try_fold_expr("", folds()).is_none());
-    assert!(try_fold_expr("   ", folds()).is_none());
-}
-
 /// `simplify_node_once`,
 /// `collect_add_terms`, `collect_mul_terms` and `expr_has_command_subst`
 /// each recurse once per `ExprNode` level

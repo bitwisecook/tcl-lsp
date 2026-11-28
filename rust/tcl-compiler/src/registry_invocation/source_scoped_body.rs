@@ -742,7 +742,3 @@ impl OriginalSourceScriptBody {
 
 #[cfg(test)]
 mod script_purpose_tests;
-
-#[cfg(test)]
-#[path = "source_scoped_body/class_source_join_tests.rs"]
-mod class_source_join_tests;

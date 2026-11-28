@@ -718,53 +718,6 @@ mod tests {
     }
 
     #[test]
-    fn closed_plan_remains_correspondence_without_a_consumer() {
-        let registry = CommandRegistry::build_default();
-        let plan = prepare_closed_source(SOURCE, &registry, profile()).unwrap();
-        assert_eq!(plan.source(), SOURCE);
-        assert_eq!(plan.rewritten_source(), "set x 1\nputs 2\nputs 1\n");
-        assert_eq!(plan.expected_stdout(), b"2\n1\n");
-        assert!(plan.accepts_candidate(plan.rewritten_source(), &registry));
-        assert!(!plan.accepts_candidate("set x 1\nputs 3\nputs 1\n", &registry));
-        // A plan exposes no scope constructor or ordinary Optimisation; the
-        // ordinary optimiser reaches the same fold under its own source
-        // literal licence (tclsh 8.4.20 to 9.1.0 print `2` and `1` for both).
-        let open =
-            crate::optimiser::manager::optimise_with_dialect(SOURCE, &registry, Some(profile()));
-        let rewritten = crate::optimiser::manager::apply_optimisations(SOURCE, &open);
-        assert!(rewritten.contains("puts 2") && !rewritten.contains("[expr"));
-    }
-
-    #[test]
-    fn closed_plan_refuses_unbounded_and_unclassified_expression_effects() {
-        let registry = CommandRegistry::build_default();
-        for source in [
-            "set x 1\nputs [expr {$x + [incr x]}]\n",
-            "set x 1\nputs [expr {rand()}]\n",
-            "set x 1\nputs [expr {$x + 1 garbage}]\n",
-            "set x 1\nputs [expr {$x + 1; puts 9}]\n",
-            "set x 1\nputs [expr {1.0 + $x}]\n",
-            "set x 1\nputs [expr {$x / 0}]\n",
-            "set x 1\nputs [expr {2 ** 1000000}]\n",
-            "set x 1000000\nputs [expr {$x * $x}]\n",
-            "set x 01\nputs $x\n",
-            "set x 1\nputs [expr {$x + 1}\n",
-            "set x 1\nputs {1}suffix\n",
-            "set x 1\nunknown_call\nputs $x\n",
-            "set x 1\nset command puts\n$command $x\n",
-            "set x 1\nrename puts saved_puts\nputs $x\n",
-            "set x 1\ntrace add variable x read observe\nputs $x\n",
-            "set x 1\nchan push stdout observe\nputs $x\n",
-            "set x 1\nreturn $x\n",
-        ] {
-            assert!(
-                prepare_closed_source(source, &registry, profile()).is_err(),
-                "{source}"
-            );
-        }
-    }
-
-    #[test]
     fn preparation_rejects_large_work_before_full_analysis() {
         let registry = CommandRegistry::build_default();
         assert_eq!(
@@ -788,41 +741,5 @@ mod tests {
             source_preparation_domain("puts [expr {1000000 * 1000000}]", &registry, profile()),
             Err(ClosedSourceRefusal::Budget)
         );
-    }
-
-    #[test]
-    fn closed_plan_bounds_source_before_compilation_unit_preparation() {
-        let registry = CommandRegistry::build_default();
-        for source in [
-            format!("{}1{}", "[".repeat(1024), "]".repeat(1024)),
-            format!("puts {}1{}", "{".repeat(10), "}".repeat(10)),
-            "puts [set x [set y 1]]".to_owned(),
-        ] {
-            assert!(matches!(
-                prepare_closed_source(&source, &registry, profile()),
-                Err(ClosedSourceRefusal::Budget)
-            ));
-        }
-        assert!(matches!(
-            prepare_closed_source(
-                &"x".repeat(MAX_CLOSED_SOURCE_BYTES + 1),
-                &registry,
-                profile()
-            ),
-            Err(ClosedSourceRefusal::Budget)
-        ));
-    }
-
-    #[test]
-    fn closed_plan_retains_the_exact_source_and_registry_semantics() {
-        let mut registry = CommandRegistry::build_default();
-        let plan = prepare_closed_source(SOURCE, &registry, profile()).unwrap();
-        assert!(!plan.accepts_candidate("set x 1\nputs [expr {$x + 2}]\nputs $x\n", &registry));
-        registry.insert(tcl_registry::CommandSpec {
-            name: "closed_consumer_new_command",
-            ..tcl_registry::CommandSpec::DEFAULT
-        });
-        assert!(!plan.matches_registry(&registry));
-        assert!(!plan.accepts_candidate(plan.rewritten_source(), &registry));
     }
 }

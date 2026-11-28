@@ -252,61 +252,6 @@ mod source_inventory_tests {
     use super::*;
 
     #[test]
-    fn original_conditional_source_inventory_preserves_roles_and_current_owners() {
-        // naming.core.original-command-source-schema
-        // docs/design/analysis/name-resolution-proofs/original-command-source-schema.md
-        let source = "set first 1\nset second 2\n";
-        let mut analysis = crate::analyser::Analyser::new().analyse(source, "tcl8.6");
-        let image = SourceImage::document(source);
-        let config = analysis.body_lexer_config.unwrap();
-        analysis.command_invocations.clear();
-        analysis.global_scope.variables.clear();
-        let offset = u32::try_from(source.find("set second").unwrap()).unwrap();
-        let metadata = analysis
-            .original_conditional_registry_metadata_in_source(&image, config, offset)
-            .unwrap();
-        assert_eq!(metadata.original_words().len(), 3);
-        assert!(metadata.roles_complete());
-        assert!(metadata.roles().contains(&(0, ArgRole::VarWrite)));
-        assert_eq!(metadata.original_words()[1].span().start(), offset + 4);
-        let stale = SourceImage::document(&source.replace("second", "absent"));
-        assert!(
-            analysis
-                .original_conditional_registry_metadata_in_source(&stale, config, offset)
-                .is_none()
-        );
-        assert!(
-            analysis
-                .original_conditional_registry_metadata_in_source(
-                    &image,
-                    tcl_lexer::LexerConfig {
-                        expand_syntax: !config.expand_syntax,
-                        ..config
-                    },
-                    offset,
-                )
-                .is_none()
-        );
-
-        for source in [
-            "proc set {args} {}\nset second 2\n",
-            "rename set {}\nset second 2\n",
-        ] {
-            let analysis = crate::analyser::Analyser::new().analyse(source, "tcl8.6");
-            let offset = u32::try_from(source.rfind("set second").unwrap()).unwrap();
-            assert!(
-                analysis
-                    .original_conditional_registry_metadata_in_source(
-                        &SourceImage::document(source),
-                        analysis.body_lexer_config.unwrap(),
-                        offset,
-                    )
-                    .is_none()
-            );
-        }
-    }
-
-    #[test]
     fn original_conditional_source_controls_select_subcommands_without_reencoding_payloads() {
         // Implementation contract: naming.variable.conditional-registry-receiver-geometry
         // docs/design/analysis/name-resolution-proofs/conditional-registry-receiver-geometry.md

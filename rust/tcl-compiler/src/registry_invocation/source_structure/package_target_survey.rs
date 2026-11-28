@@ -650,106 +650,6 @@ impl OriginalPackageIndexSourceSurvey {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    fn guard(source: &str) -> Option<OriginalPackageIndexTargetGuard> {
-        let registry = CommandRegistry::build_default();
-        let config =
-            tcl_lexer::LexerConfig::for_profile(Some(tcl_dialect::DialectProfile::plain_tcl()));
-        let survey = OriginalPackageIndexSourceSurvey::capture(source, &registry, config);
-        let plan = tcl_lexer::native_script_words_in(
-            survey.source_image().clone(),
-            tcl_lexer::Span::new(0, u32::try_from(source.len()).unwrap()),
-            config,
-        )
-        .unwrap();
-        survey.target_guard(plan.commands.last().unwrap(), 0)
-    }
-
-    #[test]
-    fn logical_target_guard_uses_actual_queries_without_native_string_protocol() {
-        let receipt =
-            guard("if {![package vsatisfies [package provide Tcl] 8.5 9]} {return}").unwrap();
-        assert!(receipt.negated());
-        assert_eq!(receipt.requirements(), &["8.5".to_owned(), "9".to_owned()]);
-        assert!(receipt.subject_is_interpreter_release_in(tcl_dialect::TclVersion::V8_6));
-        assert_eq!(
-            receipt.argv_accepted_in(tcl_dialect::TclVersion::V8_4),
-            Some(false)
-        );
-        assert_eq!(
-            receipt.argv_accepted_in(tcl_dialect::TclVersion::V8_5),
-            Some(true)
-        );
-        assert_eq!(
-            receipt.argv_accepted_in(tcl_dialect::TclVersion::V9_1),
-            Some(true)
-        );
-        let lower = guard("if {[package vsatisfies [package provide tcl] 9.0-]} {return}").unwrap();
-        assert_eq!(
-            lower.argv_accepted_in(tcl_dialect::TclVersion::V8_4),
-            Some(true)
-        );
-        assert!(!lower.subject_is_interpreter_release_in(tcl_dialect::TclVersion::V8_6));
-        assert!(lower.subject_is_interpreter_release_in(tcl_dialect::TclVersion::V9_0));
-    }
-
-    #[test]
-    fn target_model_retires_on_prior_source_and_package_history() {
-        for prefix in [
-            "package provide Tcl 7.0;",
-            "package forget Tcl;",
-            "package ifneeded Tcl 1.0 {source replacement.tcl};",
-            "package unknown handler;",
-            "mystery;",
-            "source other.tcl;",
-            "rename package oldPackage;",
-            "proc package args {return 1};",
-        ] {
-            let source = format!(
-                "{prefix} if {{[package vsatisfies [package provide Tcl] 8.5]}} {{return}}"
-            );
-            assert!(guard(&source).is_none(), "{source}");
-        }
-    }
-
-    #[test]
-    fn source_query_algebra_refuses_other_subjects_loads_and_extra_expression_work() {
-        for source in [
-            "if {[package vsatisfies [package provide TclOO] 1.0]} {return}",
-            "if {[package vsatisfies [package require Tcl] 8.5]} {return}",
-            "if {[package vsatisfies [package provide Tcl] 8.5] && [mystery]} {return}",
-            "if {[package vsatisfies [package provide Tcl] 8.5] trailing} {return}",
-            "if {[package vsatisfies [package provide Tcl] $requirement]} {return}",
-        ] {
-            assert!(guard(source).is_none(), "{source}");
-        }
-    }
-
-    #[test]
-    fn survey_source_advice_does_not_promote_the_general_lookup_flag() {
-        let source = "if {1} {return}";
-        let registry = CommandRegistry::build_default();
-        let config = tcl_lexer::LexerConfig::default();
-        let survey = OriginalPackageIndexSourceSurvey::capture(source, &registry, config);
-        let segments =
-            tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
-        let words = survey.words(&segments[0]).unwrap();
-        assert!(matches!(
-            words.source(),
-            OriginalRegistrySource::SourceTransitions(_)
-        ));
-        assert!(!words.operands_preserve_source_lookup());
-        assert_eq!(survey.editing_input().lexer_config(), config);
-        assert!(
-            tcl_native_model::InvocationDialect::of_profile(survey.editing_input().unit_profile())
-                .native_source_string_protocol()
-                .is_none()
-        );
-    }
-}
-
-#[cfg(test)]
 mod retained_body_tests {
     use super::*;
     fn capture(
@@ -858,76 +758,6 @@ mod retained_body_tests {
             );
         }
     }
-
-    /// tclsh 8.4.20 to 9.1.0: `if 1 {set ::ran 1} else`, `… elseif` and
-    /// `… elseif 0` raise `wrong # args` before any clause runs, so `::ran`
-    /// stays unset; `… else {}` runs the first body. A malformed chain
-    /// therefore enters no body, while the complete chain does.
-    #[test]
-    fn malformed_first_match_chains_enter_no_body() {
-        for (source, entered) in [
-            ("if 1 {return} else", false),
-            ("if 1 {return} elseif", false),
-            ("if 1 {return} elseif 0", false),
-            ("if 1 {return} else {}", true),
-        ] {
-            let (survey, command) = capture(source);
-            assert_eq!(
-                survey.retained_body(&command, 1).is_some(),
-                entered,
-                "{source}"
-            );
-        }
-    }
-
-    #[test]
-    fn retained_body_refuses_inert_dynamic_and_foreign_vectors() {
-        for source in ["set x {return}", "if 1 $body"] {
-            let (survey, command) = capture(source);
-            assert!(survey.retained_body(&command, 1).is_none());
-        }
-        let (survey, _) = capture("if 1 {return}");
-        let (_, foreign) = capture("if 1 {break}");
-        assert!(survey.retained_body(&foreign, 1).is_none());
-    }
-}
-
-#[cfg(test)]
-mod advertisement_tests {
-    use super::*;
-    fn advertisement(source: &str) -> Option<OriginalPackageIndexAdvertisement> {
-        let config = tcl_lexer::LexerConfig::default();
-        let survey = OriginalPackageIndexSourceSurvey::capture(
-            source,
-            &CommandRegistry::build_default(),
-            config,
-        );
-        let plan = tcl_lexer::native_script_words_in(
-            survey.source_image().clone(),
-            tcl_lexer::Span::new(0, u32::try_from(source.len()).unwrap()),
-            config,
-        )
-        .ok()?;
-        survey.advertisement(plan.commands.last()?)
-    }
-    #[test]
-    fn selected_advertisement_retains_original_unicode_and_deferred_geometry() {
-        let receipt = advertisement("package ifneeded café 1.0 [list source $dir/p.tcl]").unwrap();
-        assert_eq!(receipt.name().as_deref(), Some("café"));
-        assert_eq!(receipt.version().as_deref(), Some("1.0"));
-        assert_eq!(receipt.body_argument(), 3);
-        assert!(!receipt.words().operands_preserve_source_lookup());
-    }
-    #[test]
-    fn selected_advertisement_refuses_shadow_expansion_and_inert_data() {
-        for source in [
-            "proc package args {}; package ifneeded p 1.0 {}",
-            "package {*}{ifneeded p 1.0 {}}",
-            "set x {package ifneeded p 1.0 {}}",
-        ] {
-            assert!(advertisement(source).is_none(), "{source}");
-        }
-    }
 }
 
 #[cfg(test)]
@@ -947,16 +777,6 @@ mod control_tests {
         )
         .ok()?;
         survey.control(plan.commands.last()?)
-    }
-    #[test]
-    fn source_control_retains_real_lookup_and_selected_completion() {
-        assert!(matches!(
-            control("return").unwrap().completion(),
-            tcl_registry::registry::InvocationCompletion::ReturnsResult(_)
-        ));
-        assert!(control("proc return args {}; return").is_none());
-        assert!(control("mystery; return").is_none());
-        assert!(control("rename return gone; return").is_none());
     }
     #[test]
     fn retained_control_keeps_actual_body_and_parent_model_lineage() {

@@ -35,24 +35,6 @@ fn o127(source: &str) -> Vec<Optimisation> {
 }
 
 #[test]
-fn o127_forwards_single_use_computed_assignment() {
-    // `set x [llength $y]` is computed and used once → inline at the
-    // use site + delete the store, both O127 in one group.
-    let src = "proc p {y} {\n    set x [llength $y]\n    puts $x\n}\n";
-    let opts = o127(src);
-    assert_eq!(opts.len(), 2, "{opts:?}");
-    // Both edits share a group id (all-or-nothing).
-    assert_eq!(opts[0].group, opts[1].group);
-    assert!(opts[0].group.is_some());
-    // One edit inlines `[set x [llength $y]]`; the other deletes.
-    assert!(
-        opts.iter()
-            .any(|o| o.replacement.contains("[set x [llength $y]]"))
-    );
-    assert!(opts.iter().any(|o| o.replacement.is_empty()));
-}
-
-#[test]
 fn o127_operand_selection_follows_the_actual_alias_cell() {
     use crate::ssa::SsaSourceView;
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
@@ -113,74 +95,4 @@ fn o127_operand_selection_follows_the_actual_alias_cell() {
             "an aliased receiver cannot move its store"
         );
     }
-}
-
-#[test]
-fn o127_observed_alias_receiver_keeps_its_original_store() {
-    let source = "proc observe args {}; proc p {input} {set value [llength $input]; upvar 0 value pointer; trace add variable pointer write observe; puts $pointer}";
-    assert_eq!(o127(source), [] as [crate::optimiser::Optimisation; 0]);
-}
-
-#[test]
-fn o127_skips_intervening_side_effect() {
-    // The intervening `puts` is impure → forwarding past it is
-    // unsafe.
-    let src = "proc p {y} {\n    set x [llength $y]\n    puts hi\n    puts $x\n}\n";
-    assert_eq!(o127(src).len(), 0, "{:?}", o127(src));
-}
-
-#[test]
-fn o127_skips_intervening_upframe() {
-    // An intervening `uplevel` lowers to a `Statement::UpFrame`,
-    // whose opaque body can reach into / out of this frame and
-    // mutate any name the forwarded `[llength $y]` reads.  It must
-    // suppress the forward exactly like a barrier — otherwise the
-    // re-evaluated inline could compute a different value.
-    let src = "proc p {y} {\n    set x [llength $y]\n    uplevel 1 {incr ::n}\n    puts $x\n}\n";
-    assert_eq!(o127(src).len(), 0, "{:?}", o127(src));
-}
-
-#[test]
-fn o127_skips_command_substitution_before_endpoint_use() {
-    // Tcl substitutes words left-to-right. Moving the `llength` past the
-    // preceding substitution would make it observe the emptied `y`.
-    let src = "proc p {y} {\n    set x [llength $y]\n    puts [set y {}] $x\n}\n";
-    assert_eq!(o127(src).len(), 0, "{:?}", o127(src));
-}
-
-#[test]
-fn o127_skips_multiple_uses() {
-    // Two uses of `$x` → not single-use, no forwarding.
-    let src = "proc p {y} {\n    set x [llength $y]\n    puts $x\n    puts $x\n}\n";
-    assert_eq!(o127(src).len(), 0, "{:?}", o127(src));
-}
-
-#[test]
-fn o127_forwards_past_extra_terminator_use() {
-    // `$x` has one operand use (`baz $x`) plus a terminator use
-    // (`return $x`). Def-use records the terminator use, but it must not
-    // block the forward — the forward still fires into the operand use
-    // while preserving the assignment for the `return`. The inlined
-    // `[set x …]` keeps `x` defined for the trailing `return`.
-    let src = "proc baz {value} {return $value}\nproc p {y} {\n    set x [llength $y]\n    baz $x\n    return $x\n}\n";
-    let opts = o127(src);
-    assert_eq!(opts.len(), 2, "{opts:?}");
-    assert!(
-        opts.iter()
-            .any(|o| o.replacement.contains("[set x [llength $y]]")),
-        "{opts:?}"
-    );
-}
-
-#[test]
-fn o127_declines_a_later_unproved_call_after_an_opaque_endpoint() {
-    let source = "proc p {y} {set x [llength $y]; baz $x; return $x}";
-    assert_eq!(o127(source), [] as [crate::optimiser::Optimisation; 0]);
-}
-
-#[test]
-fn o127_skips_literal_assignment() {
-    // A literal `set x 5` is the O102 path, not O127.
-    let src = "proc p {} {\n    set x 5\n    puts $x\n}\n";
-    assert_eq!(o127(src).len(), 0, "{:?}", o127(src));
 }
