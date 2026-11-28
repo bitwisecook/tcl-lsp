@@ -1528,7 +1528,11 @@ version = "0.1.0"
 dependencies = [
  "f5-xc",
  "serde_json",
+ "tcl-compiler",
  "tcl-core-types",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-lsp-core",
  "tcl-registry",
 ]
 
