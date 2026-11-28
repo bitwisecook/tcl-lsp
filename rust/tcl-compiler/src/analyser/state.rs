@@ -804,11 +804,6 @@ pub struct Analyser {
     /// consumers that read written words and the registry (the first-paint
     /// semantic-token tier). Defaults to `false`.
     pub source_shell: bool,
-    /// Test-only capture of the diagnostics the whole-document CFG/SSA phase
-    /// adds, so fixtures that assert on that phase alone run through the
-    /// checked `analyse` ingress instead of a detached unit build.
-    #[cfg(test)]
-    pub(crate) cfg_ssa_capture_for_test: Option<Vec<crate::analyser::types::Diagnostic>>,
     /// Fully-qualified names of classes defined **elsewhere in the workspace**,
     /// supplied by the cross-file reference/definition path so instance
     /// inference can resolve a constructor whose class lives in another file

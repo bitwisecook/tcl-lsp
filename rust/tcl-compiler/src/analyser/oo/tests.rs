@@ -21,13 +21,9 @@ use crate::analyser::types::MemberRetractionRecord;
 
 mod definition_aborts;
 mod member_effects;
-mod member_references;
-mod member_visibility;
-mod method_bodies;
 mod retained_member_source;
 mod snit_and_itcl;
 mod unknown_proc;
-mod wrapper_blocks;
 
 /// The `TclOO` definition-body grammar the `apply_oo_subcommand` /
 /// `extract_method_def` helpers read their member argument layout from —

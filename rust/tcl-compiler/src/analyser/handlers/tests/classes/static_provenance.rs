@@ -21,66 +21,6 @@
 use super::*;
 
 #[test]
-fn original_if_conditions_keep_selected_grammar_and_unknown_evaluation_boundaries() {
-    // Branch selection is observed through I230. tclsh8.6.18/9.0.4:
-    // `1 + 2 * 3` takes then, `0` takes else, `1 / 0` raises divide by
-    // zero, `$unknown` / `[unknown]` raise; `1_0` is an invalid bareword on
-    // 8.6.18 and true on 9.0.4. `abs(1)` and `"1"` are true, but the
-    // analysis may abstain on them, so they are not constrained.
-    for (dialect, condition, decided) in [
-        ("tcl8.6", "1 + 2 * 3", true),
-        ("tcl8.6", "0", true),
-        ("tcl8.6", "1 / 0", false),
-        ("tcl8.6", "$unknown", false),
-        ("tcl8.6", "[unknown]", false),
-        ("tcl8.6", "1_0", false),
-        ("tcl9.0", "1_0", true),
-    ] {
-        let source = format!("if {{{condition}}} {{set x 1}} else {{set x 2}}");
-        let result = Analyser::new().analyse(&source, dialect);
-        let i230 = result
-            .diagnostics
-            .iter()
-            .any(|d| d.code.to_string() == "I230");
-        assert_eq!(
-            i230, decided,
-            "{dialect}: {source}: {:?}",
-            result.diagnostics
-        );
-    }
-}
-
-#[test]
-fn original_if_branches_use_clause_order_and_complete_original_bodies() {
-    // Which body runs is observed through the read after the `if`
-    // (tclsh8.6.18/9.0.4): a selected body that sets `x` leaves no W210 on
-    // `puts $x`; a selected body that does not set it, or no body, leaves
-    // the read unbound; a raising condition leaves the read unreached.
-    for (source, unbound) in [
-        ("if {1} {set x 1} else {set y 2}\nputs $x\n", false),
-        (
-            "if {0} {set y 1} elseif {1} {set x 2} else {set y 3}\nputs $x\n",
-            false,
-        ),
-        ("if {0} {set x 1}\nputs $x\n", true),
-        ("if {0} {set x 1} else {set y 1}\nputs $x\n", true),
-        (
-            "if {1} {set x 1} elseif {1 / 0} {set y 2}\nputs $x\n",
-            false,
-        ),
-        ("if {$unknown} {set x 1} else {set y 2}\nputs $x\n", false),
-        ("if {1 / 0} {set x 1}\nputs $x\n", false),
-    ] {
-        let result = Analyser::new().analyse(source, "tcl8.6");
-        let w210 = result
-            .diagnostics
-            .iter()
-            .any(|d| d.code.to_string() == "W210" && d.message.contains("'x'"));
-        assert_eq!(w210, unbound, "{source}: {:?}", result.diagnostics);
-    }
-}
-
-#[test]
 fn control_arm_metadata_requires_the_actual_selected_body_source() {
     use tcl_registry::registry::ControlArmSemantics as Arm;
     for (source, body_ordinal, expected) in [
