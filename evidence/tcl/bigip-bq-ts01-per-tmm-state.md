@@ -4,6 +4,8 @@
 
 bigip-name-checks section 6 item 19 (TS-01), the `live::tests::worker_*` and `irule6001_*` tests: does `RULE_INIT` run once per TMM, does each TMM's `static::n` count on its own, does an `after` callback run in the TMM that scheduled it, and does re-saving the rule run `RULE_INIT` again with `n` reset?
 
+Filed under [ts01-per-tmm-state](../bigip/questions/ts01-per-tmm-state.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http {} }`, SNAT automap and pool `/Common/bnc_pool` (one member, a plain HTTP/1.1 server on the traffic host that answers `backend <path> <request headers>`) then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

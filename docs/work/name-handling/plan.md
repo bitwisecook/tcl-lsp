@@ -1493,40 +1493,34 @@ exception permits incremental development pushes.
 
 
 Before the final PR, move useful contracts and real experiments/tests into durable locations. Correct documentation/comments across the entire tracked repository, including generated guidance and files outside the implementation diff. Remove obsolete guidance, completed TODOs, development narratives, temporary ledgers/prompts/archives and their references, including this directory and the work-specific AGENTS exception. Preserve reproducible evidence and legal attribution. Complete all gates before creating a ready-to-merge PR; do not merge. This final cleanup is still required and is not completed by source-audit closure.
-- **Q11. The tmsh `cli script` interpreter.** Is the interpreter that runs tmsh `cli script` objects the `scriptd` build of f5-tcl, or a third build? Item 301 needs the answer to model it. Known differences: it differs from iApps' `scriptd` in `tcl_platform` and `info vartype`.
+BIG-IP questions Q11 to Q35 now live in [`evidence/bigip/questions/`](../../../evidence/bigip/questions/README.md), one file per question with who asked it, what waits on it, the answers and their evidence. Ask new device questions there, not here ([how](../../../evidence/bigip/README.md)).
 
-  **Open.** For an agent with access to the lab BIG-IP on `tank`: in a `cli script`, in an iApp template's implementation and in iRules (where it applies), compare `tcl_platform` (including `wordSize`), `info patchlevel`, `info vartype` behaviour, `info commands` and the parse-parity cases in [the parser measurements](../../design/f5/bigip-irule-parser-measurements.md). Record the evidence under `evidence/bigip/`, and answer: `scriptd`, or a third build named by the evidence.
-
-- **Q12. F5-bundled packages in the iApp context.** Which versions of `http`, `uri`, `uuencode`, `sha256` and the other packages that `package names` lists in an iApp implementation ship with each supported BIG-IP release? Are they F5's own copies or tcllib's?
-
-  **Open.** For now they are modelled as F5-bundled libraries on f5-tcl `scriptd` with unknown versions (owner decision, 26 November 2026). For an agent with the lab BIG-IP on `tank`, in an iApp template's implementation and in a `cli script`:
-  - run `package names`, then `package require` each name;
-  - record `package present`, `info loaded`, and the `package ifneeded` script for each package;
-  - record the results under `evidence/bigip/`, and replace the unknown versions with the measured ones.
+- **Q11. The tmsh `cli script` interpreter.** Answered on 21.1: [scriptd-interpreter-identity](../../../evidence/bigip/questions/scriptd-interpreter-identity.md).
+- **Q12. F5-bundled packages in the iApp context.** Answered on 21.1: [scriptd-bundled-packages](../../../evidence/bigip/questions/scriptd-bundled-packages.md).
 - **Supported BIG-IP releases (owner decision, 26 November 2026).** Only releases still in public support according to F5's K5902 article are modelled. The f5-tcl release ladder's lower bound follows that article, and command history before it is not dated.
-- **Q13. Both-leg event order and conditional events.** Run a full trace with `HTTP::collect` on both sides, with and without OneConnect, on 17.1, 17.5 and 21.1. **Open**, for a lab probe ([360](../../design/registry/model/360-spectcl-f5-integration.md)).
-- **Q14. The event set per release.** Compile `when E {}` for all 176 registry event names on each pinned release. **Open**, for a lab probe ([360](../../design/registry/model/360-spectcl-f5-integration.md)).
-- **Q15. The command × event compile matrix per release.** Generate the matrix from the facts per form, extending 360 §8's 120 pairs. Record warnings separately. **Open**, for a lab probe ([360](../../design/registry/model/360-spectcl-f5-integration.md)).
-- **Q16. What `drop`, `discard`, `reject` and `event disable all` end.** Check which later events and other rules run, and what the client sees. The simulator's `discard` keeps the connection open, while the registry says `DropsConnection`. **Open**, for a lab probe ([360](../../design/registry/model/360-spectcl-f5-integration.md)). Procedure for `event disable all` across rules: [bigip-name-checks](bigip-name-checks.md) item 38 (b).
-- **Q17. Field lifetimes.** Check whether `pool`, `persist` and an inserted header persist across keep-alive requests, with and without OneConnect, and whether `HTTP::header insert` is visible in `HTTP_REQUEST_SEND`. **Open**, for a lab probe ([360](../../design/registry/model/360-spectcl-f5-integration.md)). Connection variables across keep-alive: bigip-name-checks item 36.
-- **Q18. Profile kinds that admit the HTTP events.** Test `http2`, `http-compression`, `web-acceleration` and `http-proxy-connect` alone; `tcl-bigip` maps them all to HTTP. **Open**, for a lab probe ([360](../../design/registry/model/360-spectcl-f5-integration.md)). `tcl_bigip::hud_chain` and BIGIP6038 type them as HTTP until answered.
-- **Q19. Implicit `tcp`.** Does a TCP virtual with `profiles { http }` and no transport profile get `tcp`? `validator.rs:715` assumes it does. **Open**, for a lab probe ([360](../../design/registry/model/360-spectcl-f5-integration.md)). `tcl_bigip::hud_chain` reports the assumption as `impliedFilters`.
-- **Q20. The `tmsh::`, `iapp::` and `script::` inventory.** Run `info commands` in an iApp implementation, a `cli script` and iCall on 17.1, 17.5 and 21.1. Does `tmsh::run` exist? **Open**, for a lab probe ([361](../../design/registry/model/361-spectcl-f5-iapps-tmsh.md)).
-- **Q21. Transactions.** Is an iApp implementation already transactional? Which `tmsh::` commands are refused inside `begin_transaction`? Does `create` accept `replace-all-with`? **Open**, for a lab probe ([361](../../design/registry/model/361-spectcl-f5-iapps-tmsh.md)).
-- **Q22. The `f5.iapp` helper library.** Find its versions and how it is included, the variable shape a presentation table produces, and whether any template has a `macro` section. Probe together with Q12. **Open**, for a lab probe ([361](../../design/registry/model/361-spectcl-f5-iapps-tmsh.md)).
-- **Q23. Return shapes.** What do `tmsh::get_config`, `get_field_value` and `get_name` return, and how does `$tmsh::argv` resolve from `script::run`? **Open**, for a lab probe ([361](../../design/registry/model/361-spectcl-f5-iapps-tmsh.md)).
-- **Q24. `tmsh mv ltm pool`.** Does it exist on 17.1 and 21.1, and which references does it update: VS, policy, iRule literals? **Open**, for a lab probe ([361](../../design/registry/model/361-spectcl-f5-iapps-tmsh.md)).
-- **Q25. iApp folders and `strict-updates`.** Which folder (`/Common/APP.app/`) do iApp-created objects land in, and how does `strict-updates` affect a later `tmsh::modify`? **Open**, for a lab probe ([361](../../design/registry/model/361-spectcl-f5-iapps-tmsh.md)).
-- **Q26. Error codes in iRules.** Which `-errorcode` does a failing iRules command set, can a rule read `$::errorCode` after `catch`, and does `catch` stop an iRules command failure from aborting the rule? **Open**, for a lab probe ([392](../../design/registry/model/392-error-codes.md)). The uncaught-error half: bigip-name-checks item 39.
-- **Q27. `format %c` of a negative value under `tmm`.** It gives two characters (`fe81`) where tclsh 8.4.20 gives one. Measure it on each K5902 line. **Open**, for a lab probe ([370](../../design/registry/model/370-dialect-grammars.md)).
-- **Q28. Character counts and the `scriptd` character model.** How many characters does `string length` count for a BMP literal under `tmm`, and what is the character model under `scriptd` (an iApp implementation and tmsh)? **Open**, for a lab probe ([370](../../design/registry/model/370-dialect-grammars.md)).
-- **Q29. Alternate forms.** What do `format %#x 0` and `format %#o 8` print on the appliance? **Open**, for a lab probe ([370](../../design/registry/model/370-dialect-grammars.md)).
-- **Q30. `clock` on the appliance.** Check `clock add`, `clock format %Ez` and `clock scan -format`. **Open**, for a lab probe ([370](../../design/registry/model/370-dialect-grammars.md)).
-- **Q31. `event enable` and `event disable` scope.** With two rules of different priority on one virtual server, does `event disable` act on the rule or on the connection, in what order do the handlers run, and do they share variables? It extends Q16. **Open**, for a lab probe ([360](../../design/registry/model/360-spectcl-f5-integration.md)). Procedures: bigip-name-checks items 34 (order), 36 (variables) and 38 (b) (`event disable all`).
-- **Q32. Two handlers for one event at one priority in one rule.** Does the loader accept them, and in what order do they run? **Open**, for a lab probe; procedure: bigip-name-checks item 35.
-- **Q33. What `return` and a response leave running.** Does `return` end only its handler, do later handlers in other rules run after `HTTP::respond`, what does `HTTP::has_responded` report there, and what does a second respond do? **Open**, for a lab probe; procedure: bigip-name-checks items 37 and 38 (a).
-- **Q34. A called proc's frame.** Does `upvar 1` in a proc `call`ed from a handler reach the connection's variables, and from `RULE_INIT` the global frame? **Open**, for a lab probe; procedure: bigip-name-checks item 40.
-- **Q35. A command whose profile the virtual server lacks.** Is the attach refused, or does the handler load and never fire; is a command outside its event a load or run-time error? **Open**, for a lab probe; procedure: bigip-name-checks item 41.
+- **Q13. Both-leg event order and conditional events.** Answered on 21.1: [both-leg-event-order](../../../evidence/bigip/questions/both-leg-event-order.md).
+- **Q14. The event set per release.** Answered on 21.1: [event-set-per-release](../../../evidence/bigip/questions/event-set-per-release.md).
+- **Q15. The command × event compile matrix per release.** Partly answered: [command-event-compile-matrix](../../../evidence/bigip/questions/command-event-compile-matrix.md).
+- **Q16. What `drop`, `discard`, `reject` and `event disable all` end.** Answered on 21.1: [drop-discard-reject-scope](../../../evidence/bigip/questions/drop-discard-reject-scope.md).
+- **Q17. Field lifetimes.** Partly answered: [field-lifetimes-keepalive](../../../evidence/bigip/questions/field-lifetimes-keepalive.md).
+- **Q18. Profile kinds that admit the HTTP events.** Answered on 21.1: [http-profile-kinds](../../../evidence/bigip/questions/http-profile-kinds.md).
+- **Q19. Implicit `tcp`.** Answered on 21.1: [implicit-tcp-profile](../../../evidence/bigip/questions/implicit-tcp-profile.md).
+- **Q20. The `tmsh::`, `iapp::` and `script::` inventory.** Answered on 21.1: [tmsh-iapp-script-inventory](../../../evidence/bigip/questions/tmsh-iapp-script-inventory.md).
+- **Q21. Transactions.** Answered on 21.1: [tmsh-transactions](../../../evidence/bigip/questions/tmsh-transactions.md).
+- **Q22. The `f5.iapp` helper library.** Partly answered: [iapp-helper-library-and-apl-shapes](../../../evidence/bigip/questions/iapp-helper-library-and-apl-shapes.md).
+- **Q23. Return shapes.** Answered on 21.1: [tmsh-return-shapes](../../../evidence/bigip/questions/tmsh-return-shapes.md).
+- **Q24. `tmsh mv ltm pool`.** Answered on 21.1: [tmsh-mv-pool](../../../evidence/bigip/questions/tmsh-mv-pool.md).
+- **Q25. iApp folders and `strict-updates`.** Answered on 21.1: [iapp-folders-strict-updates](../../../evidence/bigip/questions/iapp-folders-strict-updates.md).
+- **Q26. Error codes in iRules.** Answered on 21.1: [irules-error-codes](../../../evidence/bigip/questions/irules-error-codes.md).
+- **Q27. `format %c` of a negative value under `tmm`.** Answered on 21.1: [format-c-negative](../../../evidence/bigip/questions/format-c-negative.md).
+- **Q28. Character counts and the `scriptd` character model.** Answered on 21.1: [string-character-model](../../../evidence/bigip/questions/string-character-model.md).
+- **Q29. Alternate forms.** Answered on 21.1: [format-alternate-forms](../../../evidence/bigip/questions/format-alternate-forms.md).
+- **Q30. `clock` on the appliance.** Answered on 21.1: [clock-forms](../../../evidence/bigip/questions/clock-forms.md).
+- **Q31. `event enable` and `event disable` scope.** Answered on 21.1: [hud-event-disable-scope](../../../evidence/bigip/questions/hud-event-disable-scope.md).
+- **Q32. Two handlers for one event at one priority in one rule.** Answered on 21.1: [hud-two-handlers-one-rule](../../../evidence/bigip/questions/hud-two-handlers-one-rule.md).
+- **Q33. What `return` and a response leave running.** Answered on 21.1: [hud-return-and-respond](../../../evidence/bigip/questions/hud-return-and-respond.md).
+- **Q34. A called proc's frame.** Answered on 21.1: [proc-upvar-frame](../../../evidence/bigip/questions/proc-upvar-frame.md).
+- **Q35. A command whose profile the virtual server lacks.** Answered on 21.1: [command-missing-profile](../../../evidence/bigip/questions/command-missing-profile.md).
 
 ## Review fixes (26 November 2026)
 

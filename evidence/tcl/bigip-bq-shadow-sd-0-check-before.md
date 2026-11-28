@@ -4,6 +4,8 @@
 
 Shadowing of F5-provided commands outside TMM: does a proc, a command override (`iapp::is`, `tmsh::get_name`) or a global made by one scriptd execution persist into a later iApp implementation, iCall script or `cli script`? TMM keeps such changes in every interpreter after the rule is gone; the LSP needs to know whether scriptd-hosted code can leak the same way.
 
+Filed under [tmm-command-shadowing](../bigip/questions/tmm-command-shadowing.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned, in the iApp implementation context. The fragment below was merged with `tmsh load sys config merge file` after its object names were proved absent, executed, deleted and proved absent; the configuration was never saved.

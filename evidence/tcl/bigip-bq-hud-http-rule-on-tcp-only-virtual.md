@@ -4,6 +4,8 @@
 
 plan Q35 and bigip-name-checks item 41 (a): is attaching a rule with an HTTP event to a virtual server that lacks the HTTP profile refused, and with what message?
 
+Filed under [command-missing-profile](../bigip/questions/command-missing-profile.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} }`, SNAT automap and pool `/Common/bnc_pool` (one member, a plain HTTP/1.1 server on the traffic host that answers `backend <path> <request headers>`) then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

@@ -4,6 +4,8 @@
 
 bigip-name-checks BIGIP-NAME-068 and section 6 item 9: does TMM accept `HTTP::header NAME VALUE` (first word a header name, not a subcommand), and as what: a read, an insert, or an error? Is it refused at load or at run time, and does it raise after `HTTP::respond`? `irules_checks::tests::irule1201_http_after_respond_fires` waits on this; the registry describes no such form.
 
+Filed under [http-header-name-value-form](../bigip/questions/http-header-name-value-form.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http {} }`, SNAT automap, no pool then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

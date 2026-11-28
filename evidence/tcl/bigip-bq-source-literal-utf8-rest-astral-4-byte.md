@@ -4,6 +4,8 @@
 
 plan Q28: the tmsh-loaded rule with a 2- or 3-byte UTF-8 literal was refused with `braces are required around the expression` while a 4-byte literal loaded. Does mcpd's rule loader give the same answer when the definition arrives through iControl REST, without the tmsh configuration parser?
 
+Filed under [string-character-model](../bigip/questions/string-character-model.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. Everything was deleted afterwards and proved absent; the configuration was never saved.

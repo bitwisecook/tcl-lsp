@@ -4,6 +4,8 @@
 
 plan Q27 (`format %c` of negative values), Q28 (character model under `scriptd`), Q29 (`format %#x 0`, `%#o 8`), Q30 (`clock add`, `%Ez`, `clock scan -format`), and bigip-name-checks section 6 items 10 (`1 << 70`), 11 (string character model), 13 (octal constants), 14 (double overflow) and 15 (word comparison operators outside iRules). The constant folder and the `Family::F5Tcl` character model need the answer for each host.
 
+Filed under [expr-wide-shift](../bigip/questions/expr-wide-shift.md), [expr-word-operators](../bigip/questions/expr-word-operators.md), [format-c-negative](../bigip/questions/format-c-negative.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned, in the on-box `tclsh8.4` context. The script below was copied to the appliance and run.

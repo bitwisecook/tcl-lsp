@@ -4,6 +4,8 @@
 
 bigip-name-checks section 6 item 13: the optimiser folds constant F5 expressions by the 8.4 rule (`expr {010 + 1}` is 9). Anything other than `3 9 -8` means the fold must stop for TMM.
 
+Filed under [expr-constant-integers](../bigip/questions/expr-constant-integers.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. Everything was deleted afterwards and proved absent; the configuration was never saved.

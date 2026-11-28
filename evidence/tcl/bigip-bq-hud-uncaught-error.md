@@ -4,6 +4,8 @@
 
 plan Q26 (uncaught half) and bigip-name-checks item 39: after an uncaught `error` in one rule's handler, what does the client see, do later handlers in other rules run, and does `CLIENT_CLOSED` still fire? `tcl-irule-test` needs this for its error edge.
 
+Filed under [irules-error-codes](../bigip/questions/irules-error-codes.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http {} }`, SNAT automap and pool `/Common/bnc_pool` (one member, a plain HTTP/1.1 server on the traffic host that answers `backend <path> <request headers>`) then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

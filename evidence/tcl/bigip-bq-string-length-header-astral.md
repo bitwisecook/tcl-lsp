@@ -4,6 +4,8 @@
 
 plan Q28 (TMM half) and bigip-name-checks section 6 item 11 (issue #2151): TMM has no `encoding` command and refuses a rule whose source holds a 4-byte UTF-8 literal, so the astral character arrives as a request header value. What do `string length`, `string bytelength` and `scan %c` report for `😀` (F0 9F 98 80), `é` and `中`?
 
+Filed under [string-character-model](../bigip/questions/string-character-model.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http {} }`, SNAT automap, no pool then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

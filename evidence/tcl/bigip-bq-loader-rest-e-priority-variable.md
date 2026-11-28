@@ -4,6 +4,8 @@
 
 bigip-name-checks section 6 item 18: the rule loader's treatment of top-level statements, procs named like keywords and file-level `priority`. `rule_loader_rejection` in `rust/tcl-compiler/src/command_binding/rule_declaration.rs` and its tests wait on these answers. Case: e-priority-variable This copy was submitted as the `apiAnonymous` definition of an iControl REST `POST /mgmt/tm/ltm/rule`, so the text reaches mcpd's rule loader without the tmsh configuration parser.
 
+Filed under [rule-loader-top-level-statements](../bigip/questions/rule-loader-top-level-statements.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. Everything was deleted afterwards and proved absent; the configuration was never saved.

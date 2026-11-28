@@ -4,6 +4,8 @@
 
 bigip-name-checks section 6 item 16: do `HTML::encode`, `URI::encode`/`encode_component`/`escape`, `HTTP::uri`, `HTTP::path` (with and without `-normalized`), `IP::client_addr` and `TCP::client_port` produce the shapes the registry claims (`HTML_ESCAPED`, `URL_ENCODED`, `CRLF_FREE`, `PATH_PREFIXED`, `IP_ADDRESS`, `PORT`)? Does a request target of `//evil.example/x` or `/\evil.example/x` pass through, making `HTTP::redirect [HTTP::uri]` protocol-relative?
 
+Filed under [taint-getter-colours](../bigip/questions/taint-getter-colours.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http {} }`, SNAT automap and pool `/Common/bnc_pool` (one member, a plain HTTP/1.1 server on the traffic host that answers `backend <path> <request headers>`) then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

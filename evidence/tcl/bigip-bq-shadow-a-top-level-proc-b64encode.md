@@ -4,6 +4,8 @@
 
 Shadowing of F5-provided commands (follow-up to the XC request's `proc HTTP::path` case): an iRule cannot declare `proc HTTP::path` at the top level, yet the same proc created at run time replaced the native getter. Which F5 and Tcl commands can a rule replace, unintentionally or not, through which spellings; does the replacement reach other rules and other TMMs; does deleting the rule undo it; and can it be undone without restarting TMM? Code that defines helper procs dynamically can silently change every other rule on the appliance, which the LSP should flag.
 
+Filed under [rule-proc-home](../bigip/questions/rule-proc-home.md), [tmm-command-shadowing](../bigip/questions/tmm-command-shadowing.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. Each fragment below was merged with `tmsh load sys config merge file` after its object names were proved absent, exercised, deleted and proved absent, in the order shown (`=== merge n`). A merge with traffic was attached to `/Common/bnc_vs` on 192.168.9.24:19912 (`tcp` and `http` profiles, SNAT automap; with pool `/Common/bnc_pool` for the first merge of a step, none for the check rule, which answers with `HTTP::respond`). The configuration was never saved.

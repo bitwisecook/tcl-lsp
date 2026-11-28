@@ -4,6 +4,8 @@
 
 plan Q21: is an iApp implementation already transactional (does an error after a `tmsh::create` undo it)? Which `tmsh::` commands are refused between `tmsh::begin_transaction` and `tmsh::commit_transaction`? Does `tmsh::create` accept `replace-all-with`?
 
+Filed under [tmsh-transactions](../bigip/questions/tmsh-transactions.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned, in the tmsh `cli script` context. The fragment below was merged with `tmsh load sys config merge file` after its object names were proved absent, executed, deleted and proved absent; the configuration was never saved.

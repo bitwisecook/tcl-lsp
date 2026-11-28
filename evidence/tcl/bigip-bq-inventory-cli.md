@@ -4,6 +4,8 @@
 
 plan Q20 and bigip-name-checks BIGIP-NAME-061/066: which `tmsh::`, `iapp::` and `script::` commands exist in an iApp implementation, a `cli script` and iCall, and does `tmsh::run` exist?
 
+Filed under [tmsh-iapp-script-inventory](../bigip/questions/tmsh-iapp-script-inventory.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned, in the tmsh `cli script` context. The fragment below was merged with `tmsh load sys config merge file` after its object names were proved absent, executed, deleted and proved absent; the configuration was never saved.

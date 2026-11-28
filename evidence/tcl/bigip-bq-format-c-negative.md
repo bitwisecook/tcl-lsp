@@ -4,6 +4,8 @@
 
 plan Q27: `format %c -383` gives two characters under `tmm` (hex `fe81` was reported) where tclsh 8.4.20 gives one. What exactly does TMM 21.1 produce for negative and large `%c` operands? The answer decides the constant folder's `format` model for `f5-irules`.
 
+Filed under [format-c-negative](../bigip/questions/format-c-negative.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. Everything was deleted afterwards and proved absent; the configuration was never saved.

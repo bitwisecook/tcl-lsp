@@ -4,6 +4,8 @@
 
 bigip-name-checks section 6 item 31 and plan Q16/Q31: what does `event … disable` touch? The registry records its side effects as `Unknown`; if every connection completes and only the named events stop firing, the effect is event control and gets its own target.
 
+Filed under [hud-event-disable-scope](../bigip/questions/hud-event-disable-scope.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http {} }`, SNAT automap and pool `/Common/bnc_pool` (one member, a plain HTTP/1.1 server on the traffic host that answers `backend <path> <request headers>`) then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

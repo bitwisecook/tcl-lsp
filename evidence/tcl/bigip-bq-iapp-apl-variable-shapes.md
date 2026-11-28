@@ -4,6 +4,8 @@
 
 plan Q22 and the APL variable request (`experiments/name-handling/apl-source-variable-geometry/f5-questions.md`, rows Simple and Nested table): what variable shape does an APL `string` field and a `table` produce in the implementation, and how is the `iapp` helper library included?
 
+Filed under [apl-variable-geometry](../bigip/questions/apl-variable-geometry.md), [iapp-helper-library-and-apl-shapes](../bigip/questions/iapp-helper-library-and-apl-shapes.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned, in the iApp implementation context. The fragment below was merged with `tmsh load sys config merge file` after its object names were proved absent, executed, deleted and proved absent; the configuration was never saved.

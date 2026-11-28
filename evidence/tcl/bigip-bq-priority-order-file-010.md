@@ -4,6 +4,8 @@
 
 bigip-name-checks section 6 item 18 (f): the accepted literal priority spellings `010`, `+10` and `0xA`, and the file-level form. Which effective priority results? A marker handler at the spelling under test runs with control handlers at priorities 7, 9 and 11 in another rule; the order distinguishes 8 (octal) from 10.
 
+Filed under [rule-loader-top-level-statements](../bigip/questions/rule-loader-top-level-statements.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http {} }`, SNAT automap and pool `/Common/bnc_pool` (one member, a plain HTTP/1.1 server on the traffic host that answers `backend <path> <request headers>`) then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

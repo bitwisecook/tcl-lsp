@@ -4,6 +4,8 @@
 
 plan Q29: what do the alternate forms print in TMM? C99 and Tcl 8.4 differ from later Tcl for zero with `%#x` and for `%#o`.
 
+Filed under [format-alternate-forms](../bigip/questions/format-alternate-forms.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. Everything was deleted afterwards and proved absent; the configuration was never saved.

@@ -4,6 +4,8 @@
 
 plan Q28 (TMM half) and bigip-name-checks section 6 item 11 (issue #2151): what does `string length` count for a 4-byte UTF-8 character and for BMP characters, and what does `scan %c` return for the first character? `4 240` means `BmpCharsElseUtf8Bytes` (stock 8.4.20), `2 55357` `Utf16CodeUnits` (the current `Family::F5Irules` value, unmeasured), `1 128512` neither. A literal version of this rule was refused at load with `braces are required around the expression`, so the scripts are held in variables.
 
+Filed under [string-character-model](../bigip/questions/string-character-model.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. Everything was deleted afterwards and proved absent; the configuration was never saved.

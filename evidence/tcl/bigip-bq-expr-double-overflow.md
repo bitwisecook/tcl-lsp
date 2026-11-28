@@ -4,6 +4,8 @@
 
 bigip-name-checks section 6 item 14: tclsh 8.4.20 raises `floating-point value too large to represent` for `expr {1e308 * 10}`; if TMM prints `Inf`, the F5 profile widens like Tcl 8.5.
 
+Filed under [expr-double-overflow](../bigip/questions/expr-double-overflow.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. Everything was deleted afterwards and proved absent; the configuration was never saved.

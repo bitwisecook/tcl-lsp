@@ -4,6 +4,8 @@
 
 bigip-name-checks BIGIP-NAME-051 and section 6 item 5: when evaluated from an event body (not through `uplevel #0`), does an unqualified `set` of a new variable inside `namespace eval` create a namespace variable? Tcl 8.4 creates it in the namespace; an earlier TMM measurement did not find it there. The `confound` line tests whether a pre-existing global explains that.
 
+Filed under [namespace-eval-set-from-event](../bigip/questions/namespace-eval-set-from-event.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. Everything was deleted afterwards and proved absent; the configuration was never saved.

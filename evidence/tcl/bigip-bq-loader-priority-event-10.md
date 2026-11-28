@@ -4,6 +4,8 @@
 
 bigip-name-checks section 6 item 18 (f): which literal spellings does `when EVENT priority TOKEN` accept, and what effective priority results? Consumers: `tcl_syntax::event_handler` and the rule-loader file-priority proof. Acceptance only; ordering is measured separately on accepted spellings.
 
+Filed under [rule-loader-top-level-statements](../bigip/questions/rule-loader-top-level-statements.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. Everything was deleted afterwards and proved absent; the configuration was never saved.

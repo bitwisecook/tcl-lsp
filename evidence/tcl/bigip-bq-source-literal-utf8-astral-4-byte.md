@@ -4,6 +4,8 @@
 
 plan Q28: a rule whose source held 2-, 3- and 4-byte UTF-8 literals was refused with `braces are required around the expression`. Which UTF-8 literal widths does the rule loader accept, and what do `string length` and `string bytelength` report for an accepted literal?
 
+Filed under [string-character-model](../bigip/questions/string-character-model.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. Everything was deleted afterwards and proved absent; the configuration was never saved.

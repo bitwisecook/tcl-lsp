@@ -54,9 +54,7 @@ Existing command/variable/namespace vectors live in
 | `oracles/variable-completion-extent-20261014/README.md` | Original C8.4–9.1/Jim variable reference closers; exact source, raw output and retained manifest path mapping |
 | Original Jim child startup probes and retention manifest | Three unchanged original Jim scripts with raw output and provider/source hashes, ten files retained exactly: missing-variable omission, global-scope copying and CString extents; no C Tcl, F5 or migrated-runtime equivalence claim |
 | `oracles/jim-original-key-reference-observer-20261014/result.json` | Actual Jim command-key/object reference observation with original observer source, build and raw output; no Native runtime acceptance |
-| [f5/REQUEST.md](f5/REQUEST.md) | Appliance-chat questions, execution contexts and return protocol |
-| [f5/ANSWER-TEMPLATE.md](f5/ANSWER-TEMPLATE.md) | Answer document template |
-| `f5/answers/README.md` | Destination for returned documents and raw transcripts on `work` |
+| [`evidence/bigip/questions/`](../../evidence/bigip/questions/README.md) | Every BIG-IP question and its answers; ask and answer there ([how](../../evidence/bigip/README.md)). `f5/REQUEST.md` and the files under `f5/questions/` are pointers to it. |
 
 The portable suite runs in a **fresh disposable interpreter**, not in an
 application's interpreter. Its fixed `::__nh_*` names are experiment fixtures.

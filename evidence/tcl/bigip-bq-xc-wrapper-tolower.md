@@ -4,6 +4,8 @@
 
 `experiments/name-handling/f5/requests/xc-translation-source-owners-20261014.md`, Wrapper and original operand semantics: what does `string tolower [HTTP::path]` produce under the same HTTP request?
 
+Filed under [xc-translation-source-owners](../bigip/questions/xc-translation-source-owners.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http {} }`, SNAT automap, no pool then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

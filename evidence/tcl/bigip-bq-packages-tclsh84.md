@@ -4,6 +4,8 @@
 
 plan Q12 (and Q22's package half): which versions of `http`, `uri`, `uuencode`, `sha256` and the other packages that `package names` lists ship with this release, and are they F5's copies or tcllib's? For each name: `package require`, `package present`, the `package ifneeded` script, and `info loaded`.
 
+Filed under [scriptd-bundled-packages](../bigip/questions/scriptd-bundled-packages.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned, in the on-box `tclsh8.4` context. The script below was copied to the appliance and run.

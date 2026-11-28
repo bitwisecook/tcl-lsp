@@ -4,6 +4,8 @@
 
 bigip-name-checks section 6 item 33 (issue #1712): are the 36 core builtins TMM shares with Tcl 8.4 pure under `f5-irules`? `scripts/dev/bigip-probes/suites/12-pure-builtins.tcl` run through the appliance's `tclsh8.4` prints the reference lines and the rule; a builtin is evidenced pure when each of its `got` lines matches its `ref` line.
 
+Filed under [pure-builtins](../bigip/questions/pure-builtins.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http {} }`, SNAT automap and pool `/Common/bnc_pool` (one member, a plain HTTP/1.1 server on the traffic host that answers `backend <path> <request headers>`) then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

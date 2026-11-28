@@ -4,6 +4,8 @@
 
 bigip-name-checks section 6 item 12 (issue #2165): does TMM group `! A contains B` as `(! A) contains B` (the compiler's `UNARY_BP`) or as `! (A contains B)` (`tcl-irule-test`'s `expr_ops.tcl`)?
 
+Filed under [expr-prefix-operator-grouping](../bigip/questions/expr-prefix-operator-grouping.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. Everything was deleted afterwards and proved absent; the configuration was never saved.

@@ -4,6 +4,8 @@
 
 bigip-name-checks BIGIP-NAME-045 and section 6 item 6: is a `proc` written at the top level of an iRule an ordinary Tcl command, and in which namespace? Can it be invoked without `call`, and does `call` see procs defined at run time? `docs/design/contracts/namespace-model.md` section 3 says a proc in rule `my_irule` becomes `::my_irule::my_helper`; the `call` spec and the workspace proc index are documented against that.
 
+Filed under [rule-proc-home](../bigip/questions/rule-proc-home.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. Everything was deleted afterwards and proved absent; the configuration was never saved.

@@ -4,6 +4,8 @@
 
 bigip-name-checks section 6 item 27 (TS-09): with `Host: "><b>x`, do the unencoded forms echo the raw value and the encoded ones not; does a CRLF in a header value split the header; is a `static::` write in `HTTP_REQUEST` visible per TMM only?
 
+Filed under [ts09-quickfix-claims](../bigip/questions/ts09-quickfix-claims.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http {} }`, SNAT automap, no pool then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

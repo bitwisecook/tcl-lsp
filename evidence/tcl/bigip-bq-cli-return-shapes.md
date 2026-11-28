@@ -4,6 +4,8 @@
 
 plan Q23: what do `tmsh::get_config`, `tmsh::get_field_value`, `tmsh::get_field_names` and `tmsh::get_name` return (shape and quoting), and how does `$tmsh::argv` resolve from `script::run` when the script is run with arguments, including one with a space?
 
+Filed under [tmsh-return-shapes](../bigip/questions/tmsh-return-shapes.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned, in the tmsh `cli script` context. The fragment below was merged with `tmsh load sys config merge file` after its object names were proved absent, executed, deleted and proved absent; the configuration was never saved.

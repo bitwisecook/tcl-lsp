@@ -4,6 +4,8 @@
 
 bigip-name-checks section 6 item 32: does TMM have `lassign`, with the Tcl 8.5 grammar? `tcl-irule-test`'s `harness_runs_the_tmm_84_surface` uses it and the Rust VM refuses it under `f5-irules`.
 
+Filed under [lassign-in-tmm](../bigip/questions/lassign-in-tmm.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. Everything was deleted afterwards and proved absent; the configuration was never saved.

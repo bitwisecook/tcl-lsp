@@ -4,6 +4,8 @@
 
 bigip-name-checks section 6 item 10: the constant folder folds `1 << 70` to 0 under `f5-irules`, as tclsh 8.4.20 does. Anything other than `0 1 0` means the F5 profile needs its own arithmetic model (`tcl_expr_eval::tests::the_old_folder_stays_within_the_targets_tower`).
 
+Filed under [expr-wide-shift](../bigip/questions/expr-wide-shift.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. Everything was deleted afterwards and proved absent; the configuration was never saved.

@@ -4,6 +4,8 @@
 
 plan Q13: in what order do the client- and server-side events fire for two keep-alive HTTP/1.1 requests on one client connection, with `HTTP::collect` on both sides, without OneConnect? Each handler logs a per-connection sequence number. The answer feeds the event-order model in the registry and `explain_flow`.
 
+Filed under [both-leg-event-order](../bigip/questions/both-leg-event-order.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http {} }`, SNAT automap and pool `/Common/bnc_pool` (one member, a plain HTTP/1.1 server on the traffic host that answers `backend <path> <request headers>`) then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

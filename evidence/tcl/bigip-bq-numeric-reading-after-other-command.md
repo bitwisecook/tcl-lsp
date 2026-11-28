@@ -4,6 +4,8 @@
 
 bigip-name-checks section 6 item 17: on tclsh 8.4.20 to 9.1.0 the numeric reading of a variable holding a source literal follows its string whatever read it first. tclsh 8.4.20 prints `2` for the first five and `9` for the sixth. If TMM prints `2.0` for any, F5 must keep declining the fold.
 
+Filed under [numeric-reading-after-other-command](../bigip/questions/numeric-reading-after-other-command.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. Everything was deleted afterwards and proved absent; the configuration was never saved.

@@ -4,6 +4,8 @@
 
 bigip-name-checks section 6 item 23 (TS-05), tests `measured_counted_lengths_keep_dynamic_bytes_and_literal_strings_separate_from_host` and `authored_functions_keep_independent_worker_random_and_precision_contexts`: `string length` of a 4-byte literal and of built byte strings, `abs(077)`, `sqrt(2)`, on every TMM.
 
+Filed under [ts05-lengths-and-maths](../bigip/questions/ts05-lengths-and-maths.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. Everything was deleted afterwards and proved absent; the configuration was never saved.

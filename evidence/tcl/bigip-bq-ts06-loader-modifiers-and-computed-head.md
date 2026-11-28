@@ -4,6 +4,8 @@
 
 bigip-name-checks section 6 item 24 (TS-06): are `priority` and `timing` loader modifiers (not events), are the registered events exactly the `when` events, and is a computed command head accepted at load and failing at run time?
 
+Filed under [ts06-loader-modifiers](../bigip/questions/ts06-loader-modifiers.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http {} }`, SNAT automap and pool `/Common/bnc_pool` (one member, a plain HTTP/1.1 server on the traffic host that answers `backend <path> <request headers>`) then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

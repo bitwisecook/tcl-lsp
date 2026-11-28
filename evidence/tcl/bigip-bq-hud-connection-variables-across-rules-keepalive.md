@@ -4,6 +4,8 @@
 
 plan Q17 (keep-alive half) and Q31, bigip-name-checks item 36: is a plain variable set in one rule's `CLIENT_ACCEPTED` visible to another rule's `HTTP_REQUEST`, is a value set in `HTTP_REQUEST` visible in the first rule's `HTTP_RESPONSE`, and does it survive to the next request on the same connection? The iRules prompt and `tcl-irule-test` model one shared connection frame.
 
+Filed under [field-lifetimes-keepalive](../bigip/questions/field-lifetimes-keepalive.md), [hud-event-disable-scope](../bigip/questions/hud-event-disable-scope.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http {} }`, SNAT automap and pool `/Common/bnc_pool` (one member, a plain HTTP/1.1 server on the traffic host that answers `backend <path> <request headers>`) then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

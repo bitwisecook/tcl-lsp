@@ -4,6 +4,8 @@
 
 plan Q26: which `-errorcode` does a failing iRules command set, can a rule read `$::errorCode` after `catch`, and does `catch` stop an iRules command failure from aborting the rule? Each command is invoked through a variable so the loader does not check its arguments.
 
+Filed under [irules-error-codes](../bigip/questions/irules-error-codes.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http {} }`, SNAT automap, no pool then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

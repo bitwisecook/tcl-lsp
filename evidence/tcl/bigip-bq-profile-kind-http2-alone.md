@@ -4,6 +4,8 @@
 
 plan Q18: which profile kinds admit the HTTP events? A rule with `HTTP_REQUEST` is attached to a virtual server whose only HTTP-family profile is `http2`. `tcl-bigip` maps them all to HTTP; `tcl_bigip::hud_chain` and BIGIP6038 type them as HTTP until answered.
 
+Filed under [http-profile-kinds](../bigip/questions/http-profile-kinds.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http2 {} }`, SNAT automap and pool `/Common/bnc_pool` (one member, a plain HTTP/1.1 server on the traffic host that answers `backend <path> <request headers>`) then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

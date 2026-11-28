@@ -4,6 +4,8 @@
 
 plan Q31 and bigip-name-checks item 34: with two iRules on one virtual server, in what order do equal-priority handlers for the same event run? F5 documents rule-list order; `tcl_bigip::hud_chain`, the `irule-hud` skill and `tcl-irule-test`'s `fire_event` need to know whether the tie-break is the virtual server's rule list or load order.
 
+Filed under [hud-event-disable-scope](../bigip/questions/hud-event-disable-scope.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http {} }`, SNAT automap and pool `/Common/bnc_pool` (one member, a plain HTTP/1.1 server on the traffic host that answers `backend <path> <request headers>`) then attached the rules in the order `/Common/bnc_ra /Common/bnc_rb`. Everything was deleted afterwards and proved absent; the configuration was never saved.

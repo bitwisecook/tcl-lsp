@@ -4,6 +4,8 @@
 
 plan Q25: in which folder do objects that an iApp implementation creates land, and how does the service's `strict-updates` setting affect a later `tmsh modify` of such an object from outside the implementation?
 
+Filed under [iapp-folders-strict-updates](../bigip/questions/iapp-folders-strict-updates.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned, in the iApp implementation context. The fragment below was merged with `tmsh load sys config merge file` after its object names were proved absent, executed, deleted and proved absent; the configuration was never saved.

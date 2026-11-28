@@ -4,6 +4,8 @@
 
 bigip-name-checks section 6 item 21 (TS-03), tests `live_session_drives_the_request_lifecycle` and others: `/r` should reset, `/h` answer 200 `ok` with the `pool` after it having no effect, `/x` be balanced to the pool.
 
+Filed under [hud-return-and-respond](../bigip/questions/hud-return-and-respond.md), [ts03-request-lifecycle](../bigip/questions/ts03-request-lifecycle.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http {} }`, SNAT automap and pool `/Common/bnc_pool` (one member, a plain HTTP/1.1 server on the traffic host that answers `backend <path> <request headers>`) then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

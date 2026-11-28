@@ -4,6 +4,8 @@
 
 `experiments/name-handling/f5/requests/xc-translation-source-owners-20261014.md`, Nested namespace and source availability: can an iRule procedure call the HTTP getters when invoked from `HTTP_REQUEST`, from `RULE_INIT`, and from `CLIENT_ACCEPTED`, and what namespace and level does it run in? Variant: without the `RULE_INIT` caller, whose presence made the attach fail with a cmd/event/profile requirement.
 
+Filed under [xc-translation-source-owners](../bigip/questions/xc-translation-source-owners.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http {} }`, SNAT automap, no pool then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

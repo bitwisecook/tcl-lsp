@@ -4,6 +4,8 @@
 
 bigip-name-checks section 6 item 20 (TS-02), test `live_session_class_match_honours_every_operator`: what does `class match` return for each operator against a string data group, and does `--` end the option scan for a value that begins with `-`?
 
+Filed under [ts02-class-match-operators](../bigip/questions/ts02-class-match-operators.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. A virtual server `/Common/bnc_vs` on 192.168.9.24:19912 with profiles `{ tcp {} http {} }`, SNAT automap, no pool then attached the rules in the order shown. Everything was deleted afterwards and proved absent; the configuration was never saved.

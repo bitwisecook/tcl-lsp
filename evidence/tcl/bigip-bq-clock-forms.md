@@ -4,6 +4,8 @@
 
 plan Q30: which `clock` subcommands and options exist in TMM? `clock add` and `clock scan -format` are Tcl 8.5; `%Ez` is a Tcl 8.5 format group.
 
+Filed under [clock-forms](../bigip/questions/clock-forms.md).
+
 ## Assumptions
 
 Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned. The fragment below was merged with `tmsh load sys config merge file` after every object name it uses was proved absent. Everything was deleted afterwards and proved absent; the configuration was never saved.
