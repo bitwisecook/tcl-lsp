@@ -119,6 +119,7 @@ members = [
     "rust/f5-xc-it",
     "rust/tcl-fuzz",
     "rust/tcl-irule-test",
+    "rust/tcl-irule-test-it",
     "rust/tcl-debugger",
     "rust/xtask",
     "rust/xtask-backing",

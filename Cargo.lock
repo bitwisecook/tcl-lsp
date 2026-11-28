@@ -4959,6 +4959,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-irule-test-it"
+version = "0.1.0"
+dependencies = [
+ "tcl-cmd-core",
+ "tcl-codegen",
+ "tcl-dialect",
+ "tcl-irule-test",
+ "tcl-irules",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-syntax",
+ "tcl-test-support",
+ "tcl-vm",
+]
+
+[[package]]
 name = "tcl-irules"
 version = "0.1.0"
 dependencies = [

@@ -17,6 +17,7 @@
 # fails closed until this table assigns it.
 @partitions	5
 @exclude	tcl-irule-test
+@exclude	tcl-irule-test-it
 @exclude	f5-cli
 @exclude	tcl-lsp-server
 @exclude	tcl-fuzz

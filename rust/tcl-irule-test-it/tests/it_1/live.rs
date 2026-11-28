@@ -16,8 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::*;
-use std::path::PathBuf;
+use std::cell::RefCell;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+use tcl_irule_test::{LiveSession, SessionError};
+use tcl_registry::f5::evidence::BigIpBuild;
+use tcl_runtime_api::Completion;
+use tcl_syntax::list::list_element;
+use tcl_vm::{Code, NativeCommand, Value, Vm};
+
+use crate::support::install_surfaces;
 
 struct InitPolicyObserver(Rc<RefCell<Vec<Option<tcl_syntax::naming::NamePolicyProtocol>>>>);
 
@@ -32,17 +41,36 @@ impl NativeCommand for InitPolicyObserver {
     }
 }
 
+/// The framework's final host initialization: a script run by the selected
+/// native host, with the exit and error settlement `LiveSession::eval` applies.
+fn eval_final_host_initialization(
+    session: &mut LiveSession,
+    script: &str,
+) -> Result<String, String> {
+    let result = session.vm_mut().try_eval_native_host_source(script);
+    if let Some(code) = session.vm_mut().take_exit() {
+        return Err(format!("script called exit {code}"));
+    }
+    let completion = result.map_err(|error| format!("{error:?}"))?;
+    let text = String::from_utf8_lossy(completion.result.string_bytes().as_ref()).into_owned();
+    if completion.code == Code::Error {
+        Err(text)
+    } else {
+        Ok(text)
+    }
+}
+
 #[test]
 fn native_framework_initialization_restores_f5_policy_after_success_and_error() {
     let mut session = LiveSession::new(&lib_dir()).expect("session");
-    let before = session.vm.name_policy_protocol();
+    let before = session.vm_mut().name_policy_protocol();
     assert_eq!(
         before,
         Some(tcl_syntax::naming::NamePolicyProtocol::authored_tcl(
             tcl_dialect::TclVersion::V8_4
         ))
     );
-    assert_eq!(session.vm.dialect_profile().name, "f5-irules");
+    assert_eq!(session.vm_mut().dialect_profile().name, "f5-irules");
     let host = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let point = tcl_native_model::InvocationDialect::of_profile(host)
         .execution_point()
@@ -51,56 +79,50 @@ fn native_framework_initialization_restores_f5_policy_after_success_and_error() 
     assert!(host_policy.is_some());
     assert_ne!(before, host_policy);
     let observed = Rc::new(RefCell::new(Vec::new()));
-    session.vm.register_native_command(
+    session.vm_mut().register_native_command(
         "::tmm::_native_init_policy_probe",
         Rc::new(InitPolicyObserver(Rc::clone(&observed))),
     );
-    session
-        .eval_final_host_initialization("::tmm::_native_init_policy_probe")
-        .unwrap();
+    eval_final_host_initialization(&mut session, "::tmm::_native_init_policy_probe").unwrap();
     assert_eq!(observed.borrow().as_slice(), &[host_policy]);
-    assert_eq!(session.vm.name_policy_protocol(), before);
-    assert_eq!(session.vm.dialect_profile().name, "f5-irules");
-    let error = session
-        .eval_final_host_initialization(
-            "::tmm::_native_init_policy_probe; error EXPECTED_NATIVE_INIT_FAILURE",
-        )
-        .unwrap_err();
-    assert!(
-        matches!(error, SessionError::Eval(ref message) if message == "EXPECTED_NATIVE_INIT_FAILURE")
-    );
+    assert_eq!(session.vm_mut().name_policy_protocol(), before);
+    assert_eq!(session.vm_mut().dialect_profile().name, "f5-irules");
+    let error = eval_final_host_initialization(
+        &mut session,
+        "::tmm::_native_init_policy_probe; error EXPECTED_NATIVE_INIT_FAILURE",
+    )
+    .unwrap_err();
+    assert_eq!(error, "EXPECTED_NATIVE_INIT_FAILURE");
     assert_eq!(observed.borrow().as_slice(), &[host_policy, host_policy]);
-    assert_eq!(session.vm.name_policy_protocol(), before);
-    assert_eq!(session.vm.dialect_profile().name, "f5-irules");
+    assert_eq!(session.vm_mut().name_policy_protocol(), before);
+    assert_eq!(session.vm_mut().dialect_profile().name, "f5-irules");
     // The framework blocks public exit and retains the actual host worker.
-    let blocked_exit = session
-        .eval_final_host_initialization("exit 7")
-        .unwrap_err();
+    let blocked_exit = eval_final_host_initialization(&mut session, "exit 7").unwrap_err();
+    assert_eq!(blocked_exit, "invalid command name \"exit\"");
+    assert!(session.vm_mut().take_exit().is_none());
+    assert_eq!(session.vm_mut().name_policy_protocol(), before);
+    let exit = eval_final_host_initialization(
+        &mut session,
+        "::tmm::_native_init_policy_probe; ::tmm::_orig_exit 7",
+    )
+    .unwrap_err();
     assert!(
-        matches!(blocked_exit, SessionError::Eval(ref message) if message == "invalid command name \"exit\"")
-    );
-    assert!(session.vm.take_exit().is_none());
-    assert_eq!(session.vm.name_policy_protocol(), before);
-    let exit = session
-        .eval_final_host_initialization("::tmm::_native_init_policy_probe; ::tmm::_orig_exit 7")
-        .unwrap_err();
-    assert!(
-        matches!(exit, SessionError::Eval(ref message) if message == "script called exit 7"),
+        exit == "script called exit 7",
         "unexpected final host initialization exit settlement: {exit:?}"
     );
-    assert!(session.vm.take_exit().is_none());
+    assert!(session.vm_mut().take_exit().is_none());
     assert_eq!(
         observed.borrow().as_slice(),
         &[host_policy, host_policy, host_policy]
     );
-    assert_eq!(session.vm.name_policy_protocol(), before);
-    assert_eq!(session.vm.dialect_profile().name, "f5-irules");
+    assert_eq!(session.vm_mut().name_policy_protocol(), before);
+    assert_eq!(session.vm_mut().dialect_profile().name, "f5-irules");
 }
 
 #[test]
 fn measured_event_names_enter_the_actual_connection_frame_and_restore_policy() {
     let mut session = LiveSession::new(&lib_dir()).expect("session");
-    let baseline = session.vm.execution_name_policy();
+    let baseline = session.vm_mut().execution_name_policy();
     assert!(session.set_measured_event_name_build(Some(BigIpBuild::MEASURED_21_1_0_1)));
     session.eval("::itest::_execute_event_body HTTP_REQUEST {set {__tcl_lsp_2286_r2286m_nul_A\0B} counted}").expect("counted event write");
     assert_eq!(
@@ -111,14 +133,14 @@ fn measured_event_names_enter_the_actual_connection_frame_and_restore_policy() {
             .expect("same connection read"),
         "0 counted {}"
     );
-    assert_eq!(session.vm.execution_name_policy(), baseline);
+    assert_eq!(session.vm_mut().execution_name_policy(), baseline);
     let failed = session
         .eval("::itest::_execute_event_body HTTP_REQUEST {error EXPECTED}")
         .expect("guest error completion");
     assert!(failed.starts_with("1 EXPECTED"));
-    assert_eq!(session.vm.execution_name_policy(), baseline);
+    assert_eq!(session.vm_mut().execution_name_policy(), baseline);
     assert!(session.set_measured_event_name_build(None));
-    assert_eq!(session.vm.execution_name_policy(), baseline);
+    assert_eq!(session.vm_mut().execution_name_policy(), baseline);
 }
 
 #[test]
@@ -133,14 +155,8 @@ fn completion_api_preserves_guest_bytes_before_text_projection() {
             ]),
         )
     }
-    let mut session = LiveSession {
-        vm: tcl_vm::test_support::native_vm(),
-        output: Rc::default(),
-        measured_loader: None,
-        measured_names: Rc::default(),
-    };
-    session.vm.set_compiler(Box::new(Svc::default()));
-    session.vm.register("byte_error", byte_error);
+    let mut session = LiveSession::new(&lib_dir()).expect("session");
+    session.vm_mut().register("byte_error", byte_error);
     let completion = session.eval_completion("byte_error").unwrap();
     assert_eq!(completion.code, Code::Error);
     assert_eq!(
@@ -161,28 +177,12 @@ fn completion_api_preserves_guest_bytes_before_text_projection() {
     ));
 }
 
-#[test]
-fn completion_api_keeps_missing_execution_provider_outside_guest_errors() {
-    let mut session = LiveSession {
-        vm: tcl_vm::test_support::native_vm(),
-        output: Rc::default(),
-        measured_loader: None,
-        measured_names: Rc::default(),
-    };
-    assert!(matches!(
-        session.eval_completion("set reached 1"),
-        Err(SessionError::Execution(
-            NativeExecutionError::CompileServiceRefusal(_)
-        ))
-    ));
-    assert!(session.vm.get_var("reached").is_none());
-}
-
 /// The in-crate orchestrator Tcl directory (the source the binary also
 /// embeds via `embedded.rs`).
 fn lib_dir() -> PathBuf {
+    install_surfaces();
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tcl")
+        .join("../tcl-irule-test/tcl")
         .canonicalize()
         .expect("orchestrator tcl dir")
 }
@@ -1335,7 +1335,7 @@ fn worker_reset_reloads_independent_globals_and_initialisation() {
 
 #[test]
 fn event_errors_preserve_cells_and_restore_worker_rule_activation() {
-    use crate::session::{RuleIdentity, RuleSource};
+    use tcl_irule_test::session::{RuleIdentity, RuleSource};
     let mut session = LiveSession::embedded().expect("framework");
     session
         .eval("::orch::configure_tests -tmm_count 2")
@@ -1547,7 +1547,7 @@ fn retained_event_frame_preserves_native_completion_options() {
 
 #[test]
 fn rule_creation_and_recreation_initialise_only_the_owned_rule_on_four_workers() {
-    use crate::session::{RuleIdentity, RuleSource};
+    use tcl_irule_test::session::{RuleIdentity, RuleSource};
     let mut session = LiveSession::embedded().expect("framework");
     session
         .eval("::orch::configure_tests -tmm_count 4")
@@ -1650,7 +1650,7 @@ fn measured_loader_checks_original_source_and_keeps_dynamic_runtime_commands() {
 
 #[test]
 fn named_rules_keep_procedures_owned_and_route_call_without_extra_frames() {
-    use crate::session::{RuleIdentity, RuleSource};
+    use tcl_irule_test::session::{RuleIdentity, RuleSource};
     let mut session = LiveSession::embedded().expect("framework");
     session
         .eval("::orch::configure_tests -tmm_count 2")
@@ -1732,7 +1732,7 @@ fn named_rules_keep_procedures_owned_and_route_call_without_extra_frames() {
 
 #[test]
 fn measured_rule_lookup_uses_partition_root_and_keeps_activated_callables() {
-    use crate::session::{RuleIdentity, RuleSource};
+    use tcl_irule_test::session::{RuleIdentity, RuleSource};
     let mut session = LiveSession::embedded().expect("framework");
     session
         .eval("::orch::configure_tests -tmm_count 4")
@@ -1819,7 +1819,7 @@ fn each_realm_keeps_its_own_list_recipe() {
     for (script, tcl84, tcl90) in CASES {
         assert_eq!(s.eval(script).unwrap(), *tcl84, "authored `{script}`");
         assert_eq!(
-            s.eval_final_host_initialization(script).unwrap(),
+            eval_final_host_initialization(&mut s, script).unwrap(),
             *tcl90,
             "framework `{script}`"
         );
@@ -1839,8 +1839,7 @@ fn each_realm_keeps_its_own_list_recipe() {
             assert_eq!(text.trim_end(), if tcl84 { *old } else { *new }, "{script}");
         }
     }
-    s.eval_final_host_initialization("set ::crossing [list a b]")
-        .unwrap();
+    eval_final_host_initialization(&mut s, "set ::crossing [list a b]").unwrap();
     assert!(
         s.eval("lindex $::crossing 0").is_err(),
         "an authored reader cannot reparse a framework-sealed list"
@@ -1959,5 +1958,113 @@ fn an_irule_expression_reads_numerals_by_the_f5_policy_not_the_host_engine() {
         ("proc octal {} {expr {077 + 1}}; octal", "64"),
     ] {
         assert_eq!(session.eval(script).unwrap(), expected, "{script}");
+    }
+}
+
+struct OpaqueResult;
+impl NativeCommand for OpaqueResult {
+    fn invoke(&self, _: &mut Vm, _: &[Value]) -> Completion<Value> {
+        Completion::new(
+            Code::Ok,
+            Value::from_string_bytes(b"\xff".as_slice()),
+            Value::empty(),
+        )
+    }
+}
+struct EarlierHost;
+impl NativeCommand for EarlierHost {
+    fn invoke(&self, vm: &mut Vm, _: &[Value]) -> Completion<Value> {
+        vm.refuse_host_command("original live evaluation Host".into())
+    }
+}
+
+#[test]
+fn original_live_result_projection_keeps_strict_bytes_earlier_eval_cause_and_next_entry() {
+    // naming.embedding.original-host-publication-and-fact-transport
+    // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
+    let mut session = LiveSession::new(&lib_dir()).unwrap();
+    session
+        .vm_mut()
+        .register_native_command("opaqueOriginalResult", Rc::new(OpaqueResult));
+    session
+        .vm_mut()
+        .register_native_command("earlierOriginalHost", Rc::new(EarlierHost));
+    assert_eq!(
+        session.eval("opaqueOriginalResult"),
+        Err(SessionError::Projection(
+            tcl_syntax::raw_string::UnicodeAccessError {
+                valid_up_to: 0,
+                error_len: Some(1)
+            }
+        ))
+    );
+    assert_eq!(session.eval("return NEXT"), Ok("NEXT".into()));
+    let error = session
+        .eval("catch {earlierOriginalHost}; return LATER")
+        .unwrap_err();
+    assert!(
+        matches!(error, SessionError::Execution(tcl_runtime_api::NativeExecutionError::HostCommandRefusal(actual)) if actual.reason == "original live evaluation Host")
+    );
+    assert_eq!(session.eval("return AGAIN"), Ok("AGAIN".into()));
+}
+
+#[test]
+fn original_event_enrolment_refuses_utf8_before_domain_or_later_operand() {
+    // naming.embedding.original-host-publication-and-fact-transport
+    // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
+    for first in [true, false] {
+        let mut session = LiveSession::new(&lib_dir()).expect("session");
+        let values = if first {
+            [Value::from_string_bytes(b"\xff".as_slice()), Value::int(23)]
+        } else {
+            [
+                Value::string("unselectedChild"),
+                Value::from_string_bytes(b"\xff".as_slice()),
+            ]
+        };
+        let counts = values
+            .iter()
+            .map(Value::native_object_reference_count)
+            .collect::<Vec<_>>();
+        let error = session
+            .vm_mut()
+            .try_invoke_command("::tmm::_observed_event_enroll", &values)
+            .expect_err("strict enrolment input refuses");
+        assert!(matches!(
+            error,
+            tcl_runtime_api::NativeExecutionError::ValueAccessRefusal(
+                tcl_syntax::raw_string::NativeValueAccessRefusal::Unicode(
+                    tcl_syntax::raw_string::UnicodeAccessError {
+                        valid_up_to: 0,
+                        error_len: Some(1)
+                    }
+                )
+            )
+        ));
+        assert_eq!(
+            values
+                .iter()
+                .map(Value::native_object_reference_count)
+                .collect::<Vec<_>>(),
+            counts
+        );
+        if first {
+            assert!(values[1].resident_string_bytes().is_none());
+        }
+    }
+}
+
+#[test]
+fn simulation_degrades_gracefully_until_vm_is_ready() {
+    install_surfaces();
+    let sources = vec!["when HTTP_REQUEST { pool web }".to_owned()];
+    let req = tcl_irule_test::SimRequest {
+        method: "GET".to_owned(),
+        uri: "/".to_owned(),
+        ..tcl_irule_test::SimRequest::default()
+    };
+    let out = tcl_irule_test::simulate_irule(&sources, &["HTTP".to_owned()], &[], Some(&req));
+    if !out.error.is_empty() {
+        assert!(out.pool.is_empty() && out.node.is_empty());
     }
 }

@@ -46,6 +46,7 @@ rust/tcl-fuzz
 rust/tcl-host-c-abi
 rust/tcl-host-native
 rust/tcl-irule-test
+rust/tcl-irule-test-it
 rust/tcl-irules
 rust/tcl-irules-it
 rust/tcl-lexer
