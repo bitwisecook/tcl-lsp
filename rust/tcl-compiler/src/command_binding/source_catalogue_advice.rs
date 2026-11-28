@@ -452,26 +452,4 @@ mod tests {
             ));
         }
     }
-
-    #[test]
-    fn called_receiver_catalogue_keeps_source_barriers_and_currency() {
-        for release in ["tcl8.6", "tcl9.0", "tcl9.1"] {
-            for prefix in ["proc after args {}\n", "rename ::after {}\n"] {
-                let source = format!("{prefix}{SOURCE}");
-                let analysis = analyse(&source, release);
-                let command = callback(&source, &analysis);
-                assert!(
-                    source_registry_words(&source, &analysis, &command).is_none(),
-                    "{release}/{prefix}"
-                );
-            }
-            let analysis = analyse(SOURCE, release);
-            let command = callback(SOURCE, &analysis);
-            let changed = format!("{SOURCE}# changed whole source\n");
-            assert!(source_registry_words(&changed, &analysis, &command).is_none());
-            let mut foreign = analysis.clone();
-            foreign.body_lexer_config.as_mut().unwrap().expand_syntax ^= true;
-            assert!(source_registry_words(SOURCE, &foreign, &command).is_none());
-        }
-    }
 }

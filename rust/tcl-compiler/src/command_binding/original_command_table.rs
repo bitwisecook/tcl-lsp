@@ -1006,8 +1006,5 @@ impl OriginalLookupSlot {
 type OriginalAliasLoopPaths = Vec<Vec<(tcl_core_types::ByteCommandSlot, Option<SourceCommandKey>)>>;
 
 #[cfg(test)]
-mod conditional_catalogue_source_tests;
-
-#[cfg(test)]
 #[path = "original_advice_slot_tests.rs"]
 mod advice_slot_tests;

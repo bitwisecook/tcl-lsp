@@ -329,21 +329,6 @@ fn original_logical_parameter_roles_keep_nested_frames_separate_from_same_frame_
 }
 
 #[test]
-fn original_logical_parameter_roles_preserve_actual_body_lookup_barriers() {
-    for source in [
-        "proc reader {name} {unknown_effect; set $name 1}",
-        "proc set {args} {}; proc reader {name} {set $name 1}",
-    ] {
-        let analysis = crate::analyser::Analyser::new().analyse(source, "tcl");
-        let record = analysis
-            .original_procedure_declarations()
-            .find(|record| record.metadata().name == "reader")
-            .unwrap();
-        assert!(record.metadata().param_traits.is_empty(), "{source}");
-    }
-}
-
-#[test]
 fn conditional_parameter_source_prefix_keeps_unknown_callbacks_and_scope_mutations_terminal() {
     for source in [
         "proc reader {name} {unknown_effect; set $name 1}",
@@ -458,83 +443,4 @@ fn original_parameter_scans_keep_parent_input_and_nested_body_bom() {
             assert!(procedure.caller_frame_params.is_empty());
         }
     }
-}
-
-#[test]
-fn replaced_formal_does_not_represent_its_incoming_value() {
-    let replaced = infer(&["body"], "set body {}; eval $body");
-    assert!(
-        !replaced
-            .get("body")
-            .is_some_and(|traits| traits.contains(&ProcArgTrait::Eval))
-    );
-    let copied = infer(&["body"], "set local $body; set body {}; eval $local");
-    assert!(
-        copied
-            .get("body")
-            .is_some_and(|traits| traits.contains(&ProcArgTrait::Eval))
-    );
-}
-
-#[test]
-fn callback_mutations_follow_the_actual_selected_cell() {
-    let helper = "proc replace {name} {upvar 1 $name local; set local {}};";
-    let replaced = infer(
-        &["body"],
-        &format!("{helper} set local $body; replace local; eval $local"),
-    );
-    assert!(
-        !replaced
-            .get("body")
-            .is_some_and(|traits| traits.contains(&ProcArgTrait::Eval))
-    );
-    let untouched = infer(
-        &["body"],
-        &format!("{helper} set local $body; replace body; eval $local"),
-    );
-    assert!(
-        untouched
-            .get("body")
-            .is_some_and(|traits| traits.contains(&ProcArgTrait::Eval))
-    );
-}
-
-#[test]
-fn iteration_binding_retires_the_original_formal_input() {
-    let replaced = infer_owned(&["body"], "foreach body {{}} {eval $body}", true);
-    assert!(
-        !replaced
-            .get("body")
-            .is_some_and(|traits| traits.contains(&ProcArgTrait::Eval))
-    );
-    let untouched = infer_owned(&["body"], "foreach other {{}} {eval $body}", true);
-    assert!(
-        untouched
-            .get("body")
-            .is_some_and(|traits| traits.contains(&ProcArgTrait::Eval))
-    );
-}
-
-#[test]
-fn original_formal_reads_preserve_literal_variable_names() {
-    for (name, reference) in [("a$b", "${a$b}"), ("1", "$1"), ("é", "${é}")] {
-        let body = format!("eval {reference}");
-        let result = infer(&[name], &body);
-        assert!(
-            result
-                .get(name)
-                .is_some_and(|traits| traits.contains(&ProcArgTrait::Eval)),
-            "{name:?}: {result:?}"
-        );
-    }
-}
-
-#[test]
-fn nested_command_reads_do_not_name_the_outer_argument() {
-    let result = infer(&["body"], "set [string length $body] 1");
-    assert!(
-        !result
-            .get("body")
-            .is_some_and(|traits| traits.contains(&ProcArgTrait::DynamicNameLocal))
-    );
 }

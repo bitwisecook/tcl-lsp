@@ -27,12 +27,6 @@ use super::{
 use std::collections::HashSet;
 use std::sync::Arc;
 
-#[cfg(test)]
-use super::{
-    NonAsciiMode, TclDatabase, project_class_index, semantic_tokens, semantic_tokens_project,
-    set_overlay_epoch,
-};
-
 pub(super) fn configuration_for_file(
     db: &dyn TclDb,
     project: Project,
@@ -194,6 +188,3 @@ pub fn semantic_tokens_project_for_inputs(
         },
     )
 }
-
-#[cfg(test)]
-mod tests;

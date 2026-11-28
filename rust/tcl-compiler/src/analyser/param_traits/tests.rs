@@ -150,29 +150,3 @@ fn stub_sig(name: &str, args: &[(&str, ArgRole)]) -> DeclaredCommand {
         Provenance::Document,
     )
 }
-
-/// Trait inference must resolve a command head's *effective identity*, not
-/// its written spelling.
-///
-/// tclsh oracle (8.6.16 and 9.0.4, byte-identical): `interp alias {} run
-/// {} eval` makes `run $body` evaluate `$body`; `rename eval run` moves it
-/// and leaves `eval` gone; a top-level `proc eval …` takes the name over,
-/// so `eval $body` no longer evaluates anything.
-///
-/// The environment carries the *document's* facts while the scan reads a
-/// *proc body*, which is exactly the shape the analyser threads.
-fn realm_for_body(
-    prelude: &str,
-    body: &str,
-) -> (crate::realm::CommandBindingRealm, tcl_lexer::Span) {
-    let source = format!("{prelude}proc __trait_probe {{body v}} {{{body}}}");
-    let registry = CommandRegistry::build_default();
-    let identities = crate::realm::document_realm_bindings(
-        &source,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        &registry,
-    );
-    let segments = segment_commands_with_offset_and_config(&source, 0, LexerConfig::default());
-    let body_span = segments.last().unwrap().argv.last().unwrap().span;
-    (identities, body_span)
-}

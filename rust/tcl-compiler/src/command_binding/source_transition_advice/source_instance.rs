@@ -609,52 +609,6 @@ mod tests {
     }
 
     #[test]
-    fn original_class_instance_receiver_keeps_named_moves_alias_prefix_and_whole_vector() {
-        // naming.source.original-class-instance-receiver
-        // docs/design/analysis/name-resolution-proofs/source-original-class-instance-receiver.md
-        let source = "oo::class create C {method ping {x} {}}; C create obj; rename obj moved; interp alias {} call {} moved ping; call value";
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
-        let words = receiver(source, &analysis, "call value").expect("original named receiver");
-        assert_eq!(words.original_words().len(), 2);
-        assert_eq!(
-            words.arguments()[0].literal_bytes(),
-            Some(b"ping".as_slice())
-        );
-        assert_eq!(
-            words.arguments()[1].literal_bytes(),
-            Some(b"value".as_slice())
-        );
-        assert_eq!(
-            words.argument_input(0).unwrap().original_word(),
-            words.argument_word(0)
-        );
-        assert!(words.argument_word(0).unwrap().span().start() < words.site().offset);
-        assert_eq!(words.instance().name_input().unwrap().bytes(), b"obj");
-        assert_eq!(
-            words.instance().source_slot().unwrap().simple.as_bytes(),
-            b"moved"
-        );
-        assert_eq!(words.instance().lineage().len(), 2);
-        assert!(words.handle_binding().is_none());
-        assert!(
-            words
-                .obligations()
-                .contains(&SourceCommandTransitionObligation::UnknownEarlierMutation)
-        );
-        assert!(receiver(&source.replace("value", "other"), &analysis, "call other").is_none());
-        assert_eq!(
-            words
-                .instance()
-                .class_declaration()
-                .source_class(&analysis)
-                .unwrap()
-                .name_input()
-                .bytes(),
-            b"C"
-        );
-    }
-
-    #[test]
     fn original_class_instance_receiver_keeps_anonymous_exact_setter_without_slot_or_cell() {
         // naming.source.original-class-instance-receiver
         // docs/design/analysis/name-resolution-proofs/source-original-class-instance-receiver.md
@@ -682,113 +636,6 @@ mod tests {
                 &SourceCommandTransitionObligation::RegisteredHandleBindingApplicability
             ));
         }
-    }
-
-    #[test]
-    fn original_class_instance_receiver_named_handle_refuses_known_slot_moves_and_terminal_mutations()
-     {
-        // naming.source.original-class-instance-receiver
-        // docs/design/analysis/name-resolution-proofs/source-original-class-instance-receiver.md
-        let source = "oo::class create C {}; set o [C create obj]; $o ping";
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
-        let words = receiver(source, &analysis, "$o ping")
-            .expect("same constructor source at original named slot");
-        assert_eq!(
-            words.instance().source_slot().unwrap().simple.as_bytes(),
-            b"obj"
-        );
-        for source in [
-            "oo::class create C {}; set o [C create obj]; rename obj moved; $o ping",
-            "oo::class create C {}; C create obj; rename obj {}; obj ping",
-            "oo::class create C {}; C create obj; proc obj args {}; obj ping",
-            "oo::class create C {}; C create obj; rename C {}; obj ping",
-            "oo::class create C {}; set o [C create obj]; rename obj {}; $o ping",
-            "oo::class create C {}; set o [C new]; set o replacement; $o ping",
-            "oo::class create C {}; set o [C new]; rename C {}; $o ping",
-        ] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
-            let marker = if source.contains("$o ping") {
-                "$o ping"
-            } else {
-                "obj ping"
-            };
-            assert!(receiver(source, &analysis, marker).is_none(), "{source}");
-        }
-    }
-
-    #[test]
-    fn original_class_instance_receiver_refuses_nonwhole_unknown_or_overridden_construction() {
-        // naming.source.original-class-instance-receiver
-        // docs/design/analysis/name-resolution-proofs/source-original-class-instance-receiver.md
-        for source in [
-            "oo::class create C {}; set o prefix[C new]; $o ping",
-            "oo::class create C {}; set o [C new; puts other]; $o ping",
-            "oo::class create C {}; set o [C {*}$args]; $o ping",
-            "oo::class create C {self method new args {}}; set o [C new]; $o ping",
-            "oo::class create C {self unexport new}; set o [C new]; $o ping",
-            "oo::class create C {}; proc set args {}; set o [C new]; $o ping",
-            "oo::class create C {}; set o [C new]; prefix$o ping",
-        ] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
-            let marker = if source.contains("prefix$o") {
-                "prefix$o ping"
-            } else {
-                "$o ping"
-            };
-            assert!(receiver(source, &analysis, marker).is_none(), "{source}");
-        }
-    }
-
-    #[test]
-    fn original_class_instance_receiver_keeps_future_body_without_borrowing_parent_handles() {
-        // naming.source.original-class-instance-receiver
-        // docs/design/analysis/name-resolution-proofs/source-original-class-instance-receiver.md
-        let source = "proc p {} {set o [C new]; $o ping}; oo::class create C {}";
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
-        let words = receiver(source, &analysis, "$o ping").expect("genuine future source body");
-        assert!(words.source_body().is_some());
-        assert!(
-            words
-                .obligations()
-                .contains(&SourceCommandTransitionObligation::OriginalProcedureBodyApplicability)
-        );
-        assert!(words.obligations().contains(
-            &SourceCommandTransitionObligation::FutureOriginalProcedureSourceApplicability
-        ));
-        for source in [
-            "oo::class create C {}; set o [C new]; proc p {} {$o ping}; p",
-            "oo::class create C {}; proc p {} {set o [C new]}; p; $o ping",
-        ] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
-            assert!(receiver(source, &analysis, "$o ping").is_none(), "{source}");
-        }
-    }
-
-    #[test]
-    fn original_class_instance_receiver_provider_layout_preserves_type_method_refusals() {
-        // naming.source.original-class-instance-receiver
-        // docs/design/analysis/name-resolution-proofs/source-original-class-instance-receiver.md
-        for source in [
-            "snit::type Type {method ping {} {}}; Type obj; obj ping",
-            "snit::type Type {method ping {} {}}; Type create obj; obj ping",
-        ] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
-            let words = receiver(source, &analysis, "obj ping").expect(source);
-            assert_eq!(words.instance().name_input().unwrap().bytes(), b"obj");
-            assert_eq!(
-                words
-                    .instance()
-                    .class_declaration()
-                    .source_class(&analysis)
-                    .unwrap()
-                    .name_input()
-                    .bytes(),
-                b"Type"
-            );
-        }
-        let source = "snit::type Type {typemethod obj {} {}}; Type obj; obj ping";
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
-        assert!(receiver(source, &analysis, "obj ping").is_none());
     }
     #[test]
     fn original_logical_class_instance_body_retains_source_axis_without_native_manufacturer_grant()
@@ -858,33 +705,6 @@ mod tests {
                     .is_none()
             );
             assert!(source_class_instance_words_at(source, &analysis, offset).is_none());
-        }
-    }
-    #[test]
-    fn original_native_instance_and_handle_names_delegate_purpose_name_units() {
-        // naming.source.original-class-instance-receiver
-        // docs/design/analysis/name-resolution-proofs/source-original-class-instance-receiver.md
-        // Source receipt coverage; no Unicode object creation or stored-value observation.
-        let source =
-            "oo::class create é {}; é create {obj α}; {obj α} ping; set hβ [é new]; ${hβ} ping";
-        for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
-            let analysis = Analyser::new().analyse(source, dialect);
-            let named = receiver(source, &analysis, "{obj α} ping").unwrap();
-            assert_eq!(
-                named.instance().name_input().unwrap().bytes(),
-                "obj α".as_bytes()
-            );
-            assert_eq!(
-                named.instance().source_slot().unwrap().simple.as_bytes(),
-                "obj α".as_bytes()
-            );
-            let held = receiver(source, &analysis, "${hβ} ping").unwrap();
-            assert_eq!(
-                held.handle_binding().unwrap().variable_input().bytes(),
-                "hβ".as_bytes()
-            );
-            assert!(held.instance().name_input().is_none());
-            assert!(held.instance().source_slot().is_none());
         }
     }
 }

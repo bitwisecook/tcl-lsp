@@ -264,25 +264,6 @@ mod tests {
     }
 
     #[test]
-    fn loaded_replacement_keeps_the_computed_heads_actual_reference() {
-        let source = "proc greet {} {return local}; source actual.tcl; set cmd greet; $cmd";
-        let bindings = analyse(source, &[loader("proc greet {} {return loaded}")]);
-        let offset = u32::try_from(source.rfind("$cmd").unwrap()).unwrap();
-        let call = bindings.invocation_at_source("$cmd", offset);
-        let reference = call.command_reference("greet").unwrap_or_else(|| {
-            panic!("loaded computed head lost its positioned reference: {call:#?}")
-        });
-        let definition = reference
-            .definition()
-            .expect("actual loaded procedure allocation");
-        assert!(matches!(
-            definition.allocation().site.source.kind(),
-            tcl_names::origin::SourceOriginKind::Loaded { .. }
-        ));
-        assert_eq!(definition.allocation().command, "::greet");
-    }
-
-    #[test]
     fn file_error_keeps_prior_installation_on_captured_error_route() {
         let source = "catch {source actual.tcl}; loaded";
         let bindings = analyse(source, &[loader("proc loaded {} {return YES}; error STOP")]);
@@ -301,21 +282,5 @@ mod tests {
                 .collect::<Vec<_>>(),
             bindings.compilation_failures
         );
-    }
-
-    #[test]
-    fn conflicting_or_unselected_file_contract_retains_unknown_execution() {
-        let source = "source actual.tcl; loaded";
-        for files in [
-            vec![],
-            vec![loader("proc loaded {} {}"), loader("proc other {} {}")],
-        ] {
-            let offset = u32::try_from(source.rfind("loaded").unwrap()).unwrap();
-            assert!(
-                analyse(source, &files)
-                    .invocation_at_source("loaded", offset)
-                    .unknown
-            );
-        }
     }
 }

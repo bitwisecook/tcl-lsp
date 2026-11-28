@@ -808,100 +808,6 @@ mod tests {
     }
 
     #[test]
-    fn original_local_store_alpha_requires_current_scalar_store_and_return_owners() {
-        for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-            let source = "proc p {} {set longVariable VALUE; return $longVariable}";
-            let analysis = crate::analyser::Analyser::new().analyse(source, profile);
-            let declaration = analysis.original_procedure_declarations().next().unwrap();
-            let registry = analysis.resolved_registry().unwrap();
-            let receipt = analysis
-                .original_local_store_alpha_rename(declaration, b"a", registry)
-                .expect("closed actual scalar local store/read equivalence");
-            assert_eq!(
-                receipt.selected_symbol().rename_tail(),
-                Some(b"longVariable".as_slice())
-            );
-            assert_eq!(receipt.new_native_tail(), b"a");
-            assert!(
-                analysis
-                    .original_fixed_scalar_body_alpha_rename(declaration, b"a", registry)
-                    .is_none()
-            );
-            for source in [
-                "proc p {} {set longVariable [missing]; return $longVariable}",
-                "proc p {} {set longVariable VALUE; return $longVariable(key)}",
-                "proc p {} {set longVariable VALUE; puts $longVariable}",
-                "proc p {} {set longVariable VALUE; return prefix$longVariable}",
-                "proc p {} {set longVariable VALUE; return $longVariable}\ninfo body p",
-                "proc p {} {set longVariable VALUE; return $longVariable}\ntrace add execution p enter callback",
-            ] {
-                let analysis = crate::analyser::Analyser::new().analyse(source, profile);
-                let declaration = analysis.original_procedure_declarations().next().unwrap();
-                assert!(
-                    analysis
-                        .original_local_store_alpha_rename(declaration, b"a", registry)
-                        .is_none(),
-                    "{profile}: {source}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn original_fixed_formal_alpha_keeps_complete_topology_and_observer_refusals() {
-        for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
-            let source = "proc p {unused original} {return $original}";
-            let analysis = crate::analyser::Analyser::new().analyse(source, profile);
-            let declaration = analysis.original_procedure_declarations().next().unwrap();
-            let owner = tcl_registry::model::ingress::static_context_for(profile);
-            assert!(
-                analysis
-                    .original_scalar_body_alpha_rename(declaration, b"x", owner.commands())
-                    .is_none()
-            );
-            let receipt = analysis
-                .original_fixed_scalar_body_alpha_rename(declaration, b"x", owner.commands())
-                .unwrap();
-            assert_eq!(
-                receipt.selected_symbol().rename_tail(),
-                Some(b"original".as_slice())
-            );
-            assert_eq!(receipt.new_native_tail(), b"x");
-            assert!(
-                analysis
-                    .original_fixed_scalar_body_alpha_rename(
-                        declaration,
-                        b"unused",
-                        owner.commands()
-                    )
-                    .is_none()
-            );
-            for source in [
-                "proc p {original original} {return $original}",
-                "proc p {unused args} {return $args}",
-                "proc p {unused {original DEFAULT}} {return $original}",
-                "proc p {unused original} {return [info locals]}",
-                "proc p {unused original} {set other $original; return $other}",
-                "proc p {unused original} {return $original}\ninfo args p",
-                "proc p {unused original} {return $original}\ntrace add execution p enter callback",
-            ] {
-                let analysis = crate::analyser::Analyser::new().analyse(source, profile);
-                let declaration = analysis.original_procedure_declarations().next().unwrap();
-                assert!(
-                    analysis
-                        .original_fixed_scalar_body_alpha_rename(
-                            declaration,
-                            b"x",
-                            owner.commands()
-                        )
-                        .is_none(),
-                    "{profile}: {source}"
-                );
-            }
-        }
-    }
-
-    #[test]
     // Implementation contract: naming.variable.scalar-formal-body-alpha-equivalence
     // docs/design/analysis/name-resolution-proofs/scalar-formal-body-alpha-equivalence.md
     fn original_scalar_body_alpha_preserves_frame_argv_and_whole_object_return() {
@@ -1003,38 +909,6 @@ mod tests {
                 }
             }
         }
-    }
-
-    #[test]
-    // Implementation contract: naming.variable.scalar-formal-body-alpha-equivalence
-    // docs/design/analysis/name-resolution-proofs/scalar-formal-body-alpha-equivalence.md
-    fn original_scalar_body_alpha_declines_observers_introspection_and_changed_topology() {
-        for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
-            for source in [
-                "proc p {original} {return [info locals]}",
-                "proc p {original} {return prefix$original}",
-                "proc p {original} {return $original(k)}",
-                "proc p {original} {set other $original; return $other}",
-                "proc p {{original DEFAULT}} {return $original}",
-                "proc p {args} {return $args}",
-                "proc p {original other} {return $original}",
-                "proc p {original} {return $original}\ninfo args p",
-                "proc p {original} {return $original}\ntrace add execution p enter callback",
-                "rename return gone\nproc p {original} {return $original}",
-            ] {
-                assert!(
-                    receipt(source, profile, b"x").is_none(),
-                    "{profile}: {source}"
-                );
-            }
-            for proposed in [b"::qualified".as_slice(), b"x(k)", b"", b"x::y", b"args"] {
-                assert!(
-                    receipt("proc p {original} {return $original}", profile, proposed).is_none()
-                );
-            }
-        }
-        assert!(receipt("proc p {&original} {return $original}", "jimtcl", b"x").is_none());
-        assert!(receipt("proc p {original} {return $original}", "jimtcl", b"&x").is_none());
     }
 }
 

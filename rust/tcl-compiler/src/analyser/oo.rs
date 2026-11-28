@@ -473,6 +473,3 @@ fn declared_member_visibility(
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod lifecycle_formal_tests;

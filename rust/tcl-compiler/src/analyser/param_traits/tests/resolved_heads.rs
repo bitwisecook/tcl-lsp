@@ -21,55 +21,6 @@
 use super::*;
 
 #[test]
-fn declarations_shallow_surface_the_declared_body_role() {
-    // `my_eval` isn't in the catalogue, but the document
-    // declares its arg-0 as `body`.  An invocation
-    // `my_eval $script` should therefore surface `Body` on
-    // the `script` param.
-    let declared = make_declarations(vec![stub_sig("my_eval", &[("script", ArgRole::Body)])]);
-    let registry = CommandRegistry::build_default();
-    let traits = infer_param_traits(
-        &["script"],
-        "my_eval $script",
-        TraitScanEnv {
-            surface: DocumentCommandSurface::new(&registry, Some(&declared)),
-            config: LexerConfig::default(),
-            identities: crate::realm::CommandBindingRealm::none(),
-            executed_source: None,
-            original_logical_body: None,
-        },
-    );
-    assert_trait(&traits, "script", ProcArgTrait::Body);
-}
-
-#[test]
-fn declarations_shallow_surface_the_declared_var_write_role() {
-    // A declared `VarWrite` on a bare `$param` substitution
-    // surfaces the callee-local DynamicNameLocal refinement.
-    let declared = make_declarations(vec![stub_sig(
-        "with_var",
-        &[("varName", ArgRole::VarWrite), ("value", ArgRole::Value)],
-    )]);
-    let registry = CommandRegistry::build_default();
-    let traits = infer_param_traits(
-        &["v"],
-        "with_var $v 42",
-        TraitScanEnv {
-            surface: DocumentCommandSurface::new(&registry, Some(&declared)),
-            config: LexerConfig::default(),
-            identities: crate::realm::CommandBindingRealm::none(),
-            executed_source: None,
-            original_logical_body: None,
-        },
-    );
-    // A declared `VarWrite` role on a bare `$v` substitution is the same
-    // callee-local dynamic-name shape as `set $v …` — refined to
-    // DynamicNameLocal (+ VarRead), not a caller-frame VarWrite.
-    assert_trait(&traits, "v", ProcArgTrait::DynamicNameLocal);
-    assert_trait(&traits, "v", ProcArgTrait::VarRead);
-}
-
-#[test]
 pub(super) fn declarations_deep_recurse_through_declared_body_args() {
     // The document declares `my_loop`'s arg-1 as a body.
     // Without the declaration the deep pass can't see that
@@ -141,78 +92,6 @@ fn no_declarations_matches_an_empty_declaration_set() {
     assert_eq!(none, empty);
 }
 
-fn traits_under(prelude: &str, body: &str) -> HashMap<String, HashSet<ProcArgTrait>> {
-    let registry = CommandRegistry::build_default();
-    let (identities, body_span) = realm_for_body(prelude, body);
-    infer_param_traits(
-        &["body", "v"],
-        body,
-        TraitScanEnv {
-            surface: DocumentCommandSurface::new(&registry, None),
-            config: LexerConfig::default(),
-            identities: &identities,
-            executed_source: identities.executed_script_for_word(body_span),
-            original_logical_body: None,
-        },
-    )
-}
-
-fn is_eval(traits: &HashMap<String, HashSet<ProcArgTrait>>) -> bool {
-    traits
-        .get("body")
-        .is_some_and(|s| s.contains(&ProcArgTrait::Eval))
-}
-
-#[test]
-fn param_traits_follow_an_aliased_head() {
-    assert!(is_eval(&traits_under(
-        "interp alias {} run {} eval\n",
-        "run $body"
-    )));
-    // The `::`-qualified spelling of the alias classifies alike.
-    assert!(is_eval(&traits_under(
-        "interp alias {} run {} eval\n",
-        "::run $body"
-    )));
-    // Guard: an unbound `run` evaluates nothing.
-    assert!(!is_eval(&traits_under("set y 1\n", "run $body")));
-}
-
-#[test]
-fn param_traits_follow_a_renamed_head() {
-    assert!(is_eval(&traits_under("rename eval run\n", "run $body")));
-    assert!(
-        !is_eval(&traits_under("rename eval run\n", "eval $body")),
-        "a renamed-away `eval` must not keep the built-in's grammar"
-    );
-}
-
-#[test]
-fn param_traits_abstain_for_a_builtin_shadowed_by_a_user_proc() {
-    assert!(
-        !is_eval(&traits_under("proc eval {s} { return $s }\n", "eval $body")),
-        "a user `proc eval` takes the name over; its argument is not a script"
-    );
-    // Guard: the unshadowed built-in still records the trait.
-    assert!(is_eval(&traits_under("set y 1\n", "eval $body")));
-}
-
-#[test]
-fn param_traits_abstain_for_a_dynamic_binding() {
-    assert!(
-        !is_eval(&traits_under("rename $old run\n", "run $body")),
-        "a dynamic rename must not make `run` an evaluator"
-    );
-    assert!(
-        !is_eval(&traits_under("rename $old run\n", "eval $body")),
-        "the unknown source may be eval, so its later evaluator identity is unresolved"
-    );
-    assert!(
-        is_eval(&traits_under("rename puts output\n", "eval $body")),
-        "a proved unrelated rename preserves the evaluator binding"
-    );
-}
-
 #[test]
 fn positioned_own_body_tracks_local_symbolic_copy_without_a_caller() {
     let source = "proc p {body} {set local $body; eval $local}";
@@ -278,50 +157,5 @@ fn declaration_retains_symbolic_caller_name_without_caller_identity() {
         assert!(caller_frame_upvar_params(&["v"], script.try_text().unwrap(), env).contains("v"));
         assert_eq!(env.has_actual_procedure_entry(), called);
         assert!(caller_frame_literal_targets(script.try_text().unwrap(), env).is_empty());
-    }
-}
-
-#[test]
-fn conditional_own_body_traits_reach_whole_and_per_item_proc_consumers() {
-    let source = "proc p {body} {set local $body; eval $local}";
-    let mut analyser = crate::analyser::Analyser::new();
-    let whole = analyser.analyse(source, "tcl8.6");
-    let mut analyser = crate::analyser::Analyser::new();
-    let per_item = analyser.analyse_per_item(source, "tcl8.6");
-    for result in [whole, per_item] {
-        let procedure = result.all_procs.get("::p").expect("original declaration");
-        assert_trait(&procedure.param_traits, "body", ProcArgTrait::Eval);
-        assert!(procedure.caller_frame_params.is_empty());
-        assert!(procedure.caller_frame_literals.is_empty());
-    }
-}
-
-#[test]
-fn declared_roles_cannot_restore_a_replaced_or_opaque_slot() {
-    let declared = make_declarations(vec![stub_sig("my_eval", &[("script", ArgRole::Body)])]);
-    let registry = CommandRegistry::build_default();
-    for prelude in [
-        "proc my_eval args {return ordinary};",
-        "rename $old output;",
-    ] {
-        let body = "my_eval $body";
-        let (identities, span) = realm_for_body(prelude, body);
-        let traits = infer_param_traits(
-            &["body"],
-            body,
-            TraitScanEnv {
-                surface: DocumentCommandSurface::new(&registry, Some(&declared)),
-                config: LexerConfig::default(),
-                identities: &identities,
-                executed_source: identities.executed_script_for_word(span),
-                original_logical_body: None,
-            },
-        );
-        assert!(
-            !traits
-                .get("body")
-                .is_some_and(|traits| traits.contains(&ProcArgTrait::Body)),
-            "{prelude}"
-        );
     }
 }

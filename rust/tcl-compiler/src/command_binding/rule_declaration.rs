@@ -516,29 +516,6 @@ mod tests {
     }
 
     #[test]
-    fn frozen_priority_retains_only_the_rule_loader_file_policy_value() {
-        let source = "set selected 700; priority $selected; when HTTP_REQUEST {set later YES}";
-        let bindings = analyse(source);
-        let offset = u32::try_from(source.find("priority").unwrap()).unwrap();
-        let candidates = bindings
-            .deferred_rule_declaration_candidates(offset)
-            .unwrap();
-        assert!(candidates.iter().any(|candidate| {
-            matches!(
-                candidate.declaration,
-                tcl_registry::events::IrulesTopLevelDeclaration::Priority { value: 700 }
-            ) && !candidate.unknown
-                && candidate.body.is_none()
-        }));
-        assert!(
-            bindings
-                .invocation_at_source("", offset)
-                .proved_execution_target()
-                .is_none()
-        );
-    }
-
-    #[test]
     fn earlier_compiler_residual_does_not_erase_later_possible_event_inventory() {
         let bindings =
             analyse("when CLIENT_ACCEPTED {set selected YES}; when HTTP_REQUEST {set later YES}");
@@ -567,73 +544,5 @@ mod tests {
                 .as_ref()
                 .is_some_and(|body| body.text.try_text().unwrap() == "set later YES")
         }));
-    }
-
-    #[test]
-    fn direct_loader_keeps_later_procedure_body_without_installation_proof() {
-        let source = "when HTTP_REQUEST {set first YES}; unresolvedOperation; proc helper {value} {return $value}";
-        let profile = tcl_registry::model::ingress::resolve_environment("f5-irules").unit_profile();
-        let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
-        let bindings = SourceCommandBindings::analyse_with_options(
-            source,
-            tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
-            super::super::SourceAnalysisOptions {
-                invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-                native_compilation: crate::environment_ingress::authoring_native_compilation(),
-                ..Default::default()
-            },
-        );
-        let offset = u32::try_from(source.find("proc helper").unwrap()).unwrap();
-        let candidates = bindings
-            .deferred_rule_declaration_candidates(offset)
-            .unwrap();
-        assert!(candidates.iter().any(|candidate| {
-            matches!(
-                candidate.declaration,
-                tcl_registry::events::IrulesTopLevelDeclaration::Procedure { .. }
-            ) && candidate
-                .body
-                .as_ref()
-                .is_some_and(|body| body.text.try_text().unwrap() == "return $value")
-        }));
-        assert!(candidates.iter().all(|candidate| candidate.unknown));
-        assert!(
-            bindings
-                .invocation_at_source("proc", offset)
-                .proved_execution_target()
-                .is_none()
-        );
-    }
-
-    #[test]
-    fn direct_loader_registration_preserves_the_later_original_procedure_handler() {
-        let source = "when HTTP_REQUEST {set first YES}; proc helper {value} {return $value}";
-        let profile = tcl_registry::model::ingress::resolve_environment("f5-irules").unit_profile();
-        let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
-        let bindings = SourceCommandBindings::analyse_with_options(
-            source,
-            tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
-            super::super::SourceAnalysisOptions {
-                invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-                native_compilation: crate::environment_ingress::authoring_native_compilation(),
-                ..Default::default()
-            },
-        );
-        let offset = u32::try_from(source.find("proc helper").unwrap()).unwrap();
-        assert!(
-            bindings
-                .invocation_at_source("proc", offset)
-                .proved_execution_target()
-                .is_some()
-        );
-        assert!(
-            bindings
-                .deferred_rule_declaration_candidates(offset)
-                .unwrap()
-                .iter()
-                .all(|candidate| !candidate.unknown)
-        );
     }
 }

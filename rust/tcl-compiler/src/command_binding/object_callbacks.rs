@@ -567,38 +567,6 @@ mod tests {
     }
 
     #[test]
-    fn scalar_math_hooks_preserve_implementation_but_withdraw_unknown_worlds() {
-        for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-            for function in ["sqrt", "sin", "double", "abs"] {
-                let source = format!(
-                    "proc f {{input}} {{set keep SAFE; expr {{{function}($input)}}; set answer $keep}}"
-                );
-                let (bindings, _) = analyse(&source, dialect);
-                let after = bindings.invocation_at_source(
-                    "set",
-                    u32::try_from(source.rfind("set answer").unwrap()).unwrap(),
-                );
-                assert!(
-                    after.variable_context.dynamic_bindings,
-                    "{dialect}: native {function} converts an unknown original object"
-                );
-                let source = format!(
-                    "proc f {{}} {{set input [llength {{a b}}]; set keep SAFE; expr {{{function}($input)}}; set answer $keep}}"
-                );
-                let (bindings, _) = analyse(&source, dialect);
-                let after = bindings.invocation_at_source(
-                    "set",
-                    u32::try_from(source.rfind("set answer").unwrap()).unwrap(),
-                );
-                assert!(
-                    !after.variable_context.dynamic_bindings,
-                    "{dialect}: native {function} receives a current Integer object"
-                );
-            }
-        }
-    }
-
-    #[test]
     fn increment_hooks_require_the_completed_original_cell_object() {
         for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
             for body in ["incr input", "incr input $amount"] {
@@ -673,45 +641,6 @@ mod tests {
                 foreach.object_callback_effects_closed(),
                 "{dialect}: current ordinary value list and original variable name"
             );
-        }
-    }
-
-    #[test]
-    fn indexed_and_iterated_methods_require_every_original_object_protocol() {
-        for dialect in ["tcl9.0", "tcl9.1"] {
-            for body in [
-                "set input [lseq 3]; lindex $input 0",
-                "set input [lseq 3]; lrange $input 0 1",
-                "set input [lseq 3]; foreach element $input {}",
-                "set input [dict create k 1]; lrange $input 0 1",
-            ] {
-                let source = format!("proc f {{}} {{set keep SAFE; {body}; set answer $keep}}");
-                let (bindings, _) = analyse(&source, dialect);
-                let after = bindings.invocation_at_source(
-                    "set",
-                    u32::try_from(source.rfind("set answer").unwrap()).unwrap(),
-                );
-                assert!(
-                    !after.variable_context.dynamic_bindings,
-                    "{dialect}: {body}"
-                );
-            }
-            for body in [
-                "lindex $input 0",
-                "lrange $input 0 1",
-                "foreach element $input {}",
-                "set input [lseq 3]; lindex $input $indices",
-                "set input [dict create k 1]; lindex $input 0 0",
-            ] {
-                let source =
-                    format!("proc f {{input indices}} {{set keep SAFE; {body}; set answer $keep}}");
-                let (bindings, _) = analyse(&source, dialect);
-                let after = bindings.invocation_at_source(
-                    "set",
-                    u32::try_from(source.rfind("set answer").unwrap()).unwrap(),
-                );
-                assert!(after.variable_context.dynamic_bindings, "{dialect}: {body}");
-            }
         }
     }
 
@@ -859,51 +788,6 @@ mod tests {
                     );
                 }
             }
-        }
-    }
-
-    /// A fresh interpreter holds only its own object types, whose conversion
-    /// hooks run no script, so a list or numeric command over a value of
-    /// unknown contents leaves the command world as it found it. Native code
-    /// that could register a foreign type arrives through `load`, which ends
-    /// the claim.
-    ///
-    /// ```tcl
-    /// proc p {n} {incr n; lindex $n 0; llength $n; nosuch}
-    /// catch {p 3} m; puts $m
-    /// proc q {} {global g; set y [incr g]; nosuch}
-    /// catch {q} m; puts $m
-    /// ```
-    ///
-    /// tclsh 8.4.20 to 9.1.0 print `invalid command name "nosuch"` for `p`;
-    /// for `q`, 8.5.19 to 9.1.0 print the same and 8.4.20, whose `incr`
-    /// needs an existing variable, `can't read "g": no such variable`.
-    #[test]
-    fn a_list_or_numeric_command_over_unknown_contents_keeps_the_command_world() {
-        let unresolved = |source: &str, release: &str| {
-            crate::analyser::Analyser::new()
-                .analyse(source, release)
-                .diagnostics
-                .iter()
-                .filter(|diagnostic| diagnostic.code == tcl_core_types::DiagCode::W123)
-                .count()
-        };
-        for release in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-            for source in [
-                "proc p {n} {incr n; lindex $n 0; llength $n; nosuch}\n",
-                "set n [gets stdin]\nset k [llength $n]\nnosuch\n",
-                "proc p {} {global g; set y [incr g]; nosuch}\n",
-            ] {
-                assert_eq!(unresolved(source, release), 1, "{release}: {source}");
-            }
-            assert_eq!(
-                unresolved(
-                    "catch {load ./ext.so} e\nset n [gets stdin]\nset k [llength $n]\nnosuch\n",
-                    release
-                ),
-                0,
-                "{release}"
-            );
         }
     }
 

@@ -9,6 +9,8 @@ that depends on it.
 
 ## Start here
 
+Answers and open BIG-IP questions are kept in [`evidence/bigip/questions/`](../../../evidence/bigip/questions/README.md); this work order keeps the check procedures.
+
 This document is a deliverable of its own: a work order for an agent with shell and `tmsh` access to a lab BIG-IP who has never seen this repository. Every check below is self-contained in the sense that it names the build and modules it needs, the objects to create, the rule or script text, the traffic to send, what to capture and the answer that confirms or refutes each test that waits on it. Read the two tables, pick a check, follow the section it points to.
 
 **What you need.** A lab BIG-IP (the measurements on record are BIG-IP 21.1.0.1 build 0.0.26; record the build with `tmsh show sys version` and the platform with `tmsh show sys hardware`) with LTM and iRules provisioned (`tmsh list sys provision ltm`), shell and `tmsh` access, a free lab address and port 19912, and four TMMs where a check says "per TMM" (`tmsh show sys tmm-info`). The tmsh, iApp and iCall checks need no extra module. Never run `tmsh save sys config`. Delete everything you create.
@@ -729,7 +731,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `count` `0\|152 0 131`, `frame` `0\|:: 0`, `nssub` `0\|bad option "bnq1bogus": must be children, code, current, d…`, `plat` `0\|byteOrder machine os osVersion platform tmmVersion wordSiz…`, `tmm` `0\|0 4`, `tmsh` `0\|1 {invalid command name "tmsh::version"}`, … ([question](../../../evidence/bigip/questions/bigip-name-001.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | differs from 8.4.13 in `count`, `plat`, `tmm`, `ver` |
+| `ver` `0\|8.4.6 8.4 1 8.4`, `frame` `0\|::script 1`, `count` `0\|95 1 5`, `nssub` `0\|bad option "bnq1bogus": must be children, code, current, d…`, `plat` `0\|byteOrder machine os osVersion platform user wordSize`, `tmm` `0\|1 {invalid command name "TMM::cmp_count"}`, … ([question](../../../evidence/bigip/questions/bigip-name-001.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | differs from 8.4.13 in `count`, `frame`, `plat`, `tmsh`, `ver` |
+| `ver` `0\|8.4.6 8.4 1 8.4`, `frame` `0\|:: 0`, `count` `0\|95 13 9`, `nssub` `0\|bad option "bnq1bogus": must be children, code, current, d…`, `plat` `0\|byteOrder machine os osVersion platform user wordSize`, `tmm` `0\|1 {invalid command name "TMM::cmp_count"}`, … ([question](../../../evidence/bigip/questions/bigip-name-001.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | differs from 8.4.13 in `count`, `plat`, `tmsh`, `ver` |
+| `ver` `0\|8.4.6 8.4 1 8.4`, `frame` `0\|:: 0`, `count` `0\|95 13 10`, `nssub` `0\|bad option "bnq1bogus": must be children, code, current, d…`, `plat` `0\|byteOrder machine os osVersion platform user wordSize`, `tmm` `0\|1 {invalid command name "TMM::cmp_count"}`, … ([question](../../../evidence/bigip/questions/bigip-name-001.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | differs from 8.4.13 in `count`, `plat`, `tmsh`, `ver` |
 
 ### 4.2 Command name resolution
 
@@ -770,7 +775,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `abs` `0\|GLOBAL`, `def` `0\|`, `glob` `0\|GLOBAL`, `rel` `0\|NS` ([question](../../../evidence/bigip/questions/bigip-name-002.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `rel` `0\|NS`, `abs` `0\|GLOBAL`, `glob` `0\|GLOBAL` ([question](../../../evidence/bigip/questions/bigip-name-002.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `rel` `0\|NS`, `abs` `0\|GLOBAL`, `glob` `0\|GLOBAL` ([question](../../../evidence/bigip/questions/bigip-name-002.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `rel` `0\|NS`, `abs` `0\|GLOBAL`, `glob` `0\|GLOBAL` ([question](../../../evidence/bigip/questions/bigip-name-002.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-003 — Global fallback; no walk through ancestor namespaces
 
@@ -805,7 +813,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `ancest` `1\|invalid command name "bnq3anc"`, `def` `0\|`, `fallbk` `0\|GLOBAL` ([question](../../../evidence/bigip/questions/bigip-name-003.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `fallbk` `0\|GLOBAL`, `ancest` `1\|invalid command name "bnq3anc"` ([question](../../../evidence/bigip/questions/bigip-name-003.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `fallbk` `0\|GLOBAL`, `ancest` `1\|invalid command name "bnq3anc"` ([question](../../../evidence/bigip/questions/bigip-name-003.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `fallbk` `0\|GLOBAL`, `ancest` `1\|invalid command name "bnq3anc"` ([question](../../../evidence/bigip/questions/bigip-name-003.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-004 — Relative-qualified command names
 
@@ -842,7 +853,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `def` `0\|`, `far` `0\|ROOTQ`, `near` `0\|NESTED`, `none` `1\|invalid command name "bnq4in::z"` ([question](../../../evidence/bigip/questions/bigip-name-004.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `near` `0\|NESTED`, `far` `0\|ROOTQ`, `none` `1\|invalid command name "bnq4in::z"` ([question](../../../evidence/bigip/questions/bigip-name-004.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `near` `0\|NESTED`, `far` `0\|ROOTQ`, `none` `1\|invalid command name "bnq4in::z"` ([question](../../../evidence/bigip/questions/bigip-name-004.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `near` `0\|NESTED`, `far` `0\|ROOTQ`, `none` `1\|invalid command name "bnq4in::z"` ([question](../../../evidence/bigip/questions/bigip-name-004.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-005 — Runs of colons inside command names
 
@@ -881,7 +895,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `def` `0\|`, `innsev` `0\|P`, `many` `0\|P`, `relrun` `0\|P`, `triple` `0\|P` ([question](../../../evidence/bigip/questions/bigip-name-005.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `triple` `0\|P`, `many` `0\|P`, `relrun` `0\|P`, `innsev` `0\|P` ([question](../../../evidence/bigip/questions/bigip-name-005.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `triple` `0\|P`, `many` `0\|P`, `relrun` `0\|P`, `innsev` `0\|P` ([question](../../../evidence/bigip/questions/bigip-name-005.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `triple` `0\|P`, `many` `0\|P`, `relrun` `0\|P`, `innsev` `0\|P` ([question](../../../evidence/bigip/questions/bigip-name-005.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-006 — Trailing `::` names the empty-named command
 
@@ -922,7 +939,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `def` `0\|`, `info` `0\|::bnq6::`, `rel` `0\|EMPTYTAIL`, `three` `0\|EMPTYTAIL`, `two` `0\|EMPTYTAIL`, `which` `0\|::bnq6::` ([question](../../../evidence/bigip/questions/bigip-name-006.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `two` `0\|EMPTYTAIL`, `three` `0\|EMPTYTAIL`, `rel` `0\|EMPTYTAIL`, `which` `0\|::bnq6::`, `info` `0\|::bnq6::` ([question](../../../evidence/bigip/questions/bigip-name-006.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `two` `0\|EMPTYTAIL`, `three` `0\|EMPTYTAIL`, `rel` `0\|EMPTYTAIL`, `which` `0\|::bnq6::`, `info` `0\|::bnq6::` ([question](../../../evidence/bigip/questions/bigip-name-006.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `two` `0\|EMPTYTAIL`, `three` `0\|EMPTYTAIL`, `rel` `0\|EMPTYTAIL`, `which` `0\|::bnq6::`, `info` `0\|::bnq6::` ([question](../../../evidence/bigip/questions/bigip-name-006.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-007 — Single colons are ordinary name characters; leading `:` in a namespace
 
@@ -965,7 +985,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `def` `0\|`, `end` `0\|END`, `glob` `0\|GLOBALCOLON`, `leadg` `0\|LEADG`, `lead` `0\|1 {can't create procedure ":bnq7l" in non-global namespace…`, `mid` `0\|MID`, … ([question](../../../evidence/bigip/questions/bigip-name-007.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `mid` `0\|MID`, `end` `0\|END`, `glob` `0\|GLOBALCOLON`, `which` `0\|::bnq7::c:`, `lead` `0\|0 {}`, … ([question](../../../evidence/bigip/questions/bigip-name-007.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | differs from 8.4.13 in `lead` |
+| `def` `0\|`, `mid` `0\|MID`, `end` `0\|END`, `glob` `0\|GLOBALCOLON`, `which` `0\|::bnq7::c:`, `lead` `0\|0 {}`, … ([question](../../../evidence/bigip/questions/bigip-name-007.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | differs from 8.4.13 in `lead` |
+| `def` `0\|`, `mid` `0\|MID`, `end` `0\|END`, `glob` `0\|GLOBALCOLON`, `which` `0\|::bnq7::c:`, `lead` `0\|0 {}`, … ([question](../../../evidence/bigip/questions/bigip-name-007.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | differs from 8.4.13 in `lead` |
 
 #### BIGIP-NAME-008 — `namespace which -command`
 
@@ -1008,7 +1031,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `abs` `0\|::bnq8::p`, `builtin` `0\|::set`, `def` `0\|`, `fall` `0\|::bnq8g`, `miss` `0\|`, `noflag` `0\|::bnq8g`, … ([question](../../../evidence/bigip/questions/bigip-name-008.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `rel` `0\|::bnq8::p`, `fall` `0\|::bnq8g`, `abs` `0\|::bnq8::p`, `miss` `0\|`, `builtin` `0\|::set`, … ([question](../../../evidence/bigip/questions/bigip-name-008.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `rel` `0\|::bnq8::p`, `fall` `0\|::bnq8g`, `abs` `0\|::bnq8::p`, `miss` `0\|`, `builtin` `0\|::set`, … ([question](../../../evidence/bigip/questions/bigip-name-008.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `rel` `0\|::bnq8::p`, `fall` `0\|::bnq8g`, `abs` `0\|::bnq8::p`, `miss` `0\|`, `builtin` `0\|::set`, … ([question](../../../evidence/bigip/questions/bigip-name-008.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-009 — `namespace origin`
 
@@ -1047,7 +1073,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `built` `0\|::set`, `def` `0\|`, `imp` `0\|::bnq9a::p`, `miss` `1\|invalid command name "::bnq9b::none"`, `plain` `0\|::bnq9a::p` ([question](../../../evidence/bigip/questions/bigip-name-009.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `imp` `0\|::bnq9a::p`, `plain` `0\|::bnq9a::p`, `built` `0\|::set`, `miss` `1\|invalid command name "::bnq9b::none"` ([question](../../../evidence/bigip/questions/bigip-name-009.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `imp` `0\|::bnq9a::p`, `plain` `0\|::bnq9a::p`, `built` `0\|::set`, `miss` `1\|invalid command name "::bnq9b::none"` ([question](../../../evidence/bigip/questions/bigip-name-009.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `imp` `0\|::bnq9a::p`, `plain` `0\|::bnq9a::p`, `built` `0\|::set`, `miss` `1\|invalid command name "::bnq9b::none"` ([question](../../../evidence/bigip/questions/bigip-name-009.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-010 — `info commands` with qualified patterns
 
@@ -1090,7 +1119,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `bare` `0\|bnq10g`, `def` `0\|`, `innsp` `0\|p`, `inns` `0\|bnq10g`, `qual` `0\|::bnq10::p ::bnq10::q`, `relq` `0\|::bnq10::p ::bnq10::q`, … ([question](../../../evidence/bigip/questions/bigip-name-010.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `qual` `0\|::bnq10::p ::bnq10::q`, `relq` `0\|::bnq10::p ::bnq10::q`, `bare` `0\|bnq10g`, `rooted` `0\|::bnq10g`, `inns` `0\|bnq10g`, … ([question](../../../evidence/bigip/questions/bigip-name-010.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `qual` `0\|::bnq10::p ::bnq10::q`, `relq` `0\|::bnq10::p ::bnq10::q`, `bare` `0\|bnq10g`, `rooted` `0\|::bnq10g`, `inns` `0\|bnq10g`, … ([question](../../../evidence/bigip/questions/bigip-name-010.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `qual` `0\|::bnq10::p ::bnq10::q`, `relq` `0\|::bnq10::p ::bnq10::q`, `bare` `0\|bnq10g`, `rooted` `0\|::bnq10g`, `inns` `0\|bnq10g`, … ([question](../../../evidence/bigip/questions/bigip-name-010.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-011 — `rename` to and from qualified names
 
@@ -1133,7 +1165,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `def` `0\|`, `delete` `0\|`, `delmiss` `1\|can't delete "::bnq11a::none": command doesn't exist`, `move` `0\|B {}`, `nosrc` `1\|can't rename "::bnq11a::none": command doesn't exist`, `toexist` `1\|can't rename to "::bnq11a::s": command already exists`, … ([question](../../../evidence/bigip/questions/bigip-name-011.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `move` `0\|B {}`, `toexist` `1\|can't rename to "::bnq11a::s": command already exists`, `nosrc` `1\|can't rename "::bnq11a::none": command doesn't exist`, `delmiss` `1\|can't delete "::bnq11a::none": command doesn't exist`, `tonew` `0\|1 ::bnq11new::r`, … ([question](../../../evidence/bigip/questions/bigip-name-011.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `move` `0\|B {}`, `toexist` `1\|can't rename to "::bnq11a::s": command already exists`, `nosrc` `1\|can't rename "::bnq11a::none": command doesn't exist`, `delmiss` `1\|can't delete "::bnq11a::none": command doesn't exist`, `tonew` `0\|1 ::bnq11new::r`, … ([question](../../../evidence/bigip/questions/bigip-name-011.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `move` `0\|B {}`, `toexist` `1\|can't rename to "::bnq11a::s": command already exists`, `nosrc` `1\|can't rename "::bnq11a::none": command doesn't exist`, `delmiss` `1\|can't delete "::bnq11a::none": command doesn't exist`, `tonew` `0\|1 ::bnq11new::r`, … ([question](../../../evidence/bigip/questions/bigip-name-011.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-012 — `interp alias` names and target anchoring
 
@@ -1176,7 +1211,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `anchor` `0\|GLOBAL {}`, `call` `0\|LOCAL {fixed x}`, `def` `0\|`, `gone` `0\|`, `mk` `0\|::bnq12::a`, `newns` `0\|1 {GLOBAL {}}`, … ([question](../../../evidence/bigip/questions/bigip-name-012.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `mk` `0\|::bnq12::a`, `call` `0\|LOCAL {fixed x}`, `query` `0\|::bnq12::bnq12t fixed`, `anchor` `0\|GLOBAL {}`, `newns` `0\|1 {GLOBAL {}}`, … ([question](../../../evidence/bigip/questions/bigip-name-012.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `mk` `0\|::bnq12::a`, `call` `0\|LOCAL {fixed x}`, `query` `0\|::bnq12::bnq12t fixed`, `anchor` `0\|GLOBAL {}`, `newns` `0\|1 {GLOBAL {}}`, … ([question](../../../evidence/bigip/questions/bigip-name-012.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `mk` `0\|::bnq12::a`, `call` `0\|LOCAL {fixed x}`, `query` `0\|::bnq12::bnq12t fixed`, `anchor` `0\|GLOBAL {}`, `newns` `0\|1 {GLOBAL {}}`, … ([question](../../../evidence/bigip/questions/bigip-name-012.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-013 — Alias record after `rename`
 
@@ -1213,7 +1251,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `call` `0\|{a b} {c d}`, `def` `0\|`, `new` `0\|0 {}`, `old` `0\|::bnq13::t {a b}` ([question](../../../evidence/bigip/questions/bigip-name-013.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `old` `0\|::bnq13::t {a b}`, `call` `0\|{a b} {c d}`, `new` `0\|0 {}` ([question](../../../evidence/bigip/questions/bigip-name-013.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `old` `0\|::bnq13::t {a b}`, `call` `0\|{a b} {c d}`, `new` `0\|0 {}` ([question](../../../evidence/bigip/questions/bigip-name-013.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `old` `0\|::bnq13::t {a b}`, `call` `0\|{a b} {c d}`, `new` `0\|0 {}` ([question](../../../evidence/bigip/questions/bigip-name-013.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-014 — `unknown` and `namespace unknown`
 
@@ -1250,7 +1291,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `auto` `0\|0 0`, `child` `0\|UNK {bnq14nosuch a b}`, `exists` `0\|`, `nsunk` `1\|bad option "unknown": must be children, code, current, del…` ([question](../../../evidence/bigip/questions/bigip-name-014.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | differs from 8.4.13 in `auto`, `exists` |
+| `exists` `0\|unknown`, `nsunk` `1\|bad option "unknown": must be children, code, current, del…`, `child` `0\|UNK {bnq14nosuch a b}`, `auto` `0\|1 1` ([question](../../../evidence/bigip/questions/bigip-name-014.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `exists` `0\|unknown`, `nsunk` `1\|bad option "unknown": must be children, code, current, del…`, `child` `0\|UNK {bnq14nosuch a b}`, `auto` `0\|1 1` ([question](../../../evidence/bigip/questions/bigip-name-014.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `exists` `0\|unknown`, `nsunk` `1\|bad option "unknown": must be children, code, current, del…`, `child` `0\|UNK {bnq14nosuch a b}`, `auto` `0\|1 1` ([question](../../../evidence/bigip/questions/bigip-name-014.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-015 — Command heads that are braced, substituted, computed or list-built
 
@@ -1291,7 +1335,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `braced` `0\|A`, `comp` `0\|H`, `def` `0\|`, `listp` `0\|D`, `strng` `1\|invalid command name "::bnq15::two"`, `subst` `0\|B` ([question](../../../evidence/bigip/questions/bigip-name-015.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `braced` `0\|A`, `subst` `0\|B`, `comp` `0\|H`, `strng` `1\|invalid command name "::bnq15::two"`, `listp` `0\|D` ([question](../../../evidence/bigip/questions/bigip-name-015.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `braced` `0\|A`, `subst` `0\|B`, `comp` `0\|H`, `strng` `1\|invalid command name "::bnq15::two"`, `listp` `0\|D` ([question](../../../evidence/bigip/questions/bigip-name-015.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `braced` `0\|A`, `subst` `0\|B`, `comp` `0\|H`, `strng` `1\|invalid command name "::bnq15::two"`, `listp` `0\|D` ([question](../../../evidence/bigip/questions/bigip-name-015.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-016 — Unique-prefix abbreviation of built-in subcommands
 
@@ -1327,7 +1374,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `ambig` `0\|ambiguous option "e":`, `array` `0\|`, `info` `0\|0`, `ns` `0\|::`, `string` `0\|3` ([question](../../../evidence/bigip/questions/bigip-name-016.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `string` `0\|3`, `ns` `0\|::`, `info` `0\|0`, `array` `0\|`, `ambig` `0\|ambiguous option "e":` ([question](../../../evidence/bigip/questions/bigip-name-016.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `string` `0\|3`, `ns` `0\|::`, `info` `0\|0`, `array` `0\|`, `ambig` `0\|ambiguous option "e":` ([question](../../../evidence/bigip/questions/bigip-name-016.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `string` `0\|3`, `ns` `0\|::`, `info` `0\|0`, `array` `0\|`, `ambig` `0\|ambiguous option "e":` ([question](../../../evidence/bigip/questions/bigip-name-016.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 ### 4.3 Namespaces
 
@@ -1368,7 +1418,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `deep` `0\|::bnq17::a::b`, `kids` `0\|::bnq17::a`, `rel` `0\|::bnq17::c::d`, `run` `0\|::bnq17x::y`, `trail` `0\|::bnq17z` ([question](../../../evidence/bigip/questions/bigip-name-017.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `deep` `0\|::bnq17::a::b`, `kids` `0\|::bnq17::a`, `run` `0\|::bnq17x::y`, `trail` `0\|::bnq17z`, `rel` `0\|::bnq17::c::d` ([question](../../../evidence/bigip/questions/bigip-name-017.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `deep` `0\|::bnq17::a::b`, `kids` `0\|::bnq17::a`, `run` `0\|::bnq17x::y`, `trail` `0\|::bnq17z`, `rel` `0\|::bnq17::c::d` ([question](../../../evidence/bigip/questions/bigip-name-017.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `deep` `0\|::bnq17::a::b`, `kids` `0\|::bnq17::a`, `run` `0\|::bnq17x::y`, `trail` `0\|::bnq17z`, `rel` `0\|::bnq17::c::d` ([question](../../../evidence/bigip/questions/bigip-name-017.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-018 — `namespace current`, `parent`, `children` and their missing-namespace messages
 
@@ -1411,7 +1464,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `cur` `0\|::bnq18::kid ::bnq18`, `def` `0\|`, `kidmiss` `1\|unknown namespace "::bnq18::none" in namespace children co…`, `kids` `0\|::bnq18::kid ::bnq18 {}`, `parg` `0\|::bnq18 :: {}`, `parmiss` `1\|unknown namespace "::bnq18::none" in namespace parent comm…`, … ([question](../../../evidence/bigip/questions/bigip-name-018.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `cur` `0\|::bnq18::kid ::bnq18`, `parg` `0\|::bnq18 :: {}`, `kids` `0\|::bnq18::kid ::bnq18 {}`, `parmiss` `1\|unknown namespace "::bnq18::none" in namespace parent comm…`, `kidmiss` `1\|unknown namespace "::bnq18::none" in namespace children co…`, … ([question](../../../evidence/bigip/questions/bigip-name-018.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `cur` `0\|::bnq18::kid ::bnq18`, `parg` `0\|::bnq18 :: {}`, `kids` `0\|::bnq18::kid ::bnq18 {}`, `parmiss` `1\|unknown namespace "::bnq18::none" in namespace parent comm…`, `kidmiss` `1\|unknown namespace "::bnq18::none" in namespace children co…`, … ([question](../../../evidence/bigip/questions/bigip-name-018.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `cur` `0\|::bnq18::kid ::bnq18`, `parg` `0\|::bnq18 :: {}`, `kids` `0\|::bnq18::kid ::bnq18 {}`, `parmiss` `1\|unknown namespace "::bnq18::none" in namespace parent comm…`, `kidmiss` `1\|unknown namespace "::bnq18::none" in namespace children co…`, … ([question](../../../evidence/bigip/questions/bigip-name-018.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-019 — `namespace qualifiers` and `namespace tail` on odd spellings
 
@@ -1441,7 +1497,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `quals` `0\|::a::b a {} foo {} {}`, `tails` `0\|c b {} {} a:b {}` ([question](../../../evidence/bigip/questions/bigip-name-019.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `quals` `0\|::a::b a {} foo {} {}`, `tails` `0\|c b {} {} a:b {}` ([question](../../../evidence/bigip/questions/bigip-name-019.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `quals` `0\|::a::b a {} foo {} {}`, `tails` `0\|c b {} {} a:b {}` ([question](../../../evidence/bigip/questions/bigip-name-019.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `quals` `0\|::a::b a {} foo {} {}`, `tails` `0\|c b {} {} a:b {}` ([question](../../../evidence/bigip/questions/bigip-name-019.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-020 — `namespace exists`
 
@@ -1472,7 +1531,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `ex` `0\|1 0 {} 1 1 1 1` ([question](../../../evidence/bigip/questions/bigip-name-020.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `ex` `0\|1 0 {} 1 1 1 1` ([question](../../../evidence/bigip/questions/bigip-name-020.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `ex` `0\|1 0 {} 1 1 1 1` ([question](../../../evidence/bigip/questions/bigip-name-020.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `ex` `0\|1 0 {} 1 1 1 1` ([question](../../../evidence/bigip/questions/bigip-name-020.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-021 — Deleting and recreating a namespace
 
@@ -1511,7 +1573,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `again` `0\|NEW NEW`, `def` `0\|`, `delmiss` `1\|unknown namespace "::bnq21none" in namespace delete comman…`, `del` `0\|0 {} 0`, `gone` `1\|invalid command name "::bnq21::p"` ([question](../../../evidence/bigip/questions/bigip-name-021.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `del` `0\|0 {} 0`, `gone` `1\|invalid command name "::bnq21::p"`, `again` `0\|NEW NEW`, `delmiss` `1\|unknown namespace "::bnq21none" in namespace delete comman…` ([question](../../../evidence/bigip/questions/bigip-name-021.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `del` `0\|0 {} 0`, `gone` `1\|invalid command name "::bnq21::p"`, `again` `0\|NEW NEW`, `delmiss` `1\|unknown namespace "::bnq21none" in namespace delete comman…` ([question](../../../evidence/bigip/questions/bigip-name-021.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `del` `0\|0 {} 0`, `gone` `1\|invalid command name "::bnq21::p"`, `again` `0\|NEW NEW`, `delmiss` `1\|unknown namespace "::bnq21none" in namespace delete comman…` ([question](../../../evidence/bigip/questions/bigip-name-021.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-022 — Tcl 8.5+ `namespace` subcommands are absent
 
@@ -1546,7 +1611,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `ens` `1\|bad option "ensemble": must be children, code, current, de…`, `path` `1\|bad option "path": must be children, code, current, delete…`, `upvar` `1\|bad option "upvar": must be children, code, current, delet…` ([question](../../../evidence/bigip/questions/bigip-name-022.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `ens` `1\|bad option "ensemble": must be children, code, current, de…`, `path` `1\|bad option "path": must be children, code, current, delete…`, `upvar` `1\|bad option "upvar": must be children, code, current, delet…` ([question](../../../evidence/bigip/questions/bigip-name-022.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `ens` `1\|bad option "ensemble": must be children, code, current, de…`, `path` `1\|bad option "path": must be children, code, current, delete…`, `upvar` `1\|bad option "upvar": must be children, code, current, delet…` ([question](../../../evidence/bigip/questions/bigip-name-022.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `ens` `1\|bad option "ensemble": must be children, code, current, de…`, `path` `1\|bad option "path": must be children, code, current, delete…`, `upvar` `1\|bad option "upvar": must be children, code, current, delet…` ([question](../../../evidence/bigip/questions/bigip-name-022.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-023 — `namespace code` and `namespace inscope`
 
@@ -1585,7 +1653,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `code` `0\|::namespace inscope ::bnq23 {bnq23p X}`, `def` `0\|`, `insc` `0\|NS {Y Z}`, `miss` `1\|unknown namespace "::bnq23none" in inscope namespace comma…`, `run` `0\|NS X` ([question](../../../evidence/bigip/questions/bigip-name-023.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `code` `0\|::namespace inscope ::bnq23 {bnq23p X}`, `run` `0\|NS X`, `insc` `0\|NS {Y Z}`, `miss` `1\|unknown namespace "::bnq23none" in inscope namespace comma…` ([question](../../../evidence/bigip/questions/bigip-name-023.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `code` `0\|::namespace inscope ::bnq23 {bnq23p X}`, `run` `0\|NS X`, `insc` `0\|NS {Y Z}`, `miss` `1\|unknown namespace "::bnq23none" in inscope namespace comma…` ([question](../../../evidence/bigip/questions/bigip-name-023.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `code` `0\|::namespace inscope ::bnq23 {bnq23p X}`, `run` `0\|NS X`, `insc` `0\|NS {Y Z}`, `miss` `1\|unknown namespace "::bnq23none" in inscope namespace comma…` ([question](../../../evidence/bigip/questions/bigip-name-023.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-024 — `namespace import`, `export`, `forget`
 
@@ -1628,7 +1699,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `again` `1\|can't import command "p": already exists`, `call` `0\|A`, `clash` `1\|can't import command "q": already exists`, `def` `0\|`, `force` `0\|Q`, `forget` `0\|`, … ([question](../../../evidence/bigip/questions/bigip-name-024.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | differs from 8.4.13 in `again` |
+| `def` `0\|`, `imp` `0\|::bnq24b::p`, `call` `0\|A`, `again` `1\|can't import command "p": already exists`, `clash` `1\|can't import command "q": already exists`, `force` `0\|Q`, … ([question](../../../evidence/bigip/questions/bigip-name-024.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | differs from 8.4.13 in `again` |
+| `def` `0\|`, `imp` `0\|::bnq24b::p`, `call` `0\|A`, `again` `1\|can't import command "p": already exists`, `clash` `1\|can't import command "q": already exists`, `force` `0\|Q`, … ([question](../../../evidence/bigip/questions/bigip-name-024.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | differs from 8.4.13 in `again` |
+| `def` `0\|`, `imp` `0\|::bnq24b::p`, `call` `0\|A`, `again` `1\|can't import command "p": already exists`, `clash` `1\|can't import command "q": already exists`, `force` `0\|Q`, … ([question](../../../evidence/bigip/questions/bigip-name-024.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | differs from 8.4.13 in `again` |
 
 ### 4.4 Variables and array elements
 
@@ -1675,7 +1749,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `abs` `0\|NSVAL`, `def` `0\|`, `dollar` `0\|NSVAL NSVAL NSVAL GVAL`, `nopar` `1\|can't set "::bnq25none::x": parent namespace doesn't exist`, `rdmiss` `1\|can't read "::bnq25::none": no such variable`, `rel` `0\|NSVAL`, … ([question](../../../evidence/bigip/questions/bigip-name-025.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `abs` `0\|NSVAL`, `rel` `0\|NSVAL`, `dollar` `0\|NSVAL NSVAL NSVAL GVAL`, `wr` `0\|5`, `nopar` `1\|can't set "::bnq25none::x": parent namespace doesn't exist`, … ([question](../../../evidence/bigip/questions/bigip-name-025.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `abs` `0\|NSVAL`, `rel` `0\|NSVAL`, `dollar` `0\|NSVAL NSVAL NSVAL GVAL`, `wr` `0\|5`, `nopar` `1\|can't set "::bnq25none::x": parent namespace doesn't exist`, … ([question](../../../evidence/bigip/questions/bigip-name-025.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `abs` `0\|NSVAL`, `rel` `0\|NSVAL`, `dollar` `0\|NSVAL NSVAL NSVAL GVAL`, `wr` `0\|5`, `nopar` `1\|can't set "::bnq25none::x": parent namespace doesn't exist`, … ([question](../../../evidence/bigip/questions/bigip-name-025.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-026 — Unqualified variables inside `namespace eval`: global fallback and creation
 
@@ -1716,7 +1793,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `create` `0\|1 0`, `def` `0\|`, `exists` `0\|1`, `read` `0\|GLOBAL`, `which` `0\|::bnq26g`, `write` `0\|CHANGED 0` ([question](../../../evidence/bigip/questions/bigip-name-026.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `read` `0\|GLOBAL`, `exists` `0\|1`, `which` `0\|::bnq26g`, `write` `0\|CHANGED 0`, `create` `0\|1 0` ([question](../../../evidence/bigip/questions/bigip-name-026.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `read` `0\|GLOBAL`, `exists` `0\|1`, `which` `0\|::bnq26g`, `write` `0\|CHANGED 0`, `create` `0\|1 0` ([question](../../../evidence/bigip/questions/bigip-name-026.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `read` `0\|GLOBAL`, `exists` `0\|1`, `which` `0\|::bnq26g`, `write` `0\|CHANGED 0`, `create` `0\|1 0` ([question](../../../evidence/bigip/questions/bigip-name-026.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-027 — The `variable` command
 
@@ -1757,7 +1837,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `alt` `0\|y 0`, `arr` `1\|can't define "e(k)": name refers to an element in an array`, `decl` `0\|1 2 0 ::bnq27::c`, `inproc` `0\|2`, `qual` `0\|2`, `undef` `0\|0` ([question](../../../evidence/bigip/questions/bigip-name-027.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `decl` `0\|1 2 0 ::bnq27::c`, `inproc` `0\|2`, `qual` `0\|2`, `undef` `0\|0`, `alt` `0\|y 0`, `arr` `1\|can't define "e(k)": name refers to an element in an array` ([question](../../../evidence/bigip/questions/bigip-name-027.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `decl` `0\|1 2 0 ::bnq27::c`, `inproc` `0\|2`, `qual` `0\|2`, `undef` `0\|0`, `alt` `0\|y 0`, `arr` `1\|can't define "e(k)": name refers to an element in an array` ([question](../../../evidence/bigip/questions/bigip-name-027.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `decl` `0\|1 2 0 ::bnq27::c`, `inproc` `0\|2`, `qual` `0\|2`, `undef` `0\|0`, `alt` `0\|y 0`, `arr` `1\|can't define "e(k)": name refers to an element in an array` ([question](../../../evidence/bigip/questions/bigip-name-027.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-028 — The `global` command with plain and qualified names
 
@@ -1798,7 +1881,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `def` `0\|`, `new` `0\|1`, `plain` `0\|G`, `qual` `0\|NS`, `relq` `0\|NS`, `toplevel` `0\|G` ([question](../../../evidence/bigip/questions/bigip-name-028.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `plain` `0\|G`, `qual` `0\|NS`, `relq` `0\|NS`, `new` `0\|1`, `toplevel` `0\|G` ([question](../../../evidence/bigip/questions/bigip-name-028.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `plain` `0\|G`, `qual` `0\|NS`, `relq` `0\|NS`, `new` `0\|1`, `toplevel` `0\|G` ([question](../../../evidence/bigip/questions/bigip-name-028.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `plain` `0\|G`, `qual` `0\|NS`, `relq` `0\|NS`, `new` `0\|1`, `toplevel` `0\|G` ([question](../../../evidence/bigip/questions/bigip-name-028.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-029 — `upvar` name and level forms
 
@@ -1841,7 +1927,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `abs0` `0\|ABS`, `arrloc` `0\|0 1`, `deflt` `0\|DEF`, `elem` `0\|ELEM`, `lvl1` `0\|SET`, `qual` `0\|QUAL`, … ([question](../../../evidence/bigip/questions/bigip-name-029.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `lvl1` `0\|SET`, `deflt` `0\|DEF`, `abs0` `0\|ABS`, `zero` `0\|ZERO`, `qual` `0\|QUAL`, `elem` `0\|ELEM`, … ([question](../../../evidence/bigip/questions/bigip-name-029.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `lvl1` `0\|SET`, `deflt` `0\|DEF`, `abs0` `0\|ABS`, `zero` `0\|ZERO`, `qual` `0\|QUAL`, `elem` `0\|ELEM`, … ([question](../../../evidence/bigip/questions/bigip-name-029.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `lvl1` `0\|SET`, `deflt` `0\|DEF`, `abs0` `0\|ABS`, `zero` `0\|ZERO`, `qual` `0\|QUAL`, `elem` `0\|ELEM`, … ([question](../../../evidence/bigip/questions/bigip-name-029.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-030 — `uplevel` level forms
 
@@ -1880,7 +1969,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `abs` `0\|ABS`, `deflt` `0\|DEF`, `level` `0\|0 1 2`, `ns` `0\|::bnq30`, `one` `0\|UP` ([question](../../../evidence/bigip/questions/bigip-name-030.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `one` `0\|UP`, `deflt` `0\|DEF`, `abs` `0\|ABS`, `ns` `0\|::bnq30`, `level` `0\|0 1 2` ([question](../../../evidence/bigip/questions/bigip-name-030.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `one` `0\|UP`, `deflt` `0\|DEF`, `abs` `0\|ABS`, `ns` `0\|::bnq30`, `level` `0\|0 1 2` ([question](../../../evidence/bigip/questions/bigip-name-030.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `one` `0\|UP`, `deflt` `0\|DEF`, `abs` `0\|ABS`, `ns` `0\|::bnq30`, `level` `0\|0 1 2` ([question](../../../evidence/bigip/questions/bigip-name-030.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-031 — Array element names given to commands (`set name(index)`)
 
@@ -1925,7 +2017,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `basic` `0\|1 k`, `colons` `0\|5`, `empty` `0\|4`, `nested` `0\|k x(y)`, `nsarr` `0\|1 6`, `scalarr` `1\|can't set "bnq31s(k)": variable isn't array`, … ([question](../../../evidence/bigip/questions/bigip-name-031.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `basic` `0\|1 k`, `nested` `0\|k x(y)`, `space` `0\|3`, `empty` `0\|4`, `colons` `0\|5`, `nsarr` `0\|1 6`, … ([question](../../../evidence/bigip/questions/bigip-name-031.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `basic` `0\|1 k`, `nested` `0\|k x(y)`, `space` `0\|3`, `empty` `0\|4`, `colons` `0\|5`, `nsarr` `0\|1 6`, … ([question](../../../evidence/bigip/questions/bigip-name-031.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `basic` `0\|1 k`, `nested` `0\|k x(y)`, `space` `0\|3`, `empty` `0\|4`, `colons` `0\|5`, `nsarr` `0\|1 6`, … ([question](../../../evidence/bigip/questions/bigip-name-031.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-032 — Variable names with unusual bytes
 
@@ -1964,7 +2059,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `brace` `0\|B`, `dollar` `0\|D`, `empty` `0\|E`, `nulidx` `0\|3 NULIDX SHORT 2`, `nul` `0\|7 NUL PLAIN 1` ([question](../../../evidence/bigip/questions/bigip-name-032.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `empty` `0\|E`, `dollar` `0\|D`, `brace` `0\|B`, `nul` `0\|7 NUL PLAIN 1`, `nulidx` `0\|3 NULIDX SHORT 2` ([question](../../../evidence/bigip/questions/bigip-name-032.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `empty` `0\|E`, `dollar` `0\|D`, `brace` `0\|B`, `nul` `0\|7 NUL PLAIN 1`, `nulidx` `0\|3 NULIDX SHORT 2` ([question](../../../evidence/bigip/questions/bigip-name-032.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `empty` `0\|E`, `dollar` `0\|D`, `brace` `0\|B`, `nul` `0\|7 NUL PLAIN 1`, `nulidx` `0\|3 NULIDX SHORT 2` ([question](../../../evidence/bigip/questions/bigip-name-032.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-033 — `info exists`, `info vars`, `info globals` with qualified names and patterns
 
@@ -2007,7 +2105,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `def` `0\|`, `exists` `0\|1 1 1 0 0 0`, `globals` `0\|bnq33g {} {}`, `glob` `0\|bnq33g ::bnq33g`, `inns` `0\|bnq33a bnq33arr bnq33g`, `relv` `0\|::bnq33::bnq33a ::bnq33::bnq33arr`, … ([question](../../../evidence/bigip/questions/bigip-name-033.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | differs from 8.4.13 in `globals` |
+| `def` `0\|`, `exists` `0\|1 1 1 0 0 0`, `vars` `0\|::bnq33::bnq33a ::bnq33::bnq33arr`, `relv` `0\|::bnq33::bnq33a ::bnq33::bnq33arr`, `glob` `0\|bnq33g ::bnq33g`, `inns` `0\|bnq33a bnq33arr bnq33g`, … ([question](../../../evidence/bigip/questions/bigip-name-033.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | differs from 8.4.13 in `globals` |
+| `def` `0\|`, `exists` `0\|1 1 1 0 0 0`, `vars` `0\|::bnq33::bnq33a ::bnq33::bnq33arr`, `relv` `0\|::bnq33::bnq33a ::bnq33::bnq33arr`, `glob` `0\|bnq33g ::bnq33g`, `inns` `0\|bnq33a bnq33arr bnq33g`, … ([question](../../../evidence/bigip/questions/bigip-name-033.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | differs from 8.4.13 in `globals` |
+| `def` `0\|`, `exists` `0\|1 1 1 0 0 0`, `vars` `0\|::bnq33::bnq33a ::bnq33::bnq33arr`, `relv` `0\|::bnq33::bnq33a ::bnq33::bnq33arr`, `glob` `0\|bnq33g ::bnq33g`, `inns` `0\|bnq33a bnq33arr bnq33g`, … ([question](../../../evidence/bigip/questions/bigip-name-033.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | differs from 8.4.13 in `globals` |
 
 ### 4.5 `$` substitution
 
@@ -2054,7 +2155,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `cmd` `0\|K`, `colon` `0\|PQ`, `def` `0\|`, `empty` `0\|EMPTY`, `nest` `0\|XY)`, `plain` `0\|K`, … ([question](../../../evidence/bigip/questions/bigip-name-034.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `plain` `0\|K`, `var` `0\|K`, `cmd` `0\|K`, `space` `0\|AB`, `nest` `0\|XY)`, … ([question](../../../evidence/bigip/questions/bigip-name-034.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `plain` `0\|K`, `var` `0\|K`, `cmd` `0\|K`, `space` `0\|AB`, `nest` `0\|XY)`, … ([question](../../../evidence/bigip/questions/bigip-name-034.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `plain` `0\|K`, `var` `0\|K`, `cmd` `0\|K`, `space` `0\|AB`, `nest` `0\|XY)`, … ([question](../../../evidence/bigip/questions/bigip-name-034.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-035 — `${name}` and `${name(index)}`
 
@@ -2094,7 +2198,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `adj` `0\|ESCtail`, `close` `0\|FIRSTy}`, `def` `0\|`, `elem` `0\|ELEM`, `space` `0\|SPACE` ([question](../../../evidence/bigip/questions/bigip-name-035.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `elem` `0\|ELEM`, `space` `0\|SPACE`, `close` `0\|FIRSTy}`, `adj` `0\|ESCtail` ([question](../../../evidence/bigip/questions/bigip-name-035.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `elem` `0\|ELEM`, `space` `0\|SPACE`, `close` `0\|FIRSTy}`, `adj` `0\|ESCtail` ([question](../../../evidence/bigip/questions/bigip-name-035.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `elem` `0\|ELEM`, `space` `0\|SPACE`, `close` `0\|FIRSTy}`, `adj` `0\|ESCtail` ([question](../../../evidence/bigip/questions/bigip-name-035.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-036 — Qualified names followed by `(`
 
@@ -2137,7 +2244,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `braced` `0\|NSARR`, `clean` `0\|`, `def` `0\|`, `etail` `0\|EMPTYNAME`, `idx` `0\|NSARR`, `qual` `0\|NSARR`, … ([question](../../../evidence/bigip/questions/bigip-name-036.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `qual` `0\|NSARR`, `rel` `0\|NSARR`, `idx` `0\|NSARR`, `braced` `0\|NSARR`, `etail` `0\|EMPTYNAME`, … ([question](../../../evidence/bigip/questions/bigip-name-036.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `qual` `0\|NSARR`, `rel` `0\|NSARR`, `idx` `0\|NSARR`, `braced` `0\|NSARR`, `etail` `0\|EMPTYNAME`, … ([question](../../../evidence/bigip/questions/bigip-name-036.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `qual` `0\|NSARR`, `rel` `0\|NSARR`, `idx` `0\|NSARR`, `braced` `0\|NSARR`, `etail` `0\|EMPTYNAME`, … ([question](../../../evidence/bigip/questions/bigip-name-036.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-037 — Which characters end an unbraced `$name`
 
@@ -2182,7 +2292,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `chain` `0\|NVNW`, `colon1` `0\|V:b`, `colon2` `0\|NV`, `colon3` `0\|NV`, `def` `0\|`, `lead` `0\|V,V`, … ([question](../../../evidence/bigip/questions/bigip-name-037.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `under` `0\|U,V-x,V.x`, `colon1` `0\|V:b`, `colon2` `0\|NV`, `colon3` `0\|NV`, `trail` `1\|can't read "bnq37n::": no such variable`, … ([question](../../../evidence/bigip/questions/bigip-name-037.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `under` `0\|U,V-x,V.x`, `colon1` `0\|V:b`, `colon2` `0\|NV`, `colon3` `0\|NV`, `trail` `1\|can't read "bnq37n::": no such variable`, … ([question](../../../evidence/bigip/questions/bigip-name-037.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `under` `0\|U,V-x,V.x`, `colon1` `0\|V:b`, `colon2` `0\|NV`, `colon3` `0\|NV`, `trail` `1\|can't read "bnq37n::": no such variable`, … ([question](../../../evidence/bigip/questions/bigip-name-037.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-038 — A lone `$`, `$$`, `$(`, and an unterminated index
 
@@ -2223,7 +2336,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `def` `0\|`, `double` `0\|$V`, `lone` `0\|a$`, `noname` `0\|E`, `paren` `0\|missing )`, `space` `0\|$ x` ([question](../../../evidence/bigip/questions/bigip-name-038.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `lone` `0\|a$`, `double` `0\|$V`, `space` `0\|$ x`, `paren` `0\|missing )`, `noname` `0\|E` ([question](../../../evidence/bigip/questions/bigip-name-038.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `lone` `0\|a$`, `double` `0\|$V`, `space` `0\|$ x`, `paren` `0\|missing )`, `noname` `0\|E` ([question](../../../evidence/bigip/questions/bigip-name-038.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `lone` `0\|a$`, `double` `0\|$V`, `space` `0\|$ x`, `paren` `0\|missing )`, `noname` `0\|E` ([question](../../../evidence/bigip/questions/bigip-name-038.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-039 — Non-ASCII bytes after an unbraced `$name`
 
@@ -2259,7 +2375,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `brcd` `0\|0 46554c4c`, `def` `0\|`, `unbr` `0\|0 53484f5254e9` ([question](../../../evidence/bigip/questions/bigip-name-039.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | differs from 8.4.13 in `unbr` |
+| `def` `0\|`, `unbr` `0\|0 46554c4c`, `brcd` `0\|0 46554c4c` ([question](../../../evidence/bigip/questions/bigip-name-039.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `unbr` `0\|0 46554c4c`, `brcd` `0\|0 46554c4c` ([question](../../../evidence/bigip/questions/bigip-name-039.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `unbr` `0\|0 46554c4c`, `brcd` `0\|0 46554c4c` ([question](../../../evidence/bigip/questions/bigip-name-039.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 ### 4.6 Procedure naming
 
@@ -2300,7 +2419,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `created` `0\|0`, `missing` `1\|can't create procedure "::bnq40none::p": unknown namespace`, `ok` `0\|OK`, `relmiss` `1\|can't create procedure "bnq40none::p": unknown namespace`, `relok` `0\|REL` ([question](../../../evidence/bigip/questions/bigip-name-040.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `missing` `1\|can't create procedure "::bnq40none::p": unknown namespace`, `relmiss` `1\|can't create procedure "bnq40none::p": unknown namespace`, `created` `0\|0`, `ok` `0\|OK`, `relok` `0\|REL` ([question](../../../evidence/bigip/questions/bigip-name-040.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `missing` `1\|can't create procedure "::bnq40none::p": unknown namespace`, `relmiss` `1\|can't create procedure "bnq40none::p": unknown namespace`, `created` `0\|0`, `ok` `0\|OK`, `relok` `0\|REL` ([question](../../../evidence/bigip/questions/bigip-name-040.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `missing` `1\|can't create procedure "::bnq40none::p": unknown namespace`, `relmiss` `1\|can't create procedure "bnq40none::p": unknown namespace`, `created` `0\|0`, `ok` `0\|OK`, `relok` `0\|REL` ([question](../../../evidence/bigip/questions/bigip-name-040.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-041 — `proc` with a relative name inside `namespace eval`
 
@@ -2339,7 +2461,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `absin` `0\|::`, `call` `0\|0 ::bnq41 1 {invalid command name "::bnq41p"}`, `def` `0\|`, `qualin` `0\|::bnq41::bnq41sub::bnq41q {} {}`, `where` `0\|::bnq41::bnq41p {}` ([question](../../../evidence/bigip/questions/bigip-name-041.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `where` `0\|{} ::bnq41p`, `call` `0\|1 {invalid command name "::bnq41::bnq41p"} 0 ::`, `qualin` `1\|can't create procedure "bnq41sub::bnq41q": unknown namespa…`, `absin` `0\|::` ([question](../../../evidence/bigip/questions/bigip-name-041.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | differs from 8.4.13 in `call`, `qualin`, `where` |
+| `def` `0\|`, `where` `0\|{} ::bnq41p`, `call` `0\|1 {invalid command name "::bnq41::bnq41p"} 0 ::`, `qualin` `1\|can't create procedure "bnq41sub::bnq41q": unknown namespa…`, `absin` `0\|::` ([question](../../../evidence/bigip/questions/bigip-name-041.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | differs from 8.4.13 in `call`, `qualin`, `where` |
+| `def` `0\|`, `where` `0\|{} ::bnq41p`, `call` `0\|1 {invalid command name "::bnq41::bnq41p"} 0 ::`, `qualin` `1\|can't create procedure "bnq41sub::bnq41q": unknown namespa…`, `absin` `0\|::` ([question](../../../evidence/bigip/questions/bigip-name-041.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | differs from 8.4.13 in `call`, `qualin`, `where` |
 
 #### BIGIP-NAME-042 — `info procs`, `info args`, `info body`, `info default` with qualified names
 
@@ -2384,7 +2509,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `args` `0\|a b args`, `bare` `0\|bnq42g ::bnq42g`, `body` `0\|return body`, `deflt` `0\|1 2`, `def` `0\|`, `inns` `0\|p`, … ([question](../../../evidence/bigip/questions/bigip-name-042.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `procs` `0\|::bnq42::p`, `bare` `0\|bnq42g ::bnq42g`, `inns` `0\|p`, `args` `0\|a b args`, `body` `0\|return body`, … ([question](../../../evidence/bigip/questions/bigip-name-042.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `procs` `0\|::bnq42::p`, `bare` `0\|bnq42g ::bnq42g`, `inns` `0\|p`, `args` `0\|a b args`, `body` `0\|return body`, … ([question](../../../evidence/bigip/questions/bigip-name-042.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `def` `0\|`, `procs` `0\|::bnq42::p`, `bare` `0\|bnq42g ::bnq42g`, `inns` `0\|p`, `args` `0\|a b args`, `body` `0\|return body`, … ([question](../../../evidence/bigip/questions/bigip-name-042.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 #### BIGIP-NAME-043 — `proc` defined inside a proc; redefinition
 
@@ -2419,7 +2547,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `innerrel` `0\|::bnq43 ::bnq43::bnq43d {}`, `inner` `0\|IN`, `redef` `0\|two` ([question](../../../evidence/bigip/questions/bigip-name-043.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `inner` `0\|IN`, `innerrel` `0\|:: {} ::bnq43d`, `redef` `0\|two` ([question](../../../evidence/bigip/questions/bigip-name-043.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | differs from 8.4.13 in `innerrel` |
+| `inner` `0\|IN`, `innerrel` `0\|:: {} ::bnq43d`, `redef` `0\|two` ([question](../../../evidence/bigip/questions/bigip-name-043.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | differs from 8.4.13 in `innerrel` |
+| `inner` `0\|IN`, `innerrel` `0\|:: {} ::bnq43d`, `redef` `0\|two` ([question](../../../evidence/bigip/questions/bigip-name-043.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | differs from 8.4.13 in `innerrel` |
 
 #### BIGIP-NAME-044 — Formal parameter names that are qualified or look like array elements
 
@@ -2456,7 +2587,10 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `arrf` `1\|procedure "bnq44b" has formal parameter "x(y)" that is an …`, `colonf` `0\|V`, `emptyf` `1\|procedure "bnq44c" has argument with no name`, `qualf` `1\|procedure "bnq44a" has formal parameter "x::y" that is not…` ([question](../../../evidence/bigip/questions/bigip-name-044.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4.13 |
+| `qualf` `1\|procedure "bnq44a" has formal parameter "x::y" that is not…`, `arrf` `1\|procedure "bnq44b" has formal parameter "x(y)" that is an …`, `emptyf` `1\|procedure "bnq44c" has argument with no name`, `colonf` `0\|V` ([question](../../../evidence/bigip/questions/bigip-name-044.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | matches 8.4.13 |
+| `qualf` `1\|procedure "bnq44a" has formal parameter "x::y" that is not…`, `arrf` `1\|procedure "bnq44b" has formal parameter "x(y)" that is an …`, `emptyf` `1\|procedure "bnq44c" has argument with no name`, `colonf` `0\|V` ([question](../../../evidence/bigip/questions/bigip-name-044.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | matches 8.4.13 |
+| `qualf` `1\|procedure "bnq44a" has formal parameter "x::y" that is not…`, `arrf` `1\|procedure "bnq44b" has formal parameter "x(y)" that is an …`, `emptyf` `1\|procedure "bnq44c" has argument with no name`, `colonf` `0\|V` ([question](../../../evidence/bigip/questions/bigip-name-044.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | matches 8.4.13 |
 
 ### 4.7 iRules in TMM
 
@@ -2497,7 +2631,7 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `which` `{} {} {}`, `nsex` `0 0 0`, `direct`/`qualdir` invalid command name, `dyn` `1 {proc bnq45dyn not found …} 0 DYN` ([evidence](../../../evidence/bigip/questions/rule-proc-home.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 #### BIGIP-NAME-046 — `call` name forms across iRules
 
@@ -2538,7 +2672,7 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| Loads [[0]]; `tmm0\|abs\|0\|PROVIDER x`; `tmm0\|bare\|0\|CALLER x`; `tmm0\|computed\|0\|PROVIDER {a b}`; `tmm0\|missing\|1\|proc bnq46none not found (line 1) /     invoked from wi`; `tmm0\|norule\|1\|proc bnq46id not found (line 1) /     invoked from withi`; `tmm0\|rel\|0\|PROVIDER x`; `tmm0\|selfrel\|0\|CALLER x`; `tmm0\|tclabs\|1\|proc ::bnc_p46::bnq46id - invalid namespace (line 1) /  ` ([question](../../../evidence/bigip/questions/bigip-name-046.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 #### BIGIP-NAME-047 — Inside a called iRule proc
 
@@ -2577,7 +2711,7 @@ when HTTP_REQUEST {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| Loads [[0, 0]]; `tmm0\|event\|0\|:: 3 {} {} :: 2\|CHANGED`; `tmm0\|init\|0\|:: 1 {} {} :: 0\|CHANGED` ([question](../../../evidence/bigip/questions/bigip-name-047.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 #### BIGIP-NAME-048 — Is `static` a Tcl namespace?
 
@@ -2623,7 +2757,7 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `clean` `0\|0`, `exist` `0\|1 1 1`, `link` `0\|INIT`, `nsex` `0\|1 1 1`, `other` `0\|1 0 INIT`, `read` `0\|0 INIT`, … ([question](../../../evidence/bigip/questions/bigip-name-048.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | differs from 8.4.13 in `clean`, `exist`, `link`, `nsex`, `other`, `read` |
 
 #### BIGIP-NAME-049 — `static::` across events, procs and TMMs
 
@@ -2654,7 +2788,7 @@ when HTTP_REQUEST {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| Loads [[0, 0]]; `tmm0\|abs\|0\|INIT`; `tmm0\|dollar\|0\|INIT,INIT,INIT`; `tmm0\|event\|0\|INIT`; `tmm0\|inproc\|0\|INIT` ([question](../../../evidence/bigip/questions/bigip-name-049.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 #### BIGIP-NAME-050 — Bare variables in `RULE_INIT`
 
@@ -2691,7 +2825,7 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `clean` `0\|`, `frame` `0\|0 ::`, `global` `0\|1 1 0`, `local` `0\|1 {} bnq50bare bnq50bare`, `upl` `0\|1 1` ([question](../../../evidence/bigip/questions/bigip-name-050.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | differs from 8.4.13 in `global`, `local` |
 
 #### BIGIP-NAME-051 — `namespace eval` plus `set` from an event frame
 
@@ -2730,7 +2864,7 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `0 0 0 0`, `1 0 0`, `1 0`, `1 0 1`, empty (RULE_INIT and HTTP_REQUEST) ([evidence](../../../evidence/bigip/questions/namespace-eval-set-from-event.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 #### BIGIP-NAME-052 — Event-local variables against `::` globals
 
@@ -2769,7 +2903,7 @@ when HTTP_REQUEST {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| Loads [[0, 0]];  ([question](../../../evidence/bigip/questions/bigip-name-052.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 #### BIGIP-NAME-053 — Are protocol commands real namespaced commands?
 
@@ -2810,7 +2944,7 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `count` `0\|152 31 31 0`, `fromns` `0\|::HTTP::header`, `names` `0\|::HTTP::close ::HTTP::collect ::HTTP::cookie ::HTTP::disab…`, `nsex` `0\|1 1 1 1`, `origin` `0\|0 ::HTTP::header`, `which` `0\|::HTTP::header ::HTTP::header ::IP::client_addr ::TMM::cmp…` ([question](../../../evidence/bigip/questions/bigip-name-053.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | differs from 8.4.13 in `count`, `fromns`, `names`, `nsex`, `origin`, `which` |
 
 #### BIGIP-NAME-054 — Protocol commands from other namespaces and procs; user shadowing
 
@@ -2852,7 +2986,7 @@ when HTTP_REQUEST {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| Loads [[0, 0]];  ([question](../../../evidence/bigip/questions/bigip-name-054.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 #### BIGIP-NAME-055 — `rename` of a protocol command (lab only)
 
@@ -2884,7 +3018,7 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `0 {} {{} ::bnc_keep55} 0 {} ::IP::tos` on all TMMs ([evidence](../../../evidence/bigip/questions/owner-destructive-rename.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4 |
 
 #### BIGIP-NAME-056 — Subcommand abbreviation in iRules commands
 
@@ -2921,7 +3055,7 @@ when HTTP_REQUEST {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| Loads [[0, 0]]; `tmm0\|abbr\|0\|`; `tmm0\|cmdabbr\|1\|invalid command name "HTTP::head"`; `tmm0\|full\|0\|bnc.example`; `tmm0\|names\|0\|4`; `tmm0\|nam\|0\|0` ([question](../../../evidence/bigip/questions/bigip-name-056.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 #### BIGIP-NAME-057 — Load-time resolution of literal command names
 
@@ -2963,7 +3097,7 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| Loads [[1], [1], [1], [0]]; `tmm0\|dyn\|1\|invalid command name "bnq57nosuch"` ([question](../../../evidence/bigip/questions/bigip-name-057.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 #### BIGIP-NAME-058 — `table` keys are not Tcl names
 
@@ -2998,7 +3132,7 @@ when HTTP_REQUEST {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| Loads [[0, 0]];  ([question](../../../evidence/bigip/questions/bigip-name-058.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 #### BIGIP-NAME-059 — Inventory of namespaces and commands in TMM
 
@@ -3033,7 +3167,7 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `ns0` `0\|::AAA ::ACCESS ::ACCESS2 ::ACL ::ADAPT ::ADFS_PROXY ::AES …`, `ns1` `0\|::AUTH ::AVR ::BIGPROTO ::BIGTCP ::BOTDEFENSE ::BWC ::CACH…`, `ns2` `0\|::CONNECTOR ::CRYPTO ::DATAGRAM ::DECOMPRESS ::DEMANGLE ::…`, `ns3` `0\|::DOSL7 ::DSLITE ::ECA ::FIX ::FLOW ::FLOWTABLE ::FTP ::GE…`, `ns4` `0\|::HTML ::HTTP ::HTTP2 ::ICAP ::IKE ::ILX ::IMAP ::IP ::IPF…`, `total` `0\|152 0 131` ([question](../../../evidence/bigip/questions/bigip-name-059.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | differs from 8.4.13 in `ns0`, `ns1`, `ns2`, `ns3`, `ns4`, `total` |
 
 #### BIGIP-NAME-068 — `HTTP::header NAME VALUE` with no subcommand, before and after `HTTP::respond`
 
@@ -3094,7 +3228,7 @@ There is no Tcl baseline: `HTTP::header` is a TMM command.
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| pair inserts, bare reads; after `HTTP::respond` all three fail at run time (`Can't call after responding`); both literal rules load ([evidence](../../../evidence/bigip/questions/http-header-name-value-form.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 #### BIGIP-NAME-070 — A backslash inside a braced argument
 
@@ -3125,7 +3259,7 @@ b}]"
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| Loads [[0, 0]];  ([question](../../../evidence/bigip/questions/bigip-name-070.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 #### BIGIP-NAME-071 — What runs after a response, a drop or a DNS answer, and payload without collect
 
@@ -3167,7 +3301,7 @@ There is no Tcl baseline: these are TMM commands.
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| Loads [[0, 0], [0, 0], [0, 0]]; `after_drop`; `after_dns_return` ([question](../../../evidence/bigip/questions/bigip-name-071.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 #### BIGIP-NAME-072 — A plain variable across the events of one connection, and `global`
 
@@ -3196,7 +3330,7 @@ when HTTP_REQUEST {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| Loads [[0, 0]]; `tmm0\|conn\|1\|39284\|glob\|1`; `tmm0\|conn\|1\|39298\|glob\|2` ([question](../../../evidence/bigip/questions/bigip-name-072.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 #### BIGIP-NAME-073 — Is there an `env` array in TMM
 
@@ -3215,7 +3349,7 @@ when HTTP_REQUEST { log local0. "BNC|BIGIP-NAME-073|req|[info exists ::env]" }
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| Loads [[0, 0]]; `init\|0\|`; `req\|0` ([question](../../../evidence/bigip/questions/bigip-name-073.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 #### BIGIP-NAME-074 — A `switch` subject that begins with `-` and no `--`
 
@@ -3240,7 +3374,7 @@ when CLIENT_ACCEPTED {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| Loads [[0, 0]]; `dash\|1\|bad option "-glob {set r arm} default {set r dflt}": must be -e`; `plain\|arm` ([question](../../../evidence/bigip/questions/bigip-name-074.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 ### 4.8 tmsh, iApp and iCall
 
@@ -3282,7 +3416,9 @@ proc script::run {} {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `ns` `0\|::script ::`, `level` `0\|1`, `frame` `0\|1 0 bnq60l {}`, `ident` `0\|1 8.4.6 95`, `clean` `0\|` ([question](../../../evidence/bigip/questions/bigip-name-060.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | no stock control |
+| `ns` `0\|:: {}`, `level` `0\|0`, `frame` `0\|1 1 {} bnq60l`, `ident` `0\|1 8.4.6 95`, `clean` `0\|` ([question](../../../evidence/bigip/questions/bigip-name-060.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | no stock control |
+| `ns` `0\|:: {}`, `level` `0\|0`, `frame` `0\|1 1 {} bnq60l`, `ident` `0\|1 8.4.6 95`, `clean` `0\|` ([question](../../../evidence/bigip/questions/bigip-name-060.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | no stock control |
 
 #### BIGIP-NAME-061 — The `tmsh::` command namespace
 
@@ -3327,7 +3463,9 @@ proc script::run {} {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `nsex` `0\|1 1 0`, `which` `0\|::tmsh::version ::tmsh::version ::tmsh::get_field_value`, `count` `0\|94 43 0`, `names` `0\|::tmsh::add_help ::tmsh::add_tabc ::tmsh::begin_transactio…`, `rel` `0\|::tmsh::version`, `call` `0\|21.1.0.1`, … ([question](../../../evidence/bigip/questions/bigip-name-061.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | no stock control |
+| `nsex` `0\|1 1 1`, `which` `0\|::tmsh::version ::tmsh::version ::tmsh::get_field_value`, `count` `0\|95 33 0`, `names` `0\|::tmsh::cd ::tmsh::cp ::tmsh::create ::tmsh::delete ::tmsh…`, `rel` `0\|::tmsh::version`, `call` `0\|21.1.0.1`, … ([question](../../../evidence/bigip/questions/bigip-name-061.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | no stock control |
+| `nsex` `0\|1 1 1`, `which` `0\|::tmsh::version ::tmsh::version ::tmsh::get_field_value`, `count` `0\|95 36 0`, `names` `0\|::tmsh::begin_transaction ::tmsh::cancel_transaction ::tms…`, `rel` `0\|::tmsh::version`, `call` `0\|21.1.0.1`, … ([question](../../../evidence/bigip/questions/bigip-name-061.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | no stock control |
 
 #### BIGIP-NAME-062 — Where procs defined in a cli script live
 
@@ -3362,7 +3500,7 @@ proc script::run {} {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `helper` `0\|::bnq62h ::bnq62h {}`, `scoped` `0\|::script::bnq62s ::script::bnq62s {}`, `call` `0\|0 :: 0 ::script`, `procs` `0\|::script::bnq62s ::script::run`, `inrun` `0\|{} ::bnq62d 0 ::`, `clean` `0\|` ([question](../../../evidence/bigip/questions/bigip-name-062.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | no stock control |
 
 #### BIGIP-NAME-063 — cli script argument variables `tmsh::argc` and `tmsh::argv`
 
@@ -3393,7 +3531,7 @@ proc script::run {} {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `argv` `0\|1 1 0 {/Common/bnc_c63 one {two words}}`, `vars` `0\|::tmsh::argc ::tmsh::argv ::tmsh::csh`, `svars` `0\|`, `which` `0\|::tmsh::argv ::tmsh::argv` ([question](../../../evidence/bigip/questions/bigip-name-063.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | no stock control |
 
 #### BIGIP-NAME-064 — APL fields as Tcl variables in an iApp implementation
 
@@ -3441,7 +3579,7 @@ sys application service /Common/bnc_a64_svc {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `abs` `0\|ROOT`, `triple` `0\|ROOT`, `bare` `0\|ROOT`, `dollar` `0\|ROOT,ROOT`, `vars` `0\|::basic__addr basic__addr {}`, `where` `0\|::basic__addr 0 :: 0`, … ([question](../../../evidence/bigip/questions/bigip-name-064.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | no stock control |
 
 #### BIGIP-NAME-065 — `__` section separators, tables and name collisions in APL variables
 
@@ -3502,7 +3640,7 @@ sys application service /Common/bnc_a65_svc {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `netvars` `0\|::net__member__addr ::net__member_addr`, `under` `0\|1 1`, `values` `0\|0 ONE 0 TWO`, `tblvars` `0\|::tls__members`, `tbl` `0\|1 0 0 {{{ /     port 443 / }}}`, `tblcol` `0\|0 1 {can't read "::tls__members__port": no such variable}` ([question](../../../evidence/bigip/questions/bigip-name-065.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | no stock control |
 
 #### BIGIP-NAME-066 — The `iapp::` procs
 
@@ -3547,7 +3685,7 @@ sys application service /Common/bnc_a66_svc { template /Common/bnc_a66 }
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `pkg` `0\|0 1.5.3 1`, `procs` `0\|19 19 {::iapp::apm_config ::iapp::conf ::iapp::debug ::iap…`, `which` `0\|::iapp::conf ::iapp::conf {}`, `rel` `0\|::iapp::conf`, `vars` `0\|` ([question](../../../evidence/bigip/questions/bigip-name-066.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | no stock control |
 
 #### BIGIP-NAME-067 — tmsh object field names with `tmsh::get_field_value`
 
@@ -3585,7 +3723,9 @@ proc script::run {} {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `obj` `0\|{sys global-settings} {}`, `field` `0\|bigip.bitwisecook.org`, `missing` `1\|field not present: "bnq67-none"`, `intovar` `0\|1 1 0`, `clean` `0\|` ([question](../../../evidence/bigip/questions/bigip-name-067.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | no stock control |
+| `obj` `0\|{sys global-settings} {}`, `field` `0\|bigip.bitwisecook.org`, `missing` `1\|field not present: "bnq67-none"`, `intovar` `0\|1 1 1`, `clean` `0\|` ([question](../../../evidence/bigip/questions/bigip-name-067.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | no stock control |
+| `obj` `0\|{sys global-settings} {}`, `field` `0\|bigip.bitwisecook.org`, `missing` `1\|field not present: "bnq67-none"`, `intovar` `0\|1 1 1`, `clean` `0\|` ([question](../../../evidence/bigip/questions/bigip-name-067.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | no stock control |
 
 #### BIGIP-NAME-069 — Which `proc` body formations define a procedure outside TMM
 
@@ -3626,7 +3766,9 @@ proc script::run {} {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `braced` `0\|a`, `quoted` `0\|b`, `bare` `0\|`, `computed` `0\|d`, `built` `0\|e`, `bodyof` `0\|{return b} {return d}`, … ([question](../../../evidence/bigip/questions/bigip-name-069.md)) | 21.1.0.1 build 0.0.26 | cli script | 2026-11-28 | no stock control |
+| `braced` `0\|a`, `quoted` `0\|b`, `bare` `0\|`, `computed` `0\|d`, `built` `0\|e`, `bodyof` `0\|{return b} {return d}`, … ([question](../../../evidence/bigip/questions/bigip-name-069.md)) | 21.1.0.1 build 0.0.26 | iApp | 2026-11-28 | no stock control |
+| `braced` `0\|a`, `quoted` `0\|b`, `bare` `0\|`, `computed` `0\|d`, `built` `0\|e`, `bodyof` `0\|{return b} {return d}`, … ([question](../../../evidence/bigip/questions/bigip-name-069.md)) | 21.1.0.1 build 0.0.26 | iCall | 2026-11-28 | no stock control |
 
 ## 5. Recording results
 
@@ -3670,15 +3812,14 @@ The repository's evidence standard is
 actually ran, the environment it ran in, the question it answers and the
 measured result. The returned blocks map onto it directly.
 
-1. The returned blocks are filed unchanged under
-   `experiments/name-handling/f5/`, one file per appliance build and
-   environment.
-2. Each check whose result the code will rely on becomes one file under
-   `evidence/tcl/`, named `bigip-name-<NNN>-<environment>.md`, using
-   `experiments/name-handling/f5/ANSWER-TEMPLATE.md`: **Question** (the check's
-   question and why), **Assumptions** (build, environment, anything changed),
-   **Script** (the exact snippet), **Results** (one subsection per environment
-   with the `BNC|…` lines). `make check-tcl-evidence` checks the format.
+1. Each script that ran becomes one file under `evidence/tcl/` named `bigip-*.md`, following the evidence
+   standard: **Question** (the check's question and why), **Assumptions** (build, environment, anything changed),
+   **Script** (the exact snippet), **Results** (one subsection per environment with the `BNC|…` lines).
+   `make check-tcl-evidence` checks the format. Appliance observations that are not a Tcl execution go under
+   `evidence/bigip/`.
+2. Add the result to the check's question file in
+   [`evidence/bigip/questions/`](../../../evidence/bigip/questions/README.md) (create one from its template if the
+   check has none), following [`evidence/bigip/README.md`](../../../evidence/bigip/README.md).
 3. Fill in the check's row in this document (observed result, build,
    environment, date, verdict).
 
@@ -3701,280 +3842,48 @@ its citation and a regression that reads the recorded lines.
 
 ## 6. Open questions that need a human
 
-1. **Which 8.4 is the baseline?** The vectors are pinned on 8.4.20, the
-   on-box control is 8.4.13 and the embedded Tcl is 8.4.6. Re-importing an
-   already imported command (BIGIP-NAME-024) may be one place where they
-   differ. Should "matches 8.4" mean 8.4.6 where the patch levels disagree?
-2. **Which BIG-IP releases must be covered**, and is one result per release
-   enough or is it needed per build? Everything on record is 21.1.0.1.
-3. **May the destructive check run?** BIGIP-NAME-055 renames a built-in iRules
-   command and renames it back. It needs explicit permission and a disposable
-   unit.
-4. **Relative `proc` placement in tmsh, iApp and iCall** is measured and is not
-   Tcl 8.4. Should those contexts get their own rule now, or wait for a second
-   release?
-5. **The TMM `namespace eval … set` result** (BIGIP-NAME-051) contradicts 8.4
-   and has no explanation yet. Does it block using the 8.4 variable recipe for
-   iRules?
-6. **Rule procs and Tcl namespaces.** `docs/design/contracts/namespace-model.md`
-   §3 says a proc in rule `my_irule` becomes `::my_irule::my_helper`; the
-   measurements say the proc runs in `::` and is invisible to
-   `namespace which`. Which statement should the code follow until
-   BIGIP-NAME-045 is run?
-7. **APL Tcl callbacks.** `BigIpExecutionContext::IAppPresentationTclCallback`
-   is documented as never measured, yet `evidence/tcl/bigip-apl-*.md` records
-   about 150 callback executions on 21.1.0.1. Is that context now in scope?
-   Parser review follow-up, pending device evidence: capture the exported APL source,
-   import outcome and selected field/callback result with an optional expression containing
-   `[list {]} yes]`. The braced first element contains a literal closing bracket.
-   Compare a simple bracketed expression in the same context. Record TMOS version and
-   original source range. Prior callback measurements do not answer this boundary case.
+The questions this section held, decisions and device checks alike, now live in [`evidence/bigip/questions/`](../../../evidence/bigip/questions/README.md), one file per question with its origin (this document and item number), the code and tests that wait on it, the answers and their evidence. The item numbers below are kept so existing references still resolve. Ask new BIG-IP questions there ([how](../../../evidence/bigip/README.md)).
 
-   Separate config-reader probe: in a disposable config, observe load, save and block
-   identity for a quoted object name containing an opening brace followed by a sibling
-   stanza. Also compare an iRule stanza containing a Tcl bare word with an interior
-   quote (`set x a"`) with the equivalent braced word. Record tmsh's file boundary
-   and, where accepted, the executed event value separately. The native editor and
-   tree-sitter readers disagree on boundaries; the appliance result is pending.
-8. **Filing.** This document files returned blocks under
-   `experiments/name-handling/f5/` and converted evidence under
-   `evidence/tcl/`. Confirm that split, or name the single place wanted.
-9. **`HTTP::header NAME VALUE` after a response** is now check
-   BIGIP-NAME-068. Until it is run,
-   `irules_checks::tests::irule1201_http_after_respond_fires` keeps its
-   expectation and stays failing.
-10. **Wide shift in an iRule expression.** Not a naming question, filed here
-    because the constant folder now answers it from the 8.4 rule: under
-    `f5-irules`, `expr {1 << 70}` folds to 0, `expr {(1 << 70) == 0}` to 1 and
-    `expr {-(1 << 70)}` to 0, which is what tclsh 8.4.20 prints
-    (`tcl_expr_eval::tests::the_old_folder_stays_within_the_targets_tower`).
-    Run `when RULE_INIT { log local0. "[expr {1 << 70}] [expr {(1 << 70) == 0}] [expr {-(1 << 70)}]" }`
-    on TMM; anything other than `0 1 0` means the F5 profile needs its own
-    arithmetic model.
-11. **String character model** (issue #2151). Not a naming question; filed
-    here so it is measured on the same visit. `Family::F5Tcl` and
-    `Family::F5Irules` answer `StringCharacterModel::Utf16CodeUnits`
-    (`character_model`, `rust/tcl-dialect/src/model/family.rs`), an
-    inference with no measurement behind it. Run in both TMM and a tmsh cli
-    script:
-    `set s [encoding convertfrom utf-8 "\xF0\x9F\x98\x80"]; puts "[string length $s] [scan [string index $s 0] %c]"`
-    (in TMM, `log local0.` the same string from `RULE_INIT`). Do not put a
-    hex digit after the last `\x80`: in 8.4 `\x` consumes every following hex
-    digit. `4 240` means `BmpCharsElseUtf8Bytes`, as stock 8.4.20 prints;
-    `2 55357` means `Utf16CodeUnits`, the current value; `1 128512` means
-    neither. Record the result and the build; the arm then cites it like its
-    neighbours in `canonical_builds_resolve_measured_capabilities`.
-12. **Prefix operator before an iRules comparison** (issue #2165). Not a
-    naming question. The compiler groups `! A contains B` as
-    `(! A) contains B` (`UNARY_BP` in `rust/tcl-syntax/src/expr/parser.rs`
-    against the F5 comparison rows in `rust/tcl-dialect/src/model/expr_grammar.rs`);
-    `rust/tcl-irule-test/tcl/expr_ops.tcl` groups it as `! (A contains B)`.
-    Run in TMM `RULE_INIT`:
-    `log local0. "[catch {expr {! "abc" contains "z"}} r1] $r1 | [catch {expr {not 1 starts_with ""}} r2] $r2"`.
-    If TMM groups the comparison tighter than the prefix operator, `UNARY_BP`
-    is wrong for F5's custom comparisons and the compiler needs the fix; the
-    harness's refusal of `not` (`_refuse_unmeasured_prefix_grouping`) can
-    then be replaced by that grouping.
-13. **Constant integer expressions.** The optimiser folds a constant
-    expression in an F5 unit (iRule, iApp implementation, tmsh script) by the
-    8.4 rule: `expr {1 + 2}` is 3 and `expr {010 + 1}` is 9 (a leading zero
-    reads as octal). Run
-    `log local0. "[expr {1 + 2}] [expr {010 + 1}] [expr {-010}]"` in each of
-    TMM, tmsh and an iApp implementation; anything other than `3 9 -8` means
-    the fold must stop for that host
-    (`optimiser_coverage::an_f5_unit_folds_a_constant_expression_as_tcl_8_4_does`).
-14. **Double overflow.** tclsh 8.4.20 raises `floating-point value too large
-    to represent` for `expr {1e308 * 10}`, so the fold leaves it as written
-    under the F5 profiles. Run `catch {expr {1e308 * 10}} r; log local0. $r`;
-    if TMM prints `Inf`, the F5 profile widens like Tcl 8.5 and the fold may
-    take it.
-15. **Word operators on literals.** `if {"abcde" contains "cd"} {…}` in an
-    iRule is folded to its body. Run
-    `log local0. "[expr {"abcde" contains "cd"}] [expr {"abcde" starts_with "ab"}] [expr {"abcde" ends_with "de"}] [expr {"abc" equals "abc"}]"`
-    on TMM; expected `1 1 1 1`. Also say whether tmsh and iApp Tcl accept
-    these operators at all: the optimiser assumes only iRules has them.
-16. **Sanitisers and getter colours the taint diagnostics trust.** Not a
-    naming question. In a `when` handler the taint diagnostics (IRULE3001 to
-    IRULE3004, IRULE3101, T106) stay silent when a value went through a
-    command the registry marks as a sanitiser, or came from a getter whose
-    result has a fixed shape (`classify_substitution_taint`,
-    `rust/tcl-compiler/src/taint.rs`; the rows are in
-    `rust/tcl-registry/src/commands/irules/`). None of these claims is
-    measured. Run in `when HTTP_REQUEST` against a request for
-    `/a%0d%0aX:%20y?q=<b>"&'%0d%0a` with the header
-    `X-T: <script>"&'` and log each result with `binary scan $v H* hex`
-    so control characters show:
-    - `HTML::encode [HTTP::header value X-T]`: the registry claims no `<`,
-      `>`, `"`, `&` and no CR or LF remain (`HTML_ESCAPED`, `CRLF_FREE`).
-      Say also whether `HTML::encode` exists on the build at all.
-    - `URI::encode [HTTP::query]`, `URI::encode_component [HTTP::query]` and
-      `URI::escape [HTTP::query]`: claimed percent-encoded with no CR or LF
-      (`URL_ENCODED`, `CRLF_FREE`).
-    - `HTTP::uri` and `HTTP::path`, bare and with `-normalized`: claimed
-      always to begin with `/` (`PATH_PREFIXED`). Send also a request line with an absolute URI
-      (`GET http://h/x HTTP/1.1`) and one with `*` (`OPTIONS *`).
-      IRULE3004 treats `PATH_PREFIXED` as a same-origin redirect target, so
-      `HTTP::redirect [HTTP::uri]` is silent. Send also
-      `GET //evil.example/x HTTP/1.1` and `GET /\evil.example/x HTTP/1.1`,
-      log `[HTTP::uri]`, `[HTTP::path]` and `[HTTP::path -normalized]`, and
-      run `HTTP::redirect [HTTP::uri]` with the response's `Location`
-      captured. If TMM passes a leading `//` or `/\` through, the value is a
-      protocol-relative redirect to another host and `PATH_PREFIXED` must
-      stop clearing IRULE3004.
-    - `IP::client_addr`, `IP::remote_addr`: claimed an address literal only
-      (`IP_ADDRESS`); include an IPv6 client with a route domain (`%1`).
-    - `TCP::client_port`, `TCP::remote_port`: claimed decimal digits only
-      (`PORT`).
-    - `SSL::sni` (in `CLIENTSSL_CLIENTHELLO`, with a client that sends the
-      server name `a b\r\nc`): claimed a DNS name with no whitespace or
-      control characters (`FQDN`). If TMM passes the bytes through, the
-      colour has to go.
-17. **A source literal read numerically after another command read it.** Not
-    a naming question; the optimiser's (`expr_operand_literal_reading` in
-    `rust/tcl-compiler-it/tests/it_5/optimiser_coverage/constant_folding.rs`).
-    On every tclsh from 8.4.20 to 9.1.0 the numeric reading of a variable
-    holding a source literal follows its string whatever read the shared
-    object first, so the optimiser folds `$a` into an expression there. F5
-    units stay declined until TMM answers. In `when HTTP_REQUEST`, log the
-    result of each:
-    - `set a 1; format %f $a; log local0. [expr {$a + 1}]`
-    - `set a 1; format %e $a; log local0. [expr {$a + 1}]`
-    - `set a 1; lsort -real [list $a 0]; log local0. [expr {$a + 1}]`
-    - `set a 1; binary format d $a; log local0. [expr {$a + 1}]`
-    - `set a 1; expr {double($a)}; log local0. [expr {$a + 1}]`
-    - `set a 010; format %f $a; log local0. [expr {$a + 1}]`
-    - and the same with a `proc g {} {format %f 1}` defined in the rule and
-      `call g` before `set a 1`.
-    tclsh 8.4.20 prints `2` for each of the first five and `9` for the
-    sixth. If TMM prints `2.0` for any, F5 must keep declining; if it
-    prints what 8.4 does, F5 units may take the 8.4 fold once it exists.
-18. **A top-level statement whose head is a rule procedure.** Not on record.
-    BIGIP-NAME-057 (c) measured a direct call of a top-level proc from inside
-    an event (rejected, `undefined procedure`); a bare statement at the top
-    level of the rule was not measured. The rule loader's refusal
-    (`rule_loader_rejection` in `rust/tcl-compiler/src/command_binding/rule_declaration.rs`)
-    covers a registry-backed head the loader refuses and an unknown literal
-    head, not a head bound to the rule's own proc, so the walk enters such a
-    call. Load each as its own rule and record ACCEPT or REJECT with the
-    loader message:
-    - `proc bnq18p {} { return 1 }\nbnq18p\nwhen RULE_INIT { log local0. x }`
-    - `proc bnq18p {} { return 1 }\nwhen RULE_INIT { log local0. [call bnq18p] }`
-      (the control that must be accepted)
-    - `bnq18nosuch\nwhen RULE_INIT { log local0. x }`
-    Until answered, the walk keeps entering the call and the consumers that
-    need a refusal stay conservative.
-    Also load, each as its own rule (tests: `rule_declaration`
-    `rule_loader_inventory_declines_unbraced_and_replaced_event_handlers`,
-    `frozen_priority_retains_only_the_rule_loader_file_policy_value`,
-    `direct_loader_keeps_later_procedure_body_without_installation_proof`):
-    - (c) `bnq18nosuch\nproc bnq18q {} { return 1 }\nwhen HTTP_REQUEST { log local0. [call bnq18q] }`: is the
-      whole rule refused, or only the statement? If accepted, send a request
-      and record whether `bnq18q` runs.
-    - (d) `proc when {args} { log local0. CUSTOM }\nwhen HTTP_REQUEST { log local0. handler }`: ACCEPT or REJECT. If accepted,
-      send a request and record `handler`, `CUSTOM` or nothing.
-    - (e) `set bnq18p 700\npriority $bnq18p\nwhen HTTP_REQUEST { log local0. one }` and a second rule
-      `when HTTP_REQUEST priority 600 { log local0. two }` on the same virtual
-      server: ACCEPT or REJECT for the first, and if accepted the order of
-      `one` and `two`.
-    Answers: (d) REJECT confirms that no handler can be replaced by a `proc`;
-    ACCEPT with `handler` logged means a `proc when` does not replace the
-    keyword. (e) is the evidence for whether a top-level variable can feed
-    `priority`; without it the tests keep treating `priority $var` as not a
-    declaration value.
-    - (f) **Literal event and file priority spellings.** Pending a device run.
-      Load separate rules for `when HTTP_REQUEST priority TOKEN { … }` and for
-      `priority TOKEN` followed by `when HTTP_REQUEST { … }`. Use each exact
-      spelling in turn: `10`, `010`, `+10`, `0xA`, `1_0` and
-      `9223372036854775808`. Record TMOS build, acceptance and the loader's
-      full message. For an accepted rule, record the sequence of its marker and
-      control handlers at priorities 7, 9 and 11 in the same request. This
-      distinguishes an effective priority of 8 from 10. Record any range
-      refusal separately from rejection of the spelling. The event declaration
-      and file default have independent outcomes. Consumers include
-      `tcl_syntax::event_handler` and the rule-loader file-priority proof.
-31. **What `event … disable` touches** (issue #1712 audit). Not a naming
-    question; filed here because it needs a device. The registry stated it
-    as a `ConnectionControl` write, the target the connection-terminating
-    commands (`drop`, `reject`, `discard`) use, and now states its side
-    effects as `Unknown` (`rust/tcl-registry/src/commands/irules/event.rs`).
-    On one virtual server with one HTTP request per connection, record what
-    each rule does and whether the connection survives:
-    - `when HTTP_REQUEST { event disable; log local0. "after" }` and a second
-      rule `when HTTP_REQUEST priority 600 { log local0. "second" }`
-    - `when HTTP_REQUEST { event HTTP_RESPONSE disable }` with
-      `when HTTP_RESPONSE { log local0. "response" }`
-    - `when CLIENT_ACCEPTED { event disable all }` with
-      `when HTTP_REQUEST { log local0. "request" }`
-    If every connection completes and only the named events stop firing,
-    the effect is event control and gets its own target; until answered it
-    stays `Unknown`.
-32. **`lassign` in TMM** (simulator refusal, test scrub). `tcl-irule-test` `live::tests::harness_runs_the_tmm_84_surface` runs `lassign` and the Rust VM refuses it under `f5-irules` because no list-assignment invocation grammar is selected for an F5 profile (`tcl-registry` `native_list_assignment.rs`, `list_assignment_invocation`: Tcl 8.5, 8.6, 9.x and Jim only). Not on record for 21.1.0.1. In `when HTTP_REQUEST`, log the result of each, each in its own rule load:
-    - `log local0. [catch {lassign {a b c} x y} r] ; log local0. "r=$r x=$x y=$y"`
-    - `log local0. [catch {lassign {a b}} r]` and `log local0. $r` (arity: tclsh 8.5 and later require a target variable list, 8.4 has no `lassign`)
-    - `log local0. [catch {lassign {a b c} x y z w} r]` and `log local0. $r`
-    - `log local0. [info commands lassign]`
-    Confirms the test and lets `list_assignment_invocation` take an F5 row: `lassign` exists with the Tcl 8.5 grammar and its extra elements are returned (`b c` for the first line), or it is absent (`invalid command name "lassign"`), in which case the test's use of `lassign` is the claim that fails.
-33. **The core builtins TMM shares with Tcl 8.4** (issue #1712). Not a
-    naming question; filed here because it needs a device. Purity is derived
-    from source evidence, and the evidence for these 36 builtins is the
-    tcl8.4.20 C source; TMM's Tcl is F5's fork of it, so under `f5-irules`
-    they are not pure (`docs/generated/semantics-coverage.md`, "Pure under Tcl
-    8.4, not evidenced for F5"): `concat`, `format`, `join`, `list`,
-    `llength`, `lindex`, `linsert`, `lrange`, `lreplace`, `split`,
-    `info complete`, `info sharedlibextension`, `namespace qualifiers`,
-    `namespace tail`, `file extension`, `file rootname`, and `string`
-    `bytelength`, `compare`, `equal`, `first`, `index`, `last`, `length`,
-    `map`, `match`, `range`, `repeat`, `replace`, `tolower`, `totitle`,
-    `toupper`, `trim`, `trimleft`, `trimright`, `wordend`, `wordstart`.
-    Run `scripts/dev/bigip-probes/suites/12-pure-builtins.tcl` through
-    `tclsh8.4` for the reference lines (`ref ID RESULT`), load the rule it
-    prints after `---` on one virtual server and send one HTTP request. The
-    rule logs one `got ID RESULT` line per probe, the result or the error
-    message of 48 calls (empty, ASCII, `\xe9`, a list with braces,
-    out-of-range indices, `end-1`, `-nocase`, a bad option), with ` CHANGED`
-    appended when the call changed the event's `info vars` or `info procs`.
-    tclsh 8.4.20 marks none changed. A builtin is evidenced pure for
-    `f5-irules` when each of its `got` lines matches its `ref` line byte for
-    byte; one whose line differs keeps no purity, and the difference is filed
-    as its own check.
-
-#### Checks for the HUD-chain dispatch model (AI prompts and skills, `tcl-irule-test`)
-
-The iRules prompt (`ai/prompts/irules_system.md.j2`, "Execution model: the HUD chain"), the `irule-hud`, `irule-review`, `irule-create` and `irule-diff` skills, and the `tcl-irule-test` event firer (`itest_core.tcl` `fire_event`, `command_mocks.tcl` `cmd_event`) all treat the iRules on one virtual server as one dispatcher: for each event every attached handler runs in priority order in one shared connection frame. F5 documents the order, the shared variables and `event disable`; none of it is measured. The prompt words each point so that it is safe whichever way the device answers; these checks decide whether it can say more, and whether the simulator and `tcl_bigip::hud_chain` match. They are the procedures for the plan's lab questions (`docs/work/name-handling/plan.md`): 34 and 36 for Q31, 36 for Q17's keep-alive half, 38 (b) for Q16 and Q31, 39 for Q26, and 35, 37, 38 (a), 40 and 41 for Q32 to Q35. Q18 and Q19 (profile kinds that admit the HTTP events, implicit `tcp`) have no procedure here; `hud_chain` assumes the current answers to both. Setup for 34 to 40: a virtual server `/Common/bnc_vs` with the `tcp` and `http` profiles (the stanza in §2.1) and `rules { /Common/bnc_ra /Common/bnc_rb }`; send plain HTTP/1.1 requests with `curl`, and read `/var/log/ltm` for the `log local0.` lines. Record the BIG-IP build with every answer.
-
-34. **Order of equal-priority handlers in different iRules.** `bnc_ra`: `when HTTP_REQUEST { log local0. "BNC34|a" }`; `bnc_rb`: `when HTTP_REQUEST { log local0. "BNC34|b" }`. Send one request with `rules { bnc_ra bnc_rb }`, then `tmsh modify ltm virtual /Common/bnc_vs rules { /Common/bnc_rb /Common/bnc_ra }` and send another; then set both handlers to `priority 600` and repeat. Record the order of `a` and `b` each time. Rule-list order every time confirms F5's documentation, lets the prompt and `irule-hud` state the tie-break as measured, and lets `fire_event` take it from the rule list instead of load order; any other answer changes `hud_chain`'s ordering.
-35. **Two handlers for one event at one priority in one rule.** Load `bnc_ra` as `when HTTP_REQUEST { log local0. "BNC35|1" }` followed by `when HTTP_REQUEST { log local0. "BNC35|2" }`, and again with `priority 600` on both. Record ACCEPT or the loader's full message; if accepted, send one request and record the order of `1` and `2`. Decides whether `irule-hud` reports such a pair as a load error or orders it by source position.
-36. **Connection variables shared between iRules and kept across keep-alive.** `bnc_ra`: `when CLIENT_ACCEPTED { set bnq36 a }` and `when HTTP_RESPONSE { log local0. "BNC36|resp|$bnq36" }`; `bnc_rb`: `when HTTP_REQUEST { log local0. "BNC36|req|[info exists bnq36]|[expr {[info exists bnq36] ? $bnq36 : {}}]"; set bnq36 b[clock clicks] }`. Send two requests on one connection (`curl http://VIP/ http://VIP/`). Confirms the prompt if the first `req` line is `1|a`, the `resp` line shows the value `bnc_rb` set, and the second `req` line shows the value from the first request.
-37. **What `return` ends.** `bnc_ra`: `when HTTP_REQUEST priority 100 { log local0. "BNC37|a1"; return; log local0. "BNC37|a2" }` and `when HTTP_REQUEST priority 200 { log local0. "BNC37|a3" }`; `bnc_rb`: `when HTTP_REQUEST priority 300 { log local0. "BNC37|b" }`. Send one request. Confirms the prompt if the lines are `a1`, `a3`, `b` and the request is load balanced normally.
-38. **A response followed by later handlers.** (a) `bnc_ra`: `when HTTP_REQUEST priority 100 { HTTP::respond 200 content a }`; `bnc_rb`: `when HTTP_REQUEST priority 300 { log local0. "BNC38|b|[HTTP::has_responded]"; HTTP::respond 200 content b }`. (b) The same with `event disable all; return` after the `HTTP::respond` in `bnc_ra`. For each, send one request and record: whether the `b` line appears and its `has_responded` value, any Tcl error in `/var/log/ltm` (full text), the body and status the client receives, and whether the connection is reset. Confirms the prompt if in (a) `b` runs with `1` and the second respond is an error; (b) shows whether `event disable all` in one iRule stops another iRule's handler.
-39. **An uncaught error in a handler.** `bnc_ra`: `when HTTP_REQUEST priority 100 { log local0. "BNC39|a"; error bnq39 }`; `bnc_rb`: `when HTTP_REQUEST priority 300 { log local0. "BNC39|b" }`, `when HTTP_RESPONSE { log local0. "BNC39|resp" }`, `when CLIENT_CLOSED { log local0. "BNC39|closed" }`. Send one request with `curl -v`. Record the client outcome (response, RST or close), the error line in `/var/log/ltm`, and which of `b`, `resp`, `closed` appear. Confirms the prompt if the connection is aborted and neither `b` nor `resp` appears; `closed` decides whether CLIENT_CLOSED still fires, which `tcl-irule-test` needs for its error edge.
-40. **Which frame a called proc's `upvar 1` reaches.** One rule: `proc bnq40p {} { upvar 1 bnq40v v; set v set-by-proc; set bnq40local 1; return [info level] }`, `when RULE_INIT { call bnq40p }`, `when CLIENT_ACCEPTED { log local0. "BNC40|ca|[info exists bnq40v]|[info exists ::bnq40v]" }`, `when HTTP_REQUEST { set lvl [call bnq40p]; log local0. "BNC40|req|$bnq40v|[info exists bnq40local]|$lvl" }`. Record ACCEPT or the loader message, then one request. Confirms the prompt if `req` shows `set-by-proc|0|…` (the proc wrote the handler's variable and its local vanished); the `ca` line and `lvl` show where the `RULE_INIT` call wrote (`0|1` means the global frame) and the proc's level.
-41. **A command whose profile the virtual server lacks.** (a) Attach `when HTTP_REQUEST { log local0. "BNC41|[HTTP::uri]" }` to a second virtual server with only the `tcp` profile; record whether `tmsh` refuses the attach and its full message. (b) Load `when CLIENT_ACCEPTED { log local0. "BNC41|[HTTP::uri]" }` on `/Common/bnc_vs`; record ACCEPT or the message, and if accepted what one connection logs. Decides whether `irule-hud` reports a missing HUD filter as a configuration error (refused attach) or a handler that never fires, and whether a command used outside its event is a load or run-time error.
-
-#### Checks for tests that hold iRules behaviour no Tcl core shows (test scrub, `irules-registry-tooling`)
-
-Each row says what to run on a BIG-IP and what answer confirms the test. The tests are in `docs/work/test-scrub/ledger/irules-registry-tooling.tsv`, marked `check TS-nn`. Until a row is answered the test stays, and the simulator or translator keeps declining where it cannot be sure.
-
-19. **TS-01, per-TMM state.** Tests: `tcl-irule-test` `live::tests::{worker_*, rule_init_uses_each_workers_global_cells_once, rule_creation_and_recreation_initialise_only_the_owned_rule_on_four_workers, scheduled_callback*, event_errors_preserve_cells_and_restore_worker_rule_activation, event_frames_preserve_cells_aliases_and_traces, retained_event_frame_preserves_native_completion_options, measured_rule_lookup_uses_partition_root_and_keeps_activated_callables, named_rules_keep_procedures_owned_and_route_call_without_extra_frames, measured_event_names_enter_the_actual_connection_frame_and_restore_policy}`; server `irules::irule6001_*`. On a BIG-IP with at least two TMMs (`tmsh show sys tmm-info`), attach to a virtual server:
-    ```tcl
-    when RULE_INIT { set static::n 1; log local0. "init tmm=[TMM::cmp_unit] n=$static::n" }
-    when CLIENT_ACCEPTED { incr static::n; set ::g $static::n; log local0. "conn tmm=[TMM::cmp_unit] n=$static::n g=$::g"
-        after 100 { log local0. "later tmm=[TMM::cmp_unit] n=$static::n" } }
-    ```
-    Open six connections spread over the TMMs, then re-save the rule and open six more. Confirms the tests: `init` appears once per TMM; each TMM's `n` counts on its own and is never shared; the `later` line runs in the TMM that scheduled it; after the rule is re-saved every TMM logs `init` again and `n` starts from 1.
-20. **TS-02, `class match` operators.** Test: `live_session_class_match_honours_every_operator`. Create a string data group `dg` with the records the test names (a hit and a miss), and log `[class match $v equals dg]`, `starts_with`, `ends_with`, `contains`, and `[class match -- $v equals dg]` for a `$v` that begins with `-`. Confirms: each call returns the 0 or 1 the test asserts, and `--` ends the option scan.
-21. **TS-03, request lifecycle.** Tests: `live_session_drives_the_request_lifecycle`, `embedded_session_scenarios`, `harness_runs_the_tmm_84_surface`, `tmm_select_mode_survives_the_per_test_reset`; `f5-cli` `explain_flow::simulate_*`. Rule: `when HTTP_REQUEST { if {[HTTP::uri] eq "/r"} { reject } elseif {[HTTP::uri] eq "/h"} { HTTP::respond 200 content ok; pool never_used } else { pool api_pool } }`. Request `/r`, `/h` and `/x`. Confirms: `/r` resets the connection, `/h` answers 200 `ok` and the `pool` after it has no effect, `/x` is balanced to `api_pool`.
-22. **TS-04, word boolean operators.** Tests: `tmm_word_boolean_operators_are_rewritten_to_their_tcl_equivalents`; `tcl-cli` `opt_detects_the_irules_dialect_without_the_flag`, `dis_lowers_word_operators_for_the_detected_dialect`. In an event log `[expr {1 and 1}]`, `[expr {1 and 0}]`, `[expr {not 0}]`, `[expr {1 or 0}]`, `[expr {"a" eq "a"}]`. Confirms: 1, 0, 1, 1, 1 (tclsh 8.4 to 9.1 reject the first four as a syntax error or invalid bareword, which is why the rule loader's rewrite exists), so a condition built from them may be folded by the optimiser.
-23. **TS-05, string lengths and maths.** Tests: `measured_counted_lengths_keep_dynamic_bytes_and_literal_strings_separate_from_host`, `authored_functions_keep_independent_worker_random_and_precision_contexts`. Log `[string length "😀"]`, `[string length $x]` for the byte strings the test builds, `[expr {abs(077)}]`, `[expr {sqrt(2)}]` per TMM. Confirms: the counts and the doubles the tests assert (the static `4 4 8 3` row for the lengths), the same on every TMM.
-24. **TS-06, loader.** Tests: `itest_loader_event_registration_matches_rust_when_blocks`, `measured_loader_checks_original_source_and_keeps_dynamic_runtime_commands`, `scf_loader_stores_parsed_snatpool_members`. Load a rule with `when HTTP_REQUEST priority 100 timing off { ... }` and one with `when CLIENT_ACCEPTED { ... }` plus a computed command head; load an SCF with a `ltm snatpool` block. Confirms: `priority` and `timing` are loader modifiers (not events), the registered events are exactly the `when` events, a computed head is accepted and fails at run time, the snatpool members are stored.
-25. **TS-07, procs named like events.** Tests: `f5-xc` `event_shaped_procedure_names_do_not_select_response_event_semantics`; `tcl-diagram` `hosted_diagram_procedures_require_the_current_body_card`. Rule: `proc HTTP_RESPONSE {} { log local0. proc-ran }` and `when HTTP_REQUEST { call HTTP_RESPONSE }`. Confirms: `proc-ran` is logged on each request and no response-event handler is installed by the proc.
-26. **TS-08, partition-aware reachability.** Tests: `bigip-report-gen-rust` `certs::orphan_reachability_is_partition_aware`, `constrained_pattern_filters_orphans_by_name`. In `/TenantA` a rule referencing `pool web_b` where `web_b` exists only in `/TenantB`; save and load it. Confirms: the load fails (or the reference is unresolved), so a pool in another partition is not reachable from a rule in `/TenantA` without its full path, and a pool referenced only from a rule of its own partition is not an orphan.
-27. **TS-09, the quick-fix claims.** Tests: server `irules::{irule3001_*, irule3002_wrap_uri_encode, irule3004_no_autofix, t101_*, t102_*, t103_*, t106_*}`, `tcl-mcp` `review_reports_the_compiler_check_families`. With `Host: "><b>x` log the response body of `HTTP::respond 200 content "<h1>[HTTP::host]</h1>"` and of the same with an HTML-encoding proc; a redirect with `HTTP::redirect "http://x/[HTTP::uri]"` against `[URI::encode [HTTP::uri]]`; `HTTP::header insert X "a\r\nb"` against the same with CRLF stripped; `regexp [HTTP::uri]` against a quoted pattern; `set static::debug 0` in `RULE_INIT` against `HTTP_REQUEST`. Confirms: the unencoded forms echo the raw value and the encoded forms do not, a CRLF in a header value splits the header, and a `static::` write outside `RULE_INIT` is visible per TMM only, each as the fix text claims.
-28. **TS-10, payload round trips.** Tests: server `irules::{payload_string_roundtrip_fires_s110, mqtt_payload_roundtrip_fires_s110, diameter_payload_roundtrip_fires_s110_without_collect_warning}`. Send a body of non-UTF-8 bytes (`\xff\xfe`) through `set p [HTTP::payload]; HTTP::payload replace 0 [string length $p] $p`, and the MQTT and Diameter equivalents. Confirms: the bytes seen by the server differ from what was sent (the round trip through a Tcl string is lossy), which is what S110 warns about; for Diameter, `DIAMETER::payload` needs no `collect` first.
-
-#### Checks for tests that hold iRules rule-load behaviour (test scrub, `class-facts`)
-
-The tests are in `docs/work/test-scrub/ledger/class-facts.tsv`, marked `check CF-nn`. Until a row is answered the test stays and the loader simulation keeps its current answer.
-
-29. **CF-01, a valid `proc` after malformed declarations.** Test: `tcl-compiler` `lowering::tests::irules_events::irules_declaration_body_shape_gates_lowered_regions`. Load as one rule: a `when` with no body, a `proc` with a missing argument list, then `proc valid_proc {} { return ok }` and `when HTTP_REQUEST { log local0. [call valid_proc] }`. Record ACCEPT or REJECT with the loader message; if accepted, send one request. Confirms the test if the rule is rejected as a whole, or if it loads and `call valid_proc` logs `ok` (the test expects the valid procedure to be registered).
-30. **CF-02, a `when` nested in a procedure.** Test: `tcl-compiler` `lowering::tests::irules_events::irules_declarations_only_lower_at_the_file_surface`. Load as one rule: `proc helper {} { when HTTP_REQUEST { log local0. nested } ; return ok }` and `when CLIENT_ACCEPTED { log local0. [call helper] }`. Record ACCEPT or REJECT with the loader message; if accepted, open a connection and send a request. Confirms the test if `helper` is registered (CLIENT_ACCEPTED logs `ok`) and the nested `when` registers no HTTP_REQUEST handler (no `nested` line).
+| Item | Subject | Question file | Status |
+|---|---|---|---|
+| 1 | Which 8.4 is the baseline | [owner-84-baseline](../../../evidence/bigip/questions/owner-84-baseline.md) | needs an owner decision |
+| 2 | Which releases must be covered | [owner-release-coverage](../../../evidence/bigip/questions/owner-release-coverage.md) | needs an owner decision |
+| 3 | May the destructive check (055) run | [owner-destructive-rename](../../../evidence/bigip/questions/owner-destructive-rename.md) | needs an owner decision |
+| 4 | Relative `proc` placement in tmsh, iApp and iCall | [owner-relative-proc-placement](../../../evidence/bigip/questions/owner-relative-proc-placement.md) | needs an owner decision |
+| 5 | The TMM `namespace eval … set` result (051) | [namespace-eval-set-from-event](../../../evidence/bigip/questions/namespace-eval-set-from-event.md) | answered on 21.1 |
+| 6 | Rule procs and Tcl namespaces (045) | [rule-proc-home](../../../evidence/bigip/questions/rule-proc-home.md) | answered on 21.1 |
+| 7 | APL callback and config-reader boundary probes | [apl-callback-boundaries](../../../evidence/bigip/questions/apl-callback-boundaries.md) | open |
+| 8 | Filing | [owner-filing-split](../../../evidence/bigip/questions/owner-filing-split.md) | answered (owner decision 2026-11-28) |
+| 9 | `HTTP::header NAME VALUE` after a response (068) | [http-header-name-value-form](../../../evidence/bigip/questions/http-header-name-value-form.md) | answered on 21.1 |
+| 10 | Wide shift | [expr-wide-shift](../../../evidence/bigip/questions/expr-wide-shift.md) | answered on 21.1 |
+| 11 | String character model | [string-character-model](../../../evidence/bigip/questions/string-character-model.md) | answered on 21.1 |
+| 12 | Prefix operator before a comparison | [expr-prefix-operator-grouping](../../../evidence/bigip/questions/expr-prefix-operator-grouping.md) | answered on 21.1 |
+| 13 | Constant integer expressions | [expr-constant-integers](../../../evidence/bigip/questions/expr-constant-integers.md) | answered on 21.1 |
+| 14 | Double overflow | [expr-double-overflow](../../../evidence/bigip/questions/expr-double-overflow.md) | answered on 21.1 |
+| 15 | Word operators on literals | [expr-word-operators](../../../evidence/bigip/questions/expr-word-operators.md) | answered on 21.1 |
+| 16 | Sanitisers and getter colours | [taint-getter-colours](../../../evidence/bigip/questions/taint-getter-colours.md) | partly answered |
+| 17 | Numeric reading after another command | [numeric-reading-after-other-command](../../../evidence/bigip/questions/numeric-reading-after-other-command.md) | answered on 21.1 |
+| 18 (a)–(f) | Top-level statements, `proc when`, priority spellings | [rule-loader-top-level-statements](../../../evidence/bigip/questions/rule-loader-top-level-statements.md) | answered on 21.1 |
+| 19 | TS-01 per-TMM state | [ts01-per-tmm-state](../../../evidence/bigip/questions/ts01-per-tmm-state.md) | answered on 21.1 |
+| 20 | TS-02 `class match` operators | [ts02-class-match-operators](../../../evidence/bigip/questions/ts02-class-match-operators.md) | answered on 21.1 |
+| 21 | TS-03 request lifecycle | [ts03-request-lifecycle](../../../evidence/bigip/questions/ts03-request-lifecycle.md) | answered on 21.1 |
+| 22 | TS-04 word boolean operators | [expr-word-operators](../../../evidence/bigip/questions/expr-word-operators.md) | answered on 21.1 |
+| 23 | TS-05 lengths and maths | [ts05-lengths-and-maths](../../../evidence/bigip/questions/ts05-lengths-and-maths.md) | answered on 21.1 |
+| 24 | TS-06 loader modifiers | [ts06-loader-modifiers](../../../evidence/bigip/questions/ts06-loader-modifiers.md) | partly answered |
+| 25 | TS-07 procs named like events | [rule-loader-top-level-statements](../../../evidence/bigip/questions/rule-loader-top-level-statements.md) | answered on 21.1 |
+| 26 | TS-08 partition reachability | [rule-partition-references](../../../evidence/bigip/questions/rule-partition-references.md) | answered on 21.1 |
+| 27 | TS-09 quick-fix claims | [ts09-quickfix-claims](../../../evidence/bigip/questions/ts09-quickfix-claims.md) | answered on 21.1 |
+| 28 | TS-10 payload round trips | [ts10-payload-roundtrip](../../../evidence/bigip/questions/ts10-payload-roundtrip.md) | partly answered |
+| 29 | CF-01 a valid `proc` after malformed declarations | [rule-loader-top-level-statements](../../../evidence/bigip/questions/rule-loader-top-level-statements.md) | answered on 21.1 |
+| 30 | CF-02 a `when` nested in a proc | [rule-loader-top-level-statements](../../../evidence/bigip/questions/rule-loader-top-level-statements.md) | answered on 21.1 |
+| 31 | What `event … disable` touches | [hud-event-disable-scope](../../../evidence/bigip/questions/hud-event-disable-scope.md) | answered on 21.1 |
+| 32 | `lassign` in TMM | [lassign-in-tmm](../../../evidence/bigip/questions/lassign-in-tmm.md) | answered on 21.1 |
+| 33 | Pure builtins | [pure-builtins](../../../evidence/bigip/questions/pure-builtins.md) | answered on 21.1 |
+| 34 | Order of equal-priority handlers | [hud-event-disable-scope](../../../evidence/bigip/questions/hud-event-disable-scope.md) | answered on 21.1 |
+| 35 | Two handlers for one event in one rule | [hud-two-handlers-one-rule](../../../evidence/bigip/questions/hud-two-handlers-one-rule.md) | answered on 21.1 |
+| 36 | Connection variables across rules and keep-alive | [hud-event-disable-scope](../../../evidence/bigip/questions/hud-event-disable-scope.md) | answered on 21.1 |
+| 37 | What `return` ends | [hud-return-and-respond](../../../evidence/bigip/questions/hud-return-and-respond.md) | answered on 21.1 |
+| 38 (a), (b) | A response followed by later handlers; `event disable all` | [hud-return-and-respond](../../../evidence/bigip/questions/hud-return-and-respond.md) | answered on 21.1 |
+| 39 | An uncaught error in a handler | [irules-error-codes](../../../evidence/bigip/questions/irules-error-codes.md) | answered on 21.1 |
+| 40 | Which frame a called proc's `upvar 1` reaches | [proc-upvar-frame](../../../evidence/bigip/questions/proc-upvar-frame.md) | answered on 21.1 |
+| 41 | A command whose profile the virtual server lacks | [command-missing-profile](../../../evidence/bigip/questions/command-missing-profile.md) | answered on 21.1 |
