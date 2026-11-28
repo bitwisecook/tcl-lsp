@@ -1,0 +1,777 @@
+diff --git a/docs/work/name-handling/handover/oo-dispatch-probe/dynamic/e33-script-parameters.tcl b/docs/work/name-handling/handover/oo-dispatch-probe/dynamic/e33-script-parameters.tcl
+new file mode 100644
+index 0000000000..e1ed102832
+--- /dev/null
++++ b/docs/work/name-handling/handover/oo-dispatch-probe/dynamic/e33-script-parameters.tcl
+@@ -0,0 +1,14 @@
++# Script parameters: procedures that run an argument as a script, one per frame
++proc t {label script} {if {[catch {uplevel 1 $script} r]} {return "$label: ERR $r"} else {return $r}}
++proc e {s} {eval $s}
++proc c {s} {catch $s r; return $r}
++proc g {s} {uplevel #0 $s}
++proc d {s} {after 0 $s}
++proc p {} {t a {set x 1}; return $x}
++proc q {} {e {set y 2}; info exists y}
++proc k {} {c {set y 2}; info exists y}
++proc r {} {g {set z 3}; list [info exists z] [info exists ::z]}
++proc s {} {d {set ::w 4}; vwait ::w; return $::w}
++puts "[p] [q] [k] [r] [s]"
++puts [t typo {strnig length abc}] ;# BAD unknown command in a caller-frame script
++puts [t bad-option {lsort -bogus {b a}}] ;# BAD option in a caller-frame script
+diff --git a/rust/tcl-compiler/examples/zz_analyse.rs b/rust/tcl-compiler/examples/zz_analyse.rs
+new file mode 100644
+index 0000000000..a865bb54ff
+--- /dev/null
++++ b/rust/tcl-compiler/examples/zz_analyse.rs
+@@ -0,0 +1,11 @@
++fn main() {
++    let args: Vec<String> = std::env::args().collect();
++    let src = std::fs::read_to_string(&args[1]).unwrap();
++    let d: &'static str = Box::leak(args.get(2).cloned().unwrap_or("tcl8.6".into()).into_boxed_str());
++    let a = tcl_compiler::analyser::Analyser::new().analyse(&src, d);
++    for diag in &a.diagnostics {
++        let r = diag.span.as_range();
++        let line = src[..r.start.min(src.len())].matches('\n').count() + 1;
++        println!("{}@{} {:?} {}", diag.code.as_str(), line, src.get(r.clone()).unwrap_or(""), diag.message);
++    }
++}
+diff --git a/rust/tcl-compiler/src/analyser/handlers/opt_proc.rs b/rust/tcl-compiler/src/analyser/handlers/opt_proc.rs
+index e342dd1ccf..75eda74d14 100644
+--- a/rust/tcl-compiler/src/analyser/handlers/opt_proc.rs
++++ b/rust/tcl-compiler/src/analyser/handlers/opt_proc.rs
+@@ -137,7 +137,7 @@ impl Analyser {
+         combined_params.extend(opt_locals.iter().cloned());
+ 
+         let body_text = &args[2];
+-        let (param_traits, caller_frame_params, caller_frame_literals) =
++        let (param_traits, caller_frame_params, caller_frame_literals, script_params) =
+             self.infer_proc_param_traits(&combined_params, body_text, body_tok.span);
+ 
+         let proc = ProcDef {
+@@ -158,6 +158,7 @@ impl Analyser {
+             param_traits,
+             caller_frame_params,
+             caller_frame_literals,
++            script_params,
+         };
+ 
+         // The optlist's locals remain distinct from native formal syntax;
+diff --git a/rust/tcl-compiler/src/analyser/handlers/procedures.rs b/rust/tcl-compiler/src/analyser/handlers/procedures.rs
+index b727b5a475..212e69f9ca 100644
+--- a/rust/tcl-compiler/src/analyser/handlers/procedures.rs
++++ b/rust/tcl-compiler/src/analyser/handlers/procedures.rs
+@@ -32,15 +32,17 @@ struct ResolvedProcedureReportingName {
+     pub(super) resolved: String,
+ }
+ 
+-/// The three per-proc facts [`Analyser::infer_proc_param_traits`] derives from
++/// The four per-proc facts [`Analyser::infer_proc_param_traits`] derives from
+ /// one view of a proc body: the per-parameter trait map, the caller-frame
+-/// parameter names ([`super::super::types::ProcDef::caller_frame_params`]), and the
++/// parameter names ([`super::super::types::ProcDef::caller_frame_params`]), the
+ /// literal caller-frame targets
+-/// ([`super::super::types::ProcDef::caller_frame_literals`], name → written-through-alias).
++/// ([`super::super::types::ProcDef::caller_frame_literals`], name → written-through-alias),
++/// and the script parameters ([`super::super::types::ProcDef::script_params`]).
+ pub(super) type ProcParamFacts = (
+     std::collections::HashMap<String, std::collections::HashSet<super::super::types::ProcArgTrait>>,
+     std::collections::HashSet<String>,
+     std::collections::HashMap<String, bool>,
++    std::collections::HashMap<String, super::super::types::ScriptParameter>,
+ );
+ 
+ /// Bundled arguments for [`Analyser::walk_proc_body_in_new_scope`] — kept
+@@ -345,6 +347,7 @@ impl Analyser {
+                 std::collections::HashMap::new(),
+                 std::collections::HashSet::new(),
+                 std::collections::HashMap::new(),
++                std::collections::HashMap::new(),
+             );
+         };
+         let param_names: Vec<&str> = params.iter().map(|p| p.name.as_str()).collect();
+@@ -405,6 +408,7 @@ impl Analyser {
+                         std::collections::HashMap::default(),
+                         std::collections::HashSet::default(),
+                         std::collections::HashMap::default(),
++                        std::collections::HashMap::default(),
+                     );
+                 };
+                 text
+@@ -413,6 +417,8 @@ impl Analyser {
+         };
+         let (caller_frame_params, caller_frame_literals) =
+             super::super::param_traits::caller_frame_facts(&param_names, body_text, env);
++        let script_params =
++            super::super::param_traits::script_parameters(&param_names, body_text, env);
+         let shallow = super::super::param_traits::infer_param_traits(&param_names, body_text, env);
+         let traits = if self.deep_param_traits {
+             let deep = super::super::param_traits::infer_param_traits_deep_in_document(
+@@ -437,7 +443,7 @@ impl Analyser {
+                 caller_frame_literals.len()
+             );
+         }
+-        (traits, caller_frame_params, caller_frame_literals)
++        (traits, caller_frame_params, caller_frame_literals, script_params)
+     }
+ 
+     fn procedure_words_for_analyser(
+@@ -836,7 +842,7 @@ impl Analyser {
+         self.retain_unknown_procedure_info(&qualified, &args[words.body], &params, body_tok);
+ 
+         let body_text = &args[words.body];
+-        let (param_traits, caller_frame_params, caller_frame_literals) =
++        let (param_traits, caller_frame_params, caller_frame_literals, script_params) =
+             self.infer_proc_param_traits(&params, body_text, body_tok.span);
+ 
+         let proc = ProcDef {
+@@ -852,6 +858,7 @@ impl Analyser {
+             param_traits,
+             caller_frame_params,
+             caller_frame_literals,
++            script_params,
+         };
+ 
+         // Register globally and in the current scope. ``scope.procs``
+diff --git a/rust/tcl-compiler/src/analyser/handlers/tests/name_resolution.rs b/rust/tcl-compiler/src/analyser/handlers/tests/name_resolution.rs
+index 490ffae892..d890fcd45b 100644
+--- a/rust/tcl-compiler/src/analyser/handlers/tests/name_resolution.rs
++++ b/rust/tcl-compiler/src/analyser/handlers/tests/name_resolution.rs
+@@ -117,6 +117,7 @@ fn resolve_proc_call_qualified_relative_name() {
+             param_traits: std::collections::HashMap::new(),
+             caller_frame_params: std::collections::HashSet::new(),
+             caller_frame_literals: std::collections::HashMap::new(),
++            script_params: std::collections::HashMap::new(),
+         },
+     );
+     let resolved = a.resolve_proc_call("a::b", &[]);
+@@ -150,6 +151,7 @@ fn resolve_proc_call_relative_dotted_name_prefers_current_namespace() {
+                 param_traits: std::collections::HashMap::new(),
+                 caller_frame_params: std::collections::HashSet::new(),
+                 caller_frame_literals: std::collections::HashMap::new(),
++                script_params: std::collections::HashMap::new(),
+             },
+         );
+     }
+diff --git a/rust/tcl-compiler/src/analyser/mod.rs b/rust/tcl-compiler/src/analyser/mod.rs
+index f60d9faddc..8be917552e 100644
+--- a/rust/tcl-compiler/src/analyser/mod.rs
++++ b/rust/tcl-compiler/src/analyser/mod.rs
+@@ -131,7 +131,7 @@ pub use types::{
+     AnalysisResult, ClassDef, ClassFactory, ClassFactoryIndex, CodeFix, DefinedSymbol,
+     DefinitionAbortKind, Diagnostic, FactoryMember, FactoryWord, FixSafety,
+     LogicalSourceObjectMembers, ManufacturerSpec, MemberRetractionRecord, MemberSide,
+-    MetaclassProvenance, MethodDef, ObjectMemberState, ObjectMethodDef, ProcArgTrait, ProcDef,
++    MetaclassProvenance, MethodDef, ObjectMemberState, ObjectMethodDef, ProcArgTrait, ProcDef, ScriptFrame, ScriptParameter, ScriptParameterTiming,
+     PropertyDef, QualifiedVarRef, RenamedMember, Scope, ScopeKind, Severity, StubFlags,
+     SubclassProvidedMethods, UnknownProcInfo, VarDef, class_constructor_key, class_destructor_key,
+     class_member_key, class_property_key,
+diff --git a/rust/tcl-compiler/src/analyser/param_traits.rs b/rust/tcl-compiler/src/analyser/param_traits.rs
+index 55d94aea36..6bb8ff25da 100644
+--- a/rust/tcl-compiler/src/analyser/param_traits.rs
++++ b/rust/tcl-compiler/src/analyser/param_traits.rs
+@@ -78,6 +78,7 @@ use tcl_lexer::LexerConfig;
+ mod body_scan;
+ mod caller_frame;
+ mod command_traits;
++mod script_parameters;
+ 
+ #[cfg(test)]
+ use body_scan::selected_lambda_source;
+@@ -88,6 +89,7 @@ pub use caller_frame::{
+ #[cfg(test)]
+ use command_traits::is_local_scalar_name;
+ use command_traits::lookup_param;
++pub use script_parameters::script_parameters;
+ 
+ /// Top-level shallow trait inference.  Returns a map from
+ /// parameter name to a set of inferred traits.  Empty entries
+@@ -355,7 +357,34 @@ struct ScanCtx<'p, 'r> {
+     selected_source_child_body: Option<crate::registry_invocation::OriginalSourceScriptBody>,
+ }
+ 
+-impl<'p> ScanCtx<'p, '_> {
++impl<'p, 'r> ScanCtx<'p, 'r> {
++    /// The context of a whole procedure body, before any descent.
++    fn top_level(
++        param_set: &'r HashSet<&'p str>,
++        parameters: &'r [&'p str],
++        env: TraitScanEnv<'r>,
++    ) -> Self {
++        Self {
++            param_set,
++            parameters,
++            surface: env.surface,
++            config: env.config,
++            identities: env.identities,
++            executed_source: env.executed_source,
++            original_logical_body: env.original_logical_body,
++            document: None,
++            original_logical_lambda: None,
++            selected_source_child_body: None,
++            source_base: env
++                .executed_source
++                .map(crate::command_binding::ExecutedScriptSource::base)
++                .or_else(|| {
++                    env.original_logical_body
++                        .map(|body| body.scope().scope_body().content_span().start())
++                }),
++        }
++    }
++
+     fn body_assistance(
+         &self,
+         source: &str,
+diff --git a/rust/tcl-compiler/src/analyser/param_traits/body_scan.rs b/rust/tcl-compiler/src/analyser/param_traits/body_scan.rs
+index 37baf23210..044173af76 100644
+--- a/rust/tcl-compiler/src/analyser/param_traits/body_scan.rs
++++ b/rust/tcl-compiler/src/analyser/param_traits/body_scan.rs
+@@ -66,6 +66,54 @@ fn scan_commands_bounded<'p>(
+     }
+ }
+ 
++/// The non-empty `[...]` command substitutions of a command's words, in
++/// source order, each with its content offset in `source`.
++pub(super) fn command_substitution_bodies(
++    source: &str,
++    seg: &crate::segmenter::SegmentedCommand,
++    ctx: &ScanCtx<'_, '_>,
++) -> Vec<(u32, String)> {
++    let config = ctx.config.nested();
++    let tokens =
++        crate::ir::CommandTokens::from_segmented(&tcl_lexer::SourceMap::new(source), config, seg);
++    let Some(words) = tokens
++        .original_words_match_argv_text()
++        .then(|| {
++            crate::registry_invocation::original_native_compiler_words(
++                &tcl_lexer::SourceImage::document(source),
++                tokens.words(),
++                seg.span.start(),
++                config,
++            )
++        })
++        .flatten()
++    else {
++        return Vec::new();
++    };
++    let mut out = Vec::new();
++    for word in &words {
++        let arena = word.executable_parts();
++        let mut bodies: Vec<_> = arena
++            .all_parts()
++            .filter_map(|part| match part.part {
++                tcl_lexer::ExecutablePart::Command { body } => Some(body),
++                _ => None,
++            })
++            .collect();
++        bodies.sort_by_key(|body| body.start());
++        for body in bodies {
++            if let Some(inner) = arena
++                .bytes(body)
++                .and_then(|bytes| std::str::from_utf8(bytes).ok())
++                .filter(|inner| !inner.trim().is_empty())
++            {
++                out.push((body.start(), inner.to_owned()));
++            }
++        }
++    }
++    out
++}
++
+ fn scan_segment<'p>(
+     source: &str,
+     seg: &crate::segmenter::SegmentedCommand,
+@@ -89,47 +137,9 @@ fn scan_segment<'p>(
+         .collect();
+     let values = ctx.argument_values(source, seg, aliases);
+     if depth < MAX_DEPTH {
+-        let config = ctx.config.nested();
+-        let tokens = crate::ir::CommandTokens::from_segmented(
+-            &tcl_lexer::SourceMap::new(source),
+-            config,
+-            seg,
+-        );
+-        if let Some(words) = tokens
+-            .original_words_match_argv_text()
+-            .then(|| {
+-                crate::registry_invocation::original_native_compiler_words(
+-                    &tcl_lexer::SourceImage::document(source),
+-                    tokens.words(),
+-                    seg.span.start(),
+-                    config,
+-                )
+-            })
+-            .flatten()
+-        {
+-            for word in &words {
+-                let arena = word.executable_parts();
+-                let mut bodies: Vec<_> = arena
+-                    .all_parts()
+-                    .filter_map(|part| match part.part {
+-                        tcl_lexer::ExecutablePart::Command { body } => Some(body),
+-                        _ => None,
+-                    })
+-                    .collect();
+-                bodies.sort_by_key(|body| body.start());
+-                for body in bodies {
+-                    let Some(inner) = arena
+-                        .bytes(body)
+-                        .and_then(|bytes| std::str::from_utf8(bytes).ok())
+-                    else {
+-                        continue;
+-                    };
+-                    if !inner.trim().is_empty() {
+-                        let nested = ctx.nested_at(Some(body.start()), inner);
+-                        scan_commands_bounded(inner, &nested, traits, aliases, depth + 1);
+-                    }
+-                }
+-            }
++        for (offset, inner) in command_substitution_bodies(source, seg, ctx) {
++            let nested = ctx.nested_at(Some(offset), &inner);
++            scan_commands_bounded(&inner, &nested, traits, aliases, depth + 1);
+         }
+     }
+     let body_aliases = aliases.clone();
+diff --git a/rust/tcl-compiler/src/analyser/param_traits/script_parameters.rs b/rust/tcl-compiler/src/analyser/param_traits/script_parameters.rs
+new file mode 100644
+index 0000000000..75f3696423
+--- /dev/null
++++ b/rust/tcl-compiler/src/analyser/param_traits/script_parameters.rs
+@@ -0,0 +1,313 @@
++// tcl-lsp — a language server and toolchain for Tcl
++// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
++// SPDX-License-Identifier: AGPL-3.0-or-later
++
++//! The formals a body runs as a script, with the frame and timing of each run.
++//!
++//! Measured identically on tclsh 8.4.20–9.1.0: `uplevel 1 $p` runs the value
++//! in the caller's frame, `eval $p`, `catch $p` and `if 1 $p` in the
++//! procedure's own, `uplevel #0 $p` in the global frame, and `after 0 $p`
++//! later in the global frame.
++
++use super::super::types::{ScriptFrame, ScriptParameter, ScriptParameterTiming};
++use super::body_scan::command_substitution_bodies;
++use super::{Aliases, ArgumentValues, MAX_DEPTH, ScanCtx, TraitScanEnv};
++use crate::segmenter::segment_commands_with_offset_and_config;
++use std::collections::{HashMap, HashSet};
++use tcl_lexer::TokenType;
++use tcl_registry::arg_role::ArgRole;
++use tcl_registry::frame_effect::{FrameArgLayout, FrameArgumentResolution, FrameLevel};
++
++/// The script contract of each formal the body runs as a script.
++///
++/// The walk follows the bodies and command substitutions that run in the
++/// procedure's own frame now (including those inside a braced `if` or
++/// `while` condition). A formal reaching two different frames, joined into a
++/// larger script, or written by the body gets [`ScriptParameter::UNKNOWN`].
++#[must_use]
++pub fn script_parameters(
++    params: &[&str],
++    body_source: &str,
++    env: TraitScanEnv<'_>,
++) -> HashMap<String, ScriptParameter> {
++    if params.is_empty()
++        || body_source.trim().is_empty()
++        || !env.matches_source(body_source)
++        || !env.matches_parameters(params)
++    {
++        return HashMap::new();
++    }
++    let param_set: HashSet<&str> = params.iter().copied().collect();
++    let ctx = ScanCtx::top_level(&param_set, params, env);
++    let mut walk = Walk::default();
++    walk.script(body_source, &ctx, 0);
++    walk.found
++        .into_iter()
++        .map(|(param, contract)| {
++            let contract = if walk.written.contains(param) || walk.opaque.contains(param) {
++                ScriptParameter::UNKNOWN
++            } else {
++                contract
++            };
++            (param.to_owned(), contract)
++        })
++        .collect()
++}
++
++#[derive(Default)]
++struct Walk<'p> {
++    found: HashMap<&'p str, ScriptParameter>,
++    written: HashSet<&'p str>,
++    /// Formals passed to a command with no selected descriptor, which may
++    /// run them anywhere.
++    opaque: HashSet<&'p str>,
++}
++
++impl<'p> Walk<'p> {
++    fn record(&mut self, param: &'p str, contract: ScriptParameter) {
++        self.found
++            .entry(param)
++            .and_modify(|known| *known = known.join(contract))
++            .or_insert(contract);
++    }
++
++    fn script(&mut self, source: &str, ctx: &ScanCtx<'p, '_>, depth: u8) {
++        if depth > MAX_DEPTH {
++            return;
++        }
++        for seg in segment_commands_with_offset_and_config(source, 0, ctx.config.nested()) {
++            if seg.texts.is_empty() {
++                continue;
++            }
++            for (offset, inner) in command_substitution_bodies(source, &seg, ctx) {
++                self.script(&inner, &ctx.nested_at(Some(offset), &inner), depth + 1);
++            }
++            self.command(source, &seg, ctx, depth);
++        }
++    }
++
++    fn command(
++        &mut self,
++        source: &str,
++        seg: &crate::segmenter::SegmentedCommand,
++        ctx: &ScanCtx<'p, '_>,
++        depth: u8,
++    ) {
++        let values = ctx.argument_values(source, seg, &Aliases::default());
++        let Some(view) = ctx.body_assistance(source, seg) else {
++            self.abstain_all(seg, &values);
++            return;
++        };
++        let Some(selected) = view.parameter_invocation(ctx.parameters) else {
++            self.abstain_all(seg, &values);
++            return;
++        };
++        let braced = |written: usize| {
++            seg.argv
++                .get(written + 1)
++                .is_some_and(|token| token.kind == TokenType::Str)
++                && seg.single_token_word.get(written + 1).copied().unwrap_or(false)
++        };
++        let mut roles = view.parameter_role_advice().written_roles();
++        roles.extend(view.declared_roles.iter().copied());
++        for &(written, role) in &roles {
++            if matches!(role, ArgRole::VarWrite | ArgRole::VarCell)
++                && let Some(name) = seg.texts.get(written + 1)
++                && let Some(param) = ctx.param_set.get(name.as_str())
++            {
++                self.written.insert(param);
++            }
++        }
++        if let Some(effect) = selected.facts.frame_effect
++            && effect.layout == FrameArgLayout::ScriptInSelectedFrame
++        {
++            self.selected_frame_script(seg, ctx, selected, effect, &values, depth);
++            return;
++        }
++        let concatenates = selected
++            .facts
++            .traits
++            .contains(tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS);
++        let bodies: Vec<usize> = roles
++            .iter()
++            .filter_map(|&(written, role)| (role == ArgRole::Body).then_some(written))
++            .collect::<std::collections::BTreeSet<_>>()
++            .into_iter()
++            .collect();
++        if concatenates && bodies.first().is_some_and(|&first| first + 1 < seg.texts.len() - 1) {
++            for written in bodies.first().copied().unwrap_or(0)..seg.texts.len() - 1 {
++                self.abstain_word(written, &values);
++            }
++            return;
++        }
++        for written in bodies {
++            let contract = body_contract(selected, written);
++            if braced(written) {
++                if contract == Some(ScriptParameter::now(ScriptFrame::Own))
++                    && let (Some(text), Some(token)) =
++                        (seg.texts.get(written + 1), seg.argv.get(written + 1))
++                {
++                    self.script(text, &ctx.nested(token, text), depth + 1);
++                }
++                continue;
++            }
++            if let Some(param) = values.argument(written) {
++                self.record(param, contract.unwrap_or(ScriptParameter::UNKNOWN));
++            } else {
++                self.abstain_word(written, &values);
++            }
++        }
++        for &(written, role) in &roles {
++            if role == ArgRole::Expr && braced(written) {
++                self.expression(seg, ctx, written, depth);
++            }
++        }
++    }
++
++    /// `uplevel ?level? script…`: the script runs in the frame the level word
++    /// selects.
++    fn selected_frame_script(
++        &mut self,
++        seg: &crate::segmenter::SegmentedCommand,
++        ctx: &ScanCtx<'p, '_>,
++        selected: &crate::registry_invocation::ResolvedStatementInvocation,
++        effect: tcl_registry::frame_effect::FrameEffectSpec,
++        values: &ArgumentValues<'p>,
++        depth: u8,
++    ) {
++        let layout = selected.dialect.map(|dialect| {
++            let words: Vec<_> = selected
++                .evaluated_words
++                .iter()
++                .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
++                .collect();
++            let arguments = tcl_registry::InvocationArguments::structured(&words).with_dialect(dialect);
++            effect.successful_layout(arguments).layout
++        });
++        let Some(FrameArgumentResolution::Valid {
++            level,
++            level_word_len,
++        }) = layout
++        else {
++            self.abstain_all(seg, values);
++            return;
++        };
++        let script = selected.effective.written_argument(level_word_len);
++        if selected.arguments.len() != level_word_len + 1 {
++            self.abstain_all(seg, values);
++            return;
++        }
++        let Some(written) = script else {
++            return;
++        };
++        let frame = match level {
++            FrameLevel::Relative(0) => ScriptFrame::Own,
++            FrameLevel::Relative(level) => ScriptFrame::Caller(level),
++            FrameLevel::Absolute(0) => ScriptFrame::Global,
++            FrameLevel::Absolute(_) | FrameLevel::Dynamic => ScriptFrame::Unknown,
++        };
++        if let Some(param) = values.argument(written) {
++            self.record(param, ScriptParameter::now(frame));
++        } else if frame == ScriptFrame::Own
++            && let (Some(text), Some(token)) = (seg.texts.get(written + 1), seg.argv.get(written + 1))
++            && token.kind == TokenType::Str
++        {
++            self.script(text, &ctx.nested(token, text), depth + 1);
++        } else {
++            self.abstain_word(written, values);
++        }
++    }
++
++    /// The command substitutions of a braced expression, which run in the
++    /// current frame.
++    fn expression(
++        &mut self,
++        seg: &crate::segmenter::SegmentedCommand,
++        ctx: &ScanCtx<'p, '_>,
++        written: usize,
++        depth: u8,
++    ) {
++        let (Some(text), Some(token)) = (seg.texts.get(written + 1), seg.argv.get(written + 1))
++        else {
++            return;
++        };
++        let Some(profile) = ctx.surface.commands().profile() else {
++            return;
++        };
++        let mut context = tcl_syntax::expr::parser::ExprParseContext::for_profile(profile);
++        context.lexer_grammar = ctx.config.grammar_over(context.lexer_grammar);
++        let Some(commands) =
++            tcl_syntax::expr::command_substitutions_in_checked_expression(text, &context)
++        else {
++            return;
++        };
++        let expression = ctx.nested(token, text);
++        for span in commands {
++            let (start, end) = (span.start() + 1, span.end().saturating_sub(1));
++            let Some(inner) = text.get(start as usize..end as usize) else {
++                continue;
++            };
++            self.script(inner, &expression.nested_at(Some(start), inner), depth + 1);
++        }
++    }
++
++    /// A formal inside a word whose script this walk cannot place.
++    fn abstain_word(&mut self, written: usize, values: &ArgumentValues<'p>) {
++        for &param in values
++            .argument(written)
++            .iter()
++            .chain(values.argument_components(written))
++        {
++            self.record(param, ScriptParameter::UNKNOWN);
++        }
++    }
++
++    fn abstain_all(&mut self, seg: &crate::segmenter::SegmentedCommand, values: &ArgumentValues<'p>) {
++        for written in 0..seg.texts.len().saturating_sub(1) {
++            self.opaque.extend(values.argument(written));
++            self.opaque
++                .extend(values.argument_components(written).iter().copied());
++        }
++    }
++}
++
++/// The contract a registry body position gives its script.
++fn body_contract(
++    selected: &crate::registry_invocation::ResolvedStatementInvocation,
++    written: usize,
++) -> Option<ScriptParameter> {
++    let effective = (0..selected.arguments.len())
++        .find(|&index| selected.effective.written_argument(index) == Some(written))?;
++    let deferred = selected
++        .facts
++        .deferred_script_argument_indices()
++        .is_some_and(|indices| indices.contains(&effective));
++    let scope = selected.facts.script_lookup_scope(effective);
++    match (scope, deferred) {
++        (Some(tcl_registry::ScriptLookupScope::GlobalFrame), true) => Some(ScriptParameter {
++            frame: ScriptFrame::Global,
++            timing: ScriptParameterTiming::Deferred,
++        }),
++        (Some(tcl_registry::ScriptLookupScope::GlobalFrame), false) => {
++            Some(ScriptParameter::now(ScriptFrame::Global))
++        }
++        (Some(tcl_registry::ScriptLookupScope::InvokingFrame), false) => {
++            Some(ScriptParameter::now(ScriptFrame::Own))
++        }
++        _ => None,
++    }
++}
+diff --git a/rust/tcl-compiler/src/analyser/snapshot.rs b/rust/tcl-compiler/src/analyser/snapshot.rs
+index b396215141..00ba58fea5 100644
+--- a/rust/tcl-compiler/src/analyser/snapshot.rs
++++ b/rust/tcl-compiler/src/analyser/snapshot.rs
+@@ -249,6 +249,7 @@ mod tests {
+             param_traits: std::collections::HashMap::new(),
+             caller_frame_params: std::collections::HashSet::new(),
+             caller_frame_literals: std::collections::HashMap::new(),
++            script_params: std::collections::HashMap::new(),
+         }
+     }
+ 
+diff --git a/rust/tcl-compiler/src/analyser/types.rs b/rust/tcl-compiler/src/analyser/types.rs
+index c39bb6b4e8..ab9ac9ca38 100644
+--- a/rust/tcl-compiler/src/analyser/types.rs
++++ b/rust/tcl-compiler/src/analyser/types.rs
+@@ -1009,7 +1009,7 @@ pub use occurrence_records::{
+ };
+ pub use procedures::{
+     DefinedSymbol, EnsembleSubcommandTarget, PendingCtorArity, PendingNextArity,
+-    PendingUserCallArity, ProcArgTrait, ProcDef, UnknownProcInfo,
++    PendingUserCallArity, ProcArgTrait, ProcDef, ScriptFrame, ScriptParameter, ScriptParameterTiming, UnknownProcInfo,
+ };
+ pub use result_caches::{HierarchyCache, SourceWordsMemo};
+ pub(super) use scopes::InterpreterSourceBody;
+diff --git a/rust/tcl-compiler/src/analyser/types/procedures.rs b/rust/tcl-compiler/src/analyser/types/procedures.rs
+index f5d1e18b14..f6eee99714 100644
+--- a/rust/tcl-compiler/src/analyser/types/procedures.rs
++++ b/rust/tcl-compiler/src/analyser/types/procedures.rs
+@@ -144,6 +144,85 @@ impl ProcArgTrait {
+     }
+ }
+ 
++/// The frame a script parameter runs in, seen from the procedure's caller.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
++pub enum ScriptFrame {
++    /// `n` frames up from the procedure: `Caller(1)` is the calling frame
++    /// (`uplevel 1 $p`).
++    Caller(u32),
++    /// A frame that is not the caller's and holds none of its locals: the
++    /// procedure's own (`eval $p`, `catch $p`, `uplevel 0 $p`).
++    Own,
++    /// The global frame (`uplevel #0 $p`, `after 0 $p`).
++    Global,
++    /// Several frames, a computed level or a script built from the value.
++    Unknown,
++}
++
++/// When a script parameter runs relative to the call.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
++pub enum ScriptParameterTiming {
++    /// During the call.
++    Now,
++    /// After the call returns, from the event loop (`after … $p`).
++    Deferred,
++}
++
++/// The script contract of one procedure formal: the body runs the value as a
++/// script in `frame`, at `timing`. Inferred from the registry descriptors of
++/// the commands the formal reaches; the untyped [`ProcArgTrait::Eval`] and
++/// [`ProcArgTrait::Body`] traits are its projection.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
++pub struct ScriptParameter {
++    /// Frame the script runs in.
++    pub frame: ScriptFrame,
++    /// When it runs.
++    pub timing: ScriptParameterTiming,
++}
++
++impl ScriptParameter {
++    /// A contract that places the script nowhere a call site can analyse.
++    pub const UNKNOWN: Self = Self {
++        frame: ScriptFrame::Unknown,
++        timing: ScriptParameterTiming::Now,
++    };
++
++    /// Immediate evaluation in `frame`.
++    #[must_use]
++    pub const fn now(frame: ScriptFrame) -> Self {
++        Self {
++            frame,
++            timing: ScriptParameterTiming::Now,
++        }
++    }
++
++    /// Two uses of one formal: they agree or the contract is unknown.
++    #[must_use]
++    pub fn join(self, other: Self) -> Self {
++        if self == other { self } else { Self::UNKNOWN }
++    }
++
++    /// The contract of a formal forwarded unchanged to a callee formal with
++    /// this contract, seen from the forwarding procedure's caller: the callee
++    /// runs in the forwarding procedure's frame, so a caller level drops by
++    /// one (`Caller(1)` becomes `Own`).
++    #[must_use]
++    pub fn forwarded(self) -> Self {
++        let frame = match self.frame {
++            ScriptFrame::Caller(1) => ScriptFrame::Own,
++            ScriptFrame::Caller(level) => ScriptFrame::Caller(level - 1),
++            frame => frame,
++        };
++        Self { frame, ..self }
++    }
++
++    /// Whether a call site can analyse a literal argument in this contract.
++    #[must_use]
++    pub fn is_known(self) -> bool {
++        self.frame != ScriptFrame::Unknown
++    }
++}
++
+ /// Proc definition record.
+ ///
+ /// Reuses the [`ParamDef`] type the signature scanner uses — same
+@@ -229,6 +308,9 @@ pub struct ProcDef {
+     /// the body binds none.
+     /// Readonly source usage, never a successful caller store or physical cell.
+     pub caller_frame_literals: std::collections::HashMap<String, bool>,
++    /// Formals the body runs as a script, with the frame and timing of that
++    /// run. Populated by [`super::super::param_traits::script_parameters`].
++    pub script_params: HashMap<String, ScriptParameter>,
+ }
+ 
+ impl ProcDef {

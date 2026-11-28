@@ -1,0 +1,187 @@
+diff --git a/Makefile b/Makefile
+index 53c64fc655..c30ade7780 100644
+--- a/Makefile
++++ b/Makefile
+@@ -949,6 +949,7 @@ XTASK_GATES := \
+ 	'command-backing --check' \
+ 	'callback-inventory --check' \
+ 	'evaluation-contexts --check' \
++	'matcher-counts --check' \
+ 	'audit-option-dialects --check' \
+ 	'runtime-stdlib' \
+ 	'gen-editor-extensions --check' \
+diff --git a/rust/xtask/src/main.rs b/rust/xtask/src/main.rs
+index 196f2e1469..7e0639d417 100644
+--- a/rust/xtask/src/main.rs
++++ b/rust/xtask/src/main.rs
+@@ -117,6 +117,7 @@ mod gen_tmlanguage_keywords;
+ mod gen_vscode_package;
+ mod gen_zed_queries;
+ mod kcs_index_links;
++mod matcher_counts;
+ mod number_drift;
+ mod object_recipe_gate;
+ mod owner_resolution;
+@@ -489,6 +490,16 @@ enum Command {
+         check: bool,
+     },
+ 
++    /// Hold the per-file counts of `DefinerFamily` and `Statement::Catch` /
++    /// `Statement::Try` matchers to a table that only shrinks. Without
++    /// `--check`, rewrites the table from the tree.
++    #[command(name = "matcher-counts")]
++    MatcherCounts {
++        /// Verify instead of rewriting.
++        #[arg(long)]
++        check: bool,
++    },
++
+     /// Hold every `tcl-vm` list and dictionary recipe to the object
+     /// materialization selector, outside a reviewed physical-only list.
+     #[command(name = "object-recipe-gate")]
+@@ -780,6 +791,7 @@ fn dispatch(command: Command) -> anyhow::Result<ExitCode> {
+         Command::RetiredApiGate { check } => Ok(retired_api_gate::run(check)),
+         Command::DiagnosticPresentation { check } => Ok(diagnostic_presentation::run(check)),
+         Command::ObjectRecipeGate { check } => Ok(object_recipe_gate::run(check)),
++        Command::MatcherCounts { check } => matcher_counts::run(check),
+         Command::RuntimeStdlib => runtime_stdlib::run(),
+         Command::CatalogueCallers { check } => Ok(catalogue_callers::run(check)),
+         Command::FileSizes { check } => file_sizes::run(check),
+diff --git a/rust/xtask/src/matcher_counts.rs b/rust/xtask/src/matcher_counts.rs
+new file mode 100644
+index 0000000000..fb64de83a9
+--- /dev/null
++++ b/rust/xtask/src/matcher_counts.rs
+@@ -0,0 +1,132 @@
++// tcl-lsp — a language server and toolchain for Tcl
++// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
++// SPDX-License-Identifier: AGPL-3.0-or-later
++
++//! `matcher-counts` — the only-shrinks ratchet on structural matchers that
++//! plan items 86 and 200 retire: every `DefinerFamily` mention and every
++//! `Statement::Catch` / `Statement::Try` mention, counted per file.
++//!
++//! A count above its pin fails (a new matcher, or a file that gained one); a
++//! count below its pin fails until the pin is lowered, so the table can only
++//! shrink. Without `--check` the table is rewritten from the tree.
++
++use std::collections::BTreeMap;
++use std::fs;
++use std::path::Path;
++use std::process::ExitCode;
++
++use anyhow::{Context, Result, bail};
++
++const PATH: &str = "docs/references/matcher-counts.tsv";
++
++const PATTERNS: &[(&str, &str)] = &[
++    ("definer-family", "DefinerFamily"),
++    ("statement-catch", "Statement::Catch"),
++    ("statement-try", "Statement::Try"),
++];
++
++pub fn run(check: bool) -> Result<ExitCode> {
++    let root = crate::util::repo_root();
++    let mut actual: BTreeMap<(String, String), usize> = BTreeMap::new();
++    scan(&root.join("rust"), &root, &mut actual)?;
++    let mut table = String::from(
++        "# Per-file counts of structural matchers retired by plan items 86 and 200; only shrinks.\n# pattern\tpath\tcount\n",
++    );
++    for ((pattern, path), count) in &actual {
++        table.push_str(&format!("{pattern}\t{path}\t{count}\n"));
++    }
++    let pin_path = root.join(PATH);
++    if check {
++        let pinned = fs::read_to_string(&pin_path)
++            .with_context(|| format!("reading {}", pin_path.display()))?;
++        let mut pins: BTreeMap<(String, String), usize> = BTreeMap::new();
++        for line in pinned.lines().filter(|l| !l.starts_with('#')) {
++            let mut cells = line.split('\t');
++            if let (Some(pattern), Some(path), Some(count)) =
++                (cells.next(), cells.next(), cells.next())
++            {
++                pins.insert(
++                    (pattern.to_owned(), path.to_owned()),
++                    count.parse().context("pin count")?,
++                );
++            }
++        }
++        let mut problems = Vec::new();
++        for (key, &count) in &actual {
++            match pins.get(key) {
++                Some(&pin) if count > pin => problems.push(format!(
++                    "{} {}: {count} sites, pinned {pin}",
++                    key.0, key.1
++                )),
++                None => problems.push(format!("{} {}: {count} new sites", key.0, key.1)),
++                _ => {}
++            }
++        }
++        for (key, &pin) in &pins {
++            let count = actual.get(key).copied().unwrap_or(0);
++            if count < pin {
++                problems.push(format!(
++                    "{} {}: {count} sites, pinned {pin}; lower the pin with cargo xtask matcher-counts",
++                    key.0, key.1
++                ));
++            }
++        }
++        if !problems.is_empty() {
++            bail!("matcher counts changed:\n  {}", problems.join("\n  "));
++        }
++    } else {
++        fs::write(&pin_path, &table).with_context(|| format!("writing {}", pin_path.display()))?;
++    }
++    for (name, _) in PATTERNS {
++        let total: usize = actual
++            .iter()
++            .filter(|((pattern, _), _)| pattern == name)
++            .map(|(_, count)| count)
++            .sum();
++        eprintln!("matcher counts: {name} {total}");
++    }
++    Ok(ExitCode::SUCCESS)
++}
++
++fn scan(dir: &Path, root: &Path, out: &mut BTreeMap<(String, String), usize>) -> Result<()> {
++    for entry in fs::read_dir(dir).with_context(|| format!("reading {}", dir.display()))? {
++        let path = entry?.path();
++        if path.is_dir() {
++            if path.file_name().is_some_and(|n| n == "target" || n == "node_modules") {
++                continue;
++            }
++            scan(&path, root, out)?;
++        } else if path.extension().is_some_and(|e| e == "rs") && !path.ends_with("xtask/src/matcher_counts.rs") {
++            let text = fs::read_to_string(&path)?;
++            let rel = path
++                .strip_prefix(root)
++                .unwrap_or(&path)
++                .to_string_lossy()
++                .into_owned();
++            for (name, needle) in PATTERNS {
++                let count = text
++                    .lines()
++                    .map(|line| line.matches(needle).count())
++                    .sum::<usize>();
++                if count > 0 {
++                    out.insert(((*name).to_owned(), rel.clone()), count);
++                }
++            }
++        }
++    }
++    Ok(())
++}

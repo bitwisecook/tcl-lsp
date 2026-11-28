@@ -1,0 +1,476 @@
+diff --git a/rust/tcl-compiler/src/command_binding/declaration_layout/variable_frame.rs b/rust/tcl-compiler/src/command_binding/declaration_layout/variable_frame.rs
+index 81978fbd21..699457245c 100644
+--- a/rust/tcl-compiler/src/command_binding/declaration_layout/variable_frame.rs
++++ b/rust/tcl-compiler/src/command_binding/declaration_layout/variable_frame.rs
+@@ -121,9 +121,7 @@ impl SourceOriginalVariableFrame {
+         let crate::signature_scan::scope::SignatureNamespaceScope::C(path) = namespace else {
+             return None;
+         };
+-        let namespace = super::super::SourceNamespaceKey::authored(
+-            tcl_syntax::naming::checked_namespace_path_key(&path)?,
+-        );
++        let namespace = super::super::SourceNamespaceKey::authored_path(path);
+         let text = origin
+             .source_image()
+             .try_text()
+@@ -137,7 +135,7 @@ impl SourceOriginalVariableFrame {
+         Some(Self {
+             source,
+             frame: crate::var_resolve::VariableExecutionFrame::Procedure {
+-                namespace: namespace.display()?,
++                namespace: namespace.advisory_key()?,
+                 identity: super::super::source_activation_name(
+                     Some(&origin),
+                     "logical-lambda-layout",
+@@ -177,9 +175,10 @@ impl SourceOriginalVariableFrame {
+             tcl_lexer::SourceImage::document(text),
+             body.start(),
+         )?;
+-        let namespace = super::super::SourceNamespaceKey::authored(
+-            tcl_syntax::naming::checked_namespace_path_key(card.scope().namespace_recipe())?,
++        let namespace = super::super::SourceNamespaceKey::authored_path(
++            card.scope().namespace_recipe().clone(),
+         );
++        namespace.advisory_key()?;
+         Some(Self {
+             source,
+             frame: super::super::declaration_preview::declared_procedure_frame(
+diff --git a/rust/tcl-compiler/src/command_binding/declaration_preview.rs b/rust/tcl-compiler/src/command_binding/declaration_preview.rs
+index bc920ffa24..017ee05108 100644
+--- a/rust/tcl-compiler/src/command_binding/declaration_preview.rs
++++ b/rust/tcl-compiler/src/command_binding/declaration_preview.rs
+@@ -229,9 +229,8 @@ impl super::SourceInvocationBinding {
+             let parameters_text = std::str::from_utf8(&parameters_text).ok()?.to_owned();
+             let parameters =
+                 super::logical_definition::static_formals(&parameters_text, config.list_parse)?;
+-            let namespace = super::SourceNamespaceKey::authored(
+-                tcl_syntax::naming::checked_namespace_path_key(&declaration.namespace)?,
+-            );
++            let namespace =
++                super::SourceNamespaceKey::authored_path(declaration.namespace.clone());
+             let body_word = declaration.body.original_container().clone();
+             let geometry = OriginalAuthoredProcedureSourceGeometry {
+                 header: tokens.clone(),
+diff --git a/rust/tcl-compiler/src/command_binding/declaration_preview/declared_body.rs b/rust/tcl-compiler/src/command_binding/declaration_preview/declared_body.rs
+index cd7b3336fc..a46f674739 100644
+--- a/rust/tcl-compiler/src/command_binding/declaration_preview/declared_body.rs
++++ b/rust/tcl-compiler/src/command_binding/declaration_preview/declared_body.rs
+@@ -82,12 +82,8 @@ impl DeclaredProcedureBody {
+         else {
+             return required(false, "declared.body-end");
+         };
+-        let Some(namespace) =
+-            tcl_syntax::naming::checked_namespace_path_key(scope.namespace_recipe())
+-                .map(super::super::SourceNamespaceKey::authored)
+-        else {
+-            return required(false, "declared.namespace");
+-        };
++        let namespace =
++            super::super::SourceNamespaceKey::authored_path(scope.namespace_recipe().clone());
+         let Some(shape) = words
+             .with_source_schema(input.borrowed_context_registry(), |schema| {
+                 schema.authored_source_procedure_arguments()
+@@ -478,9 +474,7 @@ fn standalone_procedure_body_recipe(
+         &tcl_core_types::ByteNamespacePath::root(),
+         name.as_bytes(),
+     )?;
+-    let namespace = super::super::SourceNamespaceKey::authored(
+-        tcl_syntax::naming::checked_namespace_path_key(&coordinate.namespace)?,
+-    );
++    let namespace = super::super::SourceNamespaceKey::authored_path(coordinate.namespace.clone());
+     observation
+         .snapshot
+         .state
+diff --git a/rust/tcl-compiler/src/command_binding/jim_wrapper_body.rs b/rust/tcl-compiler/src/command_binding/jim_wrapper_body.rs
+index 66646b279f..4be3cf396c 100644
+--- a/rust/tcl-compiler/src/command_binding/jim_wrapper_body.rs
++++ b/rust/tcl-compiler/src/command_binding/jim_wrapper_body.rs
+@@ -25,7 +25,7 @@ use super::{
+     SourceCommandBindings,
+ };
+ use crate::analyser::ResolvedAnalysisInput;
+-use crate::signature_scan::scope::{SignatureNamespaceScope, SignatureSourceNameKey};
++use crate::signature_scan::scope::SignatureSourceNameKey;
+ use tcl_lexer::{LexerConfig, NativeWord};
+ use tcl_registry::CommandRegistry;
+ use tcl_syntax::naming::{
+@@ -120,9 +120,7 @@ impl OriginalJimWrapperBody {
+         let namespace = NativeNameProtocol::Jim084
+             .jim_procedure_namespace(published.simple.as_bytes())
+             .ok()?;
+-        Some(super::SourceNamespaceKey::authored(
+-            SignatureNamespaceScope::Jim(namespace.into()).display()?,
+-        ))
++        super::SourceNamespaceKey::authored_jim(&namespace.into())
+     }
+ 
+     fn capture(
+diff --git a/rust/tcl-compiler/src/command_binding/namespace_context.rs b/rust/tcl-compiler/src/command_binding/namespace_context.rs
+index f03b2d9f5b..a7ce809939 100644
+--- a/rust/tcl-compiler/src/command_binding/namespace_context.rs
++++ b/rust/tcl-compiler/src/command_binding/namespace_context.rs
+@@ -32,6 +32,9 @@ use tcl_runtime_api::native_compilation::NativeNamespaceContext;
+ pub enum SourceNamespaceKey {
+     /// Symbolic compatibility context from a Unicode document.
+     Authored(String),
++    /// Authored source namespace retained as C components that have no
++    /// lossless authored spelling. Never an actual native incarnation.
++    AuthoredPath(ByteNamespacePath),
+     /// Actual retained namespace incarnation and component geometry.
+     Native(NativeNamespaceContext),
+     /// A reached source allocation, distinct from every actual native token.
+@@ -51,6 +54,30 @@ impl SourceNamespaceKey {
+         Self::Authored(namespace.into())
+     }
+ 
++    /// Authored source namespace from retained C components. A path whose
++    /// checked spelling round-trips keys as that spelling, so it equals the
++    /// authored key for the same namespace; any other path keeps its components.
++    #[must_use]
++    pub fn authored_path(path: ByteNamespacePath) -> Self {
++        tcl_syntax::naming::checked_namespace_path_key(&path)
++            .map_or(Self::AuthoredPath(path), Self::Authored)
++    }
++
++    /// Authored source namespace from Jim's flat namespace value.
++    #[must_use]
++    pub fn authored_jim(namespace: &NameBytes) -> Option<Self> {
++        Some(Self::Authored(tcl_syntax::naming::root_unrooted_key(
++            namespace.try_utf8().ok()?,
++        )))
++    }
++
++    /// Whether this is an authored source context rather than a native or
++    /// allocated one.
++    #[must_use]
++    pub fn is_authored(&self) -> bool {
++        matches!(self, Self::Authored(_) | Self::AuthoredPath(_))
++    }
++
+     /// Retain the actual current namespace from an immutable runtime entry.
+     ///
+     /// # Errors
+@@ -70,7 +97,14 @@ impl SourceNamespaceKey {
+         match self {
+             Self::Native(context) => Some(&context.path),
+             Self::Allocated { path, .. } => Some(path),
+-            Self::Authored(_) => None,
++            Self::Authored(_) | Self::AuthoredPath(_) => None,
++        }
++    }
++
++    fn retained_path(&self) -> Option<&ByteNamespacePath> {
++        match self {
++            Self::AuthoredPath(path) => Some(path),
++            _ => self.exact_native_path(),
+         }
+     }
+ 
+@@ -80,7 +114,7 @@ impl SourceNamespaceKey {
+     #[must_use]
+     pub fn advisory_key(&self) -> Option<String> {
+         let display = self.display()?;
+-        if let Some(path) = self.exact_native_path() {
++        if let Some(path) = self.retained_path() {
+             let components = tcl_syntax::naming::checked_namespace_path_utf8(path).ok()?;
+             if tcl_syntax::naming::key_segments(&display) != components {
+                 return None;
+@@ -93,7 +127,7 @@ impl SourceNamespaceKey {
+     #[must_use]
+     pub fn to_compiled_context(&self) -> Option<tcl_runtime_api::CompiledNamespaceContext> {
+         match self {
+-            Self::Authored(_) => None,
++            Self::Authored(_) | Self::AuthoredPath(_) => None,
+             Self::Native(context) => Some(tcl_runtime_api::CompiledNamespaceContext::Native(
+                 context.clone(),
+             )),
+@@ -114,7 +148,7 @@ impl SourceNamespaceKey {
+                     tcl_syntax::naming::key_segments(unrooted),
+                 ))
+             }
+-            _ => self.exact_native_path().cloned(),
++            _ => self.retained_path().cloned(),
+         }
+     }
+ 
+@@ -142,7 +176,7 @@ impl SourceNamespaceKey {
+         match self {
+             Self::Authored(text) => text == "::",
+             _ => self
+-                .exact_native_path()
++                .retained_path()
+                 .is_some_and(ByteNamespacePath::is_root),
+         }
+     }
+@@ -152,11 +186,15 @@ impl SourceNamespaceKey {
+             (Self::Authored(child), Self::Authored(parent)) => {
+                 child.starts_with(&format!("{parent}::"))
+             }
+-            _ => match (self.exact_native_path(), parent.exact_native_path()) {
+-                (Some(child), Some(parent)) => {
+-                    child.as_segments().len() > parent.as_segments().len()
+-                        && child.as_segments().starts_with(parent.as_segments())
++            _ if self.is_authored() != parent.is_authored() => false,
++            _ if self.is_authored() => {
++                match (self.source_artifact_path(), parent.source_artifact_path()) {
++                    (Some(child), Some(parent)) => path_descends(&child, &parent),
++                    _ => false,
+                 }
++            }
++            _ => match (self.exact_native_path(), parent.exact_native_path()) {
++                (Some(child), Some(parent)) => path_descends(child, parent),
+                 _ => false,
+             },
+         }
+@@ -168,11 +206,16 @@ impl SourceNamespaceKey {
+         match self {
+             Self::Authored(text) => Some(text.clone()),
+             Self::Native(context) => display_path(&context.path),
+-            Self::Allocated { path, .. } => display_path(path),
++            Self::Allocated { path, .. } | Self::AuthoredPath(path) => display_path(path),
+         }
+     }
+ }
+ 
++fn path_descends(child: &ByteNamespacePath, parent: &ByteNamespacePath) -> bool {
++    child.as_segments().len() > parent.as_segments().len()
++        && child.as_segments().starts_with(parent.as_segments())
++}
++
+ fn display_path(path: &ByteNamespacePath) -> Option<String> {
+     String::from_utf8(tcl_syntax::naming::native_namespace_full_name_bytes(path)).ok()
+ }
+diff --git a/rust/tcl-compiler/src/command_binding/original_body_namespace.rs b/rust/tcl-compiler/src/command_binding/original_body_namespace.rs
+index be313f48fd..dbf8ef411a 100644
+--- a/rust/tcl-compiler/src/command_binding/original_body_namespace.rs
++++ b/rust/tcl-compiler/src/command_binding/original_body_namespace.rs
+@@ -263,8 +263,9 @@ pub(crate) fn original_logical_frame_body_namespace_for_module(
+         }
+         _ => return None,
+     };
+-    tcl_syntax::naming::checked_namespace_path_key(selected.namespace_recipe())
+-        .map(SourceNamespaceKey::authored)
++    Some(SourceNamespaceKey::authored_path(
++        selected.namespace_recipe().clone(),
++    ))
+ }
+ 
+ #[cfg(test)]
+diff --git a/rust/tcl-compiler/src/command_binding/original_command_table/command_keys.rs b/rust/tcl-compiler/src/command_binding/original_command_table/command_keys.rs
+index 0888dfda28..31e4c93e7a 100644
+--- a/rust/tcl-compiler/src/command_binding/original_command_table/command_keys.rs
++++ b/rust/tcl-compiler/src/command_binding/original_command_table/command_keys.rs
+@@ -95,9 +95,12 @@ impl ModuleCommandBindings {
+             let mut prefix = tcl_core_types::ByteNamespacePath::root();
+             for component in slot.namespace.as_segments() {
+                 prefix.push(component.clone());
+-                let label = tcl_syntax::naming::checked_namespace_path_key(&prefix)?;
+-                std::sync::Arc::make_mut(&mut self.namespaces)
+-                    .insert(SourceNamespaceKey::authored(label.as_str()));
++                let key = SourceNamespaceKey::authored_path(prefix.clone());
++                let SourceNamespaceKey::Authored(label) = &key else {
++                    return None;
++                };
++                let label = label.clone();
++                std::sync::Arc::make_mut(&mut self.namespaces).insert(key);
+                 super::super::source_command_world::OriginalSourceCommandWorld::ensure_authored_namespace(
+                     self, &label,
+                 );
+diff --git a/rust/tcl-compiler/src/command_binding/source_command_world.rs b/rust/tcl-compiler/src/command_binding/source_command_world.rs
+index e876a64fdf..959fc7755c 100644
+--- a/rust/tcl-compiler/src/command_binding/source_command_world.rs
++++ b/rust/tcl-compiler/src/command_binding/source_command_world.rs
+@@ -462,9 +462,6 @@ impl OriginalSourceCommandWorld {
+         key: &SourceNamespaceKey,
+         policy: NamePolicyProtocol,
+     ) {
+-        let SourceNamespaceKey::Authored(path) = key else {
+-            return;
+-        };
+         if self.unavailable
+             || self.policy != Some(policy)
+             || !matches!(policy.recipe(), NativeNameProtocol::C(_))
+@@ -472,11 +469,18 @@ impl OriginalSourceCommandWorld {
+         {
+             return;
+         }
+-        let Ok(address) = policy.recipe().namespace_address_path(
+-            tcl_syntax::naming::NativeNameContext::root(),
+-            path.as_bytes(),
+-        ) else {
+-            return;
++        let address = match key {
++            SourceNamespaceKey::Authored(path) => {
++                let Ok(address) = policy.recipe().namespace_address_path(
++                    tcl_syntax::naming::NativeNameContext::root(),
++                    path.as_bytes(),
++                ) else {
++                    return;
++                };
++                address
++            }
++            SourceNamespaceKey::AuthoredPath(path) => path.clone(),
++            _ => return,
+         };
+         self.namespaces.push(NamespaceGeometry {
+             key: key.clone(),
+@@ -621,10 +625,7 @@ impl OriginalSourceCommandWorld {
+         }
+         for mut path in paths {
+             loop {
+-                let name =
+-                    String::from_utf8(tcl_syntax::naming::native_namespace_full_name_bytes(&path))
+-                        .ok()?;
+-                let key = SourceNamespaceKey::authored(name);
++                let key = SourceNamespaceKey::authored_path(path.clone());
+                 let scope = SignatureNamespaceScope::C(path.clone());
+                 if self
+                     .namespaces
+@@ -775,7 +776,7 @@ impl OriginalSourceCommandWorld {
+         policy: NamePolicyProtocol,
+     ) -> bool {
+         let retained = !matches!(policy.recipe(), NativeNameProtocol::C(_))
+-            || matches!(key, SourceNamespaceKey::Authored(_));
++            || key.is_authored();
+         !self.unavailable
+             && self.policy.is_none_or(|selected| selected == policy)
+             && retained
+@@ -806,7 +807,7 @@ impl OriginalSourceCommandWorld {
+             self.namespaces
+                 .keys_with_c_scope(path)
+                 .iter()
+-                .filter(|key| !c || matches!(key, SourceNamespaceKey::Authored(_)))
++                .filter(|key| !c || key.is_authored())
+                 .filter_map(|key| namespaces.get(key)),
+         );
+         keys
+diff --git a/rust/tcl-compiler/src/command_binding/source_transition_advice/logical_body.rs b/rust/tcl-compiler/src/command_binding/source_transition_advice/logical_body.rs
+index 5a15a62f07..be14abbcea 100644
+--- a/rust/tcl-compiler/src/command_binding/source_transition_advice/logical_body.rs
++++ b/rust/tcl-compiler/src/command_binding/source_transition_advice/logical_body.rs
+@@ -144,9 +144,9 @@ impl OriginalLogicalProcedureBody {
+                 .map(String::as_str)
+                 .eq(self.parameters.iter().map(|p| p.name.as_str()))
+             && procedure.body.namespace_context.as_deref()
+-                == tcl_syntax::naming::checked_namespace_path_key(self.scope.namespace_recipe())
+-                    .map(crate::command_binding::SourceNamespaceKey::authored)
+-                    .as_ref()
++                == Some(&crate::command_binding::SourceNamespaceKey::authored_path(
++                    self.scope.namespace_recipe().clone(),
++                ))
+             && procedure.body.executed_source.is_none()
+             && procedure.body_offset == self.scope.scope_body().content_span().start()
+             && procedure.body_source.as_deref()
+diff --git a/rust/tcl-compiler/src/command_binding/source_transition_advice/native_declared_body.rs b/rust/tcl-compiler/src/command_binding/source_transition_advice/native_declared_body.rs
+index 7f4c2650c3..8b42bdc754 100644
+--- a/rust/tcl-compiler/src/command_binding/source_transition_advice/native_declared_body.rs
++++ b/rust/tcl-compiler/src/command_binding/source_transition_advice/native_declared_body.rs
+@@ -135,7 +135,7 @@ impl OriginalNativeSourceDeclaration {
+             && self.procedure.declaration.dialect().parameter_grammar()
+                 == Some(self.formals.parameter_grammar())
+             && self.procedure.declaration_slot == self.procedure.slot
+-            && self.namespace.display().as_deref() == self.scope.display().as_deref()
++            && self.scope.authored_namespace_key().as_ref() == Some(&self.namespace)
+     }
+ }
+ impl SourceCommandBindings {
+@@ -212,7 +212,7 @@ impl SourceCommandBindings {
+                         )
+                     }
+                 };
+-                let namespace = SourceNamespaceKey::authored(scope.display()?);
++                let namespace = scope.authored_namespace_key()?;
+                 let card = OriginalNativeSourceDeclaration {
+                     analysis_owner: Arc::clone(analysis_owner),
+                     input: input.clone(),
+diff --git a/rust/tcl-compiler/src/lowering/installed_bodies.rs b/rust/tcl-compiler/src/lowering/installed_bodies.rs
+index 737dde76b7..08858ea8e8 100644
+--- a/rust/tcl-compiler/src/lowering/installed_bodies.rs
++++ b/rust/tcl-compiler/src/lowering/installed_bodies.rs
+@@ -172,7 +172,7 @@ impl Lowerer<'_> {
+             card.name().map(str::to_owned),
+             card.reporting_label(),
+             card.parameters_text().map(str::to_owned),
+-            card.namespace().display(),
++            card.namespace().advisory_key(),
+         )
+         else {
+             return;
+@@ -236,9 +236,10 @@ impl Lowerer<'_> {
+         if !card.matches_source(image, input) || image.bytes() != self.source.as_bytes() {
+             return;
+         }
+-        let Some(namespace) =
+-            tcl_syntax::naming::checked_namespace_path_key(card.scope().namespace_recipe())
+-        else {
++        let namespace_key = crate::command_binding::SourceNamespaceKey::authored_path(
++            card.scope().namespace_recipe().clone(),
++        );
++        let Some(namespace) = namespace_key.advisory_key() else {
+             return;
+         };
+         let Some(name) = card.name().map(str::to_owned) else {
+@@ -269,9 +270,7 @@ impl Lowerer<'_> {
+                 )
+             });
+         self.readonly_logical_body = previous;
+-        body.namespace_context = Some(Box::new(
+-            crate::command_binding::SourceNamespaceKey::authored(namespace),
+-        ));
++        body.namespace_context = Some(Box::new(namespace_key));
+         let card = std::sync::Arc::new(
+             card.as_ref()
+                 .clone()
+diff --git a/rust/tcl-compiler/src/lowering/source_body_syntax.rs b/rust/tcl-compiler/src/lowering/source_body_syntax.rs
+index c5e51aaaa4..40c612beda 100644
+--- a/rust/tcl-compiler/src/lowering/source_body_syntax.rs
++++ b/rust/tcl-compiler/src/lowering/source_body_syntax.rs
+@@ -49,7 +49,7 @@ impl SourceBodySyntaxOwner {
+                 SourcePurpose::Native,
+                 card.site().source.source_image(),
+                 card.body_span()?,
+-                card.namespace().display()?,
++                card.namespace().advisory_key()?,
+             )),
+             Self::Logical(card) => Some((
+                 SourcePurpose::Logical,
+diff --git a/rust/tcl-compiler/src/registry_invocation/authored_source_bodies.rs b/rust/tcl-compiler/src/registry_invocation/authored_source_bodies.rs
+index 7f936687e2..07fc9d2f3d 100644
+--- a/rust/tcl-compiler/src/registry_invocation/authored_source_bodies.rs
++++ b/rust/tcl-compiler/src/registry_invocation/authored_source_bodies.rs
+@@ -97,9 +97,7 @@ pub(crate) fn original_authored_procedure_body(
+         &tcl_core_types::ByteNamespacePath::root(),
+         &name,
+     )?;
+-    let namespace = SourceNamespaceKey::authored(tcl_syntax::naming::checked_namespace_path_key(
+-        &coordinate.namespace,
+-    )?);
++    let namespace = SourceNamespaceKey::authored_path(coordinate.namespace.clone());
+     let parameters_text = grammar.argument_literal(positions.parameters)?;
+     let parameters = tcl_syntax::formal_params::parse_formal_parameters(&parameters_text).ok()?;
+     let body_word = grammar.original_body_word(positions.body)?.clone();
+diff --git a/rust/tcl-compiler/src/signature_scan/scope.rs b/rust/tcl-compiler/src/signature_scan/scope.rs
+index dd5b1bdf93..c737abe6d7 100644
+--- a/rust/tcl-compiler/src/signature_scan/scope.rs
++++ b/rust/tcl-compiler/src/signature_scan/scope.rs
+@@ -73,6 +73,20 @@ impl SignatureNamespaceScope {
+         }
+     }
+ 
++    /// Authored source namespace identity from the retained geometry,
++    /// without rendering and reparsing a C path.
++    #[must_use]
++    pub(crate) fn authored_namespace_key(
++        &self,
++    ) -> Option<crate::command_binding::SourceNamespaceKey> {
++        use crate::command_binding::SourceNamespaceKey;
++        match self {
++            Self::Symbolic(key) => Some(SourceNamespaceKey::authored(key.as_str())),
++            Self::C(path) => Some(SourceNamespaceKey::authored_path(path.clone())),
++            Self::Jim(value) => SourceNamespaceKey::authored_jim(value),
++        }
++    }
++
+     /// Presentation only; its colon boundaries cannot recover this scope.
+     #[must_use]
+     pub fn display(&self) -> Option<String> {

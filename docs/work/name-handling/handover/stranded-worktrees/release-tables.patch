@@ -1,0 +1,2318 @@
+diff --git a/docs/work/name-handling/ownership/release-tables.tsv b/docs/work/name-handling/ownership/release-tables.tsv
+index 556a42fe90..b4b47318b0 100644
+--- a/docs/work/name-handling/ownership/release-tables.tsv
++++ b/docs/work/name-handling/ownership/release-tables.tsv
+@@ -1,7 +1 @@
+ # Source path	Fact or grammar	Declaration and operation	Waiver reason	Occurrences
+-runtime/rust/src/engine_abi/command_inventory_tests.rs	release-facts	VERSIONS:VERSIONS	-	1
+-rust/tcl-cmd-core/src/string_is.rs	release-facts	CLASSES_SINCE:CLASSES_SINCE	-	1
+-rust/tcl-numeric/src/number.rs	release-facts	RELEASE:RELEASE	-	1
+-rust/tcl-syntax/src/release_expectations.rs	release-facts	LADDER:LADDER	-	1
+-rust/tcl-vm/src/value_scalar_target_tests.rs	release-facts	FIXTURES:FIXTURES	-	1
+-rust/tcl-vm/src/value_scalar_tests.rs	release-facts	VERSIONS:VERSIONS	-	1
+diff --git a/runtime/rust/src/engine_abi/command_inventory_tests.rs b/runtime/rust/src/engine_abi/command_inventory_tests.rs
+index d0846cf3d1..64d6790c10 100644
+--- a/runtime/rust/src/engine_abi/command_inventory_tests.rs
++++ b/runtime/rust/src/engine_abi/command_inventory_tests.rs
+@@ -23,14 +23,6 @@ use std::rc::Rc;
+ use tcl_dialect::TclVersion;
+ use tcl_host_native::NativeHost;
+ 
+-const VERSIONS: [TclVersion; 5] = [
+-    TclVersion::V8_4,
+-    TclVersion::V8_5,
+-    TclVersion::V8_6,
+-    TclVersion::V9_0,
+-    TclVersion::V9_1,
+-];
+-
+ unsafe extern "C" fn original_command(
+     _: *mut c_void,
+     interp: *mut Interp,
+@@ -91,7 +83,7 @@ fn row<'a>(
+ 
+ #[test]
+ fn actual_inventory_preserves_root_colons_and_bracket_namespace_tail() {
+-    for version in VERSIONS {
++    for version in TclVersion::ALL {
+         let mut interp = Interp::with_native_core(
+             Rc::new(NativeHost::new()),
+             tcl_registry::model::resolve_environment(version.dialect_profile_name()).unit_profile(),
+@@ -128,7 +120,7 @@ fn actual_inventory_preserves_root_colons_and_bracket_namespace_tail() {
+ 
+ #[test]
+ fn actual_inventory_retains_visible_alias_and_import_binding_generations() {
+-    for version in VERSIONS {
++    for version in TclVersion::ALL {
+         let mut interp = Interp::with_native_core(
+             Rc::new(NativeHost::new()),
+             tcl_registry::model::resolve_environment(version.dialect_profile_name()).unit_profile(),
+@@ -164,7 +156,7 @@ fn actual_inventory_retains_visible_alias_and_import_binding_generations() {
+ 
+ #[test]
+ fn actual_inventory_keeps_unaddressable_slot_instead_of_dropping_it() {
+-    for version in VERSIONS {
++    for version in TclVersion::ALL {
+         let mut interp = Interp::with_native_core(
+             Rc::new(NativeHost::new()),
+             tcl_registry::model::resolve_environment(version.dialect_profile_name()).unit_profile(),
+diff --git a/rust/tcl-cmd-core/src/string_is.rs b/rust/tcl-cmd-core/src/string_is.rs
+index 363d344474..4741dea582 100644
+--- a/rust/tcl-cmd-core/src/string_is.rs
++++ b/rust/tcl-cmd-core/src/string_is.rs
+@@ -62,28 +62,10 @@ fn ci(i: usize) -> i64 {
+     i64::try_from(i).unwrap_or(i64::MAX)
+ }
+ 
+-/// The classes [`CLASSES`] holds that arrived after 8.4, with the release
+-/// each arrived in.
+-const CLASSES_SINCE: &[(&str, TclVersion)] = &[
+-    ("dict", TclVersion::V9_0),
+-    ("entier", TclVersion::V8_6),
+-    ("list", TclVersion::V8_5),
+-    ("wideinteger", TclVersion::V8_5),
+-];
+-
+ /// `release`'s classes, in [`CLASSES`] order.
+ #[must_use]
+ pub fn classes(release: TclVersion) -> Vec<&'static str> {
+-    CLASSES
+-        .iter()
+-        .copied()
+-        .filter(|class| {
+-            CLASSES_SINCE
+-                .iter()
+-                .find(|(name, _)| name == class)
+-                .is_none_or(|&(_, since)| release >= since)
+-        })
+-        .collect()
++    release.release_facts().string_is_classes.to_vec()
+ }
+ 
+ /// Resolve a (possibly abbreviated) class name among `release`'s
+diff --git a/rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs b/rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs
+index 91fe8c5b6a..d9a4140dba 100644
+--- a/rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs
++++ b/rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs
+@@ -201,17 +201,6 @@ pub(super) fn lattice_const_text<'a, S1: std::hash::BuildHasher, S2: std::hash::
+     }
+ }
+ 
+-/// Try to constant-fold a `[cmd args…]` command substitution.
+-///
+-/// Recognised forms:
+-/// - `[list arg1 arg2 …]` with all-literal args → folded list text.
+-/// - `[llength {a b c}]` / `[llength "a b c"]` → integer element count.
+-/// - `[string length "text"]` → integer character count.
+-/// - `[expr {EXPR}]` — parses the inner expression and folds it
+-///   under the current lattice (bridges to the expression evaluator).
+-///
+-/// Returns `None` for anything else so callers widen to
+-/// Overdefined.
+ /// Resolve a single command operand to its constant string value: a literal
+ /// word (optionally brace/quote wrapped), or a pure `$var` / `${var}` whose
+ /// SCCP lattice value is a constant. Returns `None` for anything that isn't a
+@@ -248,6 +237,9 @@ pub(super) fn resolve_const_string<'a, S1: std::hash::BuildHasher, S2: std::hash
+     None
+ }
+ 
++/// Fold a `[cmd args…]` command substitution through the registry's value
++/// transfer, then the tokenless `string length` and `expr` residue; `None`
++/// widens to Overdefined.
+ // Exact command values use registry declarations; expression substitution
+ // policy below remains tied to the legacy tokenless source view.
+ pub(super) fn try_fold_cmd_subst<'a, S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
+diff --git a/rust/tcl-dialect/data/release-facts.tcl b/rust/tcl-dialect/data/release-facts.tcl
+index e0ba795f1c..ca9e39daf4 100644
+--- a/rust/tcl-dialect/data/release-facts.tcl
++++ b/rust/tcl-dialect/data/release-facts.tcl
+@@ -18,3 +18,8 @@ foreach name [lsort [package names]] {
+ if {[info exists ::oo::version]} {
+     puts "oo\t$::oo::version\t$::oo::patchlevel"
+ }
++catch {string is tcl_lsp_no_class x} message
++regexp {must be (.*)$} $message -> classes
++foreach class [split [string map {", or " , ", " ,} $classes] ,] {
++    puts "string-is\t$class"
++}
+diff --git a/rust/tcl-dialect/src/generated_release_facts.rs b/rust/tcl-dialect/src/generated_release_facts.rs
+index d9967876f8..4a07229352 100644
+--- a/rust/tcl-dialect/src/generated_release_facts.rs
++++ b/rust/tcl-dialect/src/generated_release_facts.rs
+@@ -4,6 +4,7 @@ pub(crate) const RELEASE_FACTS: &[ReleaseFacts] = &[
+         version: TclVersion::V8_4,
+         native_c_version: tcl_core_types::NativeCVersion::V8_4,
+         version_string: "8.4",
++        string_is_classes: &["alnum", "alpha", "ascii", "control", "boolean", "digit", "double", "false", "graph", "integer", "lower", "print", "punct", "space", "true", "upper", "wordchar", "xdigit"],
+         profile_name: "tcl8.4",
+         patchlevel: "8.4.20",
+         source_tag: "core-8-4-20",
+@@ -206,6 +207,7 @@ pub(crate) const RELEASE_FACTS: &[ReleaseFacts] = &[
+         version: TclVersion::V8_5,
+         native_c_version: tcl_core_types::NativeCVersion::V8_5,
+         version_string: "8.5",
++        string_is_classes: &["alnum", "alpha", "ascii", "control", "boolean", "digit", "double", "false", "graph", "integer", "list", "lower", "print", "punct", "space", "true", "upper", "wideinteger", "wordchar", "xdigit"],
+         profile_name: "tcl8.5",
+         patchlevel: "8.5.19",
+         source_tag: "core-8-5-19",
+@@ -561,6 +563,7 @@ pub(crate) const RELEASE_FACTS: &[ReleaseFacts] = &[
+         version: TclVersion::V8_6,
+         native_c_version: tcl_core_types::NativeCVersion::V8_6,
+         version_string: "8.6",
++        string_is_classes: &["alnum", "alpha", "ascii", "control", "boolean", "digit", "double", "entier", "false", "graph", "integer", "list", "lower", "print", "punct", "space", "true", "upper", "wideinteger", "wordchar", "xdigit"],
+         profile_name: "tcl8.6",
+         patchlevel: "8.6.18",
+         source_tag: "core-8-6-18",
+@@ -1126,6 +1129,7 @@ pub(crate) const RELEASE_FACTS: &[ReleaseFacts] = &[
+         version: TclVersion::V9_0,
+         native_c_version: tcl_core_types::NativeCVersion::V9_0,
+         version_string: "9.0",
++        string_is_classes: &["alnum", "alpha", "ascii", "control", "boolean", "dict", "digit", "double", "entier", "false", "graph", "integer", "list", "lower", "print", "punct", "space", "true", "upper", "wideinteger", "wordchar", "xdigit"],
+         profile_name: "tcl9.0",
+         patchlevel: "9.0.4",
+         source_tag: "core-9-0-4",
+@@ -1869,6 +1873,7 @@ pub(crate) const RELEASE_FACTS: &[ReleaseFacts] = &[
+         version: TclVersion::V9_1,
+         native_c_version: tcl_core_types::NativeCVersion::V9_1,
+         version_string: "9.1",
++        string_is_classes: &["alnum", "alpha", "ascii", "control", "boolean", "dict", "digit", "double", "entier", "false", "graph", "integer", "list", "lower", "print", "punct", "space", "true", "upper", "wideinteger", "wordchar", "xdigit"],
+         profile_name: "tcl9.1",
+         patchlevel: "9.1.0",
+         source_tag: "core-9-1-0",
+diff --git a/rust/tcl-dialect/src/generated_release_policy.rs b/rust/tcl-dialect/src/generated_release_policy.rs
+index 430d716170..2208bc2412 100644
+--- a/rust/tcl-dialect/src/generated_release_policy.rs
++++ b/rust/tcl-dialect/src/generated_release_policy.rs
+@@ -10,6 +10,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
+         uplevel_level_presence: crate::FrameLevelPresence::DigitOrHash,
+         namespace_var_global_fallback: true,
+         regex_z_anchor: false,
++        hash_word: HashWord::UnsignedInt,
+         compiled_locals: CompiledLocalPolicy {
+             borrow_frame_slots: false,
+             counted_scalar_tokens: false,
+@@ -26,6 +27,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
+         uplevel_level_presence: crate::FrameLevelPresence::DigitOrHash,
+         namespace_var_global_fallback: true,
+         regex_z_anchor: false,
++        hash_word: HashWord::UnsignedInt,
+         compiled_locals: CompiledLocalPolicy {
+             borrow_frame_slots: false,
+             counted_scalar_tokens: true,
+@@ -42,6 +44,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
+         uplevel_level_presence: crate::FrameLevelPresence::DigitOrNonNegativeInteger,
+         namespace_var_global_fallback: true,
+         regex_z_anchor: false,
++        hash_word: HashWord::UnsignedInt,
+         compiled_locals: CompiledLocalPolicy {
+             borrow_frame_slots: true,
+             counted_scalar_tokens: true,
+@@ -58,6 +61,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
+         uplevel_level_presence: crate::FrameLevelPresence::IntegerOrHash,
+         namespace_var_global_fallback: false,
+         regex_z_anchor: false,
++        hash_word: HashWord::SizeT,
+         compiled_locals: CompiledLocalPolicy {
+             borrow_frame_slots: true,
+             counted_scalar_tokens: true,
+@@ -74,6 +78,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
+         uplevel_level_presence: crate::FrameLevelPresence::IntegerOrHash,
+         namespace_var_global_fallback: false,
+         regex_z_anchor: true,
++        hash_word: HashWord::SizeT,
+         compiled_locals: CompiledLocalPolicy {
+             borrow_frame_slots: true,
+             counted_scalar_tokens: true,
+diff --git a/rust/tcl-dialect/src/release_facts.rs b/rust/tcl-dialect/src/release_facts.rs
+index 94e2b87c84..e2d11be35f 100644
+--- a/rust/tcl-dialect/src/release_facts.rs
++++ b/rust/tcl-dialect/src/release_facts.rs
+@@ -42,6 +42,8 @@ pub struct ReleaseFacts {
+     pub math_functions: &'static [&'static str],
+     /// Encoding files and builtins, checked against `encoding names`.
+     pub encodings: &'static [&'static str],
++    /// `string is` classes in the order the release's error message lists them.
++    pub string_is_classes: &'static [&'static str],
+     /// Name, version and ifneeded-stub presence for startup package provides.
+     pub provided_packages: &'static [(&'static str, &'static str, bool)],
+     /// The source-observed core and `TclOO` subset the engines already support.
+diff --git a/rust/tcl-dialect/src/release_policy.rs b/rust/tcl-dialect/src/release_policy.rs
+index 3c4ecab92f..eac9b43928 100644
+--- a/rust/tcl-dialect/src/release_policy.rs
++++ b/rust/tcl-dialect/src/release_policy.rs
+@@ -42,6 +42,31 @@ pub struct ReleasePolicyFacts {
+     pub uplevel_level_presence: crate::FrameLevelPresence,
+     /// Source-defined local-name preparation and frame-table access.
+     pub compiled_locals: CompiledLocalPolicy,
++    /// C type of the core string-key hash accumulator.
++    pub hash_word: HashWord,
++}
++
++/// The C type `HashStringKey` accumulates its hash in.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub enum HashWord {
++    /// `unsigned int`.
++    UnsignedInt,
++    /// `size_t`.
++    SizeT,
++}
++
++impl HashWord {
++    /// This word's width under an actual native ABI.
++    #[must_use]
++    pub const fn width(
++        self,
++        abi: &tcl_core_types::NativeHashAbi,
++    ) -> tcl_core_types::NativeHashWordWidth {
++        match self {
++            Self::UnsignedInt => abi.unsigned_int,
++            Self::SizeT => abi.size_t,
++        }
++    }
+ }
+ 
+ /// The C compiler's local-name preparation and frame-table capabilities.
+diff --git a/rust/tcl-dialect/src/version.rs b/rust/tcl-dialect/src/version.rs
+index 4c96dd0853..4763cd569e 100644
+--- a/rust/tcl-dialect/src/version.rs
++++ b/rust/tcl-dialect/src/version.rs
+@@ -113,6 +113,16 @@ impl TclVersion {
+     /// than rebuilding the vocabulary beside their own parser.
+     pub const ALL: [Self; 5] = [Self::V8_4, Self::V8_5, Self::V8_6, Self::V9_0, Self::V9_1];
+ 
++    /// The newest modelled release, which release-agnostic answers follow.
++    pub const NEWEST: Self = Self::ALL[Self::ALL.len() - 1];
++
++    /// Every modelled release from this one onwards, in release order.
++    pub fn since(self) -> impl Iterator<Item = Self> {
++        Self::ALL
++            .into_iter()
++            .filter(move |release| *release >= self)
++    }
++
+     const fn reference_index(self) -> usize {
+         match self {
+             Self::V8_4 => 0,
+diff --git a/rust/tcl-registry/src/catch_invocation.rs b/rust/tcl-registry/src/catch_invocation.rs
+index a8ed266e66..1b5433b7b2 100644
+--- a/rust/tcl-registry/src/catch_invocation.rs
++++ b/rust/tcl-registry/src/catch_invocation.rs
+@@ -689,12 +689,7 @@ fn output_order_preserves_native_compiler_and_handler_differences() {
+         ),
+         guard: NativeCompilationGuard::BeforeArguments,
+     };
+-    for version in [
+-        tcl_dialect::TclVersion::V8_5,
+-        tcl_dialect::TclVersion::V8_6,
+-        tcl_dialect::TclVersion::V9_0,
+-        tcl_dialect::TclVersion::V9_1,
+-    ] {
++    for version in tcl_dialect::TclVersion::V8_5.since() {
+         let dialect = InvocationDialect::for_version(version);
+         assert_eq!(
+             invocation.output_order(dialect, NativeCompilationSelection::Generic),
+diff --git a/rust/tcl-registry/src/commands/tcl/clock_.rs b/rust/tcl-registry/src/commands/tcl/clock_.rs
+index 183eba1a74..2c634d6335 100644
+--- a/rust/tcl-registry/src/commands/tcl/clock_.rs
++++ b/rust/tcl-registry/src/commands/tcl/clock_.rs
+@@ -888,7 +888,7 @@ mod tests {
+                     .is_none()
+             );
+         }
+-        for version in [TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V9_0.since() {
+             let dialect = InvocationDialect::for_version(version);
+             for member in ["add", "format", "scan"] {
+                 let compiler = registry
+diff --git a/rust/tcl-registry/src/commands/tcl/encoding_.rs b/rust/tcl-registry/src/commands/tcl/encoding_.rs
+index a108471a6a..a86ccaab01 100644
+--- a/rust/tcl-registry/src/commands/tcl/encoding_.rs
++++ b/rust/tcl-registry/src/commands/tcl/encoding_.rs
+@@ -460,13 +460,7 @@ mod tests {
+     fn conversion_value_form_keeps_option_outputs_outside_its_normal_contract() {
+         use crate::InvocationWord::Literal;
+         use crate::native_compilation::NormalHandlerImplementationLookup;
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             let dialect = crate::InvocationDialect::for_version(version);
+             let registry = crate::CommandRegistry::build_default();
+             let args = [Literal("convertto"), Literal("utf-8"), Literal("hello")];
+diff --git a/rust/tcl-registry/src/commands/tcl/format_.rs b/rust/tcl-registry/src/commands/tcl/format_.rs
+index 21177eb286..3944750fea 100644
+--- a/rust/tcl-registry/src/commands/tcl/format_.rs
++++ b/rust/tcl-registry/src/commands/tcl/format_.rs
+@@ -257,12 +257,7 @@ mod tests {
+                 Some(""),
+                 "{args:?}"
+             );
+-            for release in [
+-                TclVersion::V8_5,
+-                TclVersion::V8_6,
+-                TclVersion::V9_0,
+-                TclVersion::V9_1,
+-            ] {
++            for release in TclVersion::V8_5.since() {
+                 assert_eq!(
+                     under(Some(release), args).as_deref(),
+                     Some("0"),
+diff --git a/rust/tcl-registry/src/commands/tcl/oo_class.rs b/rust/tcl-registry/src/commands/tcl/oo_class.rs
+index 44464f4ca6..b220594ad8 100644
+--- a/rust/tcl-registry/src/commands/tcl/oo_class.rs
++++ b/rust/tcl-registry/src/commands/tcl/oo_class.rs
+@@ -375,11 +375,7 @@ mod tests {
+             StateTransitionDomain, WorldEffectWriteSource,
+         };
+         let registry = CommandRegistry::build_default();
+-        for release in [
+-            tcl_dialect::TclVersion::V8_6,
+-            tcl_dialect::TclVersion::V9_0,
+-            tcl_dialect::TclVersion::V9_1,
+-        ] {
++        for release in tcl_dialect::TclVersion::V8_6.since() {
+             let dialect = InvocationDialect::for_version(release);
+             let arguments = [
+                 InvocationWord::Literal("create"),
+diff --git a/rust/tcl-registry/src/commands/tcl/string_/is_classes.rs b/rust/tcl-registry/src/commands/tcl/string_/is_classes.rs
+index 934569ac3a..b68f895c47 100644
+--- a/rust/tcl-registry/src/commands/tcl/string_/is_classes.rs
++++ b/rust/tcl-registry/src/commands/tcl/string_/is_classes.rs
+@@ -180,7 +180,7 @@ pub fn string_is_member_type(args: &[&str]) -> Option<TclType> {
+         }
+     }
+     let class =
+-        tcl_cmd_core::string_is::resolve_class(class, tcl_dialect::TclVersion::V9_1).ok()?;
++        tcl_cmd_core::string_is::resolve_class(class, tcl_dialect::TclVersion::NEWEST).ok()?;
+     match class {
+         "integer" | "entier" | "wideinteger" if strict => Some(TclType::Int),
+         "double" if strict => Some(TclType::Numeric),
+@@ -205,7 +205,7 @@ pub fn string_is_member_type_for_dialect(
+     // The class word abbreviates against the release's own class table.
+     let class = tcl_cmd_core::string_is::resolve_class(
+         args.first().copied()?,
+-        version.unwrap_or(tcl_dialect::TclVersion::V9_1),
++        version.unwrap_or(tcl_dialect::TclVersion::NEWEST),
+     )
+     .ok()?;
+     class_available(class, version).then(|| string_is_member_type(args))?
+diff --git a/rust/tcl-registry/src/commands/tcl/string_/tests.rs b/rust/tcl-registry/src/commands/tcl/string_/tests.rs
+index 50041f09ea..ef92a83026 100644
+--- a/rust/tcl-registry/src/commands/tcl/string_/tests.rs
++++ b/rust/tcl-registry/src/commands/tcl/string_/tests.rs
+@@ -282,12 +282,7 @@ fn string_is_double_range_errors_follow_the_release() {
+             "{v}"
+         );
+         assert_eq!(is_dbl(v, None), None, "{v}");
+-        for version in [
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::V8_5.since() {
+             assert_eq!(is_dbl(v, Some(version)).as_deref(), Some("1"), "{v}");
+         }
+     }
+diff --git a/rust/tcl-registry/src/commands/tcl/tcl_zipfs.rs b/rust/tcl-registry/src/commands/tcl/tcl_zipfs.rs
+index c2cb93765a..6a5680b4c2 100644
+--- a/rust/tcl-registry/src/commands/tcl/tcl_zipfs.rs
++++ b/rust/tcl-registry/src/commands/tcl/tcl_zipfs.rs
+@@ -376,7 +376,7 @@ mod tests {
+         let registry = crate::CommandRegistry::build_default();
+         assert!(registry.get("zipfs").is_some());
+         assert!(registry.get("::tcl::zipfs").is_none());
+-        for version in [TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V9_0.since() {
+             let commands = version.release_facts().commands;
+             assert!(commands.contains(&"::zipfs"));
+             assert!(!commands.contains(&"::tcl::zipfs"));
+diff --git a/rust/tcl-registry/src/definer/original_forward_tests.rs b/rust/tcl-registry/src/definer/original_forward_tests.rs
+index 97e883c0a6..8131d413c5 100644
+--- a/rust/tcl-registry/src/definer/original_forward_tests.rs
++++ b/rust/tcl-registry/src/definer/original_forward_tests.rs
+@@ -22,13 +22,7 @@ use super::{TCLOO_GRAMMAR, TclVersion};
+ fn original_forward_layout_requires_selected_oo_and_nonempty_prefix() {
+     // naming.tcloo.original-forward-registration-prefix
+     // docs/design/analysis/name-resolution-proofs/tcloo-original-forward-registration-prefix.md
+-    for version in [
+-        TclVersion::V8_4,
+-        TclVersion::V8_5,
+-        TclVersion::V8_6,
+-        TclVersion::V9_0,
+-        TclVersion::V9_1,
+-    ] {
++    for version in TclVersion::ALL {
+         let dialect = crate::InvocationDialect::for_version(version);
+         let forward = TCLOO_GRAMMAR.member("forward").unwrap();
+         for count in [0, 1, 2, 8] {
+diff --git a/rust/tcl-registry/src/definer/original_property_accessor_tests.rs b/rust/tcl-registry/src/definer/original_property_accessor_tests.rs
+index 11eb686640..54dcafc817 100644
+--- a/rust/tcl-registry/src/definer/original_property_accessor_tests.rs
++++ b/rust/tcl-registry/src/definer/original_property_accessor_tests.rs
+@@ -21,7 +21,7 @@ use super::*;
+ fn original_property_accessor_layout_keeps_selector_names_and_values_separate() {
+     // Implementation contract: naming.tcloo.original-property-accessor-source-advice
+     // docs/design/analysis/name-resolution-proofs/tcloo-original-property-accessor-source-advice.md
+-    for version in [TclVersion::V9_0, TclVersion::V9_1] {
++    for version in TclVersion::V9_0.since() {
+         let recipe = tcl_syntax::naming::NativeNameProtocol::C(version);
+         let layout = |count| {
+             TCLOO_CONFIGURABLE_GRAMMAR
+diff --git a/rust/tcl-registry/src/definer/tests.rs b/rust/tcl-registry/src/definer/tests.rs
+index 58c2c647f8b06030ae6c1499c349cdf8a407da82..a85d293048c05262134bc396c2be4b1aa7a2ee46 100644
+GIT binary patch
+delta 65
+zcmZ2{fqC6|<_*tVCKqH#@`PE$o9Pv2<|U_UXio0Qklb9;S|lhDlAIHkT2!2wpJ!!-
+LtYWju^#1_>Tpt-T
+
+delta 130
+zcmZ2?o_X;F<_*tVIHS1~AYigXrW~gZ5>J}PGTs11fXg!85F!w}nWwc|&@4J6IVUW&
+fs5mn}&&n#yBHm0#0YwC40J?}_?B?~;{s#a69MLA*
+
+diff --git a/rust/tcl-registry/src/mathfunc.rs b/rust/tcl-registry/src/mathfunc.rs
+index a51fda38b2..af9605dbee 100644
+--- a/rust/tcl-registry/src/mathfunc.rs
++++ b/rust/tcl-registry/src/mathfunc.rs
+@@ -859,12 +859,7 @@ mod tests {
+     fn original_function_command_names_keep_checked_expression_lineage() {
+         // naming.expression.original-function-navigation
+         // docs/design/analysis/name-resolution-proofs/original-function-navigation.md
+-        for version in [
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::V8_5.since() {
+             let dialect = crate::InvocationDialect::for_version(version);
+             let context = dialect.expression_parse_context(None);
+             let expression =
+diff --git a/rust/tcl-registry/src/native_alias_registration.rs b/rust/tcl-registry/src/native_alias_registration.rs
+index d41c24be51..79db79fdfc 100644
+--- a/rust/tcl-registry/src/native_alias_registration.rs
++++ b/rust/tcl-registry/src/native_alias_registration.rs
+@@ -120,11 +120,7 @@ impl<Token> NativeAliasRegistrationTable<Token> {
+         let recipe = match names {
+             tcl_syntax::naming::NativeNameProtocol::C(version) => Some(NativeHashRecipe::Tcl {
+                 promotion: abi.plain_char,
+-                width: if version < tcl_dialect::TclVersion::V9_0 {
+-                    abi.unsigned_int
+-                } else {
+-                    abi.size_t
+-                },
++                width: version.release_policy().hash_word.width(&abi),
+             }),
+             tcl_syntax::naming::NativeNameProtocol::Jim084 => None,
+         };
+diff --git a/rust/tcl-registry/src/native_compilation/named_operand_layout_tests.rs b/rust/tcl-registry/src/native_compilation/named_operand_layout_tests.rs
+index 2fd1a569b7..45c4e71db4 100644
+--- a/rust/tcl-registry/src/native_compilation/named_operand_layout_tests.rs
++++ b/rust/tcl-registry/src/native_compilation/named_operand_layout_tests.rs
+@@ -28,7 +28,7 @@ fn context() -> NativeCompilationContext {
+ #[test]
+ fn original_named_metadata_layout_keeps_public_nested_and_private_offsets() {
+     let registry = crate::CommandRegistry::build_default();
+-    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++    for version in TclVersion::V8_6.since() {
+         let dialect = InvocationDialect::for_version(version);
+         let public_args = ["encode", "hex", "DATA"];
+         let public_words = InvocationWords::literals("binary", &public_args).with_dialect(dialect);
+diff --git a/rust/tcl-registry/src/native_compilation/namespace_which_tests.rs b/rust/tcl-registry/src/native_compilation/namespace_which_tests.rs
+index 1552137318..5422223818 100644
+--- a/rust/tcl-registry/src/native_compilation/namespace_which_tests.rs
++++ b/rust/tcl-registry/src/native_compilation/namespace_which_tests.rs
+@@ -142,7 +142,7 @@ fn original_which_shapes_match_retained_compiler_choice_boundaries() {
+ 
+ #[test]
+ fn literal_variable_option_declines_before_opaque_name_projection() {
+-    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++    for version in TclVersion::V8_6.since() {
+         let dialect = InvocationDialect::for_version(version);
+         for option in [b"-variable".as_slice(), b"-command".as_slice()] {
+             let mut source = b"namespace which ".to_vec();
+diff --git a/rust/tcl-registry/src/native_compilation/tests/grammar_selection.rs b/rust/tcl-registry/src/native_compilation/tests/grammar_selection.rs
+index b8299b8c3f..5ef4957d1c 100644
+--- a/rust/tcl-registry/src/native_compilation/tests/grammar_selection.rs
++++ b/rust/tcl-registry/src/native_compilation/tests/grammar_selection.rs
+@@ -30,7 +30,7 @@ fn coroutine_compilation_preserves_native_arity_and_expansion_gates() {
+     let registry = crate::model::ingress::static_context_for("tcl9.1").commands();
+     let yield_spec = registry.get("yield").unwrap().native_compilation.unwrap();
+     let relay = registry.get("yieldto").unwrap().native_compilation.unwrap();
+-    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++    for version in TclVersion::V8_6.since() {
+         let dialect = Some(InvocationDialect::for_version(version));
+         for count in 0..=2 {
+             let values = vec!["value"; count];
+@@ -185,13 +185,7 @@ fn checked_arity_retains_native_entry_error_and_argument_timing() {
+ fn known_return_options_have_their_actual_versioned_compiler_protocol() {
+     let registry = crate::CommandRegistry::build_default();
+     let spec = registry.get("return").unwrap().native_compilation.unwrap();
+-    for version in [
+-        TclVersion::V8_4,
+-        TclVersion::V8_5,
+-        TclVersion::V8_6,
+-        TclVersion::V9_0,
+-        TclVersion::V9_1,
+-    ] {
++    for version in TclVersion::ALL {
+         let dialect = InvocationDialect::for_version(version);
+         let selected = spec.select(
+             InvocationWords::literals("return", &["-code", "error", "absent"]),
+diff --git a/rust/tcl-registry/src/native_compilation/tests/hook_registration.rs b/rust/tcl-registry/src/native_compilation/tests/hook_registration.rs
+index 7d1c34f7fd..a451584a17 100644
+--- a/rust/tcl-registry/src/native_compilation/tests/hook_registration.rs
++++ b/rust/tcl-registry/src/native_compilation/tests/hook_registration.rs
+@@ -111,7 +111,7 @@ fn selected_no_hook_registration_keeps_generic_argv_under_unknown_mode() {
+ 
+ #[test]
+ fn namespace_no_hook_registration_keeps_public_and_terminal_body_policy() {
+-    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++    for version in TclVersion::V8_6.since() {
+         let dialect = InvocationDialect::for_version(version);
+         let profile = tcl_dialect::DialectProfile::find(version.dialect_profile_name()).unwrap();
+         let registry = crate::CommandRegistry::build_default().project_for_profile(profile);
+@@ -307,7 +307,7 @@ fn no_hook_implementation_paths_keep_direct_body_and_reject_inconsistent_descrip
+ #[test]
+ fn stock_tcloo_commands_have_generic_dispatch_without_native_compiler_hooks() {
+     let registry = crate::CommandRegistry::build_default();
+-    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++    for version in TclVersion::V8_6.since() {
+         for name in [
+             "oo::class",
+             "oo::object",
+diff --git a/rust/tcl-registry/src/native_compilation/tests/introspection_grammars.rs b/rust/tcl-registry/src/native_compilation/tests/introspection_grammars.rs
+index d76958b8d0..c3981caea5 100644
+--- a/rust/tcl-registry/src/native_compilation/tests/introspection_grammars.rs
++++ b/rust/tcl-registry/src/native_compilation/tests/introspection_grammars.rs
+@@ -319,7 +319,7 @@ fn installed_info_commands_worker_keeps_original_selector_arity() {
+     // Original public rows retain error usage; these independently authored
+     // source-policy controls assert no observed opcode or private binding.
+     let registry = crate::CommandRegistry::build_default();
+-    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++    for version in TclVersion::V8_6.since() {
+         let dialect = InvocationDialect::for_version(version);
+         let profile = tcl_dialect::DialectProfile::find(version.dialect_profile_name()).unwrap();
+         let spec = registry
+diff --git a/rust/tcl-registry/src/native_compilation/tests/name_effects.rs b/rust/tcl-registry/src/native_compilation/tests/name_effects.rs
+index 1900ff7ba9..eec25af0fb 100644
+--- a/rust/tcl-registry/src/native_compilation/tests/name_effects.rs
++++ b/rust/tcl-registry/src/native_compilation/tests/name_effects.rs
+@@ -239,7 +239,7 @@ fn original_compiler_effect_visits_preserve_native_control_pruning() {
+ fn original_named_compiler_effects_require_separate_fixed_lookup() {
+     // Implementation contract: naming.compiler.fixed-helper-name-effects (docs/design/analysis/name-resolution-proofs/fixed-helper-name-effects.md).
+     let registry = crate::CommandRegistry::build_default();
+-    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++    for version in TclVersion::V8_6.since() {
+         let profile = tcl_dialect::DialectProfile::find(version.dialect_profile_name()).unwrap();
+         let dialect = InvocationDialect::of_profile(profile);
+         let spec = registry
+diff --git a/rust/tcl-registry/src/native_compilation/tests/successful_handler.rs b/rust/tcl-registry/src/native_compilation/tests/successful_handler.rs
+index 90f307f6c3..6ddd56140c 100644
+--- a/rust/tcl-registry/src/native_compilation/tests/successful_handler.rs
++++ b/rust/tcl-registry/src/native_compilation/tests/successful_handler.rs
+@@ -109,7 +109,7 @@ fn catch_output_binding_phase_and_legacy_arity_stay_explicit() {
+ #[test]
+ fn sequence_normal_effects_require_no_native_expression_callback() {
+     let registry = crate::CommandRegistry::build_default();
+-    for version in [TclVersion::V9_0, TclVersion::V9_1] {
++    for version in TclVersion::V9_0.since() {
+         let dialect = InvocationDialect::for_version(version);
+         for (operands, closed) in [
+             (vec!["3"], true),
+diff --git a/rust/tcl-registry/src/native_compilation/tests/variable_and_list_grammars.rs b/rust/tcl-registry/src/native_compilation/tests/variable_and_list_grammars.rs
+index 7a3af00206..73f655234d 100644
+--- a/rust/tcl-registry/src/native_compilation/tests/variable_and_list_grammars.rs
++++ b/rust/tcl-registry/src/native_compilation/tests/variable_and_list_grammars.rs
+@@ -368,13 +368,7 @@ fn list_index_compilation_requires_the_native_hook_and_original_word_count() {
+ fn concat_compiler_accepts_retained_variadic_operands_from_c86() {
+     let registry = crate::CommandRegistry::build_default();
+     let spec = registry.get("concat").unwrap().native_compilation.unwrap();
+-    for version in [
+-        TclVersion::V8_4,
+-        TclVersion::V8_5,
+-        TclVersion::V8_6,
+-        TclVersion::V9_0,
+-        TclVersion::V9_1,
+-    ] {
++    for version in TclVersion::ALL {
+         for args in [vec![], vec!["a"], vec!["a", "b"]] {
+             let words = InvocationWords::literals("concat", &args);
+             let shapes = vec![NativeCompilationWordShape::Substituted; args.len()];
+diff --git a/rust/tcl-registry/src/native_compiler_pass.rs b/rust/tcl-registry/src/native_compiler_pass.rs
+index bfac39d6bd..4e74f27036 100644
+--- a/rust/tcl-registry/src/native_compiler_pass.rs
++++ b/rust/tcl-registry/src/native_compiler_pass.rs
+@@ -124,13 +124,7 @@ mod tests {
+     #[test]
+     fn compiler_pass_requires_live_root_without_enabled_limits() {
+         let owner = NativeCompilerPassOwner::new(identity());
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             let root = owner.capture(true, false, false, None);
+             assert_eq!(
+                 native_compiler_replays(version, identity(), Some(&root), []),
+@@ -182,7 +176,7 @@ mod tests {
+             NativeCompilerPassHazard::NamespaceUpvar,
+             NativeCompilerPassHazard::Variable,
+         ] {
+-            for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++            for version in TclVersion::V8_6.since() {
+                 assert!(!native_compiler_replays(
+                     version,
+                     identity(),
+diff --git a/rust/tcl-registry/src/native_compiler_words.rs b/rust/tcl-registry/src/native_compiler_words.rs
+index d81424de12..3efbce3ba3 100644
+--- a/rust/tcl-registry/src/native_compiler_words.rs
++++ b/rust/tcl-registry/src/native_compiler_words.rs
+@@ -722,13 +722,7 @@ mod tests {
+             operation: crate::SemanticOperationId::Intrinsic(crate::IntrinsicId::ListConstruct),
+             body: NativeBodyCompilation::Inherit,
+         };
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             for source in [b"list".as_slice(), b"list A\xff {}", b"list $x"] {
+                 let original = words_for_version(source, version);
+                 let view =
+@@ -797,13 +791,7 @@ mod tests {
+ 
+     #[test]
+     fn increment_immediates_follow_original_token_and_native_getter_rules() {
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             for (source, expected) in [
+                 (b"incr x -127".as_slice(), Some(-127)),
+                 (b"incr x 127", Some(127)),
+diff --git a/rust/tcl-registry/src/native_coroutine_compilation.rs b/rust/tcl-registry/src/native_coroutine_compilation.rs
+index 745ec5ee30..1f44d5f3d6 100644
+--- a/rust/tcl-registry/src/native_coroutine_compilation.rs
++++ b/rust/tcl-registry/src/native_coroutine_compilation.rs
+@@ -355,7 +355,7 @@ mod tests {
+         use NativeCompilationFrame as Frame;
+         use NativeCompilationGrammar as Grammar;
+         use NativeCoroutineStep as Step;
+-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V8_6.since() {
+             let expanded = recipe(
+                 b"tailcall {*}$args",
+                 Grammar::Tailcall,
+diff --git a/rust/tcl-registry/src/native_dictionary.rs b/rust/tcl-registry/src/native_dictionary.rs
+index 428763940f..18a2c1b225 100644
+--- a/rust/tcl-registry/src/native_dictionary.rs
++++ b/rust/tcl-registry/src/native_dictionary.rs
+@@ -1026,7 +1026,7 @@ mod compiler_tests {
+     #[test]
+     fn original_dictionary_named_fallback_counts_selectors_not_operands() {
+         let registry = crate::CommandRegistry::build_default();
+-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V8_6.since() {
+             let dialect = crate::InvocationDialect::for_version(version);
+             let context = NativeCompilationContext {
+                 mode: crate::native_compilation::NativeCompilationMode::BytecodeObject,
+diff --git a/rust/tcl-registry/src/native_dictionary_compilation.rs b/rust/tcl-registry/src/native_dictionary_compilation.rs
+index eed367a54f..c6614655ab 100644
+--- a/rust/tcl-registry/src/native_dictionary_compilation.rs
++++ b/rust/tcl-registry/src/native_dictionary_compilation.rs
+@@ -418,12 +418,7 @@ mod tests {
+ 
+     #[test]
+     fn dictionary_lookup_preserves_original_key_order_and_parser_expansion() {
+-        for version in [
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::V8_5.since() {
+             for command in [
+                 NativeDictionaryCommand::Get,
+                 NativeDictionaryCommand::Exists,
+@@ -470,13 +465,7 @@ mod tests {
+ 
+     #[test]
+     fn dictionary_default_operand_is_evaluated_after_every_original_key() {
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             let original = original(b"dict member $dictionary $key $default", version);
+             let words =
+                 NativeCompilerWords::capture(&original, NativeStringProtocol::C(version)).unwrap();
+@@ -533,12 +522,7 @@ mod tests {
+         use crate::native_control_compilation::{
+             NativeControlOutcome as Outcome, NativeControlPreparationStep as Step,
+         };
+-        for version in [
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::V8_5.since() {
+             let compiled = mutation(
+                 b"dict set d $first $second $value",
+                 NativeDictionaryCommand::Set,
+@@ -574,12 +558,7 @@ mod tests {
+         use crate::native_control_compilation::{
+             NativeControlOutcome as Outcome, NativeControlPreparationStep as Step,
+         };
+-        for version in [
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::V8_5.since() {
+             let declined = mutation(
+                 b"dict incr d k $amount",
+                 NativeDictionaryCommand::Incr,
+@@ -619,13 +598,7 @@ mod tests {
+     #[test]
+     fn original_dictionary_lappend_arity_and_unset_hook_are_actual_compiler_frontiers() {
+         use crate::native_control_compilation::NativeControlOutcome as Outcome;
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             assert_eq!(
+                 mutation(
+                     b"dict lappend d k v w",
+diff --git a/rust/tcl-registry/src/native_dictionary_each_compilation.rs b/rust/tcl-registry/src/native_dictionary_each_compilation.rs
+index addfbd07c4..77aae73c3e 100644
+--- a/rust/tcl-registry/src/native_dictionary_each_compilation.rs
++++ b/rust/tcl-registry/src/native_dictionary_each_compilation.rs
+@@ -198,7 +198,7 @@ mod tests {
+     fn procedure_bodies_declare_locals_in_compiler_order() {
+         use NativeCompilerWordOperand::Original;
+         use NativeControlPreparationStep as Step;
+-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V8_6.since() {
+             let map = compiled(
+                 "dict map {k v} $d {set v}",
+                 version,
+diff --git a/rust/tcl-registry/src/native_dictionary_scope_compilation/tests.rs b/rust/tcl-registry/src/native_dictionary_scope_compilation/tests.rs
+index bf32e9ee8d..382c74fb73 100644
+--- a/rust/tcl-registry/src/native_dictionary_scope_compilation/tests.rs
++++ b/rust/tcl-registry/src/native_dictionary_scope_compilation/tests.rs
+@@ -93,12 +93,7 @@ fn update_preserves_ordered_original_keys_and_auxiliary_declarations() {
+ 
+ #[test]
+ fn update_decline_retains_actual_array_base_declaration_before_any_key() {
+-    for version in [
+-        TclVersion::V8_5,
+-        TclVersion::V8_6,
+-        TclVersion::V9_0,
+-        TclVersion::V9_1,
+-    ] {
++    for version in TclVersion::V8_5.since() {
+         let selected = compile(
+             b"dict update d [key] a(x) {set a VALUE}",
+             NativeDictionaryCommand::Update,
+@@ -153,7 +148,7 @@ fn with_retains_original_dynamic_receiver_path_and_anonymous_slots() {
+ 
+ #[test]
+ fn with_empty_body_uses_selected_native_units_and_never_treats_comment_as_empty() {
+-    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++    for version in TclVersion::V8_6.since() {
+         for body in [
+             b" \t\r\n".as_slice(),
+             b"\x0b\x0c",
+@@ -203,12 +198,7 @@ fn with_empty_body_uses_selected_native_units_and_never_treats_comment_as_empty(
+ fn dictionary_fallback_retains_original_declarations_in_shared_instruction_receipt() {
+     use crate::native_compilation::NativeCompilationSelection;
+     use crate::native_instruction_plan::{NativeInstructionPlan, native_instruction_plan};
+-    for version in [
+-        TclVersion::V8_5,
+-        TclVersion::V8_6,
+-        TclVersion::V9_0,
+-        TclVersion::V9_1,
+-    ] {
++    for version in TclVersion::V8_5.since() {
+         let dialect = crate::InvocationDialect::for_version(version);
+         let source = b"dict update d [key] a(x) {set never VALUE}";
+         let parsed = native_script_words_in(
+@@ -258,7 +248,7 @@ fn dictionary_fallback_retains_original_declarations_in_shared_instruction_recei
+ 
+ #[test]
+ fn dictionary_with_empty_script_selection_uses_original_source_at_script_frame() {
+-    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++    for version in TclVersion::V8_6.since() {
+         let empty = compile(
+             b"dict with $receiver $path { \t\r\n}",
+             NativeDictionaryCommand::With,
+diff --git a/rust/tcl-registry/src/native_each_try_compilation_tests.rs b/rust/tcl-registry/src/native_each_try_compilation_tests.rs
+index 196af15c3a..9429281a95 100644
+--- a/rust/tcl-registry/src/native_each_try_compilation_tests.rs
++++ b/rust/tcl-registry/src/native_each_try_compilation_tests.rs
+@@ -173,7 +173,7 @@ fn original_each_and_try_recipes_match_190_native_selection_and_local_windows()
+ 
+ #[test]
+ fn try_dynamic_body_is_protected_but_iterator_values_precede_the_loop_range() {
+-    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++    for version in TclVersion::V8_6.since() {
+         let dialect = crate::InvocationDialect::for_version(version);
+         let image = SourceImage::native(b"try $missing on error {m o} {set m}".as_slice());
+         let parsed = native_script_words_in(
+diff --git a/rust/tcl-registry/src/native_ensemble_rewrite.rs b/rust/tcl-registry/src/native_ensemble_rewrite.rs
+index a919f40704..6f7b766e69 100644
+--- a/rust/tcl-registry/src/native_ensemble_rewrite.rs
++++ b/rust/tcl-registry/src/native_ensemble_rewrite.rs
+@@ -202,7 +202,7 @@ mod tests {
+                 .native_compilation
+                 .unwrap();
+             let shapes = vec![NativeCompilationWordShape::Literal; arguments.len()];
+-            for version in [TclVersion::V9_0, TclVersion::V9_1] {
++            for version in TclVersion::V9_0.since() {
+                 let dialect = InvocationDialect::for_version(version);
+                 let words = InvocationWords::literals("array", &arguments);
+                 assert_eq!(
+diff --git a/rust/tcl-registry/src/native_error_compilation.rs b/rust/tcl-registry/src/native_error_compilation.rs
+index 3f4724614a..0565b5900f 100644
+--- a/rust/tcl-registry/src/native_error_compilation.rs
++++ b/rust/tcl-registry/src/native_error_compilation.rs
+@@ -304,7 +304,7 @@ mod tests {
+                 Err(NativeErrorCompilationUnavailable::Generic)
+             );
+         }
+-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V8_6.since() {
+             for source in [b"error".as_slice(), b"error A B C D", b"error {*}$args"] {
+                 assert_eq!(
+                     compile(source, version),
+diff --git a/rust/tcl-registry/src/native_expression_program.rs b/rust/tcl-registry/src/native_expression_program.rs
+index 2ec1e832f7..7bd6c357b4 100644
+--- a/rust/tcl-registry/src/native_expression_program.rs
++++ b/rust/tcl-registry/src/native_expression_program.rs
+@@ -914,13 +914,7 @@ mod tests {
+     fn expression_evaluator_selects_actual_function_protocol_and_withdraws_foreign_policy() {
+         use crate::mathfunc::NativeMathFunctionDispatch;
+         use tcl_dialect::TclVersion;
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             let dialect = InvocationDialect::for_version(version);
+             let profile =
+                 tcl_dialect::DialectProfile::find(version.dialect_profile_name()).unwrap();
+@@ -1200,12 +1194,7 @@ mod tests {
+             )),
+             Some(NativeLogicalExpressionCompilation::NormalizedLeft84)
+         );
+-        for version in [
+-            tcl_dialect::TclVersion::V8_5,
+-            tcl_dialect::TclVersion::V8_6,
+-            tcl_dialect::TclVersion::V9_0,
+-            tcl_dialect::TclVersion::V9_1,
+-        ] {
++        for version in tcl_dialect::TclVersion::V8_5.since() {
+             assert_eq!(
+                 native_logical_expression_compilation(NativeExprSyntax::Tcl(version)),
+                 Some(NativeLogicalExpressionCompilation::BranchResult)
+@@ -1267,12 +1256,7 @@ mod tests {
+     #[test]
+     fn c_eager_source_visits_are_release_scoped_and_refuse_unproved_shapes() {
+         use tcl_dialect::TclVersion;
+-        for version in [
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::V8_5.since() {
+             let program = prepare("$n * [fact [expr {$n - 1}]]", version);
+             let scripts = program
+                 .c_eager_compiler_scripts()
+diff --git a/rust/tcl-registry/src/native_format_compilation.rs b/rust/tcl-registry/src/native_format_compilation.rs
+index 7b54dd9f5b..1bc13dbe1c 100644
+--- a/rust/tcl-registry/src/native_format_compilation.rs
++++ b/rust/tcl-registry/src/native_format_compilation.rs
+@@ -368,7 +368,7 @@ mod tests {
+     #[test]
+     fn simple_dynamic_string_concatenation_keeps_the_native_selection_boundary() {
+         use NativeCompilationWordShape as Shape;
+-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V8_6.since() {
+             for (format, shapes) in [
+                 (b"return [uplevel 1 [linsert $args 0 ::tmm::_orig_%s]]".as_slice(), vec![Shape::BracedLiteral, Shape::Substituted]),
+                 (b"error \"invalid command name \\\"%s\\\"\" \"invalid command name \\\"%s\\\"\"".as_slice(), vec![Shape::BracedLiteral, Shape::Substituted, Shape::Substituted]),
+@@ -380,7 +380,7 @@ mod tests {
+         }
+         let shapes = [Shape::Literal, Shape::Substituted];
+         // TclCompileFormatCmd's scan returns TCL_ERROR for these: an ordinary invocation.
+-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V8_6.since() {
+             for format in [b"%u".as_slice(), b"%2$s", b"%5s", b"%", b"%s%s", b"%%"] {
+                 assert_eq!(
+                     select(
+@@ -699,7 +699,7 @@ mod tests {
+         use crate::native_instruction_plan::{
+             NativeFormatLiteralAllocation as Allocation, NativeFormatStringPiece as Piece,
+         };
+-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V8_6.since() {
+             for (source, expected) in [
+                 (
+                     b"format {a%%b%s%s%%} $x $y".as_slice(),
+diff --git a/rust/tcl-registry/src/native_info_exists_compilation.rs b/rust/tcl-registry/src/native_info_exists_compilation.rs
+index 339700cc9a..61559ed093 100644
+--- a/rust/tcl-registry/src/native_info_exists_compilation.rs
++++ b/rust/tcl-registry/src/native_info_exists_compilation.rs
+@@ -129,12 +129,7 @@ mod tests {
+     }
+     #[test]
+     fn original_exists_retains_array_index_arena_and_static_expansion() {
+-        for version in [
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::V8_5.since() {
+             let original = capture(b"info exists \xff([index])", version);
+             let words =
+                 NativeCompilerWords::capture(&original, NativeStringProtocol::C(version)).unwrap();
+@@ -165,12 +160,7 @@ mod tests {
+     }
+     #[test]
+     fn original_exists_declines_unknown_expansion_extra_operands_and_c84() {
+-        for version in [
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::V8_5.since() {
+             for source in [
+                 b"info exists {*}$unknown".as_slice(),
+                 b"info exists x y",
+diff --git a/rust/tcl-registry/src/native_instruction_plan/tests.rs b/rust/tcl-registry/src/native_instruction_plan/tests.rs
+index 74c329060c..e965534503 100644
+--- a/rust/tcl-registry/src/native_instruction_plan/tests.rs
++++ b/rust/tcl-registry/src/native_instruction_plan/tests.rs
+@@ -292,12 +292,7 @@ fn original_uplevel_instruction_keeps_level_and_script_stack_geometry() {
+ fn installed_named_worker_uses_original_post_selector_operands() {
+     use crate::native_compiler_word_projection::NativeCompilerWordOperand as Operand;
+     let registry = crate::CommandRegistry::build_default();
+-    for version in [
+-        TclVersion::V8_5,
+-        TclVersion::V8_6,
+-        TclVersion::V9_0,
+-        TclVersion::V9_1,
+-    ] {
++    for version in TclVersion::V8_5.since() {
+         let dialect = InvocationDialect::for_version(version);
+         let spec = registry
+             .native_compilation_for_registration("::tcl::info::locals", dialect)
+@@ -517,12 +512,7 @@ fn increment_immediates_use_the_shared_original_amount_recipe() {
+ 
+ #[test]
+ fn list_append_empty_publication_retains_selected_native_instruction_branches() {
+-    for version in [
+-        TclVersion::V8_5,
+-        TclVersion::V8_6,
+-        TclVersion::V9_0,
+-        TclVersion::V9_1,
+-    ] {
++    for version in TclVersion::V8_5.since() {
+         let policy = native_list_append_empty_publication(NativeStringProtocol::C(version))
+             .expect("actual List-append instruction");
+         assert_eq!(policy.skip_existing_store, version == TclVersion::V9_1);
+@@ -569,7 +559,7 @@ fn append_retains_original_value_order_and_native_expansion_stack_shape() {
+             NativeInstructionPlan::Load { .. }
+         ));
+     }
+-    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++    for version in TclVersion::V8_6.since() {
+         let many = project(
+             b"lappend x $first $second",
+             NativeCompilationGrammar::VariableAppend(NativeAppendKind::List),
+@@ -743,12 +733,7 @@ fn native_return_compilation_retains_static_stack_and_generic_frontiers() {
+     use crate::native_return_compilation::{
+         NativeReturnExit as Exit, NativeReturnOptionsOperand as Options,
+     };
+-    for version in [
+-        TclVersion::V8_5,
+-        TclVersion::V8_6,
+-        TclVersion::V9_0,
+-        TclVersion::V9_1,
+-    ] {
++    for version in TclVersion::V8_5.since() {
+         let NativeInstructionPlan::ReturnOptions(recipe) = project(
+             b"return -level 0 -code error -options {-custom kept -errorcode CUSTOM} BODY",
+             NativeCompilationGrammar::Return,
+diff --git a/rust/tcl-registry/src/native_interpreter_options.rs b/rust/tcl-registry/src/native_interpreter_options.rs
+index 245cb83e12..ddfca52073 100644
+--- a/rust/tcl-registry/src/native_interpreter_options.rs
++++ b/rust/tcl-registry/src/native_interpreter_options.rs
+@@ -349,7 +349,7 @@ mod tests {
+     }
+     #[test]
+     fn actual_c9_second_table_preserves_its_independent_order() {
+-        for version in [TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V9_0.since() {
+             let recipe = NativeInterpreterOptionProtocol(version);
+             assert_eq!(
+                 recipe.root_miss().unwrap(),
+diff --git a/rust/tcl-registry/src/native_list_index_compilation.rs b/rust/tcl-registry/src/native_list_index_compilation.rs
+index 865271f0b8..b02ad5895b 100644
+--- a/rust/tcl-registry/src/native_list_index_compilation.rs
++++ b/rust/tcl-registry/src/native_list_index_compilation.rs
+@@ -265,7 +265,7 @@ mod tests {
+             tcl_cmd_core::index::compiled_list_index_in("bad", TclVersion::V9_0).unwrap(),
+             None
+         );
+-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V8_6.since() {
+             assert_eq!(
+                 tcl_cmd_core::index::compiled_list_index_in("-1", version)
+                     .unwrap()
+@@ -291,12 +291,7 @@ mod tests {
+     #[test]
+     fn original_list_index_expansion_preserves_decline_and_projected_operands() {
+         let registry = crate::CommandRegistry::build_default();
+-        for version in [
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::V8_5.since() {
+             let dialect = crate::InvocationDialect::for_version(version);
+             let spec = registry
+                 .native_compilation_for_registration("lindex", dialect)
+diff --git a/rust/tcl-registry/src/native_list_replace_compilation.rs b/rust/tcl-registry/src/native_list_replace_compilation.rs
+index 7e780095ef..14ba459045 100644
+--- a/rust/tcl-registry/src/native_list_replace_compilation.rs
++++ b/rust/tcl-registry/src/native_list_replace_compilation.rs
+@@ -296,7 +296,7 @@ mod tests {
+ 
+     #[test]
+     fn c9_pushes_every_word_for_lreplace4() {
+-        for version in [TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V9_0.since() {
+             assert_eq!(
+                 recipe("lreplace $l $i end x y", version),
+                 Some(NativeListReplaceInstruction::Replace {
+diff --git a/rust/tcl-registry/src/native_mathop_compilation/tests.rs b/rust/tcl-registry/src/native_mathop_compilation/tests.rs
+index a3a07bf92a..d372b534f2 100644
+--- a/rust/tcl-registry/src/native_mathop_compilation/tests.rs
++++ b/rust/tcl-registry/src/native_mathop_compilation/tests.rs
+@@ -50,12 +50,7 @@ fn recipe(
+ }
+ #[test]
+ fn original_mathop_wrong_arity_declines_before_any_operand() {
+-    for version in [
+-        TclVersion::V8_5,
+-        TclVersion::V8_6,
+-        TclVersion::V9_0,
+-        TclVersion::V9_1,
+-    ] {
++    for version in TclVersion::V8_5.since() {
+         assert!(
+             recipe(
+                 b"{odd name}",
+@@ -78,12 +73,7 @@ fn original_mathop_wrong_arity_declines_before_any_operand() {
+ }
+ #[test]
+ fn original_mathop_vacuous_comparison_does_not_visit_operand() {
+-    for version in [
+-        TclVersion::V8_5,
+-        TclVersion::V8_6,
+-        TclVersion::V9_0,
+-        TclVersion::V9_1,
+-    ] {
++    for version in TclVersion::V8_5.since() {
+         assert_eq!(
+             recipe(
+                 b"cmp [unused]",
+@@ -100,12 +90,7 @@ fn original_mathop_vacuous_comparison_does_not_visit_operand() {
+ #[test]
+ fn original_mathop_comparison_preserves_temporary_and_interleaved_visits() {
+     use NativeMathopStep as S;
+-    for version in [
+-        TclVersion::V8_5,
+-        TclVersion::V8_6,
+-        TclVersion::V9_0,
+-        TclVersion::V9_1,
+-    ] {
++    for version in TclVersion::V8_5.since() {
+         let selected = recipe(
+             b"cmp [one] [two] [three]",
+             NativeMathOperator::Less,
+@@ -182,12 +167,7 @@ fn original_mathop_parser_expansion_retains_real_source_members() {
+ #[test]
+ fn registry_mathop_registration_retains_operator_identity_and_hook_floor() {
+     let registry = crate::CommandRegistry::build_default();
+-    for version in [
+-        TclVersion::V8_5,
+-        TclVersion::V8_6,
+-        TclVersion::V9_0,
+-        TclVersion::V9_1,
+-    ] {
++    for version in TclVersion::V8_5.since() {
+         let dialect = crate::InvocationDialect::for_version(version);
+         for spelling in [
+             "~", "!", "+", "*", "&", "|", "^", "**", "<<", ">>", "%", "!=", "ne", "in", "ni", "-",
+diff --git a/rust/tcl-registry/src/native_namespace_binding_compilation.rs b/rust/tcl-registry/src/native_namespace_binding_compilation.rs
+index 6415b1b181..94b5b838f8 100644
+--- a/rust/tcl-registry/src/native_namespace_binding_compilation.rs
++++ b/rust/tcl-registry/src/native_namespace_binding_compilation.rs
+@@ -541,13 +541,7 @@ mod tests {
+             (b"global $a(\\x61)", None),
+             (b"global $a($::name)::tail", Some(b"tail")),
+         ];
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             let profile =
+                 tcl_dialect::DialectProfile::find(version.dialect_profile_name()).unwrap();
+             for (source, expected) in controls {
+diff --git a/rust/tcl-registry/src/native_namespace_name.rs b/rust/tcl-registry/src/native_namespace_name.rs
+index 39e2c26002..5c38051461 100644
+--- a/rust/tcl-registry/src/native_namespace_name.rs
++++ b/rust/tcl-registry/src/native_namespace_name.rs
+@@ -116,13 +116,7 @@ mod tests {
+ 
+     #[test]
+     fn native_and_authored_namespace_permissions_are_independent() {
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             let dialect = InvocationDialect::for_version(version);
+             assert_eq!(
+                 dialect
+diff --git a/rust/tcl-registry/src/native_namespace_string_compilation.rs b/rust/tcl-registry/src/native_namespace_string_compilation.rs
+index 2d7241a374..c0eec530bc 100644
+--- a/rust/tcl-registry/src/native_namespace_string_compilation.rs
++++ b/rust/tcl-registry/src/native_namespace_string_compilation.rs
+@@ -291,7 +291,7 @@ mod tests {
+     fn original_namespace_qualifiers_declines_arity_and_unresolved_expansion() {
+         // naming.namespace.original-counted-qualifiers-compiler-and-runtime
+         // docs/design/analysis/name-resolution-proofs/original-counted-qualifiers-compiler-and-runtime.md
+-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V8_6.since() {
+             let dialect = crate::InvocationDialect::for_version(version);
+             for source in [
+                 b"namespace qualifiers".as_slice(),
+diff --git a/rust/tcl-registry/src/native_namespace_upvar.rs b/rust/tcl-registry/src/native_namespace_upvar.rs
+index 53a1782511..3d4e67772d 100644
+--- a/rust/tcl-registry/src/native_namespace_upvar.rs
++++ b/rust/tcl-registry/src/native_namespace_upvar.rs
+@@ -148,12 +148,7 @@ mod tests {
+                 .native_namespace_upvar_protocol()
+                 .is_none()
+         );
+-        for version in [
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::V8_5.since() {
+             let protocol = InvocationDialect::for_version(version)
+                 .native_namespace_upvar_protocol()
+                 .unwrap();
+diff --git a/rust/tcl-registry/src/native_numeric_conversion/tests.rs b/rust/tcl-registry/src/native_numeric_conversion/tests.rs
+index cccdf0efd6..103fe85a6c 100644
+--- a/rust/tcl-registry/src/native_numeric_conversion/tests.rs
++++ b/rust/tcl-registry/src/native_numeric_conversion/tests.rs
+@@ -25,13 +25,7 @@ use crate::{
+ use tcl_syntax::expr::parser::ExprParseContext;
+ 
+ const PROFILES: [&str; 5] = ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"];
+-const VERSIONS: [TclVersion; 5] = [
+-    TclVersion::V8_4,
+-    TclVersion::V8_5,
+-    TclVersion::V8_6,
+-    TclVersion::V9_0,
+-    TclVersion::V9_1,
+-];
++const VERSIONS: [TclVersion; 5] = TclVersion::ALL;
+ const FIXTURES: [&str; 5] = [
+     include_str!("../../../tcl-syntax/tests/data/native_numeric_operand_conversions/8.4.20.txt"),
+     include_str!("../../../tcl-syntax/tests/data/native_numeric_operand_conversions/8.5.19.txt"),
+diff --git a/rust/tcl-registry/src/native_numeric_error.rs b/rust/tcl-registry/src/native_numeric_error.rs
+index 326fff41d9..96ee571138 100644
+--- a/rust/tcl-registry/src/native_numeric_error.rs
++++ b/rust/tcl-registry/src/native_numeric_error.rs
+@@ -446,13 +446,7 @@ mod tests {
+             assert_eq!(presentation.message(stage, b"\xff\0after"), expected);
+         }
+         assert_eq!(presentation.error_code(), b"NONE");
+-        for version in [
+-            tcl_dialect::TclVersion::V8_4,
+-            tcl_dialect::TclVersion::V8_5,
+-            tcl_dialect::TclVersion::V8_6,
+-            tcl_dialect::TclVersion::V9_0,
+-            tcl_dialect::TclVersion::V9_1,
+-        ] {
++        for version in tcl_dialect::TclVersion::ALL {
+             assert_eq!(
+                 crate::InvocationDialect::for_version(version)
+                     .expression_operand_error_presentation(),
+diff --git a/rust/tcl-registry/src/native_numeric_error/command.rs b/rust/tcl-registry/src/native_numeric_error/command.rs
+index 32e7a519df..96488fc3b5 100644
+--- a/rust/tcl-registry/src/native_numeric_error/command.rs
++++ b/rust/tcl-registry/src/native_numeric_error/command.rs
+@@ -517,7 +517,7 @@ mod tests {
+                 .getter_kind(),
+             Kind::Int
+         );
+-        for version in [TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V9_0.since() {
+             let selected = InvocationDialect::for_version(version);
+             for (purpose, minimum, code) in [
+                 (
+@@ -584,13 +584,7 @@ mod original_list_numeric_purpose_controls {
+         // bound separate original public effects, not general callback scheduling.
+         use NativeNumericCommandPurpose as P;
+         use NativeScalarGetterKind as K;
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             let dialect = crate::InvocationDialect::for_version(version);
+             let search = if version <= TclVersion::V8_5 {
+                 K::Int
+diff --git a/rust/tcl-registry/src/native_object_vector.rs b/rust/tcl-registry/src/native_object_vector.rs
+index a50fded4f1..67ddf002d8 100644
+--- a/rust/tcl-registry/src/native_object_vector.rs
++++ b/rust/tcl-registry/src/native_object_vector.rs
+@@ -138,13 +138,7 @@ mod tests {
+     #[test]
+     fn public_vector_projection_keeps_cstring_list_and_jim_boundaries_distinct() {
+         use NativeObjectVectorErrorProjection as Projection;
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             let recipe = crate::InvocationDialect::for_version(version)
+                 .native_object_vector_protocol()
+                 .unwrap();
+diff --git a/rust/tcl-registry/src/native_package.rs b/rust/tcl-registry/src/native_package.rs
+index 7ff3fc4c67..4181c0a3d0 100644
+--- a/rust/tcl-registry/src/native_package.rs
++++ b/rust/tcl-registry/src/native_package.rs
+@@ -425,10 +425,7 @@ impl NativePackageProtocol {
+         match self {
+             Self::C(version) => Some(NativeHashRecipe::Tcl {
+                 promotion: abi.plain_char,
+-                width: match version {
+-                    TclVersion::V8_4 | TclVersion::V8_5 | TclVersion::V8_6 => abi.unsigned_int,
+-                    TclVersion::V9_0 | TclVersion::V9_1 => abi.size_t,
+-                },
++                width: version.release_policy().hash_word.width(&abi),
+             }),
+             Self::Jim084 => match abi.jim_seed {
+                 Some(seed) => Some(NativeHashRecipe::Jim { seed }),
+diff --git a/rust/tcl-registry/src/native_procedure.rs b/rust/tcl-registry/src/native_procedure.rs
+index 6accdd9b0e..ce8152111c 100644
+--- a/rust/tcl-registry/src/native_procedure.rs
++++ b/rust/tcl-registry/src/native_procedure.rs
+@@ -1176,13 +1176,7 @@ mod tests {
+     #[test]
+     fn activation_order_keeps_native_compiler_and_script_owners_distinct() {
+         use tcl_dialect::TclVersion;
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             let protocol =
+                 procedure_activation_protocol(crate::InvocationDialect::for_version(version))
+                     .unwrap();
+diff --git a/rust/tcl-registry/src/native_procedure_body.rs b/rust/tcl-registry/src/native_procedure_body.rs
+index c50567fa46..29e0a7f5ca 100644
+--- a/rust/tcl-registry/src/native_procedure_body.rs
++++ b/rust/tcl-registry/src/native_procedure_body.rs
+@@ -73,13 +73,7 @@ mod tests {
+     use tcl_dialect::TclVersion;
+     #[test]
+     fn body_ownership_is_separate_from_compilation_and_source_grammar() {
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             let recipe = crate::InvocationDialect::for_version(version)
+                 .native_procedure_body_creation_protocol()
+                 .unwrap();
+diff --git a/rust/tcl-registry/src/native_regexp_compilation.rs b/rust/tcl-registry/src/native_regexp_compilation.rs
+index 398d9b2a9a..75c063b278 100644
+--- a/rust/tcl-registry/src/native_regexp_compilation.rs
++++ b/rust/tcl-registry/src/native_regexp_compilation.rs
+@@ -425,7 +425,7 @@ mod tests {
+     #[test]
+     fn c9_regexp_compiler_matches_the_release_disassembly() {
+         let cases = release_cases();
+-        for version in [TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V9_0.since() {
+             for (source, matcher, subject) in &cases {
+                 let recipe = select(source, version)
+                     .unwrap_or_else(|selection| panic!("{source:?}: {selection:?}"));
+diff --git a/rust/tcl-registry/src/native_rmw.rs b/rust/tcl-registry/src/native_rmw.rs
+index da96445af9..fcac16b768 100644
+--- a/rust/tcl-registry/src/native_rmw.rs
++++ b/rust/tcl-registry/src/native_rmw.rs
+@@ -480,13 +480,7 @@ mod tests {
+     #[test]
+     fn increment_missing_contents_policy_uses_actual_native_release() {
+         use tcl_dialect::TclVersion;
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             let actual = InvocationDialect::for_version(version)
+                 .native_rmw_read_policy(NativeRmwOperation::Increment);
+             assert_eq!(
+diff --git a/rust/tcl-registry/src/native_selected_worker.rs b/rust/tcl-registry/src/native_selected_worker.rs
+index 19d092cf07..b17513b854 100644
+--- a/rust/tcl-registry/src/native_selected_worker.rs
++++ b/rust/tcl-registry/src/native_selected_worker.rs
+@@ -373,7 +373,7 @@ mod tests {
+         // This separately authored registration fixture checks the shared
+         // selector contract; its tokens are not native process observations.
+         let registry = CommandRegistry::build_default();
+-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V8_6.since() {
+             let dialect = InvocationDialect::for_version(version);
+             let source = b"array exists a(k)";
+             let parsed = tcl_lexer::native_script_words_in(
+diff --git a/rust/tcl-registry/src/native_string_insert_compilation.rs b/rust/tcl-registry/src/native_string_insert_compilation.rs
+index 246e2cb7d0..315160b444 100644
+--- a/rust/tcl-registry/src/native_string_insert_compilation.rs
++++ b/rust/tcl-registry/src/native_string_insert_compilation.rs
+@@ -201,7 +201,7 @@ mod tests {
+ 
+     #[test]
+     fn compile_known_indices_select_the_release_recipe() {
+-        for version in [TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V9_0.since() {
+             let operation = |source| recipe(source, version).map(|recipe| recipe.operation);
+             assert_eq!(operation("string insert $s 0 $x"), Some(Operation::Prepend));
+             assert_eq!(
+diff --git a/rust/tcl-registry/src/native_string_is_compilation.rs b/rust/tcl-registry/src/native_string_is_compilation.rs
+index d296aa991e..32dccc98a4 100644
+--- a/rust/tcl-registry/src/native_string_is_compilation.rs
++++ b/rust/tcl-registry/src/native_string_is_compilation.rs
+@@ -902,7 +902,7 @@ mod tests {
+     #[test]
+     fn a_real_private_descriptor_keeps_the_single_original_subject() {
+         let registry = crate::CommandRegistry::build_default();
+-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V8_6.since() {
+             let dialect = crate::InvocationDialect::for_version(version);
+             let private = registry
+                 .native_compilation_for_registration("::tcl::string::is", dialect)
+@@ -981,7 +981,7 @@ mod tests {
+             operation: SemanticOperationId::Intrinsic(crate::IntrinsicId::StringIs),
+             guard: NativeCompilationGuard::BeforeArguments,
+         };
+-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V8_6.since() {
+             for (source, expected) in [
+                 (
+                     b"string is ascii -failindex out $subject".as_slice(),
+diff --git a/rust/tcl-registry/src/native_string_operand_compilation.rs b/rust/tcl-registry/src/native_string_operand_compilation.rs
+index 18815892d7..59e8f99c94 100644
+--- a/rust/tcl-registry/src/native_string_operand_compilation.rs
++++ b/rust/tcl-registry/src/native_string_operand_compilation.rs
+@@ -469,7 +469,7 @@ mod tests {
+             NativeCompilationSelection::NamedInvocation { protocol, .. } => Some(protocol),
+             _ => None,
+         };
+-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V8_6.since() {
+             assert_eq!(
+                 named(select("string index $s", Operation::Index, version)),
+                 Some(EnsembleRewrite)
+diff --git a/rust/tcl-registry/src/native_string_range_compilation.rs b/rust/tcl-registry/src/native_string_range_compilation.rs
+index 0b7524ce82..b249e93a36 100644
+--- a/rust/tcl-registry/src/native_string_range_compilation.rs
++++ b/rust/tcl-registry/src/native_string_range_compilation.rs
+@@ -284,7 +284,7 @@ mod tests {
+             ("string range $s bad end", 3, 4),
+             ("string range $s 2 bad", 3, 4),
+         ] {
+-            for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++            for version in TclVersion::V8_6.since() {
+                 assert_eq!(
+                     original(source, NativeScalarScope::PublicMember, version)
+                         .unwrap()
+diff --git a/rust/tcl-registry/src/native_string_replace_compilation.rs b/rust/tcl-registry/src/native_string_replace_compilation.rs
+index f6df769585..fd26e41b5c 100644
+--- a/rust/tcl-registry/src/native_string_replace_compilation.rs
++++ b/rust/tcl-registry/src/native_string_replace_compilation.rs
+@@ -326,7 +326,7 @@ mod tests {
+ 
+     #[test]
+     fn four_word_constant_indices_select_immediate_ranges() {
+-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V8_6.since() {
+             assert_eq!(
+                 operation("string replace $s 0 end", version),
+                 Operation::Empty
+diff --git a/rust/tcl-registry/src/native_tcloo_bootstrap.rs b/rust/tcl-registry/src/native_tcloo_bootstrap.rs
+index f15b3467d6..df0c9673c4 100644
+--- a/rust/tcl-registry/src/native_tcloo_bootstrap.rs
++++ b/rust/tcl-registry/src/native_tcloo_bootstrap.rs
+@@ -351,13 +351,7 @@ mod abstract_bootstrap_tests {
+     fn original_abstract_bootstrap_recipe_is_c9_initial_state_without_live_factory_authority() {
+         // Implementation contract: naming.embedding.original-host-publication-and-fact-transport
+         // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             let dialect = InvocationDialect::for_version(version);
+             let recipe = NativeAbstractClassBootstrap::select(dialect);
+             assert_eq!(recipe.is_some(), version >= TclVersion::V9_0);
+diff --git a/rust/tcl-registry/src/native_tcloo_compilation.rs b/rust/tcl-registry/src/native_tcloo_compilation.rs
+index e7783c13c1..dad3aa2542 100644
+--- a/rust/tcl-registry/src/native_tcloo_compilation.rs
++++ b/rust/tcl-registry/src/native_tcloo_compilation.rs
+@@ -349,7 +349,7 @@ mod tests {
+ 
+     #[test]
+     fn original_nested_object_info_projection_matches_native_specialized_words() {
+-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V8_6.since() {
+             for (source, helper, from, index, inline) in [
+                 (
+                     b"info object class $x".as_slice(),
+@@ -436,7 +436,7 @@ mod tests {
+     fn original_helper_projection_matches_native_direct_and_expanded_instructions() {
+         use tcl_lexer::{LexerConfig, SourceImage, Span, native_script_words_in};
+         use tcl_syntax::native_string::NativeStringProtocol;
+-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V8_6.since() {
+             let profile =
+                 tcl_dialect::DialectProfile::find(version.dialect_profile_name()).unwrap();
+             for (source, helper, inline, list) in [
+@@ -512,7 +512,7 @@ mod tests {
+     #[test]
+     fn helper_compilation_retains_native_simple_words_and_release_bounds() {
+         use NativeCompilationWordShape as Shape;
+-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V8_6.since() {
+             let selected = |helper, shapes: &[Shape], literal| {
+                 select(
+                     helper,
+diff --git a/rust/tcl-registry/src/native_tcloo_info/methods.rs b/rust/tcl-registry/src/native_tcloo_info/methods.rs
+index dbb432c7e8..1b96d93aa9 100644
+--- a/rust/tcl-registry/src/native_tcloo_info/methods.rs
++++ b/rust/tcl-registry/src/native_tcloo_info/methods.rs
+@@ -253,7 +253,7 @@ mod tests {
+     fn method_options_keep_cstring_prefix_and_sequential_scope_selection() {
+         // Source proof: naming.tcloo.method-info-option-source
+         // docs/design/analysis/name-resolution-proofs/method-info-option-source.md
+-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V8_6.since() {
+             assert!(
+                 parse(version, &[b"-p\0\xff"])
+                     .unwrap()
+diff --git a/rust/tcl-registry/src/native_upvar_compilation.rs b/rust/tcl-registry/src/native_upvar_compilation.rs
+index 90e5d35d4d..f080ecc709 100644
+--- a/rust/tcl-registry/src/native_upvar_compilation.rs
++++ b/rust/tcl-registry/src/native_upvar_compilation.rs
+@@ -166,12 +166,7 @@ mod tests {
+     }
+     #[test]
+     fn original_upvar_keeps_ordered_targets_and_opaque_local_names() {
+-        for version in [
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::V8_5.since() {
+             let originals = capture(b"upvar 0 [first] alias [second] \xff", version);
+             let words =
+                 NativeCompilerWords::capture(&originals, NativeStringProtocol::C(version)).unwrap();
+@@ -192,12 +187,7 @@ mod tests {
+     }
+     #[test]
+     fn upvar_original_recipe_requires_procedure_scope_and_native_simple_locals() {
+-        for version in [
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::V8_5.since() {
+             for source in [
+                 b"upvar 0 x alias(k)".as_slice(),
+                 b"upvar 0 x ::alias",
+diff --git a/rust/tcl-registry/src/native_variable_table.rs b/rust/tcl-registry/src/native_variable_table.rs
+index 141d38fe96..854fe38abe 100644
+--- a/rust/tcl-registry/src/native_variable_table.rs
++++ b/rust/tcl-registry/src/native_variable_table.rs
+@@ -39,11 +39,7 @@ impl NativeVariableTableProtocol {
+                 } else {
+                     NativeHashBytePromotion::Unsigned
+                 },
+-                width: if version < TclVersion::V9_0 {
+-                    abi.unsigned_int
+-                } else {
+-                    abi.size_t
+-                },
++                width: version.release_policy().hash_word.width(&abi),
+             },
+             NativeNameProtocol::Jim084 => NativeHashRecipe::Jim {
+                 seed: abi.jim_seed?,
+@@ -112,13 +108,7 @@ mod tests {
+             size_t: NativeHashWordWidth::Bits64,
+             jim_seed: None,
+         };
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             let protocol = crate::InvocationDialect::for_version(version)
+                 .native_variable_table_protocol(abi)
+                 .unwrap();
+@@ -205,13 +195,7 @@ mod array_search_tests {
+             unsigned_long: NativeHashWordWidth::Bits64,
+             int_bits: 32,
+         };
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             let dialect = InvocationDialect::for_version(version);
+             assert_eq!(
+                 dialect.native_array_search_member_present(b"startsearch"),
+diff --git a/rust/tcl-registry/src/native_variable_trace.rs b/rust/tcl-registry/src/native_variable_trace.rs
+index b06bf497d9..36d5b3b710 100644
+--- a/rust/tcl-registry/src/native_variable_trace.rs
++++ b/rust/tcl-registry/src/native_variable_trace.rs
+@@ -70,13 +70,7 @@ mod tests {
+ 
+     #[test]
+     fn callback_purposes_select_native_result_and_metadata_ownership() {
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             let protocol = NativeVariableTraceProtocol { version };
+             let chain = if version == TclVersion::V8_4 {
+                 Recipe::None
+diff --git a/rust/tcl-registry/src/native_vwait.rs b/rust/tcl-registry/src/native_vwait.rs
+index 29239af197..fdf94c706f 100644
+--- a/rust/tcl-registry/src/native_vwait.rs
++++ b/rust/tcl-registry/src/native_vwait.rs
+@@ -277,7 +277,7 @@ mod tests {
+     fn original_vwait_roles_select_only_actual_variable_and_script_ordinals() {
+         // Implementation contract: naming.event.original-vwait-operand-boundaries
+         // docs/design/analysis/name-resolution-proofs/event-original-vwait-operand-boundaries.md
+-        for version in [TclVersion::V9_0, TclVersion::V9_1] {
++        for version in TclVersion::V9_0.since() {
+             let dialect = InvocationDialect::for_version(version);
+             let p = dialect.native_vwait_protocol().unwrap();
+             for (args, expected) in [
+diff --git a/rust/tcl-registry/src/native_wrong_arguments.rs b/rust/tcl-registry/src/native_wrong_arguments.rs
+index 502dea384b..fac9d57d5b 100644
+--- a/rust/tcl-registry/src/native_wrong_arguments.rs
++++ b/rust/tcl-registry/src/native_wrong_arguments.rs
+@@ -18,8 +18,6 @@
+ 
+ //! Argument-count error metadata selected independently of result-message bytes.
+ 
+-use tcl_dialect::TclVersion;
+-
+ /// Deliberately authored logical argument-count error provider.
+ #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+ pub enum LogicalWrongArgumentsProvider {
+@@ -72,8 +70,8 @@ impl crate::InvocationDialect {
+     pub fn native_wrong_arguments_protocol(self) -> Option<NativeWrongArgumentsProtocol> {
+         let string = self.native_string_protocol()?;
+         let code = match string.tcl_version() {
+-            Some(TclVersion::V8_4 | TclVersion::V8_5) => "NONE",
+-            Some(TclVersion::V8_6 | TclVersion::V9_0 | TclVersion::V9_1) => "TCL WRONGARGS",
++            Some(release) if release.has_tcl_error_code("WRONGARGS", None) => "TCL WRONGARGS",
++            Some(_) => "NONE",
+             None if string.is_jim084() => "NONE",
+             None => return None,
+         };
+@@ -122,7 +120,7 @@ mod tests {
+         );
+         assert_eq!(protocol.error_code(), "NONE");
+         assert!(protocol.string_result().is_none());
+-        let mut unknown = crate::InvocationDialect::for_version(TclVersion::V9_0);
++        let mut unknown = crate::InvocationDialect::for_version(tcl_dialect::TclVersion::V9_0);
+         unknown.native_family = None;
+         unknown.core_point = None;
+         assert!(
+diff --git a/rust/tcl-registry/src/normal_source_case.rs b/rust/tcl-registry/src/normal_source_case.rs
+index 6afe78cf58..2c42c8d396 100644
+--- a/rust/tcl-registry/src/normal_source_case.rs
++++ b/rust/tcl-registry/src/normal_source_case.rs
+@@ -158,12 +158,7 @@ mod tests {
+             NativeCompilationSelection,
+         };
+         let registry = crate::CommandRegistry::build_default();
+-        for version in [
+-            tcl_dialect::TclVersion::V8_5,
+-            tcl_dialect::TclVersion::V8_6,
+-            tcl_dialect::TclVersion::V9_0,
+-            tcl_dialect::TclVersion::V9_1,
+-        ] {
++        for version in tcl_dialect::TclVersion::V8_5.since() {
+             let dialect = crate::InvocationDialect::for_version(version);
+             let arguments = [
+                 Literal("-glob"),
+diff --git a/rust/tcl-registry/src/registry/tests/native_registration.rs b/rust/tcl-registry/src/registry/tests/native_registration.rs
+index e0eb58d3c4..b479f73e57 100644
+--- a/rust/tcl-registry/src/registry/tests/native_registration.rs
++++ b/rust/tcl-registry/src/registry/tests/native_registration.rs
+@@ -301,13 +301,7 @@ fn original_registration_source_descriptor_retains_parent_and_override_provenanc
+ fn string_repeat_registration_has_its_actual_basic_worker_compiler() {
+     use tcl_dialect::TclVersion;
+     let registry = CommandRegistry::build_default();
+-    for version in [
+-        TclVersion::V8_4,
+-        TclVersion::V8_5,
+-        TclVersion::V8_6,
+-        TclVersion::V9_0,
+-        TclVersion::V9_1,
+-    ] {
++    for version in TclVersion::ALL {
+         let dialect = crate::InvocationDialect::for_version(version);
+         let worker = registry.native_compilation_for_registration("tcl::string::repeat", dialect);
+         if version == TclVersion::V8_4 {
+@@ -333,13 +327,7 @@ fn string_repeat_registration_has_its_actual_basic_worker_compiler() {
+ #[test]
+ fn native_registration_compilation_keeps_private_member_and_version() {
+     let registry = CommandRegistry::build_default();
+-    for version in [
+-        tcl_dialect::TclVersion::V8_4,
+-        tcl_dialect::TclVersion::V8_5,
+-        tcl_dialect::TclVersion::V8_6,
+-        tcl_dialect::TclVersion::V9_0,
+-        tcl_dialect::TclVersion::V9_1,
+-    ] {
++    for version in tcl_dialect::TclVersion::ALL {
+         let dialect = crate::InvocationDialect::of_profile(
+             tcl_dialect::DialectProfile::find(version.dialect_profile_name()).unwrap(),
+         );
+@@ -368,11 +356,7 @@ fn native_registration_compilation_keeps_private_member_and_version() {
+ #[test]
+ fn normal_worker_registration_retains_its_independent_compiler_descriptor() {
+     let mut registry = CommandRegistry::build_default();
+-    for version in [
+-        tcl_dialect::TclVersion::V8_6,
+-        tcl_dialect::TclVersion::V9_0,
+-        tcl_dialect::TclVersion::V9_1,
+-    ] {
++    for version in tcl_dialect::TclVersion::V8_6.since() {
+         let dialect = crate::InvocationDialect::for_version(version);
+         let descriptor = registry
+             .native_compilation_for_registration("tcl::namespace::origin", dialect)
+diff --git a/rust/tcl-registry/src/registry/tests/object_model.rs b/rust/tcl-registry/src/registry/tests/object_model.rs
+index 988ac3201a..a933bb964a 100644
+--- a/rust/tcl-registry/src/registry/tests/object_model.rs
++++ b/rust/tcl-registry/src/registry/tests/object_model.rs
+@@ -173,11 +173,7 @@ fn native_root_factory_descriptor_uses_actual_axes() {
+     }
+     assert!(registry.default_construction_grammar("oo::class").is_none());
+     let physically_projected = CommandRegistry::build_default().project_for_profile(older_profile);
+-    for version in [
+-        tcl_dialect::TclVersion::V8_6,
+-        tcl_dialect::TclVersion::V9_0,
+-        tcl_dialect::TclVersion::V9_1,
+-    ] {
++    for version in tcl_dialect::TclVersion::V8_6.since() {
+         assert!(
+             physically_projected
+                 .native_default_construction_grammar(
+diff --git a/rust/tcl-registry/src/resolved_invocation/tests/invocation_facts.rs b/rust/tcl-registry/src/resolved_invocation/tests/invocation_facts.rs
+index d910a95ff5..a7f6ed1ede 100644
+--- a/rust/tcl-registry/src/resolved_invocation/tests/invocation_facts.rs
++++ b/rust/tcl-registry/src/resolved_invocation/tests/invocation_facts.rs
+@@ -375,12 +375,7 @@ fn dictionary_constructor_coerces_keys_and_retains_unknown_value_objects() {
+ fn scalar_math_shape_requires_the_selected_native_protocol() {
+     let registry = CommandRegistry::build_default();
+     let values = [crate::InvocationWord::Dynamic];
+-    for version in [
+-        tcl_dialect::TclVersion::V8_5,
+-        tcl_dialect::TclVersion::V8_6,
+-        tcl_dialect::TclVersion::V9_0,
+-        tcl_dialect::TclVersion::V9_1,
+-    ] {
++    for version in tcl_dialect::TclVersion::V8_5.since() {
+         let dialect = crate::InvocationDialect::for_version(version);
+         let words = crate::InvocationWords::structured(
+             crate::InvocationWord::Literal("::tcl::mathfunc::sqrt"),
+diff --git a/rust/tcl-registry/src/source_file.rs b/rust/tcl-registry/src/source_file.rs
+index d75d7c4867..7d4d9c73ad 100644
+--- a/rust/tcl-registry/src/source_file.rs
++++ b/rust/tcl-registry/src/source_file.rs
+@@ -608,13 +608,7 @@ mod tests {
+ 
+     #[test]
+     fn native_file_layout_preserves_filename_dash_and_selected_options() {
+-        for version in [
+-            TclVersion::V8_4,
+-            TclVersion::V8_5,
+-            TclVersion::V8_6,
+-            TclVersion::V9_0,
+-            TclVersion::V9_1,
+-        ] {
++        for version in TclVersion::ALL {
+             let dialect = InvocationDialect::for_version(version);
+             let words = [InvocationWord::Literal("-encoding")];
+             assert_eq!(
+diff --git a/rust/tcl-registry/src/version.rs b/rust/tcl-registry/src/version.rs
+index 2a4f8c5923..8924bf9f36 100644
+--- a/rust/tcl-registry/src/version.rs
++++ b/rust/tcl-registry/src/version.rs
+@@ -41,7 +41,7 @@ pub fn vsatisfies(version: &str, requirements: &[&str]) -> bool {
+ #[must_use]
+ pub fn requirement_lower_bound(requirement: &str) -> &str {
+     let req = requirement.trim();
+-    tcl_dialect::package_requirement_bounds_for(req, tcl_dialect::TclVersion::V9_1)
++    tcl_dialect::package_requirement_bounds_for(req, tcl_dialect::TclVersion::NEWEST)
+         .map_or(req, |(lower, _)| lower)
+ }
+ 
+@@ -52,7 +52,7 @@ pub fn alternatives_lower_bound<'version>(
+     alternatives: impl IntoIterator<Item = Option<&'version str>>,
+     exact: bool,
+ ) -> Option<&'version str> {
+-    alternatives_lower_bound_for(alternatives, exact, tcl_dialect::TclVersion::V9_1)
++    alternatives_lower_bound_for(alternatives, exact, tcl_dialect::TclVersion::NEWEST)
+ }
+ 
+ /// A source-advice lower bound under the selected release's package grammar.
+@@ -95,7 +95,7 @@ pub fn alternatives_lower_bound_for<'version>(
+ /// is what a straddle check (does the window cross a retirement?) needs.
+ #[must_use]
+ pub fn requirement_upper_bound(requirement: &str) -> Option<&str> {
+-    tcl_dialect::package_requirement_bounds_for(requirement.trim(), tcl_dialect::TclVersion::V9_1)
++    tcl_dialect::package_requirement_bounds_for(requirement.trim(), tcl_dialect::TclVersion::NEWEST)
+         .and_then(|(_, upper)| upper)
+ }
+ 
+diff --git a/rust/tcl-syntax/src/release_expectations.rs b/rust/tcl-syntax/src/release_expectations.rs
+index 92b5f310dd..406a798b5f 100644
+--- a/rust/tcl-syntax/src/release_expectations.rs
++++ b/rust/tcl-syntax/src/release_expectations.rs
+@@ -27,7 +27,7 @@
+ //! 8.4-8.6={0 20};9.0+={1 {can't read "v": no such variable}}
+ //! ```
+ //!
+-//! Ranges are inclusive over the release ladder [`LADDER`]
++//! Ranges are inclusive over the release ladder [`TclVersion::ALL`]
+ //! (8.4, 8.5, 8.6, 9.0, 9.1) and are written as a single release (`8.4`),
+ //! a closed range (`8.4-8.6`), or an open-ended range (`9.0+`).  The
+ //! entries must together cover every release on the ladder exactly once —
+@@ -40,29 +40,26 @@
+ 
+ use tcl_dialect::TclVersion;
+ 
+-/// The release ladder every expectation column is keyed by, oldest first.
+-pub const LADDER: [TclVersion; 5] = TclVersion::ALL;
+-
+-/// The newest release on [`LADDER`] — the column the pure (release-agnostic)
++/// The newest release on [`TclVersion::ALL`] — the column the pure (release-agnostic)
+ /// consumers assert against.
+ #[must_use]
+ pub fn newest_release() -> TclVersion {
+-    LADDER[LADDER.len() - 1]
++    TclVersion::ALL[TclVersion::ALL.len() - 1]
+ }
+ 
+-/// Position of `release` on [`LADDER`].
++/// Position of `release` on [`TclVersion::ALL`].
+ fn ladder_index(release: TclVersion) -> usize {
+-    LADDER
++    TclVersion::ALL
+         .iter()
+         .position(|candidate| *candidate == release)
+         .expect("every TclVersion is on the ladder")
+ }
+ 
+ /// One expectation field: the expected observable for each release on
+-/// [`LADDER`].
++/// [`TclVersion::ALL`].
+ #[derive(Debug, Clone, PartialEq, Eq)]
+ pub struct PerRelease {
+-    values: [String; LADDER.len()],
++    values: [String; TclVersion::ALL.len()],
+     tagged: bool,
+ }
+ 
+@@ -81,7 +78,7 @@ impl PerRelease {
+                 tagged: false,
+             });
+         }
+-        let mut values: [Option<String>; LADDER.len()] = core::array::from_fn(|_| None);
++        let mut values: [Option<String>; TclVersion::ALL.len()] = core::array::from_fn(|_| None);
+         for entry in split_entries(field) {
+             let (range, value) = entry
+                 .split_once('=')
+@@ -91,18 +88,18 @@ impl PerRelease {
+                 if values[slot].is_some() {
+                     return Err(format!(
+                         "release {} is covered twice in {field:?}",
+-                        LADDER[slot].version_string()
++                        TclVersion::ALL[slot].version_string()
+                     ));
+                 }
+                 values[slot] = Some(value.trim().to_owned());
+             }
+         }
+-        let mut out: [String; LADDER.len()] = core::array::from_fn(|_| String::new());
++        let mut out: [String; TclVersion::ALL.len()] = core::array::from_fn(|_| String::new());
+         for (slot, value) in values.into_iter().enumerate() {
+             out[slot] = value.ok_or_else(|| {
+                 format!(
+                     "release {} has no expectation in {field:?}",
+-                    LADDER[slot].version_string()
++                    TclVersion::ALL[slot].version_string()
+                 )
+             })?;
+         }
+@@ -121,7 +118,7 @@ impl PerRelease {
+     /// The expected observable for the newest modelled release.
+     #[must_use]
+     pub fn newest(&self) -> &str {
+-        &self.values[LADDER.len() - 1]
++        &self.values[TclVersion::ALL.len() - 1]
+     }
+ 
+     /// Whether the row was written with release-tagged columns (as opposed
+@@ -167,7 +164,7 @@ fn split_entries(field: &str) -> Vec<&str> {
+ /// Parse an inclusive range token into ladder slot bounds.
+ fn parse_range(range: &str) -> Result<(usize, usize), String> {
+     if let Some(low) = range.strip_suffix('+') {
+-        return Ok((release_slot(low)?, LADDER.len() - 1));
++        return Ok((release_slot(low)?, TclVersion::ALL.len() - 1));
+     }
+     let Some((low, high)) = range.split_once('-') else {
+         let slot = release_slot(range)?;
+@@ -182,7 +179,7 @@ fn parse_range(range: &str) -> Result<(usize, usize), String> {
+ 
+ /// Ladder slot for a `major.minor` release name.
+ fn release_slot(name: &str) -> Result<usize, String> {
+-    LADDER
++    TclVersion::ALL
+         .iter()
+         .position(|release| release.version_string() == name.trim())
+         .ok_or_else(|| format!("unknown release {name:?} (ladder: 8.4, 8.5, 8.6, 9.0, 9.1)"))
+@@ -190,7 +187,7 @@ fn release_slot(name: &str) -> Result<usize, String> {
+ 
+ #[cfg(test)]
+ mod tests {
+-    use super::{LADDER, PerRelease};
++    use super::PerRelease;
+     use tcl_dialect::TclVersion;
+ 
+     #[test]
+@@ -198,7 +195,7 @@ mod tests {
+         let expectation = PerRelease::parse("::helper").expect("parses");
+         assert!(!expectation.is_release_tagged());
+         assert!(expectation.is_uniform());
+-        for release in LADDER {
++        for release in TclVersion::ALL {
+             assert_eq!(expectation.get(release), "::helper");
+         }
+     }
+diff --git a/rust/tcl-vm/src/value_scalar_target_tests.rs b/rust/tcl-vm/src/value_scalar_target_tests.rs
+index d1b516341a..ba6c290c78 100644
+--- a/rust/tcl-vm/src/value_scalar_target_tests.rs
++++ b/rust/tcl-vm/src/value_scalar_target_tests.rs
+@@ -199,30 +199,19 @@ fn original_cached_nan_boolean_failure_keeps_absent_string_and_public_error_fiel
+     // docs/design/analysis/name-resolution-proofs/numeric-original-capi-scalar-publication-width.md
+     // C85+ original case24/getter4 live fields. This primitive receipt does not
+     // select a NOT/conditional/ExprBool result or interpreter result header.
+-    const FIXTURES: [(tcl_dialect::TclVersion, &str); 4] = [
+-        (
+-            tcl_dialect::TclVersion::V8_5,
+-            include_str!(
+-                "../../tcl-registry/tests/data/native_capi_scalar_publication_original/8.5.19/execute-live.stdout"
+-            ),
++    // Captured on 8.5 through 9.1, in release order.
++    const FIXTURES: [&str; 4] = [
++        include_str!(
++            "../../tcl-registry/tests/data/native_capi_scalar_publication_original/8.5.19/execute-live.stdout"
+         ),
+-        (
+-            tcl_dialect::TclVersion::V8_6,
+-            include_str!(
+-                "../../tcl-registry/tests/data/native_capi_scalar_publication_original/8.6.18/execute-live.stdout"
+-            ),
++        include_str!(
++            "../../tcl-registry/tests/data/native_capi_scalar_publication_original/8.6.18/execute-live.stdout"
+         ),
+-        (
+-            tcl_dialect::TclVersion::V9_0,
+-            include_str!(
+-                "../../tcl-registry/tests/data/native_capi_scalar_publication_original/9.0.4/execute-live.stdout"
+-            ),
++        include_str!(
++            "../../tcl-registry/tests/data/native_capi_scalar_publication_original/9.0.4/execute-live.stdout"
+         ),
+-        (
+-            tcl_dialect::TclVersion::V9_1,
+-            include_str!(
+-                "../../tcl-registry/tests/data/native_capi_scalar_publication_original/9.1.0/execute-live.stdout"
+-            ),
++        include_str!(
++            "../../tcl-registry/tests/data/native_capi_scalar_publication_original/9.1.0/execute-live.stdout"
+         ),
+     ];
+     fn field<'a>(row: &'a str, key: &str) -> &'a str {
+@@ -240,7 +229,11 @@ fn original_cached_nan_boolean_failure_keeps_absent_string_and_public_error_fiel
+             text
+         })
+     }
+-    for (version, fixture) in FIXTURES {
++    for (version, fixture) in tcl_dialect::TclVersion::ALL
++        .into_iter()
++        .skip(1)
++        .zip(FIXTURES)
++    {
+         let row = fixture
+             .lines()
+             .find(|row| row.starts_with("ROW\tcase=24\tgetter=4\t"))
+diff --git a/rust/tcl-vm/src/value_scalar_tests.rs b/rust/tcl-vm/src/value_scalar_tests.rs
+index 133abaee05..973abf7c99 100644
+--- a/rust/tcl-vm/src/value_scalar_tests.rs
++++ b/rust/tcl-vm/src/value_scalar_tests.rs
+@@ -23,14 +23,6 @@ use tcl_syntax::scalar_getter::{
+     NativeScalarGetterKind as Kind, NativeScalarGetterValue as Returned,
+ };
+ use tcl_syntax::value::ValueError;
+-const VERSIONS: [TclVersion; 5] = [
+-    TclVersion::V8_4,
+-    TclVersion::V8_5,
+-    TclVersion::V8_6,
+-    TclVersion::V9_0,
+-    TclVersion::V9_1,
+-];
+-
+ #[test]
+ fn neutral_probe_retains_absent_string_and_exact_nan_payload() {
+     let dialect = tcl_registry::InvocationDialect::for_version(TclVersion::V8_6);
+@@ -93,7 +85,7 @@ fn completion_cache_preserves_original_resident_storage() {
+ fn native_binary_conversion_preserves_nul_units_and_original_cache_on_error() {
+     use tcl_registry::native_binary_value::NativeBinaryByteConversion as Conversion;
+     use tcl_syntax::native_string::NativeStringProtocol;
+-    for version in VERSIONS {
++    for version in TclVersion::ALL {
+         let protocol = NativeStringProtocol::C(version);
+         let value = Value::new_native_string_bytes(b"1\xc0\x80\xff".as_slice());
+         assert_eq!(
+@@ -255,7 +247,7 @@ fn physical_fresh_getters_match_measured_c_values_and_original_caches() {
+                 let value = Value::from_string_bytes(input);
+                 let alias = value.clone();
+                 let result = value.native_scalar_getter(
+-                    tcl_registry::InvocationDialect::for_version(VERSIONS[index]),
++                    tcl_registry::InvocationDialect::for_version(TclVersion::ALL[index]),
+                     kind,
+                 );
+                 let native_type = field(line, "type");
+@@ -323,7 +315,7 @@ fn primitive_boolean_storage_and_followup_wide_match_all_native_fixtures() {
+         .expect("the actual native host numeric environment");
+     let mut count = 0;
+     for (index, fixture) in BOOLEAN_NATIVE_FIXTURES.iter().enumerate() {
+-        let dialect = VERSIONS.get(index).map_or_else(
++        let dialect = TclVersion::ALL.get(index).map_or_else(
+             || {
+                 tcl_registry::InvocationDialect::of_profile(
+                     tcl_registry::model::ingress::resolve_environment("jim").unit_profile(),
+@@ -349,7 +341,7 @@ fn primitive_boolean_storage_and_followup_wide_match_all_native_fixtures() {
+             let input = BOOLEAN_NATIVE_INPUTS[field(line, "case").parse::<usize>().unwrap()];
+             // The C fixture has both storage kinds; Jim's seven rows
+             // are raw strings and its schema intentionally has no kind.
+-            let object = if index < VERSIONS.len() && field(line, "kind") == "bytearray" {
++            let object = if index < TclVersion::ALL.len() && field(line, "kind") == "bytearray" {
+                 Value::byte_array(input)
+             } else {
+                 Value::from_string_bytes(input)
+@@ -445,7 +437,7 @@ fn primitive_int_matches_native_width_cache_and_failure_on_original_objects() {
+     }
+     let mut count = 0;
+     for (index, fixture) in FIXTURES.iter().enumerate() {
+-        let version = VERSIONS[index];
++        let version = TclVersion::ALL[index];
+         let dialect = tcl_registry::InvocationDialect::for_version(version);
+ 
+         for line in fixture.lines() {
+@@ -538,7 +530,7 @@ fn physical_big_nan_and_word_caches_retain_full_payloads() {
+         nan.double_representation().unwrap().to_bits(),
+         0xfff8_0000_0000_0123
+     );
+-    for version in VERSIONS {
++    for version in TclVersion::ALL {
+         let dialect = tcl_registry::InvocationDialect::for_version(version);
+         let word = Value::from_string_bytes(b"true".as_slice());
+         assert_eq!(
+@@ -558,7 +550,7 @@ fn physical_big_nan_and_word_caches_retain_full_payloads() {
+ 
+ #[test]
+ fn native_storage_and_missing_engine_refusals_preserve_original_objects() {
+-    for version in VERSIONS {
++    for version in TclVersion::ALL {
+         let dialect = tcl_registry::InvocationDialect::for_version(version);
+         let raw = Value::from_string_bytes(b"1\0X".as_slice());
+         let binary = Value::byte_array(b"1\0X".as_slice());
+diff --git a/rust/xtask/src/release_facts.rs b/rust/xtask/src/release_facts.rs
+index 7e2e2a7291..051b7e4625 100644
+--- a/rust/xtask/src/release_facts.rs
++++ b/rust/xtask/src/release_facts.rs
+@@ -125,6 +125,21 @@ fn bundled_packages(tree: &TclSourceTree) -> Result<Vec<(String, String)>> {
+     Ok(rows)
+ }
+ 
++fn source_string_is_classes(tree: &TclSourceTree) -> Result<Vec<String>> {
++    let source = read(&tree.root, "generic/tclCmdMZ.c")?;
++    let tables = Regex::new(
++        r"(?s)static\s+(?:const|CONST)\s+char\s*\*\s*(?:const\s+)?is(?:Classes|Options)\[\]\s*=\s*\{(.*?)\};",
++    )?;
++    let table = tables
++        .captures_iter(&source)
++        .find(|row| row[1].contains("\"alnum\""))
++        .context("missing string is class table")?;
++    Ok(Regex::new(r#""([^"]+)""#)?
++        .captures_iter(&table[1])
++        .map(|row| row[1].to_owned())
++        .collect())
++}
++
+ #[derive(Default)]
+ struct Observation {
+     math_functions: BTreeSet<String>,
+@@ -132,6 +147,7 @@ struct Observation {
+     commands: BTreeSet<String>,
+     provided: BTreeMap<String, (String, bool)>,
+     tcloo: Option<(String, String)>,
++    string_is_classes: Vec<String>,
+ }
+ 
+ fn observe(tree: &TclSourceTree, version: TclVersion) -> Result<Observation> {
+@@ -153,6 +169,7 @@ fn observe(tree: &TclSourceTree, version: TclVersion) -> Result<Observation> {
+             "command" => {
+                 observation.commands.insert(value.to_owned());
+             }
++            "string-is" => observation.string_is_classes.push(value.to_owned()),
+             "provided" => {
+                 let fields: Vec<_> = value.split('\t').collect();
+                 ensure!(
+@@ -203,6 +220,11 @@ fn observe(tree: &TclSourceTree, version: TclVersion) -> Result<Observation> {
+         "Tcl {} source and oracle encodings disagree",
+         tree.patchlevel
+     );
++    ensure!(
++        observation.string_is_classes == source_string_is_classes(tree)?,
++        "Tcl {} source and oracle string is classes disagree",
++        tree.patchlevel
++    );
+     check_tcloo_source(tree, observation.tcloo.as_ref())?;
+     Ok(observation)
+ }
+@@ -293,6 +315,9 @@ fn extract(root: &Path) -> Result<String> {
+                 u8::from(stub)
+             )?;
+         }
++        for class in observation.string_is_classes {
++            writeln!(text, "{}\tstring-is\t{class}", fields[0])?;
++        }
+         if let Some((version, patchlevel)) = observation.tcloo {
+             writeln!(text, "{}\too\t{version}\t{patchlevel}", fields[0])?;
+         }
+@@ -321,7 +346,14 @@ fn fact_rows(data: &str) -> Result<Vec<Vec<&str>>> {
+         ensure!(
+             matches!(
+                 row[1],
+-                "meta" | "math" | "encoding" | "command" | "package" | "provided" | "oo"
++                "meta"
++                    | "math"
++                    | "encoding"
++                    | "command"
++                    | "package"
++                    | "provided"
++                    | "oo"
++                    | "string-is"
+             ),
+             "unknown release fact kind"
+         );
+@@ -381,6 +413,16 @@ fn render(data: &str) -> Result<String> {
+             }
+             text.push_str("],\n");
+         }
++        let classes: Vec<_> = release_rows
++            .iter()
++            .filter(|row| row[1] == "string-is")
++            .map(|row| row[2])
++            .collect();
++        ensure!(
++            !classes.is_empty(),
++            "{release} requires its string is classes"
++        );
++        writeln!(text, "string_is_classes: &{classes:?},")?;
+         render_provisions(&release_rows, &mut text)?;
+         text.push_str("bundled_packages: &[\n");
+         for row in release_rows.iter().filter(|row| row[1] == "package") {
+diff --git a/rust/xtask/src/release_policies.rs b/rust/xtask/src/release_policies.rs
+index 7305b5a28c..a568da60eb 100644
+--- a/rust/xtask/src/release_policies.rs
++++ b/rust/xtask/src/release_policies.rs
+@@ -50,6 +50,7 @@ const OBSERVATIONS: &[&str] = &[
+     "compiled-borrowed-frame-slots",
+     "compiled-counted-scalar-tokens",
+     "compiled-array-base-reservation",
++    "hash-word",
+ ];
+ 
+ type Observations = BTreeMap<String, String>;
+@@ -114,6 +115,19 @@ fn compiled_policies(tree: &Path, rows: &mut Observations) -> Result<()> {
+     Ok(())
+ }
+ 
++fn hash_policy(tree: &Path, rows: &mut Observations) -> Result<()> {
++    let source = fs::read_to_string(tree.join("generic/tclHash.c"))?;
++    let body = c_function(&source, "TclHashStringKey")
++        .or_else(|| c_function(&source, "HashStringKey"))
++        .context("string hash function")?;
++    let word = regex::Regex::new(r"(?m)^\s*(?:register\s+)?(unsigned int|size_t)\s+result;")?
++        .captures(body)
++        .context("string hash accumulator")?[1]
++        .replace(' ', "-");
++    rows.insert("hash-word".into(), word);
++    Ok(())
++}
++
+ fn observe(root: &Path, version: TclVersion) -> Result<Observations> {
+     let tree = root.join("tmp").join(version.source_tree_name());
+     let mut child = Command::new(tree.join("unix/tclsh"))
+@@ -144,6 +158,7 @@ fn observe(root: &Path, version: TclVersion) -> Result<Observations> {
+         );
+     }
+     compiled_policies(&tree, &mut rows)?;
++    hash_policy(&tree, &mut rows)?;
+     validate(&rows, version)?;
+     Ok(rows)
+ }
+@@ -277,6 +292,12 @@ fn render_policy(rows: &Observations, text: &mut String) -> Result<()> {
+     ] {
+         writeln!(text, "{field}: {},", boolean(rows, key)?)?;
+     }
++    let hash = match value(rows, "hash-word")? {
++        "unsigned-int" => "UnsignedInt",
++        "size_t" => "SizeT",
++        _ => bail!("unmodelled hash word"),
++    };
++    writeln!(text, "hash_word: HashWord::{hash},")?;
+     writeln!(text, "compiled_locals: CompiledLocalPolicy {{")?;
+     for (field, key) in [
+         ("borrow_frame_slots", "compiled-borrowed-frame-slots"),
+diff --git a/rust/xtask/src/semantic_ownership/source.rs b/rust/xtask/src/semantic_ownership/source.rs
+index 8186064075..598b4a30f3 100644
+--- a/rust/xtask/src/semantic_ownership/source.rs
++++ b/rust/xtask/src/semantic_ownership/source.rs
+@@ -368,7 +368,15 @@ fn release<'a>(
+             "TclVersion" | "TclRelease" | "V8_4" | "V8_5" | "V8_6" | "V9_0" | "V9_1"
+         )
+     });
+-    let table = fields.clone().any(|token| matches!(token.text, "[" | "{"));
++    // An inline `const { … }` initialiser block is not a table literal.
++    let fields: Vec<_> = fields.collect();
++    let table = fields.iter().enumerate().any(|(index, token)| {
++        token.text == "["
++            || (token.text == "{"
++                && index
++                    .checked_sub(1)
++                    .is_none_or(|at| fields[at].text != "const"))
++    });
+     let fact_table = [
+         "PRECEDENCE",
+         "OPERATORS",
+@@ -420,6 +428,8 @@ mod tests {
+         let hits = scan(Gate::Release, "compiler.rs", text);
+         assert_eq!(hits.len(), 1);
+         assert_eq!(hits[0].rule, "release-facts");
++        let cell = "static RELEASE: Cell<Option<TclVersion>> = const { Cell::new(None) };";
++        assert!(scan(Gate::Release, "compiler.rs", cell).is_empty());
+     }
+ 
+     #[test]
