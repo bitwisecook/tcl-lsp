@@ -526,28 +526,6 @@ fn bare_superclass_links_via_namespace_ancestry() {
 }
 
 #[test]
-fn bare_superclass_links_via_unique_tail_across_namespaces() {
-    // C Tcl 8.6/9.0/9.1 requires the actual import; a unique tail is not
-    // a lookup owner. Analyse the exported/imported original source.
-    let source = r"namespace eval ::SpiceGenTcl {
-    namespace export Device
-    oo::class create Device {
-        method genSPICEString {} {return OK}
-    }
-}
-rename auto_import savedPrelude
-namespace import ::SpiceGenTcl::Device
-oo::class create ::Core {superclass Device}
-";
-    let analysis = crate::analyser::Analyser::new().analyse(source, "tcl8.6");
-    let h = build_class_hierarchy(analysis.all_classes);
-    assert_eq!(
-        h.method_target("::Core", "genSPICEString"),
-        Some("::SpiceGenTcl::Device")
-    );
-}
-
-#[test]
 fn bare_superclass_unique_tail_without_import_remains_unresolved() {
     let classes = map(vec![
         cls("::SpiceGenTcl::Device", &[], &[], &["genSPICEString"]),

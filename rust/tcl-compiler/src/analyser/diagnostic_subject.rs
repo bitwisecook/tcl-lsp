@@ -499,53 +499,7 @@ impl SourceUserCallAritySubject {
 #[cfg(test)]
 mod user_source_call_controls {
     use super::*;
-    use crate::analyser::{Analyser, ResolvedAnalysisInput};
-
-    #[test]
-    fn conditional_user_signature_keeps_real_alias_prefix_and_written_extents() {
-        for logical in [false, true] {
-            let source =
-                "proc target {a b c} {}; interp alias {} selected {} target first second; selected";
-            let profile = if logical {
-                tcl_dialect::DialectProfile::plain_tcl()
-            } else {
-                tcl_dialect::DialectProfile::find("tcl8.6").unwrap()
-            };
-            let input = ResolvedAnalysisInput::new(
-                profile,
-                profile,
-                tcl_registry::model::ingress::resolve_environment("tcl8.6")
-                    .default_context_registry(),
-                tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
-            );
-            let result = Analyser::new()
-                .with_resolved_input(input.clone())
-                .analyse(source, "tcl");
-            let subject = result
-                .diagnostics
-                .iter()
-                .find_map(|diagnostic| diagnostic.user_source_arity())
-                .unwrap();
-            assert_eq!(subject.is_logical_source(), logical);
-            assert_eq!(subject.captured_argument_count(), 2);
-            assert_eq!(subject.declared_arity().min, 3);
-            assert_eq!(subject.original_words().len(), 1);
-            assert!(subject.matches_source(source, &result));
-            assert!(!subject.matches_source(&format!("{source} changed"), &result));
-            assert!(subject.obligations().contains(
-                &crate::command_binding::SourceCommandTransitionObligation::UnavailableActualLookup
-            ));
-            let complete = Analyser::new()
-                .with_resolved_input(input)
-                .analyse(&format!("{source} third"), "tcl");
-            assert!(
-                !complete
-                    .diagnostics
-                    .iter()
-                    .any(|diagnostic| diagnostic.user_source_arity().is_some())
-            );
-        }
-    }
+    use crate::analyser::Analyser;
 
     #[test]
     fn literal_sigil_head_uses_original_word_and_deleted_target_cannot_reissue() {

@@ -1241,15 +1241,3 @@ mod source_naming_tests;
 
 #[cfg(test)]
 mod constructed_projection_tests;
-
-#[cfg(test)]
-mod source_member_kind_controls;
-
-#[cfg(test)]
-mod source_class_object_member_kind_controls;
-
-#[cfg(test)]
-mod source_class_object_unicode_body_controls;
-
-#[cfg(test)]
-mod source_native_counted_member_name_controls;

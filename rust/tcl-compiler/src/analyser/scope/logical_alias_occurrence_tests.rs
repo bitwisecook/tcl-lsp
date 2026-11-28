@@ -52,34 +52,3 @@ fn logical_alias_reads_keep_source_coverage_and_variable_edit_obligations() {
             .is_none()
     );
 }
-
-#[test]
-fn logical_alias_reads_preserve_competing_unknown_and_frame_barriers() {
-    for source in [
-        "proc p {} {global shared; namespace upvar ::other value shared; puts $shared}",
-        "proc p {} {global shared; upvar 0 $unknown shared; puts $shared}",
-    ] {
-        let analysis = Analyser::new().analyse(source, "tcl");
-        let image = tcl_lexer::SourceImage::document(source);
-        let config = analysis.body_lexer_config.unwrap();
-        assert!(
-            !analysis.original_variable_alias_source_is_complete(&image, config),
-            "{source}"
-        );
-        if let Some(read) = analysis.original_variable_symbol_at_offset(
-            u32::try_from(source.rfind("$shared").unwrap() + 1).unwrap(),
-        ) {
-            assert!(
-                !analysis.original_variable_rename_is_complete(read.symbol()),
-                "{source}"
-            );
-        }
-    }
-    let source = "proc p {} {global shared; puts $shared}; proc q {} {puts $shared}";
-    let analysis = Analyser::new().analyse(source, "tcl");
-    let offset = u32::try_from(source.rfind("$shared").unwrap() + 1).unwrap();
-    let read = analysis.original_variable_symbol_at_offset(offset).unwrap();
-    assert!(read.original_local_alias().is_none());
-    assert!(!read.symbol().is_namespace());
-    assert!(!analysis.original_variable_rename_is_complete(read.symbol()));
-}

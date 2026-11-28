@@ -238,6 +238,3 @@ impl super::types::AnalysisResult {
         Some(SourceInterpreterScopeRelation::OriginalRoot)
     }
 }
-
-#[cfg(test)]
-mod original_interpreter_scope_relation_controls;

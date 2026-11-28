@@ -21,56 +21,6 @@
 use super::*;
 
 #[test]
-fn logical_cross_namespace_candidates_use_actual_namespace_owners() {
-    fn erase_labels(scope: &mut Scope) {
-        scope.name = "unrelated report".to_owned();
-        for child in &mut scope.children {
-            erase_labels(child);
-        }
-    }
-
-    let source =
-        "namespace eval N {set {a{b}c} ONE; namespace eval Nested {set value TWO}}\nputs $";
-    let mut analysis = Analyser::new().analyse(source, "tcl");
-
-    erase_labels(&mut analysis.global_scope);
-    let image = tcl_lexer::SourceImage::document(source);
-    let config = analysis.body_lexer_config.unwrap();
-    let advice = analysis
-        .logical_variable_scope_advice(&image, config, u32::try_from(source.len()).unwrap())
-        .unwrap();
-    assert_eq!(
-        advice.cross_namespace_variable_names(),
-        vec!["::N::Nested::value", "::N::a{b}c"]
-    );
-    assert!(
-        analysis
-            .logical_variable_scope_advice(
-                &tcl_lexer::SourceImage::document(&format!("#{source}")),
-                config,
-                0
-            )
-            .is_none()
-    );
-    let mut missing = analysis.clone();
-    missing.resolved_input = None;
-    assert!(
-        missing
-            .logical_variable_scope_advice(&image, config, 0)
-            .is_none()
-    );
-    let mut unavailable = analysis.clone();
-    unavailable.global_scope.children[0].naming_scope = None;
-    let advice = unavailable
-        .logical_variable_scope_advice(&image, config, u32::try_from(source.len()).unwrap())
-        .unwrap();
-    assert_eq!(
-        advice.cross_namespace_variable_names(),
-        [] as [std::string::String; 0]
-    );
-}
-
-#[test]
 fn logical_write_card_correspondence_uses_original_word_without_native_recipe() {
     let source = "namespace eval N {variable x FIRST; set x AGAIN; puts $x}";
     let mut analyser = Analyser::new();

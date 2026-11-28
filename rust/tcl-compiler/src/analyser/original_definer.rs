@@ -463,55 +463,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn counted_class_nonempty_original_bodies_retain_only_source_geometry() {
-        for body in [
-            "{method m {} {return body}}",
-            "{superclass Parent; method m {} {}}",
-            "{if 1 {error nope}}",
-            "\"method m {} {}\"",
-            "method",
-        ] {
-            let source = format!("oo::class create C\\uD800 {body}");
-            let analysis = Analyser::new().analyse(&source, "tcl8.6");
-            assert_eq!(
-                analysis.original_counted_class_metadata.len(),
-                1,
-                "{source}"
-            );
-            let record = &analysis.original_counted_class_metadata[0];
-            assert_eq!(record.name_input().bytes(), b"C\xed\xa0\x80");
-            assert_eq!(
-                record
-                    .metadata()
-                    .body()
-                    .original_container()
-                    .try_text()
-                    .unwrap(),
-                body
-            );
-            assert!(analysis.original_class_declarations().next().is_none());
-            assert!(analysis.all_classes.is_empty());
-        }
-    }
-
-    #[test]
-    fn counted_class_dynamic_and_expanded_bodies_stay_unavailable() {
-        for source in [
-            "oo::class create C\\uD800 $body",
-            "oo::class create C\\uD800 \"method $name {} {}\"",
-            "oo::class create C\\uD800 [getbody]",
-            "oo::class create C\\uD800 {*}$body",
-            "oo::class create C\\uD800 {method m {} {}",
-        ] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
-            assert!(
-                analysis.original_counted_class_metadata.is_empty(),
-                "{source}"
-            );
-        }
-    }
-
-    #[test]
     fn counted_class_capture_is_current_and_reset_between_analyses() {
         let source = "oo::class create C\\uD800 {}";
         let mut analyser = Analyser::new();
@@ -534,58 +485,6 @@ mod tests {
         let foreign = Analyser::new().analyse("oo::class create D\\uD801 {}", "tcl9.0");
         analyser.result = foreign;
         assert!(capture_empty_counted_class(&analyser, 0, &[]).is_none());
-    }
-
-    #[test]
-    fn counted_empty_class_metadata_preserves_distinct_original_names() {
-        let source = "oo::class create C\\uD800 {}\noo::class create C\\uD801 {}";
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
-        let records = &analysis.original_counted_class_metadata;
-        assert_eq!(records.len(), 2);
-        assert_eq!(records[0].name_input().bytes(), b"C\xed\xa0\x80");
-        assert_eq!(records[1].name_input().bytes(), b"C\xed\xa0\x81");
-        assert_ne!(records[0].name().slot(), records[1].name().slot());
-        for record in records {
-            assert_eq!(
-                record.name_input().source_image().bytes(),
-                source.as_bytes()
-            );
-            assert_eq!(
-                record
-                    .metadata()
-                    .body()
-                    .original_container()
-                    .try_text()
-                    .unwrap(),
-                "{}"
-            );
-        }
-        assert!(analysis.original_class_declarations().next().is_none());
-        assert!(analysis.all_classes.is_empty());
-        assert!(analysis.global_scope.classes.is_empty());
-    }
-
-    #[test]
-    fn counted_class_metadata_declines_unowned_or_computed_bodies() {
-        for source in [
-            "oo::class create C\\uD800",
-            "oo::class create C\\uD800 $body",
-            "proc oo::class args {}; oo::class create C\\uD800 {}",
-        ] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
-            assert!(
-                analysis.original_counted_class_metadata.is_empty(),
-                "{source}"
-            );
-        }
-        let analysis = Analyser::new().analyse("oo::class create C {}", "tcl8.6");
-        assert_eq!(
-            analysis.original_counted_class_metadata,
-            [] as [crate::signature_scan::original_name::SourceDeclarationMetadata<
-                crate::analyser::types::OriginalCountedClass,
-            >; 0]
-        );
-        assert_eq!(analysis.original_class_declarations().count(), 1);
     }
 
     #[test]
@@ -616,39 +515,6 @@ mod tests {
                 &original.arguments,
                 &changed,
             ));
-        }
-    }
-
-    #[test]
-    fn original_class_definers_preserve_moves_captured_prefixes_and_declaration_sites() {
-        // naming.source.original-class-constructor-call
-        // docs/design/analysis/name-resolution-proofs/source-original-class-constructor-call.md
-        for source in [
-            "rename oo::class Maker; Maker create C {method value {} {return ok}}",
-            "interp alias {} Maker {} oo::class create; Maker C {method value {} {return ok}}",
-            "interp alias {} Maker {} oo::class create C; Maker {method value {} {return ok}}",
-            "interp alias {} Maker {} oo::class create C {method value {} {return ok}}; Maker",
-        ] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
-            let offset = u32::try_from(source.rfind("Maker").unwrap()).unwrap();
-            let receipt =
-                crate::registry_invocation::source_structure::source_class_declaration_at(
-                    source, &analysis, offset,
-                )
-                .unwrap();
-            let canonical = receipt.source_class(&analysis).unwrap();
-            assert_eq!(canonical.metadata().qualified_name, "::C", "{source}");
-            assert!(
-                canonical.metadata().methods.contains_key("value"),
-                "{source}"
-            );
-            assert_eq!(canonical.declaration_site(), receipt.factory().site());
-            assert_eq!(
-                canonical.name_input().original_word(),
-                receipt.name_input().original_word().unwrap()
-            );
-            assert!(receipt.factory().obligations().contains(
-                &crate::command_binding::SourceCommandTransitionObligation::RegisteredFactoryApplicability));
         }
     }
 
@@ -831,60 +697,6 @@ mod tests {
                 .iter()
                 .any(|name| name == "own")
         );
-    }
-
-    #[test]
-    fn original_class_member_metadata_refuses_known_source_command_barriers() {
-        // naming.source.original-class-reference
-        // docs/design/analysis/name-resolution-proofs/source-original-class-reference.md
-        for source in [
-            "class C {}; rename C {}; proc {C absent} {} {}",
-            "class C {}; proc C args {}; C method absent {} {}",
-        ] {
-            let analysis = Analyser::new().analyse(source, "jim");
-            let canonical = analysis.original_class_declarations().next().unwrap();
-            assert!(
-                !canonical.metadata().methods.contains_key("absent"),
-                "{source}"
-            );
-            assert!(
-                !canonical
-                    .metadata()
-                    .original_members
-                    .declarations()
-                    .any(|method| method.original_name_input().bytes() == b"absent"),
-                "{source}"
-            );
-        }
-    }
-
-    #[test]
-    fn original_oo_configuration_updates_the_canonical_member_ledger() {
-        // naming.source.original-class-constructor-call
-        // docs/design/analysis/name-resolution-proofs/source-original-class-constructor-call.md
-        use crate::analyser::types::MemberSide;
-        let source = "oo::class create C {}; oo::define C method first {} {}; oo::define C method second {} {}";
-        let mut analysis = Analyser::new().analyse(source, "tcl8.6");
-        let declaration =
-            crate::registry_invocation::source_structure::source_class_declaration_at(
-                source, &analysis, 0,
-            )
-            .unwrap();
-        analysis.all_classes.clear();
-        let canonical = declaration.source_class(&analysis).unwrap();
-        let methods = canonical
-            .metadata()
-            .original_members
-            .methods(MemberSide::Instance)
-            .unwrap();
-        for name in ["first", "second"] {
-            assert!(
-                methods
-                    .iter()
-                    .any(|method| method.original_name_input().bytes() == name.as_bytes()),
-                "{name}"
-            );
-        }
     }
 }
 

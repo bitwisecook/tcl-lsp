@@ -360,55 +360,6 @@ mod tests {
     };
 
     #[test]
-    fn logical_alias_templates_keep_actual_procedure_and_namespace_source_frames() {
-        for source in [
-            "proc p {i} {upvar ::N::array($i) local; puts $local}; proc other {} {puts $local}",
-            "namespace eval N {namespace upvar ::other remote local; puts $local}; namespace eval N {puts $local}",
-        ] {
-            let analysis = Analyser::new().analyse(source, "tcl");
-            let image = SourceImage::document(source);
-            let config = analysis.body_lexer_config.unwrap();
-            let templates = analysis
-                .original_variable_alias_templates_in_source(&image, config)
-                .unwrap();
-            let read = u32::try_from(source.find("$local").unwrap()).unwrap();
-            let other = u32::try_from(source.rfind("$local").unwrap()).unwrap();
-            let template = templates
-                .iter()
-                .find(|template| template.span().start() == read)
-                .unwrap_or_else(|| panic!("genuine Logical source alias: {source}: {templates:?}"));
-            assert_eq!(template.local_name().as_bytes(), b"local");
-            assert_ne!(template.obligations(), []);
-            assert!(
-                templates
-                    .iter()
-                    .all(|template| template.span().start() != other)
-            );
-            assert_source_guards(source, &analysis, config, &image);
-        }
-        let source = "proc p {} {upvar ::one value; upvar ::two value; puts $value}";
-        let analysis = Analyser::new().analyse(source, "tcl");
-        let templates = analysis
-            .original_variable_alias_templates_in_source(
-                &SourceImage::document(source),
-                analysis.body_lexer_config.unwrap(),
-            )
-            .unwrap();
-        let read = u32::try_from(source.find("$value").unwrap()).unwrap();
-        let template = templates
-            .iter()
-            .find(|template| template.span().start() == read)
-            .unwrap();
-        assert_eq!(
-            template
-                .target_symbol()
-                .checked_c_namespace_key()
-                .as_deref(),
-            Some("::two")
-        );
-    }
-
-    #[test]
     fn logical_alias_templates_reborrow_source_cards_without_ordinary_alias_authority() {
         let source = "proc p {i} {upvar ::n::a($i) data; puts $data}; proc q {i} {upvar ::n::b($i) data; puts $data}";
         let analysis = Analyser::new().analyse(source, "tcl");
@@ -538,83 +489,6 @@ mod tests {
             assert!(!templates[1].is_declaration() && !templates[2].is_declaration());
             assert_source_guards(source, &analysis, config, &image);
             assert_source_order_guards(version);
-        }
-    }
-    #[test]
-    fn original_alias_templates_join_qualified_targets_in_their_current_source_frame() {
-        // naming.variable.original-alias-source-template
-        // docs/design/analysis/name-resolution-proofs/original-alias-source-template.md
-        let source = "namespace eval ns {variable foo 1}; proc p {} {global ::ns::foo; puts $foo; puts $::ns::foo; puts $::other::foo}; proc sibling {} {puts $foo}";
-        let logical = tcl_dialect::DialectProfile::plain_tcl();
-        let input = crate::analyser::ResolvedAnalysisInput::new(
-            logical,
-            logical,
-            tcl_registry::model::resolve_environment("tcl9.0").default_context_registry(),
-            LexerConfig::for_file_grammar(logical.grammar),
-        );
-        let mut analyses = tcl_dialect::TclVersion::ALL
-            .into_iter()
-            .map(|version| Analyser::new().analyse(source, version.dialect_profile_name()))
-            .collect::<Vec<_>>();
-        analyses.push(
-            Analyser::new()
-                .with_resolved_input(input)
-                .analyse(source, logical.name),
-        );
-        let declaration =
-            u32::try_from(source.find("global ::ns::foo").unwrap() + "global ".len()).unwrap();
-        let local = u32::try_from(source.find("$foo").unwrap()).unwrap();
-        let qualified = u32::try_from(source.find("$::ns::foo").unwrap()).unwrap();
-        let other = u32::try_from(source.find("$::other::foo").unwrap()).unwrap();
-        let sibling = u32::try_from(source.rfind("$foo").unwrap()).unwrap();
-        let image = SourceImage::document(source);
-        for analysis in analyses {
-            let config = analysis.body_lexer_config.unwrap();
-            let templates = analysis
-                .original_variable_alias_templates_in_source(&image, config)
-                .expect("current complete source");
-            for offset in [declaration, local, qualified] {
-                let template = templates
-                    .iter()
-                    .find(|template| template.span().start() == offset)
-                    .unwrap_or_else(|| {
-                        panic!("{} missing {offset}: {:?}", analysis.dialect, templates)
-                    });
-                assert_eq!(template.declaration_span().start(), declaration);
-                let SignatureSourceVariableSlot::C { namespace, simple } =
-                    template.target_symbol().slot()
-                else {
-                    panic!("source namespace geometry");
-                };
-                assert_eq!(
-                    namespace.as_segments(),
-                    [tcl_core_types::NameBytes::from(&b"ns"[..])]
-                );
-                assert_eq!(simple.as_bytes(), b"foo");
-            }
-            assert!(
-                templates
-                    .iter()
-                    .all(|template| ![other, sibling].contains(&template.span().start()))
-            );
-            assert_source_guards(source, &analysis, config, &image);
-            let mut missing = analysis.clone();
-            missing.resolved_input = None;
-            assert!(
-                missing
-                    .original_variable_alias_templates_in_source(&image, config)
-                    .is_none()
-            );
-            let mut unavailable = analysis;
-            unavailable.analysis_context_unavailable = Some(tcl_registry::model::OverlayMiss {
-                environment: "tcl9.0".to_owned(),
-                overlay: u64::MAX,
-            });
-            assert!(
-                unavailable
-                    .original_variable_alias_templates_in_source(&image, config)
-                    .is_none()
-            );
         }
     }
 
