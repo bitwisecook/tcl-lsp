@@ -3,7 +3,7 @@
 - **Status:** partly answered
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` section 6 item 24
 - **Waiting on it:** `itest_loader_event_registration_matches_rust_when_blocks`, `measured_loader_checks_original_source_and_keeps_dynamic_runtime_commands`, `scf_loader_stores_parsed_snatpool_members`
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 

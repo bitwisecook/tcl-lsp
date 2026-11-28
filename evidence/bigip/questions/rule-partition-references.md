@@ -3,7 +3,7 @@
 - **Status:** answered on 21.1
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` section 6 item 26
 - **Waiting on it:** `bigip-report-gen-rust` `certs::orphan_reachability_is_partition_aware`, `constrained_pattern_filters_orphans_by_name`
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -40,4 +40,4 @@ Loader support for cross-partition reachability is absent; the report's partitio
 
 ## Still open
 
-Other releases.
+Nothing for 21.x.

@@ -3,7 +3,7 @@
 - **Status:** answered on 21.1
 - **Asked by:** `docs/work/name-handling/plan.md` Q28; `docs/work/name-handling/bigip-name-checks.md` section 6 item 11 (issue #2151); item 23 (TS-05)
 - **Waiting on it:** `character_model` in `rust/tcl-dialect/src/model/family.rs` (`Family::F5Tcl`, `Family::F5Irules` answer `Utf16CodeUnits` with no measurement); `canonical_builds_resolve_measured_capabilities`; `measured_counted_lengths_keep_dynamic_bytes_and_literal_strings_separate_from_host`
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -84,4 +84,4 @@ F5 is `BmpCharsElseUtf8Bytes` in every context, like stock 8.4: `Utf16CodeUnits`
 
 ## Still open
 
-17.1.x, 17.5.x; why REST accepts `中`.
+why REST accepts `中`.

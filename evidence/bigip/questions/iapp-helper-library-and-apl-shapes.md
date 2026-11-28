@@ -3,7 +3,7 @@
 - **Status:** partly answered
 - **Asked by:** `docs/work/name-handling/plan.md` Q22; `experiments/name-handling/apl-source-variable-geometry/f5-questions.md` rows Simple and Nested table
 - **Waiting on it:** 361; `BigIpExecutionContext::IAppImplementation` APL variable model
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -44,4 +44,4 @@ Tables are list-valued scalars, not arrays or flattened names.
 
 ## Still open
 
-`$`-operand forms (`${:basic__addr}`), the other APL rows (see the APL question), `macro` sections, other releases.
+`$`-operand forms (`${:basic__addr}`), the other APL rows (see the APL question), `macro` sections.

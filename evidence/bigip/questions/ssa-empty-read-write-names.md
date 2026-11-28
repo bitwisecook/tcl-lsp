@@ -3,7 +3,7 @@
 - **Status:** answered on 21.1
 - **Asked by:** `experiments/name-handling/f5/questions/`ssa-empty-read-write-names.md
 - **Waiting on it:** the SSA builder's empty and literal-dollar names
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -44,19 +44,7 @@ From `experiments/name-handling/f5/questions/ssa-empty-read-write-names.md`:
 ```markdown
 # F5 literal and empty variable read/write names
 
-Status: unanswered. C/Jim observations are not F5/TMM observations. Return actual answers on the same `work` branch under experiments/name-handling/f5/answers/ssa-empty-read-write-names/. Do not replace an unavailable iRule operation with tmsh or a Linux tclsh result.
-
-Run the unchanged finite source in an isolated supported TMM/iRule context through the actual platform harness. Its procedure helper uses uplevel only to keep each captured operation in the supplied scope. If that helper, command or declaration is unsupported, retain the complete setup/refusal output and the unreached cases. A separately adapted iRule must retain its full actual source and context; it is a different input.
-
-Questions:
-
-1. Can set/incr access the empty variable name, and does the captured result equal5?
-2. Does foreach with a literal empty name bind the value read by ${}?
-3. Does dict with preserve the literal dollar name {$name}, and separately the empty name?
-4. Does foreach preserve the literal dollar name {$name}, distinct from name?
-5. Does any answer differ between supported event/procedure contexts or interpreted versus compiled iRule entry? Measure only contexts actually available; do not infer an absent one.
-
-Preserve appliance product/version/build, actual interpreter/context/channel/event, harness revision, full source bytes and SHA256, exact invocation, compile/setup status, per-case catch status/result, complete stdout/logs/stderr and cleanup outcome. Keep unsupported, unavailable and unreached stages distinct. Record allocation/trace/generation facts only when the harness actually exposes them. No Native compilation/frame/cell conclusion follows from a name result alone.
+Moved on 2026-11-28 to [`evidence/bigip/questions/ssa-empty-read-write-names.md`](../../../../evidence/bigip/questions/ssa-empty-read-write-names.md), which keeps this file's original text, the answers and their evidence. BIG-IP questions are asked and answered only under `evidence/bigip/` ([how](../../../../evidence/bigip/README.md)).
 ```
 
 
@@ -66,4 +54,4 @@ The answers speak for themselves; no interpretation beyond them.
 
 ## Still open
 
-Other releases.
+Nothing for 21.x.

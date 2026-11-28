@@ -3,7 +3,7 @@
 - **Status:** answered on 21.1
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` section 6 item 23
 - **Waiting on it:** `measured_counted_lengths_keep_dynamic_bytes_and_literal_strings_separate_from_host`, `authored_functions_keep_independent_worker_random_and_precision_contexts`
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -44,4 +44,4 @@ Any test that asserts `sqrt(2)` in TMM is wrong for 21.1.
 
 ## Still open
 
-Other releases.
+Nothing for 21.x.

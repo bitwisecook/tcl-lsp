@@ -185,3 +185,22 @@ ri("string-length-literal-refused", "The literal character-count rule that the l
    "plan Q28: the literal form of the character-count probe; recorded because the loader refused it.",
    "when RULE_INIT {\nset s [encoding convertfrom utf-8 \"\\xF0\\x9F\\x98\\x80\"]\nscan [string index $s 0] %c f\n"
    "log local0. \"BNC28L|[string length $s]|$f\"\n}", "BNC28L")
+
+ri("name-055-rename-builtin", "BIGIP-NAME-055: renaming `IP::tos` and back on every TMM",
+   "bigip-name-checks BIGIP-NAME-055: can a built-in iRules command be renamed at run time, and does the old name stop "
+   "resolving? If so, a run-time `rename` invalidates the registry's static binding for that name on that TMM. The owner "
+   "permitted destructive checks on the lab unit on 2026-11-28.",
+   """when RULE_INIT {
+    set bnc_id BIGIP-NAME-055
+    set bnc_obs {
+        ren {set c [catch {rename ::IP::tos ::bnc_keep55} m]; set w [list [namespace which -command ::IP::tos] [namespace which -command ::bnc_keep55]]; set b [catch {rename ::bnc_keep55 ::IP::tos} m2]; list $c $m $w $b $m2 [namespace which -command ::IP::tos]}
+    }
+    set bnc_w {foreach n [namespace children :: ::bnq*] {namespace delete $n}; foreach c [info commands ::bnq*] {rename $c {}}; foreach v [info vars ::bnq*] {catch {unset $v}}}
+    catch {uplevel #0 $bnc_w}
+    foreach {bnc_l bnc_s} $bnc_obs {
+        set bnc_rc [catch {uplevel #0 $bnc_s} bnc_r]; regsub -all {[\\r\\n]+} $bnc_r { / } bnc_r
+        log local0. "BNC|$bnc_id|tmm[TMM::cmp_unit]|$bnc_l|$bnc_rc|$bnc_r"
+    }
+    catch {uplevel #0 $bnc_w}
+}""", "BNC|BIGIP-NAME-055",
+   assumptions="The check's text exactly, in an unattached rule. TMM was restarted afterwards as a precaution.")

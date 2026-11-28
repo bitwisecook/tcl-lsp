@@ -3,7 +3,7 @@
 - **Status:** answered on 21.1
 - **Asked by:** the owner, 2026-11-28, following the XC request's `proc HTTP::path` case (`experiments/name-handling/f5/requests/xc-translation-source-owners-20261014.md`)
 - **Waiting on it:** a new diagnostic for run-time `proc`/`rename` of a provided command; `tcl_bigip::hud_chain` and the simulator (they assume natives are fixed); the XC translator's source owners
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -63,4 +63,4 @@ In TMM the command table is one per TMM interpreter, shared by every rule on the
 
 ## Still open
 
-Other releases; whether `call` targets can be shadowed; whether `info commands` exposes the replacement to an audit rule (`info procs ::*::*` did not list it).
+whether `call` targets can be shadowed; whether `info commands` exposes the replacement to an audit rule (`info procs ::*::*` did not list it).

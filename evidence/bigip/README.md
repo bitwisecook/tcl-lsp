@@ -31,8 +31,8 @@ the asker (`http-header-name-value-form`, not `check-068`). Fill every field:
   acceptance does not show run-time behaviour).
 - **Procedure.** The exact rule or script and the traffic, or a pointer to a case in
   [`scripts/dev/bigip-probes/bq/`](../../scripts/dev/bigip-probes/bq/). Optional: the answering agent may write it.
-- **Releases wanted.** Which BIG-IP releases must be covered. The supported range follows F5's K5902 (owner decision,
-  26 November 2026); say if one release is enough.
+- **Releases wanted.** Which BIG-IP releases must be covered. Only 21.x is in scope for now (owner decision,
+  28 November 2026).
 
 Set **Status** to `open`. Add the file to the index in [`questions/README.md`](questions/README.md).
 
@@ -59,6 +59,9 @@ rule the code follows until a measurement exists. They live here too, with **Sta
 options, and the evidence that bears on them. The owner's decision is recorded in the file with its date.
 
 ## Lab notes
+
+- Destructive probes are allowed on the lab unit (owner, 28 November 2026): it can be rebuilt. Still restart TMM after
+  anything that changes interpreter state, and say so in the evidence.
 
 - The appliance's own `tmsh::log` output from iApp and iCall is throttled after a few lines per invocation
   ("Per-invocation log rate exceeded"); write results to a file instead.

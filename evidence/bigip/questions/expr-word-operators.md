@@ -3,7 +3,7 @@
 - **Status:** answered on 21.1
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` section 6 item 15 and item 22 (TS-04)
 - **Waiting on it:** the optimiser; `tmm_word_boolean_operators_are_rewritten_to_their_tcl_equivalents`; `tcl-cli` `opt_detects_the_irules_dialect_without_the_flag`
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -60,4 +60,4 @@ The optimiser's assumption that only iRules have them is wrong: tmsh, iApp and i
 
 ## Still open
 
-17.1.x, 17.5.x.
+Nothing for 21.x.

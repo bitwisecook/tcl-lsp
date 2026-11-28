@@ -3,7 +3,7 @@
 - **Status:** partly answered
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` section 6 item 16
 - **Waiting on it:** IRULE3001–IRULE3004, IRULE3101, T106 (`classify_substitution_taint` in `rust/tcl-compiler/src/taint.rs`); the registry rows in `rust/tcl-registry/src/commands/irules/`
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -79,4 +79,4 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 16:
 
 ## Still open
 
-`SSL::sni` with control bytes; an IPv6 client with a route domain; other releases.
+`SSL::sni` with control bytes; an IPv6 client with a route domain.

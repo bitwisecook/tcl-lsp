@@ -3,7 +3,7 @@
 - **Status:** answered on 21.1
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` BIGIP-NAME-051 and section 6 item 5
 - **Waiting on it:** the naming layer's TMM variable recipe
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -90,4 +90,4 @@ No contradiction with 8.4 for a fresh name; the earlier result needs its own exp
 
 ## Still open
 
-Reconcile with `bigip-log-nh20261012exact2-tmm-RULE_INIT-10.md`; other releases.
+Reconcile with `bigip-log-nh20261012exact2-tmm-RULE_INIT-10.md`.

@@ -3,7 +3,7 @@
 - **Status:** answered on 21.1
 - **Asked by:** `experiments/name-handling/f5/questions/`original-formal-name-source.md
 - **Waiting on it:** formal-name decoding
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -44,11 +44,7 @@ From `experiments/name-handling/f5/questions/original-formal-name-source.md`:
 ```markdown
 # F5 original formal-name source forms
 
-Status: unanswered. Return actual versioned TMM/iRule observations on `work` under experiments/name-handling/f5/answers/original-formal-name-source/. C/Jim answers do not establish F5 behavior.
-
-Run the original finite source through a supported isolated appliance harness. Preserve full adapted source separately if the iRule context requires different procedure names or logging. Questions are the exact decoded parameter names for each quoted/default/escaped parent form and whether repeated definition affects only the current command. W214 quote-marker suppression is a tool reporting convention; do not ask the appliance to confirm a compiler diagnostic heuristic.
-
-Retain product/version/build, actual TMM/context/channel/event and compile mode, harness revision, full source/hash, exact invocation, setup/compile status, per-case return status and complete output. An unsupported proc/info-args operation leaves later cases unreached. tmsh and Linux tclsh are distinct contexts and do not answer TMM questions. Preserve refusals and cleanup results; no frame/cell/compiler capability follows from the observed names alone.
+Moved on 2026-11-28 to [`evidence/bigip/questions/original-formal-name-source.md`](../../../../evidence/bigip/questions/original-formal-name-source.md), which keeps this file's original text, the answers and their evidence. BIG-IP questions are asked and answered only under `evidence/bigip/` ([how](../../../../evidence/bigip/README.md)).
 ```
 
 
@@ -58,4 +54,4 @@ The tmsh contexts' load-time checker refuses redefinition and non-proc top-level
 
 ## Still open
 
-Other releases.
+Nothing for 21.x.

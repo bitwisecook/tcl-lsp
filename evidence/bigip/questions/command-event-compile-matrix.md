@@ -3,7 +3,7 @@
 - **Status:** partly answered
 - **Asked by:** `docs/work/name-handling/plan.md` Q15
 - **Waiting on it:** 360 section 8 (the 120 pairs); per-event availability in the registry
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -40,4 +40,4 @@ From `docs/work/name-handling/plan.md` Q15:
 
 ## Still open
 
-Per-form cells; 17.1.x and 17.5.x.
+Per-form cells.

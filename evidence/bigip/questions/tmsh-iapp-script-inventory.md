@@ -3,7 +3,7 @@
 - **Status:** answered on 21.1
 - **Asked by:** `docs/work/name-handling/plan.md` Q20; `docs/work/name-handling/bigip-name-checks.md` BIGIP-NAME-061, BIGIP-NAME-066
 - **Waiting on it:** `docs/design/registry/model/361-spectcl-f5-iapps-tmsh.md`
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -144,4 +144,4 @@ Three related but different surfaces; the registry needs per-context rows.
 
 ## Still open
 
-17.1.x and 17.5.x.
+Nothing for 21.x.

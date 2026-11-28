@@ -3,7 +3,7 @@
 - **Status:** answered on 21.1
 - **Asked by:** `docs/work/name-handling/plan.md` Q32; `docs/work/name-handling/bigip-name-checks.md` section 6 item 35
 - **Waiting on it:** `irule-hud` (load error or source order)
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -51,4 +51,4 @@ Report it as a load error.
 
 ## Still open
 
-Different priorities for the same event in one rule; other releases.
+Different priorities for the same event in one rule.

@@ -3,7 +3,7 @@
 - **Status:** answered on 21.1
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` BIGIP-NAME-045 and section 6 item 6; `experiments/name-handling/f5/REQUEST.md` F5-N11
 - **Waiting on it:** `docs/design/contracts/namespace-model.md` section 3 (says `::my_irule::my_helper`); `rust/tcl-registry/src/commands/irules/call.rs`; the workspace proc index
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -92,4 +92,4 @@ Rule procs live in a separate per-rule table reached only through `call`, not in
 
 ## Still open
 
-Cross-rule visibility of the bare `call NAME` form; other releases.
+Cross-rule visibility of the bare `call NAME` form.

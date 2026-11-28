@@ -3,7 +3,7 @@
 - **Status:** partly answered
 - **Asked by:** `docs/work/name-handling/plan.md` Q17; `docs/work/name-handling/bigip-name-checks.md` section 6 item 36
 - **Waiting on it:** `tcl_bigip::hud_chain`; `tcl-irule-test` request lifecycle
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -56,4 +56,4 @@ Headers are per request. The `pool` selection is per server-side connection: it 
 
 ## Still open
 
-`persist`; other releases.
+`persist`.

@@ -1,9 +1,9 @@
 # May the check that renames a built-in iRules command (BIGIP-NAME-055) run?
 
-- **Status:** needs an owner decision
+- **Status:** answered on 21.1 (owner permitted destructive checks 2026-11-28)
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` section 6 item 3; BIGIP-NAME-055
 - **Waiting on it:** BIGIP-NAME-055
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -21,10 +21,13 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
-| 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM | Not run as written. The shadowing sequence renamed `HTTP::host` to a saved name, wrapped it, and renamed it back; it worked and was restored without a restart. See the shadowing question. | [shadow-b2-rename-wrap-host](../../tcl/bigip-bq-shadow-b2-rename-wrap-host.md) · [shadow-b7-restore-by-rename](../../tcl/bigip-bq-shadow-b7-restore-by-rename.md) |
+| 2026-11-28 | n/a | n/a | Owner: destructive tests are fine on the lab unit; it can be rebuilt. | this file |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM RULE_INIT | As written: `0 {} {{} ::bnc_keep55} 0 {} ::IP::tos` on all four TMMs. The built-in renames away, the old name stops resolving, and it renames back. TMM was restarted afterwards. | [name-055-rename-builtin](../../tcl/bigip-bq-name-055-rename-builtin.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM | Earlier, the shadowing sequence renamed `HTTP::host` to a saved name, wrapped it, and renamed it back; it worked and was restored without a restart. See the shadowing question. | [shadow-b2-rename-wrap-host](../../tcl/bigip-bq-shadow-b2-rename-wrap-host.md) · [shadow-b7-restore-by-rename](../../tcl/bigip-bq-shadow-b7-restore-by-rename.md) |
 
 All evidence files for this question:
 
+- [name-055-rename-builtin](../../tcl/bigip-bq-name-055-rename-builtin.md)
 - [shadow-b2-rename-wrap-host](../../tcl/bigip-bq-shadow-b2-rename-wrap-host.md)
 - [shadow-b7-restore-by-rename](../../tcl/bigip-bq-shadow-b7-restore-by-rename.md)
 
@@ -79,8 +82,8 @@ when RULE_INIT {
 
 ## What the answers mean
 
-The rename itself is now on record; the check as specified still needs the owner's permission.
+Built-ins are ordinary renamable commands at run time, as in Tcl 8.4; a run-time `rename` invalidates the registry's static binding on the TMMs that ran it (see [tmm-command-shadowing](tmm-command-shadowing.md)). Destructive probes may run on the lab unit; record a TMM restart after each.
 
 ## Still open
 
-The owner's decision on 055 as written.
+Nothing for 21.x.

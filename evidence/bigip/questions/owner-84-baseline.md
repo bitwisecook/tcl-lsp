@@ -3,7 +3,7 @@
 - **Status:** needs an owner decision
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` section 6 item 1
 - **Waiting on it:** the 8.4 vectors (pinned on 8.4.20); BIGIP-NAME-024
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -44,15 +44,8 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 1:
 
 ## What the answers mean
 
-Owner note (2026-11-28): F5's Tcl was split off from Tcl 8.4.6 and has been heavily customised since. The
-measurements agree. All F5 contexts report 8.4.6, yet they differ from stock 8.4 in shift masking
-([expr-wide-shift](expr-wide-shift.md)), negative `format %c` ([format-c-negative](format-c-negative.md)), word operators
-in every host ([expr-word-operators](expr-word-operators.md)), `info vartype`, word size per host
-([scriptd-interpreter-identity](scriptd-interpreter-identity.md)) and load-time checking. So 8.4.6 is the branch point, but
-F5 behaviour should be cited from a measurement rather than inferred from any stock 8.4 patch level.
-
-Evidence for the decision, not the decision.
+Owner note (2026-11-28): F5's Tcl was split off from Tcl 8.4.6 and has been heavily customised since. The measurements agree: all F5 contexts report 8.4.6, yet differ from stock 8.4 in shift masking ([expr-wide-shift](expr-wide-shift.md)), negative `format %c` ([format-c-negative](format-c-negative.md)), word operators in every host ([expr-word-operators](expr-word-operators.md)), `info vartype`, word size per host ([scriptd-interpreter-identity](scriptd-interpreter-identity.md)) and load-time checking. So 8.4.6 is the branch point, but F5 behaviour should be cited from a measurement rather than inferred from any stock 8.4 patch level.
 
 ## Still open
 
-The owner's decision.
+The owner's decision on what "matches 8.4" means for the vectors.

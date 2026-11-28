@@ -2886,7 +2886,7 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `0 {} {{} ::bnc_keep55} 0 {} ::IP::tos` on all TMMs ([evidence](../../../evidence/bigip/questions/owner-destructive-rename.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4 |
 
 #### BIGIP-NAME-056 — Subcommand abbreviation in iRules commands
 

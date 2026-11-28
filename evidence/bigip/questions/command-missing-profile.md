@@ -3,7 +3,7 @@
 - **Status:** answered on 21.1
 - **Asked by:** `docs/work/name-handling/plan.md` Q35; `docs/work/name-handling/bigip-name-checks.md` section 6 item 41
 - **Waiting on it:** `irule-hud` (configuration error or silent handler)
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -55,4 +55,4 @@ Missing profiles are configuration errors at attach; out-of-event literals are l
 
 ## Still open
 
-Other releases.
+Nothing for 21.x.

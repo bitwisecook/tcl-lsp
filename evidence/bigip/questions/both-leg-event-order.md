@@ -3,7 +3,7 @@
 - **Status:** answered on 21.1
 - **Asked by:** `docs/work/name-handling/plan.md` Q13
 - **Waiting on it:** `docs/design/registry/model/360-spectcl-f5-integration.md` (event order and conditional events); `f5-cli explain_flow`; the registry's event-order model
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -45,4 +45,4 @@ Without OneConnect, load balancing happens once per client connection; with it, 
 
 ## Still open
 
-17.1.x, 17.5.x; SERVER_CLOSED timing with OneConnect (needs a longer observation window).
+SERVER_CLOSED timing with OneConnect (needs a longer observation window).

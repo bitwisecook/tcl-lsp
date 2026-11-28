@@ -1,9 +1,9 @@
 # Which BIG-IP releases must be covered, and is one result per release enough?
 
-- **Status:** needs an owner decision
+- **Status:** answered (owner decision 2026-11-28)
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` section 6 item 2
 - **Waiting on it:** every question here
-- **Releases wanted:** the releases in public support per F5 K5902 (owner decision, 26 November 2026); 17.1.x, 17.5.x and 21.1.x are pinned for live coverage (plan Q1)
+- **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
 
@@ -11,7 +11,7 @@ Everything on record is 21.1.0.1; only a 21.1 VE exists on the lab host `tank`.
 
 ## What is needed
 
-A decision. The plan already pins K5902 releases and 17.1.x, 17.5.x, 21.1.x for live coverage (Q1, owner decision 26 November 2026).
+A decision. The plan pinned K5902 releases and 17.1.x, 17.5.x, 21.1.x for live coverage (Q1, owner decision 26 November 2026).
 
 ## Procedure
 
@@ -19,7 +19,9 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 
 ## Answers
 
-None yet.
+| Date | Release | Context | Result | Evidence |
+|---|---|---|---|---|
+| 2026-11-28 | n/a | n/a | Owner: only 21.x matters for now. Answers on 21.1.0.1 build 0.0.26 close a question for now; 17.1.x and 17.5.x are out of scope. | this file |
 
 ## Original question text
 
@@ -35,8 +37,8 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 2:
 
 ## What the answers mean
 
-The answers speak for themselves; no interpretation beyond them.
+This narrows the plan's Q1 coverage (17.1.x, 17.5.x, 21.1.x) to 21.x until the owner says otherwise.
 
 ## Still open
 
-Per-build or per-release; a 17.1 and a 17.5 lab unit.
+Whether one 21.x build is enough per question; other 21.x builds when they ship.
