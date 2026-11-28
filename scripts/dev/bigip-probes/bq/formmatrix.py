@@ -9,6 +9,7 @@
                                       scripts/dev/bigip-probes/results/21.1-event-matrix.json
   formmatrix.py run <plan.json> <out.json>   load the chunks with `verify` through one tmsh process on the appliance
 
+The loader numbers the rule from `when` as line 1, so the first form in a chunk is line 3.
 Each form is instantiated as its command plus the literal subcommand words of its synopsis, placed inside
 `if {0} { … }` so nothing executes. Only cells whose bare command the 21.1 matrix calls valid are measured; a form of a
 bare-invalid command is not loaded. mcpd cuts its message near 1 KB, so a chunk whose message reaches that length is
@@ -104,12 +105,12 @@ def run(planf: str, out: str, chunk: int = 12) -> None:
             for x in insts:
                 res[x] = "valid"
             for line, kind, text in re.findall(r"bnc_rq15:(\d+): (error|warning): \[([^\]]*)\]", m):
-                idx = int(line) - 4
+                idx = int(line) - 3
                 if 0 <= idx < len(insts) and ("not valid in" in text or "badEventContext" in text):
                     res[insts[idx]] = "invalid" if kind == "error" else "invalid-warn"
             if "were not caught before" in m:
                 for line in re.findall(r"bnc_rq15:(\d+): warning", m):
-                    idx = int(line) - 4
+                    idx = int(line) - 3
                     if 0 <= idx < len(insts) and res[insts[idx]] == "valid":
                         res[insts[idx]] = "invalid-warn"
         return retry
