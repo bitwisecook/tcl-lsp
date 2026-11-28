@@ -21,13 +21,6 @@
 use super::*;
 
 #[test]
-fn handle_set_defines_variable() {
-    let a = analysed("set x 1\n");
-    assert!(a.result.global_scope.variables.contains_key("x"));
-    assert!(a.result.global_scope.variables["x"].warn_if_unused);
-}
-
-#[test]
 fn handle_set_tracks_single_token_literal_value() {
     let a = analysed("set x hello\n");
     assert_eq!(
@@ -77,52 +70,4 @@ fn a_literal_value_word_is_recorded_as_tcl_reads_it() {
             .map(|(value, _)| value.as_str()),
         Some("a\\d")
     );
-}
-
-// `incr` / `append` / `lappend` / `dict` — bound by role
-
-#[test]
-fn incr_binds_its_target_by_role() {
-    let a = analysed("incr counter\n");
-    assert!(a.result.global_scope.variables.contains_key("counter"));
-    // A read-modify-write target is read before it is written, so the
-    // binding is a side effect, never a "set but unused" write.
-    assert!(!a.result.global_scope.variables["counter"].warn_if_unused);
-}
-
-#[test]
-fn handle_incr_with_amount() {
-    let a = analysed("incr counter 5\n");
-    assert!(a.result.global_scope.variables.contains_key("counter"));
-    assert!(!a.result.global_scope.variables.contains_key("5"));
-}
-
-#[test]
-fn a_written_array_element_binds_its_array_and_a_computed_name_binds_nothing() {
-    // `incr hits($word)` writes an element of `hits` whatever the key;
-    // `append $name x` and `incr $count` write a variable no static name
-    // spells.
-    let a = analysed(
-        "set word k\nincr hits($word)\nset name v\nappend $name x\n\
-             set count n\nset n 1\nincr $count\nlappend items x\n",
-    );
-    assert!(a.result.global_scope.variables.contains_key("hits"));
-    assert!(a.result.global_scope.variables.contains_key("items"));
-    assert!(!a.result.global_scope.variables.contains_key("v"));
-    assert!(!a.result.global_scope.variables.contains_key("$name"));
-    assert!(!a.result.global_scope.variables.contains_key("$count"));
-}
-
-#[test]
-fn dict_for_and_dict_update_bind_their_loop_variables_by_role() {
-    let a = analysed("set d {}\ndict for {k v} $d {}\ndict update d key w {}\n");
-    for name in ["k", "v", "w"] {
-        assert!(
-            a.result.global_scope.variables.contains_key(name),
-            "{name}: {:?}",
-            a.result.global_scope.variables.keys().collect::<Vec<_>>()
-        );
-    }
-    // Neither the key word nor the dictionary variable is a loop variable.
-    assert!(!a.result.global_scope.variables.contains_key("key"));
 }

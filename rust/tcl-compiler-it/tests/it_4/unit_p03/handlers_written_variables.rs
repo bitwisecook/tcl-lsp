@@ -20,6 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::analyser::Analyser;
+use tcl_compiler::analyser::types::*;
 use tcl_lexer::Span;
 use tcl_lexer::Token;
 use tcl_lexer::TokenType;
@@ -165,4 +166,116 @@ fn analyse_top_level_repairs_stray_close_bracket() {
     // — recovery yields the synthetic ``[string]`` command
     // word so dispatch sees the intended shape.
     assert!(r.global_scope.variables.contains_key("x"));
+}
+
+fn analysed(source: &str) -> AnalysisResult {
+    Analyser::new().analyse(source, "tcl8.6")
+}
+
+#[test]
+fn handle_set_defines_variable() {
+    crate::install_surfaces();
+    let a = analysed("set x 1\n");
+    assert!(a.global_scope.variables.contains_key("x"));
+    assert!(a.global_scope.variables["x"].warn_if_unused);
+}
+
+// `incr` / `append` / `lappend` / `dict` — bound by role
+
+#[test]
+fn incr_binds_its_target_by_role() {
+    crate::install_surfaces();
+    let a = analysed("incr counter\n");
+    assert!(a.global_scope.variables.contains_key("counter"));
+    // A read-modify-write target is read before it is written, so the
+    // binding is a side effect, never a "set but unused" write.
+    assert!(!a.global_scope.variables["counter"].warn_if_unused);
+}
+
+#[test]
+fn handle_incr_with_amount() {
+    crate::install_surfaces();
+    let a = analysed("incr counter 5\n");
+    assert!(a.global_scope.variables.contains_key("counter"));
+    assert!(!a.global_scope.variables.contains_key("5"));
+}
+
+#[test]
+fn a_written_array_element_binds_its_array_and_a_computed_name_binds_nothing() {
+    crate::install_surfaces();
+    // `incr hits($word)` writes an element of `hits` whatever the key;
+    // `append $name x` and `incr $count` write a variable no static name
+    // spells.
+    let a = analysed(
+        "set word k\nincr hits($word)\nset name v\nappend $name x\n\
+             set count n\nset n 1\nincr $count\nlappend items x\n",
+    );
+    assert!(a.global_scope.variables.contains_key("hits"));
+    assert!(a.global_scope.variables.contains_key("items"));
+    assert!(!a.global_scope.variables.contains_key("v"));
+    assert!(!a.global_scope.variables.contains_key("$name"));
+    assert!(!a.global_scope.variables.contains_key("$count"));
+}
+
+#[test]
+fn dict_for_and_dict_update_bind_their_loop_variables_by_role() {
+    crate::install_surfaces();
+    let a = analysed("set d {}\ndict for {k v} $d {}\ndict update d key w {}\n");
+    for name in ["k", "v", "w"] {
+        assert!(
+            a.global_scope.variables.contains_key(name),
+            "{name}: {:?}",
+            a.global_scope.variables.keys().collect::<Vec<_>>()
+        );
+    }
+    // Neither the key word nor the dictionary variable is a loop variable.
+    assert!(!a.global_scope.variables.contains_key("key"));
+}
+
+/// The procedure names `source` defines, sorted. A `proc $x` definition
+/// is named by the constant its word reads.
+fn defined_procs(source: &str) -> Vec<String> {
+    let mut names: Vec<String> = Analyser::new()
+        .analyse(source, "tcl8.6")
+        .all_procs
+        .keys()
+        .cloned()
+        .collect();
+    names.sort();
+    names
+}
+
+#[test]
+fn handle_set_tracks_single_token_literal_value() {
+    crate::install_surfaces();
+    assert_eq!(defined_procs("set x hello\nproc $x {} {}\n"), ["::hello"]);
+}
+
+#[test]
+fn handle_set_tracks_braced_string_value() {
+    crate::install_surfaces();
+    assert_eq!(
+        defined_procs("set x {hello world}\nproc $x {} {}\n"),
+        ["::hello world"]
+    );
+}
+
+#[test]
+fn handle_set_clears_const_string_for_interpolated_value() {
+    crate::install_surfaces();
+    // Re-assigning a value no literal spells clears the constant.
+    let procs = defined_procs("set x old\nset x [gets stdin]\nproc $x {} {}\n");
+    assert!(!procs.contains(&"::old".to_string()), "{procs:?}");
+}
+
+/// A literal value word is recorded as Tcl reads it: the `CellWrite`
+/// evaluation cooks a bare or quoted token, so `set p "a\\d"` holds `a\d`
+/// (tclsh 8.4.20 to 9.1b0 print `a\d`).
+#[test]
+fn a_literal_value_word_is_recorded_as_tcl_reads_it() {
+    crate::install_surfaces();
+    assert_eq!(
+        defined_procs("set p \"a\\\\d\"\nproc $p {} {}\n"),
+        ["::a\\d"]
+    );
 }

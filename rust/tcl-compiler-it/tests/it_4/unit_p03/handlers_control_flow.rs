@@ -20,6 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::analyser::Analyser;
+use tcl_compiler::analyser::types::*;
 use tcl_lexer::Span;
 use tcl_lexer::Token;
 use tcl_lexer::TokenType;
@@ -434,4 +435,47 @@ fn uplevel_zero_still_resets_to_global_frame() {
         .expect("uplevel scope");
     assert_eq!(up.name, "#0");
     assert!(up.variables.contains_key("z"));
+}
+
+fn analysed(source: &str) -> AnalysisResult {
+    Analyser::new().analyse(source, "tcl8.6")
+}
+
+#[test]
+fn handle_switch_form1_walks_each_arm_body() {
+    crate::install_surfaces();
+    // Form 1: each arm body lands its `set` in the surrounding scope.
+    let a = analysed("set x a\nswitch $x a {set y 1} b {set z 2}\n");
+    assert!(a.global_scope.variables.contains_key("y"));
+    assert!(a.global_scope.variables.contains_key("z"));
+}
+
+#[test]
+fn handle_switch_form2_braced_body_walks_each_arm() {
+    crate::install_surfaces();
+    // Form 2: the single braced word holds all pattern/body pairs, and
+    // each body is walked.
+    let a = analysed("set x a\nswitch $x { a {set y 1} b {set z 2} }\n");
+    assert!(a.global_scope.variables.contains_key("y"));
+    assert!(a.global_scope.variables.contains_key("z"));
+}
+
+#[test]
+fn handle_switch_form1_skips_fallthrough_marker() {
+    crate::install_surfaces();
+    // ``switch $x a - b {set y 1}`` — the ``-`` body for
+    // pattern ``a`` is fall-through (next arm fires); only
+    // ``b``'s body should be walked.
+    let a = analysed("set x a\nswitch $x a - b {set y 1}\n");
+    assert!(a.global_scope.variables.contains_key("y"));
+}
+
+#[test]
+fn handle_switch_recognises_dashdash_options_terminator() {
+    crate::install_surfaces();
+    // ``switch -- $x a {set y 1}`` — ``--`` ends the option
+    // section; the string arg follows.  Walker still finds
+    // the arm body and lands ``y``.
+    let a = analysed("set x a\nswitch -- $x a {set y 1}\n");
+    assert!(a.global_scope.variables.contains_key("y"));
 }

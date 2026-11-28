@@ -112,27 +112,6 @@ fn handle_oo_objdefine_records_its_receiver_word() {
     }
 }
 
-// handle_oo_class_command
-
-#[test]
-fn handle_oo_class_create_records_class() {
-    let a = analysed("oo::class create MyClass\n");
-    assert!(a.result.all_classes.contains_key("::MyClass"));
-    let cls = &a.result.all_classes["::MyClass"];
-    assert_eq!(cls.name, "MyClass");
-}
-
-#[test]
-fn handle_oo_class_create_with_body() {
-    let src = "oo::class create MyClass {method m {} {}}\n";
-    let a = analysed(src);
-    let open = u32::try_from(src.find('{').unwrap()).unwrap();
-    assert_eq!(
-        a.result.all_classes["::MyClass"].body_span,
-        span(open, open + 15)
-    );
-}
-
 #[test]
 fn handle_oo_define_no_args_returns_false() {
     let mut a = Analyser::new();

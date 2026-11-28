@@ -171,3 +171,33 @@ fn non_itcl_command_is_not_a_class() {
     let r = a.analyse("itclish foo { bar }", "tcl8.6");
     assert_eq!(r.all_classes.len(), 0);
 }
+
+#[test]
+fn snit_method_body_suppresses_self_dispatch_and_implicit_vars() {
+    crate::install_surfaces();
+    // Inside a snit method, `$self`/`$component` dispatch and reads of
+    // instance variables must not false-fire W307 (non-literal command),
+    // W210 (read-before-set), or W211/W214 (unused).
+    let src = "snit::widget mywidget {\n\
+                   variable helper\n\
+                   component inner\n\
+                   method draw {} {\n\
+                       $self configure -bg white\n\
+                       $inner render\n\
+                       $helper compute\n\
+                       return $win\n\
+                   }\n\
+                   }";
+    let r = crate::unit_support::provider_fixtures::analyse(
+        &format!("package require snit\n{src}"),
+        "tcl8.6",
+        &[crate::unit_support::provider_fixtures::Provider::Snit],
+    );
+    for code in ["W210", "W211", "W214", "W307", "W308"] {
+        assert!(
+            !r.diagnostics.iter().any(|d| d.code.as_str() == code),
+            "{code} must not fire in a snit method body: {:?}",
+            r.diagnostics
+        );
+    }
+}

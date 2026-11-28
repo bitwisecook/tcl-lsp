@@ -617,3 +617,82 @@ fn empty_body_returns_empty_map() {
     let traits = infer(&["a"], "");
     assert!(traits.is_empty());
 }
+
+/// A scan environment over `registry` with no document declarations and
+/// no document binding facts — what a bare-body unit test scans under.
+fn env_for(registry: &CommandRegistry, config: LexerConfig) -> TraitScanEnv<'_> {
+    TraitScanEnv {
+        surface: DocumentCommandSurface::new(registry, None),
+        config,
+        executed_source: None,
+        original_logical_body: None,
+        identities: if registry.profile().is_some() {
+            tcl_compiler::realm::CommandBindingRealm::none()
+        } else {
+            Box::leak(Box::new({
+                tcl_compiler::realm::document_realm_bindings(
+                    "",
+                    tcl_dialect::DialectProfile::find("tcl9.0").expect("test native core"),
+                    tcl_registry::default_registry(),
+                )
+            }))
+        },
+    }
+}
+
+/// The *deep* pass
+/// (`infer_param_traits_deep`, which alone recurses into braced body
+/// arguments) must reach real commands *inside* an `apply` lambda body,
+/// not misread the whole `{argList} {body}` blob as one script (which
+/// would treat the parameter word as a command name and never find the
+/// `eval` at all) — mirrors `declarations_deep_recurse_through_declared_body_args`,
+/// swapping the registry-known `apply`/`LambdaLiteral` shape in for a
+/// stub-declared `Body` shape. The lambda's own param is `x`, bound to
+/// the literal `1` — an enclosing `body` param is neither the lambda's
+/// param nor forwarded into the call, so it must record nothing: a lambda
+/// body runs in a fresh frame, and a same-named enclosing param is not
+/// implicitly in scope there.
+#[test]
+fn eval_inside_apply_lambda_body_does_not_leak_to_unrelated_enclosing_param() {
+    crate::install_surfaces();
+    let registry = CommandRegistry::build_default();
+    let traits = infer_param_traits_deep(
+        &["body"],
+        "apply {x {eval $body}} 1",
+        env_for(&registry, LexerConfig::default()),
+    );
+    assert!(
+        !traits
+            .get("body")
+            .is_some_and(|s| s.contains(&ProcArgTrait::Eval)),
+        "an apply lambda's fresh frame must not leak a same-named \
+             enclosing param's trait when that param is never forwarded \
+             into the call; got {traits:?}"
+    );
+}
+
+#[test]
+fn trait_inference_is_dialect_aware_via_expand_syntax() {
+    crate::install_surfaces();
+    // `extract_commands` / `scan_deep` re-segment under the document
+    // dialect, so the body's `{*}` is the expansion operator on 8.5+
+    // but a literal brace word on 8.4.  `eval {*}$p` is therefore
+    // `eval $p` (→ `p` is Eval) on 9.0 but `eval` of the single
+    // composite word `{*}$p` (no clean `$p`, no trait) on 8.4.
+    let registry = CommandRegistry::build_default();
+    let on = infer(&["p"], "eval {*}$p");
+    assert!(
+        on.get("p").is_some_and(|s| s.contains(&ProcArgTrait::Eval)),
+        "9.0 expands `{{*}}` → eval $p → Eval: {on:?}",
+    );
+    let off = infer_param_traits(
+        &["p"],
+        "eval {*}$p",
+        env_for(&registry, LexerConfig::for_dialect("tcl8.4")),
+    );
+    assert!(
+        off.get("p")
+            .is_none_or(|s| !s.contains(&ProcArgTrait::Eval)),
+        "8.4 treats `{{*}}` as literal → no clean $p → no Eval: {off:?}",
+    );
+}

@@ -66,41 +66,6 @@ fn handle_foreach_too_few_args_returns_false() {
     assert!(!handled);
 }
 
-#[test]
-fn handle_switch_form1_walks_each_arm_body() {
-    // Form 1: each arm body lands its `set` in the surrounding scope.
-    let a = analysed("set x a\nswitch $x a {set y 1} b {set z 2}\n");
-    assert!(a.result.global_scope.variables.contains_key("y"));
-    assert!(a.result.global_scope.variables.contains_key("z"));
-}
-
-#[test]
-fn handle_switch_form2_braced_body_walks_each_arm() {
-    // Form 2: the single braced word holds all pattern/body pairs, and
-    // each body is walked.
-    let a = analysed("set x a\nswitch $x { a {set y 1} b {set z 2} }\n");
-    assert!(a.result.global_scope.variables.contains_key("y"));
-    assert!(a.result.global_scope.variables.contains_key("z"));
-}
-
-#[test]
-fn handle_switch_form1_skips_fallthrough_marker() {
-    // ``switch $x a - b {set y 1}`` — the ``-`` body for
-    // pattern ``a`` is fall-through (next arm fires); only
-    // ``b``'s body should be walked.
-    let a = analysed("set x a\nswitch $x a - b {set y 1}\n");
-    assert!(a.result.global_scope.variables.contains_key("y"));
-}
-
-#[test]
-fn handle_switch_recognises_dashdash_options_terminator() {
-    // ``switch -- $x a {set y 1}`` — ``--`` ends the option
-    // section; the string arg follows.  Walker still finds
-    // the arm body and lands ``y``.
-    let a = analysed("set x a\nswitch -- $x a {set y 1}\n");
-    assert!(a.result.global_scope.variables.contains_key("y"));
-}
-
 // handle_catch_command
 
 #[test]

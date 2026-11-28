@@ -24,6 +24,8 @@ use std::collections::HashSet;
 use tcl_compiler::analyser::param_traits::TraitScanEnv;
 use tcl_compiler::analyser::param_traits::caller_frame_literal_targets;
 use tcl_compiler::analyser::param_traits::caller_frame_upvar_params;
+use tcl_compiler::analyser::param_traits::infer_param_traits;
+use tcl_compiler::analyser::param_traits::infer_param_traits_deep;
 use tcl_compiler::analyser::param_traits::infer_param_traits_with_caller_frame;
 use tcl_compiler::analyser::types::*;
 use tcl_lexer::LexerConfig;
@@ -255,4 +257,105 @@ fn caller_frame_parameter_templates_reach_navigation_without_entered_caller() {
             "{dialect}"
         );
     }
+}
+
+/// Retain an uncalled declaration with its exact formals and body source.
+/// Successful own-body advice requires this receipt; no caller is invented.
+fn infer(params: &[&str], body: &str) -> HashMap<String, HashSet<ProcArgTrait>> {
+    infer_owned(params, body, false)
+}
+
+fn infer_owned(params: &[&str], body: &str, deep: bool) -> HashMap<String, HashSet<ProcArgTrait>> {
+    with_receipt(params, body, |env| {
+        if deep {
+            infer_param_traits_deep(params, body, env)
+        } else {
+            infer_param_traits(params, body, env)
+        }
+    })
+}
+
+/// A scan environment over `registry` with no document declarations and
+/// no document binding facts — what a bare-body unit test scans under.
+fn env_for(registry: &CommandRegistry, config: LexerConfig) -> TraitScanEnv<'_> {
+    TraitScanEnv {
+        surface: DocumentCommandSurface::new(registry, None),
+        config,
+        executed_source: None,
+        original_logical_body: None,
+        identities: if registry.profile().is_some() {
+            tcl_compiler::realm::CommandBindingRealm::none()
+        } else {
+            Box::leak(Box::new({
+                tcl_compiler::realm::document_realm_bindings(
+                    "",
+                    tcl_dialect::DialectProfile::find("tcl9.0").expect("test native core"),
+                    tcl_registry::default_registry(),
+                )
+            }))
+        },
+    }
+}
+
+/// The exclusions: non-caller levels, `::`-qualified cells, array
+/// elements, substituted sources, dynamic locals, `namespace upvar`.
+#[test]
+fn caller_frame_literal_targets_excludes_other_frames_and_cells() {
+    crate::install_surfaces();
+    let registry = CommandRegistry::build_default();
+    for body in [
+        "upvar 0 name name; set name 1",
+        "upvar #0 name name; set name 1",
+        "upvar 2 name name; set name 1",
+        "upvar $lvl name name; set name 1",
+        "upvar 1 ::tk::FocusGrab($i) data; set data 1",
+        "upvar 1 ::ns::cell local; set local 1",
+        "upvar 1 arr(k) local; set local 1",
+        "upvar 1 $src local; set local 1",
+        "upvar 1 name $dst",
+        "namespace upvar ::cfg name local; set local 1",
+    ] {
+        let got = caller_frame_literal_targets(body, env_for(&registry, LexerConfig::default()));
+        assert!(got.is_empty(), "{body:?} must record nothing, got {got:?}");
+    }
+}
+
+/// The fact is strictly narrower than the trait: `upvar 0 $n a; set a 1`
+/// still records `VarWrite` (the parameter's value *is* used as a
+/// variable name through an `upvar`) while contributing no caller-frame
+/// parameter — which is exactly why a call-site consumer must intersect
+/// the two.
+#[test]
+fn caller_frame_params_is_narrower_than_the_var_traits() {
+    crate::install_surfaces();
+    let registry = CommandRegistry::build_default();
+    let body = "upvar 0 $n a; set a 1";
+    let traits = infer(&["n"], body);
+    assert_trait(&traits, "n", ProcArgTrait::VarWrite);
+    assert!(
+        caller_frame_upvar_params(&["n"], body, env_for(&registry, LexerConfig::default()))
+            .is_empty(),
+        "the level fact must reject what the trait alone accepts"
+    );
+}
+
+/// `upvar $lvl a b` has three words, so parity puts `$lvl` in the level
+/// slot and `(a, b)` in the pair slot — the level is unplaceable, so no
+/// caller-frame parameter is claimed, while the *pair* handling (and hence
+/// the trait map) still applies.
+#[test]
+fn dynamic_level_word_keeps_parity_pairing_but_claims_no_frame() {
+    crate::install_surfaces();
+    let registry = CommandRegistry::build_default();
+    let traits = infer(&["lvl", "v"], "upvar $lvl $v local\nset local 1");
+    assert_trait(&traits, "v", ProcArgTrait::VarWrite);
+    assert!(
+        caller_frame_upvar_params(
+            &["lvl", "v"],
+            "upvar $lvl $v local\nset local 1",
+            env_for(&registry, LexerConfig::default())
+        )
+        .is_empty(),
+        "a computed level names no statically-known frame"
+    );
 }

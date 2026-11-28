@@ -55,42 +55,6 @@ fn created_by(words: &[&str], path: &str) -> Option<bool> {
 }
 
 #[test]
-fn interp_create_flags_are_still_scanned_after_the_path() {
-    // C Tcl examines every word and treats a `-` word as a flag until
-    // `--`, whether or not the path has been read. tclsh8.6/9.0:
-    // `interp create x -safe` yields `interp issafe x` == 1. Stopping at
-    // the path recorded `x` as an *unsafe* interpreter.
-    assert_eq!(created_by(&["x", "-safe"], "x"), Some(true));
-    assert_eq!(created_by(&["-safe", "y"], "y"), Some(true));
-    // `-safe` matches by unique prefix.
-    assert_eq!(created_by(&["-s", "x"], "x"), Some(true));
-}
-
-#[test]
-fn interp_create_double_dash_ends_flag_parsing() {
-    // tclsh8.6/9.0: `interp create -safe -- z` creates a safe `z`, and
-    // `interp create -- -safe` creates an *unsafe* interpreter whose
-    // path is the literal `-safe`.
-    assert_eq!(created_by(&["-safe", "--", "z"], "z"), Some(true));
-    assert_eq!(created_by(&["--", "-safe"], "-safe"), Some(false));
-}
-
-#[test]
-fn interp_create_two_path_words_record_no_path() {
-    // tclsh8.6/9.0: `interp create a b` is `wrong # args`, and `interp
-    // create n -bogus` a bad option. No interpreter is created, so
-    // recording either word would bind a name that does not exist.
-    assert_eq!(created_by(&["a", "b"], "a"), None);
-    assert_eq!(created_by(&["a", "b"], "b"), None);
-    assert_eq!(created_by(&["n", "-bogus"], "n"), None);
-    assert_eq!(
-        created_by(&["--", "x", "-safe"], "x"),
-        None,
-        "after `--` a second `-` word is a path word, so this is the error shape too",
-    );
-}
-
-#[test]
 fn interp_create_bare_and_flag_only_forms_are_unchanged() {
     // TN control: a named child is recorded; an auto-named one has no
     // name this file can reference, so nothing is.

@@ -20,6 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::analyser::Analyser;
+use tcl_compiler::analyser::types::*;
 use tcl_lexer::Span;
 use tcl_lexer::Token;
 use tcl_lexer::TokenType;
@@ -462,4 +463,28 @@ fn a_creation_after_a_proved_error_declares_no_class() {
         "tcl9.0",
     );
     assert!(reached.all_classes.contains_key("::Right"));
+}
+
+fn analysed(source: &str) -> AnalysisResult {
+    Analyser::new().analyse(source, "tcl8.6")
+}
+
+// handle_oo_class_command
+
+#[test]
+fn handle_oo_class_create_records_class() {
+    crate::install_surfaces();
+    let a = analysed("oo::class create MyClass\n");
+    assert!(a.all_classes.contains_key("::MyClass"));
+    let cls = &a.all_classes["::MyClass"];
+    assert_eq!(cls.name, "MyClass");
+}
+
+#[test]
+fn handle_oo_class_create_with_body() {
+    crate::install_surfaces();
+    let src = "oo::class create MyClass {method m {} {}}\n";
+    let a = analysed(src);
+    let open = u32::try_from(src.find('{').unwrap()).unwrap();
+    assert_eq!(a.all_classes["::MyClass"].body_span, span(open, open + 15));
 }

@@ -536,3 +536,55 @@ fn a_list_built_namespace_script_reads_its_operands_in_the_calling_frame() {
         );
     }
 }
+
+/// The static `namespace path` declarations an analysis records, keyed by
+/// the declaring namespace.
+fn namespace_paths(source: &str) -> std::collections::HashMap<String, Vec<String>> {
+    Analyser::new().analyse(source, "tcl8.6").namespace_paths
+}
+
+/// Each `namespace path` declaration replaces the whole path.
+#[test]
+fn handle_namespace_path_records_and_replaces() {
+    crate::install_surfaces();
+    let paths = namespace_paths("namespace path {::u ::v}\n");
+    assert_eq!(
+        paths.get("::").map(Vec::as_slice),
+        Some(&["::u".to_string(), "::v".to_string()][..]),
+    );
+    let paths = namespace_paths("namespace path {::u ::v}\nnamespace path inner\n");
+    assert_eq!(
+        paths.get("::").map(Vec::as_slice),
+        Some(&["inner".to_string()][..]),
+        "each namespace path declaration replaces the whole path",
+    );
+}
+
+/// TN control: the same text **unbraced** really is a substitution, so the
+/// command still abstains.
+#[test]
+fn handle_namespace_path_still_skips_an_unbraced_dollar_word() {
+    crate::install_surfaces();
+    assert_eq!(namespace_paths("namespace path $entries\n").len(), 0);
+}
+
+/// The query form (no list) and a dynamic list (`$var` / `[cmd]`) record
+/// nothing: the conservative empty path stands.
+#[test]
+fn handle_namespace_path_skips_query_and_dynamic_forms() {
+    crate::install_surfaces();
+    let source = "namespace path\nnamespace path $entries\nnamespace path [current_path]\n";
+    assert_eq!(namespace_paths(source).len(), 0);
+}
+
+/// A declaration inside a namespace scope keys to that namespace's
+/// accumulated name, so settlement applies it to the right call sites.
+#[test]
+fn handle_namespace_path_keys_to_declaring_namespace() {
+    crate::install_surfaces();
+    let paths = namespace_paths("namespace eval outer {namespace path ::helpers}\n");
+    assert_eq!(
+        paths.get("::outer").map(Vec::as_slice),
+        Some(&["::helpers".to_string()][..]),
+    );
+}

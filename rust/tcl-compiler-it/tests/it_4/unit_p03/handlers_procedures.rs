@@ -20,6 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::analyser::Analyser;
+use tcl_compiler::analyser::types::*;
 use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 use tcl_lexer::Token;
@@ -817,4 +818,61 @@ fn a_procedure_records_the_frame_it_runs_a_script_parameter_in() {
         g.script_parameters.get("s").map(|c| c.frame),
         Some(ScriptParameterFrame::Global)
     );
+}
+
+fn analysed(source: &str) -> AnalysisResult {
+    Analyser::new().analyse(source, "tcl8.6")
+}
+
+#[test]
+fn handle_proc_walks_body_set_defines_local() {
+    crate::install_surfaces();
+    // The body walk dispatches `set x 1` against the procedure scope, so
+    // the local lands there and not in the global scope.
+    let a = analysed("proc foo {} {set x 1}\n");
+    let proc_scope = &a.global_scope.children[0];
+    assert!(
+        proc_scope.variables.contains_key("x"),
+        "body walk should land 'x' in proc scope; vars: {:?}",
+        proc_scope.variables.keys().collect::<Vec<_>>()
+    );
+    assert!(!a.global_scope.variables.contains_key("x"));
+}
+
+#[test]
+fn handle_proc_walks_body_global_falls_into_proc_scope() {
+    crate::install_surfaces();
+    // `global a b` inside a procedure body binds both names in the
+    // procedure scope, so the body's later reads and writes resolve.
+    let a = analysed("proc foo {} {global a b}\n");
+    let proc_scope = &a.global_scope.children[0];
+    assert!(proc_scope.variables.contains_key("a"));
+    assert!(proc_scope.variables.contains_key("b"));
+}
+
+#[test]
+fn handle_proc_nested_proc_creates_nested_scopes() {
+    crate::install_surfaces();
+    // The body walk dispatches `proc` inside the body, creating a nested
+    // procedure scope under the outer one.
+    let a = analysed("proc outer {} {proc inner {} {}}\n");
+    // Outer proc registered.
+    assert!(a.all_procs.contains_key("::outer"));
+    // A nested definition homes to the enclosing proc's *defining*
+    // namespace (`command_resolution_namespace` /
+    // `advance_command_resolution_namespace`), not to a namespace named
+    // after the proc. ``outer`` is unqualified, so its defining namespace
+    // is ``::`` and the nested ``inner`` qualifies as ``::inner``.
+    assert!(a.all_procs.contains_key("::inner"));
+    // Outer's proc scope holds the nested proc scope as a child.
+    let outer_scope = &a.global_scope.children[0];
+    assert_ne!(
+        outer_scope.children,
+        [] as [tcl_compiler::analyser::types::Scope; 0]
+    );
+    assert_eq!(
+        outer_scope.children[0].kind,
+        tcl_compiler::analyser::types::ScopeKind::Proc,
+    );
+    assert_eq!(outer_scope.children[0].name, "inner");
 }

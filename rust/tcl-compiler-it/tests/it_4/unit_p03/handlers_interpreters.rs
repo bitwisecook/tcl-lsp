@@ -20,6 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::analyser::Analyser;
+use tcl_compiler::analyser::types::*;
 
 /// Whether a W123 is reported at the `nth` occurrence of `needle` in `src`.
 fn w123_at(src: &str, needle: &str, nth: usize) -> bool {
@@ -439,5 +440,85 @@ fn interp_eval_empty_path_is_the_current_interpreter() {
     assert!(
         !keys.iter().any(|k| k.contains("::::")),
         "an empty path must not open a synthetic namespace: {keys:?}",
+    );
+}
+
+#[test]
+fn interp_create_bare_and_flag_only_forms_are_unchanged() {
+    crate::install_surfaces();
+    // TN control: a named child is recorded; an auto-named one has no
+    // name this file can reference, so nothing is.
+    assert_eq!(created_by(&["child"], "child"), Some(false));
+    assert_eq!(created_by(&["-safe"], "-safe"), None);
+    // A computed path makes interpreter existence unknowable: no later
+    // `interp eval` is reported against an unknown interpreter.
+    let result = Analyser::new().analyse(
+        "set name [gets stdin]\ninterp create $name\ninterp eval other {exec ls}\n",
+        "tcl8.6",
+    );
+    assert!(
+        result.diagnostics.iter().all(|d| d.code.as_str() != "W140"),
+        "{:?}",
+        result.diagnostics
+    );
+}
+
+/// What `interp create <words>` makes of `path`, read through the analysis:
+/// `None` when `interp eval path` reports an unknown interpreter (W140),
+/// otherwise whether `exec` is refused in it (W129: the interpreter is safe).
+fn created_by(words: &[&str], path: &str) -> Option<bool> {
+    let result = Analyser::new().analyse(
+        &format!(
+            "interp create {}
+interp eval {path} {{exec ls}}
+",
+            words.join(" ")
+        ),
+        "tcl8.6",
+    );
+    let codes: Vec<&str> = result.diagnostics.iter().map(|d| d.code.as_str()).collect();
+    if codes.contains(&"W140") {
+        None
+    } else {
+        Some(codes.contains(&"W129"))
+    }
+}
+
+#[test]
+fn interp_create_flags_are_still_scanned_after_the_path() {
+    crate::install_surfaces();
+    // C Tcl examines every word and treats a `-` word as a flag until
+    // `--`, whether or not the path has been read. tclsh8.6/9.0:
+    // `interp create x -safe` yields `interp issafe x` == 1. Stopping at
+    // the path recorded `x` as an *unsafe* interpreter.
+    assert_eq!(created_by(&["x", "-safe"], "x"), Some(true));
+    assert_eq!(created_by(&["-safe", "y"], "y"), Some(true));
+    // `-safe` matches by unique prefix.
+    assert_eq!(created_by(&["-s", "x"], "x"), Some(true));
+}
+
+#[test]
+fn interp_create_double_dash_ends_flag_parsing() {
+    crate::install_surfaces();
+    // tclsh8.6/9.0: `interp create -safe -- z` creates a safe `z`, and
+    // `interp create -- -safe` creates an *unsafe* interpreter whose
+    // path is the literal `-safe`.
+    assert_eq!(created_by(&["-safe", "--", "z"], "z"), Some(true));
+    assert_eq!(created_by(&["--", "-safe"], "-safe"), Some(false));
+}
+
+#[test]
+fn interp_create_two_path_words_record_no_path() {
+    crate::install_surfaces();
+    // tclsh8.6/9.0: `interp create a b` is `wrong # args`, and `interp
+    // create n -bogus` a bad option. No interpreter is created, so
+    // recording either word would bind a name that does not exist.
+    assert_eq!(created_by(&["a", "b"], "a"), None);
+    assert_eq!(created_by(&["a", "b"], "b"), None);
+    assert_eq!(created_by(&["n", "-bogus"], "n"), None);
+    assert_eq!(
+        created_by(&["--", "x", "-safe"], "x"),
+        None,
+        "after `--` a second `-` word is a path word, so this is the error shape too",
     );
 }

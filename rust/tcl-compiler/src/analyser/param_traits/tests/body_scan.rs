@@ -65,54 +65,6 @@ fn deep_pass_respects_max_depth() {
     );
 }
 
-/// Depth coverage for the `apply` seam: `scan_deep`'s `apply`
-/// (`ArgRole::LambdaLiteral`) handling must thread its own `depth + 1`
-/// rather than re-enter `infer_param_traits_deep_with_config` — the
-/// *public*, depth-0 entry point. Re-entering resets the *logical*
-/// [`MAX_DEPTH`] counter to 0 on every `apply` boundary while the
-/// *native* Rust call stack (`scan_deep` ↔
-/// `infer_param_traits_deep_at_depth`) keeps growing one frame group per
-/// level regardless — unboundedly, for however deep the input
-/// alternates, so `MAX_DEPTH` (8) never bites.
-///
-/// 2000 alternating pairs (4000 real nesting levels) is far beyond
-/// anything such a bypass would survive on a small-stack
-/// thread; this must terminate cleanly, not hang or overflow the
-/// stack — the same rationale as the big-stack helpers in
-/// `analyser::commands::tests` / `lowering::tests` (`cargo test`'s
-/// per-test thread has the same undersized default stack production hits).
-#[test]
-fn deep_pass_bounds_alternating_if_apply_nesting() {
-    const PAIRS: usize = 2000;
-    let mut body = String::from("puts leaf");
-    for _ in 0..PAIRS {
-        body = format!("if {{1}} {{ apply {{x {{ {body} }}}} 1 }}");
-    }
-    // With `depth` correctly threaded, an `if`/`apply` pair costs 2
-    // logical levels, so real recursion stops at MAX_DEPTH (8) — a
-    // handful of native frames regardless of PAIRS. This deliberately
-    // runs on the *default* test-thread stack (no big-stack wrapper,
-    // unlike the sibling tests in this file and in
-    // `commands::tests`/`lowering::tests`): if the reset bug ever comes
-    // back, real recursion runs all the way down through every one of
-    // PAIRS × 2 levels again — verified locally, reverting just the
-    // `depth + 1` fix below to `0` reliably overflows the stack and
-    // aborts the test process outright on this same (small,
-    // default-sized) thread, before the wall-clock assertion even gets
-    // a chance to run. The elapsed-time check below is a second,
-    // softer signal for the rare platform/build where the crash
-    // threshold happens to sit a little higher.
-    let registry = CommandRegistry::build_default();
-    let start = std::time::Instant::now();
-    let _ = infer_param_traits_deep(&["p"], &body, env_for(&registry, LexerConfig::default()));
-    let elapsed = start.elapsed();
-    assert!(
-        elapsed < std::time::Duration::from_secs(2),
-        "took {elapsed:?} — alternating if/apply nesting is no longer bounded by \
-             MAX_DEPTH (reset-to-0 bypass regression?)"
-    );
-}
-
 #[test]
 fn merge_traits_unions_shallow_and_deep() {
     let mut shallow: HashMap<String, HashSet<ProcArgTrait>> = HashMap::new();
