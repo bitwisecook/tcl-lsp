@@ -29,6 +29,7 @@ mod function_identity;
 mod body_command_dis_oracle;
 mod cfg_builder;
 mod compile_service;
+mod emitter_bytecoded;
 mod inlining;
 mod inlining_interproc_residual;
 mod native_control_carrier;
