@@ -23,8 +23,12 @@
 
 mod eda_loadables;
 mod hook_service;
+mod install_registry;
 mod pack_formatting;
+mod pack_registry;
 mod package_specs;
+mod stamps_registry;
+mod upgrade_registry;
 mod workspace_packs;
 
 /// Installs the shipped command surfaces; every test calls it before its

@@ -345,32 +345,6 @@ fn an_on_disk_bundled_directory_still_wins_over_the_virtual_mount() {
 }
 
 #[test]
-fn a_host_mount_pack_does_not_displace_the_shipped_loadables() {
-    // `load_discovered_in`'s embedded fallback keys on a *shipped
-    // directory*, not on the bundled tier being empty, so a host that
-    // upserts one vendor pack still gets the EDA libraries.
-    let store = tcl_lsp_core::vfs::MemoryStore::new();
-    store.upsert(
-        PathBuf::from(VIRTUAL_PACK_MOUNT).join("vendor.tclspec"),
-        b"speclib hostvendor 1 {}\n".to_vec(),
-    );
-    let found = discover_in(
-        &store,
-        &DiscoveryOptions {
-            skip_user_tier: true,
-            ..DiscoveryOptions::default()
-        },
-    );
-    let loaded = crate::bundled::load_discovered_in(&store, &found, WorkspaceTrust::Trusted);
-    let names: Vec<&str> = loaded.packs.iter().map(|p| p.name.as_str()).collect();
-    assert!(names.contains(&"hostvendor"), "{names:?}");
-    assert!(
-        names.len() > 1,
-        "the shipped loadables must survive: {names:?}"
-    );
-}
-
-#[test]
 fn the_virtual_mount_cannot_name_a_real_file() {
     // The NUL is what makes the mount safe to consult on every native
     // session: `std::fs` refuses the path outright rather than reading

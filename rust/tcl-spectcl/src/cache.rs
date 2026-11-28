@@ -1354,45 +1354,6 @@ speclib mylib 1 {
             .collect();
         assert_eq!(repeated.len(), 2);
         assert_ne!(repeated[0].span(), repeated[1].span());
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "spectcl");
-        for subject in &warm_subjects {
-            let data = tcl_lsp_core::code_actions::ContextDiagnosticData::from_spec_pack_notice(
-                subject, &analysis,
-            )
-            .expect("actual loader subject and independent current source grammar");
-            let mut diagnostic = tcl_lsp_core::code_actions::ContextDiagnostic {
-                code: tcl_lsp_core::code_actions::SPEC_PACK_DIAGNOSTIC_CODE.into(),
-                message: "display-only notice".into(),
-                range: tcl_lsp_core::definition::LspRange {
-                    start_line: 0,
-                    start_character: 0,
-                    end_line: 0,
-                    end_character: u32::try_from(source.len()).unwrap(),
-                },
-                data: Some(data),
-            };
-            let actions = tcl_lsp_core::code_actions::spec_pack_quick_fixes(
-                source,
-                &analysis,
-                std::slice::from_ref(&diagnostic),
-            );
-            assert_eq!(actions.len(), 1, "{}", subject.word());
-            let edit = &actions[0].edits[0];
-            assert_eq!(edit.range.start_character, subject.span().start());
-            assert_eq!(
-                edit.new_text,
-                if subject.word() == "arty" {
-                    "arity"
-                } else {
-                    "-role"
-                }
-            );
-            diagnostic.message.clear();
-            assert_eq!(
-                actions,
-                tcl_lsp_core::code_actions::spec_pack_quick_fixes(source, &analysis, &[diagnostic])
-            );
-        }
     }
 
     #[test]

@@ -21,6 +21,11 @@
 //! (`scripts/dev/rust-test-binary-shards.tsv`). Add a test file here as a
 //! module; a new top-level `tests/*.rs` is a binary of its own.
 
+mod bundled_registry;
+mod cache_registry;
+mod catalogue_registry;
+mod core_surfaces_registry;
+mod discovery_registry;
 mod export;
 mod extension_routes;
 mod i6_security_floor;
