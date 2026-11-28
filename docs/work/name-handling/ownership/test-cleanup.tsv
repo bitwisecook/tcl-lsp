@@ -2491,8 +2491,6 @@ tcl-vm	rust/tcl-vm/src/cmd_info.rs::tests	8	19	7	29
 tcl-vm	rust/tcl-vm/src/cmd_info/literal_script_tests.rs	3	5	1	14
 tcl-vm	rust/tcl-vm/src/cmd_info/native_jim.rs::tests	4	6	3	5
 tcl-vm	rust/tcl-vm/src/cmd_info/native_oo.rs::tests	2	8	11	19
-tcl-vm	rust/tcl-vm/src/cmd_list.rs::tests	8	13	2	29
-tcl-vm	rust/tcl-vm/src/cmd_list/native_original_group_command_controls.rs	5	21	10	30
 tcl-vm	rust/tcl-vm/src/cmd_list/native_original_numeric_controls.rs	2	7	2	10
 tcl-vm	rust/tcl-vm/src/cmd_list/native_original_option_index_controls.rs	4	15	4	8
 tcl-vm	rust/tcl-vm/src/cmd_list/native_original_stride_controls.rs	1	16	4	5
@@ -2556,10 +2554,9 @@ tcl-vm	rust/tcl-vm/src/interp/configuration/host_integration.rs	1	2	0	0
 tcl-vm	rust/tcl-vm/src/interp/debug_owned_cell_tests.rs	1	0	0	10
 tcl-vm	rust/tcl-vm/src/interp/execution_name_policy.rs::tests	3	9	6	8
 tcl-vm	rust/tcl-vm/src/interp/execution_name_policy/original_event_transition_tests.rs	3	8	6	7
-tcl-vm	rust/tcl-vm/src/interp/family_b_tests.rs	6	14	3	9
+tcl-vm	rust/tcl-vm/src/interp/family_b_tests.rs	1	2	0	2
 tcl-vm	rust/tcl-vm/src/interp/family_b_tests/command_name_bytes.rs	10	17	2	74
 tcl-vm	rust/tcl-vm/src/interp/family_b_tests/compile_admission.rs	6	22	0	13
-tcl-vm	rust/tcl-vm/src/interp/family_b_tests/hidden_commands.rs	5	25	0	39
 tcl-vm	rust/tcl-vm/src/interp/family_b_tests/host_activation.rs	11	43	15	91
 tcl-vm	rust/tcl-vm/src/interp/family_b_tests/intrinsic_guards.rs	12	12	2	31
 tcl-vm	rust/tcl-vm/src/interp/family_b_tests/native_entry_identity.rs	11	69	0	94

@@ -109,34 +109,6 @@ impl CommandVisibilityError {
 }
 
 impl Vm {
-    /// `interp invokehidden path cmd ?arg ...?` — invoke a hidden command inside
-    /// the child. The command is temporarily restored to the child's visible
-    /// table for the call (then the previous binding is put back), so it runs in
-    /// the child without permanently un-hiding it. `None` if the child is gone.
-    #[cfg(test)]
-    pub(crate) fn invoke_hidden_in_child(
-        &mut self,
-        name: &str,
-        cmd: &str,
-        args: &[Value],
-    ) -> Option<Completion<Value>> {
-        if name.is_empty() {
-            return Some(self.invoke_own_hidden(cmd, args));
-        }
-        let id = self.child_id(name).filter(|&id| self.interp_alive(id))?;
-        Some(self.in_interp(id, |vm| vm.invoke_own_hidden(cmd, args)))
-    }
-
-    /// Invoke one of this interpreter's hidden commands without making its
-    /// temporary visibility observable after dispatch.  The command's stable
-    /// identity and import provenance must accompany the transient visible
-    /// entry: command-surface checks and `namespace origin` consult those
-    /// tables while a command is running.
-    #[cfg(test)]
-    fn invoke_own_hidden(&mut self, cmd: &str, args: &[Value]) -> Completion<Value> {
-        self.invoke_own_hidden_value(&Value::string(cmd), args)
-    }
-
     pub(in super::super) fn invoke_own_hidden_value(
         &mut self,
         original: &Value,
@@ -524,27 +496,6 @@ impl Vm {
     /// Sorted hidden-command names of *this* interp (`interp hidden {}`).
     pub(crate) fn own_hidden_names(&self) -> Vec<NameBytes> {
         self.own_hidden_names_bytes()
-    }
-
-    /// [`Self::invoke_hidden_in_child`] addressing the child by id.
-    #[cfg(test)]
-    pub(in super::super) fn invoke_hidden_by_id(
-        &mut self,
-        id: InterpId,
-        cmd: &str,
-        args: &[Value],
-    ) -> Option<Completion<Value>> {
-        self.invoke_hidden_value_by_id(id, &Value::string(cmd), args)
-    }
-
-    #[cfg(test)]
-    pub(crate) fn invoke_hidden_value_by_id(
-        &mut self,
-        id: InterpId,
-        cmd: &Value,
-        args: &[Value],
-    ) -> Option<Completion<Value>> {
-        self.invoke_hidden_value_by_id_in_namespace(id, cmd, args, None)
     }
 
     pub(crate) fn invoke_hidden_value_by_id_in_namespace(

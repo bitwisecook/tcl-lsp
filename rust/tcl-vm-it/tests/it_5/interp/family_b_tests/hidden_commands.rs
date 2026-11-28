@@ -20,6 +20,7 @@
 //! standard channels across a change of profile.
 
 use super::*;
+use std::cell::RefCell;
 
 #[test]
 fn only_a_changed_root_profile_reestablishes_standard_channel_defaults() {
@@ -203,4 +204,180 @@ fn imported_proc_profile_refresh_updates_the_resolved_import_not_its_source_name
     assert_eq!(eval_value(&mut vm, "::dst::p"), "original");
     assert_eq!(eval_value(&mut vm, "::src::p"), "replacement");
     assert_eq!(eval_value(&mut vm, "::src::q"), "original");
+}
+
+fn analyser(name: &str) -> &'static tcl_dialect::DialectProfile {
+    tcl_registry::model::ingress::resolve_environment(name).analyser_profile()
+}
+
+/// [`eval_value`] that returns the code and result of a script expected to
+/// fail as well as succeed.
+fn eval_completion(vm: &mut Vm, script: &str) -> (Code, String) {
+    let completion = vm.eval_source(script).expect("script compiles");
+    (completion.code, completion.result.to_str().to_string())
+}
+
+type Stated = Rc<
+    RefCell<
+        Option<(
+            tcl_runtime_api::RuntimeContext,
+            tcl_runtime_api::ArtefactIdentityManifest,
+        )>,
+    >,
+>;
+
+struct StateProbe(Stated);
+
+impl tcl_vm::NativeCommand for StateProbe {
+    fn invoke(&self, vm: &mut Vm, _args: &[Value]) -> Completion<Value> {
+        *self.0.borrow_mut() = Some((vm.runtime_context().clone(), vm.held_identity().clone()));
+        Completion::new(Code::Ok, Value::empty(), Value::empty())
+    }
+}
+
+/// A child is another interpreter of the same build, so it states the
+/// world its parent is pinned to, the overlay included, as a command running
+/// in the child sees it.
+#[test]
+fn a_child_states_the_context_its_parent_is_pinned_to() {
+    const OVERLAY: u64 = 0x0C0_1706;
+    crate::install_surfaces();
+    let profile = analyser("tcl8.6");
+    tcl_registry::registry_for_profile_with_overlay(profile, OVERLAY, |_| {});
+    let mut context = tcl_registry::model::runtime_context_for_profile(profile);
+    context.overlay_generation = OVERLAY;
+    context.packages = vec![("vendor".to_owned(), "2.1".to_owned())];
+    let mut vm = compiled_vm();
+    vm.pin_context(&context).expect("installed, so it pins");
+
+    eval_value(&mut vm, "interp create child");
+    let stated = Rc::new(RefCell::new(None));
+    assert!(vm.register_child_native_command(
+        "child",
+        "probe",
+        Rc::new(StateProbe(Rc::clone(&stated)))
+    ));
+    eval_value(&mut vm, "interp eval child probe");
+    let (stated, held) = stated.take().expect("the probe ran in the child");
+    assert_eq!(stated, context);
+    assert_eq!(&held, vm.held_identity());
+}
+
+/// A builtin hidden under 8.5 is checked again against the child's 8.4
+/// profile, where `lassign` does not exist, by both `interp invokehidden`
+/// and the child's own command; it stays hidden.
+#[test]
+fn invokehidden_rechecks_a_hidden_builtin_against_the_child_profile() {
+    crate::install_surfaces();
+    let mut vm = compiled_vm();
+    eval_value(&mut vm, "interp create child");
+    assert!(vm.set_child_dialect_profile("child", analyser("tcl8.5")));
+    eval_value(&mut vm, "interp hide child lassign held");
+    assert!(vm.set_child_dialect_profile("child", analyser("tcl8.4")));
+    assert_eq!(
+        eval_completion(&mut vm, "interp invokehidden child held").0,
+        Code::Error
+    );
+    assert_eq!(
+        eval_completion(&mut vm, "child invokehidden held").0,
+        Code::Error
+    );
+    assert_eq!(eval_value(&mut vm, "interp hidden child"), "held");
+    assert_eq!(
+        eval_value(&mut vm, "interp eval child {info commands held}"),
+        ""
+    );
+}
+
+/// The same recheck in the root, and the hidden table is as it was after
+/// the error.
+#[test]
+fn root_invokehidden_rechecks_identity_and_restores_hidden_state_after_error() {
+    crate::install_surfaces();
+    let mut vm = compiled_vm();
+    vm.set_dialect_profile(analyser("tcl8.5"));
+    eval_value(&mut vm, "interp hide {} lassign held");
+    vm.set_dialect_profile(analyser("tcl8.4"));
+    assert_eq!(
+        eval_completion(&mut vm, "interp invokehidden {} held").0,
+        Code::Error
+    );
+    assert!(
+        eval_value(&mut vm, "interp hidden {}")
+            .split(' ')
+            .any(|name| name == "held")
+    );
+    assert_eq!(eval_value(&mut vm, "info commands held"), "");
+}
+
+/// A hidden `tcl::mathfunc::isfinite` (Tcl 9.0) is checked again against
+/// the child's 8.6 profile, which has no such function, on both paths.
+#[test]
+fn invokehidden_rechecks_a_hidden_native_identity_for_both_child_paths() {
+    crate::install_surfaces();
+    let mut vm = compiled_vm();
+    eval_value(&mut vm, "interp create child");
+    assert!(vm.set_child_dialect_profile("child", analyser("tcl9.0")));
+    eval_value(
+        &mut vm,
+        "interp eval child {rename ::tcl::mathfunc::isfinite ::isfinite}; \
+         interp hide child isfinite held",
+    );
+    assert!(vm.set_child_dialect_profile("child", analyser("tcl8.6")));
+    assert_eq!(
+        eval_completion(&mut vm, "interp invokehidden child held 1.0").0,
+        Code::Error
+    );
+    assert_eq!(
+        eval_completion(&mut vm, "child invokehidden held 1.0").0,
+        Code::Error
+    );
+    assert_eq!(eval_value(&mut vm, "interp hidden child"), "held");
+    assert_eq!(
+        eval_value(&mut vm, "interp eval child {info commands held}"),
+        ""
+    );
+}
+
+struct OriginNative(Rc<RefCell<Option<(Code, String)>>>);
+
+impl tcl_vm::NativeCommand for OriginNative {
+    fn invoke(&self, vm: &mut Vm, _args: &[Value]) -> Completion<Value> {
+        let origin = crate::fixture::call(
+            vm,
+            "namespace",
+            &[Value::string("origin"), Value::string("held")],
+        );
+        *self.0.borrow_mut() = Some((origin.code, origin.result.to_str().to_string()));
+        Completion::new(Code::Ok, Value::empty(), Value::empty())
+    }
+}
+
+/// An imported command, hidden, runs through `invokehidden` without
+/// becoming visible to ordinary lookup from its own body, and keeps its
+/// import origin: exposed again, `namespace origin` names the source.
+#[test]
+fn invokehidden_temporarily_restores_imported_command_provenance() {
+    crate::install_surfaces();
+    let observed = Rc::new(RefCell::new(None));
+    let mut vm = compiled_vm();
+    vm.register_native_command("src::probe", Rc::new(OriginNative(Rc::clone(&observed))));
+    assert_eq!(
+        eval_value(
+            &mut vm,
+            "namespace eval src {namespace export *}; namespace import ::src::*; info commands probe"
+        ),
+        "probe"
+    );
+    eval_value(&mut vm, "interp hide {} probe held");
+    eval_value(&mut vm, "interp invokehidden {} held");
+    assert_eq!(
+        observed.take(),
+        Some((Code::Error, "invalid command name \"held\"".to_owned()))
+    );
+    assert_eq!(eval_value(&mut vm, "info commands held"), "");
+    assert_eq!(
+        eval_value(&mut vm, "interp expose {} held; namespace origin held"),
+        "::src::probe"
+    );
 }

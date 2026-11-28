@@ -85,7 +85,7 @@ use tcl_runtime_api::{
     Code, CommandId, CompileService, Completion, FatalTail, Namespaces, NsId, ROOT_NS, VarId,
 };
 #[cfg(test)]
-use tcl_runtime_api::{Commands, FrameId, Frames, Introspect, RegisteredBacking, VarStore};
+use tcl_runtime_api::{Commands, FrameId, RegisteredBacking, VarStore};
 #[cfg(test)]
 use tcl_syntax::expr::eval;
 #[cfg(test)]
