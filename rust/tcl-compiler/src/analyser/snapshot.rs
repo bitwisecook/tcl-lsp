@@ -308,23 +308,6 @@ mod tests {
     }
 
     #[test]
-    fn restoring_an_empty_snapshot_withdraws_the_previous_temporal_world() {
-        let empty = Analyser::new().snapshot();
-        let mut restored = Analyser::new();
-        restored.analyse("proc decoy {} {}", "tcl9.0");
-        assert_ne!(
-            restored.head_identities,
-            crate::realm::CommandBindingRealm::default()
-        );
-        restored.restore(empty);
-        assert_eq!(
-            restored.head_identities,
-            crate::realm::CommandBindingRealm::default()
-        );
-        assert!(restored.result.retained_command_realm().is_none());
-    }
-
-    #[test]
     fn restore_returns_analyser_to_snapshot_state() {
         let mut a = Analyser::new();
         let snap = a.snapshot();

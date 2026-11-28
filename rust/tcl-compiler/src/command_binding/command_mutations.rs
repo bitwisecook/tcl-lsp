@@ -523,24 +523,6 @@ mod tests {
     }
 
     #[test]
-    fn deletion_retires_the_captured_object_and_preserves_callback_replacement() {
-        let source = "proc victim {} {return OLD}; victim; proc cb args {proc victim {} {return NEW}}; trace add command victim delete cb; rename victim {}; victim";
-        let bindings = analyse(source);
-        let before = bindings.invocation_at_source(
-            "victim",
-            u32::try_from(source.find("; victim;").unwrap() + 2).unwrap(),
-        );
-        let after = last_call(&bindings, source, "victim");
-        let original = before.proved_handler_target().unwrap();
-        let replacement = after.proved_handler_target().unwrap();
-        assert_ne!(original.identity, replacement.identity);
-        assert_ne!(
-            original.implementation_allocation,
-            replacement.implementation_allocation
-        );
-    }
-
-    #[test]
     fn deletion_does_not_retire_a_replacement_moved_by_the_callback() {
         let source = "proc victim {} {return OLD}; proc cb args {proc victim {} {return NEW}; rename victim kept}; trace add command victim delete cb; rename victim {}; kept";
         let bindings = analyse(source);
@@ -563,60 +545,6 @@ mod tests {
             binding.unknown,
             binding.may_be_absent,
             binding.targets
-        );
-    }
-
-    #[test]
-    fn replacement_has_an_independent_delete_registration() {
-        let source = "proc victim {} {return OLD}; proc later args {rename llength savedLength}; proc cb args {proc victim {} {return NEW}; trace add command victim delete later}; trace add command victim delete cb; rename victim {}; llength {a}; rename victim {}; llength {a}";
-        let bindings = analyse(source);
-        let before = bindings.invocation_at_source(
-            "llength",
-            u32::try_from(source.find("; llength {a}").unwrap() + 2).unwrap(),
-        );
-        assert!(before.proved_handler_target().is_some());
-        assert!(
-            last_call(&bindings, source, "llength")
-                .proved_handler_target()
-                .is_none_or(|target| target.command != "::llength")
-        );
-    }
-
-    #[test]
-    fn rename_publishes_the_captured_destination_before_callbacks() {
-        let source = "proc victim {} {return OLD}; proc cb args {moved}; trace add command victim rename cb; rename victim moved; moved";
-        let bindings = analyse(source);
-        let callback = bindings.invocation_at_source(
-            "moved",
-            u32::try_from(source.find("{moved}").unwrap() + 1).unwrap(),
-        );
-        assert!(callback.proved_handler_target().is_some());
-        assert!(
-            last_call(&bindings, source, "moved")
-                .proved_handler_target()
-                .is_some()
-        );
-    }
-
-    #[test]
-    fn rename_source_replacement_retires_both_captured_lookup_entries() {
-        let source = "proc victim {} {return OLD}; proc cb args {proc victim {} {return NEW}}; trace add command victim rename cb; rename victim moved; moved";
-        let bindings = analyse(source);
-        assert!(
-            last_call(&bindings, source, "moved")
-                .proved_handler_target()
-                .is_none()
-        );
-    }
-
-    #[test]
-    fn existing_destination_rejects_rename_before_its_callback() {
-        let source = "proc victim {} {}; proc moved {} {}; proc cb args {rename llength savedLength}; trace add command victim rename cb; catch {rename victim moved}; llength {a}";
-        let bindings = analyse(source);
-        assert!(
-            last_call(&bindings, source, "llength")
-                .proved_handler_target()
-                .is_some()
         );
     }
 }

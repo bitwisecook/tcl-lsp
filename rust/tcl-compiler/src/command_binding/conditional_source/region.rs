@@ -1401,12 +1401,3 @@ impl OriginalSourceConditionalRegion {
         })
     }
 }
-
-#[cfg(test)]
-mod sequential_controls;
-
-#[cfg(test)]
-mod declaration_dependency_controls;
-
-#[cfg(test)]
-mod foreign_completed_region_controls;

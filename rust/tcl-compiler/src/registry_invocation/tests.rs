@@ -19,20 +19,16 @@
 use crate::interprocedural::test_body_identity::fixture_id;
 
 use super::*;
-use tcl_registry::StateTransition;
 
 use tcl_source::segment::segment_commands;
 use tcl_source::words::SourceSite;
-use tcl_source::words::WordOpacity;
 
 mod body_assistance;
 mod expression_operand_advice;
 mod invocation_assistance;
 mod metadata_context;
 mod normal_representation;
-mod normal_transfer;
 mod structured_invocation;
-mod variable_transitions;
 mod word_resolution;
 
 fn logical_source_tokens(
@@ -83,56 +79,6 @@ fn last_source_tokens(source: &str) -> CommandTokens {
         .with_source_binding(
             bindings.invocation_at_source("ignored-authored-head", segment.span.start()),
         )
-}
-
-#[test]
-fn native_operation_plan_retains_original_words_and_reports_missing_source() {
-    let config = tcl_lexer::LexerConfig::for_dialect("tcl8.6");
-    let rules = WordValueRules::from_config(&config);
-    let source = r"se\x74 value 7";
-    let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let bindings = crate::command_binding::SourceCommandBindings::analyse_with_options(
-        source,
-        config,
-        registry,
-        crate::command_binding::SourceAnalysisOptions {
-            invocation_dialect: Some(crate::environment_ingress::authoring_invocation_dialect(
-                registry,
-                registry.profile(),
-                config,
-            )),
-            native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
-                mode: tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject,
-                ..crate::environment_ingress::authoring_native_compilation()
-            },
-            ..crate::command_binding::SourceAnalysisOptions::default()
-        },
-    );
-    let segment = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
-        .pop()
-        .unwrap();
-    let mut tokens =
-        CommandTokens::from_segmented(&tcl_lexer::SourceMap::new(source), config, &segment)
-            .with_source_binding(bindings.invocation_at_source("set", 0));
-    let plan = native_operation_selection_plan(&tokens, config.escapes, rules)
-        .unwrap()
-        .unwrap();
-    assert_eq!(plan.source, r"se\x74 value 7");
-    assert_eq!(plan.requirements[0].name, "set");
-    assert_eq!(
-        plan.guard,
-        tcl_runtime_api::CommandBindingGuard::BeforeArguments
-    );
-    tokens.argv_texts.pop();
-    assert_eq!(
-        native_operation_selection_plan(&tokens, config.escapes, rules),
-        Err(NativeOperationSelectionDecline::MissingOriginalSource),
-    );
-    let generic = last_source_tokens("pid");
-    assert_eq!(
-        native_operation_selection_plan(&generic, config.escapes, rules),
-        Ok(None)
-    );
 }
 
 fn f5_source_tokens(source: &str) -> CommandTokens {

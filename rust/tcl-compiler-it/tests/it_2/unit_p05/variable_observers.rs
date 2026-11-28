@@ -217,3 +217,160 @@ fn recreated_root_read_trace_is_independent_of_the_retired_root_guard() {
         "{final_call:?}"
     );
 }
+
+fn original_constant_at(
+    context: &tcl_compiler::var_resolve::ResolveContext,
+    source: &str,
+    receiver_offset: usize,
+) -> Option<String> {
+    let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
+    let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
+    let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
+    let image = tcl_lexer::SourceImage::document(source);
+    let plan = tcl_lexer::native_script_words_in(
+        image.clone(),
+        tcl_lexer::Span::new(0, u32::try_from(image.len()).unwrap()),
+        config,
+    )
+    .unwrap();
+    let word = plan
+        .commands
+        .iter()
+        .flat_map(|command| &command.words)
+        .find(|word| usize::try_from(word.span().start()).unwrap() == receiver_offset)?;
+    let input = tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
+        tcl_names::word::SignatureSourceNameKey::from_original_native_word(
+            word,
+            tcl_syntax::word_rules::WordValueRules::from_config(&config),
+            context.execution_name_policy?.native_recipe()?,
+        )?,
+    );
+    let receiver = tcl_compiler::var_resolve::resolve_evaluated_variable_input(
+        tcl_syntax::naming::NativeVariableInputForm::Combined(input.bytes()),
+        context,
+        false,
+        &registry,
+        tcl_registry::TraceOperation::Write,
+    );
+    let key = tcl_compiler::var_resolve::canonical_binding_value_key(&receiver)?;
+    context.constant_values.get(&key).cloned()
+}
+#[test]
+fn read_callback_recreation_updates_the_original_protected_scalar() {
+    crate::install_surfaces();
+    let source = "set a 10; proc refill args {unset ::a; set ::a 100}; trace add variable a read refill; incr a; llength stable";
+    let bindings = analyse(source);
+    let final_call = bindings.invocation_at_source(
+        "llength",
+        u32::try_from(source.rfind("llength").unwrap()).unwrap(),
+    );
+    assert!(original_length_at(&bindings, source));
+    assert_eq!(
+        original_constant_at(
+            &final_call.variable_context,
+            source,
+            source.find("a 10").unwrap()
+        )
+        .as_deref(),
+        Some("101")
+    );
+}
+
+#[test]
+fn read_callback_alias_retarget_does_not_redirect_the_captured_increment() {
+    crate::install_surfaces();
+    let source = "set a 10; set b 100; upvar 0 a link; proc retarget args {uplevel 1 {upvar 0 b link}}; trace add variable a read retarget; incr link; llength stable";
+    let bindings = analyse(source);
+    let final_call = bindings.invocation_at_source(
+        "llength",
+        u32::try_from(source.rfind("llength").unwrap()).unwrap(),
+    );
+    assert!(original_length_at(&bindings, source));
+    assert_eq!(
+        original_constant_at(
+            &final_call.variable_context,
+            source,
+            source.find("a 10").unwrap()
+        )
+        .as_deref(),
+        Some("11")
+    );
+    assert_eq!(
+        original_constant_at(
+            &final_call.variable_context,
+            source,
+            source.find("b 100").unwrap()
+        )
+        .as_deref(),
+        Some("100")
+    );
+    assert_eq!(
+        final_call.variable_context.literal_value(
+            "link",
+            tcl_registry::model::ingress::static_context_for("tcl8.6").commands(),
+        ),
+        Some("100")
+    );
+}
+
+#[test]
+fn root_read_callback_can_replace_array_contents_with_a_scalar() {
+    crate::install_surfaces();
+    let source = "set a(k) 10; proc replace args {unset ::a; set ::a 20}; trace add variable a read replace; incr a; llength stable";
+    let bindings = analyse(source);
+    assert!(original_length_at(&bindings, source));
+    let final_call = bindings.invocation_at_source(
+        "llength",
+        u32::try_from(source.rfind("llength").unwrap()).unwrap(),
+    );
+    assert_eq!(
+        original_constant_at(
+            &final_call.variable_context,
+            source,
+            source.find("a; llength").unwrap()
+        )
+        .as_deref(),
+        Some("21")
+    );
+}
+#[test]
+fn observed_substitution_returns_the_original_cell_after_its_callback() {
+    crate::install_surfaces();
+    let source = "set a 10; proc replace args {set ::a 100}; trace add variable a read replace; set copy $a; llength stable";
+    let bindings = analyse(source);
+    assert!(original_length_at(&bindings, source));
+    let final_call = bindings.invocation_at_source(
+        "llength",
+        u32::try_from(source.rfind("llength").unwrap()).unwrap(),
+    );
+    assert_eq!(
+        original_constant_at(
+            &final_call.variable_context,
+            source,
+            source.find("copy $a").unwrap()
+        )
+        .as_deref(),
+        Some("100")
+    );
+}
+
+#[test]
+fn observed_native_getter_keeps_the_protected_cell_value() {
+    crate::install_surfaces();
+    let source = "set a 10; proc replace args {set ::a 100}; trace add variable a read replace; set copy [set a]; llength stable";
+    let bindings = analyse(source);
+    assert!(original_length_at(&bindings, source));
+    let final_call = bindings.invocation_at_source(
+        "llength",
+        u32::try_from(source.rfind("llength").unwrap()).unwrap(),
+    );
+    assert_eq!(
+        original_constant_at(
+            &final_call.variable_context,
+            source,
+            source.find("copy [set a]").unwrap()
+        )
+        .as_deref(),
+        Some("100")
+    );
+}

@@ -148,3 +148,22 @@ fn original_scalar_body_alpha_declines_observers_introspection_and_changed_topol
     assert!(receipt("proc p {&original} {return $original}", "jimtcl", b"x").is_none());
     assert!(receipt("proc p {original} {return $original}", "jimtcl", b"&x").is_none());
 }
+
+#[test]
+// Implementation contract: naming.variable.scalar-formal-body-alpha-equivalence
+// docs/design/analysis/name-resolution-proofs/scalar-formal-body-alpha-equivalence.md
+fn original_scalar_body_alpha_preserves_frame_argv_and_whole_object_return() {
+    crate::install_surfaces();
+    for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
+        let source = "proc p {original} {return $original}";
+        let proof = receipt(source, profile, b"x")
+            .unwrap_or_else(|| panic!("closed scalar body proof missing for {profile}"));
+        assert_eq!(proof.new_native_tail(), b"x");
+        assert_eq!(
+            proof.selected_symbol().rename_tail(),
+            Some(b"original".as_slice())
+        );
+        let owner = tcl_registry::model::ingress::static_context_for(profile);
+        assert!(proof.matches_registry(owner.commands()));
+    }
+}

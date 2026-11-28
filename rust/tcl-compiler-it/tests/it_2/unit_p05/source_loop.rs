@@ -275,3 +275,45 @@ fn empty_or_failing_iterator_cannot_enter_its_body() {
         );
     }
 }
+
+#[test]
+fn possibly_empty_iteration_retains_the_unwritten_successor() {
+    crate::install_surfaces();
+    // Both paths manufacture ordinary lists in this same physical frame.
+    // The native no-argument rand call chooses a path without a foreign
+    // input object; the lists genuinely have zero or one element.
+    let source = "set constructor list; if {[expr {rand() > 0.5}]} {set items [$constructor]} else {set items [$constructor ITEM]}; foreach i $items {lappend r $i}; set result $r";
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let (bindings, registry) = analyse_in(source, dialect);
+        let site = u32::try_from(source.rfind("set result").unwrap()).unwrap();
+        let reads = bindings.variable_accesses_for_invocation_args(site);
+        let read = reads
+            .iter()
+            .find(|read| read.original_spelling == "$r")
+            .expect("the final original read is retained before its completion");
+        assert_eq!(
+            read.context_residual(),
+            tcl_compiler::command_binding::SourceVariableReadResidual::Closed,
+            "{dialect}"
+        );
+        assert!(!read.context_alternatives().is_empty(), "{dialect}");
+        for variables in read.context_alternatives() {
+            let place = tcl_compiler::var_resolve::resolve_literal_place(
+                read.original_spelling.trim_start_matches('$'),
+                variables,
+                false,
+                &registry,
+            );
+            assert_eq!(
+                variables.closed_contents_presence(&place),
+                Some(tcl_compiler::var_resolve::ContentsPresence::DefinedOrUndefined),
+                "{dialect}: {:?}",
+                variables.contents_presence(&place)
+            );
+            assert!(
+                !variables.read_produces_value(&place, &registry),
+                "{dialect}"
+            );
+        }
+    }
+}

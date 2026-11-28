@@ -1023,28 +1023,7 @@ pub use stubs::{StubArgDef, StubCommandDef, StubExprDef, build_declared_surface}
 mod tests;
 
 #[cfg(test)]
-mod original_declaration_inventory_tests;
-
-#[cfg(test)]
-mod original_definition_metadata_tests;
-
-#[cfg(test)]
-mod original_completed_world_transport_tests;
-
-#[cfg(test)]
 mod original_namespace_operand_tests;
-
-#[cfg(test)]
-mod original_namespace_pattern_tests;
-
-#[cfg(test)]
-mod original_namespace_unknown_tests;
-
-#[cfg(test)]
-mod original_namespace_export_inventory_tests;
-
-#[cfg(test)]
-mod lexical_source_advice_domain_tests;
 
 #[cfg(test)]
 mod original_source_context_tests;

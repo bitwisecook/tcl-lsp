@@ -818,3 +818,76 @@ fn itcl_two_word_form_is_construction_even_over_a_class_proc_name() {
         )
     ));
 }
+
+#[test]
+fn c_source_class_query_preserves_independently_completed_world() {
+    crate::install_surfaces();
+    use tcl_compiler::registry_invocation::source_structure::source_class_declaration_at;
+    let source =
+        "namespace eval outer {namespace eval inner {oo::class create Widget {method m {} {}}}}";
+    let offset = u32::try_from(source.find("oo::class").unwrap()).unwrap();
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let analysis = Analyser::new().analyse(source, dialect);
+        assert!(!analysis.allows_lexical_declaration_advice());
+        let completed = analysis
+            .original_completed_command_world()
+            .cloned()
+            .expect("independently retained closed Normal source root before the query");
+        let declaration = source_class_declaration_at(source, &analysis, offset)
+            .expect("genuine original namespace-body class declaration");
+        assert_eq!(
+            declaration
+                .source_class(&analysis)
+                .unwrap()
+                .metadata()
+                .qualified_name,
+            "::outer::inner::Widget"
+        );
+        assert_eq!(
+            analysis.original_completed_command_world(),
+            Some(&completed)
+        );
+    }
+}
+
+#[test]
+fn c_source_namespace_class_after_unentered_definition_body_keeps_unknown_mutation() {
+    crate::install_surfaces();
+    // naming.source.original-class-constructor-call
+    // docs/design/analysis/name-resolution-proofs/source-original-class-constructor-call.md
+    // A definition body that runs an ordinary command leaves the
+    // unresolved-command uncertainty: the later relative factory head in
+    // the same namespace is still a source class, with that obligation.
+    // `uplevel 1 {namespace path ::P}` in the body reaches the caller
+    // frame, where a `::P::oo::class` would then answer the later
+    // `oo::class`. A body that only declares members publishes its class
+    // and nothing else, so the later head carries no such obligation.
+    // tclsh 8.6.18 and 9.0.4 run both sources to completion, and
+    // `info commands ::outer::*` answers `::outer::A ::outer::B`.
+
+    use tcl_compiler::registry_invocation::source_structure::source_class_declaration_at;
+    for (body, _unknown_mutation) in [
+        ("method m {} {}", false),
+        ("uplevel 1 {namespace path ::P}", true),
+    ] {
+        let source = format!(
+            "namespace eval ::P {{}}\nnamespace eval outer {{oo::class create A {{{body}}}; \
+                 oo::class create B {{}}}}\n"
+        );
+        let offset = u32::try_from(source.rfind("oo::class create").unwrap()).unwrap();
+        for dialect in ["tcl8.6", "tcl9.0"] {
+            let analysis = Analyser::new().analyse(&source, dialect);
+            let declaration = source_class_declaration_at(&source, &analysis, offset)
+                .unwrap_or_else(|| panic!("{dialect}: {source}"));
+            assert_eq!(
+                declaration
+                    .source_class(&analysis)
+                    .expect("canonical source class card")
+                    .metadata()
+                    .qualified_name,
+                "::outer::B",
+                "{dialect}: {source}"
+            );
+        }
+    }
+}

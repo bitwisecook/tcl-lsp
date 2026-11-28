@@ -12,13 +12,13 @@
 # Packages (id: modules, in_scope a b c, harness in rust/tcl-compiler-it, suggested model):
 #   P01: analyser/diagnostics/tests; 891 in scope, a 769, b 116, c 6; tests/it_2/unit_p01/; sonnet; DONE 28 November 2026 (797 moved, 94 rewritten, 0 deleted, recorded under plan item 499)
 #   P02: 15 modules (rows below); 839 in scope, a 731, b 103, c 5; tests/it_3/unit_p02/; sonnet; DONE 28 November 2026 (759 moved, 66 rewritten, 14 deleted, recorded under plan item 499)
-#   P03: analyser/handlers analyser/oo analyser/param_traits analyser/state; 730 in scope, a 512, b 201, c 17; tests/it_4/unit_p03/; sonnet
-#   P04: 28 modules (rows below); 807 in scope, a 587, b 194, c 26; tests/it_5/unit_p04/; sonnet
-#   P05: 73 modules (rows below); 747 in scope, a 333, b 250, c 164; tests/it_2/unit_p05/; opus
-#   P06: 73 modules (rows below); 533 in scope, a 171, b 222, c 140; tests/it_3/unit_p06/; opus
-#   P07: optimiser registry_invocation; 746 in scope, a 375, b 297, c 74; tests/it_4/unit_p07/; opus
-#   P08: cfg_builder lowering; 571 in scope, a 316, b 204, c 51; tests/it_5/unit_p08/; opus
-#   P09: irules_checks shimmer taint taint_interproc; 525 in scope, a 180, b 311, c 34; tests/it_2/unit_p09/; opus
+#   P03: analyser/handlers analyser/oo analyser/param_traits analyser/state; 730 in scope, a 512, b 201, c 17; tests/it_4/unit_p03/; sonnet; DONE 28 November 2026 (613 moved, 49 rewritten, 68 deleted, recorded under plan item 499)
+#   P04: 28 modules (rows below); 807 in scope, a 587, b 194, c 26; tests/it_5/unit_p04/; sonnet; PAUSED: 159 left (648 of 807 moved or rewritten, 2 deleted; resume kit in 264a-wip/p04-tools)
+#   P05: 73 modules (rows below); 747 in scope, a 333, b 250, c 164; tests/it_2/unit_p05/; opus; DONE 28 November 2026 (379 moved, 136 rewritten, 232 deleted, recorded under plan item 499)
+#   P06: 73 modules (rows below); 533 in scope, a 171, b 222, c 140; tests/it_3/unit_p06/; opus; PAUSED: 366 left (167 moved 28 November 2026; see ownership/264a-wip/p06-notes.txt)
+#   P07: optimiser registry_invocation; 746 in scope, a 375, b 297, c 74; tests/it_4/unit_p07/; opus; PAUSED: 251 left (495 moved 28 November 2026; WIP in ownership/264a-wip/p07.patch and p07-notes.txt)
+#   P08: cfg_builder lowering; 571 in scope, a 316, b 204, c 51; tests/it_5/unit_p08/; opus; PAUSED: 571 left (draft in 264a-wip/p08.patch)
+#   P09: irules_checks shimmer taint taint_interproc; 525 in scope, a 180, b 311, c 34; tests/it_2/unit_p09/; opus; PAUSED: 525 left (generator WIP in 264a-wip/p09.patch)
 #   P10: interprocedural sccp ssa var_escape; 501 in scope, a 256, b 184, c 61; tests/it_3/unit_p10/; opus
 #   P11: 35 modules (rows below); 680 in scope, a 300, b 263, c 117; tests/it_4/unit_p11/; opus
 #   P12: 24 modules (rows below); 649 in scope, a 235, b 287, c 127; tests/it_5/unit_p12/; opus
@@ -44,34 +44,34 @@ analyser/handlers	298	185	104	9	public AnalysisResult from Analyser::analyse (di
 analyser/oo	127	109	17	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P03; 9 also fail with the fallback on
 analyser/param_traits	91	15	70	6	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P03; 15 also fail with the fallback on
 analyser/state	214	203	10	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P03; 10 also fail with the fallback on
-analyser/authenticated_report	21	1	18	2	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 5 also fail with the fallback on
-analyser/bounds_checks	65	51	12	2	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 12 also fail with the fallback on
-analyser/class_hierarchy	20	14	5	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 4 also fail with the fallback on
-analyser/class_lattice	12	0	11	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 2 also fail with the fallback on
-analyser/commands	74	50	21	3	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 6 also fail with the fallback on
-analyser/diagnostic_subject	13	10	3	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
-analyser/dispatch	5	5	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
-analyser/indirection	13	13	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
-analyser/input	9	5	4	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 1 also fail with the fallback on
-analyser/interp_visibility	14	8	5	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 5 also fail with the fallback on
-analyser/irules_event_checks	90	84	5	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 8 also fail with the fallback on
-analyser/item_tree	10	10	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 1 also fail with the fallback on
-analyser/logical_variable_alpha	3	1	2	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
-analyser/name_producer_tests	3	3	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
-analyser/original_definer	13	7	5	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 4 also fail with the fallback on
-analyser/original_members	35	31	4	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 8 also fail with the fallback on
-analyser/per_item	73	8	57	8	Analyser::analyse vs the incremental/per-item entry points, compared through public AnalysisResult fields	P04; 15 also fail with the fallback on
-analyser/provider_definition	4	4	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
-analyser/recovery	6	0	5	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
-analyser/scope	81	60	18	3	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 5 also fail with the fallback on
-analyser/snapshot	2	2	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
-analyser/source_integrity	2	2	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
-analyser/syntax_checks	50	50	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
-analyser/tk_checks	59	58	1	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 3 also fail with the fallback on
-analyser/types	79	64	13	2	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 5 also fail with the fallback on
-analyser/utils	37	36	1	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 1 also fail with the fallback on
-analyser/variable_alias_templates	5	1	4	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 1 also fail with the fallback on
-analyser/variable_source_declarations	9	9	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 3 also fail with the fallback on
+analyser/authenticated_report	21	1	18	2	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 5 also fail with the fallback on
+analyser/bounds_checks	65	51	12	2	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 12 also fail with the fallback on
+analyser/class_hierarchy	20	14	5	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 4 also fail with the fallback on
+analyser/class_lattice	12	0	11	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 2 also fail with the fallback on
+analyser/commands	74	50	21	3	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 6 also fail with the fallback on
+analyser/diagnostic_subject	13	10	3	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 0 also fail with the fallback on
+analyser/dispatch	5	5	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 0 also fail with the fallback on
+analyser/indirection	13	13	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 0 also fail with the fallback on
+analyser/input	9	5	4	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 1 also fail with the fallback on
+analyser/interp_visibility	14	8	5	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 5 also fail with the fallback on
+analyser/irules_event_checks	90	84	5	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 8 also fail with the fallback on
+analyser/item_tree	10	10	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 1 also fail with the fallback on
+analyser/logical_variable_alpha	3	1	2	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 0 also fail with the fallback on
+analyser/name_producer_tests	3	3	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 0 also fail with the fallback on
+analyser/original_definer	13	7	5	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 4 also fail with the fallback on
+analyser/original_members	35	31	4	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 8 also fail with the fallback on
+analyser/per_item	73	8	57	8	Analyser::analyse vs the incremental/per-item entry points, compared through public AnalysisResult fields	P04 (PAUSED); 15 also fail with the fallback on
+analyser/provider_definition	4	4	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 0 also fail with the fallback on
+analyser/recovery	6	0	5	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 0 also fail with the fallback on
+analyser/scope	81	60	18	3	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 5 also fail with the fallback on
+analyser/snapshot	2	2	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 0 also fail with the fallback on
+analyser/source_integrity	2	2	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 0 also fail with the fallback on
+analyser/syntax_checks	50	50	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 0 also fail with the fallback on
+analyser/tk_checks	59	58	1	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 3 also fail with the fallback on
+analyser/types	79	64	13	2	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 5 also fail with the fallback on
+analyser/utils	37	36	1	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 1 also fail with the fallback on
+analyser/variable_alias_templates	5	1	4	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 1 also fail with the fallback on
+analyser/variable_source_declarations	9	9	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04 (PAUSED); 3 also fail with the fallback on
 command_binding/object_callbacks	9	2	4	3	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 4 also fail with the fallback on
 command_binding/object_instance	8	8	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
 command_binding/origin_inventory	13	5	5	3	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 1 also fail with the fallback on

@@ -22,6 +22,7 @@
 use tcl_compiler::command_binding::SourceCommandBindings;
 
 use tcl_compiler::command_binding::*;
+use tcl_names::variable::VariableExecutionFrame;
 
 fn analyse(source: &str) -> (SourceCommandBindings, tcl_registry::CommandRegistry) {
     analyse_for_profile(source, "tcl8.6")
@@ -318,6 +319,96 @@ fn private_dispatcher_replacement_is_distinct_from_class_dispatch() {
                 .invocation_at_source("my", offset)
                 .receiver_self_method_entry(&registry)
                 .is_none(),
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn own_class_object_methods_select_the_current_table_without_a_delegate() {
+    crate::install_surfaces();
+    for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
+        let source = r"oo::class create C {self {method p\uD800 {} {return A}; method p\uD801 {} {return B}}}; C p\uD800; C p\uD801";
+        let (bindings, _) = analyse_for_profile(source, dialect);
+        for spelling in [r"p\uD800", r"p\uD801"] {
+            let offset = u32::try_from(source.rfind(&format!("C {spelling}")).unwrap()).unwrap();
+            let binding = bindings.invocation_at_source("C", offset);
+            let (_, entry) = binding.class_definition_method_entry().expect(dialect);
+            assert!(!entry.is_native_class_delegate(), "{dialect}: {spelling}");
+        }
+        for mutation in [
+            "oo::objdefine C {method p {} {return OTHER}}",
+            "rename C {}; oo::class create C {}",
+        ] {
+            let source = format!(
+                "oo::class create C {{self {{method p {{}} {{return FIRST}}}}}}; C p; {mutation}; C p"
+            );
+            let (bindings, _) = analyse_for_profile(&source, dialect);
+            let before = bindings
+                .invocation_at_source("C", u32::try_from(source.find("C p").unwrap()).unwrap());
+            assert!(before.class_definition_method_entry().is_some());
+            let after = bindings
+                .invocation_at_source("C", u32::try_from(source.rfind("C p").unwrap()).unwrap());
+            assert!(
+                after.class_definition_method_entry().is_none(),
+                "{dialect}: {mutation}"
+            );
+        }
+    }
+}
+
+#[test]
+fn class_object_method_entry_does_not_borrow_instance_variable_links() {
+    crate::install_surfaces();
+    let source =
+        "oo::class create C {variable x; self {method probe {} {::info exists x}}}; C probe";
+    let (bindings, registry) = analyse(source);
+    let offset = u32::try_from(source.find("::info exists x").unwrap()).unwrap();
+    let binding = bindings.invocation_at_source("::info", offset);
+    let context = &binding.variable_context;
+    let place = tcl_compiler::var_resolve::resolve_literal_place("x", context, false, &registry);
+    assert!(!matches!(
+        place.cell.as_ref().map(|cell| &cell.owner),
+        Some(tcl_names::place::CellOwner::AllocatedInstance(_))
+    ));
+    assert!(matches!(
+        binding.variable_frame.layout(),
+        VariableExecutionFrame::ReceiverMethod { .. }
+    ));
+}
+
+#[test]
+fn class_delegate_body_mutations_withdraw_later_dispatch_proofs() {
+    crate::install_surfaces();
+    for mutation in [
+        "rename ::oo::define::classmethod savedWorker; proc ::oo::define::classmethod args {return OTHER};",
+        "oo::define Table classmethod find args {return OTHER};",
+        "rename ActiveRecord savedBase; oo::class create ActiveRecord {};",
+        "rename oo::class savedFactory; proc oo::class args {return OTHER};",
+    ] {
+        let source = format!(
+            "oo::class create ActiveRecord {{classmethod find {{args}} {{return FOUND}}}}; oo::class create Table {{superclass ActiveRecord}}; {mutation} Table find X; puts AFTER"
+        );
+        let (bindings, _) = analyse_for_profile(&source, "tcl9.1");
+        let offset = u32::try_from(source.rfind("puts AFTER").unwrap()).unwrap();
+        let binding = bindings.invocation_at_source("puts", offset);
+        assert!(binding.proved_target().is_none(), "{mutation}");
+    }
+}
+
+#[test]
+fn actual_builtin_links_use_allocated_storage_and_survive_method_return() {
+    crate::install_surfaces();
+    for receiver in ["first", "second"] {
+        let source = format!(
+            "oo::class create C {{method put {{}} {{my variable x; set x 7}}; method get {{}} {{my variable x; set x}}}}; C create first; C create second; {receiver} put; set answer [{receiver} get]; puts $answer"
+        );
+        let (bindings, registry) = analyse(&source);
+        let offset = u32::try_from(source.rfind("$answer").unwrap()).unwrap();
+        let point = bindings.invocation_at_source("puts", offset.saturating_sub(5));
+        assert_eq!(
+            point.variable_context.literal_value("answer", &registry),
+            Some("7"),
             "{source}"
         );
     }

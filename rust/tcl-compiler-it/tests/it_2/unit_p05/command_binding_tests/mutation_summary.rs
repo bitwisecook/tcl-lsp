@@ -461,3 +461,59 @@ fn module_mutations_do_not_distrust_proc_named_like_mathop_word() {
              tcl::mathop-lookalike must not be distrusted"
     );
 }
+
+/// A scanned summary answers both trust stances alike from its snapshot:
+/// `rename $a {}` names no subject, so no builtin is claimable (#2168), and
+/// an unknown head raises only the top.
+#[test]
+fn the_trust_snapshot_round_trips_every_scanned_summary() {
+    crate::install_surfaces();
+    let reg = CommandRegistry::build_default();
+    for src in [
+        "set a llength\nrename $a {}\n",
+        "someUnknownLibraryCall x\n",
+        "proc llength {l} { return 99 }\n",
+        "namespace path ::m\n",
+        "oo::class create ::A {\n    method m {} { puts hi }\n}\n",
+        "set tcl_precision 3\n",
+    ] {
+        let cu = CompilationUnit::build_for(src, &reg, false);
+        let scanned = scan_module_command_mutations(&cu.ir_module, &reg);
+        let restored = scanned.snapshot().to_mutations();
+        assert_eq!(restored, scanned, "{src:?}");
+        for name in ["llength", "list", "set"] {
+            assert_eq!(
+                restored.observed_binding_is_the_builtin(name),
+                scanned.observed_binding_is_the_builtin(name),
+                "{src:?} {name}"
+            );
+            assert_eq!(
+                restored.trusts(name),
+                scanned.trusts(name),
+                "{src:?} {name}"
+            );
+        }
+        if !matches!(
+            src,
+            "set a llength\nrename $a {}\n"
+                | "someUnknownLibraryCall x\n"
+                | "set tcl_precision 3\n"
+        ) {
+            assert_ne!(
+                scanned.snapshot(),
+                ModuleCommandMutations::default().snapshot(),
+                "{src:?} changes part of the key"
+            );
+        }
+    }
+}
+
+#[test]
+fn independently_analysed_summaries_are_semantically_equal() {
+    crate::install_surfaces();
+    let (cu, reg) = analyse("interp alias {} e {} expr\ne {1 + 1}");
+    let first = scan_module_command_mutations(&cu.ir_module, &reg);
+    let second = scan_module_command_mutations(&cu.ir_module, &reg);
+    assert_eq!(first, second);
+    assert_eq!(first.snapshot(), second.snapshot());
+}

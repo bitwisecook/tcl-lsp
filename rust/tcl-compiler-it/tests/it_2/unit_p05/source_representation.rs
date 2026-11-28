@@ -421,3 +421,229 @@ fn a_frozen_constructor_representation_survives_only_unchanged_store_callbacks()
         );
     }
 }
+
+#[test]
+fn a_range_after_literal_indices_retains_its_actual_normal_list_result() {
+    crate::install_surfaces();
+    let source = "proc f {lst} {set constructor list; set lst [$constructor 7]; set x [lrange $lst 0 1]; expr {$x} + 1}";
+    for dialect in ["tcl8.6", "tcl9.1"] {
+        let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
+        let profile = registry.profile().unwrap();
+        let bindings = SourceCommandBindings::analyse_with_options(
+            source,
+            tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+            registry,
+            SourceAnalysisOptions {
+                invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
+                native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
+                    mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+        );
+        let point = bindings.invocation_at_source(
+            "expr",
+            u32::try_from(source.rfind("expr").unwrap()).unwrap(),
+        );
+        let _target = tcl_compiler::var_resolve::resolve_literal_access(
+            "x",
+            &point.variable_context,
+            false,
+            registry,
+            tcl_registry::TraceOperation::Read,
+        );
+    }
+}
+
+#[test]
+fn scalar_math_results_preserve_only_authenticated_numeric_categories() {
+    crate::install_surfaces();
+    for profile in ["tcl8.6", "tcl9.1"] {
+        let environment = tcl_registry::model::ingress::static_context_for(profile);
+        let registry = environment.commands();
+        for (source, expected) in [
+            (
+                "proc f {raw} {set raw [llength [list $raw]]; set d [expr {sqrt($raw)}]; set view $d}",
+                Some(tcl_registry::TclType::Double),
+            ),
+            (
+                "proc f {raw} {set d [expr {sqrt($raw)}]; set view $d}",
+                None,
+            ),
+            (
+                "proc f {} {set d [expr {sqrt(9)}]; set view $d}",
+                Some(tcl_registry::TclType::Double),
+            ),
+            (
+                "proc ::tcl::mathfunc::sqrt raw {return CHANGED}; proc f {raw} {set d [expr {sqrt($raw)}]; set view $d}",
+                None,
+            ),
+            (
+                "proc change {name key op} {upvar 1 $name receiver; set receiver CHANGED}; proc f {raw} {trace add variable d write change; set d [expr {sqrt(9)}]; set view $d}",
+                None,
+            ),
+        ] {
+            let bindings = SourceCommandBindings::analyse_with_options(
+                source,
+                tcl_lexer::LexerConfig::for_profile(registry.profile()),
+                registry,
+                SourceAnalysisOptions {
+                    invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
+                        registry.profile().unwrap(),
+                    )),
+                    native_compilation:
+                        tcl_compiler::environment_ingress::authoring_native_compilation(),
+                    ..SourceAnalysisOptions::default()
+                },
+            );
+            let offset = u32::try_from(source.rfind("$d").unwrap()).unwrap();
+            let reads =
+                bindings.variable_accesses_in_span(tcl_lexer::Span::new(offset, offset + 2));
+            assert_eq!(reads.len(), 1, "{profile}: {source}");
+            for context in reads[0].context_alternatives() {
+                let place = tcl_compiler::var_resolve::resolve_literal_place(
+                    reads[0].original_spelling.trim_start_matches('$'),
+                    context,
+                    false,
+                    registry,
+                );
+                assert_eq!(
+                    context.contents_native_numeric_category_at(&place, registry),
+                    expected,
+                    "{profile}: {source}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn jim_math_weakens_only_the_actual_integer_operand_category() {
+    crate::install_surfaces();
+    let environment = tcl_registry::model::ingress::static_context_for("jim");
+    let registry = environment.commands();
+    let source = "proc f {raw} {incr raw; set d [expr {sqrt($raw)}]; set integer_view $raw; set double_view $d}";
+    let entry: crate::unit_support::native_entry::CapturedNativeEntry =
+        crate::unit_support::native_entry::captured_native_entry(registry.profile().unwrap());
+    let bindings = SourceCommandBindings::analyse_with_options(
+        source,
+        tcl_lexer::LexerConfig::for_profile(registry.profile()),
+        registry,
+        SourceAnalysisOptions {
+            invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
+                registry.profile().unwrap(),
+            )),
+            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_entry: Some(&entry),
+            ..SourceAnalysisOptions::default()
+        },
+    );
+    for (spelling, category) in [
+        ("$raw", tcl_registry::TclType::Numeric),
+        ("$d", tcl_registry::TclType::Double),
+    ] {
+        let offset = u32::try_from(source.rfind(spelling).unwrap()).unwrap();
+        let reads = bindings.variable_accesses_in_span(tcl_lexer::Span::new(
+            offset,
+            offset + u32::try_from(spelling.len()).unwrap(),
+        ));
+        assert_eq!(reads.len(), 1);
+        for context in reads[0].context_alternatives() {
+            let place = tcl_compiler::var_resolve::resolve_literal_place(
+                reads[0].original_spelling.trim_start_matches('$'),
+                context,
+                false,
+                registry,
+            );
+            assert_eq!(
+                context.contents_native_numeric_category_at(&place, registry),
+                Some(category),
+                "{spelling}"
+            );
+            assert!(
+                context
+                    .contents_native_numeric_at(&place, registry)
+                    .is_none()
+            );
+        }
+    }
+}
+
+#[test]
+fn jim_math_without_a_retained_table_cannot_publish_a_category() {
+    crate::install_surfaces();
+    let registry = tcl_registry::model::ingress::static_context_for("jim").commands();
+    let source = "proc f {raw} {incr raw; set d [expr {sqrt($raw)}]; set view $d}";
+    let mut entry: crate::unit_support::native_entry::CapturedNativeEntry =
+        crate::unit_support::native_entry::captured_native_entry(registry.profile().unwrap());
+    entry.math_functions = None;
+    let bindings = SourceCommandBindings::analyse_with_options(
+        source,
+        tcl_lexer::LexerConfig::for_profile(registry.profile()),
+        registry,
+        SourceAnalysisOptions {
+            native_entry: Some(&entry),
+            invocation_dialect: registry
+                .profile()
+                .map(tcl_native_model::InvocationDialect::of_profile),
+            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            ..SourceAnalysisOptions::default()
+        },
+    );
+    let offset = u32::try_from(source.rfind("$d").unwrap()).unwrap();
+    let reads = bindings.variable_accesses_in_span(tcl_lexer::Span::new(offset, offset + 2));
+    assert_eq!(reads.len(), 1);
+    for context in reads[0].context_alternatives() {
+        let place = tcl_compiler::var_resolve::resolve_literal_place(
+            reads[0].original_spelling.trim_start_matches('$'),
+            context,
+            false,
+            registry,
+        );
+        assert_eq!(
+            context.contents_native_numeric_category_at(&place, registry),
+            None
+        );
+    }
+}
+
+#[test]
+fn range_bytes_are_independent_of_its_normal_list_shape() {
+    crate::install_surfaces();
+    let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
+    for (arguments, first, last, expected) in [
+        ("a b c", "0", "end", Some("a b c")),
+        ("a b c", "1", "end", Some("b c")),
+        ("a b c", "-10", "100", Some("a b c")),
+        ("{a b} c", "1", "end", Some("c")),
+        ("{a b} c", "0", "0", Some("{a b}")),
+        ("#value c", "0", "0", Some("{#value}")),
+    ] {
+        let source = format!(
+            "proc f {{}} {{set constructor list; set lst [$constructor {arguments}]; set x [lrange $lst {first} {last}]; set view $x}}"
+        );
+        let bindings = analyse(&source);
+        let offset = u32::try_from(source.rfind("$x").unwrap()).unwrap();
+        let reads = bindings.variable_accesses_in_span(tcl_lexer::Span::new(offset, offset + 2));
+        assert_eq!(reads.len(), 1, "{source}");
+        for context in reads[0].context_alternatives() {
+            let place = tcl_compiler::var_resolve::resolve_literal_place(
+                reads[0].original_spelling.trim_start_matches('$'),
+                context,
+                false,
+                registry,
+            );
+            assert_eq!(
+                context.contents_representation_at(&place),
+                ValueRepresentation::List,
+                "{source}"
+            );
+            assert_eq!(
+                context.literal_contents_at(&place, registry),
+                expected,
+                "{source}"
+            );
+        }
+    }
+}

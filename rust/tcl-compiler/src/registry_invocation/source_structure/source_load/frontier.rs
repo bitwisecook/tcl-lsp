@@ -328,34 +328,6 @@ mod controls {
     }
 
     #[test]
-    fn path_prefix_is_cut_before_the_actual_head_and_refuses_foreign_owner() {
-        let source = "set ::sourceDir /LIB; source child.tcl; set ::late LATE";
-        let parent = Analyser::new().analyse(source, "tcl8.6");
-        let load = load(source, &parent, "source child");
-        let cut = expect_cut(load.frontier(&parent));
-        let prefix = cut.path_advice_before_handler(&parent).unwrap();
-        let folded = crate::auto_path_eval::fold_constant_assignments(&prefix, None);
-        let at = load.path_word().unwrap().span().start();
-        assert_eq!(folded.lookup_at("::sourceDir", at).as_deref(), Some("/LIB"));
-        assert!(folded.lookup_at("::late", at).is_none());
-        assert_ne!(folded.exported().len(), 0);
-        let too_late = crate::auto_path_eval::fold_constant_assignments(
-            &parent.path_constant_assignments.before(at),
-            None,
-        );
-        assert_eq!(
-            too_late.exported().len(),
-            0,
-            "operand offset includes own SourceLoad barrier"
-        );
-        let foreign = Analyser::new().analyse(source, "tcl8.6");
-        assert!(cut.path_advice_before_handler(&foreign).is_none());
-        let mut changed = parent.clone();
-        changed.body_lexer_config = None;
-        assert!(cut.path_advice_before_handler(&changed).is_none());
-    }
-
-    #[test]
     fn region_path_inventory_uses_only_its_actual_remaining_commands() {
         let source =
             "set ::before ROOT; source first.tcl; set ::regionValue SUFFIX; source second.tcl";
@@ -387,65 +359,6 @@ mod controls {
     }
 
     #[test]
-    fn inherited_path_prefix_retains_exact_source_namespace_home() {
-        let source = "namespace eval app {source child.tcl}";
-        let parent = Analyser::new().analyse(source, "tcl8.6");
-        let first = load(source, &parent, "source child");
-        let cut = expect_cut(first.frontier(&parent));
-        let child_source = "set local LOCAL; set ::global GLOBAL; source leaf.tcl";
-        let child = Analyser::new()
-            .analyse_with_source_point_entry(child_source, "tcl8.6", cut.point())
-            .unwrap();
-        let leaf = load(child_source, &child, "source leaf");
-        let leaf_cut = expect_cut(leaf.frontier(&child));
-        let prefix = leaf_cut.path_advice_before_handler(&child).unwrap();
-        let folded = crate::auto_path_eval::fold_constant_assignments(&prefix, None);
-        let at = leaf.path_word().unwrap().span().start();
-        assert_eq!(folded.lookup_at("local", at).as_deref(), Some("LOCAL"));
-        assert_eq!(
-            folded.lookup_at("::app::local", at).as_deref(),
-            Some("LOCAL")
-        );
-        assert!(folded.lookup_at("::local", at).is_none());
-        assert_eq!(folded.lookup_at("::global", at).as_deref(), Some("GLOBAL"));
-    }
-
-    #[test]
-    fn finite_root_and_namespace_cuts_retain_actual_kernel_plans() {
-        for source in [
-            "source child.tcl\n",
-            "namespace eval ::app {source child.tcl}\n",
-        ] {
-            let parent = Analyser::new().analyse(source, "tcl8.6");
-            let load = load(source, &parent, "source child");
-            let cut = expect_cut(load.frontier(&parent));
-            assert!(cut.matches_parent_analysis(&parent));
-            assert!(cut.point().matches_parent_analysis(&parent));
-            assert_eq!(cut.source_load(), &load);
-            let mut unavailable = parent.clone();
-            unavailable.analysis_context_unavailable = Some(tcl_registry::model::OverlayMiss {
-                environment: "tcl8.6".to_owned(),
-                overlay: 1,
-            });
-            assert!(!cut.matches_parent_analysis(&unavailable));
-            assert!(matches!(
-                load.frontier(&unavailable),
-                OriginalProjectSourceFrontier::Unknown
-            ));
-            let mut changed = parent.clone();
-            changed.body_lexer_config = None;
-            assert!(!cut.matches_parent_analysis(&changed));
-            changed = parent.clone();
-            changed.resolved_input = None;
-            assert!(!cut.matches_parent_analysis(&changed));
-            assert_eq!(
-                load.frontier(&parent),
-                OriginalProjectSourceFrontier::CurrentCut(cut)
-            );
-        }
-    }
-
-    #[test]
     fn declared_procedure_and_deferred_package_body_keep_conditional_association_debts() {
         for source in [
             "proc load_optional {} {source optional.tcl}\nproc local {} {}\nlocal\n",
@@ -474,72 +387,6 @@ mod controls {
                 OriginalProjectSourceFrontier::ConditionalAssociation(association)
             );
         }
-    }
-
-    #[test]
-    fn association_receipts_refuse_foreign_parent_and_unavailable_or_changed_input() {
-        let source = "proc load_optional {} {source optional.tcl}\n";
-        let parent = Analyser::new().analyse(source, "tcl8.6");
-        let load = load(source, &parent, "source optional");
-        let association = expect_association(load.frontier(&parent));
-        let foreign = Analyser::new().analyse(source, "tcl8.6");
-        let foreign_load = original_project_source_load_at(
-            source,
-            &foreign,
-            u32::try_from(source.find("source optional").unwrap()).unwrap(),
-        )
-        .unwrap();
-        let foreign_receipt = expect_association(foreign_load.frontier(&foreign));
-        assert!(foreign_receipt.matches_parent_analysis(&foreign));
-        assert!(!association.matches_parent_analysis(&foreign));
-        assert!(!foreign_receipt.matches_parent_analysis(&parent));
-        assert_ne!(association, foreign_receipt);
-        let mut unavailable = parent.clone();
-        unavailable.analysis_context_unavailable = Some(tcl_registry::model::OverlayMiss {
-            environment: "tcl8.6".to_owned(),
-            overlay: 1,
-        });
-        assert!(!association.matches_parent_analysis(&unavailable));
-        assert!(matches!(
-            load.frontier(&unavailable),
-            OriginalProjectSourceFrontier::Unknown
-        ));
-        let mut changed = parent.clone();
-        changed.body_lexer_config = None;
-        assert!(!association.matches_parent_analysis(&changed));
-        changed = parent.clone();
-        changed.resolved_input = None;
-        assert!(!association.matches_parent_analysis(&changed));
-    }
-
-    #[test]
-    fn unsupported_decode_dynamic_path_and_later_held_load_remain_unknown() {
-        for (source, target) in [
-            ("source -encoding utf-8 child.tcl\n", "source -encoding"),
-            ("source $runtimePath\n", "source $runtimePath"),
-            ("source first.tcl\nsource second.tcl\n", "source second"),
-        ] {
-            let parent = Analyser::new().analyse(source, "tcl8.6");
-            let load = load(source, &parent, target);
-            assert!(
-                matches!(
-                    load.frontier(&parent),
-                    OriginalProjectSourceFrontier::Unknown
-                ),
-                "{source}"
-            );
-        }
-    }
-
-    #[test]
-    fn independently_selected_enclosing_body_is_not_an_association_only_frontier() {
-        let source = "proc load_optional {} {source optional.tcl}\nload_optional\n";
-        let parent = Analyser::new().analyse(source, "tcl8.6");
-        let load = load(source, &parent, "source optional");
-        assert!(matches!(
-            load.frontier(&parent),
-            OriginalProjectSourceFrontier::Unknown
-        ));
     }
 
     #[test]

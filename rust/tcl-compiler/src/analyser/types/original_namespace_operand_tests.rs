@@ -19,42 +19,6 @@
 use crate::analyser::Analyser;
 
 #[test]
-fn original_namespace_names_keep_surrogate_and_nul_units_in_their_receipts() {
-    let source =
-        r"namespace eval n\uD800 {}; namespace eval n\uD801 {}; namespace eval n\u0000tail {}";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
-    let declarations = analysis
-        .namespace_refs
-        .iter()
-        .filter(|reference| reference.declares)
-        .collect::<Vec<_>>();
-    assert_eq!(declarations.len(), 3);
-    let names = declarations
-        .iter()
-        .map(|reference| {
-            reference
-                .original_name_input
-                .as_ref()
-                .unwrap()
-                .bytes()
-                .to_vec()
-        })
-        .collect::<Vec<_>>();
-    assert_eq!(names[0], b"n\xed\xa0\x80");
-    assert_eq!(names[1], b"n\xed\xa0\x81");
-    assert_eq!(names[2], b"n\xc0\x80tail");
-    assert_ne!(
-        declarations[0].source_namespace,
-        declarations[1].source_namespace
-    );
-    assert!(
-        declarations
-            .iter()
-            .all(|reference| reference.source_namespace.is_some())
-    );
-}
-
-#[test]
 fn computed_namespace_values_have_identity_without_word_edit_geometry() {
     let source = r"set target ::n; namespace eval $target {}";
     let analysis = Analyser::new().analyse(source, "tcl8.6");
@@ -85,24 +49,4 @@ fn computed_namespace_values_have_identity_without_word_edit_geometry() {
         .find(|scope| scope.name_span == Some(reference.span))
         .unwrap();
     assert_eq!(child.naming_scope, reference.source_namespace);
-}
-
-#[test]
-fn namespace_path_values_retain_parent_list_lineage_without_word_geometry() {
-    let source = r"namespace eval n {}; namespace path {::n ::n\u0000tail}";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
-    let values = analysis
-        .namespace_refs
-        .iter()
-        .filter(|reference| !reference.declares)
-        .collect::<Vec<_>>();
-    assert_eq!(values.len(), 2);
-    let second = values[1].original_name_input.as_ref().unwrap();
-    assert_eq!(second.bytes(), b"::n\xc0\x80tail");
-    assert!(second.original_word_key().is_none());
-    assert!(
-        values
-            .iter()
-            .all(|reference| reference.source_namespace.is_some())
-    );
 }

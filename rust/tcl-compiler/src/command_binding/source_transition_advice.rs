@@ -141,8 +141,6 @@ mod transition_capture;
 use advice_graph::{lookup_key, root_context};
 pub(crate) use advice_tape::OriginalSourceTransitionAdviceLookup;
 use conditional_declarations::ConditionalProcedureDeclarationSelections;
-#[cfg(test)]
-use conditional_declarations::conditional_procedure_declaration_selections;
 pub(super) use conditional_declarations::{
     OriginalConditionalProcedureDeclaration, original_conditional_procedure_declaration,
 };
@@ -768,12 +766,3 @@ struct AdviceInvocation<'a> {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod possible_occupant_alias_tests;
-
-#[cfg(test)]
-mod advice_cell_storage_tests;
-
-#[cfg(test)]
-mod declaration_value_controls;

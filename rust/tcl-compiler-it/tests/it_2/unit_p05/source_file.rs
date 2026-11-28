@@ -91,3 +91,33 @@ fn conflicting_or_unselected_file_contract_retains_unknown_execution() {
         );
     }
 }
+
+#[test]
+fn selected_file_return_preserves_loaded_commands_and_caller_continuation() {
+    crate::install_surfaces();
+    let source = "source actual.tcl; loaded";
+    let bindings = analyse(
+        source,
+        &[loader("proc loaded {} {return YES}; return DONE")],
+    );
+    let offset = u32::try_from(source.rfind("loaded").unwrap()).unwrap();
+    let call = bindings.invocation_at_source("loaded", offset);
+    assert!(call.proved_handler_target().is_some());
+    assert!(!call.unknown);
+}
+
+#[test]
+fn file_error_keeps_prior_installation_on_captured_error_route() {
+    crate::install_surfaces();
+    let source = "catch {source actual.tcl}; loaded";
+    let bindings = analyse(source, &[loader("proc loaded {} {return YES}; error STOP")]);
+    let offset = u32::try_from(source.rfind("loaded").unwrap()).unwrap();
+    let binding = bindings.invocation_at_source("loaded", offset);
+    assert!(
+        binding.proved_handler_target().is_some(),
+        "unknown={} absent={} targets={:?}",
+        binding.unknown,
+        binding.may_be_absent,
+        binding.targets,
+    );
+}

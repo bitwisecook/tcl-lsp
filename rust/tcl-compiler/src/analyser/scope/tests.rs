@@ -24,7 +24,6 @@ mod constant_values;
 mod logical_scope_advice;
 mod namespace_variables;
 mod original_variable_occurrences;
-mod scope_diagnostics;
 mod scope_tree;
 
 fn span(start: u32, end: u32) -> Span {

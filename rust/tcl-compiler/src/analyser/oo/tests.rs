@@ -21,8 +21,6 @@ use crate::analyser::types::MemberRetractionRecord;
 
 mod definition_aborts;
 mod member_effects;
-mod retained_member_source;
-mod snit_and_itcl;
 mod unknown_proc;
 
 /// The `TclOO` definition-body grammar the `apply_oo_subcommand` /

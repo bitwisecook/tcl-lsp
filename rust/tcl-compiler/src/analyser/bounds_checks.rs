@@ -928,22 +928,6 @@ fn command_step(
     Some(LoopOperand::Variable(name))
 }
 
-/// The one integer increment of `var` at `body`'s top level, which runs on
-/// every pass that reaches its end.
-#[cfg(test)]
-fn body_increment(
-    body: &str,
-    var: &str,
-    registry: BoundsMetadataContext<'_>,
-    lexer_config: tcl_lexer::LexerConfig,
-) -> Option<i64> {
-    let mut steps = segment_commands_with_offset_and_config(body, 0, lexer_config.nested())
-        .into_iter()
-        .filter_map(|cmd| command_increment(&cmd, var, registry, lexer_config));
-    let step = steps.next()?;
-    steps.next().is_none().then_some(step)
-}
-
 /// What `cmd` adds to `var` each time it runs, when it is the registry's
 /// integer cell update of `var` over literal words: its route, run from 0,
 /// stores the amount.
@@ -1026,31 +1010,6 @@ fn literal_store_texts(
         }
         _ => None,
     }
-}
-
-/// The lexical loop-termination diagnostics of one command — what the text
-/// alone says, with no solver fact.
-#[cfg(test)]
-pub(crate) fn loop_termination_diagnostics(
-    cmd_name: &str,
-    args: &[String],
-    arg_tokens: &[Token],
-    registry: BoundsMetadataContext<'_>,
-    lexer_config: tcl_lexer::LexerConfig,
-    grammar: &tcl_dialect::LexerGrammar,
-) -> Vec<Diagnostic> {
-    loop_termination_candidate(
-        cmd_name,
-        args,
-        arg_tokens,
-        registry,
-        None,
-        lexer_config,
-        grammar,
-    )
-    .and_then(|candidate| candidate.lexical_diagnostic())
-    .into_iter()
-    .collect()
 }
 
 /// Return the scalar name of the first variable referenced by a
@@ -1864,15 +1823,6 @@ fn body_may_exit(
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_body_parser_purpose_tests;
-
-#[cfg(test)]
-mod original_list_descent_purpose_tests;
-
-#[cfg(test)]
-mod selected_descriptor_metadata_tests;
 
 #[cfg(test)]
 mod configured_variable_geometry_tests;

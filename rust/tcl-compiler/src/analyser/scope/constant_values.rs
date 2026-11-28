@@ -393,20 +393,3 @@ impl Analyser {
         }
     }
 }
-
-#[cfg(test)]
-mod unentered_body_tests {
-    /// tclsh 8.4.20 and 9.1.0: after `ns::p 1`, `$::ns::v` is 2: `set $n 2`
-    /// wrote `v`, not `other`, so the name is not the constant `other`.
-    #[test]
-    fn a_body_the_analysis_cannot_enter_withdraws_the_constants_before_it() {
-        let source = "namespace eval ::ns {\n    variable v 1\n    proc p {c} { set n other ; if {$c} { set n v } ; variable v ; set $n 2 }\n}\n";
-        let result = crate::analyser::Analyser::new().analyse(source, "tcl");
-        let resolved = result
-            .dynamic_variable_names
-            .iter()
-            .map(|site| site.resolved.clone())
-            .collect::<Vec<_>>();
-        assert_eq!(resolved, [None]);
-    }
-}

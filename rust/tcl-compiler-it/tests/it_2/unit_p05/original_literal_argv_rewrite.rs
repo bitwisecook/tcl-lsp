@@ -440,3 +440,24 @@ fn original_literal_expression_bracing_declines_substitution_functions_and_handl
         assert!(receipt(source, "tcl8.6").is_none(), "{source}");
     }
 }
+
+#[test]
+fn original_literal_bracing_refuses_abnormal_and_reflected_sources() {
+    crate::install_surfaces();
+    // docs/design/analysis/name-resolution-proofs/braced-error-context-publication.md
+    // docs/design/analysis/name-resolution-proofs/braced-handler-and-observer-boundaries.md
+
+    // Implementation contract: naming.refactor.original-literal-expression-bracing
+    // docs/design/analysis/name-resolution-proofs/original-literal-expression-bracing.md
+    // Captured natives: naming.expression.braced-error-context-publication
+    // and naming.expression.braced-handler-and-observer-boundaries.
+    for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
+        for source in [
+            r#"expr "1 / 0""#,
+            r#"proc p {} {expr "1 + 2"}; p"#,
+            r#"expr "1 + 2"; info frame 0"#,
+        ] {
+            assert!(receipt(source, profile).is_none(), "{profile}: {source}");
+        }
+    }
+}

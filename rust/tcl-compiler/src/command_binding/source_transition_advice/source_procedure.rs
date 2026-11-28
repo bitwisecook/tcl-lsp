@@ -747,36 +747,3 @@ pub(super) fn install_original_procedure(
         );
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::analyser::Analyser;
-
-    #[test]
-    fn original_future_procedure_source_roles_retain_independently_selected_c_and_jim_grammar() {
-        // naming.source.original-future-procedure-body
-        // docs/design/analysis/name-resolution-proofs/source-original-future-procedure-body.md
-        let source = "proc p {} {if {1} {puts value}}; p";
-        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
-            let analysis = Analyser::new().analyse(source, dialect);
-            let input = analysis.resolved_input.as_ref().unwrap();
-            let context = input.context_registry();
-            let tape = analysis
-                .retained_command_realm()
-                .unwrap()
-                .source_bindings_ref()
-                .original_source_transition_advice_tape(&context)
-                .unwrap();
-            let offset = u32::try_from(source.find("if {1}").unwrap()).unwrap();
-            let super::super::OriginalSourceTransitionAdviceLookup::Advice(advice) =
-                tape.lookup(offset)
-            else {
-                panic!("{dialect}");
-            };
-            assert_eq!(advice.command(), "if");
-            assert!(advice.original_procedure_source_body().is_some());
-            assert!(advice.matches_context(&context));
-            assert_eq!(advice.original_words()[0].config(), input.lexer_config());
-        }
-    }
-}

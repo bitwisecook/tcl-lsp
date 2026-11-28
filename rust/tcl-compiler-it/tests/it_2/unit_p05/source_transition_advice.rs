@@ -594,3 +594,97 @@ fn original_logical_nested_expression_keeps_bom_head_and_parent_configuration() 
         input.lexer_config()
     ));
 }
+
+#[test]
+fn authored_logical_source_advice_keeps_its_explicit_input_and_original_operands() {
+    crate::install_surfaces();
+    // Implementation contract: naming.source.authored-command-transition-advice
+    // docs/design/analysis/name-resolution-proofs/authored-command-transition-advice.md
+    let profile = tcl_dialect::DialectProfile::plain_tcl();
+    let context = tcl_registry::model::ingress::context_for_profile(profile);
+    let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
+    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        profile,
+        profile,
+        context.clone(),
+        config,
+    );
+    for source in [
+        "pick subject {default {puts before}}; interp alias {} pick {} switch -exact; pick subject {default {puts after}}",
+        "pick subject {default {puts before}}; rename switch pick; pick subject {default {puts after}}",
+        "::N::pick subject {default {puts before}}; namespace eval N {}; interp alias {} ::N::pick {} ::switch; ::N::pick subject {default {puts after}}",
+    ] {
+        let syntax =
+            tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext::capture(
+                source,
+                input.clone(),
+            );
+        let commands =
+            tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
+        assert!(syntax.words(&commands[0]).is_none());
+        let foreign_generation =
+            context.with_command_store(context.commands().snapshot().shared_registry());
+        let _tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+            &tcl_lexer::SourceMap::new(source),
+            config,
+            commands.last().unwrap(),
+        );
+        // A rejected equivalent foreign generation cannot poison the
+        // actual input's shared source-advice cache.
+        let words = syntax
+            .words(commands.last().unwrap())
+            .expect("explicit Logical source transition advice");
+        let OriginalRegistrySource::SourceTransitions(advice) = words.source() else {
+            panic!("source purpose changed");
+        };
+        assert!(advice.original_head().native_input().is_none());
+        assert!(advice.original_head().logical_input().is_some());
+        assert_eq!(advice.logical_source_input(), Some(syntax.editing_input()));
+        assert!(words.head_source().unwrap().input().is_none());
+        assert!(!words.operands_preserve_source_lookup());
+        assert!(!advice.matches_context(&foreign_generation));
+        assert!(
+            words
+                .with_source_schema(&foreign_generation, |_| ())
+                .is_none()
+        );
+        assert!(
+            advice
+                .lineage()
+                .iter()
+                .flat_map(|step| step.inputs())
+                .all(|(_, input)| input.native_input().is_none())
+        );
+        assert!(
+            words
+                .source_script_bodies(&context)
+                .iter()
+                .any(|body| source.get(body.content_span().as_range()) == Some("puts after"))
+        );
+        assert!(
+            words
+                .with_source_schema(
+                    &tcl_registry::model::ingress::context_for_profile(
+                        tcl_dialect::DialectProfile::find("tcl9.0").unwrap()
+                    ),
+                    |_| ()
+                )
+                .is_none()
+        );
+    }
+    for source in [
+        "opaque; interp alias {} pick {} switch; interp alias {} pick {}; pick subject {default {puts deleted}}",
+        "opaque; interp alias {} pick {} switch; proc pick {args} {}; pick subject {default {puts shadowed}}",
+        "opaque; interp alias {} pick {} switch; unknown; pick subject {default {puts changed}}",
+        "opaque; interp alias {} pick {} $target; pick subject {default {puts dynamic}}",
+    ] {
+        let syntax =
+            tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext::capture(
+                source,
+                input.clone(),
+            );
+        let commands =
+            tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
+        assert!(syntax.words(commands.last().unwrap()).is_none(), "{source}");
+    }
+}

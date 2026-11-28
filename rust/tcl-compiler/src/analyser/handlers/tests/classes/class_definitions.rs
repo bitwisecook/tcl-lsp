@@ -97,21 +97,6 @@ fn parameterised_class_join_abstains_on_two_observed_metaclasses() {
     assert!(join_parameterised_class_observations(&left, &left).is_some());
 }
 
-// handle_oo_objdefine
-
-/// `oo::objdefine` records its receiver word: a variable by its name,
-/// braced or not, and a literal object by its spelling. tclsh 8.6.18 and
-/// 9.0.4 print `1 2 3` for the three forms over one object.
-#[test]
-fn handle_oo_objdefine_records_its_receiver_word() {
-    for receiver in ["$obj", "${obj}", "obj"] {
-        let a = analysed(&format!(
-            "oo::object create obj\nset obj obj\noo::objdefine {receiver} {{method m {{}} {{return 1}}}}\n"
-        ));
-        assert!(a.objdefined_vars.contains("obj"), "{receiver}");
-    }
-}
-
 #[test]
 fn handle_oo_define_no_args_returns_false() {
     let mut a = Analyser::new();

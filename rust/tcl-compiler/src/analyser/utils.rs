@@ -346,6 +346,3 @@ mod concat_script_window_tests;
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_configured_recovery_tests;

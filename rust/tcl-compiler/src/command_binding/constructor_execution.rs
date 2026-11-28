@@ -741,33 +741,6 @@ mod tests {
         }
     }
 
-    // Native proof: naming.tcloo.inherited-destructor-cleanup
-    // docs/design/analysis/name-resolution-proofs/inherited-destructor-cleanup.md
-    #[test]
-    fn inherited_constructor_failure_uses_inherited_destructor() {
-        for profile in ["tcl8.6", "tcl9.0", "tcl9.1"] {
-            let source = "set ::side BEFORE; oo::class create B {constructor {} {error BOOM}; destructor {set ::side CLEAN}}; oo::class create C {superclass B}; catch {C create c1}; puts $::side; c1 absent";
-            let bindings = analyse(source, profile);
-            let read = u32::try_from(source.find("puts $::side").unwrap()).unwrap();
-            assert_eq!(
-                bindings
-                    .invocation_at_source("puts", read)
-                    .evaluated_argument_values
-                    .first()
-                    .and_then(Option::as_deref),
-                Some("CLEAN"),
-                "{profile}"
-            );
-            let missing = u32::try_from(source.find("c1 absent").unwrap()).unwrap();
-            assert!(
-                bindings
-                    .invocation_at_source("c1", missing)
-                    .proved_target()
-                    .is_none()
-            );
-        }
-    }
-
     #[test]
     fn original_constructor_normal_completion_publishes_allocated_identity() {
         for profile in ["tcl8.6", "tcl9.0", "tcl9.1"] {
@@ -791,58 +764,6 @@ mod tests {
                 let dispatch = bindings.invocation_at_source("$object", offset);
                 assert!(
                     dispatch.named_object_instance_at_dispatch().is_some(),
-                    "{profile}: {source}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn original_constructor_failure_runs_destructor_and_retires_named_object() {
-        for profile in ["tcl8.6", "tcl9.0", "tcl9.1"] {
-            for body in ["set ::side CHANGED; error BOOM", "return -code 7 CUSTOM"] {
-                let source = format!(
-                    "set ::side BEFORE; oo::class create C {{constructor args {{{body}}}; destructor {{set ::side DESTRUCTOR}}}}; catch {{C create c1}}; puts $::side; c1 absent"
-                );
-                let bindings = analyse(&source, profile);
-                let read = u32::try_from(source.find("puts $::side").unwrap()).unwrap();
-                let observed = bindings.invocation_at_source("puts", read);
-                assert_eq!(
-                    observed
-                        .evaluated_argument_values
-                        .first()
-                        .and_then(Option::as_deref),
-                    Some("DESTRUCTOR"),
-                    "{profile}: {source}"
-                );
-                let final_call = u32::try_from(source.find("c1 absent").unwrap()).unwrap();
-                let missing = bindings.invocation_at_source("c1", final_call);
-                assert!(missing.proved_target().is_none(), "{profile}: {source}");
-                assert_eq!(
-                    missing.selected_slot_presence(),
-                    super::super::SourceCommandSlotPresence::absent(),
-                    "{profile}: {source}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn original_constructor_native_formals_control_entry_and_cleanup() {
-        for profile in ["tcl8.6", "tcl9.0", "tcl9.1"] {
-            for (arguments, expected) in [("CHANGED", "CHANGED"), ("", "DESTRUCTOR")] {
-                let source = format!(
-                    "set ::side BEFORE; oo::class create C {{constructor {{x}} {{set ::side $x}}; destructor {{set ::side DESTRUCTOR}}}}; catch {{C create c1 {arguments}}}; puts $::side"
-                );
-                let bindings = analyse(&source, profile);
-                let read = u32::try_from(source.find("puts $::side").unwrap()).unwrap();
-                let observed = bindings.invocation_at_source("puts", read);
-                assert_eq!(
-                    observed
-                        .evaluated_argument_values
-                        .first()
-                        .and_then(Option::as_deref),
-                    Some(expected),
                     "{profile}: {source}"
                 );
             }
@@ -878,24 +799,6 @@ mod tests {
                     "{profile}: {source}"
                 );
             }
-        }
-    }
-
-    #[test]
-    fn empty_destructor_removes_previous_cleanup_body() {
-        let source = "set ::side BEFORE; oo::class create C {constructor args {error BOOM}; destructor {set ::side DESTRUCTOR}; destructor {}}; catch {C create c1}; puts $::side";
-        for profile in ["tcl8.6", "tcl9.0", "tcl9.1"] {
-            let bindings = analyse(source, profile);
-            let offset = u32::try_from(source.find("puts $::side").unwrap()).unwrap();
-            assert_eq!(
-                bindings
-                    .invocation_at_source("puts", offset)
-                    .evaluated_argument_values
-                    .first()
-                    .and_then(Option::as_deref),
-                Some("BEFORE"),
-                "{profile}"
-            );
         }
     }
 

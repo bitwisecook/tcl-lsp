@@ -417,3 +417,30 @@ fn positioned_own_body_tracks_local_symbolic_copy_without_a_caller() {
             .is_some_and(|traits| traits.contains(&ProcArgTrait::Eval))
     );
 }
+
+#[test]
+fn declaration_retains_symbolic_caller_name_without_caller_identity() {
+    crate::install_surfaces();
+    let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
+    let declaration = "proc p {v} {upvar 1 $v alias; set alias 1}";
+    for source in [declaration.to_owned(), format!("{declaration}; p target")] {
+        let identities = tcl_compiler::realm::document_realm_bindings(
+            &source,
+            tcl_dialect::DialectProfile::find("tcl8.6").unwrap(),
+            registry,
+        );
+        let commands = segment_commands_with_offset_and_config(&source, 0, LexerConfig::default());
+        let script = identities
+            .executed_script_for_word(commands[0].argv.last().unwrap().span)
+            .unwrap();
+        let env = TraitScanEnv {
+            surface: DocumentCommandSurface::new(registry, None),
+            config: LexerConfig::default(),
+            identities: &identities,
+            executed_source: Some(script),
+            original_logical_body: None,
+        };
+        assert!(caller_frame_upvar_params(&["v"], script.try_text().unwrap(), env).contains("v"));
+        assert!(caller_frame_literal_targets(script.try_text().unwrap(), env).is_empty());
+    }
+}

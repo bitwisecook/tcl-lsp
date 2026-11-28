@@ -428,20 +428,3 @@ impl super::SourceInvocationBinding {
         advice.snapshot.state.native_root_namespace_key()
     }
 }
-
-#[cfg(test)]
-mod native_root_tests {
-    use super::*;
-
-    #[test]
-    fn original_native_root_requires_the_actual_entry_incarnation() {
-        let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
-        let (_owner, entry) = crate::environment_ingress::captured_native_entry_with_owner(profile);
-        let namespace = SourceNamespaceKey::from_native_entry(&entry).unwrap();
-        assert!(namespace.is_native_root_in_entry(&entry));
-        assert!(!SourceNamespaceKey::authored("::").is_native_root_in_entry(&entry));
-        let (_other_owner, other) =
-            crate::environment_ingress::captured_native_entry_with_owner(profile);
-        assert!(!namespace.is_native_root_in_entry(&other));
-    }
-}

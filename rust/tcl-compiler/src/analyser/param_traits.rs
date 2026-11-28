@@ -66,27 +66,19 @@
 use std::collections::{HashMap, HashSet};
 
 use tcl_registry::CommandRegistry;
-#[cfg(test)]
-use tcl_registry::arg_role::ArgRole;
 use tcl_registry::model::DocumentCommandSurface;
 
 use super::types::{ProcArgTrait, ScriptParameter};
 use tcl_lexer::LexerConfig;
-#[cfg(test)]
-use tcl_source::segment::segment_commands_with_offset_and_config;
 
 mod body_scan;
 mod caller_frame;
 mod command_traits;
 
-#[cfg(test)]
-use body_scan::selected_lambda_source;
 use body_scan::{scan_commands, scan_deep};
 pub use caller_frame::{
     caller_frame_facts, caller_frame_literal_targets, caller_frame_upvar_params,
 };
-#[cfg(test)]
-use command_traits::is_local_scalar_name;
 use command_traits::lookup_param;
 
 /// Top-level shallow trait inference.  Returns a map from
@@ -680,15 +672,6 @@ impl TraitScanEnv<'_> {
                     )
             })
     }
-
-    #[cfg(test)]
-    fn has_actual_procedure_entry(self) -> bool {
-        self.executed_source.is_some_and(|source| {
-            self.identities
-                .source_bindings_ref()
-                .has_actual_procedure_entry(source)
-        })
-    }
 }
 
 /// Frozen input origins for each original word, including the command head.
@@ -885,6 +868,3 @@ fn original_reference_components(
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_name_data_tests;

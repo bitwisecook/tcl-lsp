@@ -1286,43 +1286,6 @@ mod input_purpose_tests {
 }
 
 #[cfg(test)]
-mod primary_source_declaration_tests {
-    use super::*;
-    use crate::analyser::Analyser;
-
-    #[test]
-    fn classmethod_source_name_selects_primary_without_removing_secondary_product() {
-        let analysis =
-            Analyser::new().analyse("oo::class create C {classmethod make {} {}}", "tcl9.0");
-        let class = analysis.original_class_declarations().next().unwrap();
-        let products = class
-            .metadata()
-            .original_members
-            .declarations()
-            .filter(|method| method.metadata().name == "make")
-            .collect::<Vec<_>>();
-        assert_eq!(products.len(), 2);
-        let primary = products
-            .iter()
-            .copied()
-            .filter(|method| method.is_primary_source_declaration())
-            .collect::<Vec<_>>();
-        assert_eq!(primary.len(), 1);
-        assert_eq!(primary[0].side(), MemberSide::ClassObject);
-        let secondary = products
-            .iter()
-            .copied()
-            .find(|method| method.side() == MemberSide::Instance)
-            .unwrap();
-        assert!(!secondary.is_primary_source_declaration());
-        assert_eq!(
-            primary[0].declaration().original_word(),
-            secondary.declaration().original_word()
-        );
-    }
-}
-
-#[cfg(test)]
 mod logical_unicode_visibility_source_tests {
     #[test]
     fn unchanged_unicode_visibility_target_uses_the_original_logical_operand() {

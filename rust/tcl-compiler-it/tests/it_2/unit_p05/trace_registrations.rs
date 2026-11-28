@@ -19,14 +19,8 @@
 //! Moved from `tcl-compiler/src/command_binding/trace_registrations.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use std::collections::BTreeSet;
-
 use tcl_compiler::command_binding::trace_registrations::*;
 use tcl_registry::Traits;
-
-fn names(values: &[&str]) -> BTreeSet<String> {
-    values.iter().map(|name| (*name).to_owned()).collect()
-}
 
 #[test]
 fn trace_registration_traits_come_from_the_registry_trace_subcommands() {

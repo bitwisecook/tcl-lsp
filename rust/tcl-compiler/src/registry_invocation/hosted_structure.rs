@@ -1009,90 +1009,9 @@ mod tests {
         }
     }
 
-    #[test]
-    fn hosted_source_grammar_cannot_supply_bytecode_hook_admission() {
-        let source = "when HTTP_REQUEST {if {1} {pool route}}";
-        let context = tcl_registry::model::ingress::resolve_environment("f5-irules")
-            .default_context_registry();
-        let profile = tcl_dialect::DialectProfile::irules();
-        let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-        let input = crate::analyser::ResolvedAnalysisInput::new(
-            profile,
-            profile,
-            std::sync::Arc::clone(&context),
-            config,
-        );
-        let module = crate::lowering::lower_to_ir_with(
-            crate::lowering::Lowerer::with_config(context.commands(), config)
-                .with_dialect(Some(profile))
-                .with_resolved_analysis_input(input)
-                .for_bytecode_backend(),
-            source,
-        );
-        let statement = module.top_level.statements.first().unwrap();
-        assert!(matches!(
-            statement,
-            crate::ir::Statement::Call { .. } | crate::ir::Statement::Barrier { .. }
-        ));
-        let tokens = module
-            .top_level
-            .retained_source_tokens_for_statement(statement)
-            .unwrap();
-        assert!(tokens.original_words_match_argv_text());
-        assert_eq!(
-            tokens.argv_texts,
-            ["when", "HTTP_REQUEST", "if {1} {pool route}"]
-        );
-        assert!(
-            crate::registry_invocation::original_native_compiler_words(
-                &module.source,
-                tokens.words(),
-                0,
-                module.lexer_config
-            )
-            .is_some()
-        );
-        assert!(module.procedures.values().all(|procedure| {
-            procedure
-                .body
-                .statements
-                .iter()
-                .all(|statement| !matches!(statement, crate::ir::Statement::If { .. }))
-        }));
-        assert!(module.body_units.values().all(|unit| {
-            unit.body
-                .statements
-                .iter()
-                .all(|statement| !matches!(statement, crate::ir::Statement::If { .. }))
-        }));
-    }
-
     fn input_context(
         registry: &tcl_registry::CommandRegistry,
     ) -> &'static tcl_registry::model::ContextRegistry {
         tcl_registry::model::ingress::static_context_for_profile(registry.profile().unwrap())
-    }
-
-    #[test]
-    fn hosted_source_control_grammar_refuses_shadowed_heads_and_dynamic_bodies() {
-        for source in [
-            "proc if args {return}; when HTTP_REQUEST {if {1} {pool fake}}",
-            "when HTTP_REQUEST {if {1} $body}",
-        ] {
-            let module = module(source);
-            let procedure = module
-                .procedures
-                .iter()
-                .find(|(id, _)| module.irules_event_bodies.contains_key(id))
-                .unwrap()
-                .1;
-            assert!(
-                procedure
-                    .body
-                    .statements
-                    .iter()
-                    .all(|statement| !matches!(statement, crate::ir::Statement::If { .. }))
-            );
-        }
     }
 }

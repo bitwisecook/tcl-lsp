@@ -90,3 +90,28 @@ fn callbacks_templates_and_different_destinations_withdraw_pairing() {
         );
     }
 }
+
+#[test]
+fn unknown_physical_generation_cannot_construct_a_read_store_receipt() {
+    crate::install_surfaces();
+    let source = "proc f {flag} {set x 0; if {$flag} {unset x; set x 0}; set x [expr {$x+1}]}";
+    let bindings = analyse(source, "tcl8.6");
+    let setter =
+        bindings.invocation_at_source("set", u32::try_from(source.rfind("set").unwrap()).unwrap());
+    assert!(setter.sole_rhs_read_store_observations().is_none());
+    let environment = tcl_registry::model::ingress::static_context_for("tcl8.6");
+    let start = u32::try_from(source.rfind("$x").unwrap()).unwrap();
+    let reads = bindings.variable_accesses_in_span(tcl_lexer::Span::new(start, start + 2));
+    assert_eq!(reads.len(), 1);
+    assert!(reads[0].context_alternatives().iter().all(|context| {
+        tcl_compiler::var_resolve::resolve_literal_place(
+            "x",
+            context,
+            false,
+            environment.commands(),
+        )
+        .cell
+        .as_ref()
+        .is_none_or(|cell| cell.generation == tcl_names::place::CellGeneration::Unknown)
+    }));
+}

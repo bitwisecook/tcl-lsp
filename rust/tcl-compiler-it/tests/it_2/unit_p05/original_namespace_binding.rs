@@ -99,3 +99,34 @@ fn original_namespace_import_completion_requires_closed_prelude_and_destinations
         }
     }
 }
+
+#[test]
+fn original_namespace_export_storage_keeps_exact_opaque_units() {
+    crate::install_surfaces();
+    // Implementation contract: naming.namespace.original-byte-pattern-transfers
+    // docs/design/analysis/name-resolution-proofs/namespace-original-byte-pattern-transfers.md
+    // Native question: naming.namespace.source-export-filter-units
+    // docs/design/analysis/name-resolution-proofs/namespace-source-export-filter-units.md
+    for version in tcl_dialect::TclVersion::ALL {
+        let source = r"namespace eval A {proc p\uD800 {} {}; proc p\uD801 {} {}; namespace export p\uD800}; namespace import ::A::*; p\uD800; p\uD801";
+        let bindings = analyse(source, version);
+        let exported = bindings.invocation_at_source(
+            "",
+            u32::try_from(source.rfind(r"p\uD800").unwrap()).unwrap(),
+        );
+        assert!(
+            exported.proved_target().is_some(),
+            "{}: the exported unit is imported",
+            version.dialect_profile_name()
+        );
+        let unexported = bindings.invocation_at_source(
+            "",
+            u32::try_from(source.rfind(r"p\uD801").unwrap()).unwrap(),
+        );
+        assert!(
+            unexported.proved_target().is_none(),
+            "{}: the neighbouring unit is not exported",
+            version.dialect_profile_name()
+        );
+    }
+}

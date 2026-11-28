@@ -870,33 +870,6 @@ mod tests {
     }
 
     #[test]
-    fn source_compiler_syntax_refuses_changed_handlers_and_observers() {
-        for source in [
-            "proc f {x} {if {$x <= 1} {return 1}}; rename if saved; proc if args {return changed}",
-            "proc f {x} {if {$x <= 1} {return 1}}; trace add execution if enter callback",
-            "proc f {x} {if {$x <= 1} {return 1}}; unknown_future_entry",
-        ] {
-            let analysis = minifier_analysis(source);
-            let input = analysis.resolved_input.as_ref().unwrap();
-            let inventory = OriginalBodySyntaxInventory::capture(source, &analysis).unwrap();
-            let segment =
-                original_segment(source, input.lexer_config(), source.find("if {").unwrap());
-            assert!(
-                inventory
-                    .source_expression_gaps(source, &analysis, &segment, 0, "$x<=1")
-                    .is_none(),
-                "{source}"
-            );
-            assert!(
-                inventory
-                    .script_bodies(source, &analysis, &segment)
-                    .is_none(),
-                "{source}"
-            );
-        }
-    }
-
-    #[test]
     fn body_syntax_inventory_cannot_borrow_an_equal_foreign_analysis() {
         let source = "proc sample {x} {if {$x <= 1} { return 1 }}\nsample 0\n";
         let first = crate::analyser::Analyser::new()

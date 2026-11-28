@@ -1129,12 +1129,6 @@ pub(crate) struct OriginalSourceCase {
 mod tests;
 
 #[cfg(test)]
-mod original_procedure_argument_tests;
-
-#[cfg(test)]
-mod source_lookup_boundary_tests;
-
-#[cfg(test)]
 mod source_word_dialect_tests;
 
 #[cfg(test)]
@@ -1144,16 +1138,7 @@ mod retained_image_geometry_tests;
 mod original_selected_command_purpose_tests;
 
 #[cfg(test)]
-mod member_source_catalogue_tests;
-
-#[cfg(test)]
-mod original_logical_operand_prefix_tests;
-
-#[cfg(test)]
 mod conditional_native_case_receipt_tests;
-
-#[cfg(test)]
-mod stock_source_proposal_metadata_tests;
 
 #[cfg(test)]
 mod original_query_document_image_tests;

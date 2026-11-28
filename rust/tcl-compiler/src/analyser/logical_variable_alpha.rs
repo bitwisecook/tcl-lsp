@@ -548,67 +548,6 @@ mod tests {
     }
 
     #[test]
-    fn conditional_alpha_maps_exact_written_occurrences_and_uncertainty() {
-        for name in ["x", "scalar(open", "café🙂"] {
-            let before = format!("set {{{name}}} 1\nputs ${{{name}}}\n");
-            let after = "set {new} 1\nputs ${new}\n";
-            let old = analyse(&before);
-            let new = analyse(after);
-            let old_symbol = old
-                .original_variable_symbols
-                .iter()
-                .find(|row| row.is_declaration())
-                .unwrap()
-                .symbol();
-            let new_symbol = new
-                .original_variable_symbols
-                .iter()
-                .find(|row| row.is_declaration())
-                .unwrap()
-                .symbol();
-            let length = u32::try_from(name.len()).unwrap();
-            let edits = [
-                ConditionalNameEdit {
-                    span: Span::new(5, 5 + length),
-                    replacement: b"new",
-                },
-                ConditionalNameEdit {
-                    span: Span::new(16 + length, 16 + 2 * length),
-                    replacement: b"new",
-                },
-            ];
-            let certificate =
-                conditional_source_plan_correspondence(ConditionalSourcePlanRequest {
-                    before_source: &before,
-                    before_analysis: &old,
-                    before_symbol: old_symbol,
-                    after_source: after,
-                    after_analysis: &new,
-                    after_symbol: new_symbol,
-                    edits: &edits,
-                })
-                .expect("conditional source alpha");
-            assert!(certificate.matches(
-                &before,
-                after,
-                old.resolved_input.as_ref().unwrap(),
-                old_symbol,
-                new_symbol,
-                &edits
-            ));
-            assert!(!certificate.matches(
-                &(before.clone() + " "),
-                after,
-                old.resolved_input.as_ref().unwrap(),
-                old_symbol,
-                new_symbol,
-                &edits
-            ));
-            assert!(!old.original_variable_rename_is_complete(old_symbol));
-        }
-    }
-
-    #[test]
     fn logical_c91_unicode_literal_barrier_uses_unicode_projection() {
         let profile = tcl_dialect::DialectProfile::plain_tcl();
         let context =

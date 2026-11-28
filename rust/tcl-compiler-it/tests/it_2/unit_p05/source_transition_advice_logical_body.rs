@@ -531,3 +531,173 @@ fn logical_computed_heads_keep_children_and_refuse_parent_dispatch() {
     missing.resolved_input = None;
     assert!(words_at(source, &missing, "list puts").is_none());
 }
+
+#[test]
+fn logical_lambda_children_use_their_own_scope_and_keep_outer_unknown_effects() {
+    crate::install_surfaces();
+    for source in [
+        "apply {{} {set local 1; puts $local}}",
+        "namespace eval Caller {apply {{} {set local 1; puts $local}}}",
+    ] {
+        let analysis = analyse_source(source);
+        let input = analysis.resolved_input.as_ref().unwrap();
+        let words = words_at(source, &analysis, "set local 1")
+            .expect("genuine explicit lambda child inventory");
+        let OriginalRegistrySource::SourceTransitions(advice) = words.source() else {
+            panic!("Logical source owner");
+        };
+        assert!(advice.original_head().native_input().is_none());
+        let mut foreign_config = input.lexer_config();
+        foreign_config.strict_quoting = !foreign_config.strict_quoting;
+        let _foreign = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            input.analyser_profile(),
+            input.unit_profile(),
+            input.context_registry(),
+            foreign_config,
+        );
+        let image = tcl_lexer::SourceImage::document(source);
+        let config = input.lexer_config();
+        let write = u32::try_from(source.find("local 1").unwrap()).unwrap();
+        let read = u32::try_from(source.find("$local").unwrap() + 1).unwrap();
+        let write = analysis
+            .original_variable_symbol_in_source(&image, config, write)
+            .expect("source-only lambda local declaration");
+        let read = analysis
+            .original_variable_symbol_in_source(&image, config, read)
+            .expect("source-only lambda local reference");
+        assert_eq!(write.symbol(), read.symbol());
+        assert!(matches!(
+            read.symbol().slot(),
+            tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local { .. }
+        ));
+        assert!(!analysis.original_variable_rename_is_complete(read.symbol()));
+    }
+    for (source, child, later) in [
+        (
+            "apply {{} {rename ::set {}}}; set after 1",
+            "rename ::set {}",
+            "set after 1",
+        ),
+        (
+            "namespace eval N {apply {{} {namespace eval X {proc introduced {} {}}}}; set after 1}",
+            "namespace eval X {proc introduced {} {}}",
+            "set after 1",
+        ),
+    ] {
+        let analysis = analyse_source(source);
+        assert!(words_at(source, &analysis, child).is_some(), "{source}");
+        if let Some(later) = words_at(source, &analysis, later) {
+            let OriginalRegistrySource::SourceTransitions(_advice) = later.source() else {
+                panic!("original Logical later call");
+            };
+        }
+    }
+    for source in [
+        "apply {{argument} {set local 1}}",
+        r"apply {{{argument D\u0045FAULT}} {set local 1}}",
+        "proc apply args {}; apply {{} {set local 1}}",
+    ] {
+        let analysis = analyse_source(source);
+        assert!(
+            words_at(source, &analysis, "set local 1").is_none(),
+            "{source}"
+        );
+    }
+}
+#[test]
+fn uncertain_logical_parent_keeps_possible_body_syntax_without_caller_or_handler_closure() {
+    crate::install_surfaces();
+    let source =
+        "namespace eval N {proc p {} {uplevel 1 {puts $relative}; uplevel 1 {puts $::Target::x}}}";
+    let analysis = analyse_source(source);
+    let words = words_at(source, &analysis, "uplevel 1 {puts $::Target::x}").unwrap();
+    let OriginalRegistrySource::SourceTransitions(advice) = words.source() else {
+        panic!("original conditional source advice")
+    };
+    assert_ne!(advice.uncertain_operations(), []);
+    assert_eq!(
+        advice.logical_source_input(),
+        analysis.resolved_input.as_ref()
+    );
+    assert_eq!(
+        words.roles(),
+        Some([(1, tcl_registry::ArgRole::Body)].as_slice())
+    );
+    let context = analysis.resolved_input.as_ref().unwrap().context_registry();
+    let bodies = words.source_script_bodies(&context);
+    assert_eq!(bodies.len(), 1);
+    assert_eq!(
+        &source[bodies[0].content_span().as_range()],
+        "puts $::Target::x"
+    );
+    assert!(
+        words_at(source, &analysis, "puts $::Target::x").is_none(),
+        "unknown caller never obtains a child lookup namespace"
+    );
+    let altered = format!("{source} ");
+    assert!(words_at(&altered, &analysis, "uplevel 1 {puts $::Target::x}").is_none());
+    for source in [
+        "namespace eval N {}; rename ::if ::N::routed; namespace eval N {proc p {} {routed 1 {puts $::Target::x}}}",
+        "namespace eval N {}; rename ::if ::N::routed; namespace eval N {namespace export routed}; namespace eval Use {namespace import ::N::routed; proc p {} {routed 1 {puts $::Target::x}}}",
+    ] {
+        let analysis = analyse_source(source);
+        let selected = words_at(source, &analysis, "routed 1 {puts $::Target::x}").unwrap();
+        assert_eq!(selected.command(), "if");
+        let OriginalRegistrySource::SourceTransitions(advice) = selected.source() else {
+            panic!("authentic selected moved/imported descriptor")
+        };
+        assert_ne!(advice.lineage(), []);
+    }
+    let profile = tcl_dialect::DialectProfile::plain_tcl();
+    let mut registry = tcl_registry::CommandRegistry::build_default();
+    registry.insert(tcl_registry::CommandSpec {
+        name: "N::uplevel",
+        arity: tcl_registry::Arity::exact(2),
+        arg_roles: &[(0, tcl_registry::ArgRole::Body)],
+        ..tcl_registry::CommandSpec::DEFAULT
+    });
+    let context = std::sync::Arc::new(
+        tcl_registry::model::ingress::context_for_profile(profile)
+            .with_command_store(registry.snapshot().shared_registry()),
+    );
+    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        profile,
+        profile,
+        context,
+        tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
+    );
+    let source = "namespace eval N {proc p {} {unknown; uplevel 1 {puts $::Target::x}}}";
+    let analysis = tcl_compiler::analyser::Analyser::new()
+        .with_resolved_input(input)
+        .analyse(source, "presentation");
+    let words = words_at(source, &analysis, "uplevel 1 {puts $::Target::x}").unwrap();
+    assert_eq!(words.command(), "N::uplevel");
+    let context = analysis.resolved_input.as_ref().unwrap().context_registry();
+    assert_eq!(
+        words.roles(),
+        Some([(0, tcl_registry::ArgRole::Body)].as_slice())
+    );
+    let root_body = words.operands()[1].as_ref().unwrap().word().unwrap();
+    assert!(
+        words
+            .source_script_bodies(&context)
+            .iter()
+            .all(|body| body.original_container() != root_body),
+        "local descriptor never borrows the root uplevel Body operand"
+    );
+    for source in [
+        "namespace eval N {proc p {} {uplevel 1 {}; proc uplevel args {}; uplevel 1 {puts $::Target::x}}}",
+        "namespace eval N {proc p {} {uplevel 1 {}; unregistered 1 {puts $::Target::x}}}",
+        "namespace eval N {proc p {} {uplevel 1 {}; $head 1 {puts $::Target::x}}}",
+    ] {
+        let analysis = analyse_source(source);
+        let fragment = if source.contains("unregistered 1") {
+            "unregistered 1 {puts $::Target::x}"
+        } else if source.contains("$head 1") {
+            "$head 1 {puts $::Target::x}"
+        } else {
+            "uplevel 1 {puts $::Target::x}"
+        };
+        assert!(words_at(source, &analysis, fragment).is_none(), "{source}");
+    }
+}

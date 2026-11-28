@@ -89,3 +89,22 @@ fn positioned_module_projection_refuses_each_changed_original_input() {
             .is_none()
     );
 }
+
+#[test]
+fn shared_projection_equals_fresh_original_source_in_every_engine_profile() {
+    crate::install_surfaces();
+    for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        let registry = tcl_registry::model::ingress::static_context_for(engine).commands();
+        let module = lowered(registry);
+        assert!(module.retained_source_bindings.is_some(), "{engine}");
+        let reused =
+            tcl_compiler::command_binding::scan_module_command_mutations(&module, registry);
+        let mut fresh = module;
+        fresh.retained_source_bindings = None;
+        assert_eq!(
+            reused,
+            tcl_compiler::command_binding::scan_module_command_mutations(&fresh, registry),
+            "{engine}"
+        );
+    }
+}

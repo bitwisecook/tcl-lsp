@@ -484,12 +484,6 @@ impl Analyser {
 mod tests;
 
 #[cfg(test)]
-mod original_conditional_variable_read_tests;
-
-#[cfg(test)]
-mod original_lexical_source_inventory_tests;
-
-#[cfg(test)]
 mod original_script_body_inventory_tests;
 
 #[cfg(test)]

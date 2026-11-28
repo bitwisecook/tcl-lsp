@@ -57,3 +57,22 @@ fn original_namespace_ensure_does_not_close_unknown_operands_or_body_observers()
         }
     }
 }
+
+#[test]
+fn original_namespace_ensure_completes_the_nested_declaration_world() {
+    crate::install_surfaces();
+    // naming.namespace.original-counted-namespace-allocation
+    // docs/design/analysis/name-resolution-proofs/namespace-original-counted-allocation.md
+    for version in tcl_dialect::TclVersion::ALL {
+        let source = r"namespace eval N\uD800 {namespace eval child {proc p\uD801 {} {}}}";
+        let bindings = analyse(source, version);
+        assert_eq!(
+            bindings
+                .original_completed_command_world()
+                .unwrap()
+                .declarations()
+                .count(),
+            1
+        );
+    }
+}

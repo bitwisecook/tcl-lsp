@@ -917,26 +917,6 @@ mod standalone_script_source_variable_tests {
         );
     }
     #[test]
-    fn possible_root_script_sink_uses_original_argv_without_execution_grant() {
-        let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-        let unit = crate::compilation_unit::CompilationUnit::build_standalone_for(
-            "set x [read $fd]\neval $x",
-            registry,
-            false,
-        );
-        let warnings =
-            crate::taint::find_taint_warnings_for_cu(&unit, registry, registry.profile());
-        assert!(
-            warnings
-                .iter()
-                .any(|warning| warning.code.to_string() == "T100"
-                    && warning.sink_command == "eval"
-                    && warning.variable == "x")
-        );
-        assert!(unit.ir_module.source_entry.native_entry.is_none());
-        assert!(unit.ir_module.source_metadata_input.is_none());
-    }
-    #[test]
     fn literal_script_write_and_unknown_rhs_keep_distinct_advisory_taint() {
         let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
         for (text, tainted) in [

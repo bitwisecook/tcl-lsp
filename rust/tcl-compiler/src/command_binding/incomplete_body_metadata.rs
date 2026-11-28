@@ -796,48 +796,6 @@ mod tests {
     }
 
     #[test]
-    fn incomplete_original_braced_body_owns_geometry_without_a_complete_word() {
-        // Implementation contract: naming.source.original-editor-body-structure
-        // docs/design/analysis/name-resolution-proofs/original-editor-body-structure.md
-        let source = "proc p {} {\n    puts [set x]\n    if {$flag} {puts x}\n";
-        let analysis = crate::analyser::Analyser::new().analyse(source, "tcl8.6");
-        let config = analysis.body_lexer_config.unwrap();
-        let image = SourceImage::document(source);
-        let registry = analysis.resolved_registry().unwrap();
-        let realm = analysis.retained_command_realm().unwrap();
-        let end = u32::try_from(source.len()).unwrap();
-        let start = u32::try_from(source.find("{\n").unwrap() + 1).unwrap();
-        assert_eq!(
-            realm.original_incomplete_body_region_at(&image, config, end, registry),
-            Some(Span::new(start, end))
-        );
-        assert!(
-            realm
-                .original_incomplete_body_region_at(
-                    &SourceImage::native(source.as_bytes()),
-                    config,
-                    end,
-                    registry,
-                )
-                .is_none()
-        );
-        let shadowed = "proc proc args {}; proc p {} {\n    puts x\n";
-        let analysis = crate::analyser::Analyser::new().analyse(shadowed, "tcl8.6");
-        assert!(
-            analysis
-                .retained_command_realm()
-                .unwrap()
-                .original_incomplete_body_region_at(
-                    &SourceImage::document(shadowed),
-                    analysis.body_lexer_config.unwrap(),
-                    u32::try_from(shadowed.len()).unwrap(),
-                    analysis.resolved_registry().unwrap(),
-                )
-                .is_none()
-        );
-    }
-
-    #[test]
     fn incomplete_body_prefix_declines_outer_substitutions_and_successor_tables() {
         // Implementation contract: naming.source.incomplete-body-header-metadata
         // docs/design/analysis/name-resolution-proofs/incomplete-body-header-metadata.md

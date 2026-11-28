@@ -510,9 +510,6 @@ pub(super) struct OriginalCommandOperands {
     namespace_ensure: Option<TransitionSubject>,
 }
 
-#[cfg(test)]
-mod tests;
-
 fn command_operand_subjects(facts: &InvocationFacts) -> Vec<&TransitionSubject> {
     let mut subjects = Vec::new();
     if let Some(transitions) = facts.state_transitions.declared() {
@@ -1004,7 +1001,3 @@ impl OriginalLookupSlot {
 }
 
 type OriginalAliasLoopPaths = Vec<Vec<(tcl_core_types::ByteCommandSlot, Option<SourceCommandKey>)>>;
-
-#[cfg(test)]
-#[path = "original_advice_slot_tests.rs"]
-mod advice_slot_tests;

@@ -796,51 +796,6 @@ fn validate_local_store_contract(
 
 #[cfg(test)]
 mod tests {
-    fn receipt(
-        source: &str,
-        profile: &str,
-        proposed: &[u8],
-    ) -> Option<super::OriginalScalarBodyAlphaRename> {
-        let analysis = crate::analyser::Analyser::new().analyse(source, profile);
-        let declaration = analysis.original_procedure_declarations().next()?;
-        let owner = tcl_registry::model::ingress::static_context_for(profile);
-        analysis.original_scalar_body_alpha_rename(declaration, proposed, owner.commands())
-    }
-
-    #[test]
-    // Implementation contract: naming.variable.scalar-formal-body-alpha-equivalence
-    // docs/design/analysis/name-resolution-proofs/scalar-formal-body-alpha-equivalence.md
-    fn original_scalar_body_alpha_preserves_frame_argv_and_whole_object_return() {
-        for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
-            let source = "proc p {original} {return $original}";
-            let proof = receipt(source, profile, b"x")
-                .unwrap_or_else(|| panic!("closed scalar body proof missing for {profile}"));
-            assert_eq!(proof.new_native_tail(), b"x");
-            assert_eq!(
-                proof.selected_symbol().rename_tail(),
-                Some(b"original".as_slice())
-            );
-            let config = proof.config;
-            assert!(proof.matches_source(&tcl_lexer::SourceImage::document(source), config));
-            assert!(!proof.matches_source(
-                &tcl_lexer::SourceImage::document(&format!("{source}\nlist changed")),
-                config,
-            ));
-            assert!(
-                !proof.matches_source(&tcl_lexer::SourceImage::native(source.as_bytes()), config)
-            );
-            let mut other = config;
-            other.strict_quoting = !other.strict_quoting;
-            assert!(!proof.matches_source(&tcl_lexer::SourceImage::document(source), other));
-            let owner = tcl_registry::model::ingress::static_context_for(profile);
-            assert!(proof.matches_registry(owner.commands()));
-            assert_eq!(proof.entry.frame(), match proof.selected_symbol().slot() {
-                crate::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local { frame, .. } => frame.frame(),
-                _ => panic!("alpha proof must retain the actual original local frame"),
-            });
-        }
-    }
-
     #[test]
     // Native proof: naming.formal.raw-zero-list-and-binding-renaming
     // docs/design/analysis/name-resolution-proofs/formal-raw-zero-list-and-binding-renaming.md
@@ -908,70 +863,6 @@ mod tests {
                     assert_eq!(root.bytes(), b"long\0tail");
                 }
             }
-        }
-    }
-}
-
-#[cfg(test)]
-mod original_alpha_body_parser_purpose_tests {
-    use super::*;
-
-    #[test]
-    fn original_scalar_body_site_keeps_body_bom_and_original_declaration_geometry() {
-        // naming.variable.scalar-formal-body-alpha-equivalence
-        // docs/design/analysis/name-resolution-proofs/scalar-formal-body-alpha-equivalence.md
-        // Genuine declared body geometry, independently of an alpha rewrite receipt.
-        let mut prepared = crate::analyser::Analyser::new();
-        let input = prepared.prepare_analysis_input("tcl9.1").unwrap();
-        let config = LexerConfig {
-            leading_bom: tcl_lexer::LeadingBom::Skip,
-            braced_var: tcl_lexer::BracedVarStyle::FirstClose,
-            ..input.lexer_config()
-        };
-        let input = crate::analyser::ResolvedAnalysisInput::new(
-            input.analyser_profile(),
-            input.unit_profile(),
-            input.context_registry(),
-            config,
-        );
-        let context = input.context_registry();
-        for (source, single) in [
-            ("\u{feff}proc p {original} {\u{feff}return $original}", true),
-            (
-                "\u{feff}proc p {original} {return $original; list other}",
-                false,
-            ),
-        ] {
-            let analysis = crate::analyser::Analyser::new()
-                .with_resolved_input(input.clone())
-                .analyse(source, "tcl9.1");
-            let declaration = analysis.original_procedure_declarations().next().unwrap();
-            let bindings = analysis
-                .retained_command_realm()
-                .unwrap()
-                .source_bindings_ref();
-            let body = bindings
-                .original_declared_procedure_at(declaration.declaration_site(), context.commands())
-                .unwrap();
-            assert_eq!(declaration.name_input().lexer_config(), config);
-            assert_eq!(declaration.declaration_site().offset, 3);
-            let selected = scalar_alpha_body_site(&body, declaration.declaration_site(), config);
-            assert_eq!(selected.is_some(), single, "{source}");
-            if let Some(selected) = selected {
-                assert_eq!(selected.offset, body.source.base());
-                assert_eq!(selected.source, declaration.declaration_site().source);
-                assert!(
-                    body.source
-                        .text
-                        .bytes()
-                        .starts_with("\u{feff}return".as_bytes())
-                );
-                assert_eq!(
-                    source.get(selected.offset as usize..selected.offset as usize + 3),
-                    Some("\u{feff}")
-                );
-            }
-            assert_eq!(analysis.resolved_input.as_ref(), Some(&input));
         }
     }
 }

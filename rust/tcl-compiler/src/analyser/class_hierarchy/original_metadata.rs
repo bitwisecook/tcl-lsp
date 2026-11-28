@@ -261,53 +261,6 @@ pub(crate) fn original_registry_metaclass_provider(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::analyser::Analyser;
-
-    #[test]
-    fn original_metadata_order_joins_opaque_parents_after_ui_maps_are_cleared() {
-        let mut analysis = Analyser::new().analyse(
-            "oo::class create B\\uD800 {}\noo::class create B\\uD801 {}\noo::class create C {superclass B\\uD800}\n",
-            "tcl8.6").clone();
-        analysis.all_classes.clear();
-        analysis.superseded_classes.clear();
-        let root = analysis
-            .original_class_declarations()
-            .find(|record| record.name_input().bytes() == b"C")
-            .unwrap();
-        let order = original_instance_metadata_order(&analysis, root).unwrap();
-        assert_eq!(
-            order
-                .iter()
-                .map(|record| record.name_input().bytes())
-                .collect::<Vec<_>>(),
-            vec![b"C".as_slice(), b"B\xed\xa0\x80".as_slice()]
-        );
-    }
-
-    #[test]
-    fn original_metadata_order_refuses_missing_computed_and_cyclic_providers() {
-        for source in [
-            "oo::class create C {superclass Missing}",
-            "oo::class create C {superclass $unknown}",
-            "oo::class create B {superclass C}\noo::class create C {superclass B}",
-            "oo::class create C {superclass ::oo::object}",
-        ] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6").clone();
-            let root = analysis
-                .original_class_declarations()
-                .find(|record| record.name_input().bytes() == b"C")
-                .unwrap();
-            assert!(
-                original_instance_metadata_order(&analysis, root).is_none(),
-                "{source}"
-            );
-        }
-    }
-}
-
-#[cfg(test)]
 mod record_owner_tests {
     use super::*;
     use crate::analyser::Analyser;

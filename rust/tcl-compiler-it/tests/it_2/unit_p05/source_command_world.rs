@@ -409,3 +409,44 @@ fn original_namespace_import_keeps_the_source_declaration_allocation() {
         assert_eq!(imported.definition(), origin.definition());
     }
 }
+
+#[test]
+fn original_class_instance_roster_includes_builtin_and_distinct_source_names() {
+    crate::install_surfaces();
+    // Implementation contract: naming.tcloo.original-source-instance-method-roster
+    // docs/design/analysis/name-resolution-proofs/tcloo-original-source-instance-method-roster.md
+    for version in [
+        tcl_dialect::TclVersion::V8_6,
+        tcl_dialect::TclVersion::V9_0,
+        tcl_dialect::TclVersion::V9_1,
+    ] {
+        let source = r"oo::class create C {method m\uD800 {} {return OLD}; method m\uD800 {} {}}";
+        let bindings = analyse(source, version);
+        let world = bindings
+            .original_completed_command_world()
+            .expect("closed source factory");
+        let publication = world
+            .declaration_at(&slot(&[], b"C"), NamePolicyProtocol::authored_tcl(version))
+            .unwrap();
+        let class = publication.definition().expect("genuine class declaration");
+        let roster = world
+            .class_instance_method_roster(class)
+            .expect("closed own source inventory");
+        assert_eq!(roster.class_definition(), class);
+        assert_eq!(roster.publication(), publication);
+        assert!(
+            roster.contains(b"destroy"),
+            "selected builtin blocks a new member"
+        );
+        assert!(roster.contains(b"m\xed\xa0\x80"));
+        assert!(!roster.contains(b"m\xed\xa0\x81"));
+        assert!(roster.default_exported(b"m\xed\xa0\x80"));
+        assert!(!roster.default_exported(b"Upper"));
+        assert!(!roster.default_exported(b"\xed\xa0\x80"));
+        assert!(roster.names().any(|name| name.as_bytes() == b"destroy"));
+        let foreign = analyse("oo::class create C {}", version)
+            .original_completed_command_world()
+            .unwrap();
+        assert!(foreign.class_instance_method_roster(class).is_none());
+    }
+}

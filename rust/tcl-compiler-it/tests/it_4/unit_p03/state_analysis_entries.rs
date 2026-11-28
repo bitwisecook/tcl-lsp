@@ -22,6 +22,7 @@
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::analyser::types::*;
 use tcl_core_types::DiagCode;
+use tcl_lexer::Span;
 
 // Incremental analysis differential oracle
 
@@ -444,4 +445,139 @@ fn analyse_incremental_falls_back_on_incomplete_and_stubs() {
     let mut af2 = Analyser::new();
     let full2 = af2.analyse(stubbed, "tcl8.6");
     assert_eq!(project_result(&inc2), project_result(&full2));
+}
+
+#[test]
+fn original_prepared_input_records_the_file_boundary_and_preserves_supplied_config() {
+    crate::install_surfaces();
+    // naming.source.original-configured-script-completeness
+    // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
+    // Original editing inputs; no runtime source or Native entry receipt.
+    let source = "\u{feff}set name value";
+    let mut default = Analyser::new();
+    let prepared = default.prepare_analysis_input("tcl9.1").unwrap();
+    assert_eq!(
+        prepared.lexer_config().leading_bom,
+        tcl_lexer::LeadingBom::Skip
+    );
+    let ordinary = Analyser::new().analyse(source, "tcl9.1");
+    let retained = Analyser::new()
+        .with_resolved_input(prepared.clone())
+        .analyse(source, "presentation-only");
+    assert_eq!(ordinary.resolved_input.as_ref(), Some(&prepared));
+    assert_eq!(ordinary.body_lexer_config, Some(prepared.lexer_config()));
+    assert!(ordinary.matches_original_source_image(
+        &tcl_lexer::SourceImage::document(source),
+        prepared.lexer_config(),
+    ));
+    assert!(retained.matches_original_source_image(
+        &tcl_lexer::SourceImage::document(source),
+        prepared.lexer_config(),
+    ));
+    assert_eq!(project_result(&ordinary), project_result(&retained));
+    let command = tcl_source::segment::segment_commands_with_offset_and_config(
+        source,
+        0,
+        prepared.lexer_config(),
+    )
+    .pop()
+    .unwrap();
+    assert_eq!(command.texts[0], "set");
+
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl9.1");
+    let config = tcl_lexer::LexerConfig {
+        leading_bom: tcl_lexer::LeadingBom::Content,
+        braced_var: tcl_lexer::BracedVarStyle::FirstClose,
+        ..tcl_lexer::LexerConfig::for_file_grammar(environment.grammar())
+    };
+    let supplied = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        environment.analyser_profile(),
+        environment.unit_profile(),
+        environment.default_context_registry(),
+        config,
+    );
+    let mut selected = Analyser::new().with_resolved_input(supplied.clone());
+    assert_eq!(selected.prepare_analysis_input("tcl8.4").unwrap(), supplied);
+    let result = selected.analyse(source, "tcl8.4");
+    assert_eq!(result.resolved_input.as_ref(), Some(&supplied));
+    assert_eq!(result.body_lexer_config, Some(config));
+    let command = tcl_source::segment::segment_commands_with_offset_and_config(
+        source,
+        0,
+        result.resolved_input.as_ref().unwrap().lexer_config(),
+    )
+    .pop()
+    .unwrap();
+    assert_eq!(command.texts[0], "\u{feff}set");
+}
+
+#[test]
+fn original_whole_source_recovery_keeps_file_config_and_typed_warning_fields() {
+    crate::install_surfaces();
+    // naming.source.original-configured-script-completeness
+    // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
+    // Original recovery/diagnostic streams, without entered-source admission.
+    let source = "\u{feff}set x [foo bar\nputs done\n";
+    let mut prepared = Analyser::new();
+    let input = prepared.prepare_analysis_input("tcl9.1").unwrap();
+    for supplied in [None, Some(input.clone())] {
+        let mut analyser = supplied.as_ref().map_or_else(Analyser::new, |input| {
+            Analyser::new().with_resolved_input(input.clone())
+        });
+        let result = analyser.analyse(source, "tcl9.1");
+        let names: Vec<&str> = result
+            .command_invocations
+            .iter()
+            .map(|invocation| invocation.name.as_str())
+            .collect();
+        assert!(names.contains(&"set"), "{names:?}");
+        assert!(names.contains(&"puts"), "{names:?}");
+        assert_eq!(
+            result
+                .diagnostics
+                .iter()
+                .filter(|d| d.code == DiagCode::E201)
+                .count(),
+            1,
+            "{:?}",
+            result.diagnostics
+        );
+        assert_eq!(result.resolved_input.as_ref(), Some(&input));
+    }
+    for (source, kind, code) in [
+        (
+            "\u{feff}set x {abc}def\n",
+            tcl_lexer::ParseIssueKind::ExtraAfterBrace,
+            DiagCode::E204,
+        ),
+        (
+            "\u{feff}set y \"abc\"def\n",
+            tcl_lexer::ParseIssueKind::ExtraAfterQuote,
+            DiagCode::E205,
+        ),
+        (
+            "\u{feff}puts ${foo\n",
+            tcl_lexer::ParseIssueKind::MissingVariableBrace,
+            DiagCode::E206,
+        ),
+    ] {
+        let config = input.lexer_config();
+        let (_, warnings) = tcl_lexer::Lexer::with_config(source, config)
+            .tokenise_all_with_warnings()
+            .unwrap();
+        let warning = warnings
+            .iter()
+            .find(|warning| warning.kind == kind)
+            .unwrap();
+        let analysis = Analyser::new()
+            .with_resolved_input(input.clone())
+            .analyse(source, "display-only");
+        let diagnostic = analysis
+            .diagnostics
+            .iter()
+            .find(|diagnostic| diagnostic.code == code)
+            .unwrap();
+        assert_eq!(diagnostic.message, warning.message);
+        assert_eq!(diagnostic.span, Span::new(warning.offset, warning.offset));
+    }
 }
