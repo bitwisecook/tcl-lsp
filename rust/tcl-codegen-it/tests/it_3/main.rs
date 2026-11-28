@@ -43,6 +43,7 @@ mod compiled;
 mod emitter_bytecoded;
 mod inlining;
 mod inlining_interproc_residual;
+mod inlining_units;
 mod native_control_carrier;
 mod optimiser_codegen_residual;
 mod ordered_locals;
