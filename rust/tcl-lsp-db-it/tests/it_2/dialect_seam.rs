@@ -102,6 +102,7 @@ fn count_of_type(data: &[u32], kind: u32) -> usize {
 /// profile it hands `tcl-lsp-core`, not just to the registry.
 #[test]
 fn semantic_tokens_carry_the_profile_across_the_seam() {
+    crate::common::install_surfaces();
     let db = TclDatabase::default();
     let cfg = config(&db);
     let object = object_token_type();
@@ -132,6 +133,7 @@ fn semantic_tokens_carry_the_profile_across_the_seam() {
 /// its own pin rather than riding on its sibling's.
 #[test]
 fn project_semantic_tokens_carry_the_profile_across_the_seam() {
+    crate::common::install_surfaces();
     let db = TclDatabase::default();
     let cfg = config(&db);
     let object = object_token_type();
@@ -162,6 +164,7 @@ fn project_semantic_tokens_carry_the_profile_across_the_seam() {
 /// cannot see.
 #[test]
 fn folding_ranges_carry_the_profile_across_the_seam() {
+    crate::common::install_surfaces();
     let db = TclDatabase::default();
     let cfg = config(&db);
 
@@ -237,6 +240,7 @@ fn defined_by_the_pack(unit: &CompilationUnit) -> Option<LatticeValue> {
 /// rebuilt without it, never kept from the overlay it was built under.
 #[test]
 fn the_compilation_unit_sees_the_packs_commands() {
+    crate::common::install_surfaces();
     const SRC: &str =
         "proc p {} {\n    set l {1 2 3}\n    vendor::unpack $l a b\n    return $a\n}\n";
     let packs = tcl_spectcl::pack::load_in_memory(vec![(
@@ -301,6 +305,7 @@ const SPREAD_PACK: &str = "speclib spread 2.0 {\n    \
 /// design decision that a W123 shown before the packs load would flicker.
 #[test]
 fn the_analysis_reads_the_packs_once_they_install() {
+    crate::common::install_surfaces();
     const SRC: &str = "spreadout {1 2} a\nputs $a\n";
     let packs = tcl_spectcl::pack::load_in_memory(vec![(
         tcl_spectcl::PackFile {

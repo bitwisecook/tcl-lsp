@@ -44,37 +44,6 @@ fn infer_deep(params: &[&str], body: &str) -> HashMap<String, HashSet<ProcArgTra
 }
 
 #[test]
-fn deep_pass_surfaces_eval_trait_inside_braced_body() {
-    // `$body` is used inside a nested `foreach` body — the
-    // shallow pass walks only top-level commands, so it
-    // misses the trait.  The deep pass descends into the
-    // braced `foreach` body and surfaces `Eval`.
-    let body = "foreach item $items {\n  uplevel 1 $body\n}";
-    let shallow = infer(&["items", "body"], body);
-    let deep = infer_deep(&["items", "body"], body);
-    // Shallow catches `items` (LoopList) but misses `body`.
-    assert_trait(&shallow, "items", ProcArgTrait::LoopList);
-    assert!(
-        !shallow
-            .get("body")
-            .is_some_and(|s| s.contains(&ProcArgTrait::Eval)),
-        "shallow pass should not surface nested Eval, got {shallow:?}",
-    );
-    // Deep catches both.
-    assert_trait(&deep, "items", ProcArgTrait::LoopList);
-    assert_trait(&deep, "body", ProcArgTrait::Eval);
-}
-
-#[test]
-fn deep_pass_descends_through_multiple_levels() {
-    // `$inner` is buried two levels deep: `if` → `while` →
-    // `eval $inner`.  Shallow misses it; deep finds it.
-    let body = "if {1} {\n  while {1} {\n    eval $inner\n  }\n}";
-    let deep = infer_deep(&["inner"], body);
-    assert_trait(&deep, "inner", ProcArgTrait::Eval);
-}
-
-#[test]
 fn deep_pass_respects_max_depth() {
     // Build a body nested past `MAX_DEPTH` (8 levels of
     // `if {1} { ... }`) with `eval $deep_var` at the
@@ -145,19 +114,6 @@ fn deep_pass_bounds_alternating_if_apply_nesting() {
 }
 
 #[test]
-fn deep_pass_skips_dynamic_body_args() {
-    // `if {1} $body` — the body is a `$var` reference,
-    // not a braced literal.  The deep pass shouldn't try
-    // to descend into it (we have no body text to scan);
-    // the shallow pass already surfaces the `Body` trait
-    // via the registry's role scan.  This pins that
-    // contract: dynamic body args don't double-count.
-    let body = "if {1} $body";
-    let deep = infer_deep(&["body"], body);
-    assert_trait(&deep, "body", ProcArgTrait::Body);
-}
-
-#[test]
 fn merge_traits_unions_shallow_and_deep() {
     let mut shallow: HashMap<String, HashSet<ProcArgTrait>> = HashMap::new();
     shallow
@@ -189,20 +145,4 @@ fn merge_traits_with_empty_deep_returns_shallow_unchanged() {
         .insert(ProcArgTrait::VarWrite);
     let merged = merge_traits(shallow.clone(), HashMap::new());
     assert_eq!(merged.get("p1"), shallow.get("p1"));
-}
-
-#[test]
-fn deep_pass_matches_shallow_for_top_level_only_bodies() {
-    // When there are no nested bodies, the deep pass
-    // should return exactly what the shallow pass does.
-    let body = "set $x 1\nupvar 1 $var local";
-    let shallow = infer(&["x", "var"], body);
-    let deep = infer_deep(&["x", "var"], body);
-    assert_eq!(shallow, deep);
-}
-
-#[test]
-fn deep_pass_empty_params_returns_empty_map() {
-    let deep = infer_deep(&[], "foreach item $items { uplevel 1 $body }");
-    assert!(deep.is_empty());
 }

@@ -20,15 +20,6 @@ use super::*;
 use crate::analyser::types::ScopeKind;
 
 mod analysis_entries;
-mod definitions_and_instances;
-mod flow_diagnostics;
-mod ignored_catch_results;
-mod injection_warnings;
-mod malformed_if;
-mod nested_invocations;
-mod recorded_aliases_and_patterns;
-mod unknown_subcommands;
-mod usage_lints;
 
 // Incremental analysis differential oracle
 

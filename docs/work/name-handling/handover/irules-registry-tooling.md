@@ -91,10 +91,10 @@ None. No local commit, stash, side branch or patch file. There are no `handover-
 
 ## Open questions and rulings
 
-Unanswered:
+Answered by the owner on 2026-11-28 ([record](../../../../evidence/bigip/questions/registry-tooling-open.md)):
 
-1. Row-level pack notices: have the loader issue a row subject (my recommendation), or let the server fall back to the recorded line, which its tests forbid?
-2. Should this area make the two-levels-down `SourceStructure` change (queue item 3), or does the LSP features area?
+1. Row-level pack notices: the loader issues a row subject.
+2. The two-levels-down `SourceStructure` change (queue item 3) belongs to the LSP features area.
 
 Rulings in force:
 
@@ -105,7 +105,7 @@ Rulings in force:
 5. A test that only wants a release's behaviour names that release; the lenient plain-Tcl profile with a release's availability is the analyser area's family.
 6. Keep the eight failing `value_transfers_cli` duplicates while they fail; cut to one row per verb when they pass.
 7. A supplied Tcl 8.4 input is a native release and records no logical source input.
-8. F5 questions that need a device become numbered checks in `docs/work/name-handling/bigip-name-checks.md`, never a guess.
+8. F5 questions that need a device become question files in [`evidence/bigip/questions/`](../../../../evidence/bigip/questions/README.md), never a guess.
 9. File rules from the restructuring: no Rust file over 2,000 lines, new code in a named module, imports from the defining module (`docs/work/file-split/README.md`). Colon trims in production code go through `tcl_syntax::naming`.
 
 ## Hand-offs

@@ -740,6 +740,10 @@ const OWNED: &[OwnedPattern] = &[
             // Its registry-reading tests, moved out of `src` (item 264a),
             // hand-build a surface as a fixture.
             "rust/tcl-compiler-it/tests/it_2/unit_p13/declared_frame_effects.rs",
+            // The parameter-trait tests hand-build a surface as a fixture
+            // (moved from `analyser/param_traits/tests/`, item 264a).
+            "rust/tcl-compiler-it/tests/it_4/unit_p03/param_traits_command_traits.rs",
+            "rust/tcl-compiler-it/tests/it_4/unit_p03/param_traits_resolved_heads.rs",
             "rust/tcl-lsp-server/src/fresh_analysis_cache.rs",
             "rust/tcl-lsp-server/src/proposal_diagnostics.rs",
             "rust/tcl-compiler/src/analyser/",

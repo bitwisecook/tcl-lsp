@@ -9,6 +9,8 @@ that depends on it.
 
 ## Start here
 
+Answers and open BIG-IP questions are kept in [`evidence/bigip/questions/`](../../../evidence/bigip/questions/README.md); this work order keeps the check procedures.
+
 This document is a deliverable of its own: a work order for an agent with shell and `tmsh` access to a lab BIG-IP who has never seen this repository. Every check below is self-contained in the sense that it names the build and modules it needs, the objects to create, the rule or script text, the traffic to send, what to capture and the answer that confirms or refutes each test that waits on it. Read the two tables, pick a check, follow the section it points to.
 
 **What you need.** A lab BIG-IP (the measurements on record are BIG-IP 21.1.0.1 build 0.0.26; record the build with `tmsh show sys version` and the platform with `tmsh show sys hardware`) with LTM and iRules provisioned (`tmsh list sys provision ltm`), shell and `tmsh` access, a free lab address and port 19912, and four TMMs where a check says "per TMM" (`tmsh show sys tmm-info`). The tmsh, iApp and iCall checks need no extra module. Never run `tmsh save sys config`. Delete everything you create.
@@ -2497,7 +2499,7 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `which` `{} {} {}`, `nsex` `0 0 0`, `direct`/`qualdir` invalid command name, `dyn` `1 {proc bnq45dyn not found …} 0 DYN` ([evidence](../../../evidence/bigip/questions/rule-proc-home.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 #### BIGIP-NAME-046 — `call` name forms across iRules
 
@@ -2730,7 +2732,7 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `0 0 0 0`, `1 0 0`, `1 0`, `1 0 1`, empty (RULE_INIT and HTTP_REQUEST) ([evidence](../../../evidence/bigip/questions/namespace-eval-set-from-event.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 #### BIGIP-NAME-052 — Event-local variables against `::` globals
 
@@ -2884,7 +2886,7 @@ when RULE_INIT {
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| `0 {} {{} ::bnc_keep55} 0 {} ::IP::tos` on all TMMs ([evidence](../../../evidence/bigip/questions/owner-destructive-rename.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | matches 8.4 |
 
 #### BIGIP-NAME-056 — Subcommand abbreviation in iRules commands
 
@@ -3094,7 +3096,7 @@ There is no Tcl baseline: `HTTP::header` is a TMM command.
 
 | Observed result | BIG-IP build | Environment | Date | Verdict |
 |---|---|---|---|---|
-| | | | | |
+| pair inserts, bare reads; after `HTTP::respond` all three fail at run time (`Can't call after responding`); both literal rules load ([evidence](../../../evidence/bigip/questions/http-header-name-value-form.md)) | 21.1.0.1 build 0.0.26 | TMM | 2026-11-28 | see question file |
 
 #### BIGIP-NAME-070 — A backslash inside a braced argument
 
@@ -3670,15 +3672,14 @@ The repository's evidence standard is
 actually ran, the environment it ran in, the question it answers and the
 measured result. The returned blocks map onto it directly.
 
-1. The returned blocks are filed unchanged under
-   `experiments/name-handling/f5/`, one file per appliance build and
-   environment.
-2. Each check whose result the code will rely on becomes one file under
-   `evidence/tcl/`, named `bigip-name-<NNN>-<environment>.md`, using
-   `experiments/name-handling/f5/ANSWER-TEMPLATE.md`: **Question** (the check's
-   question and why), **Assumptions** (build, environment, anything changed),
-   **Script** (the exact snippet), **Results** (one subsection per environment
-   with the `BNC|…` lines). `make check-tcl-evidence` checks the format.
+1. Each script that ran becomes one file under `evidence/tcl/` named `bigip-*.md`, following the evidence
+   standard: **Question** (the check's question and why), **Assumptions** (build, environment, anything changed),
+   **Script** (the exact snippet), **Results** (one subsection per environment with the `BNC|…` lines).
+   `make check-tcl-evidence` checks the format. Appliance observations that are not a Tcl execution go under
+   `evidence/bigip/`.
+2. Add the result to the check's question file in
+   [`evidence/bigip/questions/`](../../../evidence/bigip/questions/README.md) (create one from its template if the
+   check has none), following [`evidence/bigip/README.md`](../../../evidence/bigip/README.md).
 3. Fill in the check's row in this document (observed result, build,
    environment, date, verdict).
 
@@ -3701,280 +3702,48 @@ its citation and a regression that reads the recorded lines.
 
 ## 6. Open questions that need a human
 
-1. **Which 8.4 is the baseline?** The vectors are pinned on 8.4.20, the
-   on-box control is 8.4.13 and the embedded Tcl is 8.4.6. Re-importing an
-   already imported command (BIGIP-NAME-024) may be one place where they
-   differ. Should "matches 8.4" mean 8.4.6 where the patch levels disagree?
-2. **Which BIG-IP releases must be covered**, and is one result per release
-   enough or is it needed per build? Everything on record is 21.1.0.1.
-3. **May the destructive check run?** BIGIP-NAME-055 renames a built-in iRules
-   command and renames it back. It needs explicit permission and a disposable
-   unit.
-4. **Relative `proc` placement in tmsh, iApp and iCall** is measured and is not
-   Tcl 8.4. Should those contexts get their own rule now, or wait for a second
-   release?
-5. **The TMM `namespace eval … set` result** (BIGIP-NAME-051) contradicts 8.4
-   and has no explanation yet. Does it block using the 8.4 variable recipe for
-   iRules?
-6. **Rule procs and Tcl namespaces.** `docs/design/contracts/namespace-model.md`
-   §3 says a proc in rule `my_irule` becomes `::my_irule::my_helper`; the
-   measurements say the proc runs in `::` and is invisible to
-   `namespace which`. Which statement should the code follow until
-   BIGIP-NAME-045 is run?
-7. **APL Tcl callbacks.** `BigIpExecutionContext::IAppPresentationTclCallback`
-   is documented as never measured, yet `evidence/tcl/bigip-apl-*.md` records
-   about 150 callback executions on 21.1.0.1. Is that context now in scope?
-   Parser review follow-up, pending device evidence: capture the exported APL source,
-   import outcome and selected field/callback result with an optional expression containing
-   `[list {]} yes]`. The braced first element contains a literal closing bracket.
-   Compare a simple bracketed expression in the same context. Record TMOS version and
-   original source range. Prior callback measurements do not answer this boundary case.
+The questions this section held, decisions and device checks alike, now live in [`evidence/bigip/questions/`](../../../evidence/bigip/questions/README.md), one file per question with its origin (this document and item number), the code and tests that wait on it, the answers and their evidence. The item numbers below are kept so existing references still resolve. Ask new BIG-IP questions there ([how](../../../evidence/bigip/README.md)).
 
-   Separate config-reader probe: in a disposable config, observe load, save and block
-   identity for a quoted object name containing an opening brace followed by a sibling
-   stanza. Also compare an iRule stanza containing a Tcl bare word with an interior
-   quote (`set x a"`) with the equivalent braced word. Record tmsh's file boundary
-   and, where accepted, the executed event value separately. The native editor and
-   tree-sitter readers disagree on boundaries; the appliance result is pending.
-8. **Filing.** This document files returned blocks under
-   `experiments/name-handling/f5/` and converted evidence under
-   `evidence/tcl/`. Confirm that split, or name the single place wanted.
-9. **`HTTP::header NAME VALUE` after a response** is now check
-   BIGIP-NAME-068. Until it is run,
-   `irules_checks::tests::irule1201_http_after_respond_fires` keeps its
-   expectation and stays failing.
-10. **Wide shift in an iRule expression.** Not a naming question, filed here
-    because the constant folder now answers it from the 8.4 rule: under
-    `f5-irules`, `expr {1 << 70}` folds to 0, `expr {(1 << 70) == 0}` to 1 and
-    `expr {-(1 << 70)}` to 0, which is what tclsh 8.4.20 prints
-    (`tcl_expr_eval::tests::the_old_folder_stays_within_the_targets_tower`).
-    Run `when RULE_INIT { log local0. "[expr {1 << 70}] [expr {(1 << 70) == 0}] [expr {-(1 << 70)}]" }`
-    on TMM; anything other than `0 1 0` means the F5 profile needs its own
-    arithmetic model.
-11. **String character model** (issue #2151). Not a naming question; filed
-    here so it is measured on the same visit. `Family::F5Tcl` and
-    `Family::F5Irules` answer `StringCharacterModel::Utf16CodeUnits`
-    (`character_model`, `rust/tcl-dialect/src/model/family.rs`), an
-    inference with no measurement behind it. Run in both TMM and a tmsh cli
-    script:
-    `set s [encoding convertfrom utf-8 "\xF0\x9F\x98\x80"]; puts "[string length $s] [scan [string index $s 0] %c]"`
-    (in TMM, `log local0.` the same string from `RULE_INIT`). Do not put a
-    hex digit after the last `\x80`: in 8.4 `\x` consumes every following hex
-    digit. `4 240` means `BmpCharsElseUtf8Bytes`, as stock 8.4.20 prints;
-    `2 55357` means `Utf16CodeUnits`, the current value; `1 128512` means
-    neither. Record the result and the build; the arm then cites it like its
-    neighbours in `canonical_builds_resolve_measured_capabilities`.
-12. **Prefix operator before an iRules comparison** (issue #2165). Not a
-    naming question. The compiler groups `! A contains B` as
-    `(! A) contains B` (`UNARY_BP` in `rust/tcl-syntax/src/expr/parser.rs`
-    against the F5 comparison rows in `rust/tcl-dialect/src/model/expr_grammar.rs`);
-    `rust/tcl-irule-test/tcl/expr_ops.tcl` groups it as `! (A contains B)`.
-    Run in TMM `RULE_INIT`:
-    `log local0. "[catch {expr {! "abc" contains "z"}} r1] $r1 | [catch {expr {not 1 starts_with ""}} r2] $r2"`.
-    If TMM groups the comparison tighter than the prefix operator, `UNARY_BP`
-    is wrong for F5's custom comparisons and the compiler needs the fix; the
-    harness's refusal of `not` (`_refuse_unmeasured_prefix_grouping`) can
-    then be replaced by that grouping.
-13. **Constant integer expressions.** The optimiser folds a constant
-    expression in an F5 unit (iRule, iApp implementation, tmsh script) by the
-    8.4 rule: `expr {1 + 2}` is 3 and `expr {010 + 1}` is 9 (a leading zero
-    reads as octal). Run
-    `log local0. "[expr {1 + 2}] [expr {010 + 1}] [expr {-010}]"` in each of
-    TMM, tmsh and an iApp implementation; anything other than `3 9 -8` means
-    the fold must stop for that host
-    (`optimiser_coverage::an_f5_unit_folds_a_constant_expression_as_tcl_8_4_does`).
-14. **Double overflow.** tclsh 8.4.20 raises `floating-point value too large
-    to represent` for `expr {1e308 * 10}`, so the fold leaves it as written
-    under the F5 profiles. Run `catch {expr {1e308 * 10}} r; log local0. $r`;
-    if TMM prints `Inf`, the F5 profile widens like Tcl 8.5 and the fold may
-    take it.
-15. **Word operators on literals.** `if {"abcde" contains "cd"} {…}` in an
-    iRule is folded to its body. Run
-    `log local0. "[expr {"abcde" contains "cd"}] [expr {"abcde" starts_with "ab"}] [expr {"abcde" ends_with "de"}] [expr {"abc" equals "abc"}]"`
-    on TMM; expected `1 1 1 1`. Also say whether tmsh and iApp Tcl accept
-    these operators at all: the optimiser assumes only iRules has them.
-16. **Sanitisers and getter colours the taint diagnostics trust.** Not a
-    naming question. In a `when` handler the taint diagnostics (IRULE3001 to
-    IRULE3004, IRULE3101, T106) stay silent when a value went through a
-    command the registry marks as a sanitiser, or came from a getter whose
-    result has a fixed shape (`classify_substitution_taint`,
-    `rust/tcl-compiler/src/taint.rs`; the rows are in
-    `rust/tcl-registry/src/commands/irules/`). None of these claims is
-    measured. Run in `when HTTP_REQUEST` against a request for
-    `/a%0d%0aX:%20y?q=<b>"&'%0d%0a` with the header
-    `X-T: <script>"&'` and log each result with `binary scan $v H* hex`
-    so control characters show:
-    - `HTML::encode [HTTP::header value X-T]`: the registry claims no `<`,
-      `>`, `"`, `&` and no CR or LF remain (`HTML_ESCAPED`, `CRLF_FREE`).
-      Say also whether `HTML::encode` exists on the build at all.
-    - `URI::encode [HTTP::query]`, `URI::encode_component [HTTP::query]` and
-      `URI::escape [HTTP::query]`: claimed percent-encoded with no CR or LF
-      (`URL_ENCODED`, `CRLF_FREE`).
-    - `HTTP::uri` and `HTTP::path`, bare and with `-normalized`: claimed
-      always to begin with `/` (`PATH_PREFIXED`). Send also a request line with an absolute URI
-      (`GET http://h/x HTTP/1.1`) and one with `*` (`OPTIONS *`).
-      IRULE3004 treats `PATH_PREFIXED` as a same-origin redirect target, so
-      `HTTP::redirect [HTTP::uri]` is silent. Send also
-      `GET //evil.example/x HTTP/1.1` and `GET /\evil.example/x HTTP/1.1`,
-      log `[HTTP::uri]`, `[HTTP::path]` and `[HTTP::path -normalized]`, and
-      run `HTTP::redirect [HTTP::uri]` with the response's `Location`
-      captured. If TMM passes a leading `//` or `/\` through, the value is a
-      protocol-relative redirect to another host and `PATH_PREFIXED` must
-      stop clearing IRULE3004.
-    - `IP::client_addr`, `IP::remote_addr`: claimed an address literal only
-      (`IP_ADDRESS`); include an IPv6 client with a route domain (`%1`).
-    - `TCP::client_port`, `TCP::remote_port`: claimed decimal digits only
-      (`PORT`).
-    - `SSL::sni` (in `CLIENTSSL_CLIENTHELLO`, with a client that sends the
-      server name `a b\r\nc`): claimed a DNS name with no whitespace or
-      control characters (`FQDN`). If TMM passes the bytes through, the
-      colour has to go.
-17. **A source literal read numerically after another command read it.** Not
-    a naming question; the optimiser's (`expr_operand_literal_reading` in
-    `rust/tcl-compiler-it/tests/it_5/optimiser_coverage/constant_folding.rs`).
-    On every tclsh from 8.4.20 to 9.1.0 the numeric reading of a variable
-    holding a source literal follows its string whatever read the shared
-    object first, so the optimiser folds `$a` into an expression there. F5
-    units stay declined until TMM answers. In `when HTTP_REQUEST`, log the
-    result of each:
-    - `set a 1; format %f $a; log local0. [expr {$a + 1}]`
-    - `set a 1; format %e $a; log local0. [expr {$a + 1}]`
-    - `set a 1; lsort -real [list $a 0]; log local0. [expr {$a + 1}]`
-    - `set a 1; binary format d $a; log local0. [expr {$a + 1}]`
-    - `set a 1; expr {double($a)}; log local0. [expr {$a + 1}]`
-    - `set a 010; format %f $a; log local0. [expr {$a + 1}]`
-    - and the same with a `proc g {} {format %f 1}` defined in the rule and
-      `call g` before `set a 1`.
-    tclsh 8.4.20 prints `2` for each of the first five and `9` for the
-    sixth. If TMM prints `2.0` for any, F5 must keep declining; if it
-    prints what 8.4 does, F5 units may take the 8.4 fold once it exists.
-18. **A top-level statement whose head is a rule procedure.** Not on record.
-    BIGIP-NAME-057 (c) measured a direct call of a top-level proc from inside
-    an event (rejected, `undefined procedure`); a bare statement at the top
-    level of the rule was not measured. The rule loader's refusal
-    (`rule_loader_rejection` in `rust/tcl-compiler/src/command_binding/rule_declaration.rs`)
-    covers a registry-backed head the loader refuses and an unknown literal
-    head, not a head bound to the rule's own proc, so the walk enters such a
-    call. Load each as its own rule and record ACCEPT or REJECT with the
-    loader message:
-    - `proc bnq18p {} { return 1 }\nbnq18p\nwhen RULE_INIT { log local0. x }`
-    - `proc bnq18p {} { return 1 }\nwhen RULE_INIT { log local0. [call bnq18p] }`
-      (the control that must be accepted)
-    - `bnq18nosuch\nwhen RULE_INIT { log local0. x }`
-    Until answered, the walk keeps entering the call and the consumers that
-    need a refusal stay conservative.
-    Also load, each as its own rule (tests: `rule_declaration`
-    `rule_loader_inventory_declines_unbraced_and_replaced_event_handlers`,
-    `frozen_priority_retains_only_the_rule_loader_file_policy_value`,
-    `direct_loader_keeps_later_procedure_body_without_installation_proof`):
-    - (c) `bnq18nosuch\nproc bnq18q {} { return 1 }\nwhen HTTP_REQUEST { log local0. [call bnq18q] }`: is the
-      whole rule refused, or only the statement? If accepted, send a request
-      and record whether `bnq18q` runs.
-    - (d) `proc when {args} { log local0. CUSTOM }\nwhen HTTP_REQUEST { log local0. handler }`: ACCEPT or REJECT. If accepted,
-      send a request and record `handler`, `CUSTOM` or nothing.
-    - (e) `set bnq18p 700\npriority $bnq18p\nwhen HTTP_REQUEST { log local0. one }` and a second rule
-      `when HTTP_REQUEST priority 600 { log local0. two }` on the same virtual
-      server: ACCEPT or REJECT for the first, and if accepted the order of
-      `one` and `two`.
-    Answers: (d) REJECT confirms that no handler can be replaced by a `proc`;
-    ACCEPT with `handler` logged means a `proc when` does not replace the
-    keyword. (e) is the evidence for whether a top-level variable can feed
-    `priority`; without it the tests keep treating `priority $var` as not a
-    declaration value.
-    - (f) **Literal event and file priority spellings.** Pending a device run.
-      Load separate rules for `when HTTP_REQUEST priority TOKEN { … }` and for
-      `priority TOKEN` followed by `when HTTP_REQUEST { … }`. Use each exact
-      spelling in turn: `10`, `010`, `+10`, `0xA`, `1_0` and
-      `9223372036854775808`. Record TMOS build, acceptance and the loader's
-      full message. For an accepted rule, record the sequence of its marker and
-      control handlers at priorities 7, 9 and 11 in the same request. This
-      distinguishes an effective priority of 8 from 10. Record any range
-      refusal separately from rejection of the spelling. The event declaration
-      and file default have independent outcomes. Consumers include
-      `tcl_syntax::event_handler` and the rule-loader file-priority proof.
-31. **What `event … disable` touches** (issue #1712 audit). Not a naming
-    question; filed here because it needs a device. The registry stated it
-    as a `ConnectionControl` write, the target the connection-terminating
-    commands (`drop`, `reject`, `discard`) use, and now states its side
-    effects as `Unknown` (`rust/tcl-registry/src/commands/irules/event.rs`).
-    On one virtual server with one HTTP request per connection, record what
-    each rule does and whether the connection survives:
-    - `when HTTP_REQUEST { event disable; log local0. "after" }` and a second
-      rule `when HTTP_REQUEST priority 600 { log local0. "second" }`
-    - `when HTTP_REQUEST { event HTTP_RESPONSE disable }` with
-      `when HTTP_RESPONSE { log local0. "response" }`
-    - `when CLIENT_ACCEPTED { event disable all }` with
-      `when HTTP_REQUEST { log local0. "request" }`
-    If every connection completes and only the named events stop firing,
-    the effect is event control and gets its own target; until answered it
-    stays `Unknown`.
-32. **`lassign` in TMM** (simulator refusal, test scrub). `tcl-irule-test` `live::tests::harness_runs_the_tmm_84_surface` runs `lassign` and the Rust VM refuses it under `f5-irules` because no list-assignment invocation grammar is selected for an F5 profile (`tcl-registry` `native_list_assignment.rs`, `list_assignment_invocation`: Tcl 8.5, 8.6, 9.x and Jim only). Not on record for 21.1.0.1. In `when HTTP_REQUEST`, log the result of each, each in its own rule load:
-    - `log local0. [catch {lassign {a b c} x y} r] ; log local0. "r=$r x=$x y=$y"`
-    - `log local0. [catch {lassign {a b}} r]` and `log local0. $r` (arity: tclsh 8.5 and later require a target variable list, 8.4 has no `lassign`)
-    - `log local0. [catch {lassign {a b c} x y z w} r]` and `log local0. $r`
-    - `log local0. [info commands lassign]`
-    Confirms the test and lets `list_assignment_invocation` take an F5 row: `lassign` exists with the Tcl 8.5 grammar and its extra elements are returned (`b c` for the first line), or it is absent (`invalid command name "lassign"`), in which case the test's use of `lassign` is the claim that fails.
-33. **The core builtins TMM shares with Tcl 8.4** (issue #1712). Not a
-    naming question; filed here because it needs a device. Purity is derived
-    from source evidence, and the evidence for these 36 builtins is the
-    tcl8.4.20 C source; TMM's Tcl is F5's fork of it, so under `f5-irules`
-    they are not pure (`docs/generated/semantics-coverage.md`, "Pure under Tcl
-    8.4, not evidenced for F5"): `concat`, `format`, `join`, `list`,
-    `llength`, `lindex`, `linsert`, `lrange`, `lreplace`, `split`,
-    `info complete`, `info sharedlibextension`, `namespace qualifiers`,
-    `namespace tail`, `file extension`, `file rootname`, and `string`
-    `bytelength`, `compare`, `equal`, `first`, `index`, `last`, `length`,
-    `map`, `match`, `range`, `repeat`, `replace`, `tolower`, `totitle`,
-    `toupper`, `trim`, `trimleft`, `trimright`, `wordend`, `wordstart`.
-    Run `scripts/dev/bigip-probes/suites/12-pure-builtins.tcl` through
-    `tclsh8.4` for the reference lines (`ref ID RESULT`), load the rule it
-    prints after `---` on one virtual server and send one HTTP request. The
-    rule logs one `got ID RESULT` line per probe, the result or the error
-    message of 48 calls (empty, ASCII, `\xe9`, a list with braces,
-    out-of-range indices, `end-1`, `-nocase`, a bad option), with ` CHANGED`
-    appended when the call changed the event's `info vars` or `info procs`.
-    tclsh 8.4.20 marks none changed. A builtin is evidenced pure for
-    `f5-irules` when each of its `got` lines matches its `ref` line byte for
-    byte; one whose line differs keeps no purity, and the difference is filed
-    as its own check.
-
-#### Checks for the HUD-chain dispatch model (AI prompts and skills, `tcl-irule-test`)
-
-The iRules prompt (`ai/prompts/irules_system.md.j2`, "Execution model: the HUD chain"), the `irule-hud`, `irule-review`, `irule-create` and `irule-diff` skills, and the `tcl-irule-test` event firer (`itest_core.tcl` `fire_event`, `command_mocks.tcl` `cmd_event`) all treat the iRules on one virtual server as one dispatcher: for each event every attached handler runs in priority order in one shared connection frame. F5 documents the order, the shared variables and `event disable`; none of it is measured. The prompt words each point so that it is safe whichever way the device answers; these checks decide whether it can say more, and whether the simulator and `tcl_bigip::hud_chain` match. They are the procedures for the plan's lab questions (`docs/work/name-handling/plan.md`): 34 and 36 for Q31, 36 for Q17's keep-alive half, 38 (b) for Q16 and Q31, 39 for Q26, and 35, 37, 38 (a), 40 and 41 for Q32 to Q35. Q18 and Q19 (profile kinds that admit the HTTP events, implicit `tcp`) have no procedure here; `hud_chain` assumes the current answers to both. Setup for 34 to 40: a virtual server `/Common/bnc_vs` with the `tcp` and `http` profiles (the stanza in §2.1) and `rules { /Common/bnc_ra /Common/bnc_rb }`; send plain HTTP/1.1 requests with `curl`, and read `/var/log/ltm` for the `log local0.` lines. Record the BIG-IP build with every answer.
-
-34. **Order of equal-priority handlers in different iRules.** `bnc_ra`: `when HTTP_REQUEST { log local0. "BNC34|a" }`; `bnc_rb`: `when HTTP_REQUEST { log local0. "BNC34|b" }`. Send one request with `rules { bnc_ra bnc_rb }`, then `tmsh modify ltm virtual /Common/bnc_vs rules { /Common/bnc_rb /Common/bnc_ra }` and send another; then set both handlers to `priority 600` and repeat. Record the order of `a` and `b` each time. Rule-list order every time confirms F5's documentation, lets the prompt and `irule-hud` state the tie-break as measured, and lets `fire_event` take it from the rule list instead of load order; any other answer changes `hud_chain`'s ordering.
-35. **Two handlers for one event at one priority in one rule.** Load `bnc_ra` as `when HTTP_REQUEST { log local0. "BNC35|1" }` followed by `when HTTP_REQUEST { log local0. "BNC35|2" }`, and again with `priority 600` on both. Record ACCEPT or the loader's full message; if accepted, send one request and record the order of `1` and `2`. Decides whether `irule-hud` reports such a pair as a load error or orders it by source position.
-36. **Connection variables shared between iRules and kept across keep-alive.** `bnc_ra`: `when CLIENT_ACCEPTED { set bnq36 a }` and `when HTTP_RESPONSE { log local0. "BNC36|resp|$bnq36" }`; `bnc_rb`: `when HTTP_REQUEST { log local0. "BNC36|req|[info exists bnq36]|[expr {[info exists bnq36] ? $bnq36 : {}}]"; set bnq36 b[clock clicks] }`. Send two requests on one connection (`curl http://VIP/ http://VIP/`). Confirms the prompt if the first `req` line is `1|a`, the `resp` line shows the value `bnc_rb` set, and the second `req` line shows the value from the first request.
-37. **What `return` ends.** `bnc_ra`: `when HTTP_REQUEST priority 100 { log local0. "BNC37|a1"; return; log local0. "BNC37|a2" }` and `when HTTP_REQUEST priority 200 { log local0. "BNC37|a3" }`; `bnc_rb`: `when HTTP_REQUEST priority 300 { log local0. "BNC37|b" }`. Send one request. Confirms the prompt if the lines are `a1`, `a3`, `b` and the request is load balanced normally.
-38. **A response followed by later handlers.** (a) `bnc_ra`: `when HTTP_REQUEST priority 100 { HTTP::respond 200 content a }`; `bnc_rb`: `when HTTP_REQUEST priority 300 { log local0. "BNC38|b|[HTTP::has_responded]"; HTTP::respond 200 content b }`. (b) The same with `event disable all; return` after the `HTTP::respond` in `bnc_ra`. For each, send one request and record: whether the `b` line appears and its `has_responded` value, any Tcl error in `/var/log/ltm` (full text), the body and status the client receives, and whether the connection is reset. Confirms the prompt if in (a) `b` runs with `1` and the second respond is an error; (b) shows whether `event disable all` in one iRule stops another iRule's handler.
-39. **An uncaught error in a handler.** `bnc_ra`: `when HTTP_REQUEST priority 100 { log local0. "BNC39|a"; error bnq39 }`; `bnc_rb`: `when HTTP_REQUEST priority 300 { log local0. "BNC39|b" }`, `when HTTP_RESPONSE { log local0. "BNC39|resp" }`, `when CLIENT_CLOSED { log local0. "BNC39|closed" }`. Send one request with `curl -v`. Record the client outcome (response, RST or close), the error line in `/var/log/ltm`, and which of `b`, `resp`, `closed` appear. Confirms the prompt if the connection is aborted and neither `b` nor `resp` appears; `closed` decides whether CLIENT_CLOSED still fires, which `tcl-irule-test` needs for its error edge.
-40. **Which frame a called proc's `upvar 1` reaches.** One rule: `proc bnq40p {} { upvar 1 bnq40v v; set v set-by-proc; set bnq40local 1; return [info level] }`, `when RULE_INIT { call bnq40p }`, `when CLIENT_ACCEPTED { log local0. "BNC40|ca|[info exists bnq40v]|[info exists ::bnq40v]" }`, `when HTTP_REQUEST { set lvl [call bnq40p]; log local0. "BNC40|req|$bnq40v|[info exists bnq40local]|$lvl" }`. Record ACCEPT or the loader message, then one request. Confirms the prompt if `req` shows `set-by-proc|0|…` (the proc wrote the handler's variable and its local vanished); the `ca` line and `lvl` show where the `RULE_INIT` call wrote (`0|1` means the global frame) and the proc's level.
-41. **A command whose profile the virtual server lacks.** (a) Attach `when HTTP_REQUEST { log local0. "BNC41|[HTTP::uri]" }` to a second virtual server with only the `tcp` profile; record whether `tmsh` refuses the attach and its full message. (b) Load `when CLIENT_ACCEPTED { log local0. "BNC41|[HTTP::uri]" }` on `/Common/bnc_vs`; record ACCEPT or the message, and if accepted what one connection logs. Decides whether `irule-hud` reports a missing HUD filter as a configuration error (refused attach) or a handler that never fires, and whether a command used outside its event is a load or run-time error.
-
-#### Checks for tests that hold iRules behaviour no Tcl core shows (test scrub, `irules-registry-tooling`)
-
-Each row says what to run on a BIG-IP and what answer confirms the test. The tests are in `docs/work/test-scrub/ledger/irules-registry-tooling.tsv`, marked `check TS-nn`. Until a row is answered the test stays, and the simulator or translator keeps declining where it cannot be sure.
-
-19. **TS-01, per-TMM state.** Tests: `tcl-irule-test` `live::tests::{worker_*, rule_init_uses_each_workers_global_cells_once, rule_creation_and_recreation_initialise_only_the_owned_rule_on_four_workers, scheduled_callback*, event_errors_preserve_cells_and_restore_worker_rule_activation, event_frames_preserve_cells_aliases_and_traces, retained_event_frame_preserves_native_completion_options, measured_rule_lookup_uses_partition_root_and_keeps_activated_callables, named_rules_keep_procedures_owned_and_route_call_without_extra_frames, measured_event_names_enter_the_actual_connection_frame_and_restore_policy}`; server `irules::irule6001_*`. On a BIG-IP with at least two TMMs (`tmsh show sys tmm-info`), attach to a virtual server:
-    ```tcl
-    when RULE_INIT { set static::n 1; log local0. "init tmm=[TMM::cmp_unit] n=$static::n" }
-    when CLIENT_ACCEPTED { incr static::n; set ::g $static::n; log local0. "conn tmm=[TMM::cmp_unit] n=$static::n g=$::g"
-        after 100 { log local0. "later tmm=[TMM::cmp_unit] n=$static::n" } }
-    ```
-    Open six connections spread over the TMMs, then re-save the rule and open six more. Confirms the tests: `init` appears once per TMM; each TMM's `n` counts on its own and is never shared; the `later` line runs in the TMM that scheduled it; after the rule is re-saved every TMM logs `init` again and `n` starts from 1.
-20. **TS-02, `class match` operators.** Test: `live_session_class_match_honours_every_operator`. Create a string data group `dg` with the records the test names (a hit and a miss), and log `[class match $v equals dg]`, `starts_with`, `ends_with`, `contains`, and `[class match -- $v equals dg]` for a `$v` that begins with `-`. Confirms: each call returns the 0 or 1 the test asserts, and `--` ends the option scan.
-21. **TS-03, request lifecycle.** Tests: `live_session_drives_the_request_lifecycle`, `embedded_session_scenarios`, `harness_runs_the_tmm_84_surface`, `tmm_select_mode_survives_the_per_test_reset`; `f5-cli` `explain_flow::simulate_*`. Rule: `when HTTP_REQUEST { if {[HTTP::uri] eq "/r"} { reject } elseif {[HTTP::uri] eq "/h"} { HTTP::respond 200 content ok; pool never_used } else { pool api_pool } }`. Request `/r`, `/h` and `/x`. Confirms: `/r` resets the connection, `/h` answers 200 `ok` and the `pool` after it has no effect, `/x` is balanced to `api_pool`.
-22. **TS-04, word boolean operators.** Tests: `tmm_word_boolean_operators_are_rewritten_to_their_tcl_equivalents`; `tcl-cli` `opt_detects_the_irules_dialect_without_the_flag`, `dis_lowers_word_operators_for_the_detected_dialect`. In an event log `[expr {1 and 1}]`, `[expr {1 and 0}]`, `[expr {not 0}]`, `[expr {1 or 0}]`, `[expr {"a" eq "a"}]`. Confirms: 1, 0, 1, 1, 1 (tclsh 8.4 to 9.1 reject the first four as a syntax error or invalid bareword, which is why the rule loader's rewrite exists), so a condition built from them may be folded by the optimiser.
-23. **TS-05, string lengths and maths.** Tests: `measured_counted_lengths_keep_dynamic_bytes_and_literal_strings_separate_from_host`, `authored_functions_keep_independent_worker_random_and_precision_contexts`. Log `[string length "😀"]`, `[string length $x]` for the byte strings the test builds, `[expr {abs(077)}]`, `[expr {sqrt(2)}]` per TMM. Confirms: the counts and the doubles the tests assert (the static `4 4 8 3` row for the lengths), the same on every TMM.
-24. **TS-06, loader.** Tests: `itest_loader_event_registration_matches_rust_when_blocks`, `measured_loader_checks_original_source_and_keeps_dynamic_runtime_commands`, `scf_loader_stores_parsed_snatpool_members`. Load a rule with `when HTTP_REQUEST priority 100 timing off { ... }` and one with `when CLIENT_ACCEPTED { ... }` plus a computed command head; load an SCF with a `ltm snatpool` block. Confirms: `priority` and `timing` are loader modifiers (not events), the registered events are exactly the `when` events, a computed head is accepted and fails at run time, the snatpool members are stored.
-25. **TS-07, procs named like events.** Tests: `f5-xc` `event_shaped_procedure_names_do_not_select_response_event_semantics`; `tcl-diagram` `hosted_diagram_procedures_require_the_current_body_card`. Rule: `proc HTTP_RESPONSE {} { log local0. proc-ran }` and `when HTTP_REQUEST { call HTTP_RESPONSE }`. Confirms: `proc-ran` is logged on each request and no response-event handler is installed by the proc.
-26. **TS-08, partition-aware reachability.** Tests: `bigip-report-gen-rust` `certs::orphan_reachability_is_partition_aware`, `constrained_pattern_filters_orphans_by_name`. In `/TenantA` a rule referencing `pool web_b` where `web_b` exists only in `/TenantB`; save and load it. Confirms: the load fails (or the reference is unresolved), so a pool in another partition is not reachable from a rule in `/TenantA` without its full path, and a pool referenced only from a rule of its own partition is not an orphan.
-27. **TS-09, the quick-fix claims.** Tests: server `irules::{irule3001_*, irule3002_wrap_uri_encode, irule3004_no_autofix, t101_*, t102_*, t103_*, t106_*}`, `tcl-mcp` `review_reports_the_compiler_check_families`. With `Host: "><b>x` log the response body of `HTTP::respond 200 content "<h1>[HTTP::host]</h1>"` and of the same with an HTML-encoding proc; a redirect with `HTTP::redirect "http://x/[HTTP::uri]"` against `[URI::encode [HTTP::uri]]`; `HTTP::header insert X "a\r\nb"` against the same with CRLF stripped; `regexp [HTTP::uri]` against a quoted pattern; `set static::debug 0` in `RULE_INIT` against `HTTP_REQUEST`. Confirms: the unencoded forms echo the raw value and the encoded forms do not, a CRLF in a header value splits the header, and a `static::` write outside `RULE_INIT` is visible per TMM only, each as the fix text claims.
-28. **TS-10, payload round trips.** Tests: server `irules::{payload_string_roundtrip_fires_s110, mqtt_payload_roundtrip_fires_s110, diameter_payload_roundtrip_fires_s110_without_collect_warning}`. Send a body of non-UTF-8 bytes (`\xff\xfe`) through `set p [HTTP::payload]; HTTP::payload replace 0 [string length $p] $p`, and the MQTT and Diameter equivalents. Confirms: the bytes seen by the server differ from what was sent (the round trip through a Tcl string is lossy), which is what S110 warns about; for Diameter, `DIAMETER::payload` needs no `collect` first.
-
-#### Checks for tests that hold iRules rule-load behaviour (test scrub, `class-facts`)
-
-The tests are in `docs/work/test-scrub/ledger/class-facts.tsv`, marked `check CF-nn`. Until a row is answered the test stays and the loader simulation keeps its current answer.
-
-29. **CF-01, a valid `proc` after malformed declarations.** Test: `tcl-compiler` `lowering::tests::irules_events::irules_declaration_body_shape_gates_lowered_regions`. Load as one rule: a `when` with no body, a `proc` with a missing argument list, then `proc valid_proc {} { return ok }` and `when HTTP_REQUEST { log local0. [call valid_proc] }`. Record ACCEPT or REJECT with the loader message; if accepted, send one request. Confirms the test if the rule is rejected as a whole, or if it loads and `call valid_proc` logs `ok` (the test expects the valid procedure to be registered).
-30. **CF-02, a `when` nested in a procedure.** Test: `tcl-compiler` `lowering::tests::irules_events::irules_declarations_only_lower_at_the_file_surface`. Load as one rule: `proc helper {} { when HTTP_REQUEST { log local0. nested } ; return ok }` and `when CLIENT_ACCEPTED { log local0. [call helper] }`. Record ACCEPT or REJECT with the loader message; if accepted, open a connection and send a request. Confirms the test if `helper` is registered (CLIENT_ACCEPTED logs `ok`) and the nested `when` registers no HTTP_REQUEST handler (no `nested` line).
+| Item | Subject | Question file | Status |
+|---|---|---|---|
+| 1 | Which 8.4 is the baseline | [owner-84-baseline](../../../evidence/bigip/questions/owner-84-baseline.md) | needs an owner decision |
+| 2 | Which releases must be covered | [owner-release-coverage](../../../evidence/bigip/questions/owner-release-coverage.md) | needs an owner decision |
+| 3 | May the destructive check (055) run | [owner-destructive-rename](../../../evidence/bigip/questions/owner-destructive-rename.md) | needs an owner decision |
+| 4 | Relative `proc` placement in tmsh, iApp and iCall | [owner-relative-proc-placement](../../../evidence/bigip/questions/owner-relative-proc-placement.md) | needs an owner decision |
+| 5 | The TMM `namespace eval … set` result (051) | [namespace-eval-set-from-event](../../../evidence/bigip/questions/namespace-eval-set-from-event.md) | answered on 21.1 |
+| 6 | Rule procs and Tcl namespaces (045) | [rule-proc-home](../../../evidence/bigip/questions/rule-proc-home.md) | answered on 21.1 |
+| 7 | APL callback and config-reader boundary probes | [apl-callback-boundaries](../../../evidence/bigip/questions/apl-callback-boundaries.md) | open |
+| 8 | Filing | [owner-filing-split](../../../evidence/bigip/questions/owner-filing-split.md) | answered (owner decision 2026-11-28) |
+| 9 | `HTTP::header NAME VALUE` after a response (068) | [http-header-name-value-form](../../../evidence/bigip/questions/http-header-name-value-form.md) | answered on 21.1 |
+| 10 | Wide shift | [expr-wide-shift](../../../evidence/bigip/questions/expr-wide-shift.md) | answered on 21.1 |
+| 11 | String character model | [string-character-model](../../../evidence/bigip/questions/string-character-model.md) | answered on 21.1 |
+| 12 | Prefix operator before a comparison | [expr-prefix-operator-grouping](../../../evidence/bigip/questions/expr-prefix-operator-grouping.md) | answered on 21.1 |
+| 13 | Constant integer expressions | [expr-constant-integers](../../../evidence/bigip/questions/expr-constant-integers.md) | answered on 21.1 |
+| 14 | Double overflow | [expr-double-overflow](../../../evidence/bigip/questions/expr-double-overflow.md) | answered on 21.1 |
+| 15 | Word operators on literals | [expr-word-operators](../../../evidence/bigip/questions/expr-word-operators.md) | answered on 21.1 |
+| 16 | Sanitisers and getter colours | [taint-getter-colours](../../../evidence/bigip/questions/taint-getter-colours.md) | partly answered |
+| 17 | Numeric reading after another command | [numeric-reading-after-other-command](../../../evidence/bigip/questions/numeric-reading-after-other-command.md) | answered on 21.1 |
+| 18 (a)–(f) | Top-level statements, `proc when`, priority spellings | [rule-loader-top-level-statements](../../../evidence/bigip/questions/rule-loader-top-level-statements.md) | answered on 21.1 |
+| 19 | TS-01 per-TMM state | [ts01-per-tmm-state](../../../evidence/bigip/questions/ts01-per-tmm-state.md) | answered on 21.1 |
+| 20 | TS-02 `class match` operators | [ts02-class-match-operators](../../../evidence/bigip/questions/ts02-class-match-operators.md) | answered on 21.1 |
+| 21 | TS-03 request lifecycle | [ts03-request-lifecycle](../../../evidence/bigip/questions/ts03-request-lifecycle.md) | answered on 21.1 |
+| 22 | TS-04 word boolean operators | [expr-word-operators](../../../evidence/bigip/questions/expr-word-operators.md) | answered on 21.1 |
+| 23 | TS-05 lengths and maths | [ts05-lengths-and-maths](../../../evidence/bigip/questions/ts05-lengths-and-maths.md) | answered on 21.1 |
+| 24 | TS-06 loader modifiers | [ts06-loader-modifiers](../../../evidence/bigip/questions/ts06-loader-modifiers.md) | partly answered |
+| 25 | TS-07 procs named like events | [rule-loader-top-level-statements](../../../evidence/bigip/questions/rule-loader-top-level-statements.md) | answered on 21.1 |
+| 26 | TS-08 partition reachability | [rule-partition-references](../../../evidence/bigip/questions/rule-partition-references.md) | answered on 21.1 |
+| 27 | TS-09 quick-fix claims | [ts09-quickfix-claims](../../../evidence/bigip/questions/ts09-quickfix-claims.md) | answered on 21.1 |
+| 28 | TS-10 payload round trips | [ts10-payload-roundtrip](../../../evidence/bigip/questions/ts10-payload-roundtrip.md) | partly answered |
+| 29 | CF-01 a valid `proc` after malformed declarations | [rule-loader-top-level-statements](../../../evidence/bigip/questions/rule-loader-top-level-statements.md) | answered on 21.1 |
+| 30 | CF-02 a `when` nested in a proc | [rule-loader-top-level-statements](../../../evidence/bigip/questions/rule-loader-top-level-statements.md) | answered on 21.1 |
+| 31 | What `event … disable` touches | [hud-event-disable-scope](../../../evidence/bigip/questions/hud-event-disable-scope.md) | answered on 21.1 |
+| 32 | `lassign` in TMM | [lassign-in-tmm](../../../evidence/bigip/questions/lassign-in-tmm.md) | answered on 21.1 |
+| 33 | Pure builtins | [pure-builtins](../../../evidence/bigip/questions/pure-builtins.md) | answered on 21.1 |
+| 34 | Order of equal-priority handlers | [hud-event-disable-scope](../../../evidence/bigip/questions/hud-event-disable-scope.md) | answered on 21.1 |
+| 35 | Two handlers for one event in one rule | [hud-two-handlers-one-rule](../../../evidence/bigip/questions/hud-two-handlers-one-rule.md) | answered on 21.1 |
+| 36 | Connection variables across rules and keep-alive | [hud-event-disable-scope](../../../evidence/bigip/questions/hud-event-disable-scope.md) | answered on 21.1 |
+| 37 | What `return` ends | [hud-return-and-respond](../../../evidence/bigip/questions/hud-return-and-respond.md) | answered on 21.1 |
+| 38 (a), (b) | A response followed by later handlers; `event disable all` | [hud-return-and-respond](../../../evidence/bigip/questions/hud-return-and-respond.md) | answered on 21.1 |
+| 39 | An uncaught error in a handler | [irules-error-codes](../../../evidence/bigip/questions/irules-error-codes.md) | answered on 21.1 |
+| 40 | Which frame a called proc's `upvar 1` reaches | [proc-upvar-frame](../../../evidence/bigip/questions/proc-upvar-frame.md) | answered on 21.1 |
+| 41 | A command whose profile the virtual server lacks | [command-missing-profile](../../../evidence/bigip/questions/command-missing-profile.md) | answered on 21.1 |

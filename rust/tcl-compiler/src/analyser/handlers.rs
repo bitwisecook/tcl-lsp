@@ -40,8 +40,6 @@
 mod finite_foreach_source;
 
 pub(super) use finite_foreach_source::FiniteForeachReportingState;
-#[cfg(test)]
-use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, Token, TokenType};
 
 #[cfg(test)]
@@ -299,16 +297,7 @@ impl Analyser {
 mod tests;
 
 #[cfg(test)]
-mod original_native_namespace_path_tests;
-
-#[cfg(test)]
 mod original_static_declaration_tests;
-
-#[cfg(test)]
-mod original_optlist_declaration_tests;
-
-#[cfg(test)]
-mod original_registry_symbol_tests;
 
 #[cfg(test)]
 mod original_parent_purpose_tests;

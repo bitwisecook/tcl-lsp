@@ -25,3 +25,57 @@
 //! - `analyser/oo`
 //! - `analyser/param_traits`
 //! - `analyser/state`
+
+mod handlers_classes_class_definitions;
+mod handlers_classes_class_factories;
+mod handlers_classes_static_provenance;
+mod handlers_code_loading;
+mod handlers_command_aliases;
+mod handlers_control_flow;
+mod handlers_definition_warnings;
+mod handlers_direct_original_class_body_tests;
+mod handlers_ensembles;
+mod handlers_interpreters;
+mod handlers_name_resolution;
+mod handlers_namespaces;
+mod handlers_original_native_namespace_path_tests;
+mod handlers_original_optlist_declaration_tests;
+mod handlers_original_parent_purpose_tests;
+mod handlers_original_registry_symbol_tests;
+mod handlers_original_static_declaration_tests;
+mod handlers_procedures;
+mod handlers_retained_static_context_tests;
+mod handlers_safe_interpreters;
+mod handlers_scope_aliases;
+mod handlers_script_parameters;
+mod handlers_value_provenance;
+mod handlers_written_variables;
+mod oo_definition_aborts;
+mod oo_lifecycle_formal_tests;
+mod oo_member_effects;
+mod oo_member_references;
+mod oo_member_visibility;
+mod oo_method_bodies;
+mod oo_retained_member_source;
+mod oo_snit_and_itcl;
+mod oo_unknown_proc;
+mod oo_wrapper_blocks;
+mod param_traits_body_scan;
+mod param_traits_caller_frame;
+mod param_traits_command_traits;
+mod param_traits_original_name_data_tests;
+mod param_traits_original_parameter_roles;
+mod param_traits_resolved_heads;
+mod param_traits_script_parameters;
+mod state_analysis_entries;
+mod state_definitions_and_instances;
+mod state_flow_diagnostics;
+mod state_ignored_catch_results;
+mod state_injection_warnings;
+mod state_malformed_if;
+mod state_nested_invocations;
+mod state_recorded_aliases_and_patterns;
+mod state_retained_configuration_consumer_tests;
+mod state_syntax_recovery;
+mod state_unknown_subcommands;
+mod state_usage_lints;
