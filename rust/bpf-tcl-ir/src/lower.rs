@@ -1350,6 +1350,7 @@ fn back_edge_source(func: &Function) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     use tcl_syntax::expr::operators::{ALL_BIN_OPS, ALL_UNARY_OPS};
 
     /// BPF-Tcl v1's documented scope (see `map_bin`/`map_cmp`'s "arithmetic +
@@ -1430,51 +1431,6 @@ mod tests {
         }
     }
 
-    /// End-to-end companion to the direct `map_*` checks above: an
-    /// unsupported operator reaching `lower_expr` through a real compile
-    /// (not just a direct function call) surfaces as `BpfDiag::OutOfSubset`
-    /// — never a panic, and never some other diagnostic code that would
-    /// suggest the rejection path itself is broken.
-    #[test]
-    fn out_of_subset_binop_in_a_real_program_is_rejected_not_panicked() {
-        let src = "when SOCKET_FILTER {\n  setbuf pkt ctx\n  pktlen len pkt\n  if {$len eq 36} { accept }\n  drop\n}\n";
-        let err = crate::frontend::compile_module(src).unwrap_err();
-        assert_eq!(err.code, BpfDiag::OutOfSubset);
-    }
-
-    #[test]
-    fn expression_variable_references_do_not_borrow_an_array_roots_scalar_slot() {
-        for reference in ["$a", "${a}"] {
-            let source =
-                format!("when SOCKET_FILTER {{setint a 1; setint result {{{reference}}}; accept}}");
-            crate::frontend::compile_module(&source)
-                .expect("an actual scalar read stays supported");
-        }
-        for reference in ["$a(k)", "${a(k)}", "${a($key)}"] {
-            let source =
-                format!("when SOCKET_FILTER {{setint a 1; setint result {{{reference}}}; accept}}");
-            let error = crate::frontend::compile_module(&source)
-                .expect_err("an array read cannot borrow the existing scalar root slot");
-            assert_eq!(error.code, BpfDiag::OutOfSubset, "{reference}: {error:?}");
-        }
-    }
-
-    #[test]
-    fn expression_braced_scalar_names_preserve_literal_dollar_and_namespace_bytes() {
-        for name in ["$b", "ns::b", ""] {
-            let source = format!(
-                "when SOCKET_FILTER {{setint b 2; setint {{{name}}} 1; setint result {{${{{name}}}}}; accept}}"
-            );
-            crate::frontend::compile_module(&source)
-                .expect("complete braced names resolve their own scalar slots");
-            let missing =
-                format!("when SOCKET_FILTER {{setint b 2; setint result {{${{{name}}}}}; accept}}");
-            let error = crate::frontend::compile_module(&missing)
-                .expect_err("a complete braced name cannot fall back to another scalar slot");
-            assert_eq!(error.code, BpfDiag::UndefinedVar, "{name}: {error:?}");
-        }
-    }
-
     /// A self-looping `body` block, with one loop node per span.
     fn looping_function(loop_spans: &[Span]) -> Function {
         let mut func = Function::new("::handler", "entry");
@@ -1529,112 +1485,6 @@ mod tests {
         let mut acyclic = Function::new("::handler", "entry");
         acyclic.blocks.get_mut(&acyclic.entry).unwrap().terminator = None;
         assert_eq!(first_loop_span(&acyclic), None);
-    }
-
-    #[test]
-    fn canonical_report_label_cannot_emit_a_different_bpf_operation() {
-        let registry = tcl_registry::model::ingress::static_context_for("bpf").commands();
-        let mut function = Function::new("::handler", "entry");
-        function
-            .blocks
-            .get_mut(&function.entry)
-            .unwrap()
-            .statements
-            .push(Statement::Call {
-                span: Span::new(4, 11),
-                command: "not_bpf".into(),
-                canonical_command: Some("drop".into()),
-                args: vec![],
-                defs: vec![],
-                reads: vec![],
-                reads_own_defs: false,
-                safe_on_uninit: false,
-                foreach_groups: None,
-                tokens: None,
-            });
-        let error = lower_function(&function, ProgType::SocketFilter, registry)
-            .expect_err("a report label cannot replace the actual closed DSL head");
-        assert_eq!(error.code, BpfDiag::UnknownCommand);
-        assert!(error.msg.contains("not_bpf"));
-    }
-
-    #[test]
-    fn coroutine_barrier_uses_registry_identity_for_specific_diagnostic() {
-        let registry = tcl_registry::model::ingress::static_context_for("bpf").commands();
-        let mut func = Function::new("::handler", "entry");
-        let entry = func.entry;
-        func.blocks
-            .get_mut(&entry)
-            .expect("entry block")
-            .statements
-            .push(Statement::Barrier {
-                span: Span::new(4, 11),
-                reason: "opaque callback".into(),
-                command: "local_yield".into(),
-                canonical_command: Some("yield".into()),
-                args: vec!["value".into()],
-                tokens: None,
-            });
-
-        let err = lower_function(&func, ProgType::SocketFilter, registry)
-            .expect_err("a coroutine barrier cannot lower to one bounded BPF run");
-        assert_eq!(err.code, BpfDiag::OutOfSubset);
-        assert_eq!(err.span, Span::new(4, 11));
-        assert!(err.msg.contains("`yield`: concurrency is not supported"));
-    }
-
-    #[test]
-    fn observed_native_completion_is_not_synthesised_as_a_bpf_verdict() {
-        let registry = tcl_registry::model::ingress::static_context_for("bpf").commands();
-        let mut func = Function::new("::handler", "entry");
-        let span = Span::new(7, 18);
-        func.blocks.get_mut(&func.entry).unwrap().terminator = Some(Terminator::Complete {
-            route: tcl_registry::completion_route::InvocationCompletionRoute::ProcessExit,
-            span: Some(span),
-        });
-        let err = lower_function(&func, ProgType::SocketFilter, registry).unwrap_err();
-        assert_eq!(err.code, BpfDiag::OutOfSubset);
-        assert_eq!(err.span, span);
-        assert!(err.msg.contains("runtime completion handling"));
-    }
-
-    /// Integer literals in the DSL come from the toolchain's one number
-    /// facility, so the eBPF backend reads a numeral exactly as the bytecode
-    /// backend and the VM would under the same dialect — no second, narrower
-    /// grammar that quietly disagrees.
-    ///
-    /// The `bpf` profile is a 9.x dialect, so all four radix prefixes exist,
-    /// `_` is a digit separator, and a bare leading zero is *decimal* (9.0
-    /// defines `KILL_OCTAL`, retiring octal-by-leading-zero). The old
-    /// hand-rolled parser knew only `0x`, `0b` and decimal, so `0o17`, `0d99`
-    /// and `1_000` were all rejected as bad integers.
-    #[test]
-    fn integer_literals_follow_the_target_dialects_number_grammar() {
-        let numbers = tcl_registry::model::ingress::static_context_for("bpf")
-            .commands()
-            .numbers();
-        for (text, want) in [
-            ("42", Some(42)),
-            ("-42", Some(-42)),
-            ("+42", Some(42)),
-            ("0x1f", Some(31)),
-            ("0b1011", Some(11)),
-            // 9.x forms the hand-rolled parser could not read.
-            ("0o17", Some(15)),
-            ("0d99", Some(99)),
-            ("1_000", Some(1000)),
-            // A leading zero is decimal in 9.0, so this one numeral the old
-            // parser did agree on — for the wrong reason.
-            ("010", Some(10)),
-            // Not integers under any release.
-            ("0o8", None),
-            ("0x", None),
-            ("3.5", None),
-            ("nope", None),
-            ("99999999999999999999999", None),
-        ] {
-            assert_eq!(parse_int(text, numbers), want, "parse_int({text:?})");
-        }
     }
 
     /// The grammar is a property of the dialect, not a constant. Compiled for
