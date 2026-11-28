@@ -1,6 +1,6 @@
 # In an APL callback, does `[list {]} yes]` parse; and how does the config reader bound a quoted name with `{` and a rule word with an interior quote?
 
-- **Status:** partly answered (config reader done; APL callback needs a browser)
+- **Status:** answered on 21.1
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` section 6 item 7
 - **Waiting on it:** `BigIpExecutionContext::IAppPresentationTclCallback`; the native editor and tree-sitter configuration readers (they disagree on boundaries)
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
@@ -21,6 +21,7 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | APL import + browser render | APL half: a choice callback `return [list {]} yes]` imports and runs; its options are newline-split, so it renders as the single option `\] yes` (control `[list x yes]` renders as `x yes`); joined with newlines it renders `]` and `yes`, and selecting `yes` reveals an `optional ( probe.sel == "yes" )` field. Bracketed Tcl inside the `optional` expression is refused at import (`Invalid character ([)`). | [apl-callback-boundaries-21.1](../apl-callback-boundaries-21.1.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | tmsh configuration reader | Config-reader half: a quoted object name containing `{` is refused as an invalid object name and the whole merge fails (the sibling is not created); a rule word `set x a"` loads, runs to `a"` like the braced `{a"}`, and is saved back byte for byte. | [config-reader-boundaries-21.1](../config-reader-boundaries-21.1.md) |
 
 ## Original question text
@@ -50,8 +51,8 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 7:
 
 ## What the answers mean
 
-The configuration reader bounds a rule by braces only; an interior quote in a bare word is plain data, as in Tcl. An editor reader should not pair it.
+The configuration reader bounds a rule by braces only; an interior quote in a bare word is plain data, as in Tcl. An editor reader should not pair it. The APL reader bounds a `tcl { }` callback with Tcl brace rules; choice options are newline-split, not list-split; an `optional` expression is APL and cannot hold Tcl.
 
 ## Still open
 
-The APL callback half (`[list {]} yes]` in an optional expression): it needs the browser workflow in `scripts/dev/bigip-probes/name-patterns/apl.py`.
+Nothing for 21.x.

@@ -8564,7 +8564,7 @@
           "reason": "Exact dynamic native call capability input reached code1 invalid command name call; no native provider-rule context is available through this surface."
         },
         "tmm-RULE_INIT": {
-          "status": "unavailable",
+          "status": "observed",
           "load": "warn",
           "reached": true,
           "runtime": "observed",
@@ -8604,10 +8604,12 @@
             }
           },
           "scope": "Reached bounded native materialisation; wider question variants retain independent evidence or remain pending.",
-          "reason": "app3 measures Common bare-local, relative-provider, absolute-provider, other provider and missing route/proc. Existing canonical owner-route supplies folders and cross-partition controls; these exact configurations have independent scope."
+          "reason": "app3 measures Common bare-local, relative-provider, absolute-provider, other provider and missing route/proc. Existing canonical owner-route supplies folders and cross-partition controls; these exact configurations have independent scope.",
+          "previous_status": "unavailable",
+          "reconciliation_note": "Owner decision 2026-11-28: the reached app3 run counts as the answer for this context; the previous status is kept above."
         },
         "tmm-procedure": {
-          "status": "unavailable",
+          "status": "observed",
           "load": "warn",
           "reached": true,
           "runtime": "observed",
@@ -8632,10 +8634,12 @@
             }
           },
           "scope": "Reached bounded native materialisation; wider question variants retain independent evidence or remain pending.",
-          "reason": "app3 measures Common bare-local, relative-provider, absolute-provider, other provider and missing route/proc. Existing canonical owner-route supplies folders and cross-partition controls; these exact configurations have independent scope."
+          "reason": "app3 measures Common bare-local, relative-provider, absolute-provider, other provider and missing route/proc. Existing canonical owner-route supplies folders and cross-partition controls; these exact configurations have independent scope.",
+          "previous_status": "unavailable",
+          "reconciliation_note": "Owner decision 2026-11-28: the reached app3 run counts as the answer for this context; the previous status is kept above."
         },
         "tmm-traffic-event": {
-          "status": "unavailable",
+          "status": "observed",
           "load": "warn",
           "reached": true,
           "runtime": "observed",
@@ -8658,7 +8662,9 @@
             }
           },
           "scope": "Reached bounded native materialisation; wider question variants retain independent evidence or remain pending.",
-          "reason": "app3 measures Common bare-local, relative-provider, absolute-provider, other provider and missing route/proc. Existing canonical owner-route supplies folders and cross-partition controls; these exact configurations have independent scope."
+          "reason": "app3 measures Common bare-local, relative-provider, absolute-provider, other provider and missing route/proc. Existing canonical owner-route supplies folders and cross-partition controls; these exact configurations have independent scope.",
+          "previous_status": "unavailable",
+          "reconciliation_note": "Owner decision 2026-11-28: the reached app3 run counts as the answer for this context; the previous status is kept above."
         },
         "appliance-stock-tclsh": {
           "status": "unavailable",
@@ -8713,8 +8719,10 @@
           "load": "accept",
           "reached": false,
           "runtime": "unavailable",
-          "evidence": [],
-          "evidence_note": "No Markdown evidence for run nh20261012aplcap1 (the legacy attempt record) was found in evidence/tcl/; no APL native-call capability file exists.",
+          "evidence": [
+            "evidence/tcl/bigip-bq-aplcap-call.md"
+          ],
+          "evidence_note": "Browser step of nh20261012aplcap1 completed 2026-11-28: `call` does not exist in an APL callback (`invalid command name \"call\"`), so the context stays unavailable.",
           "legacy_record": {
             "answer_record": null,
             "attempt_record": {
@@ -8728,8 +8736,16 @@
           "reason": "Exact dynamic native call capability input reached code1 invalid command name call; no native provider-rule context is available through this surface."
         }
       },
-      "exact_existing_answer": null,
-      "exact_existing_answer_note": "Not set: every context row is status unavailable. The question's declared materialised input (run nh20261012app3) was reached in the TMM contexts but only for owned /Common rules; partitions/folders and other variants are recorded as pending. app3 (/Common only) in all three TMM contexts: bare-local `LOCAL {a b} {c d}`, relative-provider and absolute-provider `OLD {a b} {c d}`, absolute-other `OTHER {a b} {c d}`, missing-rule and missing-proc completion 1 (`proc target not found` / `proc absent not found`). The separate native1 materialisation adds partition-absolute (`owner PARTITION`) and folder-absolute (`owner FOLDER`) in all three TMM contexts; folder-leaf-relative was completion 1 `proc ... not found` in tmm-RULE_INIT and returned `owner FOLDER` from traffic-time tmm-procedure and tmm-traffic-event invocations. tmsh-cli-script, iapp-implementation, icall and stock tclsh have no `call` command (completion 1 `invalid command name \"call\"`, runs cap2/nativecap1); no APL evidence file for aplcap1 was found. Separate later materialisations (nh20261012native1/native2, and the 2026-11-28 bq runs evidence/tcl/bigip-bq-n11-call-computed-targets.md, evidence/tcl/bigip-bq-n11-call-literal-bare-other-rule.md, evidence/tcl/bigip-bq-n11-call-same-tail-two-rules.md) are related evidence, not the declared input. Evidence: evidence/tcl/bigip-log-nh20261012app3-tmm-RULE_INIT-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-procedure-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-traffic-event-0.md."
+      "exact_existing_answer": {
+        "summary": "Not set: every context row is status unavailable. The question's declared materialised input (run nh20261012app3) was reached in the TMM contexts but only for owned /Common rules; partitions/folders and other variants are recorded as pending. app3 (/Common only) in all three TMM contexts: bare-local `LOCAL {a b} {c d}`, relative-provider and absolute-provider `OLD {a b} {c d}`, absolute-other `OTHER {a b} {c d}`, missing-rule and missing-proc completion 1 (`proc target not found` / `proc absent not found`). The separate native1 materialisation adds partition-absolute (`owner PARTITION`) and folder-absolute (`owner FOLDER`) in all three TMM contexts; folder-leaf-relative was completion 1 `proc ... not found` in tmm-RULE_INIT and returned `owner FOLDER` from traffic-time tmm-procedure and tmm-traffic-event invocations. tmsh-cli-script, iapp-implementation, icall and stock tclsh have no `call` command (completion 1 `invalid command name \"call\"`, runs cap2/nativecap1); no APL evidence file for aplcap1 was found. Separate later materialisations (nh20261012native1/native2, and the 2026-11-28 bq runs evidence/tcl/bigip-bq-n11-call-computed-targets.md, evidence/tcl/bigip-bq-n11-call-literal-bare-other-rule.md, evidence/tcl/bigip-bq-n11-call-same-tail-two-rules.md) are related evidence, not the declared input. Evidence: evidence/tcl/bigip-log-nh20261012app3-tmm-RULE_INIT-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-procedure-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-traffic-event-0.md.",
+        "evidence": [
+          "evidence/tcl/bigip-log-nh20261012app3-tmm-RULE_INIT-0.md",
+          "evidence/tcl/bigip-log-nh20261012app3-tmm-procedure-0.md",
+          "evidence/tcl/bigip-log-nh20261012app3-tmm-traffic-event-0.md"
+        ],
+        "measured_on": "BIG-IP 21.1.0.1 build 0.0.26",
+        "basis": "owner decision 2026-11-28: app3 TMM runs (reached, runtime observed) answer the corpus question in /Common"
+      }
     },
     {
       "id": "corpus-f5-computed-target",
@@ -8851,7 +8867,7 @@
           "reason": "Exact dynamic native call capability input reached code1 invalid command name call; no native provider-rule context is available through this surface."
         },
         "tmm-RULE_INIT": {
-          "status": "unavailable",
+          "status": "observed",
           "load": "warn",
           "reached": true,
           "runtime": "observed",
@@ -8891,10 +8907,12 @@
             }
           },
           "scope": "Reached bounded native materialisation; wider question variants retain independent evidence or remain pending.",
-          "reason": "A variable/list-built owned Common target reaches the same OLD native provider result as its literal call-route control in all three TMM contexts. Other partitions/folders/target mutations are separate variants."
+          "reason": "A variable/list-built owned Common target reaches the same OLD native provider result as its literal call-route control in all three TMM contexts. Other partitions/folders/target mutations are separate variants.",
+          "previous_status": "unavailable",
+          "reconciliation_note": "Owner decision 2026-11-28: the reached app3 run counts as the answer for this context; the previous status is kept above."
         },
         "tmm-procedure": {
-          "status": "unavailable",
+          "status": "observed",
           "load": "warn",
           "reached": true,
           "runtime": "observed",
@@ -8919,10 +8937,12 @@
             }
           },
           "scope": "Reached bounded native materialisation; wider question variants retain independent evidence or remain pending.",
-          "reason": "A variable/list-built owned Common target reaches the same OLD native provider result as its literal call-route control in all three TMM contexts. Other partitions/folders/target mutations are separate variants."
+          "reason": "A variable/list-built owned Common target reaches the same OLD native provider result as its literal call-route control in all three TMM contexts. Other partitions/folders/target mutations are separate variants.",
+          "previous_status": "unavailable",
+          "reconciliation_note": "Owner decision 2026-11-28: the reached app3 run counts as the answer for this context; the previous status is kept above."
         },
         "tmm-traffic-event": {
-          "status": "unavailable",
+          "status": "observed",
           "load": "warn",
           "reached": true,
           "runtime": "observed",
@@ -8943,7 +8963,9 @@
             }
           },
           "scope": "Reached bounded native materialisation; wider question variants retain independent evidence or remain pending.",
-          "reason": "A variable/list-built owned Common target reaches the same OLD native provider result as its literal call-route control in all three TMM contexts. Other partitions/folders/target mutations are separate variants."
+          "reason": "A variable/list-built owned Common target reaches the same OLD native provider result as its literal call-route control in all three TMM contexts. Other partitions/folders/target mutations are separate variants.",
+          "previous_status": "unavailable",
+          "reconciliation_note": "Owner decision 2026-11-28: the reached app3 run counts as the answer for this context; the previous status is kept above."
         },
         "appliance-stock-tclsh": {
           "status": "unavailable",
@@ -8998,8 +9020,10 @@
           "load": "accept",
           "reached": false,
           "runtime": "unavailable",
-          "evidence": [],
-          "evidence_note": "No Markdown evidence for run nh20261012aplcap1 (the legacy attempt record) was found in evidence/tcl/; no APL native-call capability file exists.",
+          "evidence": [
+            "evidence/tcl/bigip-bq-aplcap-call.md"
+          ],
+          "evidence_note": "Browser step of nh20261012aplcap1 completed 2026-11-28: `call` does not exist in an APL callback (`invalid command name \"call\"`), so the context stays unavailable.",
           "legacy_record": {
             "answer_record": null,
             "attempt_record": {
@@ -9013,8 +9037,16 @@
           "reason": "Exact dynamic native call capability input reached code1 invalid command name call; no native provider-rule context is available through this surface."
         }
       },
-      "exact_existing_answer": null,
-      "exact_existing_answer_note": "Not set: every context row is status unavailable. The question's declared materialised input (run nh20261012app3) was reached in the TMM contexts but only for owned /Common rules; partitions/folders and other variants are recorded as pending. app3 (/Common only) in all three TMM contexts: the variable/list-built target returned `OLD {a b} {c d}`, the same as the literal call-route control. tmsh-cli-script, iapp-implementation, icall and stock tclsh have no `call` command (completion 1 `invalid command name \"call\"`, runs cap2/nativecap1); no APL evidence file for aplcap1 was found. Separate later materialisations (nh20261012native1/native2, and the 2026-11-28 bq runs evidence/tcl/bigip-bq-n11-call-computed-targets.md) are related evidence, not the declared input. Evidence: evidence/tcl/bigip-log-nh20261012app3-tmm-RULE_INIT-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-procedure-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-traffic-event-0.md."
+      "exact_existing_answer": {
+        "summary": "Not set: every context row is status unavailable. The question's declared materialised input (run nh20261012app3) was reached in the TMM contexts but only for owned /Common rules; partitions/folders and other variants are recorded as pending. app3 (/Common only) in all three TMM contexts: the variable/list-built target returned `OLD {a b} {c d}`, the same as the literal call-route control. tmsh-cli-script, iapp-implementation, icall and stock tclsh have no `call` command (completion 1 `invalid command name \"call\"`, runs cap2/nativecap1); no APL evidence file for aplcap1 was found. Separate later materialisations (nh20261012native1/native2, and the 2026-11-28 bq runs evidence/tcl/bigip-bq-n11-call-computed-targets.md) are related evidence, not the declared input. Evidence: evidence/tcl/bigip-log-nh20261012app3-tmm-RULE_INIT-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-procedure-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-traffic-event-0.md.",
+        "evidence": [
+          "evidence/tcl/bigip-log-nh20261012app3-tmm-RULE_INIT-0.md",
+          "evidence/tcl/bigip-log-nh20261012app3-tmm-procedure-0.md",
+          "evidence/tcl/bigip-log-nh20261012app3-tmm-traffic-event-0.md"
+        ],
+        "measured_on": "BIG-IP 21.1.0.1 build 0.0.26",
+        "basis": "owner decision 2026-11-28: app3 TMM runs (reached, runtime observed) answer the corpus question in /Common"
+      }
     },
     {
       "id": "corpus-f5-prefix-arguments",
@@ -9136,7 +9168,7 @@
           "reason": "Exact dynamic native call capability input reached code1 invalid command name call; no native provider-rule context is available through this surface."
         },
         "tmm-RULE_INIT": {
-          "status": "unavailable",
+          "status": "observed",
           "load": "warn",
           "reached": true,
           "runtime": "observed",
@@ -9176,10 +9208,12 @@
             }
           },
           "scope": "Reached bounded native materialisation; wider question variants retain independent evidence or remain pending.",
-          "reason": "Fixed/list-built arguments preserve spaces, braces and namespace separator data in the owned native provider. The space-joined near miss returns an observed wrong-argument-count result. Arbitrary event/profile argument injection remains outside this control."
+          "reason": "Fixed/list-built arguments preserve spaces, braces and namespace separator data in the owned native provider. The space-joined near miss returns an observed wrong-argument-count result. Arbitrary event/profile argument injection remains outside this control.",
+          "previous_status": "unavailable",
+          "reconciliation_note": "Owner decision 2026-11-28: the reached app3 run counts as the answer for this context; the previous status is kept above."
         },
         "tmm-procedure": {
-          "status": "unavailable",
+          "status": "observed",
           "load": "warn",
           "reached": true,
           "runtime": "observed",
@@ -9204,10 +9238,12 @@
             }
           },
           "scope": "Reached bounded native materialisation; wider question variants retain independent evidence or remain pending.",
-          "reason": "Fixed/list-built arguments preserve spaces, braces and namespace separator data in the owned native provider. The space-joined near miss returns an observed wrong-argument-count result. Arbitrary event/profile argument injection remains outside this control."
+          "reason": "Fixed/list-built arguments preserve spaces, braces and namespace separator data in the owned native provider. The space-joined near miss returns an observed wrong-argument-count result. Arbitrary event/profile argument injection remains outside this control.",
+          "previous_status": "unavailable",
+          "reconciliation_note": "Owner decision 2026-11-28: the reached app3 run counts as the answer for this context; the previous status is kept above."
         },
         "tmm-traffic-event": {
-          "status": "unavailable",
+          "status": "observed",
           "load": "warn",
           "reached": true,
           "runtime": "observed",
@@ -9227,7 +9263,9 @@
             }
           },
           "scope": "Reached bounded native materialisation; wider question variants retain independent evidence or remain pending.",
-          "reason": "Fixed/list-built arguments preserve spaces, braces and namespace separator data in the owned native provider. The space-joined near miss returns an observed wrong-argument-count result. Arbitrary event/profile argument injection remains outside this control."
+          "reason": "Fixed/list-built arguments preserve spaces, braces and namespace separator data in the owned native provider. The space-joined near miss returns an observed wrong-argument-count result. Arbitrary event/profile argument injection remains outside this control.",
+          "previous_status": "unavailable",
+          "reconciliation_note": "Owner decision 2026-11-28: the reached app3 run counts as the answer for this context; the previous status is kept above."
         },
         "appliance-stock-tclsh": {
           "status": "unavailable",
@@ -9282,8 +9320,10 @@
           "load": "accept",
           "reached": false,
           "runtime": "unavailable",
-          "evidence": [],
-          "evidence_note": "No Markdown evidence for run nh20261012aplcap1 (the legacy attempt record) was found in evidence/tcl/; no APL native-call capability file exists.",
+          "evidence": [
+            "evidence/tcl/bigip-bq-aplcap-call.md"
+          ],
+          "evidence_note": "Browser step of nh20261012aplcap1 completed 2026-11-28: `call` does not exist in an APL callback (`invalid command name \"call\"`), so the context stays unavailable.",
           "legacy_record": {
             "answer_record": null,
             "attempt_record": {
@@ -9297,8 +9337,16 @@
           "reason": "Exact dynamic native call capability input reached code1 invalid command name call; no native provider-rule context is available through this surface."
         }
       },
-      "exact_existing_answer": null,
-      "exact_existing_answer_note": "Not set: every context row is status unavailable. The question's declared materialised input (run nh20261012app3) was reached in the TMM contexts but only for owned /Common rules; partitions/folders and other variants are recorded as pending. app3 (/Common only) in all three TMM contexts: list-prefix-arguments returned `OLD {a b} {{x} ::tail}`; the space-joined near miss returned completion 1 `wrong # args: should be \"call target <fixed> <value>`. tmsh-cli-script, iapp-implementation, icall and stock tclsh have no `call` command (completion 1 `invalid command name \"call\"`, runs cap2/nativecap1); no APL evidence file for aplcap1 was found. Separate later materialisations (nh20261012native1/native2) are related evidence, not the declared input. Evidence: evidence/tcl/bigip-log-nh20261012app3-tmm-RULE_INIT-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-procedure-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-traffic-event-0.md."
+      "exact_existing_answer": {
+        "summary": "Not set: every context row is status unavailable. The question's declared materialised input (run nh20261012app3) was reached in the TMM contexts but only for owned /Common rules; partitions/folders and other variants are recorded as pending. app3 (/Common only) in all three TMM contexts: list-prefix-arguments returned `OLD {a b} {{x} ::tail}`; the space-joined near miss returned completion 1 `wrong # args: should be \"call target <fixed> <value>`. tmsh-cli-script, iapp-implementation, icall and stock tclsh have no `call` command (completion 1 `invalid command name \"call\"`, runs cap2/nativecap1); no APL evidence file for aplcap1 was found. Separate later materialisations (nh20261012native1/native2) are related evidence, not the declared input. Evidence: evidence/tcl/bigip-log-nh20261012app3-tmm-RULE_INIT-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-procedure-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-traffic-event-0.md.",
+        "evidence": [
+          "evidence/tcl/bigip-log-nh20261012app3-tmm-RULE_INIT-0.md",
+          "evidence/tcl/bigip-log-nh20261012app3-tmm-procedure-0.md",
+          "evidence/tcl/bigip-log-nh20261012app3-tmm-traffic-event-0.md"
+        ],
+        "measured_on": "BIG-IP 21.1.0.1 build 0.0.26",
+        "basis": "owner decision 2026-11-28: app3 TMM runs (reached, runtime observed) answer the corpus question in /Common"
+      }
     },
     {
       "id": "corpus-f5-rule-lifetime",
@@ -9420,7 +9468,7 @@
           "reason": "Exact dynamic native call capability input reached code1 invalid command name call; no native provider-rule context is available through this surface."
         },
         "tmm-RULE_INIT": {
-          "status": "unavailable",
+          "status": "observed",
           "load": "warn",
           "reached": true,
           "runtime": "observed",
@@ -9460,10 +9508,12 @@
             }
           },
           "scope": "Reached bounded native materialisation; wider question variants retain independent evidence or remain pending.",
-          "reason": "Sixteen actual traffic invocations observe OLD then NEW provider definitions and calls after provider detachment. RULE_INIT/procedure observations are initial OLD controls. Existing activated replacement proof adds deletion/recreation/formal replacement; entered suspended frames and restart/reload remain unmeasured."
+          "reason": "Sixteen actual traffic invocations observe OLD then NEW provider definitions and calls after provider detachment. RULE_INIT/procedure observations are initial OLD controls. Existing activated replacement proof adds deletion/recreation/formal replacement; entered suspended frames and restart/reload remain unmeasured.",
+          "previous_status": "unavailable",
+          "reconciliation_note": "Owner decision 2026-11-28: the reached app3 run counts as the answer for this context; the previous status is kept above."
         },
         "tmm-procedure": {
-          "status": "unavailable",
+          "status": "observed",
           "load": "warn",
           "reached": true,
           "runtime": "observed",
@@ -9488,10 +9538,12 @@
             }
           },
           "scope": "Reached bounded native materialisation; wider question variants retain independent evidence or remain pending.",
-          "reason": "Sixteen actual traffic invocations observe OLD then NEW provider definitions and calls after provider detachment. RULE_INIT/procedure observations are initial OLD controls. Existing activated replacement proof adds deletion/recreation/formal replacement; entered suspended frames and restart/reload remain unmeasured."
+          "reason": "Sixteen actual traffic invocations observe OLD then NEW provider definitions and calls after provider detachment. RULE_INIT/procedure observations are initial OLD controls. Existing activated replacement proof adds deletion/recreation/formal replacement; entered suspended frames and restart/reload remain unmeasured.",
+          "previous_status": "unavailable",
+          "reconciliation_note": "Owner decision 2026-11-28: the reached app3 run counts as the answer for this context; the previous status is kept above."
         },
         "tmm-traffic-event": {
-          "status": "unavailable",
+          "status": "observed",
           "load": "warn",
           "reached": true,
           "runtime": "observed",
@@ -9512,7 +9564,9 @@
             }
           },
           "scope": "Reached bounded native materialisation; wider question variants retain independent evidence or remain pending.",
-          "reason": "Sixteen actual traffic invocations observe OLD then NEW provider definitions and calls after provider detachment. RULE_INIT/procedure observations are initial OLD controls. Existing activated replacement proof adds deletion/recreation/formal replacement; entered suspended frames and restart/reload remain unmeasured."
+          "reason": "Sixteen actual traffic invocations observe OLD then NEW provider definitions and calls after provider detachment. RULE_INIT/procedure observations are initial OLD controls. Existing activated replacement proof adds deletion/recreation/formal replacement; entered suspended frames and restart/reload remain unmeasured.",
+          "previous_status": "unavailable",
+          "reconciliation_note": "Owner decision 2026-11-28: the reached app3 run counts as the answer for this context; the previous status is kept above."
         },
         "appliance-stock-tclsh": {
           "status": "unavailable",
@@ -9567,8 +9621,10 @@
           "load": "accept",
           "reached": false,
           "runtime": "unavailable",
-          "evidence": [],
-          "evidence_note": "No Markdown evidence for run nh20261012aplcap1 (the legacy attempt record) was found in evidence/tcl/; no APL native-call capability file exists.",
+          "evidence": [
+            "evidence/tcl/bigip-bq-aplcap-call.md"
+          ],
+          "evidence_note": "Browser step of nh20261012aplcap1 completed 2026-11-28: `call` does not exist in an APL callback (`invalid command name \"call\"`), so the context stays unavailable.",
           "legacy_record": {
             "answer_record": null,
             "attempt_record": {
@@ -9582,8 +9638,16 @@
           "reason": "Exact dynamic native call capability input reached code1 invalid command name call; no native provider-rule context is available through this surface."
         }
       },
-      "exact_existing_answer": null,
-      "exact_existing_answer_note": "Not set: every context row is status unavailable. The question's declared materialised input (run nh20261012app3) was reached in the TMM contexts but only for owned /Common rules; partitions/folders and other variants are recorded as pending. app3 (/Common only): RULE_INIT and procedure observed `OLD {a b} {c d}`; tmm-traffic-event observed OLD on early requests and `NEW {a b} {c d}` after the provider was replaced. tmsh-cli-script, iapp-implementation, icall and stock tclsh have no `call` command (completion 1 `invalid command name \"call\"`, runs cap2/nativecap1); no APL evidence file for aplcap1 was found. Separate later materialisations (nh20261012native1/native2, and the 2026-11-28 bq runs evidence/tcl/bigip-bq-n11-call-provider-lifetime.md) are related evidence, not the declared input. Evidence: evidence/tcl/bigip-log-nh20261012app3-tmm-RULE_INIT-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-procedure-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-traffic-event-0.md."
+      "exact_existing_answer": {
+        "summary": "Not set: every context row is status unavailable. The question's declared materialised input (run nh20261012app3) was reached in the TMM contexts but only for owned /Common rules; partitions/folders and other variants are recorded as pending. app3 (/Common only): RULE_INIT and procedure observed `OLD {a b} {c d}`; tmm-traffic-event observed OLD on early requests and `NEW {a b} {c d}` after the provider was replaced. tmsh-cli-script, iapp-implementation, icall and stock tclsh have no `call` command (completion 1 `invalid command name \"call\"`, runs cap2/nativecap1); no APL evidence file for aplcap1 was found. Separate later materialisations (nh20261012native1/native2, and the 2026-11-28 bq runs evidence/tcl/bigip-bq-n11-call-provider-lifetime.md) are related evidence, not the declared input. Evidence: evidence/tcl/bigip-log-nh20261012app3-tmm-RULE_INIT-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-procedure-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-traffic-event-0.md.",
+        "evidence": [
+          "evidence/tcl/bigip-log-nh20261012app3-tmm-RULE_INIT-0.md",
+          "evidence/tcl/bigip-log-nh20261012app3-tmm-procedure-0.md",
+          "evidence/tcl/bigip-log-nh20261012app3-tmm-traffic-event-0.md"
+        ],
+        "measured_on": "BIG-IP 21.1.0.1 build 0.0.26",
+        "basis": "owner decision 2026-11-28: app3 TMM runs (reached, runtime observed) answer the corpus question in /Common"
+      }
     },
     {
       "id": "corpus-f5-storage-context",
@@ -9705,7 +9769,7 @@
           "reason": "Exact dynamic native call capability input reached code1 invalid command name call; no native provider-rule context is available through this surface."
         },
         "tmm-RULE_INIT": {
-          "status": "unavailable",
+          "status": "observed",
           "load": "warn",
           "reached": true,
           "runtime": "observed",
@@ -9745,10 +9809,12 @@
             }
           },
           "scope": "Reached bounded native materialisation; wider question variants retain independent evidence or remain pending.",
-          "reason": "Owned cross-rule native cells return scope/level and an incrementing static counter; fresh traffic invocations share the actual worker cell. Broader namespace/regular-global/connection storage is measured by the separate persistence run, whose review is linked below."
+          "reason": "Owned cross-rule native cells return scope/level and an incrementing static counter; fresh traffic invocations share the actual worker cell. Broader namespace/regular-global/connection storage is measured by the separate persistence run, whose review is linked below.",
+          "previous_status": "unavailable",
+          "reconciliation_note": "Owner decision 2026-11-28: the reached app3 run counts as the answer for this context; the previous status is kept above."
         },
         "tmm-procedure": {
-          "status": "unavailable",
+          "status": "observed",
           "load": "warn",
           "reached": true,
           "runtime": "observed",
@@ -9773,10 +9839,12 @@
             }
           },
           "scope": "Reached bounded native materialisation; wider question variants retain independent evidence or remain pending.",
-          "reason": "Owned cross-rule native cells return scope/level and an incrementing static counter; fresh traffic invocations share the actual worker cell. Broader namespace/regular-global/connection storage is measured by the separate persistence run, whose review is linked below."
+          "reason": "Owned cross-rule native cells return scope/level and an incrementing static counter; fresh traffic invocations share the actual worker cell. Broader namespace/regular-global/connection storage is measured by the separate persistence run, whose review is linked below.",
+          "previous_status": "unavailable",
+          "reconciliation_note": "Owner decision 2026-11-28: the reached app3 run counts as the answer for this context; the previous status is kept above."
         },
         "tmm-traffic-event": {
-          "status": "unavailable",
+          "status": "observed",
           "load": "warn",
           "reached": true,
           "runtime": "observed",
@@ -9797,7 +9865,9 @@
             }
           },
           "scope": "Reached bounded native materialisation; wider question variants retain independent evidence or remain pending.",
-          "reason": "Owned cross-rule native cells return scope/level and an incrementing static counter; fresh traffic invocations share the actual worker cell. Broader namespace/regular-global/connection storage is measured by the separate persistence run, whose review is linked below."
+          "reason": "Owned cross-rule native cells return scope/level and an incrementing static counter; fresh traffic invocations share the actual worker cell. Broader namespace/regular-global/connection storage is measured by the separate persistence run, whose review is linked below.",
+          "previous_status": "unavailable",
+          "reconciliation_note": "Owner decision 2026-11-28: the reached app3 run counts as the answer for this context; the previous status is kept above."
         },
         "appliance-stock-tclsh": {
           "status": "unavailable",
@@ -9852,8 +9922,10 @@
           "load": "accept",
           "reached": false,
           "runtime": "unavailable",
-          "evidence": [],
-          "evidence_note": "No Markdown evidence for run nh20261012aplcap1 (the legacy attempt record) was found in evidence/tcl/; no APL native-call capability file exists.",
+          "evidence": [
+            "evidence/tcl/bigip-bq-aplcap-call.md"
+          ],
+          "evidence_note": "Browser step of nh20261012aplcap1 completed 2026-11-28: `call` does not exist in an APL callback (`invalid command name \"call\"`), so the context stays unavailable.",
           "legacy_record": {
             "answer_record": null,
             "attempt_record": {
@@ -9867,8 +9939,16 @@
           "reason": "Exact dynamic native call capability input reached code1 invalid command name call; no native provider-rule context is available through this surface."
         }
       },
-      "exact_existing_answer": null,
-      "exact_existing_answer_note": "Not set: every context row is status unavailable. The question's declared materialised input (run nh20261012app3) was reached in the TMM contexts but only for owned /Common rules; partitions/folders and other variants are recorded as pending. app3 (/Common only): storage-read-write returned `1 1 ::` (RULE_INIT), `1 2 ::` (procedure) and an incrementing first field `1 3 ::` .. `16 3 ::` across 16 traffic connections. tmsh-cli-script, iapp-implementation, icall and stock tclsh have no `call` command (completion 1 `invalid command name \"call\"`, runs cap2/nativecap1); no APL evidence file for aplcap1 was found. Separate later materialisations (nh20261012native1/native2, and the 2026-11-28 bq runs evidence/tcl/bigip-bq-n13-static-across-rules.md) are related evidence, not the declared input. Evidence: evidence/tcl/bigip-log-nh20261012app3-tmm-RULE_INIT-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-procedure-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-traffic-event-0.md."
+      "exact_existing_answer": {
+        "summary": "Not set: every context row is status unavailable. The question's declared materialised input (run nh20261012app3) was reached in the TMM contexts but only for owned /Common rules; partitions/folders and other variants are recorded as pending. app3 (/Common only): storage-read-write returned `1 1 ::` (RULE_INIT), `1 2 ::` (procedure) and an incrementing first field `1 3 ::` .. `16 3 ::` across 16 traffic connections. tmsh-cli-script, iapp-implementation, icall and stock tclsh have no `call` command (completion 1 `invalid command name \"call\"`, runs cap2/nativecap1); no APL evidence file for aplcap1 was found. Separate later materialisations (nh20261012native1/native2, and the 2026-11-28 bq runs evidence/tcl/bigip-bq-n13-static-across-rules.md) are related evidence, not the declared input. Evidence: evidence/tcl/bigip-log-nh20261012app3-tmm-RULE_INIT-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-procedure-0.md, evidence/tcl/bigip-log-nh20261012app3-tmm-traffic-event-0.md.",
+        "evidence": [
+          "evidence/tcl/bigip-log-nh20261012app3-tmm-RULE_INIT-0.md",
+          "evidence/tcl/bigip-log-nh20261012app3-tmm-procedure-0.md",
+          "evidence/tcl/bigip-log-nh20261012app3-tmm-traffic-event-0.md"
+        ],
+        "measured_on": "BIG-IP 21.1.0.1 build 0.0.26",
+        "basis": "owner decision 2026-11-28: app3 TMM runs (reached, runtime observed) answer the corpus question in /Common"
+      }
     }
   ]
 }

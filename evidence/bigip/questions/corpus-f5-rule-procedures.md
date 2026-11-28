@@ -1,6 +1,6 @@
 # How do partition-qualified rule-procedure calls, computed targets, argument prefixes, lifetime and storage behave (the `corpus-f5-*` and wild-pattern questions)?
 
-- **Status:** partly answered (11 of 50 exact; 39 blocked by F5 capability)
+- **Status:** partly answered (16 of 50 exact; 34 blocked by F5 capability)
 - **Asked by:** `experiments/name-handling/patterns/corpus-f5-questions.md`; `experiments/name-handling/patterns/f5/questions.json` (50 questions)
 - **Waiting on it:** the corpus/Wiki pattern catalogue and its F5 answer records
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
@@ -46,8 +46,8 @@ Moved on 2026-11-28 to [`evidence/bigip/questions/corpus-f5-rule-procedures.md`]
 
 ## What the answers mean
 
-Reconciled on 2026-11-28: `questions.json` now carries `exact_existing_answer` for 11 of the 50 questions (alias-prefix-lifetime, computed-binding-mutation, computed-qualified, factory-body-near-miss, finite-factory, frame-wrapper, frame-wrapper-near-miss, keyed-variable-link, list-prefix, namespace-captured-prefix, string-prefix-near-miss), each with its evidence paths; every context row's dangling `answer_record` became an `evidence` list (old value under `legacy_record`). The other 39 stay null with a note: the 25 Wiki programs and `tcltest-shared-lifecycle` fail setup in every F5 context (`tcltest` cannot load: `can't read "debug"` in scriptd, no package in TMM), `ensemble-prefix-map` hits `bad option "ensemble"`, the two TclOO cases hit `invalid command name "oo::class"`, and the five `corpus-f5-*` rows keep status `unavailable` although their declared input (`app3`) was reached in TMM; the notes summarise what `app3` measured.
+Reconciled on 2026-11-28: `questions.json` now carries `exact_existing_answer` for 11 of the 50 questions (alias-prefix-lifetime, computed-binding-mutation, computed-qualified, factory-body-near-miss, finite-factory, frame-wrapper, frame-wrapper-near-miss, keyed-variable-link, list-prefix, namespace-captured-prefix, string-prefix-near-miss), each with its evidence paths; every context row's dangling `answer_record` became an `evidence` list (old value under `legacy_record`). The other 39 stay null with a note: the 25 Wiki programs and `tcltest-shared-lifecycle` fail setup in every F5 context (`tcltest` cannot load: `can't read "debug"` in scriptd, no package in TMM), `ensemble-prefix-map` hits `bad option "ensemble"`, the two TclOO cases hit `invalid command name "oo::class"`, and (owner decision 2026-11-28) the five `corpus-f5-*` rows now take `app3`'s reached TMM runs as the answer, with the old status kept as `previous_status`.
 
 ## Still open
 
-The five `corpus-f5-*` rows: decide whether `app3`'s reached TMM runs count as the answer (their row status says `unavailable`); the `aplcap1` APL rows (no evidence file; a prepared `__tcl_lsp_probe_nh20261012aplcap1` template is still on the appliance, waiting for the browser step); cross-partition `call` with the same proc tail in two partitions.
+The `aplcap1` APL rows of `questions.json` can now cite the `bigip-bq-aplcap-*` files; cross-partition `call` with the same proc tail in two partitions.
