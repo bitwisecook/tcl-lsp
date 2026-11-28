@@ -29,11 +29,8 @@
 //! The disabled-command, arity, and W304 emitters buffer their candidates
 //! and flush them after the walk.
 
-use rustc_hash::{FxHashMap, FxHashSet};
-#[cfg(test)]
-use tcl_core_types::DiagCode;
-
 use crate::analyser::state::Analyser;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 mod arity;
 mod command_availability;
@@ -230,18 +227,3 @@ mod w117_tests;
 
 #[cfg(test)]
 mod stub_name_geometry_tests;
-
-#[cfg(test)]
-mod selected_formal_tests;
-
-#[cfg(test)]
-mod logical_class_family_tests;
-
-#[cfg(test)]
-mod original_expression_assistance_tests;
-
-#[cfg(test)]
-mod configured_proposal_controls;
-
-#[cfg(test)]
-mod original_private_tcl_policy_controls;

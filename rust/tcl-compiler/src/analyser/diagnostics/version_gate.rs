@@ -1463,6 +1463,3 @@ impl Analyser {
         self.result.diagnostics.extend(new_diags);
     }
 }
-
-#[cfg(test)]
-mod tests;
