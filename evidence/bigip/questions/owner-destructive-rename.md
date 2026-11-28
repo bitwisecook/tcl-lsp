@@ -27,6 +27,8 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 
 All evidence files for this question:
 
+- [check-055-tclsh84](../../tcl/bigip-bq-check-055-tclsh84.md)
+- [check-055-tmm](../../tcl/bigip-bq-check-055-tmm.md)
 - [name-055-rename-builtin](../../tcl/bigip-bq-name-055-rename-builtin.md)
 - [shadow-b2-rename-wrap-host](../../tcl/bigip-bq-shadow-b2-rename-wrap-host.md)
 - [shadow-b7-restore-by-rename](../../tcl/bigip-bq-shadow-b7-restore-by-rename.md)

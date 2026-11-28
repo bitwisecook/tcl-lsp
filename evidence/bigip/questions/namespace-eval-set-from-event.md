@@ -26,6 +26,8 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 
 All evidence files for this question:
 
+- [check-051-tclsh84](../../tcl/bigip-bq-check-051-tclsh84.md)
+- [check-051-tmm](../../tcl/bigip-bq-check-051-tmm.md)
 - [name-051-namespace-eval-set-http-request](../../tcl/bigip-bq-name-051-namespace-eval-set-http-request.md)
 - [name-051-namespace-eval-set-rule-init](../../tcl/bigip-bq-name-051-namespace-eval-set-rule-init.md)
 - [name-051-reconcile-exact2](../../tcl/bigip-bq-name-051-reconcile-exact2.md)
