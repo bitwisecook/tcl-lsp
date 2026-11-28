@@ -302,18 +302,6 @@ impl Vm {
         self.pin.profile
     }
 
-    /// The release's `${…}` close rule — `Tcl_ParseVarName`'s brace-form
-    /// delimiting, which the 8.x family and 9.x disagree about.
-    ///
-    /// Read from the same `DialectProfile::grammar` the compile path's
-    /// `LexerConfig` comes from, so the interpreted `subst` engine and the
-    /// compiled word path cannot answer `${a{b}c}` differently.
-    #[must_use]
-    #[cfg(test)]
-    pub(crate) fn braced_var_style(&self) -> tcl_dialect::BracedVarStyle {
-        self.source_profile().grammar.braced_var
-    }
-
     /// The whole lexer grammar this VM emulates, as one `LexerConfig`.
     ///
     /// The pinned profile's `LexerGrammar` is the *same* value the compile

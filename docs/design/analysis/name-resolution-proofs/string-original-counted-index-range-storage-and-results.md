@@ -2857,8 +2857,7 @@ int utf8_tounicode(const char *str, int *uc)
 ## Consumer bindings
 
 - [rust/tcl-native-model/src/native_string_length.rs](../../../../rust/tcl-native-model/src/native_string_length.rs), `actual_length_conversion_retains_release_specific_bytearray_rules` (linked): Software source definition checks actual length conversion retains release specific bytearray rules.
-- [rust/tcl-vm/src/value_ops/native_jim_index.rs](../../../../rust/tcl-vm/src/value_ops/native_jim_index.rs), `original_index_and_range_project_exact_measured_public_predicates` (linked): Software source definition checks index and range project exact measured public predicates.
-- [rust/tcl-vm/src/value_ops/native_jim_index.rs](../../../../rust/tcl-vm/src/value_ops/native_jim_index.rs), `original_c_count_retains_source_backed_eager_and_lazy_unicode_caches` (linked): Software source definition checks c count retains source backed eager and lazy unicode caches.
+- [rust/tcl-vm-it/tests/it_5/value_ops/native_jim_index/original_index_range_native_rows635.rs](../../../../rust/tcl-vm-it/tests/it_5/value_ops/native_jim_index/original_index_range_native_rows635.rs), `original_index_and_range_project_exact_measured_public_predicates` (linked): Software source definition checks index and range project exact measured public predicates.
 - [runtime/rust/src/value_ops/native_jim_index.rs](../../../../runtime/rust/src/value_ops/native_jim_index.rs), `original_index_and_range_project_exact_measured_public_predicates` (linked): Software source definition checks index and range project exact measured public predicates.
 - [runtime/rust/src/value_ops/native_jim_index.rs](../../../../runtime/rust/src/value_ops/native_jim_index.rs), `original_c_binary_pointer_and_reread_stages_use_actual_header_and_no_protective_reference` (linked): Software source definition checks c binary pointer and reread stages use actual header and no protective reference.
 

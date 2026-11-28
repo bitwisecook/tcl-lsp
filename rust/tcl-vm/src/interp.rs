@@ -78,16 +78,10 @@ use tcl_bytecode::{FunctionAsm, ModuleAsm};
 use tcl_core_types::NameBytes;
 use tcl_platform::Host;
 use tcl_runtime_api::guard::{GuardDomain, GuardIdentity, GuardManager};
-#[cfg(test)]
-use tcl_runtime_api::guard::{GuardDomains, GuardError, GuardToken};
 use tcl_runtime_api::jim_error_stack::{JimErrorStack, NativeErrorStackProtocol};
 use tcl_runtime_api::{
     Code, CommandId, CompileService, Completion, FatalTail, Namespaces, NsId, ROOT_NS, VarId,
 };
-#[cfg(test)]
-use tcl_runtime_api::{Commands, FrameId, RegisteredBacking, VarStore};
-#[cfg(test)]
-use tcl_syntax::expr::eval;
 #[cfg(test)]
 use tcl_syntax::naming::NativeCommandVisibilityFailure;
 
@@ -185,8 +179,6 @@ pub(crate) use selected_frame::SelectedFrameRestore;
 
 use crate::command::{BuiltinFn, Command, EnsembleDef, ProcDef};
 use crate::compiled::{CompiledUnit, CompilerProvenance, NativeCompilerCacheEpoch};
-#[cfg(test)]
-use crate::expr::ExprEval;
 use crate::frame::CallFrame;
 // The default capability host, picked by target. Everywhere with an operating
 // system under it — including `wasm32-wasip1`, where `std::time` and `std::env`

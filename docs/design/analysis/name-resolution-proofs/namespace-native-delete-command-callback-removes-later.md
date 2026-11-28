@@ -84,7 +84,6 @@ No original two-pass deletion/callback capture for this provider is attached.
 ## Consumer bindings
 
 - [rust/tcl-cmd-core/src/namespace.rs](../../../../rust/tcl-cmd-core/src/namespace.rs), `delete_original`: Shared original namespace validation and ordered later-target lookup; actual backend callback/lifetime facts remain independently owned.
-- [rust/tcl-vm/src/interp/native_namespace_names.rs](../../../../rust/tcl-vm/src/interp/native_namespace_names.rs), `interp::native_namespace_names::tests::deletion_second_pass_observes_callback_deleted_and_recreated_incarnations` (linked): Checks later-target removal and recreation result fields. Its Rust command-retirement surrogate has a different callback kind from the native namespace DeleteProc counters; no callback-ownership or timing parity is claimed.
 
 ## Evidence
 

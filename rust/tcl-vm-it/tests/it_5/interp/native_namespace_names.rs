@@ -17,4 +17,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 mod jim_parent;
+mod moved_tests;
 mod tests;

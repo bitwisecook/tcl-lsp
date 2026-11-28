@@ -376,8 +376,8 @@ Tcl_SetByteArrayObj(
 
 ## Consumer bindings
 
-- [rust/tcl-vm/src/value_ops/native_jim_index.rs](../../../../rust/tcl-vm/src/value_ops/native_jim_index.rs), `original_direct_c9_binary_replacement_matches_deterministic_native_roles` (linked): Software source definition checks direct c9 binary replacement matches deterministic native roles.
-- [rust/tcl-vm/src/value_ops/native_jim_index.rs](../../../../rust/tcl-vm/src/value_ops/native_jim_index.rs), `omitted_zero_count_without_in_place_uses_original_duplicate_constructor` (linked): Software source definition checks omitted zero count without in place uses original duplicate constructor.
+- [rust/tcl-vm-it/tests/it_5/value_ops/native_jim_index/direct_binary_native_rows634a.rs](../../../../rust/tcl-vm-it/tests/it_5/value_ops/native_jim_index/direct_binary_native_rows634a.rs), `original_direct_c9_binary_replacement_matches_deterministic_native_roles` (linked): Software source definition checks direct c9 binary replacement matches deterministic native roles.
+- [rust/tcl-vm-it/tests/it_5/value_ops/native_jim_index/parsed_empty_duplicate_control.rs](../../../../rust/tcl-vm-it/tests/it_5/value_ops/native_jim_index/parsed_empty_duplicate_control.rs), `omitted_zero_count_without_in_place_uses_original_duplicate_constructor` (linked): Software source definition checks omitted zero count without in place uses original duplicate constructor.
 - [runtime/rust/src/value_ops/native_jim_index.rs](../../../../runtime/rust/src/value_ops/native_jim_index.rs), `original_direct_c9_binary_replacement_matches_deterministic_native_roles` (linked): Software source definition checks direct c9 binary replacement matches deterministic native roles.
 - [runtime/rust/src/value_ops/native_jim_index.rs](../../../../runtime/rust/src/value_ops/native_jim_index.rs), `omitted_zero_count_without_in_place_uses_original_duplicate_constructor` (linked): Software source definition checks omitted zero count without in place uses original duplicate constructor.
 

@@ -85,7 +85,6 @@ No original two-pass deletion/callback capture for this provider is attached.
 
 - [rust/tcl-cmd-core/src/namespace.rs](../../../../rust/tcl-cmd-core/src/namespace.rs), `delete_original`: Shared original namespace validation and ordered later-target lookup; actual backend callback/lifetime facts remain independently owned.
 - [runtime/rust/src/interp/native_namespace_names/tests.rs](../../../../runtime/rust/src/interp/native_namespace_names/tests.rs), `interp::native_namespace_names::tests::namespace_delete_validates_every_original_before_retirement_and_relooks_after_callbacks` (linked): Exercises missing-later preservation and dependent duplicate retirement; no callback recreation presence claim borrowed.
-- [rust/tcl-vm/src/interp/native_namespace_names.rs](../../../../rust/tcl-vm/src/interp/native_namespace_names.rs), `interp::native_namespace_names::tests::native_deletion_validates_all_names_then_relooks_dependent_targets` (linked): Checks the exact later-validation and dependent-duplicate table obligations, not a measured native execution.
 
 ## Evidence
 

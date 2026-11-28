@@ -30,20 +30,6 @@ use tcl_runtime_api::Completion;
 use tcl_runtime_api::guard::GuardDomain;
 
 impl Vm {
-    /// Register a `trace add command|execution` callback on `name` — which,
-    /// unlike a variable trace, must resolve to an existing command
-    /// (tclsh-pinned: `unknown command "missing"`).
-    #[cfg(test)]
-    pub(crate) fn add_cmd_trace(
-        &mut self,
-        execution: bool,
-        name: &str,
-        ops: Vec<String>,
-        callback: String,
-    ) -> Completion<Value> {
-        self.add_cmd_trace_bytes(execution, name.as_bytes(), ops, callback.into_bytes())
-    }
-
     fn command_trace_key(&mut self, name: &[u8]) -> Result<String, Completion<Value>> {
         match self.resolve_command_bytes_checked(self.current_ns_id(), name, true) {
             Ok(Some(key)) => Ok(key),

@@ -253,30 +253,6 @@ impl Vm {
             || self.variable_observers.env_cell.is_some()
     }
 
-    /// Register a `trace add variable` callback. `old_style` marks the
-    /// deprecated `trace variable` spelling (see [`VarTrace::old_style`]).
-    #[cfg(test)]
-    pub(crate) fn add_var_trace(
-        &mut self,
-        name: &str,
-        ops: Vec<String>,
-        command: String,
-        old_style: bool,
-    ) {
-        self.add_var_trace_bytes(name.as_bytes(), ops, &Value::string(command), old_style);
-    }
-
-    #[cfg(test)]
-    pub(crate) fn add_var_trace_bytes(
-        &mut self,
-        name: &[u8],
-        ops: Vec<String>,
-        command: &Value,
-        old_style: bool,
-    ) {
-        let _ = self.add_var_trace_bytes_checked(name, ops, command, old_style);
-    }
-
     pub(crate) fn add_var_trace_bytes_checked(
         &mut self,
         name: &[u8],
@@ -386,18 +362,6 @@ impl Vm {
             b"\": parent namespace doesn't exist"
         });
         Err(err(message))
-    }
-
-    /// Remove one `trace remove variable` callback matching `ops` + `command`.
-    /// C walks the trace list head→tail and breaks at the first match, and its
-    /// head is the newest registration — so among duplicates the **newest**
-    /// goes, which is observable in both the surviving firing order and
-    /// `trace info`. Our Vec is oldest-first, hence `rposition`.
-    /// The old-style flag is deliberately not part of the match (C masks
-    /// `TCL_TRACE_OLD_STYLE` out here), so either spelling removes the other's.
-    #[cfg(test)]
-    pub(crate) fn remove_var_trace(&mut self, name: &str, ops: &[String], command: &str) {
-        self.remove_var_trace_bytes(name.as_bytes(), ops, command.as_bytes());
     }
 
     pub(crate) fn remove_var_trace_bytes(&mut self, name: &[u8], ops: &[String], command: &[u8]) {

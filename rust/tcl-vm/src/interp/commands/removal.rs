@@ -50,30 +50,6 @@ impl Vm {
         }
     }
 
-    /// Resolve and remove the command `name`, returning it (for `rename`).
-    /// Resolution is the full shared rule — current namespace, `namespace
-    /// path`, then global — matching C's `TclRenameCommand`, which finds the
-    /// source with `Tcl_FindCommand` (tclsh-pinned: `rename viap viap2`
-    /// inside a namespace whose path reaches `::pr::viap` moves that
-    /// command).
-    #[cfg(test)]
-    pub(crate) fn take_command(&mut self, name: &str) -> Option<Command> {
-        let key = self.resolve_command_fqn(self.current_ns(), name)?;
-        // A command that is present in the engine table may still be absent
-        // from the emulated release's surface.  Treat it exactly like a
-        // missing command here: otherwise `rename` (and `interp hide`, which
-        // uses the same removal seam) can move a hidden builtin to a registry-
-        // unknown name and make it callable again.
-        if self
-            .commands
-            .get(&key)
-            .is_some_and(|command| !self.builtin_command_visible_for_surface(&key, command))
-        {
-            return None;
-        }
-        self.take_command_unchecked_key(&key)
-    }
-
     /// Resolve and remove a command without consulting the emulated command
     /// surface.  This is for VM-owned teardown only (temporary `apply`
     /// procedures, coroutine state, and `TclOO` objects); those paths are

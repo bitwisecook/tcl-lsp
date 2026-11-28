@@ -19,4 +19,5 @@
 mod native_concat_selected_tests;
 mod native_concat_tests;
 mod native_equality_tests;
+mod native_jim_index;
 mod raw_value_tests;

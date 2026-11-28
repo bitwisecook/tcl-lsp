@@ -649,7 +649,7 @@ Tcl_SetByteArrayObj(
 
 ## Consumer bindings
 
-- [rust/tcl-vm/src/value_ops/native_jim_index.rs](../../../../rust/tcl-vm/src/value_ops/native_jim_index.rs), `original_indexed_binary_inputs_match_supported_native_public_projections` (linked): Software source definition checks indexed binary inputs match supported native public projections.
+- [rust/tcl-vm-it/tests/it_5/value_ops/native_jim_index/indexed_binary_native_projections633.rs](../../../../rust/tcl-vm-it/tests/it_5/value_ops/native_jim_index/indexed_binary_native_projections633.rs), `original_indexed_binary_inputs_match_supported_native_public_projections` (linked): Software source definition checks indexed binary inputs match supported native public projections.
 - [runtime/rust/src/value_ops/native_jim_index.rs](../../../../runtime/rust/src/value_ops/native_jim_index.rs), `original_indexed_binary_inputs_match_supported_native_public_projections` (linked): Software source definition checks indexed binary inputs match supported native public projections.
 
 ## Evidence

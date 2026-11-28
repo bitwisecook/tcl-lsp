@@ -531,6 +531,3 @@ impl OriginalNameFrame {
         scope.require(vm, current, "original Name selected target activation")
     }
 }
-
-#[cfg(test)]
-mod tests;

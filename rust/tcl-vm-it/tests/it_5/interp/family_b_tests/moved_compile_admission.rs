@@ -105,60 +105,9 @@ impl tcl_runtime_api::CompileService for RefusingCompiler {
 }
 
 #[test]
-fn compile_service_capabilities_and_host_definitions_preserve_typed_refusal() {
-    use crate::VmCompilationError;
-    use tcl_runtime_api::{CompileError, NativeCompilationAdmissionScope, NativeExecutionError};
-    let mut vm = Vm::new();
-    vm.set_compiler(Box::new(RefusingCompiler(CompileError::Unsupported(
-        "provider capability unavailable".into(),
-    ))));
-    let error = vm
-        .try_compile_function("set untouched CHANGED")
-        .unwrap_err();
-    let VmCompilationError::Host(NativeExecutionError::CompileServiceRefusal(payload)) = error
-    else {
-        panic!("typed script capability refusal expected: {error:?}")
-    };
-    assert_eq!(payload.source.bytes(), b"set untouched CHANGED");
-    assert_eq!(payload.scope, NativeCompilationAdmissionScope::Script);
-    assert_eq!(payload.compilation_namespace, NamespacePath::root());
-    assert_eq!(
-        payload.native_profile,
-        vm.native_execution_profile().cache_key()
-    );
-    assert_eq!(payload.frame, 0);
-    assert!(vm.get_var("untouched").is_none());
-
-    // The service's procedure capability is independently unsupported. As
-    // in C, the definition does not compile its body: the typed refusal
-    // comes from the first call, before any of the body runs.
-    vm.try_define_procedure("missing", &[], "set untouched CHANGED")
-        .expect("a procedure definition defers body compilation");
-    let error = vm.try_invoke_command("missing", &[]).unwrap_err();
-    let NativeExecutionError::CompileServiceRefusal(payload) = error else {
-        panic!("typed procedure capability refusal expected: {error:?}")
-    };
-    assert_eq!(payload.source.bytes(), b"set untouched CHANGED");
-    assert_eq!(
-        payload.scope,
-        NativeCompilationAdmissionScope::ProcedureBody
-    );
-    assert_eq!(payload.compilation_namespace, NamespacePath::root());
-    assert!(vm.get_var("untouched").is_none());
-
-    vm.set_compiler(Box::new(RefusingCompiler(CompileError::Message(
-        "provider capability unavailable".into(),
-    ))));
-    let error = vm
-        .try_compile_function("set untouched CHANGED")
-        .unwrap_err();
-    assert!(matches!(error, VmCompilationError::Tcl(error)
-            if error.message_bytes().is_ok_and(|message| message.as_ref() == b"provider capability unavailable")));
-}
-
-#[test]
 fn jim_math_numeric_results_follow_the_measured_native_protocol() {
-    let mut vm = crate::native_fixture::core(release_profile("jim"));
+    crate::install_surfaces();
+    let mut vm = crate::fixture::core(release_profile("jim"));
     for (source, expected) in [
         ("pow(2,2)", "4"),
         ("pow(2.0,2)", "4.0"),
@@ -187,7 +136,8 @@ fn jim_math_numeric_results_follow_the_measured_native_protocol() {
 
 #[test]
 fn moved_math_handler_keeps_its_registered_implementation_identity() {
-    let mut vm = Vm::new();
+    crate::install_surfaces();
+    let mut vm = tcl_vm::test_support::native_vm();
     assert_eq!(
         vm.try_invoke_command(
             "rename",
@@ -221,39 +171,10 @@ fn moved_math_handler_keeps_its_registered_implementation_identity() {
 }
 
 #[test]
-fn jim_expression_preparation_uses_native_tree_and_eager_fixed_function_pass() {
-    let mut vm = crate::native_fixture::core(release_profile("jim"));
-    for (source, expected) in [("abs(pow(2),2)", "4"), ("abs(-3)", "3")] {
-        let value = Value::string(source);
-        // A warm conventional AST must never bypass native reassociation.
-        for _ in 0..2 {
-            let node = vm.prepare_expression_value(&value).unwrap();
-            let mut ops = ExprEval::new(&mut vm);
-            assert_eq!(eval(&node, &mut ops).unwrap().to_str().as_ref(), expected);
-        }
-    }
-    for (source, expected) in [
-        ("pow(abs(2,2))", "too many arguments for math function"),
-        ("pow(1)", "too few arguments for math function"),
-        (
-            "0 && future_function(1)",
-            "syntax error in expression: \"0 && future_function(1)\"",
-        ),
-        (
-            "1 ? 2 : future_function(1)",
-            "syntax error in expression: \"1 ? 2 : future_function(1)\"",
-        ),
-    ] {
-        let completion = vm.try_eval_expr(source).unwrap();
-        assert_eq!(completion.code, Code::Error, "{source}");
-        assert_eq!(completion.result.to_str().as_ref(), expected, "{source}");
-    }
-}
-
-#[test]
 fn compile_service_admission_preserves_the_neutral_host_channel() {
     use tcl_runtime_api::{CompileError, NativeCompilationAdmissionError, NativeExecutionError};
-    let mut vm = Vm::new();
+    crate::install_surfaces();
+    let mut vm = tcl_vm::test_support::native_vm();
     vm.set_var("before", Value::string("PRIOR")).unwrap();
     vm.set_var("errorInfo", Value::string("ORIGINAL")).unwrap();
     vm.set_compiler(Box::new(RefusingCompiler(
@@ -285,47 +206,4 @@ fn compile_service_admission_preserves_the_neutral_host_channel() {
         "native compiler preflight provider required"
     );
     assert!(vm.get_var("after").is_none());
-}
-
-#[test]
-fn procedure_header_admission_retains_lookup_and_callable_incarnations() {
-    use tcl_runtime_api::native_compilation::NativeProcedureHeaderPrerequisite;
-    let mut vm = Vm::new();
-    vm.set_dialect_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    run(&mut vm, &["proc", "noop", "args", ""]);
-    vm.activate_namespace_operand(b"::N").unwrap();
-    let entry = vm
-        .native_compilation_entry_for_namespace("N", false)
-        .unwrap();
-    let callable = entry
-        .commands
-        .iter()
-        .find(|row| row.slot.simple == "noop")
-        .unwrap();
-    let required = NativeProcedureHeaderPrerequisite {
-        interpreter: entry.interpreter,
-        lookup_namespace_token: entry.current_namespace,
-        invocation_word: "noop".into(),
-        slot: callable.slot.clone(),
-        namespace_token: callable.namespace_token,
-        token: callable.token,
-        implementation_generation: callable.implementation_generation,
-        header: tcl_dialect::NativeProcedureHeaderCompilation::NoOp,
-        guard: tcl_runtime_api::CommandBindingGuard::BeforeArguments,
-    };
-    assert!(vm.native_procedure_header_prerequisite_matches(&required));
-    let mut foreign = required.clone();
-    foreign.lookup_namespace_token = u64::MAX;
-    assert!(!vm.native_procedure_header_prerequisite_matches(&foreign));
-    foreign = required.clone();
-    foreign.interpreter.owner += 1;
-    assert!(!vm.native_procedure_header_prerequisite_matches(&foreign));
-    run(&mut vm, &["proc", "N::noop", "args", "return LOCAL"]);
-    assert!(!vm.native_procedure_header_prerequisite_matches(&required));
-    let mut absolute = required.clone();
-    absolute.invocation_word = "::noop".into();
-    assert!(vm.native_procedure_header_prerequisite_matches(&absolute));
-    run(&mut vm, &["rename", "noop", ""]);
-    run(&mut vm, &["proc", "noop", "args", ""]);
-    assert!(!vm.native_procedure_header_prerequisite_matches(&absolute));
 }

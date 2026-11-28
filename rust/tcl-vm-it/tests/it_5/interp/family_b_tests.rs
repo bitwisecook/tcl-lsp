@@ -19,7 +19,9 @@
 //! The Family-B contract the VM satisfies, through its public API.
 
 use crate::prelude::*;
-use tcl_runtime_api::guard::{GuardIdentity, GuardToken};
+use tcl_runtime_api::GLOBAL_FRAME;
+use tcl_runtime_api::guard::{GuardDomain, GuardDomains, GuardError, GuardIdentity, GuardToken};
+use tcl_vm::{Commands, VarStore};
 
 const GUARDED_IDENTITY: GuardIdentity = GuardIdentity::new(1, 41);
 
@@ -75,6 +77,10 @@ thread_local! {
 mod hidden_commands;
 mod host_activation;
 mod intrinsic_guards;
+mod moved_compile_admission;
+mod moved_intrinsic_guards;
+mod moved_native_entry_identity;
+mod moved_variables;
 mod variables;
 
 /// `return -code error -level 0` carries no `-errorcode` in the options a
