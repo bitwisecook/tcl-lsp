@@ -101,7 +101,7 @@ pub(super) use super::{class_hierarchy, confusables_table, state, types, utils};
 // Re-export the family helpers exercised by this module's unit tests so the
 // `tests` submodule reaches them through its `use super::*`.
 #[cfg(test)]
-pub(in crate::analyser::diagnostics) use dataflow::{body_references_param, find_ipv6_candidates};
+pub(in crate::analyser::diagnostics) use dataflow::find_ipv6_candidates;
 #[cfg(test)]
 pub(in crate::analyser::diagnostics) use helpers::find_dotted_quads;
 #[cfg(test)]
@@ -497,26 +497,6 @@ impl Analyser {
             .with_interprocedural(registry, dialect_opt);
             self.emit_cfg_ssa_diagnostics_with_cu(&cu, registry);
         }));
-    }
-
-    /// Test fixture: the CFG/SSA-phase diagnostics of `source` analysed as a
-    /// whole document under this analyser's profile, through the checked
-    /// complete-input `analyse` ingress (and so its supplied-source entry).
-    /// `self.result` keeps the analysis facts, with only that phase's
-    /// diagnostics. A supplied `cu_override` is still consumed directly.
-    #[cfg(test)]
-    fn emit_document_cfg_ssa_diagnostics_for_test(&mut self, source: &str) {
-        if let Some(cu) = self.cu_override.take() {
-            let generation = self.analysis_context();
-            let registry = generation.commands().as_ref();
-            self.emit_cfg_ssa_diagnostics_with_cu(cu.as_unit(), registry);
-            return;
-        }
-        let dialect = self.profile.name;
-        self.cfg_ssa_capture_for_test = Some(Vec::new());
-        let mut result = self.analyse(source, dialect);
-        result.diagnostics = self.cfg_ssa_capture_for_test.take().unwrap_or_default();
-        self.result = result;
     }
 
     /// Settle explicitly Logical constructor reporting labels, then produce
