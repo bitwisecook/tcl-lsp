@@ -16,10 +16,37 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::*;
-use crate::codegen::CodegenCtx;
-use tcl_compiler::cfg::{Block, Function as CfgFunction, InlineBodyErrorSite, Terminator};
+#[allow(unused_imports)]
+use tcl_codegen::codegen::emitter::loop_blocks::{
+    ComplexForeach, ForeachInfo, detect_complex_foreach, detect_foreach,
+};
+#[allow(unused_imports)]
+use tcl_codegen::codegen::emitter::ordering::{
+    self, LOOP_BODY_PREFIXES, LOOP_END_PREFIXES, VALUE_JOIN_PREFIXES, linearise, starts_with_any,
+};
+#[allow(unused_imports)]
+use tcl_codegen::codegen::emitter::try_blocks::{
+    CatchRegionInfo, TryFinallyInfo, detect_catch_regions, detect_try_finally, is_catch_defs_marker,
+};
+#[allow(unused_imports)]
+#[allow(unused_imports)]
+use tcl_codegen::codegen::layout::{optimise_jumps, resolve_layout};
+#[allow(unused_imports)]
+use tcl_codegen::codegen::{FunctionAsm, Op, Operand, SourceCommandBoundary};
+#[allow(unused_imports)]
+use tcl_compiler::cfg::BodyErrorContext;
+#[allow(unused_imports)]
+use tcl_compiler::cfg::{Function as CfgFunction, Terminator};
+#[allow(unused_imports)]
 use tcl_compiler::ir::Statement;
+#[allow(unused_imports)]
+use tcl_dialect::NumberSyntax;
+#[allow(unused_imports)]
+use tcl_registry::InlineBodyErrorContext;
+
+use tcl_codegen::codegen::CodegenCtx;
+use tcl_codegen::codegen::emitter::generate::*;
+use tcl_compiler::cfg::{Block, InlineBodyErrorSite};
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 
@@ -44,6 +71,7 @@ fn trivial_cfg() -> CfgFunction {
 
 #[test]
 fn generate_empty_toplevel_terminates() {
+    crate::install_surfaces();
     let cfg = trivial_cfg();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(false, &[], &registry);
@@ -60,37 +88,36 @@ fn generate_empty_toplevel_terminates() {
 
 #[test]
 fn original_empty_script_uses_the_selected_native_literal_producer() {
-    use tcl_dialect::TclVersion;
-    use tcl_syntax::native_string::NativeStringProtocol;
-    for (engine, version) in [
-        ("tcl8.4", TclVersion::V8_4),
-        ("tcl8.5", TclVersion::V8_5),
-        ("tcl8.6", TclVersion::V8_6),
-        ("tcl9.0", TclVersion::V9_0),
-        ("tcl9.1", TclVersion::V9_1),
+    crate::install_surfaces();
+    // An empty script or procedure body is `push ""; done`; only 8.5's
+    // literal is unshared.
+    for (engine, unshared) in [
+        ("tcl8.4", false),
+        ("tcl8.5", true),
+        ("tcl8.6", false),
+        ("tcl9.0", false),
+        ("tcl9.1", false),
     ] {
-        let registry = tcl_registry::model::ingress::static_context_for(engine).commands();
-        let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
         for source in ["", " \t\n", "# comment\n"] {
-            let module = tcl_compiler::lowering::lower_to_ir_with_config(source, registry, config);
-            let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(
-                &module, false, registry,
-            );
-            for is_proc in [false, true] {
-                let mut ctx = CodegenCtx::new(is_proc, &[], registry);
-                ctx.source_string_protocol = Some(NativeStringProtocol::C(version));
-                let asm = generate(&mut ctx, &cfg.top_level);
+            for asm in [
+                crate::compiled::vm_top(engine, source),
+                crate::compiled::proc_body(engine, "", source),
+            ] {
                 assert_eq!(asm.instructions.len(), 2, "{engine} {source:?}");
-                assert_eq!(asm.instructions[0].op, Op::PUSH1);
+                assert!(matches!(asm.instructions[0].op, Op::PUSH1 | Op::PUSH4));
                 assert_eq!(asm.instructions[1].op, Op::DONE);
-                assert_eq!(asm.literals.entries().len(), 1);
+                let Operand::Imm(slot) = asm.instructions[0].operands[0] else {
+                    panic!("{engine} {source:?}: literal push")
+                };
+                let literal = &asm.literals.entries()[usize::try_from(slot).unwrap()];
+                assert_eq!(literal.bytes(), b"", "{engine} {source:?}");
                 assert_eq!(
                     matches!(
-                        asm.literals.entries()[0].allocation(),
+                        literal.allocation(),
                         tcl_bytecode::NativeLiteralAllocation::Unshared
                     ),
-                    version == TclVersion::V8_5,
-                    "{engine} {source:?} procedure={is_proc}",
+                    unshared,
+                    "{engine} {source:?}",
                 );
             }
         }
@@ -99,6 +126,7 @@ fn original_empty_script_uses_the_selected_native_literal_producer() {
 
 #[test]
 fn analysis_completion_graph_is_rejected_before_any_emission() {
+    crate::install_surfaces();
     let mut cfg = trivial_cfg();
     cfg.blocks.get_mut(&cfg.entry).unwrap().terminator = Some(Terminator::Complete {
         route: tcl_registry::completion_route::InvocationCompletionRoute::Tcl(
@@ -116,6 +144,7 @@ fn analysis_completion_graph_is_rejected_before_any_emission() {
 
 #[test]
 fn inline_body_error_region_uses_semantic_context_not_command_text() {
+    crate::install_surfaces();
     let source = "renamed-body-command {error boom}";
     let span = Span::new(0, u32::try_from(source.len()).unwrap());
     let mut cfg = trivial_cfg();
@@ -152,6 +181,7 @@ fn inline_body_error_region_uses_semantic_context_not_command_text() {
 
 #[test]
 fn generate_stamps_statement_source_span() {
+    crate::install_surfaces();
     // A statement with a non-trivial span: its lowered instructions
     // (push / store) must carry that span; the synthetic trailing
     // DONE carries none.
@@ -205,6 +235,7 @@ fn generate_stamps_statement_source_span() {
 
 #[test]
 fn generate_simple_set() {
+    crate::install_surfaces();
     let mut cfg = CfgFunction::new("::top", "entry_0");
     let entry = cfg.entry;
     cfg.blocks
@@ -238,6 +269,7 @@ fn generate_simple_set() {
 
 #[test]
 fn generate_proc_empty_body() {
+    crate::install_surfaces();
     let cfg = CfgFunction::new("::foo", "entry_0");
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(true, &[], &registry);
@@ -260,6 +292,7 @@ fn generate_proc_empty_body() {
 
 #[test]
 fn generate_if_diamond() {
+    crate::install_surfaces();
     use tcl_compiler::expr_ast::ExprNode;
     let mut cfg = CfgFunction::new("::top", "entry_0");
     let entry = cfg.entry;

@@ -1828,6 +1828,3 @@ fn block_has_work(cfg: &CfgFunction, blk: &tcl_compiler::cfg::Block, is_proc: bo
         None => false,
     }
 }
-
-#[cfg(test)]
-mod tests;
