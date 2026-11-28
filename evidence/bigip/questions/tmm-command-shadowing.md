@@ -65,4 +65,4 @@ In TMM the command table is one per TMM interpreter, shared by every rule on the
 
 ## Still open
 
-whether `call` targets can be shadowed; whether `info commands` exposes the replacement to an audit rule (`info procs ::*::*` did not list it).
+Nothing for 21.x.
