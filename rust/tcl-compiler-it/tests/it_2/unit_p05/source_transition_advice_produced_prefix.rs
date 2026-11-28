@@ -254,3 +254,46 @@ fn original_produced_prefix_keeps_logical_context_capture_and_terminal_refusals(
             .is_none()
     );
 }
+
+#[test]
+fn logical_produced_prefix_retains_consensus_roles_without_an_entered_frame() {
+    crate::install_surfaces();
+    // naming.source.original-produced-command-prefix
+    // docs/design/analysis/name-resolution-proofs/original-produced-command-prefix.md
+    let profile = tcl_dialect::DialectProfile::plain_tcl();
+    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        profile,
+        profile,
+        tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
+        tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
+    );
+    let source = "uplevel #0 [list upvar #0 originalName localName]";
+    let analysis = Analyser::new()
+        .with_resolved_input(input)
+        .analyse(source, profile.name);
+    let segment = builder(source, &analysis);
+    let words = source_produced_command_prefix_words(source, &analysis, &segment).unwrap();
+    let OriginalRegistrySource::ProducedPrefix(prefix) = words.source() else {
+        panic!("missing own list-built prefix");
+    };
+    assert_eq!(
+        prefix.parent().logical_source_input(),
+        analysis.resolved_input.as_ref()
+    );
+    assert_eq!(
+        words.operands()[2]
+            .as_ref()
+            .unwrap()
+            .word()
+            .unwrap()
+            .bytes(),
+        b"localName"
+    );
+    assert!(!words.operands_preserve_source_lookup());
+    let context = analysis.resolved_input.as_ref().unwrap().context_registry();
+    assert!(!prefix.matches_source_context(
+        &tcl_lexer::SourceImage::native(source.as_bytes()),
+        analysis.body_lexer_config.unwrap(),
+        &context,
+    ));
+}

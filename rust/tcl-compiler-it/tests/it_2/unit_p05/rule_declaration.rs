@@ -133,3 +133,63 @@ fn direct_loader_registration_preserves_the_later_original_procedure_handler() {
             .all(|candidate| !candidate.unknown)
     );
 }
+
+/// The rule-loader event bodies the analysis offers for the `when` at
+/// `offset`.
+fn event_bodies(bindings: &SourceCommandBindings, offset: u32) -> Vec<String> {
+    bindings
+        .deferred_rule_declaration_candidates(offset)
+        .into_iter()
+        .flatten()
+        .filter_map(|candidate| candidate.body.as_ref())
+        .map(|body| body.text.try_text().unwrap().to_owned())
+        .collect()
+}
+
+#[test]
+fn compiler_unknown_keeps_only_the_validated_rule_loader_event_inventory() {
+    crate::install_surfaces();
+    let source = "when HTTP_REQUEST {set selected YES}";
+    let bindings = analyse(source);
+    assert_eq!(event_bodies(&bindings, 0), ["set selected YES"]);
+    let invocation = bindings.invocation_at_source("when", 0);
+    assert!(invocation.proved_execution_target().is_none());
+    assert_eq!(
+        invocation.native_compilation_admission_selection(),
+        tcl_registry::native_compilation::NativeCompilationSelection::Unknown
+    );
+}
+
+#[test]
+fn rule_loader_inventory_declines_unbraced_and_replaced_event_handlers() {
+    crate::install_surfaces();
+    for source in [
+        "when HTTP_REQUEST bare",
+        "proc when args {return CUSTOM}; when HTTP_REQUEST {set selected YES}",
+    ] {
+        let offset = u32::try_from(source.find("when HTTP_REQUEST").unwrap()).unwrap();
+        assert!(
+            event_bodies(&analyse(source), offset).is_empty(),
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn earlier_compiler_residual_does_not_erase_later_possible_event_inventory() {
+    crate::install_surfaces();
+    let source = "when CLIENT_ACCEPTED {set selected YES}; when HTTP_REQUEST {set later YES}";
+    let bindings = analyse(source);
+    assert_eq!(event_bodies(&bindings, 0), ["set selected YES"]);
+    let offset = u32::try_from(source.find("when HTTP_REQUEST").unwrap()).unwrap();
+    let candidates = bindings
+        .deferred_rule_declaration_candidates(offset)
+        .unwrap();
+    assert!(candidates.iter().all(|candidate| candidate.unknown));
+    assert!(candidates.iter().any(|candidate| {
+        candidate
+            .body
+            .as_ref()
+            .is_some_and(|body| body.text.try_text().unwrap() == "set later YES")
+    }));
+}

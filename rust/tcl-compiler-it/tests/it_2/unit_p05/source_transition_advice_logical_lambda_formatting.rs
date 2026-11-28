@@ -92,3 +92,69 @@ fn decoded_logical_unicode_and_nested_bom_keep_the_field_grammar() {
     assert!(bom.words(&command, &input).is_none());
     assert!(phase("apply {{} body ::N extra}").1.is_none());
 }
+#[test]
+fn logical_decoded_phase_keeps_original_parent_and_conditional_role_debt() {
+    crate::install_surfaces();
+    let source = r"apply {{} if\ 1\ \{puts\ hi\} ::}";
+    let (input, phase) = phase(source);
+    let phase = phase.expect("actual configured Logical lambda field");
+    assert_eq!(phase.image().try_text().unwrap(), "if 1 {puts hi}");
+    let command = tcl_source::segment::segment_commands_with_offset_and_config(
+        phase.image().try_text().unwrap(),
+        0,
+        input.lexer_config(),
+    )
+    .remove(0);
+    let words = phase
+        .words(&command, &input)
+        .expect("actual conditional child roles");
+    assert!(
+        words
+            .roles()
+            .unwrap()
+            .iter()
+            .any(|(_, role)| *role == tcl_registry::ArgRole::Body)
+    );
+    assert!(!words.operands_preserve_source_lookup());
+    let tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(
+        advice,
+    ) = words.source()
+    else {
+        panic!("source phase only");
+    };
+    assert!(advice.original_head().native_input().is_none());
+    assert!(
+        advice
+            .obligations()
+            .contains(&SourceCommandTransitionObligation::DeferredLogicalBodyApplicability)
+    );
+    assert_eq!(
+        advice.original_words().first().unwrap().image(),
+        phase.image()
+    );
+    let foreign = tcl_source::segment::segment_commands_with_offset_and_config(
+        "if 1 {puts no}",
+        0,
+        input.lexer_config(),
+    )
+    .remove(0);
+    assert!(phase.words(&foreign, &input).is_none());
+    let mut analyser = tcl_compiler::analyser::Analyser::new();
+    let foreign_input = analyser.prepare_analysis_input("tcl8.4").unwrap();
+    assert!(phase.words(&command, &foreign_input).is_none());
+    let literal_config = tcl_lexer::LexerConfig {
+        brace_backslash_newline: if input.lexer_config().brace_backslash_newline.folds() {
+            tcl_dialect::BraceBackslashNewline::Literal
+        } else {
+            tcl_dialect::BraceBackslashNewline::Folds
+        },
+        ..input.lexer_config()
+    };
+    let configured = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        input.analyser_profile(),
+        input.unit_profile(),
+        input.context_registry(),
+        literal_config,
+    );
+    assert!(phase.words(&command, &configured).is_none());
+}

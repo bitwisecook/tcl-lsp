@@ -451,37 +451,3 @@ impl AnalysisResult {
         )
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::analyser::Analyser;
-    #[test]
-    fn unknown_namespace_path_keeps_document_math_syntax_without_lookup_candidates() {
-        let source = "interp alias {} compute {} expr; unknown_prefix; compute {max(1, 2)}";
-        let analysis = Analyser::new().analyse(source, "tcl");
-        let offset = u32::try_from(source.find("max(").unwrap()).unwrap();
-        let occurrence = analysis
-            .logical_math_function_at(source, offset)
-            .expect("actual root expression scope is independent of command candidate lookup");
-        assert!(occurrence.has_earlier_unknown_mutations());
-        assert!(occurrence.coordinates().is_none());
-        assert!(occurrence.source_declarations(&analysis).is_none());
-        assert!(occurrence.builtin_metadata(&analysis).is_some());
-        assert_ne!(occurrence.parent().lineage(), []);
-        let input = analysis.resolved_input.as_ref().unwrap();
-        let document = occurrence.document.as_ref().unwrap();
-        assert!(document.matches_source(
-            occurrence.original.image(),
-            input,
-            occurrence.parent().original_words()
-        ));
-        assert!(!document.matches_source(
-            occurrence.original.image(),
-            input,
-            &occurrence.parent().original_words()[..1]
-        ));
-        let changed = SourceImage::document(&format!("{source} "));
-        assert!(!document.matches_source(&changed, input, occurrence.parent().original_words()));
-    }
-}

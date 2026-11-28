@@ -154,40 +154,6 @@ fn root_declaration_scope_requires_actual_retained_global_context() {
 }
 
 #[test]
-fn restored_body_receipts_stay_in_original_namespace_context() {
-    let source = "namespace eval a {expr {1 + 2}}; namespace eval b {expr {3 + 4}}";
-    let bindings = SourceCommandBindings::analyse(
-        source,
-        tcl_lexer::LexerConfig::default(),
-        &tcl_registry::CommandRegistry::build_default(),
-    );
-    let original =
-        ExecutedScriptSource::contiguous(Arc::clone(bindings.source_origin().unwrap()), source, 0)
-            .unwrap();
-    let proofs = bindings.expression_preparations_for_script(&original);
-    assert_eq!(proofs.len(), 2);
-    assert_ne!(proofs[0].namespace_key, proofs[1].namespace_key);
-    for proof in proofs {
-        let mut script = crate::ir::Script::new();
-        script.executed_source = Some(Arc::new(original.clone()));
-        script.namespace_context = Some(Box::new(proof.namespace_key.clone()));
-        assert!(bindings.restore_script_bindings(&mut script));
-        assert_eq!(script.expression_preparations, vec![proof.clone()]);
-        let selected = bindings
-            .selected_source_in_context(&original, &proof.namespace_key)
-            .unwrap();
-        assert_eq!(
-            script.implicit_math_invocations,
-            selected.implicit_math_invocations_for_script(&original)
-        );
-        assert_eq!(
-            script.namespace_context.as_deref(),
-            Some(&proof.namespace_key)
-        );
-    }
-}
-
-#[test]
 fn lambda_original_namespace_overrides_callers_context_key() {
     let source = "namespace eval other {proc helper {} {return OTHER}}; \
         proc helper {} {return ROOT}; apply {{} {helper} ::other}";

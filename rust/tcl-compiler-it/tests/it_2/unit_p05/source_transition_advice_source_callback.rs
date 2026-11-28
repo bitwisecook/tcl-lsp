@@ -431,3 +431,54 @@ fn original_package_callback_receipts_require_selected_package_availability() {
         );
     }
 }
+
+#[test]
+fn original_callback_source_target_keeps_held_target_name_and_known_refusal_boundary() {
+    crate::install_surfaces();
+    // naming.source.original-callback-procedure-target
+    // docs/design/analysis/name-resolution-proofs/source-original-callback-procedure-target.md
+    for source in [
+        "proc target {a b c} {}; interp alias {} cb {} target FIXED; rename target held; lsort -command cb {3 1 2}",
+        "proc target {a b c} {}; interp alias {} cb {} target FIXED; rename target {}; lsort -command cb {3 1 2}",
+        "proc cb {a b c} {}; rename cb {}; lsort -command cb {3 1 2}",
+        "interp alias {} a {} b; interp alias {} b {} a; lsort -command a {3 1 2}",
+        "proc cb {a b c} {}; interp alias {} cb child target FIXED; lsort -command cb {3 1 2}",
+    ] {
+        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let head = if source.contains("-command a ") {
+            b"a".as_slice()
+        } else {
+            b"cb".as_slice()
+        };
+        let _prefix = callback_prefix(&analysis, head);
+    }
+    let source = "proc target {a b c} {}; interp alias {} cb {} target FIXED; rename target held; proc target {a b c d} {}; lsort -command {cb BAKED} {3 1 2}";
+    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let prefix = callback_prefix(&analysis, b"cb");
+    let lookup = source_callback_procedure_target_at(
+        source,
+        &analysis,
+        at(source, "lsort -command"),
+        &prefix,
+    )
+    .unwrap();
+    let target = lookup
+        .target()
+        .expect("held alias name joins the genuine replacement declaration");
+    assert_eq!(
+        target
+            .source_procedure(&analysis)
+            .unwrap()
+            .declaration_site()
+            .offset,
+        at(source, "proc target {a b c d}")
+    );
+    assert_eq!(
+        target.captured_arguments()[0].literal_bytes(),
+        Some(b"FIXED".as_slice())
+    );
+    assert_eq!(prefix.baked_argument_count(), 1);
+    assert!(target.obligations().contains(
+        &tcl_compiler::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation
+    ));
+}

@@ -22,7 +22,9 @@
 use std::sync::Arc;
 use tcl_compiler::command_binding::SourceCommandBindings;
 
+use tcl_compiler::command_binding::SourceExpressionPreparation;
 use tcl_names::command::CommandAllocationSite;
+use tcl_names::origin::ExecutedScriptSource;
 
 #[test]
 fn unknown_selected_namespace_preserves_only_absolute_command_lookup() {
@@ -94,4 +96,169 @@ fn frozen_eval_script_keeps_its_own_selected_command() {
             .proved_execution_target()
             .is_some_and(|target| target.command == "::set")
     );
+}
+
+#[test]
+fn entered_namespace_keeps_constructed_colon_owner() {
+    crate::install_surfaces();
+    let source = "namespace eval : {proc p {} {set x VALUE}}";
+    let registry = tcl_registry::CommandRegistry::build_default();
+    let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
+    let bindings = SourceCommandBindings::analyse_with_options(
+        source,
+        tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+        &registry,
+        tcl_compiler::command_binding::SourceAnalysisOptions {
+            invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
+            ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+        },
+    );
+    let invocation = bindings.invocation_at_source("namespace", 0);
+    let site = invocation.invocation_site().unwrap();
+    assert!(bindings.executed_script_at(site, 2).is_some());
+    let proc_offset = u32::try_from(source.find("proc p").unwrap()).unwrap();
+    let procedure = bindings.invocation_at_source("proc", proc_offset);
+    assert_eq!(procedure.lookup_namespace, ":::");
+}
+
+#[test]
+fn entered_lambda_body_resolves_in_its_own_namespace() {
+    crate::install_surfaces();
+    let source = "namespace eval other {proc helper {} {return OTHER}}\nproc helper {} {return ROOT}\nset x [apply {{} {proc dormant {} {::helper}; helper} ::other}]\nset inert {helper}\n";
+    let registry = tcl_registry::CommandRegistry::build_default();
+    let analysis =
+        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), &registry);
+    let offset = u32::try_from(source.find("; helper}").unwrap() + 2).unwrap();
+    let call = analysis.invocation_at_source("helper", offset);
+    let targets: Vec<_> = call
+        .execution_targets()
+        .chain(call.targets.iter())
+        .filter(|target| !target.registry_backed)
+        .map(|target| target.command.as_str())
+        .collect();
+    assert!(targets.contains(&"::other::helper"), "{targets:?}");
+    assert!(!targets.contains(&"::helper"), "{targets:?}");
+}
+
+#[test]
+fn namespace_selection_filters_changed_points_and_preserves_original_views() {
+    crate::install_surfaces();
+    // Implementation contract: naming.source.namespace-inventory-selection-sharing
+    // docs/design/analysis/name-resolution-proofs/source-namespace-inventory-selection-sharing.md
+    // Genuine mixed namespaces remain filtered. An unrelated namespace
+    // obtains no dispatch or expression preparation from a shared view.
+    let source = "namespace eval a {expr {1 + 2}}; namespace eval b {expr {3 + 4}}";
+    let analysis = SourceCommandBindings::analyse(
+        source,
+        tcl_lexer::LexerConfig::default(),
+        &tcl_registry::CommandRegistry::build_default(),
+    );
+    let script =
+        ExecutedScriptSource::contiguous(Arc::clone(analysis.source_origin().unwrap()), source, 0)
+            .unwrap();
+    let preparations = analysis.expression_preparations_for_script(&script);
+    assert_eq!(preparations.len(), 2);
+    let namespace = &preparations[0].namespace_key;
+    let selected = analysis
+        .selected_source_in_context(&script, namespace)
+        .unwrap();
+    assert_eq!(
+        selected.expression_preparations_for_script(&script),
+        vec![preparations[0].clone()]
+    );
+    let again = selected
+        .selected_source_in_context(&script, namespace)
+        .unwrap();
+    assert_eq!(
+        again.expression_preparations_for_script(&script),
+        vec![preparations[0].clone()]
+    );
+    let unrelated = tcl_names::namespace::SourceNamespaceKey::authored("::unrelated");
+    let absent = analysis
+        .selected_source_in_context(&script, &unrelated)
+        .unwrap();
+    assert!(absent.invocation_at_source("", 0).unknown);
+    assert_eq!(
+        absent.expression_preparations_for_script(&script),
+        [] as [SourceExpressionPreparation; 0]
+    );
+    assert_eq!(
+        analysis.expression_preparations_for_script(&script),
+        preparations
+    );
+}
+
+#[test]
+fn selected_body_keeps_expression_preparation_in_its_original_namespace() {
+    crate::install_surfaces();
+    let source = "namespace eval a {expr {1 + 2}}; namespace eval b {expr {3 + 4}}";
+    let analysis = SourceCommandBindings::analyse(
+        source,
+        tcl_lexer::LexerConfig::default(),
+        &tcl_registry::CommandRegistry::build_default(),
+    );
+    let script =
+        ExecutedScriptSource::contiguous(Arc::clone(analysis.source_origin().unwrap()), source, 0)
+            .unwrap();
+    let preparations = analysis.expression_preparations_for_script(&script);
+    assert_eq!(preparations.len(), 2, "{preparations:?}");
+    assert_ne!(preparations[0].namespace_key, preparations[1].namespace_key);
+    for original in &preparations {
+        let selected = analysis
+            .selected_source_in_context(&script, &original.namespace_key)
+            .unwrap();
+        assert_eq!(
+            selected.expression_preparations_for_script(&script),
+            vec![original.clone()]
+        );
+    }
+    let unrelated = tcl_names::namespace::SourceNamespaceKey::authored("::unrelated");
+    assert_eq!(
+        analysis
+            .selected_source_in_context(&script, &unrelated)
+            .unwrap()
+            .expression_preparations_for_script(&script),
+        [] as [SourceExpressionPreparation; 0]
+    );
+    assert_eq!(
+        analysis.expression_preparations_for_script(&script),
+        preparations
+    );
+}
+
+#[test]
+fn decoded_body_points_remain_in_their_actual_source_instance() {
+    crate::install_surfaces();
+    let source = "eval \"set x\\x20VALUE\"; list $x";
+    let analysis = SourceCommandBindings::analyse(
+        source,
+        tcl_lexer::LexerConfig::default(),
+        &tcl_registry::CommandRegistry::build_default(),
+    );
+    let parent = CommandAllocationSite {
+        source: Arc::clone(analysis.source_origin().unwrap()),
+        offset: 0,
+    };
+    let script = analysis
+        .executed_script_at(&parent, 0)
+        .expect("executed eval operand");
+    assert_eq!(script.text.try_text().unwrap(), "set x VALUE");
+    assert!(matches!(
+        script.mapping,
+        tcl_names::origin::ExecutedScriptMapping::Materialised
+    ));
+    let selected = analysis.selected_source(script).unwrap();
+    assert!(
+        selected
+            .invocation_at_source("set", 0)
+            .proved_execution_target()
+            .is_some_and(|target| target.registry_backed)
+    );
+    assert!(
+        analysis
+            .invocation_at_origin(&script.origin, 0)
+            .proved_execution_target()
+            .is_some()
+    );
+    assert_ne!(script.origin, parent.source);
 }

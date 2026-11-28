@@ -41,3 +41,62 @@ fn opaque_literal_channel_keeps_its_original_call_debt() {
         .unwrap();
     assert_ne!(call.uncertain_operations(), []);
 }
+#[test]
+fn quiet_root_call_advice_keeps_its_genuine_query_and_body_horizon() {
+    crate::install_surfaces();
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let source = "proc host_old {value} {return $value}\nset host_marker VALUE; proc host_caller {} {return [host_old 7]}\n";
+        let analysis = Analyser::new().analyse(source, dialect);
+        let _input = analysis.resolved_input.as_ref().unwrap();
+        let realm = analysis.retained_command_realm().unwrap();
+        let _bindings = realm.source_bindings_ref();
+        let offset = u32::try_from(source.find("host_old 7").unwrap()).unwrap();
+        let calls =
+            tcl_compiler::registry_invocation::source_structure::source_original_procedure_calls(
+                source, &analysis,
+            )
+            .unwrap();
+        assert!(calls.iter().any(|call| {
+            call.original_words()
+                .first()
+                .is_some_and(|head| head.span().start() == offset)
+                && call.uncertain_operations().is_empty()
+        }));
+        let foreign = Analyser::new().analyse(source, dialect);
+        let _foreign_bindings = foreign
+            .retained_command_realm()
+            .unwrap()
+            .source_bindings_ref();
+
+        for earlier in ["puts VALUE", "set host_marker [opaque]"] {
+            let source = format!(
+                "proc host_old {{value}} {{return $value}}; {earlier}; proc host_caller {{}} {{return [host_old 7]}}"
+            );
+            let analysis = Analyser::new().analyse(&source, dialect);
+            let calls =
+                tcl_compiler::registry_invocation::source_structure::source_original_procedure_calls(
+                    &source, &analysis,
+                )
+                .unwrap();
+            assert!(
+                !calls
+                    .iter()
+                    .any(|call| call.uncertain_operations().is_empty()),
+                "{dialect}: {source}"
+            );
+        }
+        let source = "proc host_old {value} {return $value}; set host_marker VALUE; proc host_caller {} {opaque; return [host_old 7]}";
+        let analysis = Analyser::new().analyse(source, dialect);
+        let calls =
+            tcl_compiler::registry_invocation::source_structure::source_original_procedure_calls(
+                source, &analysis,
+            )
+            .unwrap();
+        assert!(
+            !calls
+                .iter()
+                .any(|call| call.uncertain_operations().is_empty()),
+            "{dialect}: body-local debt"
+        );
+    }
+}

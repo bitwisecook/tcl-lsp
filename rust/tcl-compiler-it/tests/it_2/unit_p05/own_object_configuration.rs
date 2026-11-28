@@ -208,3 +208,36 @@ fn original_own_object_inline_member_installs_the_script_layout_entry() {
         );
     }
 }
+
+#[test]
+fn original_own_object_readonly_target_retains_no_generated_name() {
+    crate::install_surfaces();
+    // Implementation contract: naming.tcloo.original-own-object-method-transfer
+    // docs/design/analysis/name-resolution-proofs/tcloo-original-own-object-method-transfer.md
+    let source = r"oo::class create C {}; set object [C new]; oo::objdefine $object {method own\uD800 {} {}}; $object own\uD800";
+    for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
+        let bindings = analyse(source, dialect);
+        let offset = u32::try_from(source.rfind("$object own").unwrap()).unwrap();
+        let binding = bindings.invocation_at_source("", offset);
+        let (proof, entries) = binding
+            .own_object_method_entries_at_dispatch()
+            .expect(dialect);
+        let entry = entries.values().next().unwrap();
+        assert_eq!(entry.declaring_object(), Some(proof.allocation()));
+        assert_eq!(entry.original_name_input().bytes(), b"own\xed\xa0\x80");
+    }
+}
+
+#[test]
+fn original_own_object_body_does_not_borrow_class_instance_variables() {
+    crate::install_surfaces();
+    // Implementation contract: naming.tcloo.original-own-object-method-transfer
+    // docs/design/analysis/name-resolution-proofs/tcloo-original-own-object-method-transfer.md
+    let source = "oo::class create C {variable x; method base {} {}}; C create d; oo::objdefine d {method own {} {::info exists x}}; d own";
+    let bindings = analyse(source, "tcl8.6");
+    let binding = bindings.invocation_at_source(
+        "::info",
+        u32::try_from(source.find("::info exists x").unwrap()).unwrap(),
+    );
+    assert!(!binding.variable_context.instance_vars.contains("x"));
+}

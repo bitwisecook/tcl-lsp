@@ -26,6 +26,8 @@ use tcl_compiler::naming::normalise_qualified_name as nqn;
 use tcl_registry::CommandRegistry;
 
 mod cfg_lattice;
+mod evaluated_bodies;
+mod module_bindings;
 mod mutation_summary;
 mod source_walk;
 use tcl_compiler::command_binding::*;
@@ -70,4 +72,34 @@ fn allocation_source(source: &str) -> SourceCommandBindings {
             ..SourceAnalysisOptions::default()
         },
     )
+}
+
+/// The invocation a bare call to `head` appended after `source` resolves to.
+fn probe(source: &str, head: &str) -> SourceInvocationBinding {
+    let full = format!("{source}\n{head}");
+    let offset = u32::try_from(full.rfind(head).unwrap()).unwrap();
+    allocation_source(&full).invocation_at_source(head, offset)
+}
+
+/// Whether a call to `head` appended after `source` may select `command`
+/// (compared without the leading `::`).
+fn resolves_to(source: &str, head: &str, command: &str) -> bool {
+    let wanted = command.trim_start_matches("::");
+    let proof = probe(source, head);
+    proof
+        .targets
+        .iter()
+        .chain(proof.execution_targets())
+        .any(|target| target.command.trim_start_matches("::") == wanted)
+}
+
+/// Whether an untouched builtin called after `source` is no longer proved.
+fn untouched_builtin_unproved(source: &str) -> bool {
+    probe(source, "llength").proved_target().is_none()
+}
+
+/// The module's command-trust summary for `source`.
+fn mutations(source: &str) -> ModuleCommandMutations {
+    let (cu, reg) = analyse(source);
+    scan_module_command_mutations(&cu.ir_module, &reg)
 }

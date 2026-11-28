@@ -127,8 +127,6 @@ mod retained_source;
 pub use retained_source::RetainedSourceModuleBindings;
 pub(crate) use retained_source::source_analysis_frame;
 pub(crate) use retained_source::{FreshNativeSourceAnalysis, SuppliedSourceAnalysisIssuance};
-#[cfg(test)]
-mod semantic_equality;
 mod shared_inventory;
 pub use operand_layout::SourceNativeOperandLayoutProof;
 use shared_inventory::SharedSourceInventory;
@@ -246,13 +244,9 @@ mod retained_body_inventory;
 #[doc(hidden)]
 pub use retained_body_inventory::RetainedSourceBodyInventory;
 mod original_body_namespace;
-pub(crate) use original_body_namespace::original_logical_frame_body_namespace_for_module;
-#[cfg(test)]
-mod original_restored_nested_declaration_tests;
-#[cfg(test)]
-mod original_script_parse_entry_tests;
 pub(crate) use conditional_body::SourceConditionalBodyEntry;
 pub use conditional_body::{SourceCallerFrameInvocationTemplate, SourceDeclaredReceiverBodyEntry};
+pub(crate) use original_body_namespace::original_logical_frame_body_namespace_for_module;
 pub use source_declared_method_template::OriginalDeclaredSelfMethodTemplate;
 mod source_file;
 mod substitution_template;
@@ -808,8 +802,6 @@ use binding_projection::{
 pub use cfg_lattice::analyse_command_binding;
 #[cfg(test)]
 use cfg_lattice::cfg_entry_state;
-#[cfg(test)]
-use cfg_lattice::unavailable_cfg_entry;
 type CommandToken = tcl_names::command::CommandIdentity;
 #[cfg(test)]
 use compilation_lookup_advice::original_static_layout_projection;
@@ -823,16 +815,11 @@ use invocation_binding::{
     OriginalArgumentCompletion, SourceCompilerNameClosure, SourceObserverExecution,
 };
 #[cfg(test)]
-use module_bindings::constructed_script_words_with_optional_metadata;
+use module_bindings::collect_namespace_resolution;
 use module_bindings::{
     BindingInvocationMetadata, BoundedClassConstruction, RetainedBindingRoots,
     apply_may_binding_transition, apply_namespace_transition, definition_body_command_tokens,
     imported_binding_links, qualify_execution_name,
-};
-#[cfg(test)]
-use module_bindings::{
-    ProcedureDefinitionReplay, collect_namespace_resolution, discarded_procedure_history,
-    recover_procedure_definition,
 };
 pub(crate) use module_bindings::{
     ResolvedBindingInvocation, ResolvedFrameBody, ResolvedFrameBodySelection,
@@ -862,8 +849,6 @@ pub use source_walk::{
     SourceBodyPhase, SourceBodyPhaseReachability, SourceImplicitMathInvocation,
     undeclared_transitions_leave_command_world_closed,
 };
-#[cfg(test)]
-use source_walk::{original_variable_arena, original_variable_source};
 pub use trusted_packages::{TrustedCommandLookup, TrustedPackageLoader, TrustedSourceModuleLoader};
 use trusted_packages::{
     apply_package_transition, trusted_loader_is_selected, trusted_package_loader,
@@ -1569,25 +1554,6 @@ struct RetainedEvaluatedBody {
     script: Arc<crate::ir::Script>,
 }
 
-/// Project the exact command words returned by one source-proven list
-/// constructor invocation.
-///
-/// Recognition is registry-owned through [`tcl_registry::ReturnElements`],
-/// while [`ModuleCommandBindings`] proves that the effective constructor head
-/// still reaches only registry-backed implementations. Every source operand
-/// must have one literal value under the active lexer grammar: substitution,
-/// expansion, recovery, or a rebound constructor fails closed so the caller
-/// can widen the affected frame.
-#[cfg(test)]
-pub(crate) fn constructed_script_words(
-    word: &str,
-    registry: &CommandRegistry,
-    bindings: &ModuleCommandBindings,
-    namespace: &str,
-) -> Option<Vec<String>> {
-    constructed_script_words_with_optional_metadata(word, registry, bindings, namespace, None)
-}
-
 impl Binding {
     const fn of(kind: BindingKind) -> Self {
         Self { kind, target: None }
@@ -1734,43 +1700,16 @@ pub(crate) struct ProcBindingTrustProjection {
 mod tests;
 
 #[cfg(test)]
-mod source_variable_access_tests;
-
-#[cfg(test)]
 mod compiled_variable_policy_tests;
 
 #[cfg(test)]
 mod hosted_storage_entry_tests;
 
 #[cfg(test)]
-mod selected_replay_formal_tests;
-
-#[cfg(test)]
-mod original_definition_body_purpose_tests;
-
-#[cfg(test)]
-mod shared_noop_source_join_tests;
-
-#[cfg(test)]
-mod original_explicit_script_purpose_tests;
-
-#[cfg(test)]
-mod original_logical_source_layout_tests;
-
-#[cfg(test)]
 mod logical_source_advice_join_tests;
 
 #[cfg(test)]
-mod retained_source_read_configuration_tests;
-
-#[cfg(test)]
-mod unavailable_source_read_configuration_tests;
-
-#[cfg(test)]
 mod immutable_source_memo_lifetime_tests;
-
-#[cfg(test)]
-mod original_compiled_list_owner_join_tests;
 
 // Temporary bounded original-g4 attribution. Existing assertions remain exact.
 #[cfg(test)]
@@ -1822,9 +1761,6 @@ fn trace_original_g4_owner(
         }
     }
 }
-
-#[cfg(test)]
-mod standalone_document_layout_tests;
 
 #[cfg(test)]
 mod compiled_range_selection_tests;

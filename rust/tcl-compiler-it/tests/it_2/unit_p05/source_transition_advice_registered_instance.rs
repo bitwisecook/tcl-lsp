@@ -172,3 +172,46 @@ fn original_registered_instance_unknown_mutation_retains_only_conditional_factor
         source_registered_instance_words_at(source, &analysis, at(source, "$lb bogus")).is_none()
     );
 }
+
+#[test]
+fn original_registered_instance_keeps_factory_argv_alias_move_and_method_prefix() {
+    crate::install_surfaces();
+    // naming.source.original-registered-instance-words
+    // docs/design/analysis/name-resolution-proofs/source-original-registered-instance-words.md
+    let source = "package require Tk; rename ttk::treeview make; make .t; rename .t .held; interp alias {} dispatch {} .held; dispatch mov onlyone";
+    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let words = source_registered_instance_words_at(source, &analysis, at(source, "dispatch mov"))
+        .expect("selected actual source factory");
+    let context = analysis.resolved_input.as_ref().unwrap().context_registry();
+    assert_eq!(words.instance().factory().command(), "ttk::treeview");
+    assert_eq!(words.instance().name_input().bytes(), b".t");
+    assert_eq!(words.instance().source_slot().simple.as_bytes(), b".held");
+    assert_eq!(words.instance().lineage().len(), 2);
+    assert_eq!(words.original_words().len(), 3);
+    assert_eq!(words.argument_bytes(0), Some(&b"mov"[..]));
+    assert_eq!(
+        words.method_selection(&context).unwrap().unique(),
+        Some("move")
+    );
+    assert_eq!(
+        words.with_source_schema(&context, |schema| schema
+            .facts()
+            .arity_accepts_frozen_arguments()),
+        Some(Some(false))
+    );
+    assert!(
+        words.obligations().contains(
+            &tcl_compiler::command_binding::SourceCommandTransitionObligation::RegisteredFactoryApplicability
+        )
+    );
+    assert!(
+        source_registered_instance_words_at(
+            &source.replace("onlyone", "other"),
+            &analysis,
+            at(source, "dispatch mov")
+        )
+        .is_none()
+    );
+    let mut changed = words.original_words().to_vec();
+    changed.pop();
+}

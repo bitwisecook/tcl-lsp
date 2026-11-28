@@ -458,3 +458,64 @@ fn logical_callback_candidates_refuse_computed_expanded_and_unowned_method_frame
         .unwrap()
     );
 }
+
+#[test]
+fn logical_external_headers_skip_deleted_local_slots_and_refuse_unknown_paths() {
+    crate::install_surfaces();
+    let source =
+        "namespace eval A {proc helper {} {}; rename helper {}; proc caller {} {helper ONE}}";
+    let analysis = Analyser::new().analyse(source, "tcl");
+    let candidate = query(source, &analysis, "helper ONE").unwrap();
+    assert_eq!(candidate.coordinates().len(), 2);
+    assert!(!candidate.has_earlier_unknown_mutations());
+    let source = "namespace eval A {namespace path $paths; proc caller {} {helper ONE}}";
+    let analysis = Analyser::new().analyse(source, "tcl");
+    assert!(query(source, &analysis, "helper ONE").is_none());
+}
+
+#[test]
+fn logical_absolute_method_heads_keep_original_body_purpose_without_a_namespace_recipe() {
+    crate::install_surfaces();
+    use tcl_compiler::registry_invocation::source_structure::source_logical_absolute_command_candidate_at;
+    let source = "oo::class create C {method m {} {::helper; relative; puts {::inert}}}";
+    let profile = tcl_dialect::DialectProfile::plain_tcl();
+    let context =
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
+    let input = ResolvedAnalysisInput::new(
+        profile,
+        profile,
+        context,
+        tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
+    );
+    let analysis = Analyser::new()
+        .with_resolved_input(input.clone())
+        .analyse(source, profile.name);
+    let offset = u32::try_from(source.find("::helper").unwrap()).unwrap();
+    let candidate = source_logical_absolute_command_candidate_at(source, &analysis, offset)
+        .expect("literal absolute original member-body command");
+    assert!(candidate.matches_source(&tcl_lexer::SourceImage::document(source), &input));
+    assert!(
+        source_logical_command_candidates_at(source, &analysis, offset).is_none(),
+        "absolute syntax grants no unknown method namespace"
+    );
+    for needle in ["relative", "::inert"] {
+        assert!(
+            source_logical_absolute_command_candidate_at(
+                source,
+                &analysis,
+                u32::try_from(source.find(needle).unwrap()).unwrap()
+            )
+            .is_none()
+        );
+    }
+    assert!(source_logical_absolute_command_candidate_at(source, &analysis, offset + 1).is_none());
+    assert!(
+        source_logical_absolute_command_candidate_at(&format!("{source} "), &analysis, offset)
+            .is_none()
+    );
+    let mut missing = analysis.clone();
+    missing.resolved_input = None;
+    assert!(source_logical_absolute_command_candidate_at(source, &missing, offset).is_none());
+    let native = Analyser::new().analyse(source, "tcl8.6");
+    assert!(source_logical_absolute_command_candidate_at(source, &native, offset).is_none());
+}

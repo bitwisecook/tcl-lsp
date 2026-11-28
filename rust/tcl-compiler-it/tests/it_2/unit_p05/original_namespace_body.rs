@@ -70,3 +70,70 @@ fn original_namespace_activation_retains_selected_source_identity_before_child_w
         );
     }
 }
+
+#[test]
+fn original_namespace_body_keeps_completed_child_and_restores_parent() {
+    crate::install_surfaces();
+    // Implementation contract: naming.namespace.original-entered-body-completion
+    // docs/design/analysis/name-resolution-proofs/namespace-original-entered-body-completion.md
+    for version in tcl_dialect::TclVersion::ALL {
+        let source = "namespace eval A {proc p {} {}}; set checkpoint READY";
+        let bindings = analyse(source, version);
+        let world = bindings
+            .original_completed_command_world()
+            .unwrap_or_else(|| panic!("{}", version.dialect_profile_name()));
+        let entries = world.declarations().collect::<Vec<_>>();
+        let [entry] = entries.as_slice() else {
+            panic!("one nested declaration")
+        };
+        assert_eq!(entry.slot().simple.as_bytes(), b"p");
+        let point = bindings.invocation_at_source(
+            "set",
+            u32::try_from(source.find("set checkpoint").unwrap()).unwrap(),
+        );
+        assert_eq!(point.lookup_namespace, "::");
+        assert!(matches!(
+            point.variable_frame.layout(),
+            tcl_names::variable::VariableExecutionFrame::Global
+        ));
+    }
+}
+
+#[test]
+fn original_namespace_body_refuses_unrepresented_and_abrupt_children() {
+    crate::install_surfaces();
+    // Implementation contract: naming.namespace.original-entered-body-completion
+    // docs/design/analysis/name-resolution-proofs/namespace-original-entered-body-completion.md
+    for version in tcl_dialect::TclVersion::ALL {
+        for source in [
+            "namespace eval A {unknownChild}",
+            "namespace eval A {error BOOM}",
+            "namespace eval A {return EARLY}",
+            "namespace eval A $unknownBody",
+        ] {
+            assert!(
+                analyse(source, version)
+                    .original_completed_command_world()
+                    .is_none(),
+                "{version:?}: {source}"
+            );
+        }
+        let source = "proc namespace args {}; namespace eval A {}; set checkpoint READY";
+        let bindings = analyse(source, version);
+        assert!(
+            bindings.original_completed_command_world().is_some(),
+            "{version:?}: complete replacement body"
+        );
+        let point = bindings.invocation_at_source(
+            "set",
+            u32::try_from(source.find("set checkpoint").unwrap()).unwrap(),
+        );
+        assert!(
+            !point
+                .known_namespaces
+                .iter()
+                .any(|namespace| namespace == "::A"),
+            "replacement procedure cannot donate namespace creation"
+        );
+    }
+}

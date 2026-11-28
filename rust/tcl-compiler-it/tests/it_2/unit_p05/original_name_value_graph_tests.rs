@@ -155,38 +155,6 @@ fn logical_receiver_word_geometry_and_write_card_keep_exact_source_currency() {
     ));
 }
 
-fn retained_registered_instance_after_realm_drop(
-    source: &str,
-) -> (
-    tcl_compiler::command_binding::SourceCommandBindings,
-    tcl_compiler::ir::CommandTokens,
-    tcl_compiler::analyser::ResolvedAnalysisInput,
-) {
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
-    let input = analysis.resolved_input.as_ref().unwrap().clone();
-    let realm = analysis.retained_command_realm().unwrap();
-    let offset = u32::try_from(source.find(".e configure").unwrap()).unwrap();
-    let command = tcl_source::segment::segment_commands_with_offset_and_config(
-        &source[offset as usize..],
-        offset,
-        input.lexer_config(),
-    )
-    .remove(0);
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
-        &tcl_lexer::SourceMap::new(source),
-        input.lexer_config(),
-        &command,
-    );
-    realm.stamp_original_tokens(&mut tokens);
-    let before = tokens.source_binding.clone();
-    realm.stamp_original_tokens(&mut tokens);
-    assert_eq!(
-        tokens.source_binding, before,
-        "cache warmth cannot change invocation identity"
-    );
-    (realm.source_bindings_ref().clone(), tokens, input)
-}
-
 #[test]
 fn logical_namespace_point_operands_use_independent_original_frame_recipes() {
     crate::install_surfaces();
@@ -406,6 +374,137 @@ fn original_retained_span_input_requires_exact_image_config_and_word() {
                     config,
                 )
                 .is_none()
+        );
+    }
+}
+
+#[test]
+fn logical_point_names_keep_original_source_words_and_strict_native_purpose() {
+    crate::install_surfaces();
+    let source = "namespace eval N {variable x FIRST; set x AGAIN; puts $x}";
+    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let realm = analysis.retained_command_realm().unwrap();
+    let bindings = realm.source_bindings_ref();
+    let config = analysis.body_lexer_config.unwrap();
+    let image = tcl_lexer::SourceImage::document(source);
+    let offset = u32::try_from(source.find("set x AGAIN").unwrap()).unwrap();
+    let span = tcl_lexer::Span::new(offset + 4, offset + 5);
+    let input = bindings
+        .original_written_name_input_at_span_in_source(&image, span, config)
+        .expect("original static Logical point name");
+    assert_eq!(input.bytes(), b"x");
+    assert_eq!(
+        input.policy().authority(),
+        tcl_syntax::naming::NamePolicyAuthority::AuthoredSimulation
+    );
+    assert_eq!(
+        input.original_word_key().unwrap().original_word().span(),
+        span
+    );
+    assert!(
+        bindings
+            .original_written_name_input_at_span_in_source(
+                &tcl_lexer::SourceImage::document(&format!("{source} ")),
+                span,
+                config,
+            )
+            .is_none()
+    );
+    assert!(
+        bindings
+            .original_written_name_input_at_span_in_source(
+                &tcl_lexer::SourceImage::native(source.as_bytes()),
+                span,
+                config,
+            )
+            .is_none()
+    );
+    let mut changed = config;
+    changed.strict_quoting = !changed.strict_quoting;
+    assert!(
+        bindings
+            .original_written_name_input_at_span_in_source(&image, span, changed)
+            .is_none()
+    );
+}
+
+#[test]
+fn logical_recorded_name_operands_use_the_checked_source_purpose() {
+    crate::install_surfaces();
+    let source = "proc f {value} {return $value}\n";
+    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let realm = analysis.retained_command_realm().unwrap();
+    let binding = realm.invocation_at_source("", 0);
+    let mut tokens = tokens(source, analysis.body_lexer_config.unwrap(), 0);
+    tokens.source_binding = Some(binding.clone());
+    let input = binding.original_written_name_input(&tokens, 1).unwrap();
+    assert_eq!(input.bytes(), b"f");
+    assert_eq!(
+        input.policy().authority(),
+        tcl_syntax::naming::NamePolicyAuthority::AuthoredSimulation
+    );
+    let mut changed = tokens.clone();
+    changed.argv_texts[1] = "other".to_owned();
+    assert!(binding.original_written_name_input(&changed, 1).is_none());
+}
+
+#[test]
+fn expanded_dispatch_head_uses_its_original_written_extent() {
+    crate::install_surfaces();
+    for dialect in dialects() {
+        let config = tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar);
+        if !config.expand_syntax {
+            continue;
+        }
+        for source in ["{*}{list value} extra", "{*}{} {*}{list value} extra"] {
+            let (bindings, config) = analyse(source, dialect);
+            let original = tokens(source, config, 0);
+            let binding = bindings.invocation_at_source("list", 0);
+            assert!(binding.original_head_name_input(&original).is_some());
+            let mut stale = original.clone();
+            stale.argv_texts[0].push('x');
+            assert!(binding.original_head_name_input(&stale).is_none());
+            let foreign = tokens("{*}{puts value} extra", config, 0);
+            assert!(binding.original_head_name_input(&foreign).is_none());
+        }
+    }
+}
+
+#[test]
+fn original_effective_head_keeps_computed_and_expanded_producers() {
+    crate::install_surfaces();
+    // Implementation contract: naming.source.readonly-original-operand-projections (docs/design/analysis/name-resolution-proofs/readonly-original-operand-projections.md).
+    for dialect in dialects() {
+        let source = "set head list; $head VALUE";
+        let (bindings, config) = analyse(source, dialect);
+        let offset = u32::try_from(source.find("$head").unwrap()).unwrap();
+        let original = tokens(source, config, offset);
+        let binding = bindings.invocation_at_source("list", offset);
+        let input = binding.original_head_name_input(&original).unwrap();
+        assert_eq!(input.bytes(), b"list");
+        assert!(input.original_word_key().is_none());
+        if !config.expand_syntax {
+            continue;
+        }
+        let source = "{*}{} {*}{list} VALUE";
+        let (bindings, config) = analyse(source, dialect);
+        let original = tokens(source, config, 0);
+        let binding = bindings.invocation_at_source("list", 0);
+        let input = binding.original_head_name_input(&original).unwrap();
+        assert_eq!(input.bytes(), b"list");
+        assert!(input.original_word_key().is_none());
+        let container = input.original_static_list_container().unwrap();
+        assert_eq!(container.ordinals(), &[0]);
+        assert_eq!(
+            container.parent_word().span(),
+            tcl_compiler::registry_invocation::original_native_compiler_words(
+                &tcl_lexer::SourceImage::document(source),
+                original.words(),
+                0,
+                config,
+            )
+            .unwrap()[1]
+                .span()
         );
     }
 }

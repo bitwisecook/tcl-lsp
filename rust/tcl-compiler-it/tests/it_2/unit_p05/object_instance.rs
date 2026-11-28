@@ -21,6 +21,7 @@
 
 use tcl_compiler::command_binding::SourceCommandBindings;
 use tcl_compiler::command_binding::*;
+use tcl_names::command::AllocationIncarnation;
 
 #[test]
 fn named_instance_navigation_requires_actual_manufacture_and_dispatch() {
@@ -254,5 +255,223 @@ fn inherited_methods_keep_the_declaring_allocation_and_live_base_dependencies() 
                     .is_some()
             );
         }
+    }
+}
+
+/// The first variable read the analysis records at `offset`, through the
+/// public span query.
+fn access_at(bindings: &SourceCommandBindings, offset: u32) -> Option<SourceVariableAccess> {
+    bindings
+        .variable_accesses_in_span(tcl_lexer::Span::new(offset, offset.saturating_add(64)))
+        .into_iter()
+        .next()
+}
+
+#[test]
+fn object_read_requires_its_allocation_and_current_dispatch() {
+    crate::install_surfaces();
+    let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
+    let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
+    for (middle, proved) in [
+        ("", true),
+        ("set unrelated VALUE; ", true),
+        ("oo::objdefine $object class B; ", false),
+        (
+            "oo::objdefine $object {method valid {} {return CUSTOM}}; ",
+            true,
+        ),
+        (
+            "oo::objdefine $object method valid {} {return CUSTOM}; ",
+            true,
+        ),
+        ("set object TEXT; ", false),
+    ] {
+        let source = format!(
+            "oo::class create C {{method valid {{}} {{}}}}; oo::class create B {{}}; set object [C new]; {middle}$object valid"
+        );
+        let bindings = SourceCommandBindings::analyse_with_options(
+            &source,
+            tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+            &registry,
+            SourceAnalysisOptions {
+                invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
+                native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
+                    mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+        );
+        let offset = u32::try_from(source.rfind("$object valid").unwrap()).unwrap();
+        let access = access_at(&bindings, offset).expect(&source);
+        assert_eq!(
+            access.proved_object_instance().is_some(),
+            proved,
+            "{source}"
+        );
+        if let Some(proof) = access.proved_object_instance() {
+            assert_eq!(proof.class_target().command, "::C");
+            let methods = proof
+                .instance_method_names()
+                .expect("closed method inventory");
+            assert!(methods.contains(b"valid".as_slice()));
+            assert!(!methods.contains(b"bogus".as_slice()));
+            assert_eq!(proof.allocation().incarnation, AllocationIncarnation::First);
+            assert_eq!(
+                proof.allocation().site.offset,
+                u32::try_from(source.find("C new").unwrap()).unwrap()
+            );
+        }
+    }
+}
+
+#[test]
+fn value_formals_retain_only_the_actual_incoming_object_allocation() {
+    crate::install_surfaces();
+    let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
+    let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
+    for (declaration, invocation, proved) in [
+        ("proc pass {value} {return $value}", "pass $original", true),
+        (
+            "proc pass {value} {set value TEXT; return $value}",
+            "pass $original",
+            false,
+        ),
+        (
+            "proc pass {value} {oo::objdefine $value class B; return $value}",
+            "pass $original",
+            false,
+        ),
+        ("", "apply {{value} {return $value}} $original", true),
+        (
+            "oo::class create Relay {method pass {value} {return $value}}; Relay create relay",
+            "relay pass $original",
+            true,
+        ),
+        (
+            "oo::class create Relay {method pass {value} {return $value}}; Relay create relay",
+            "relay pass TEXT",
+            false,
+        ),
+    ] {
+        let source = format!(
+            "oo::class create C {{method valid {{}} {{}}}}; oo::class create B {{}}; set original [C new]; {declaration}; set result [{invocation}]; $result valid"
+        );
+        let bindings = SourceCommandBindings::analyse_with_options(
+            &source,
+            tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+            &registry,
+            SourceAnalysisOptions {
+                invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
+                native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
+                    mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+        );
+        let offset = u32::try_from(source.rfind("$result valid").unwrap()).unwrap();
+        let access = access_at(&bindings, offset);
+        let proof = access
+            .as_ref()
+            .and_then(SourceVariableAccess::proved_object_instance);
+        assert_eq!(proof.is_some(), proved, "{source}");
+        if let Some(proof) = proof {
+            assert_eq!(proof.class_target().command, "::C");
+            assert_eq!(
+                proof.allocation().site.offset,
+                u32::try_from(source.find("C new").unwrap()).unwrap()
+            );
+        }
+    }
+}
+
+#[test]
+fn procedure_result_preserves_only_actual_current_object_allocations() {
+    crate::install_surfaces();
+    let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
+    let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
+    for (body, proved) in [
+        ("return [C new]", true),
+        ("C new", true),
+        ("set o [C new]; return $o", true),
+        ("set o [C new]; oo::objdefine $o class B; return $o", false),
+        ("set o [C new]; error NO", false),
+        ("return TEXT", false),
+    ] {
+        let source = format!(
+            "oo::class create C {{method valid {{}} {{}}}}; oo::class create B {{}}; proc make {{}} {{{body}}}; set object [make]; $object valid"
+        );
+        let bindings = SourceCommandBindings::analyse_with_options(
+            &source,
+            tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+            &registry,
+            SourceAnalysisOptions {
+                invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
+                native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
+                    mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+        );
+        let offset = u32::try_from(source.rfind("$object valid").unwrap()).unwrap();
+        let access = access_at(&bindings, offset);
+        assert_eq!(
+            access
+                .as_ref()
+                .and_then(SourceVariableAccess::proved_object_instance)
+                .is_some(),
+            proved,
+            "{source}",
+        );
+        if let Some(proof) = access
+            .as_ref()
+            .and_then(SourceVariableAccess::proved_object_instance)
+        {
+            assert_eq!(proof.class_target().command, "::C");
+            assert_eq!(
+                proof.allocation().site.offset,
+                u32::try_from(source.find("C new").unwrap()).unwrap()
+            );
+        }
+    }
+}
+
+#[test]
+fn later_arguments_cannot_borrow_the_heads_class_receipt() {
+    crate::install_surfaces();
+    let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
+    let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
+    for body in [
+        "return X",
+        "oo::objdefine $::object class B; return X",
+        "rename $::object gone; return X",
+    ] {
+        let source = format!(
+            "oo::class create C {{method valid {{arg}} {{}}}}; oo::class create B {{}}; proc mutate {{}} {{{body}}}; set object [C new]; $object valid [mutate]"
+        );
+        let bindings = SourceCommandBindings::analyse_with_options(
+            &source,
+            tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+            &registry,
+            SourceAnalysisOptions {
+                invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
+                native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
+                    mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+        );
+        let offset = u32::try_from(source.find("$object valid").unwrap()).unwrap();
+        let access = access_at(&bindings, offset).expect(&source);
+        assert!(access.proved_object_instance().is_some(), "{source}");
+        let binding = bindings.invocation_at_source("$object", offset);
+        assert_eq!(
+            binding.retains_object_instance_at_dispatch(&access),
+            body == "return X",
+            "{source}"
+        );
     }
 }

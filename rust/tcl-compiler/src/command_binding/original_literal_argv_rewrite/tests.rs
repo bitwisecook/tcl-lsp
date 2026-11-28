@@ -18,22 +18,6 @@
 
 use super::*;
 
-fn receipt(source: &str, profile: &str) -> Option<OriginalLiteralExpressionBracing> {
-    let analysis = crate::analyser::Analyser::new().analyse(source, profile);
-    let config = analysis.body_lexer_config?;
-    let commands = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
-    let command = commands.last()?;
-    let mut tokens =
-        CommandTokens::from_segmented(&tcl_lexer::SourceMap::new(source), config, command);
-    analysis
-        .retained_command_realm()?
-        .stamp_original_tokens(&mut tokens);
-    tokens
-        .source_binding
-        .as_ref()?
-        .original_literal_expression_bracing(&tokens, analysis.resolved_registry()?)
-}
-
 #[test]
 fn original_boolean_inversion_checks_leaf_token_coordinates() {
     let parser = ExprParseContext::for_profile(
@@ -124,45 +108,6 @@ fn original_expression_gap_tree_checks_issued_leaf_positions() {
         config,
         &tree
     ));
-}
-
-#[test]
-fn original_literal_bracing_normality_and_source_reflection_are_independent() {
-    // docs/design/analysis/name-resolution-proofs/braced-error-context-publication.md
-    // docs/design/analysis/name-resolution-proofs/braced-handler-and-observer-boundaries.md
-
-    // Implementation contract: naming.refactor.original-literal-expression-bracing
-    // docs/design/analysis/name-resolution-proofs/original-literal-expression-bracing.md
-    // Captured natives: naming.expression.braced-error-context-publication
-    // and naming.expression.braced-handler-and-observer-boundaries.
-    for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
-        let generation = tcl_registry::model::ingress::static_context_for(profile);
-        let registry = generation.commands();
-        let dialect = tcl_native_model::InvocationDialect::of_profile(registry.profile().unwrap());
-        let config = LexerConfig::for_profile(registry.profile());
-        let policy =
-            crate::tcl_expr_eval::FoldPolicy::for_retained_entry(registry, Some(dialect), &config);
-        let context = dialect.expression_parse_context(None);
-        for (bytes, normal) in [(b"1 + 2".as_slice(), true), (b"1 / 0".as_slice(), false)] {
-            let CheckedExprParse::Parsed(tree) =
-                tcl_syntax::expr::parser::parse_expr_bytes_checked_with_context(bytes, &context)
-            else {
-                panic!("selected native grammar: {profile}");
-            };
-            assert_eq!(
-                finite_native_literal_result(&tree, policy),
-                normal,
-                "{profile}: {bytes:?}"
-            );
-        }
-        for source in [
-            r#"expr "1 / 0""#,
-            r#"proc p {} {expr "1 + 2"}; p"#,
-            r#"expr "1 + 2"; info frame 0"#,
-        ] {
-            assert!(receipt(source, profile).is_none(), "{profile}: {source}");
-        }
-    }
 }
 
 #[test]

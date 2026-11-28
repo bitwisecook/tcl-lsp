@@ -610,3 +610,63 @@ fn source_repeated_body_joins_future_rebindings_before_specialisation() {
     );
     assert!(binding.proved_target().is_none());
 }
+
+#[test]
+fn whole_source_head_queries_agree_across_repeats_and_clones() {
+    crate::install_surfaces();
+    let bindings = allocation_source("set x 1; set x 2");
+    let first = bindings.invocation_unpositioned("set");
+    let second = bindings.invocation_unpositioned("set");
+    assert_eq!(first, second);
+    let cloned = bindings.clone();
+    assert_eq!(cloned.invocation_unpositioned("set"), first);
+    assert!(
+        allocation_source("set x 1; rename set saved; set x 2")
+            .invocation_unpositioned("set")
+            .proved_target()
+            .is_none()
+    );
+}
+
+#[test]
+fn explicit_availability_phase_is_part_of_retained_point_identity() {
+    crate::install_surfaces();
+    use tcl_dialect::model::InvocationRealm;
+    let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
+    let source = "set x 1";
+    let analyse = |invocation_realm| {
+        SourceCommandBindings::analyse_with_options(
+            source,
+            tcl_lexer::LexerConfig::for_file_grammar(registry.profile().unwrap().grammar),
+            registry,
+            SourceAnalysisOptions {
+                invocation_realm,
+                ..SourceAnalysisOptions::default()
+            },
+        )
+    };
+    let loader = analyse(InvocationRealm::RuleLoader).invocation_at_source("set", 0);
+    let runtime = analyse(InvocationRealm::InterpreterRuntime).invocation_at_source("set", 0);
+    assert_eq!(loader.invocation_realm(), Some(InvocationRealm::RuleLoader));
+    assert_eq!(
+        runtime.invocation_realm(),
+        Some(InvocationRealm::InterpreterRuntime)
+    );
+    assert_ne!(loader, runtime);
+    assert_eq!(
+        runtime.lookup_command_word("gets").invocation_realm(),
+        Some(InvocationRealm::InterpreterRuntime)
+    );
+    assert!(
+        runtime
+            .lookup_command_word("gets")
+            .proved_target()
+            .is_some()
+    );
+    assert!(
+        runtime
+            .lookup_command_word("open")
+            .proved_target()
+            .is_none()
+    );
+}

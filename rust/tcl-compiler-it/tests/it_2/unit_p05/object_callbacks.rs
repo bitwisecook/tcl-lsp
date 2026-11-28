@@ -183,3 +183,147 @@ fn a_list_or_numeric_command_over_unknown_contents_keeps_the_command_world() {
         );
     }
 }
+
+/// The value a later `set answer $keep` reads after `source`'s calls: a
+/// closed callback world keeps the literal `SAFE`.
+fn keeps_safe(
+    bindings: &SourceCommandBindings,
+    registry: &tcl_registry::CommandRegistry,
+    source: &str,
+) -> bool {
+    let after = bindings.invocation_at_source(
+        "set",
+        u32::try_from(source.rfind("set answer").unwrap()).unwrap(),
+    );
+    !after.variable_context.dynamic_bindings
+        && after.variable_context.literal_value("keep", registry) == Some("SAFE")
+}
+
+#[test]
+fn increment_hooks_require_the_completed_original_cell_object() {
+    crate::install_surfaces();
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        for body in ["incr input", "incr input $amount"] {
+            let source =
+                format!("proc f {{input amount}} {{set keep SAFE; {body}; set answer $keep}}");
+            let (bindings, registry) = analyse(&source, dialect);
+            assert!(
+                !keeps_safe(&bindings, &registry, &source),
+                "{dialect}: {body}"
+            );
+        }
+        let source =
+            "proc f {} {set input [llength {a b}]; set keep SAFE; incr input; set answer $keep}";
+        let (bindings, registry) = analyse(source, dialect);
+        assert!(keeps_safe(&bindings, &registry, source), "{dialect}");
+    }
+}
+
+#[test]
+fn increment_input_class_is_captured_after_the_read_callback() {
+    crate::install_surfaces();
+    let source = "proc replace {name element operation} {upvar 1 $name slot; set slot [llength {a b}]}; proc f {input} {trace add variable input read replace; set keep SAFE; incr input; set answer $keep}";
+    let (bindings, registry) = analyse(source, "tcl8.6");
+    assert!(
+        keeps_safe(&bindings, &registry, source),
+        "the completed callback installed the actual Integer object"
+    );
+}
+
+#[test]
+fn stock_conversion_effects_stay_open_on_unknown_zero_trip_inputs() {
+    crate::install_surfaces();
+    // Native proof: naming.list.zero-trip-foreach-preparation-world
+    // docs/design/analysis/name-resolution-proofs/list.zero-trip-foreach-preparation-world.md
+
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        let source = "proc f {items} {set keep SAFE; foreach item $items {}; set answer $keep}";
+        let (bindings, registry) = analyse_hosted(source, dialect);
+        assert!(
+            !keeps_safe(&bindings, &registry, source),
+            "{dialect}: unknown custom scalar may mutate before zero trip"
+        );
+    }
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let source = "proc f {items} {set items [list $items]; set keep SAFE; foreach item $items {}; set answer $keep}";
+        let (bindings, registry) = analyse(source, dialect);
+        assert!(
+            keeps_safe(&bindings, &registry, source),
+            "{dialect}: current ordinary value list and original variable name"
+        );
+    }
+}
+
+#[test]
+fn unknown_list_inputs_withdraw_callback_worlds_on_every_engine() {
+    crate::install_surfaces();
+    // Native proof: naming.list.length-custom-intrep-release-world
+    // docs/design/analysis/name-resolution-proofs/list.length-custom-intrep-release-world.md
+
+    // Native proof: naming.list.length-custom-string-update-world
+    // docs/design/analysis/name-resolution-proofs/list.length-custom-string-update-world.md
+
+    let source = "proc f {input} {set keep SAFE; llength $input; set answer $keep}";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        let (bindings, registry) = analyse_hosted(source, dialect);
+        assert!(!keeps_safe(&bindings, &registry, source), "{dialect}");
+    }
+}
+
+#[test]
+fn sequence_provider_result_does_not_preserve_unknown_or_replaced_handler_effects() {
+    crate::install_surfaces();
+    for dialect in ["tcl9.0", "tcl9.1"] {
+        for setup in [
+            "set input [lseq $count];",
+            "rename lseq stock_sequence; proc lseq {args} {return 3}; set input [lseq 3];",
+        ] {
+            let source = format!(
+                "proc f {{count}} {{set keep SAFE; {setup} llength $input; set answer $keep}}"
+            );
+            let (bindings, registry) = analyse_hosted(&source, dialect);
+            assert!(
+                !keeps_safe(&bindings, &registry, &source),
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn ordinary_and_audited_provider_inputs_close_only_their_current_native_methods() {
+    crate::install_surfaces();
+    for (setup, closed) in [
+        ("set input [dict create a b];", true),
+        ("set input [lseq 3];", true),
+        ("set input [lseq 3]; missing_mutator input;", false),
+    ] {
+        for dialect in ["tcl9.0", "tcl9.1"] {
+            let source =
+                format!("proc f {{}} {{{setup} set keep SAFE; llength $input; set answer $keep}}");
+            let (bindings, registry) = analyse(&source, dialect);
+            assert_eq!(
+                keeps_safe(&bindings, &registry, &source),
+                closed,
+                "{dialect}: {source}"
+            );
+            if setup == "set input [lseq 3];" {
+                let call = bindings.invocation_at_source(
+                    "llength",
+                    u32::try_from(source.find("llength").unwrap()).unwrap(),
+                );
+                let place = tcl_compiler::var_resolve::resolve_literal_access(
+                    "input",
+                    &call.variable_context,
+                    false,
+                    &registry,
+                    tcl_registry::TraceOperation::Read,
+                );
+                assert_eq!(
+                    call.variable_context.contents_representation_at(&place),
+                    tcl_syntax::value::ValueRepresentation::Unknown
+                );
+            }
+        }
+    }
+}

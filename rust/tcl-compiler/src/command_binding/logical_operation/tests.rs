@@ -18,9 +18,7 @@
 
 use super::*;
 use crate::analyser::{Analyser, ResolvedAnalysisInput};
-use crate::command_binding::{
-    SourceAnalysisOptions, SourceCommandSlotPresence, SourceInvocationBinding,
-};
+use crate::command_binding::{SourceAnalysisOptions, SourceInvocationBinding};
 
 fn input() -> ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
@@ -129,112 +127,6 @@ fn logical_namespace_cell_continuation_keeps_the_independent_storage_facet() {
         &state,
         SourceExecutionContext { config, ..context }
     ));
-}
-
-#[test]
-fn logical_scalar_continuation_keeps_original_values_and_captured_set_operands() {
-    // naming.source.logical-original-operation-transfer
-    // docs/design/analysis/name-resolution-proofs/logical-original-operation-transfer.md
-    let input = input();
-    for source in [
-        "proc foo_hi {} {}; rename foo_hi {}; set suffix _hi; foo$suffix",
-        "proc foo_hi {} {}; rename foo_hi {}; interp alias {} write {} set suffix; write _hi; foo$suffix",
-        "proc foo_é {} {}; rename foo_é {}; interp alias {} ::écrire {} set suffix; ::écrire _é; foo$suffix",
-    ] {
-        let binding = final_binding(source, &input);
-        assert_eq!(
-            binding.selected_slot_diagnostic_presence(),
-            SourceCommandSlotPresence::absent(),
-            "{source}"
-        );
-        assert!(binding.variable_context.execution_name_policy.is_none());
-        assert!(binding.variable_context.interpreter.is_none());
-        assert!(binding.variable_context.execution.is_none());
-    }
-    for source in [
-        "proc foo_hi {} {}; rename foo_hi {}; proc set args {}; set suffix _hi; foo$suffix",
-        "proc foo_hi {} {}; rename foo_hi {}; set suffix $unknown; foo$suffix",
-        "proc foo_hi {} {}; rename foo_hi {}; mystery; set suffix _hi; foo$suffix",
-    ] {
-        assert_eq!(
-            final_binding(source, &input).selected_slot_diagnostic_presence(),
-            SourceCommandSlotPresence::unavailable(),
-            "{source}"
-        );
-    }
-}
-
-#[test]
-fn logical_original_transfers_preserve_unicode_registry_moves_and_aliases() {
-    // naming.source.logical-original-operation-transfer
-    // docs/design/analysis/name-resolution-proofs/logical-original-operation-transfer.md
-    // These are conditional authored continuations, not Native rename or
-    // alias execution, abrupt-edge exclusion or successful allocation.
-    let input = input();
-    for source in [
-        "rename proc ::α; ::α subject {} {}; subject",
-        "interp alias {} ::α {} proc; ::α subject {} {}; subject",
-        "rename proc ::α; interp alias {} ::β {} ::α; ::β subject {} {}; subject",
-    ] {
-        let binding = final_binding(source, &input);
-        assert_eq!(
-            binding.selected_slot_diagnostic_presence(),
-            SourceCommandSlotPresence::present(),
-            "{source}"
-        );
-        assert!(binding.variable_context.execution_name_policy.is_none());
-    }
-}
-
-#[test]
-fn logical_original_transfers_preserve_moves_deletes_and_scalar_head_values() {
-    // naming.source.logical-original-operation-transfer
-    // docs/design/analysis/name-resolution-proofs/logical-original-operation-transfer.md
-    let input = input();
-    for (source, presence) in [
-        (
-            "proc original {} {}; rename original moved; moved",
-            SourceCommandSlotPresence::present(),
-        ),
-        (
-            "proc original {} {}; rename original moved; original",
-            SourceCommandSlotPresence::absent(),
-        ),
-        (
-            "proc original {} {}; rename original {}; original",
-            SourceCommandSlotPresence::absent(),
-        ),
-        (
-            "proc original {} {}; rename original ::fresh::nested::moved; ::fresh::nested::moved",
-            SourceCommandSlotPresence::present(),
-        ),
-        (
-            "proc foo_hi {} {}; rename foo_hi {}; set suffix _hi; foo$suffix",
-            SourceCommandSlotPresence::absent(),
-        ),
-        (
-            "proc foo_hi {} {}; rename foo_hi {}; set suffix _hi; proc foo_hi {} {}; foo$suffix",
-            SourceCommandSlotPresence::present(),
-        ),
-    ] {
-        assert_eq!(
-            final_binding(source, &input).selected_slot_diagnostic_presence(),
-            presence,
-            "{source}"
-        );
-    }
-    let source = "proc foo_hi {} {}; rename foo_hi {}; set suffix _hi; foo$suffix";
-    let analysis = Analyser::new()
-        .with_resolved_input(input)
-        .analyse(source, "tcl");
-    assert_eq!(
-        analysis
-            .diagnostics
-            .iter()
-            .filter(|diagnostic| diagnostic.code == tcl_core_types::DiagCode::W123)
-            .count(),
-        1
-    );
 }
 
 fn assert_logical_source_prefix_inputs_refused(
@@ -456,40 +348,6 @@ fn logical_captured_prefix_keeps_original_words_without_native_prefix_permission
 }
 
 #[test]
-fn logical_original_alias_capture_composes_registry_operations_at_the_call() {
-    // naming.source.logical-original-operation-transfer
-    // docs/design/analysis/name-resolution-proofs/logical-original-operation-transfer.md
-    let input = input();
-    for source in [
-        "proc victim {} {}; interp alias {} drop {} rename victim; drop {}; victim",
-        "proc foo_hi {} {}; rename foo_hi {}; interp alias {} write {} set suffix; write _hi; foo$suffix",
-        "proc victim {} {}; interp alias {} inner {} rename; interp alias {} outer {} inner victim; outer {}; victim",
-    ] {
-        assert_eq!(
-            final_binding(source, &input).selected_slot_diagnostic_presence(),
-            SourceCommandSlotPresence::absent(),
-            "{source}"
-        );
-    }
-    let source = "interp alias {} ensure {} package require; ensure Tcl";
-    let binding = final_binding(source, &input);
-    assert_eq!(binding.targets.len(), 1);
-    assert!(binding.targets[0].registry_backed);
-    assert_eq!(
-        binding.targets[0].prepended,
-        vec![crate::registry_invocation::EffectiveInvocationWord::Literal("require".into())]
-    );
-    assert!(
-        binding
-            .original_recorded_head_name_input()
-            .is_none_or(|head| {
-                head.policy().authority()
-                    == tcl_syntax::naming::NamePolicyAuthority::AuthoredSimulation
-            })
-    );
-}
-
-#[test]
 fn logical_dispatch_projection_keeps_exact_targets_without_native_receipts() {
     // naming.source.logical-original-operation-transfer
     // docs/design/analysis/name-resolution-proofs/logical-original-operation-transfer.md
@@ -687,32 +545,6 @@ fn native_source_dispatch_requires_its_independent_original_head_receipt() {
     );
     assert!(withdrawn.declared_command.is_none());
     assert!(withdrawn.catalogue_command.is_none());
-}
-
-#[test]
-fn logical_original_operation_refusals_do_not_recover_from_reporting_state() {
-    // naming.source.logical-original-operation-transfer
-    // docs/design/analysis/name-resolution-proofs/logical-original-operation-transfer.md
-    let input = input();
-    for source in [
-        "proc victim {} {}; mystery; rename victim {}; victim",
-        "proc victim {} {}; rename $which {}; victim",
-        "proc victim {} {}; proc rename args {}; rename victim {}; victim",
-        "proc victim {} {}; interp alias {} drop foreign rename victim; drop {}; victim",
-        "proc victim {} {}; interp alias {} drop {} rename victim; proc rename args {}; drop {}; victim",
-        "proc victim {} {}; proc occupied {} {}; rename victim occupied; victim",
-        "proc foo_hi {} {}; rename foo_hi {}; set suffix(index) _hi; foo$suffix",
-        "proc foo_hi {} {}; rename foo_hi {}; set suffix $unknown; foo$suffix",
-        "proc victim {} {}; trace add command victim delete observer; rename victim {}; victim",
-        "proc foo_hi {} {}; rename foo_hi {}; trace add variable suffix write observer; set suffix _hi; foo$suffix",
-        "interp alias {} cycle {} cycle; proc victim {} {}; victim",
-    ] {
-        assert_ne!(
-            final_binding(source, &input).selected_slot_diagnostic_presence(),
-            SourceCommandSlotPresence::absent(),
-            "{source}"
-        );
-    }
 }
 
 fn with_store_fixture(

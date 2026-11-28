@@ -1357,3 +1357,122 @@ fn mapped_alias_compiler_captures_the_wrapper_name_and_keeps_its_prefix() {
         ]
     );
 }
+
+#[test]
+fn native_colon_context_lookup_does_not_publish_a_global_source_alias() {
+    crate::install_surfaces();
+    use tcl_compiler::command_binding::SourceCommandSlotPresence as Presence;
+    use tcl_core_types::{ByteNamespacePath, NativeByteCommandSlot};
+    use tcl_runtime_api::native_compilation::NativeCompilerHookPresence;
+    for version in tcl_dialect::TclVersion::ALL {
+        let mut snapshot = entry(NativeCommandImplementation::Registry {
+            identity: "set".to_owned(),
+            compiler_hook: false,
+        });
+        select_fixture_native_point(&mut snapshot, version);
+        let path = ByteNamespacePath::from_segments([b":".as_slice()]);
+        snapshot.current_namespace = 1;
+        snapshot.frame = tcl_runtime_api::native_compilation::NativeCompilationFrame::Namespace;
+        let mut namespace = snapshot.namespaces[0].clone();
+        namespace.path = path.clone();
+        namespace.token = 1;
+        snapshot.namespaces.push(namespace);
+        let mut command = snapshot.commands[0].clone();
+        command.slot = NativeByteCommandSlot::new(path, "p".into());
+        command.namespace_token = 1;
+        command.token = 5;
+        command.compiler_hook = NativeCompilerHookPresence::Absent;
+        snapshot.commands.push(command);
+        assert_eq!(
+            snapshot
+                .lookup_command_bytes(1, b"p")
+                .unwrap()
+                .unwrap()
+                .token,
+            5
+        );
+        assert!(
+            snapshot
+                .lookup_command_bytes(1, b":::::p")
+                .unwrap()
+                .is_none()
+        );
+        let analysis = SourceCommandBindings::analyse_in_namespace_with_options(
+            "p x 1",
+            ":::",
+            tcl_lexer::LexerConfig::default(),
+            &tcl_registry::CommandRegistry::build_default(),
+            SourceAnalysisOptions {
+                native_entry: Some(&snapshot),
+                native_compilation: NativeCompilationContext {
+                    mode: NativeCompilationMode::BytecodeObject,
+                    frame: NativeCompilationFrame::ScriptCode,
+                    loop_depth: 0,
+                    catch_depth: Some(0),
+                },
+                ..SourceAnalysisOptions::default()
+            },
+        );
+        let local = analysis.invocation_at_source("p", 0);
+        assert_eq!(
+            local.selected_slot_presence(),
+            Presence::present(),
+            "{version:?}"
+        );
+        assert_eq!(
+            local.lookup_command_word(":::::p").selected_slot_presence(),
+            Presence::absent(),
+            "{version:?}"
+        );
+        assert!(
+            !analysis.native_compilation_provider_required_at(0),
+            "{version:?}"
+        );
+    }
+}
+
+#[test]
+fn original_captured_named_admission_preserves_source_and_unknown_axes() {
+    crate::install_surfaces();
+    let source = "info exists missing";
+    let snapshot = mapped_ensemble_entry(Some("::helper"));
+    for version in [
+        tcl_dialect::TclVersion::V8_6,
+        tcl_dialect::TclVersion::V9_0,
+        tcl_dialect::TclVersion::V9_1,
+    ] {
+        let analysis = analyse_mapped_ensemble_source(&snapshot, version, source);
+        let segments = tcl_source::segment::segment_commands(source);
+        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+            &tcl_lexer::SourceMap::new(source),
+            tcl_lexer::LexerConfig::default(),
+            &segments[0],
+        );
+        analysis.stamp_original_tokens(&mut tokens);
+        let binding = tokens.source_binding.as_ref().unwrap();
+        // A mutable captured name is not a static registry selection.
+        assert_eq!(
+            binding.native_compilation_admission_selection(),
+            tcl_registry::native_compilation::NativeCompilationSelection::Unknown
+        );
+        let original = binding.original_named_compiler_admission(&tokens).unwrap();
+        assert_eq!(original.captured_name(), "::helper");
+        assert!(original.lookup.is_none());
+        assert!(binding.admitted_inline_invocation().is_none());
+
+        let mut rewritten = tokens.clone();
+        rewritten.argv_texts[1] = "commands".to_owned();
+        assert!(
+            binding
+                .original_named_compiler_admission(&rewritten)
+                .is_none()
+        );
+    }
+    let analysis = analyse_mapped_ensemble_source(&snapshot, tcl_dialect::TclVersion::V8_5, source);
+    assert_eq!(
+        analysis
+            .invocation_at_source("info", 0)
+            .native_compilation_admission_selection(),
+        tcl_registry::native_compilation::NativeCompilationSelection::Generic
+    );
+}
