@@ -9,7 +9,7 @@ tcl-engine-tclvm	lib	61	55 direct, 6 via the poisoned cache
 tcl-spec-studio	lib	108	39 direct, 69 via the poisoned cache
 tcl-spectcl	lib	106	27 direct, 79 via the poisoned cache
 tcl-codegen	lib	564	404 direct, 160 via the poisoned cache
-tcl-vm	lib	712	1 direct, 711 via the poisoned cache
+tcl-vm	lib	712	712 direct (each run alone, --test-threads=1, fallback empty), 0 via the poisoned cache only; Vm construction reads the registry
 tcl-compiler	lib	8620	2722 direct, 5898 via the poisoned cache
 tcl-registry	lib	875	589 direct, 286 via the poisoned cache; the registry core: its surface tests move with the surfaces in item 264
 tcl-registry	dialect_oracle	3	3 direct, 0 via the poisoned cache; the registry core: its surface tests move with the surfaces in item 264
