@@ -25,10 +25,21 @@
 mod body_identity;
 #[path = "../../../tcl-compiler/tests/support/function_identity.rs"]
 mod function_identity;
+#[path = "../../../tcl-codegen/tests/support/vm_compiled.rs"]
+#[allow(dead_code)]
+mod vm_compiled;
 
 mod body_command_dis_oracle;
 mod cfg_builder;
+mod codegen_cmd_subst;
+mod codegen_control_flow;
+mod codegen_expressions;
+mod codegen_peephole;
+mod codegen_statements;
+mod codegen_values;
 mod compile_service;
+#[allow(dead_code)]
+mod compiled;
 mod emitter_bytecoded;
 mod inlining;
 mod inlining_interproc_residual;

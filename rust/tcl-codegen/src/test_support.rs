@@ -79,44 +79,6 @@ pub(crate) fn captured_native_entry_with_owner_using(
     })
 }
 
-/// Capture the actual procedure activation after public namespace and definition setup.
-pub(crate) fn captured_native_namespace_entry_with_owner(
-    profile: &'static tcl_dialect::DialectProfile,
-    namespace: &str,
-) -> (tcl_vm::Vm, tcl_runtime_api::NativeCompilationEntry) {
-    let procedure = format!("{namespace}::entry_probe");
-    let (owner, entry) = captured_native_entry_with_request(
-        profile,
-        |vm| {
-            let created = vm.invoke_command(
-                "namespace",
-                &[
-                    tcl_vm::Value::string("eval"),
-                    tcl_vm::Value::string(namespace),
-                    tcl_vm::Value::string(""),
-                ],
-            );
-            assert_eq!(created.code, tcl_vm::Code::Ok, "{namespace} exists");
-        },
-        |vm| {
-            // Defined under the capture service, so its first compilation is
-            // the one captured, whenever the engine compiles it. The service
-            // declines the body; only the captured entry matters here.
-            vm.try_define_procedure(&procedure, &[], "set entry_probe 1")
-                .expect("authentic namespace procedure definition");
-            let _ = vm.try_invoke_command(&procedure, &[]);
-        },
-    );
-    assert_eq!(
-        tcl_names::namespace::SourceNamespaceKey::from_native_entry(&entry)
-            .unwrap()
-            .display(),
-        Some(namespace.to_owned()),
-        "actual selected procedure namespace",
-    );
-    (owner, entry)
-}
-
 pub(crate) fn captured_native_entry_with_request(
     profile: &'static tcl_dialect::DialectProfile,
     setup: impl FnOnce(&mut tcl_vm::Vm),

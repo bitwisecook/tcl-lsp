@@ -747,8 +747,5 @@ fn authored_name_policy(entry: &tcl_runtime_api::NativeCompilationEntry) -> bool
 }
 
 #[cfg(test)]
-mod tests;
-
-#[cfg(test)]
 #[path = "native_format_tests.rs"]
 mod native_format_tests;

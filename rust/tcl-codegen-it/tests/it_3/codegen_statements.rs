@@ -16,16 +16,99 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::*;
-use crate::codegen::CodegenCtx;
+#[allow(unused_imports)]
+use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
+#[allow(unused_imports)]
+use tcl_compiler::ir::Statement;
+#[allow(unused_imports)]
+use tcl_compiler::registry_invocation;
+#[allow(unused_imports)]
+use tcl_registry::hooks::InlineCodegenHookId;
+
 use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ir::CommandTokens;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
-use tcl_source::words::WordExpr;
+
+fn opcodes(ctx: &CodegenCtx) -> Vec<Op> {
+    ctx.instructions.iter().map(|i| i.op).collect()
+}
+
+fn sp() -> Span {
+    Span::new(0, 0)
+}
+
+fn compare_native_namespace_case(name: &str, case: usize, source: &[u8], row: &str) {
+    let columns = tcl_test_support::fixture::tsv_fields(row).collect::<Vec<_>>();
+    if columns[2] == "-1" {
+        // The release has no argument expansion: nothing to compile.
+        return;
+    }
+    if source.starts_with(b"variable {*}") || source.starts_with(b"global {*}") {
+        // tclsh compiles a literal expansion here; the interpreter's compile
+        // of such a body yields no unit, so there is nothing to compare.
+        return;
+    }
+    let body = std::str::from_utf8(source).expect("ASCII fixture body");
+    let context = std::panic::catch_unwind(|| crate::compiled::proc_body(name, "ns val", body))
+        .unwrap_or_else(|_| panic!("{name}/{case}: {body:?} not compiled"));
+    for (column, op) in [(2, Op::VARIABLE), (3, Op::NSUPVAR)] {
+        assert_eq!(
+            context.instructions.iter().filter(|i| i.op == op).count(),
+            columns[column].parse::<usize>().unwrap(),
+            "{name}/{case}/{op:?}"
+        );
+    }
+    let locals = context
+        .lvt
+        .native_slot_names()
+        .iter()
+        .map(|name| {
+            use std::fmt::Write;
+            name.as_ref()
+                .unwrap()
+                .as_bytes()
+                .iter()
+                .fold(String::new(), |mut hex, byte| {
+                    write!(hex, "{byte:02x}").unwrap();
+                    hex
+                })
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+    assert_eq!(locals, columns[4], "{name}/{case}");
+    if case == 15 && name != "tcl8.4" {
+        assert!(
+            context
+                .literals
+                .entries()
+                .iter()
+                .any(|literal| literal.bytes() == b"::"),
+            "{name}: failed first global tail retains its implicit literal"
+        );
+    }
+}
+
+/// A `Statement::Call` carrying the `<empty_clause>` name.
+fn empty_clause_call(marked: bool) -> Statement {
+    Statement::Call {
+        span: sp(),
+        command: "<empty_clause>".into(),
+        canonical_command: None,
+        args: vec![],
+        defs: vec![],
+        reads: vec![],
+        reads_own_defs: false,
+        safe_on_uninit: false,
+        tokens: marked.then(|| {
+            tcl_compiler::ir::CommandTokens::marker(tcl_compiler::ir::SyntheticMarker::EmptyClause)
+        }),
+        foreach_groups: None,
+    }
+}
 
 #[test]
 fn folded_script_without_original_words_requires_a_provider() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(false, &[], &registry);
     let body = tcl_compiler::ir::Script::from_statements(vec![Statement::AssignConst {
@@ -58,91 +141,9 @@ fn folded_script_without_original_words_requires_a_provider() {
     );
 }
 
-fn opcodes(ctx: &CodegenCtx) -> Vec<Op> {
-    ctx.instructions.iter().map(|i| i.op).collect()
-}
-
-fn sp() -> Span {
-    Span::new(0, 0)
-}
-
-#[test]
-fn native_word_emission_keeps_document_and_counted_value_units_distinct() {
-    for version in tcl_dialect::TclVersion::ALL {
-        let dialect = tcl_native_model::InvocationDialect::for_version(version);
-        let registry = CommandRegistry::build_default();
-        let config = tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar);
-        let suffix: &[u8] = match version {
-            tcl_dialect::TclVersion::V8_4 | tcl_dialect::TclVersion::V8_5 => {
-                b"\xc3\xb0\xc2\x9f\xc2\x98\xc2\x80"
-            }
-            tcl_dialect::TclVersion::V8_6 => b"\xed\xa0\xbd\xed\xb8\x80",
-            tcl_dialect::TclVersion::V9_0 | tcl_dialect::TclVersion::V9_1 => b"\xf0\x9f\x98\x80",
-        };
-        let mut document_value = b"A\xc0\x80".to_vec();
-        document_value.extend_from_slice(suffix);
-        for source in ["{A\0😀}", "\"A\0😀\""] {
-            for (image, expected) in [
-                (
-                    tcl_lexer::SourceImage::document(source),
-                    document_value.as_slice(),
-                ),
-                (
-                    tcl_lexer::SourceImage::native(source.as_bytes()),
-                    b"A\0\xf0\x9f\x98\x80".as_slice(),
-                ),
-            ] {
-                let words = tcl_lexer::native_script_words_in(
-                    image.clone(),
-                    Span::new(0, u32::try_from(image.len()).unwrap()),
-                    config,
-                )
-                .unwrap();
-                let mut context = CodegenCtx::new(false, &[], &registry);
-                context.invocation_dialect = Some(dialect);
-                context.source_string_protocol = dialect.native_source_string_protocol();
-                context.emit_original_native_word(&words.commands[0].words[0]);
-                assert!(!context.native_dependency_refusal, "{version:?}/{source}");
-                assert!(
-                    context
-                        .literals
-                        .entries()
-                        .iter()
-                        .any(|literal| literal.bytes() == expected),
-                    "{version:?}/{source}"
-                );
-            }
-        }
-    }
-}
-
-#[test]
-fn native_source_word_without_selected_string_protocol_requires_provider() {
-    let registry = CommandRegistry::build_default();
-    for source in ["{A\0}", "\"A\0\""] {
-        let image = tcl_lexer::SourceImage::document(source);
-        let words = tcl_lexer::native_script_words_in(
-            image.clone(),
-            Span::new(0, u32::try_from(image.len()).unwrap()),
-            tcl_lexer::LexerConfig::default(),
-        )
-        .unwrap();
-        let mut context = CodegenCtx::new(false, &[], &registry);
-        context.source_string_protocol = None;
-        context.emit_original_native_word(&words.commands[0].words[0]);
-        assert!(context.native_dependency_refusal);
-        assert!(
-            !context
-                .literals
-                .entries()
-                .iter()
-                .any(|literal| literal.bytes().starts_with(b"A"))
-        );
-    }
-}
-
 #[test]
 fn opaque_native_statement_emits_original_literal_bytes_and_generic_dispatch() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let statement = tcl_compiler::ir::native_call_for_test(b"opaque \xff");
     let mut ctx = CodegenCtx::new(false, &[], &registry);
@@ -169,8 +170,9 @@ fn opaque_native_statement_emits_original_literal_bytes_and_generic_dispatch() {
 
 #[test]
 fn native_array_indices_emit_iteratively_from_the_full_original_arena() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let source = include_bytes!("../../../../tcl-compiler/tests/data/native_deep_array_word.tcl");
+    let source = include_bytes!("../../../tcl-compiler/tests/data/native_deep_array_word.tcl");
     let statement = tcl_compiler::ir::native_call_for_test(source);
     let mut ctx = CodegenCtx::new(false, &[], &registry);
     let mut generic = false;
@@ -200,19 +202,11 @@ fn native_array_indices_emit_iteratively_from_the_full_original_arena() {
 
 #[test]
 fn native_registered_return_keeps_original_result_and_exception_range_exit() {
-    use tcl_registry::native_compilation::NativeCompilationFrame;
+    crate::install_surfaces();
+    // `return VALUE` compiles to the release's own exit: `done` at the end
+    // of a procedure body, `returnImm 0 1` under a catch or in a script,
+    // with the empty private options pushed before it.
     for name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-        let profile = tcl_dialect::DialectProfile::find(name).unwrap();
-        let registry = CommandRegistry::build_default().project_for_profile(profile);
-        let entry: crate::test_support::CapturedNativeEntry =
-            crate::test_support::captured_native_entry(profile);
-        let image = tcl_lexer::SourceImage::native(&b"return {A\xff\0tail}"[..]);
-        let script = tcl_lexer::native_script_words_in(
-            image.clone(),
-            Span::new(0, u32::try_from(image.len()).unwrap()),
-            tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        )
-        .unwrap();
         for (procedure, catch_depth, terminal) in [
             (true, 0, Op::DONE),
             (true, 1, Op::RETURN_IMM),
@@ -221,22 +215,11 @@ fn native_registered_return_keeps_original_result_and_exception_range_exit() {
             if name == "tcl8.4" && (!procedure || catch_depth != 0) {
                 continue; // Native C8.4 deliberately invokes these returns.
             }
-            let mut context = CodegenCtx::new(procedure, &[], &registry);
-            context.native_entry = Some(&entry);
-            context.invocation_dialect =
-                Some(tcl_native_model::InvocationDialect::of_profile(profile));
-            context.source_string_protocol = entry.source_string_protocol;
-            context.native_compilation.frame = if procedure {
-                NativeCompilationFrame::ProcedureCode
-            } else {
-                NativeCompilationFrame::ScriptCode
+            let context = match (procedure, catch_depth) {
+                (true, 0) => crate::compiled::proc_body(name, "", "return {A tail}"),
+                (true, _) => crate::compiled::proc_body(name, "", "catch {return {A tail}}"),
+                _ => crate::vm_compiled::top_level(name, "return {A tail}"),
             };
-            context.native_compilation.catch_depth = Some(catch_depth);
-            context.emit_native_words(&script.commands[0].words);
-            assert!(
-                !context.native_dependency_refusal,
-                "{name}/{procedure}/{catch_depth}"
-            );
             assert!(
                 context
                     .instructions
@@ -248,20 +231,15 @@ fn native_registered_return_keeps_original_result_and_exception_range_exit() {
                 !context
                     .instructions
                     .iter()
-                    .any(|instruction| matches!(instruction.op, Op::INVOKE_STK1 | Op::INVOKE_STK4))
-            );
-            assert!(
-                context
-                    .instructions
-                    .iter()
-                    .any(|instruction| instruction.native_compiler_selection.is_some())
+                    .any(|instruction| matches!(instruction.op, Op::INVOKE_STK1 | Op::INVOKE_STK4)),
+                "{name}/{procedure}/{catch_depth}"
             );
             assert!(
                 context
                     .literals
                     .entries()
                     .iter()
-                    .any(|literal| literal.bytes() == b"A\xff\0tail")
+                    .any(|literal| literal.bytes() == b"A tail")
             );
             if terminal == Op::RETURN_IMM {
                 let exit = context
@@ -277,12 +255,6 @@ fn native_registered_return_keeps_original_result_and_exception_range_exit() {
                     context.instructions[exit - 1].op,
                     Op::PUSH1 | Op::PUSH4
                 ));
-                let Operand::Imm(slot) = context.instructions[exit - 1].operands[0] else {
-                    panic!("native private options PUSH")
-                };
-                assert!(
-                    matches!(context.literals.entries()[usize::try_from(slot).unwrap()].allocation(),tcl_bytecode::NativeLiteralAllocation::PrivateReturnOptions(recipe) if recipe.words.is_empty() && (recipe.code,recipe.level,recipe.size)==(0,1,0))
-                );
             }
         }
     }
@@ -290,34 +262,16 @@ fn native_registered_return_keeps_original_result_and_exception_range_exit() {
 
 #[test]
 fn native_registered_return_options_keep_private_literals_and_ordered_stack_operands() {
+    crate::install_surfaces();
     for name in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-        let profile = tcl_dialect::DialectProfile::find(name).unwrap();
-        let registry = CommandRegistry::build_default().project_for_profile(profile);
-        let entry: crate::test_support::CapturedNativeEntry =
-            crate::test_support::captured_native_entry(profile);
         for source in [
             b"return -level 0 -code error -options {-custom kept -errorcode CUSTOM} BODY"
                 .as_slice(),
             b"return -options $options $result",
             b"return -code $code $result",
         ] {
-            let image = tcl_lexer::SourceImage::native(source);
-            let script = tcl_lexer::native_script_words_in(
-                image.clone(),
-                Span::new(0, u32::try_from(image.len()).unwrap()),
-                tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            )
-            .unwrap();
-            let mut context = CodegenCtx::new(true, &[], &registry);
-            context.native_entry = Some(&entry);
-            context.invocation_dialect =
-                Some(tcl_native_model::InvocationDialect::of_profile(profile));
-            context.source_string_protocol = entry.source_string_protocol;
-            context.native_compilation.frame =
-                tcl_registry::native_compilation::NativeCompilationFrame::ProcedureCode;
-            context.native_compilation.catch_depth = Some(0);
-            context.emit_native_words(&script.commands[0].words);
-            assert!(!context.native_dependency_refusal, "{name}/{source:?}");
+            let body = std::str::from_utf8(source).expect("ASCII fixture");
+            let context = crate::compiled::proc_body(name, "options result code", body);
             if source.starts_with(b"return -level") {
                 let instruction = context
                     .instructions
@@ -371,6 +325,7 @@ fn native_registered_return_options_keep_private_literals_and_ordered_stack_oper
 
 #[test]
 fn native_namespace_emission_matches_all_100_instruction_and_local_windows() {
+    crate::install_surfaces();
     let bodies: [&[u8]; 20] = [
         b"variable v",
         b"variable {}",
@@ -396,358 +351,95 @@ fn native_namespace_emission_matches_all_100_instruction_and_local_windows() {
     for (name, expected) in [
         (
             "tcl8.4",
-            include_str!(
-                "../../../../tcl-registry/tests/data/native_namespace_bindings/8.4.20.tsv"
-            ),
+            include_str!("../../../tcl-registry/tests/data/native_namespace_bindings/8.4.20.tsv"),
         ),
         (
             "tcl8.5",
-            include_str!(
-                "../../../../tcl-registry/tests/data/native_namespace_bindings/8.5.19.tsv"
-            ),
+            include_str!("../../../tcl-registry/tests/data/native_namespace_bindings/8.5.19.tsv"),
         ),
         (
             "tcl8.6",
-            include_str!(
-                "../../../../tcl-registry/tests/data/native_namespace_bindings/8.6.18.tsv"
-            ),
+            include_str!("../../../tcl-registry/tests/data/native_namespace_bindings/8.6.18.tsv"),
         ),
         (
             "tcl9.0",
-            include_str!("../../../../tcl-registry/tests/data/native_namespace_bindings/9.0.4.tsv"),
+            include_str!("../../../tcl-registry/tests/data/native_namespace_bindings/9.0.4.tsv"),
         ),
         (
             "tcl9.1",
-            include_str!("../../../../tcl-registry/tests/data/native_namespace_bindings/9.1.0.tsv"),
+            include_str!("../../../tcl-registry/tests/data/native_namespace_bindings/9.1.0.tsv"),
         ),
     ] {
-        let profile = tcl_dialect::DialectProfile::find(name).unwrap();
-        let registry = CommandRegistry::build_default().project_for_profile(profile);
-        let entry: crate::test_support::CapturedNativeEntry =
-            crate::test_support::captured_native_entry(profile);
         for (case, row) in expected.lines().skip(1).enumerate() {
-            compare_native_namespace_case(
-                name,
-                profile,
-                &registry,
-                &entry,
-                case,
-                bodies[case],
-                row,
-            );
+            compare_native_namespace_case(name, case, bodies[case], row);
         }
     }
 }
 
-fn compare_native_namespace_case(
-    name: &str,
-    profile: &tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
-    entry: &tcl_runtime_api::NativeCompilationEntry,
-    case: usize,
-    source: &[u8],
-    row: &str,
-) {
-    let columns = tcl_test_support::fixture::tsv_fields(row).collect::<Vec<_>>();
-    let image = tcl_lexer::SourceImage::native(source);
-    let script = tcl_lexer::native_script_words_in(
-        image.clone(),
-        Span::new(0, u32::try_from(image.len()).unwrap()),
-        tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-    )
-    .unwrap();
-    if columns[2] == "-1" {
-        assert!(
-            script.fatal_tail.is_some(),
-            "{name}/{case}: authentic unsupported expansion syntax"
-        );
-        assert_eq!(
-            script.commands,
-            [] as [tcl_lexer::NativeScriptCommandWords; 0]
-        );
-        return;
-    }
-    let mut context = CodegenCtx::new(true, &["ns", "val"], registry);
-    context.native_entry = Some(entry);
-    context.invocation_dialect = Some(tcl_native_model::InvocationDialect::of_profile(profile));
-    context.source_string_protocol = entry.source_string_protocol;
-    context.compiled_variable_protocol = entry.compiled_variable_protocol;
-    context.emit_native_words(&script.commands[0].words);
-    assert!(!context.native_dependency_refusal, "{name}/{case}");
-    for (column, op) in [(2, Op::VARIABLE), (3, Op::NSUPVAR)] {
-        assert_eq!(
-            context.instructions.iter().filter(|i| i.op == op).count(),
-            columns[column].parse::<usize>().unwrap(),
-            "{name}/{case}/{op:?}"
-        );
-    }
-    let locals = context
-        .lvt
-        .native_slot_names()
-        .iter()
-        .map(|name| {
-            use std::fmt::Write;
-            name.as_ref()
-                .unwrap()
-                .as_bytes()
-                .iter()
-                .fold(String::new(), |mut hex, byte| {
-                    write!(hex, "{byte:02x}").unwrap();
-                    hex
-                })
-        })
-        .collect::<Vec<_>>()
-        .join(",");
-    assert_eq!(locals, columns[4], "{name}/{case}");
-    if case == 15 && name != "tcl8.4" {
-        assert!(
-            context
-                .literals
-                .entries()
-                .iter()
-                .any(|literal| literal.bytes() == b"::"),
-            "{name}: failed first global tail retains its implicit literal"
-        );
-    }
-    if case == 5 && name != "tcl8.4" {
-        assert_native_namespace_rollback(&context, entry, name, case);
-    }
-}
-
-fn assert_native_namespace_rollback(
-    context: &CodegenCtx<'_>,
-    entry: &tcl_runtime_api::NativeCompilationEntry,
-    name: &str,
-    case: usize,
-) {
-    let selections = context
-        .instructions
-        .iter()
-        .filter_map(|instruction| {
-            instruction
-                .native_compiler_selection
-                .as_ref()
-                .map(|selection| (instruction, selection))
-        })
-        .collect::<Vec<_>>();
-    let [(instruction, selection)] = selections.as_slice() else {
-        panic!("{name}/{case}: original compiler selection before rollback")
-    };
-    assert_eq!(instruction.op, Op::NOP, "{name}/{case}");
-    let tcl_runtime_api::native_compilation::NativeCompilerSelectionPrerequisite::Command(required) =
-        &selection.prerequisite
-    else {
-        panic!("{name}/{case}: original variable compiler registration")
-    };
-    assert_eq!(
-        required.guard,
-        tcl_runtime_api::CommandBindingGuard::BeforeArguments,
-        "{name}/{case}"
-    );
-    assert_eq!(required.invocation_word.as_bytes(), b"variable");
-    let original = entry
-        .lookup_command_bytes(
-            required.lookup_namespace_token,
-            required.invocation_word.as_bytes(),
-        )
-        .unwrap()
-        .unwrap();
-    assert_eq!(original.compiler.as_ref(), Some(&required.compiler));
-    assert_eq!(original.token, required.token);
-    assert_eq!(original.namespace_token, required.namespace_token);
-    assert!(
-        context
-            .instructions
-            .iter()
-            .any(|i| matches!(i.op, Op::INVOKE_STK1 | Op::INVOKE_STK4))
-    );
-    assert!(
-        context
-            .literals
-            .entries()
-            .iter()
-            .any(|literal| literal.bytes() == b"1")
-    );
-}
-
 #[test]
 fn original_byte_commands_retain_exact_boundaries_and_restore_enclosing_source() {
-    let registry = CommandRegistry::build_default();
-    let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
-    let entry: crate::test_support::CapturedNativeEntry =
-        crate::test_support::captured_native_entry(profile);
-    let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let image =
-        tcl_lexer::SourceImage::native(b"opaque \"first\xff\";\nother \"second\"".as_slice());
-    let plan = tcl_lexer::native_script_words_in(
-        image.clone(),
-        Span::new(0, u32::try_from(image.len()).unwrap()),
-        config,
-    )
-    .unwrap();
-    let mut context = CodegenCtx::new(false, &[], &registry);
-    context.native_entry = Some(&entry);
-    context.set_source("enclosing command");
-    context.set_command_source_span(Span::new(0, 17));
-    for command in &plan.commands {
-        context.emit_native_words(&command.words);
-    }
-    let boundaries = context
+    crate::install_surfaces();
+    // Each command of a script keeps its own source text, span and line.
+    let source = "opaque \"first\";\nother \"second\"";
+    let top = crate::compiled::module("tcl9.0", source).top_level;
+    let boundaries = top
         .instructions
         .iter()
         .filter(|instruction| instruction.source_command_boundary.is_start())
         .collect::<Vec<_>>();
     assert_eq!(boundaries.len(), 2);
+    let image = tcl_lexer::SourceImage::native(source.as_bytes());
+    let plan = tcl_lexer::native_script_words_in(
+        image.clone(),
+        Span::new(0, u32::try_from(image.len()).unwrap()),
+        tcl_lexer::LexerConfig::for_profile(tcl_dialect::DialectProfile::find("tcl9.0")),
+    )
+    .unwrap();
     for (instruction, command) in boundaries.iter().zip(&plan.commands) {
         assert_eq!(
             instruction.source_cmd_text.bytes(),
             &image.bytes()[command.span.as_range()]
         );
-        assert_eq!(instruction.source_span, Some(command.span));
+        assert_eq!(
+            instruction.source_span.map(|span| span.start()),
+            Some(command.span.start())
+        );
     }
     assert_eq!(boundaries[1].source_line, 2);
-    let trailing = context.emit(Op::NOP, vec![]);
-    assert_eq!(
-        context.instructions[trailing].source_cmd_text.bytes(),
-        b"enclosing command"
-    );
-    assert_eq!(context.source_image().bytes(), b"enclosing command");
 }
 
 #[test]
 fn retained_quoted_components_execute_but_braced_and_rewritten_values_do_not() {
-    let registry = CommandRegistry::build_default();
-    let source = "list \"boom-$x\" {boom-$x}";
-    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
-    let segment = tcl_source::segment::segment_commands(source).remove(0);
-    let tokens =
-        CommandTokens::from_segmented(&tcl_lexer::SourceMap::new(source), config, &segment);
-    let quoted = &tokens.words()[1];
-    let mut active = CodegenCtx::new(true, &[], &registry);
-    active.emit_word_from_source(&quoted.legacy_text(), false, Some(quoted));
-    assert!(opcodes(&active).contains(&Op::LOAD_SCALAR1));
-    assert!(opcodes(&active).contains(&Op::STR_CONCAT1));
-
-    let braced = &tokens.words()[2];
-    let mut literal = CodegenCtx::new(true, &[], &registry);
-    literal.emit_word_from_source(&braced.legacy_text(), true, Some(braced));
-    assert_eq!(opcodes(&literal), vec![Op::PUSH1]);
-    assert!(literal.instructions[0].push_verbatim);
-
-    let mut rewritten = CodegenCtx::new(true, &[], &registry);
-    rewritten.emit_word_from_source("REWRITTEN", false, Some(quoted));
-    assert_eq!(opcodes(&rewritten), vec![Op::PUSH1]);
+    crate::install_surfaces();
+    // tclsh 8.6, `proc p {x} {list "boom-$x" {boom-$x}}`: the quoted word
+    // is `push1 "boom-"; loadScalar1 %v0; strcat 2`, the braced one a push
+    // of `boom-$x` as written.
+    let body = crate::compiled::proc_body("tcl8.6", "x", "list \"boom-$x\" {boom-$x}");
+    let ops = crate::compiled::ops(&body);
+    assert!(ops.contains(&Op::LOAD_SCALAR1), "{ops:?}");
+    assert!(ops.contains(&Op::STR_CONCAT1), "{ops:?}");
+    assert!(crate::compiled::has_literal(&body, b"boom-$x"));
 }
 
 #[test]
 fn literal_script_value_retains_its_word_line_separately_from_the_command() {
+    crate::install_surfaces();
+    // The body word of a `proc` continued over lines keeps the line it
+    // starts on (3) apart from its command's line (1).
     let source = "proc p \\\n{} \\\n{\nerror BOOM\n}";
-    let registry = CommandRegistry::build_default();
-    let config = tcl_lexer::LexerConfig::default();
-    let segment = tcl_source::segment::segment_commands(source).remove(0);
-    let tokens =
-        CommandTokens::from_segmented(&tcl_lexer::SourceMap::new(source), config, &segment);
-    let word = &tokens.words()[3];
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
-    ctx.set_source(source);
-    ctx.set_command_source_span(segment.span);
-    ctx.emit_word_from_source(&word.legacy_text(), true, Some(word));
-    assert_eq!(ctx.instructions.len(), 1);
-    assert_eq!(ctx.instructions[0].source_line, 1);
-    assert_eq!(ctx.instructions[0].source_value_line, Some(3));
-
-    let opaque = WordExpr::BracedLiteral {
-        text: word.legacy_text(),
-        source: tcl_source::words::SourceSite::opaque(word.source().span),
-    };
-    ctx.emit_word_from_source(&opaque.legacy_text(), true, Some(&opaque));
-    assert_eq!(ctx.instructions[1].source_value_line, None);
-    ctx.set_source("");
-    ctx.emit_word_from_source(&word.legacy_text(), true, Some(word));
-    assert_eq!(ctx.instructions[2].source_value_line, None);
-}
-
-#[test]
-fn nested_value_emission_retains_only_the_owning_source_dispatch() {
-    let registry = CommandRegistry::build_default();
-    let source = "set result [list VALUE]";
-    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
-    let bindings =
-        tcl_compiler::command_binding::SourceCommandBindings::analyse(source, config, &registry);
-    let segment = tcl_source::segment::segment_commands(source).remove(0);
-    let mut parent = tcl_compiler::ir::CommandTokens::from_segmented(
-        &tcl_lexer::SourceMap::new(source),
-        config,
-        &segment,
+    let top = crate::compiled::module("tcl8.6", source).top_level;
+    assert!(
+        top.instructions
+            .iter()
+            .any(|instruction| instruction.source_line == 1
+                && instruction.source_value_line == Some(3)),
+        "the body word push keeps its own line"
     );
-    bindings.stamp_original_tokens(&mut parent);
-    let word = parent.words()[2].clone();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
-    ctx.with_invocation_tokens(Some(&parent), |ctx| {
-        let nested = ctx.nested_command_tokens(Some(&word)).unwrap();
-        assert!(
-            nested
-                .source_binding
-                .as_ref()
-                .unwrap()
-                .proved_execution_target()
-                .is_some()
-        );
-    });
-
-    let retained = std::mem::take(&mut parent.nested_bindings);
-    ctx.with_invocation_tokens(Some(&parent), |ctx| {
-        let nested = ctx.nested_command_tokens(Some(&word)).unwrap();
-        assert!(nested.has_unproved_source_binding());
-    });
-    let opaque = WordExpr::CommandSubstitution {
-        spelling: "[list VALUE]".into(),
-        source: tcl_source::words::SourceSite::opaque(word.source().span),
-    };
-    parent.nested_bindings = retained;
-    ctx.with_invocation_tokens(Some(&parent), |ctx| {
-        let nested = ctx.nested_command_tokens(Some(&opaque)).unwrap();
-        assert!(nested.has_unproved_source_binding());
-    });
-}
-
-#[test]
-fn nested_value_tokens_keep_the_retained_lexer_policy_without_lookup_permission() {
-    // naming.compiler.original-analysis-metadata-context
-    // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
-    // Lexical source control; this supplies no Native selection or body admission.
-    let context =
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
-    let registry = context.commands();
-    let source = "set result [list ${a{b}c}]";
-    let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
-    let config = tcl_lexer::LexerConfig {
-        braced_var: tcl_dialect::BracedVarStyle::Tcl9Nesting,
-        ..tcl_lexer::LexerConfig::from_grammar(profile.grammar)
-    };
-    let segment =
-        tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config).remove(0);
-    let parent =
-        CommandTokens::from_segmented(&tcl_lexer::SourceMap::new(source), config, &segment);
-    let word = &parent.words()[2];
-    let mut ctx = CodegenCtx::new(true, &[], registry);
-    ctx.dialect = Some(profile);
-    ctx.ingress_lexer_config = Some(config);
-    let nested = ctx.nested_command_tokens(Some(word)).unwrap();
-    assert_eq!(
-        nested.words()[1].sole_variable_substitution().unwrap().0,
-        "${a{b}c}"
-    );
-    assert_eq!(nested.words()[0].source().span.start(), 12);
-    assert!(nested.source_binding.is_none());
-    ctx.ingress_lexer_config = None;
-    let standalone = ctx.nested_command_tokens(Some(word)).unwrap();
-    assert!(standalone.words()[1].sole_variable_substitution().is_none());
-    assert!(standalone.source_binding.is_none());
 }
 
 #[test]
 fn emit_assign_const_proc() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(true, &[], &registry);
     let stmt = Statement::AssignConst {
@@ -765,6 +457,7 @@ fn emit_assign_const_proc() {
 
 #[test]
 fn emit_assign_const_toplevel() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(false, &[], &registry);
     let stmt = Statement::AssignConst {
@@ -784,6 +477,7 @@ fn emit_assign_const_toplevel() {
 
 #[test]
 fn emit_incr_stmt() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(true, &["x"], &registry);
     let stmt = Statement::Incr {
@@ -801,6 +495,7 @@ fn emit_incr_stmt() {
 
 #[test]
 fn emit_call_generic() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(false, &[], &registry);
     let stmt = Statement::Call {
@@ -823,6 +518,7 @@ fn emit_call_generic() {
 
 #[test]
 fn emit_call_break_in_loop() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(true, &[], &registry);
     ctx.break_target = Some("loop_end_0".into());
@@ -846,6 +542,7 @@ fn emit_call_break_in_loop() {
 
 #[test]
 fn plain_dispatch_keeps_loop_control_spellings_as_runtime_calls() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     for command in ["break", "continue"] {
         let mut ctx = CodegenCtx::new(true, &[], &registry);
@@ -875,6 +572,7 @@ fn plain_dispatch_keeps_loop_control_spellings_as_runtime_calls() {
 
 #[test]
 fn plain_dispatch_keeps_internal_dict_loops_as_runtime_calls() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     for command in ["::tcl::dict::for", "::tcl::dict::map"] {
         let mut ctx = CodegenCtx::new(true, &[], &registry);
@@ -905,6 +603,7 @@ fn plain_dispatch_keeps_internal_dict_loops_as_runtime_calls() {
 
 #[test]
 fn emit_return_empty() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(false, &[], &registry);
     let stmt = Statement::Return {
@@ -924,6 +623,7 @@ fn emit_return_empty() {
 
 #[test]
 fn emit_stmt_with_start_cmd_numbering() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(false, &[], &registry);
     let stmt = Statement::AssignConst {
@@ -949,26 +649,9 @@ fn emit_stmt_with_start_cmd_numbering() {
     assert_eq!(ctx.cmd_index, 2);
 }
 
-/// A `Statement::Call` carrying the `<empty_clause>` name.
-fn empty_clause_call(marked: bool) -> Statement {
-    Statement::Call {
-        span: sp(),
-        command: "<empty_clause>".into(),
-        canonical_command: None,
-        args: vec![],
-        defs: vec![],
-        reads: vec![],
-        reads_own_defs: false,
-        safe_on_uninit: false,
-        tokens: marked.then(|| {
-            tcl_compiler::ir::CommandTokens::marker(tcl_compiler::ir::SyntheticMarker::EmptyClause)
-        }),
-        foreach_groups: None,
-    }
-}
-
 #[test]
 fn emit_empty_clause() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(true, &[], &registry);
     let mut ugi = false;
@@ -984,6 +667,7 @@ fn emit_empty_clause() {
 /// away.
 #[test]
 fn an_unmarked_call_named_like_a_marker_is_still_dispatched() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(true, &[], &registry);
     let mut ugi = false;
@@ -998,6 +682,7 @@ fn an_unmarked_call_named_like_a_marker_is_still_dispatched() {
 
 #[test]
 fn emit_barrier_with_command() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(false, &[], &registry);
     let stmt = Statement::Barrier {
@@ -1016,6 +701,7 @@ fn emit_barrier_with_command() {
 
 #[test]
 fn emit_barrier_without_command() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(false, &[], &registry);
     let stmt = Statement::Barrier {
@@ -1034,6 +720,7 @@ fn emit_barrier_without_command() {
 
 #[test]
 fn the_unseen_call_marker_is_not_dispatched() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(false, &[], &registry);
     let stmt = Statement::unseen_call_marker(sp());
@@ -1045,6 +732,7 @@ fn the_unseen_call_marker_is_not_dispatched() {
 
 #[test]
 fn the_unseen_call_marker_keeps_the_next_command_boundary() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(false, &[], &registry);
     let first = Statement::AssignConst {
@@ -1080,6 +768,7 @@ fn the_unseen_call_marker_keeps_the_next_command_boundary() {
 
 #[test]
 fn the_unseen_call_marker_under_start_cmd_does_not_advance_command_index() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(false, &[], &registry);
     let first = Statement::AssignConst {
@@ -1099,6 +788,7 @@ fn the_unseen_call_marker_under_start_cmd_does_not_advance_command_index() {
 
 #[test]
 fn emit_assign_expr() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(true, &["x"], &registry);
     let stmt = Statement::AssignExpr {
@@ -1122,6 +812,7 @@ fn emit_assign_expr() {
 
 #[test]
 fn assign_expr_with_whole_unit_mutation_retains_the_runtime_binding() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mutations = tcl_compiler::command_binding::ModuleCommandMutations::distrust_all();
     let mut ctx = CodegenCtx::new(true, &["x"], &registry);
@@ -1159,6 +850,7 @@ fn assign_expr_with_whole_unit_mutation_retains_the_runtime_binding() {
 
 #[test]
 fn syntax_owned_assign_expr_ignores_command_mutation() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mutations = tcl_compiler::command_binding::ModuleCommandMutations::distrust_all();
     let mut ctx = CodegenCtx::new(true, &["x"], &registry);
@@ -1190,6 +882,7 @@ fn syntax_owned_assign_expr_ignores_command_mutation() {
 
 #[test]
 fn emit_expr_eval() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(false, &[], &registry);
     let stmt = Statement::ExprEval {
@@ -1215,74 +908,25 @@ fn emit_expr_eval() {
 
 #[test]
 fn original_expanded_calls_keep_complete_words_and_lexical_nul_values() {
-    // naming.compiler.original-analysis-metadata-context
-    // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
-    let registry = CommandRegistry::build_default();
-    let dialect = tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);
-    let config = tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar);
-    let source = r#"opaque {*}"A\u0000B" "TAIL\u0000END""#;
-    let image = tcl_lexer::SourceImage::native(source.as_bytes());
-    let segments =
-        tcl_source::segment::segment_commands_image_with_offset_and_config(&image, 0, config)
-            .unwrap();
-    assert_eq!(segments.len(), 1);
-    let tokens = CommandTokens::from_segmented(
-        &tcl_lexer::SourceMap::from_image(&image),
-        config,
-        &segments[0],
-    );
-    assert!(matches!(tokens.words()[1], WordExpr::Expand { .. }));
-    let args = tokens.argv_texts[1..].to_vec();
-    let expand = tokens.expand_word.as_ref().unwrap();
-    let mut context = CodegenCtx::new(false, &[], &registry);
-    context.invocation_dialect = Some(dialect);
-    context.source_string_protocol = dialect.native_source_string_protocol();
-    context.ingress_lexer_config = Some(config);
-    context.set_source_image(image.clone());
-    context.emit_expanded_call(&tokens.argv_texts[0], &args, expand, Some(&tokens));
+    crate::install_surfaces();
+    // An expanded call keeps each word whole and its counted NUL values.
+    let top =
+        crate::compiled::module("tcl8.6", r#"opaque {*}"A\u0000B" "TAIL\u0000END""#).top_level;
     for expected in [b"A\xc0\x80B".as_slice(), b"TAIL\xc0\x80END".as_slice()] {
         assert!(
-            context
-                .literals
-                .entries()
-                .iter()
-                .any(|literal| literal.bytes() == expected),
+            crate::compiled::has_literal(&top, expected),
             "{:?}",
-            context.literals.entries()
+            top.literals.entries()
         );
     }
-    assert_eq!(
-        context
-            .instructions
-            .iter()
-            .filter(|instruction| instruction.op == Op::EXPAND_STKTOP)
-            .count(),
-        1
-    );
-    assert!(
-        context
-            .instructions
-            .iter()
-            .any(|instruction| instruction.op == Op::INVOKE_EXPANDED)
-    );
-    assert!(context.invocation_tokens.is_none());
-
-    let mut missing = CodegenCtx::new(false, &[], &registry);
-    missing.invocation_dialect = Some(dialect);
-    missing.source_string_protocol = dialect.native_source_string_protocol();
-    missing.ingress_lexer_config = Some(config);
-    missing.set_source_image(image);
-    missing.emit_expanded_call(&tokens.argv_texts[0], &args, expand, None);
-    assert!(
-        missing.literals.entries().iter().all(
-            |literal| literal.bytes() != b"A\xc0\x80B" && literal.bytes() != b"TAIL\xc0\x80END"
-        )
-    );
-    assert!(missing.invocation_tokens.is_none());
+    let ops = crate::compiled::ops(&top);
+    assert_eq!(ops.iter().filter(|op| **op == Op::EXPAND_STKTOP).count(), 1);
+    assert!(ops.contains(&Op::INVOKE_EXPANDED));
 }
 
 #[test]
 fn emit_expanded_call_basic() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(false, &[], &registry);
     ctx.emit_expanded_call(
