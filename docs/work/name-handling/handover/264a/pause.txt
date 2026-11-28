@@ -1,0 +1,7 @@
+The owner asks everyone to pause now. We will restart this later. Please wrap up as follows, quickly:
+1. Stop starting new work. Let a running test finish only if you need it to verify the chunk you are about to commit; otherwise kill it.
+2. Bring your paths to a compilable checkpoint (`cargo check --all-targets` on your crate and its -it crate, if it builds in reasonable time) and commit only your own paths through a temporary index or worktree, then fetch, merge and push to `work`. Never leave `src` uncompilable.
+3. If some in-flight edits can't be made consistent within a few minutes, save them as a patch at `docs/work/name-handling/ownership/264a-wip/<your-package>.patch` (for example `p06.patch`, `tcl-vm.patch`), commit and push that file, and then restore those paths in the shared tree to origin/work so no half-done edits stay uncommitted.
+4. Update the status: lower your ledger row in `registry-test-moves.tsv` to the true remaining count (read origin/work's value first). For compiler packages, mark your package in `registry-test-moves-compiler.tsv` as `PAUSED: N left` (or DONE). Add your 499 records for what you finished.
+5. Delete any private CARGO_TARGET_DIR and scratch harness binaries you made.
+6. Report: what you pushed (commit hashes), the count remaining, any WIP patch path, and what the next person needs to know to resume.
