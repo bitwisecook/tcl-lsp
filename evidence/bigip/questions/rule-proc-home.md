@@ -92,4 +92,4 @@ Rule procs live in a separate per-rule table reached only through `call`, not in
 
 ## Still open
 
-Cross-rule visibility of the bare `call NAME` form.
+Nothing for 21.x; cross-rule `call` forms are answered in [f5-name-handling-request](f5-name-handling-request.md) (F5-N11).

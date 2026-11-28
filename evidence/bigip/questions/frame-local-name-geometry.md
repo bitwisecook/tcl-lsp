@@ -21,7 +21,7 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
-| 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM, cli, iApp, iCall | Empty formal refused (`procedure "observed" has argument with no name`); an unbound `${}` read errors even with an empty global set (`can't read ""`), and a local `{}` shadows the global without changing it (`global_empty_after GLOBAL`); a `{$name}` formal is read by `${$name}` only; `inner::value` is namespace-owned (`parent namespace doesn't exist` on write). Identical in all four F5 contexts and tclsh 8.4.13 (8.5's message is `argument with no name`). In the tmsh contexts the unchanged source was refused at load (`undefined procedure: observed`), so a hex-carried copy ran. | [f5q-frame-local-name-geometry-tmm](../../tcl/bigip-bq-f5q-frame-local-name-geometry-tmm.md) · [f5q-frame-local-name-geometry-cli](../../tcl/bigip-bq-f5q-frame-local-name-geometry-cli.md) · [f5q-frame-local-name-geometry-cli-hex](../../tcl/bigip-bq-f5q-frame-local-name-geometry-cli-hex.md) · [f5q-frame-local-name-geometry-iapp-hex](../../tcl/bigip-bq-f5q-frame-local-name-geometry-iapp-hex.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM, cli, iApp, iCall | Empty formal refused (`procedure "observed" has argument with no name`); an unbound `${}` read errors even with an empty global set (`can't read ""`), and a local `{}` shadows the global without changing it (`global_empty_after GLOBAL`); a `{$name}` formal is read by `${$name}` only; `inner::value` is namespace-owned (`parent namespace doesn't exist` on write). Identical in all four F5 contexts and tclsh 8.4.13 (8.5's message is `argument with no name`). In the tmsh contexts the unchanged source was refused at load (`undefined procedure: observed`), so a hex-carried copy ran. | [f5q-frame-local-name-geometry-tmm](../../tcl/bigip-bq-f5q-frame-local-name-geometry-tmm.md) · [frame-local-name-geometry-compiled](../../tcl/bigip-bq-frame-local-name-geometry-compiled.md) · [f5q-frame-local-name-geometry-cli](../../tcl/bigip-bq-f5q-frame-local-name-geometry-cli.md) · [f5q-frame-local-name-geometry-cli-hex](../../tcl/bigip-bq-f5q-frame-local-name-geometry-cli-hex.md) · [f5q-frame-local-name-geometry-iapp-hex](../../tcl/bigip-bq-f5q-frame-local-name-geometry-iapp-hex.md) |
 
 All evidence files for this question:
 
@@ -34,6 +34,7 @@ All evidence files for this question:
 - [f5q-frame-local-name-geometry-tclsh8.4](../../tcl/bigip-bq-f5q-frame-local-name-geometry-tclsh8.4.md)
 - [f5q-frame-local-name-geometry-tclsh8.5](../../tcl/bigip-bq-f5q-frame-local-name-geometry-tclsh8.5.md)
 - [f5q-frame-local-name-geometry-tmm](../../tcl/bigip-bq-f5q-frame-local-name-geometry-tmm.md)
+- [frame-local-name-geometry-compiled](../../tcl/bigip-bq-frame-local-name-geometry-compiled.md)
 
 ## Original question text
 
@@ -72,8 +73,8 @@ success.
 
 ## What the answers mean
 
-F5 matches 8.4 for every case.
+F5 matches 8.4 for every case. The compiled channel differs in one way: a rule proc whose formal list has an empty name loads with no error and is silently not installed (`proc observed not found` at `call`), where the interpreted channel refuses the definition.
 
 ## Still open
 
-Compiled-versus-interpreted iRule channels.
+Nothing for 21.x.

@@ -21,7 +21,7 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
-| 2026-11-28 | 21.1.0.1 build 0.0.26 | tmsh | Disabled by default (`sys db mcpd.mvenabled false`). Enabled: refused while any rule names the pool (absolute or relative); with only a virtual-server reference it moves and rewrites the virtual server's `pool`. | [tmsh-mv-21.1](../tmsh-mv-21.1.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | tmsh | Disabled by default (`sys db mcpd.mvenabled false`). Enabled: refused while any rule names the pool (absolute or relative); with only a virtual-server reference it moves and rewrites the virtual server's `pool`. With a published LTM policy action `forward select pool` and a data-group value naming it, it moves; the policy action is rewritten, the data-group value is not (run 4). | [tmsh-mv-21.1](../tmsh-mv-21.1.md) |
 
 ## Original question text
 
@@ -36,8 +36,8 @@ From `docs/work/name-handling/plan.md` Q24:
 
 ## What the answers mean
 
-`mv` never rewrites iRule text; it refuses instead.
+`mv` never rewrites iRule text; it refuses instead. It rewrites typed references (virtual-server default pool, LTM policy actions) and leaves data-group values, which are plain strings.
 
 ## Still open
 
-Data-group values, policies.
+Nothing for 21.x.

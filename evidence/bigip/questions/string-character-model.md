@@ -24,6 +24,7 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | cli, iApp, iCall, tclsh 8.4/8.5 | `encoding convertfrom utf-8 \xF0\x9F\x98\x80` → `4 240`; `中` → 1 character, `scan` 20013, bytelength 3. | [format-clock-expr-cli](../../tcl/bigip-bq-format-clock-expr-cli.md) · [format-clock-expr-iapp](../../tcl/bigip-bq-format-clock-expr-iapp.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | TMM has no `encoding` command. A header value `😀` counts 4 characters, first `scan` 240; `é` 1 (233), `中` 1 (20013). | [string-length-header-astral](../../tcl/bigip-bq-string-length-header-astral.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | rule loader | Any 2- or 3-byte UTF-8 in rule source (literal, braced or comment) is refused with `braces are required around the expression`; 4-byte characters load and count 4 (`string length "😀"` is 4). Through REST the pattern differs. | [irule-source-utf8-21.1](../irule-source-utf8-21.1.md) · [source-literal-utf8-astral-4-byte](../../tcl/bigip-bq-source-literal-utf8-astral-4-byte.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | iControl REST | Raw UTF-8 sent through REST behaves exactly like tmsh (2- and 3-byte refused, 4-byte accepted and stored intact). JSON `\uXXXX` escapes do not deliver the character: `中` was stored as the bytes `0c 07`, `é` as a lone `e9`, `☃` truncated the text; the earlier REST acceptance of `中` was of two control bytes. | [irule-source-utf8-21.1](../irule-source-utf8-21.1.md) |
 
 All evidence files for this question:
 
@@ -84,4 +85,4 @@ F5 is `BmpCharsElseUtf8Bytes` in every context, like stock 8.4: `Utf16CodeUnits`
 
 ## Still open
 
-why REST accepts `中`.
+Nothing for 21.x.

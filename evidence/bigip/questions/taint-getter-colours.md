@@ -24,11 +24,14 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | `HTML::encode`, `URI::encode_component` and `URI::escape` do not exist (`invalid command name`; literal `HTML::encode` is refused at load). `URI::encode` percent-encodes CR, LF, `<`, `>`, `"`, `&`, `=`, `%` but leaves `'`. `HTTP::uri` is `http://h/x` for an absolute-form request and `*` for `*`. `//evil.example/x` and `/\evil.example/x` pass through `HTTP::uri` and `HTTP::path`; `-normalized` gives `/evil.example/x`. `HTTP::redirect [HTTP::uri]` then sends `Location: //evil.example/x` and `Location: /\evil.example/x`. `IP::client_addr` and `TCP::client_port` were plain. | [item16-taint-colours](../../tcl/bigip-bq-item16-taint-colours.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | `SSL::sni name` in `CLIENTSSL_CLIENTHELLO` returned empty for every server name, including `www.example.com`; `SSL::extensions -type 0` returned the raw server_name extension with `a b\r\nc` and `a\0b` byte for byte. | [item16-ssl-sni-control-bytes](../../tcl/bigip-bq-item16-ssl-sni-control-bytes.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | An IPv6 client: `IP::client_addr` and `IP::remote_addr` are the bare literal `fd5b:6e63::80` (no brackets, zone or `%`), `TCP::client_port` digits. Route-domain clients were not available on the single-VLAN VE. | [item16-ipv6-client-addr](../../tcl/bigip-bq-item16-ipv6-client-addr.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | `SSL::sni name` stays empty in `CLIENTSSL_CLIENTHELLO`, `CLIENTSSL_HANDSHAKE` and `HTTP_REQUEST` after a completed handshake with a server name; with a client-SSL profile that sets `server-name configured.example` it returns `configured.example` whatever the client sent. It reports configuration, not client input. | [item16-ssl-sni-name-after-handshake](../../tcl/bigip-bq-item16-ssl-sni-name-after-handshake.md) · [item16-ssl-sni-name-configured-server-name](../../tcl/bigip-bq-item16-ssl-sni-name-configured-server-name.md) |
 
 All evidence files for this question:
 
 - [item16-ipv6-client-addr](../../tcl/bigip-bq-item16-ipv6-client-addr.md)
 - [item16-ssl-sni-control-bytes](../../tcl/bigip-bq-item16-ssl-sni-control-bytes.md)
+- [item16-ssl-sni-name-after-handshake](../../tcl/bigip-bq-item16-ssl-sni-name-after-handshake.md)
+- [item16-ssl-sni-name-configured-server-name](../../tcl/bigip-bq-item16-ssl-sni-name-configured-server-name.md)
 - [item16-taint-colours](../../tcl/bigip-bq-item16-taint-colours.md)
 
 ## Original question text
@@ -83,4 +86,4 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 16:
 
 ## Still open
 
-A client in a non-default route domain (needs a unit with a second VLAN). `SSL::sni name` later in the handshake.
+A client in a non-default route domain (needs a unit with a second VLAN).

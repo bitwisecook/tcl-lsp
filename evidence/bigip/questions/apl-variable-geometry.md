@@ -84,4 +84,4 @@ Fields are plain globals named `section__field`. The naming convention is not in
 
 ## Still open
 
-APL presentation callbacks themselves (see apl-callback-boundaries).
+Nothing for 21.x; the presentation callbacks are in [apl-callback-boundaries](apl-callback-boundaries.md).

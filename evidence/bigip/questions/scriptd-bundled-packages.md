@@ -22,10 +22,12 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | iApp, iCall | About 40 packages, from `/usr/share/compat-tcl8.4`: `uri 1.2.1`, `http 2.5.2`, `sha256 1.0.3`, `uuencode 1.1.5`, `base64 2.4.2`, `md5 2.0.7`, `tls 1.6.1`, `iapp 1.5.3` present (index also offers 1.5.6), tclxml 3.2 and more; `TclCurl` (wrong ELF class), `tclperl` (undefined symbol) and `tcltest` (`can't read "debug"`) fail to load. Full lists in the evidence. | [packages-iapp](../../tcl/bigip-bq-packages-iapp.md) · [packages-icall](../../tcl/bigip-bq-packages-icall.md) |
-| 2026-11-28 | 21.1.0.1 build 0.0.26 | cli, tclsh 8.4 | `package names` is only `Tcl`; no index is loaded. | [packages-cli](../../tcl/bigip-bq-packages-cli.md) · [packages-tclsh84](../../tcl/bigip-bq-packages-tclsh84.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | cli, tclsh 8.4 | `package names` is only `Tcl` until something is required. | [packages-cli](../../tcl/bigip-bq-packages-cli.md) · [packages-tclsh84](../../tcl/bigip-bq-packages-tclsh84.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | cli | Correction to the row above: `package require uri` works in a `cli script` without sourcing anything (1.2.1, `uri::split` runs); `package unknown` is `tclPkgUnknown` and `auto_path` starts with `/usr/share/compat-tcl8.4/`, so packages load on demand and `package names` grows to 42. | [cli-package-index](../../tcl/bigip-bq-cli-package-index.md) |
 
 All evidence files for this question:
 
+- [cli-package-index](../../tcl/bigip-bq-cli-package-index.md)
 - [packages-cli](../../tcl/bigip-bq-packages-cli.md)
 - [packages-iapp](../../tcl/bigip-bq-packages-iapp.md)
 - [packages-icall](../../tcl/bigip-bq-packages-icall.md)
@@ -55,8 +57,8 @@ From `docs/work/name-handling/plan.md` Q22:
 
 ## What the answers mean
 
-The bundle is tcllib-derived copies with tcllib version numbers; several ship broken. `cli script` has none unless it sources them itself.
+The bundle is tcllib-derived copies with tcllib version numbers; several ship broken. All three contexts can load it; iApp and iCall preload the index, `cli script` loads on demand.
 
 ## Still open
 
-whether a `cli script` can `source` the index (`pkgIndex.tcl`) to get the same packages.
+Nothing for 21.x.

@@ -98,4 +98,4 @@ The answers speak for themselves; no interpretation beyond them.
 
 ## Still open
 
-Two different iRule namespaces and attachment order (replacement is global, so namespaces do not matter).
+Nothing for 21.x: a replacement is global to the TMM interpreter, so rule namespaces and attachment order do not change lookup ([tmm-command-shadowing](tmm-command-shadowing.md)).

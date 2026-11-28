@@ -22,11 +22,13 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM RULE_INIT, HTTP_REQUEST | `confound` `0 0 0 0`, `create` `1 0 0`, `declared` `1 0`, `reread` `1 0 1`: the 8.4 answer in both events; `namespace current` in the eval is `::bnq51`. | [name-051-namespace-eval-set-rule-init](../../tcl/bigip-bq-name-051-namespace-eval-set-rule-init.md) · [name-051-namespace-eval-set-http-request](../../tcl/bigip-bq-name-051-namespace-eval-set-http-request.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM RULE_INIT | Reconciliation: the exact `namespace-captured-prefix` operation succeeds (`local {a b} {{c d}}`) by `eval` and by `uplevel #0`; with a global `prefix` set first it fails exactly as on 2026-10-12 (`can't read "::bnq51r::prefix"`). | [name-051-reconcile-exact2](../../tcl/bigip-bq-name-051-reconcile-exact2.md) |
 
 All evidence files for this question:
 
 - [name-051-namespace-eval-set-http-request](../../tcl/bigip-bq-name-051-namespace-eval-set-http-request.md)
 - [name-051-namespace-eval-set-rule-init](../../tcl/bigip-bq-name-051-namespace-eval-set-rule-init.md)
+- [name-051-reconcile-exact2](../../tcl/bigip-bq-name-051-reconcile-exact2.md)
 
 ## Original question text
 
@@ -86,8 +88,8 @@ when RULE_INIT {
 
 ## What the answers mean
 
-No contradiction with 8.4 for a fresh name; the earlier result needs its own explanation (its variable name may have existed globally). The 8.4 recipe is not blocked.
+TMM follows Tcl 8.4: `set` inside `namespace eval` writes an existing global of the same name, otherwise creates the namespace variable. The 2026-10-12 `namespace-captured-prefix` failure reproduces only when a global `prefix` exists first; TMM interpreters persist across rules, so a global left by an earlier probe explains it. The 8.4 recipe applies, but TMM's persistent globals make the outcome depend on what other rules have set.
 
 ## Still open
 
-Reconcile with `bigip-log-nh20261012exact2-tmm-RULE_INIT-10.md`.
+Nothing for 21.x.

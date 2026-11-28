@@ -15,7 +15,8 @@ deleted and proved absent; the configuration was never saved.
   Cannot move object : pool (/Common/bnc_q24) as it is referenced in one or more rules.` Nothing changes.
 - A pool referenced only as a virtual server's default pool moves, and the virtual server's `pool` is rewritten to the
   new name.
-- Data-group values were not tested.
+- A pool referenced from a published LTM policy action moves and the action is rewritten; a data-group value naming the
+  pool is not changed (run 4).
 
 ## Transcripts
 
@@ -128,3 +129,63 @@ sys db mcpd.mvenabled {
 }
 rc=0
 ```
+
+## Run 4: a data-group value and an LTM policy action naming the pool
+
+Same conditions (`mcpd.mvenabled` set to `true` for the run and back to `false`). The pool was referenced only by a data-group
+record value (`/Common/bnc_q24`) and by a published policy rule `forward select pool /Common/bnc_q24`.
+
+```text
+SETUP $ tmsh -q create ltm pool /Common/bnc_q24 members add { 192.0.2.13:80 }
+SETUP $ tmsh -q create ltm data-group internal /Common/bnc_q24dg type string records add { k { data /Common/bnc_q24 } }
+SETUP $ tmsh -q create ltm policy /Common/Drafts/bnc_q24pol strategy first-match requires add { http } controls add { forwarding } rules add { r1 { actions add { 0 { forward select pool /Common/bnc_q24 } } } }
+SETUP $ tmsh -q publish ltm policy /Common/Drafts/bnc_q24pol
+SETUP $ tmsh -q create ltm pool /Common/bnc_q24 members add { 192.0.2.13:80 }
+rc=0
+SETUP $ tmsh -q create ltm data-group internal /Common/bnc_q24dg type string records add { k { data /Common/bnc_q24 } }
+rc=0
+SETUP $ tmsh -q create ltm policy /Common/Drafts/bnc_q24pol strategy first-match requires add { http } controls add { forwarding } rules add { r1 { actions add { 0 { forward select pool /Common/bnc_q24 } } } }
+rc=0
+APPLIANCE $ tmsh -q list ltm policy /Common/bnc_q24pol rules
+ltm policy bnc_q24pol {
+                    forward
+                    select
+                    pool bnc_q24b
+rc=0
+SETUP $ tmsh -q publish ltm policy /Common/Drafts/bnc_q24pol
+rc=0
+APPLIANCE $ tmsh -q list sys db mcpd.mvenabled value
+sys db mcpd.mvenabled {
+    value "false"
+}
+rc=0
+APPLIANCE $ tmsh -q modify sys db mcpd.mvenabled value true
+rc=0
+APPLIANCE $ tmsh -q mv ltm pool /Common/bnc_q24 /Common/bnc_q24b
+rc=0
+APPLIANCE $ tmsh -q delete ltm policy /Common/bnc_q24pol
+rc=0
+APPLIANCE $ tmsh -q mv ltm pool /Common/bnc_q24 /Common/bnc_q24b
+01071773:3: Invalid Move: Cannot move non-existent object: pool (/Common/bnc_q24).
+rc=1
+APPLIANCE $ tmsh -q list ltm pool /Common/bnc_q24 /Common/bnc_q24b one-line
+01020036:3: The requested Pool (/Common/bnc_q24) was not found.
+rc=1
+APPLIANCE $ tmsh -q list ltm data-group internal /Common/bnc_q24dg records
+ltm data-group internal bnc_q24dg {
+    records {
+        k {
+            data /Common/bnc_q24
+        }
+    }
+}
+rc=0
+APPLIANCE $ tmsh -q modify sys db mcpd.mvenabled value false
+sys db mcpd.mvenabled {
+    value "false"
+}
+```
+
+`mv` succeeded with the policy and the data group in place. The policy action now selects `pool bnc_q24b`; the data-group record
+still holds the string `/Common/bnc_q24` (record values are data, not references). The second `mv` in the sequence failed only
+because the pool had already moved. Cleanup: every object deleted and proved absent.

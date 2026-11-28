@@ -22,6 +22,7 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | `drop` and `discard` behave alike: every later `HTTP_REQUEST` handler in both rules runs, the statement after `drop` in the same handler runs, nothing reaches the server, the client waits until its 5 s timeout, `CLIENT_CLOSED` fires, and the later reset cause is `No flow found for ACK`. `reject` also lets every later handler run, then resets the client (`iRule execution (reject command)`). | [hud-drop-in-http-request](../../tcl/bigip-bq-hud-drop-in-http-request.md) · [hud-discard-in-http-request](../../tcl/bigip-bq-hud-discard-in-http-request.md) · [hud-reject-in-http-request](../../tcl/bigip-bq-hud-reject-in-http-request.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | Server side: `drop` or `discard` in `HTTP_RESPONSE` or `SERVER_CONNECTED` lets the statement after it and the later handler run, then `SERVER_CLOSED` and `CLIENT_CLOSED` fire; the client receives nothing and times out (reset cause `No flow found for ACK`). | [server-side-drop-in-http-response](../../tcl/bigip-bq-server-side-drop-in-http-response.md) · [server-side-drop-in-server-connected](../../tcl/bigip-bq-server-side-drop-in-server-connected.md) · [server-side-discard-in-http-response](../../tcl/bigip-bq-server-side-discard-in-http-response.md) · [server-side-discard-in-server-connected](../../tcl/bigip-bq-server-side-discard-in-server-connected.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | `event disable all` after `HTTP::respond` in one rule stops the later-priority `HTTP_REQUEST` handler in another rule and its `HTTP_RESPONSE`/`CLIENT_CLOSED`; the client gets the first response. | [hud-respond-event-disable-all](../../tcl/bigip-bq-hud-respond-event-disable-all.md) |
 
 All evidence files for this question:
@@ -30,6 +31,10 @@ All evidence files for this question:
 - [hud-drop-in-http-request](../../tcl/bigip-bq-hud-drop-in-http-request.md)
 - [hud-reject-in-http-request](../../tcl/bigip-bq-hud-reject-in-http-request.md)
 - [hud-respond-event-disable-all](../../tcl/bigip-bq-hud-respond-event-disable-all.md)
+- [server-side-discard-in-http-response](../../tcl/bigip-bq-server-side-discard-in-http-response.md)
+- [server-side-discard-in-server-connected](../../tcl/bigip-bq-server-side-discard-in-server-connected.md)
+- [server-side-drop-in-http-response](../../tcl/bigip-bq-server-side-drop-in-http-response.md)
+- [server-side-drop-in-server-connected](../../tcl/bigip-bq-server-side-drop-in-server-connected.md)
 
 ## Original question text
 
@@ -50,8 +55,8 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 38:
 
 ## What the answers mean
 
-None of the three ends the current handler or the event's other handlers; they act after the event. `discard` does not reset or answer the client: it silently drops, like `drop`. `event disable all` is per connection across rules.
+None of the three ends the current handler or the event's other handlers; they act after the event. `discard` does not reset or answer the client: it silently drops, like `drop`. `event disable all` is per connection across rules. In server-side events (`HTTP_RESPONSE`, `SERVER_CONNECTED`) `drop` and `discard` behave the same way: later handlers and `SERVER_CLOSED`/`CLIENT_CLOSED` run, nothing reaches the client and it times out.
 
 ## Still open
 
-`discard` and `drop` on server-side events.
+Nothing for 21.x.

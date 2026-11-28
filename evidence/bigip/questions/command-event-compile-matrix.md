@@ -41,4 +41,4 @@ The loader does check context per subcommand: 149 subcommand forms are refused (
 
 ## Still open
 
-Argument-level forms beyond the literal subcommand words.
+Nothing for 21.x. Argument-dependent selection was sampled (getter and setter of `HTTP::uri`, `HTTP::header remove` with and without its argument, `HTTP::respond` with and without a status) and never changed the event verdict; it was not swept.

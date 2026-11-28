@@ -41,3 +41,17 @@ VERIFY `when CLIENT_ACCEPTED { SSL::profile /Common/nosuch_bnc }` -> rc=0
   checked when the rule is attached ([partition evidence](../tcl/bigip-bq-object-path-runtime-partitions.md)).
 - `node` takes an address (and port), not an object path: `node /Common/192.0.2.50 80` is refused by the argument checker.
 - `SSL::profile` names are not checked at load at all, absolute or relative, existing or not.
+
+## Certificate and key references
+
+No iRules command in the registry takes a certificate-key object name; `SSL::cert` reads peer certificates and `SSL::c3d cert`
+takes certificate data. The one object-name reference, `ACCESS::oauth sign -key` (a JWK object, APM), and `SSL::c3d cert`
+were loaded with names that exist nowhere, checked the same way:
+
+```text
+VERIFY `when ACCESS_POLICY_AGENT_EVENT { ACCESS::oauth sign -payload x -key /Common/bnq_no_such_jwk }` -> rc=0
+VERIFY `when ACCESS_POLICY_AGENT_EVENT { ACCESS::oauth sign -payload x -key bnq_no_such_jwk }` -> rc=0
+VERIFY `when HTTP_REQUEST { SSL::c3d cert bnq_not_a_cert }` -> rc=0
+```
+
+Neither is checked at load: like `SSL::profile`, these names are only resolved, if at all, when the command runs.

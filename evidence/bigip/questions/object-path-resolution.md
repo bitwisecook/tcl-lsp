@@ -80,4 +80,4 @@ Relative names in iRules and in tmsh properties are resolved by the same folder 
 
 ## Still open
 
-Certificate-key references and GTM (not provisioned on this unit); `:port` and IPv6 operands are covered by the address-grammar evidence (`evidence/bigip/tmsh-21.1-address-grammars.md`).
+GTM pool and server references (GTM is not provisioned on this unit).

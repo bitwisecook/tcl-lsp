@@ -87,6 +87,27 @@ SETS["format-clock-expr"] = dict(
          ("lassign", "list [lassign {a b c} x y] $x $y"), ("dict", "dict create a 1"),
          ("wide", "list [expr {wide(1) << 40}] [expr {2147483647 + 1}] [expr {int(2147483648.0)}]")])
 
+def _parity_obs():
+    out = []
+    for line in open(Path(__file__).resolve().parents[1] / "suites/10-context-parity.cases"):
+        if not line.strip() or line.startswith("#"):
+            continue
+        cid, _cat, src = line.rstrip("\n").split("\t", 2)
+        src = src.replace("\\n", "\n").replace("\\{", "{").replace("\\}", "}").replace('\\"', '"')
+        out.append((cid, src))
+    return out
+
+
+SETS["context-parity"] = dict(
+    title="Four-context parse parity",
+    question=("plan Q11 (parse-parity half): do the 34 grammar, newline, expression and numeral cases of "
+              "`scripts/dev/bigip-probes/suites/10-context-parity.cases` parse and evaluate the same in TMM, a `cli script`, an "
+              "iApp implementation, iCall and on-box tclsh? The 2026-08-26 run of this case list is only a raw transcript "
+              "(`results/10-context-parity.txt`); this is the recorded rerun on 21.1. Each case is evaluated under `catch` "
+              "from a variable, so a parse error is an observation."),
+    contexts=["tmm", "cli", "iapp", "icall", "tclsh8.4", "tclsh8.5"],
+    obs=_parity_obs())
+
 RUNNERS = {
     "tmm": lambda b: lab.run_tmm_ri(b), "cli": lab.run_cli, "iapp": lab.run_iapp, "icall": lab.run_icall,
     "tclsh8.4": lambda b: lab.run_tclsh("8.4", b), "tclsh8.5": lambda b: lab.run_tclsh("8.5", b),

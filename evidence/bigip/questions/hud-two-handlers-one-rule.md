@@ -22,10 +22,13 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | rule loader | Refused: `["Duplicate event"]`, at the default priority and at 600. | [hud-two-handlers-one-rule-default](../../tcl/bigip-bq-hud-two-handlers-one-rule-default.md) · [hud-two-handlers-one-rule-p600](../../tcl/bigip-bq-hud-two-handlers-one-rule-p600.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | rule loader + TMM traffic | Different priorities for one event in one rule load and run in priority order (100 before 200, whatever the source order). A default-priority handler beside `priority 500` is a `Duplicate event`: the default priority is 500. | [hud-two-handlers-one-rule-different-priorities](../../tcl/bigip-bq-hud-two-handlers-one-rule-different-priorities.md) · [hud-two-handlers-one-rule-default-and-explicit](../../tcl/bigip-bq-hud-two-handlers-one-rule-default-and-explicit.md) |
 
 All evidence files for this question:
 
 - [hud-two-handlers-one-rule-default](../../tcl/bigip-bq-hud-two-handlers-one-rule-default.md)
+- [hud-two-handlers-one-rule-default-and-explicit](../../tcl/bigip-bq-hud-two-handlers-one-rule-default-and-explicit.md)
+- [hud-two-handlers-one-rule-different-priorities](../../tcl/bigip-bq-hud-two-handlers-one-rule-different-priorities.md)
 - [hud-two-handlers-one-rule-p600](../../tcl/bigip-bq-hud-two-handlers-one-rule-p600.md)
 
 ## Original question text
@@ -47,8 +50,8 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 35:
 
 ## What the answers mean
 
-Report it as a load error.
+Report a same-priority pair as a load error, counting the default as 500; order different priorities by priority.
 
 ## Still open
 
-Different priorities for the same event in one rule.
+Nothing for 21.x.

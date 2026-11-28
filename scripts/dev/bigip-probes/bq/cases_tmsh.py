@@ -203,6 +203,78 @@ def iapp_apl_variable_shapes(title="iApp implementation: APL field and table var
                     "service` command line (shown in the `CREATE` line), not through the browser form.")
 
 
+
+
+@case
+def iapp_return_shapes(title="iApp implementation: return shapes of the `tmsh::get_*` commands"):
+    body = lab.probe_body([
+        ("argv", "list $tmsh::argc $tmsh::argv"),
+        ("get_config", "tmsh::get_config ltm pool /Common/bnc_q23"),
+        ("get_name", "tmsh::get_name [lindex [tmsh::get_config ltm pool /Common/bnc_q23] 0]"),
+        ("field_names", "tmsh::get_field_names value [lindex [tmsh::get_config ltm pool /Common/bnc_q23] 0]"),
+        ("description", "tmsh::get_field_value [lindex [tmsh::get_config ltm pool /Common/bnc_q23] 0] description"),
+        ("members", "tmsh::get_field_value [lindex [tmsh::get_config ltm pool /Common/bnc_q23] 0] members"),
+        ("relative-from-app-folder", "tmsh::get_config ltm pool bnc_q23"),
+    ])
+    lab.bigip('tmsh -q create ltm pool /Common/bnc_q23 members add { 192.0.2.11:80 192.0.2.12:8080 } description "two words"')
+    r = lab.run_iapp(body)
+    r["cleanup"] = (r.get("cleanup") or []) + lab.delete(("ltm pool", "/Common/bnc_q23"))
+    return r, Q23, ("The same pool as the `cli script` case was created first (`members add { 192.0.2.11:80 192.0.2.12:8080 } "
+                    "description \"two words\"`). The implementation runs in `/Common/bnc_aq_svc.app`.")
+
+
+QP = ("plan Q12 follow-up: `package names` in a `cli script` lists only `Tcl`, while iApp and iCall have about 40 packages from "
+      "`/usr/share/compat-tcl8.4`. Can a `cli script` load them by sourcing the index or extending `auto_path`?")
+
+
+@case
+def cli_package_index(title="`cli script`: loading the bundled packages"):
+    body = lab.probe_body([
+        ("auto_path", "set ::auto_path"),
+        ("require-before", "list [catch {package require uri} r] $r"),
+        ("unknown-handler", "package unknown"),
+        ("pkgIndex-files", "lsort [glob -nocomplain /usr/share/compat-tcl8.4/*/pkgIndex.tcl]"),
+        ("source-uri-index", "set dir /usr/share/compat-tcl8.4/uri; list [catch {source $dir/pkgIndex.tcl} r] $r"),
+        ("require-after-index", "list [catch {package require uri} r] $r [catch {uri::split http://h/p?q} s] $s"),
+        ("tclPkgUnknown", "list [catch {package unknown tclPkgUnknown; package require base64} r] $r"),
+        ("names-after", "llength [package names]"),
+    ])
+    return lab.run_cli(body), QP, "Each step runs in order in the same `cli script` run."
+
+
+Q24b = ("plan Q24 follow-up: `tmsh mv ltm pool` refused when a rule names the pool and rewrote a virtual server's default "
+        "pool. What does it do when the only references are a data-group value naming the pool and an LTM policy action "
+        "forwarding to it?")
+
+
+@case
+def mv_pool_datagroup_policy(title="`tmsh mv ltm pool` with a data-group value and a policy action naming the pool"):
+    objs = [("ltm policy", "/Common/bnc_q24pol"), ("ltm policy", "/Common/Drafts/bnc_q24pol"), ("ltm data-group internal", "/Common/bnc_q24dg"),
+            ("ltm pool", "/Common/bnc_q24"), ("ltm pool", "/Common/bnc_q24b"), ("ltm node", "/Common/192.0.2.13")]
+    lab.require_absent(*objs[:5])
+    setup = ["tmsh -q create ltm pool /Common/bnc_q24 members add { 192.0.2.13:80 }",
+             "tmsh -q create ltm data-group internal /Common/bnc_q24dg type string records add { k { data /Common/bnc_q24 } }",
+             "tmsh -q create ltm policy /Common/Drafts/bnc_q24pol strategy first-match requires add { http } controls add { forwarding } "
+             "rules add { r1 { actions add { 0 { forward select pool /Common/bnc_q24 } } } }",
+             "tmsh -q publish ltm policy /Common/Drafts/bnc_q24pol"]
+    out = []
+    try:
+        for c in setup:
+            out.append(f"SETUP $ {c}\n" + lab.bigip(c + " 2>&1; echo rc=$?").stdout.rstrip())
+        for c in ("tmsh -q list sys db mcpd.mvenabled value", "tmsh -q modify sys db mcpd.mvenabled value true",
+                  "tmsh -q mv ltm pool /Common/bnc_q24 /Common/bnc_q24b",
+                  "tmsh -q list ltm policy /Common/bnc_q24pol rules", "tmsh -q delete ltm policy /Common/bnc_q24pol",
+                  "tmsh -q mv ltm pool /Common/bnc_q24 /Common/bnc_q24b",
+                  "tmsh -q list ltm pool /Common/bnc_q24 /Common/bnc_q24b one-line",
+                  "tmsh -q list ltm data-group internal /Common/bnc_q24dg records"):
+            out.append(f"APPLIANCE $ {c}\n" + lab.bigip(c + " 2>&1; echo rc=$?").stdout.rstrip())
+    finally:
+        out.append("APPLIANCE $ tmsh -q modify sys db mcpd.mvenabled value false\n"
+                   + lab.bigip("tmsh -q modify sys db mcpd.mvenabled value false 2>&1; tmsh -q list sys db mcpd.mvenabled value").stdout.rstrip())
+        cl = lab.delete(*objs)
+    return {"context": "cli", "script": "\n".join(setup) + "\n", "extra": out, "cleanup": cl}, Q24b, "Shell commands, not Tcl."
+
+
 def main() -> int:
     runs = Path(os.environ.get("BQ_RUNS", "/tmp/claude-501/bq/runs"))
     for name in sys.argv[1:] or list(CASES):
