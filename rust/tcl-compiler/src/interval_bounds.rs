@@ -319,8 +319,6 @@ struct Candidate {
     command: &'static str,
     list_arg: String,
     list_literal: Option<String>,
-    #[cfg(test)]
-    index_arg: String,
     list_word: Option<tcl_source::words::WordExpr>,
     index_word: Option<tcl_source::words::WordExpr>,
     is_lset: bool,
@@ -525,8 +523,6 @@ fn invocation_candidate(
         command,
         list_literal: access.container_literal,
         list_arg: access.container,
-        #[cfg(test)]
-        index_arg: access.index,
         list_word: Some(access.container_word),
         index_word: Some(access.index_word),
         is_lset,
@@ -665,8 +661,6 @@ fn statement_candidates(
             is_lset,
             list_arg: access.container,
             list_literal: access.container_literal,
-            #[cfg(test)]
-            index_arg: access.index,
             list_word: Some(access.container_word),
             index_word: Some(access.index_word),
             set_bounds: access.list_set_bounds,

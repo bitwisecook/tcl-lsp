@@ -39,6 +39,12 @@ tcl-compiler = { path = "../tcl-compiler", features = ["test-support"] }
 tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
 # Concrete closed-consumer test ingress.
 tcl-engine-tclvm = { path = "../tcl-engine-tclvm" }
+# The real interpreter whose compilation entry the moved unit tests capture
+# (`tests/unit_support/native_entry.rs`).
+tcl-vm = { path = "../tcl-vm" }
+tcl-cmd-core = { path = "../tcl-cmd-core" }
+rustc-hash = { workspace = true }
+num-bigint = "0.5"
 tcl-test-support = { path = "../tcl-test-support" }
 tcl-bytecode = { path = "../tcl-bytecode" }
 tcl-core-types = { path = "../tcl-core-types" }

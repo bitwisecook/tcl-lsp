@@ -38,6 +38,15 @@ mod static_name_consumers;
 mod var_escape_cfg;
 mod w210_empty_loop_source;
 
+#[path = "../unit_support/mod.rs"]
+mod unit_support;
+
+// Item 264a work packages: tcl-compiler unit tests moved out of `src`.
+mod unit_p01;
+mod unit_p05;
+mod unit_p09;
+mod unit_p13;
+
 /// Installs the shipped command surfaces; every test calls it before its
 /// first registry read.
 fn install_surfaces() {

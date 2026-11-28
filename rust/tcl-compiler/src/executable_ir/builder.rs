@@ -41,9 +41,6 @@ mod exception_regions;
 mod invocations;
 mod structured_regions;
 
-#[cfg(test)]
-pub(super) use structured_regions::original_list_iterator_names;
-
 /// Where an abnormal completion goes from the statement being emitted.
 ///
 /// This is what makes "any non-OK code unwinds" a graph fact rather than a

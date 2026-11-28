@@ -6,6 +6,9 @@
 # module: a src path under rust/tcl-compiler/src without .rs; it owns <module>.rs and <module>/ (analyser/diagnostics alone owns diagnostics.rs and its loose files).
 # a: uses only public items (mechanical move); b: reads internals but a public observation exists; c: internal invariant with no public observation (delete with a reason under plan item 499).
 # a is a static count (identifiers each test and its helpers use, checked against crate item visibility); b and c split the rest by per-package sampling, so they are estimates.
+# How (from the P13 pilot): one file per source test module under the package's tests/it_K/unit_pNN/ (declared in its mod.rs; main.rs already declares every package and `unit_support`), each test calling `crate::install_surfaces()` first.
+# Shared helpers, in rust/tcl-compiler-it/tests/unit_support: builders (registry, analyse, unit, diagnostic_codes, logical_completion_unit), native_entry (captured_native_entry[_with_owner[_using]], CapturedNativeEntry, RetainedNativeFixture, RetainedNativeUnit) and provider_fixtures (entry, analyse, original_native_module, Provider). Use them in place of the #[cfg(test)] originals in environment_ingress, provider_fixtures and interprocedural::completion; add a helper there only when two packages need it.
+# A moved file that names a retired-api-gate needle (command_table_transitions, DeclaredSurface, ...) is listed as an owner beside its src original in rust/xtask/src/retired_api_gate.rs; run `cargo xtask retired-api-gate`. Record rewrites, trims and deletions under plan item 499; delete #[cfg(test)] src helpers left unused.
 # Packages (id: modules, in_scope a b c, harness in rust/tcl-compiler-it, suggested model):
 #   P01: analyser/diagnostics/tests; 891 in scope, a 769, b 116, c 6; tests/it_2/unit_p01/; sonnet
 #   P02: 15 modules (rows below); 839 in scope, a 731, b 103, c 5; tests/it_3/unit_p02/; sonnet
@@ -19,7 +22,7 @@
 #   P10: interprocedural sccp ssa var_escape; 501 in scope, a 256, b 184, c 61; tests/it_3/unit_p10/; opus
 #   P11: 35 modules (rows below); 680 in scope, a 300, b 263, c 117; tests/it_4/unit_p11/; opus
 #   P12: 24 modules (rows below); 649 in scope, a 235, b 287, c 127; tests/it_5/unit_p12/; opus
-#   P13: 24 modules (rows below); 400 in scope, a 370, b 26, c 4; tests/it_2/unit_p13/; sonnet
+#   P13: 24 modules (rows below); 400 in scope, a 370, b 26, c 4; tests/it_2/unit_p13/; sonnet; DONE 28 November 2026 (pilot: 367 moved, 25 rewritten, 8 deleted, recorded under plan item 499)
 module	in_scope	a	b	c	public_observation	notes
 analyser/diagnostics/tests	891	769	116	6	Analyser::analyse(src, dialect).diagnostics (codes, spans, messages); plus compiler_checks::run_all_checks for the full `tcl diag` set	P01; 97 also fail with the fallback on
 analyser/diagnostics	6	0	6	0	Analyser::analyse(src, dialect).diagnostics (codes, spans, messages); plus compiler_checks::run_all_checks for the full `tcl diag` set	P02; 0 also fail with the fallback on

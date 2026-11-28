@@ -39,6 +39,14 @@ mod var_escape_cfg_catch;
 mod var_escape_cfg_tree_arms;
 mod var_escape_typeinfer;
 
+#[path = "../unit_support/mod.rs"]
+mod unit_support;
+
+// Item 264a work packages: tcl-compiler unit tests moved out of `src`.
+mod unit_p04;
+mod unit_p08;
+mod unit_p12;
+
 /// Installs the shipped command surfaces; every test calls it before its
 /// first registry read.
 fn install_surfaces() {

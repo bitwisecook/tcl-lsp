@@ -675,6 +675,9 @@ const OWNED: &[OwnedPattern] = &[
         needle: "command_table_transitions",
         owners: &[
             "rust/tcl-compiler/src/",
+            // The bridge's own contract tests, moved out of `src` because
+            // they read the registry (item 264a).
+            "rust/tcl-compiler-it/tests/it_2/unit_p13/alias.rs",
             "rust/tcl-codegen/src/",
             "rust/tcl-lsp-core/src/tk_preview.rs",
         ],
@@ -734,6 +737,9 @@ const OWNED: &[OwnedPattern] = &[
             "rust/tcl-compiler/src/command_binding/original_advice_slot_tests.rs",
             "rust/tcl-compiler/src/compilation_unit/optimiser_source_owner.rs",
             "rust/tcl-compiler/src/declared_frame_effects.rs",
+            // Its registry-reading tests, moved out of `src` (item 264a),
+            // hand-build a surface as a fixture.
+            "rust/tcl-compiler-it/tests/it_2/unit_p13/declared_frame_effects.rs",
             "rust/tcl-lsp-server/src/fresh_analysis_cache.rs",
             "rust/tcl-lsp-server/src/proposal_diagnostics.rs",
             "rust/tcl-compiler/src/analyser/",

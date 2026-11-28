@@ -40,6 +40,14 @@ mod type_propagation;
 mod var_escape_residual2;
 mod w210_short_circuit;
 
+#[path = "../unit_support/mod.rs"]
+mod unit_support;
+
+// Item 264a work packages: tcl-compiler unit tests moved out of `src`.
+mod unit_p02;
+mod unit_p06;
+mod unit_p10;
+
 /// Installs the shipped command surfaces; every test calls it before its
 /// first registry read.
 fn install_surfaces() {

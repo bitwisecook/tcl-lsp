@@ -883,7 +883,6 @@ impl CfgModule {
 
 #[cfg(test)]
 mod tests {
-    use crate::interprocedural::test_body_identity::fixture_id_if_present;
 
     use super::*;
 
@@ -1207,24 +1206,6 @@ mod tests {
     }
 
     // Module tests
-
-    #[test]
-    fn module_construction() {
-        let top = Function::new("::top", "entry_1");
-        let proc = Function::new("::greet", "entry_2");
-        let registry = tcl_registry::CommandRegistry::build_default()
-            .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-        let original = crate::lowering::lower_to_ir("proc greet {} {}", &registry);
-        let id =
-            crate::interprocedural::test_body_identity::fixture_id(&original.procedures, "::greet");
-        let module = CfgModule {
-            top_level: top,
-            procedures: HashMap::from([(id, proc)]),
-            declared_frame_procedures: HashMap::new(),
-        };
-        assert_eq!(module.top_level.name, "::top");
-        assert!(fixture_id_if_present(&module.procedures, "::greet").is_some());
-    }
 
     // Clone and equality
 

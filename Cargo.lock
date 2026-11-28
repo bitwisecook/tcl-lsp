@@ -4695,9 +4695,12 @@ dependencies = [
 name = "tcl-compiler-it"
 version = "0.1.0"
 dependencies = [
+ "num-bigint 0.5.1",
  "rayon",
+ "rustc-hash",
  "serde_json",
  "tcl-bytecode",
+ "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -4711,6 +4714,7 @@ dependencies = [
  "tcl-spectcl",
  "tcl-syntax",
  "tcl-test-support",
+ "tcl-vm",
 ]
 
 [[package]]

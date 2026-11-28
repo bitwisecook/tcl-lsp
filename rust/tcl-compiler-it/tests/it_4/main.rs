@@ -40,6 +40,14 @@ mod taint_depth;
 mod value_transfer_witnesses;
 mod wasm_api_architecture;
 
+#[path = "../unit_support/mod.rs"]
+mod unit_support;
+
+// Item 264a work packages: tcl-compiler unit tests moved out of `src`.
+mod unit_p03;
+mod unit_p07;
+mod unit_p11;
+
 /// Installs the shipped command surfaces; every test calls it before its
 /// first registry read.
 fn install_surfaces() {

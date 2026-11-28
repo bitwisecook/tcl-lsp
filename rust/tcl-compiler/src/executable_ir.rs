@@ -27,8 +27,6 @@
 //! to this IR without teaching target emitters about Tcl command names.
 
 use std::collections::BTreeMap;
-#[cfg(test)]
-use std::collections::BTreeSet;
 
 use tcl_core_types::Code as CompletionCode;
 use tcl_registry::hooks::LoweringHookId;
@@ -53,11 +51,7 @@ mod footprints;
 mod region_descriptors;
 mod validation;
 
-#[cfg(test)]
-use builder::original_list_iterator_names;
 use builder::{ControlContext, FunctionBuilder, ScriptTail};
-#[cfg(test)]
-use footprints::lowered_operation_footprint;
 #[cfg(test)]
 pub(crate) use region_descriptors::try_handler_code_in;
 pub use validation::ExecutableIrValidationError;

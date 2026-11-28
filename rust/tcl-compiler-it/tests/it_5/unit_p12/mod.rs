@@ -16,12 +16,32 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[test]
-fn evaluated_wrapper_is_rejected_before_native_operations_are_emitted() {
-    let function = crate::execution_region::evaluated_region_test_fixture();
-    function.validate().unwrap();
-    assert_eq!(
-        super::unlowered_instruction(&function),
-        Some("evaluated-body-region")
-    );
-}
+//! Work package P12 of item 264a: `tcl-compiler`'s registry-reading unit tests
+//! from these `src` modules, moved here or rewritten against the public API
+//! (`docs/work/name-handling/ownership/registry-test-moves-compiler.tsv`).
+//! One file per source module; shared builders are in `crate::unit_support`.
+//!
+//! - `place_bridge`
+//! - `provider_fixtures`
+//! - `raw_binding`
+//! - `realm`
+//! - `rendered_properties`
+//! - `script_arg`
+//! - `script_binds`
+//! - `semantic_analysis`
+//! - `side_effects`
+//! - `signature_scan`
+//! - `slot_allocation`
+//! - `source_graph`
+//! - `static_loops`
+//! - `table_value_provenance`
+//! - `tcl_expr_eval`
+//! - `type_infer`
+//! - `unit_scope`
+//! - `value_provenance`
+//! - `value_transfer`
+//! - `var_observability`
+//! - `var_resolve`
+//! - `variable_bindings`
+//! - `word_subst`
+//! - `world_state_ssa`

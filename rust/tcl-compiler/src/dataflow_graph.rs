@@ -555,9 +555,9 @@ mod tests {
     use crate::cfg::{BlockId, Function as CfgFunction};
     use crate::def_use::build_def_use_chains;
     use crate::ir::Statement;
-    use crate::sccp::sccp;
+
     use crate::ssa::{SsaBlock, SsaStatement};
-    use crate::tcl_expr_eval::FoldPolicy;
+
     use std::collections::HashMap as Map;
     use tcl_lexer::Span;
 
@@ -592,116 +592,6 @@ mod tests {
             entry_versions: Map::new(),
             exit_versions: Map::new(),
         }
-    }
-
-    #[test]
-    fn source_only_nodes_keep_function_symbols_and_require_the_original_graph() {
-        let source = "proc p {} {global g; set g 1}\np";
-        let (_, unit) = crate::interprocedural::logical_completion_unit(source, "tcl8.6");
-        let (_, foreign) = crate::interprocedural::logical_completion_unit(source, "tcl8.6");
-        let function = &unit.top_level;
-        let symbols: std::collections::HashSet<_> = function
-            .ssa
-            .source_variable_symbols()
-            .map(|(symbol, _)| symbol)
-            .collect();
-        assert!(
-            !symbols.is_empty(),
-            "the real source effect producer must run"
-        );
-        let graph = extract_function_dataflow::<std::collections::hash_map::RandomState>(
-            &function.name,
-            &function.ssa,
-            &function.def_use,
-            None,
-            None,
-            None,
-        );
-        for symbol in &symbols {
-            let nodes: Vec<_> = graph
-                .nodes
-                .iter()
-                .filter(|node| node.symbol == Some(*symbol))
-                .collect();
-            assert!(
-                !nodes.is_empty(),
-                "a genuine source definition remains visible"
-            );
-            assert!(nodes.iter().all(|node| node.cell.is_empty()));
-        }
-        let stale = extract_function_dataflow::<std::collections::hash_map::RandomState>(
-            &function.name,
-            &function.ssa,
-            &foreign.top_level.def_use,
-            None,
-            None,
-            None,
-        );
-        assert!(
-            stale
-                .nodes
-                .iter()
-                .all(|node| node.symbol.is_none_or(|symbol| !symbols.contains(&symbol)))
-        );
-    }
-
-    #[test]
-    fn extract_node_per_def_with_sccp_lattice() {
-        let mut cfg = CfgFunction::new("::top", "entry");
-        let entry_id = cfg.entry;
-        cfg.blocks.get_mut(&entry_id).unwrap().terminator = Some(crate::cfg::Terminator::Return {
-            expr_base: None,
-            tokens: None,
-            value: None,
-            value_word: None,
-            span: None,
-            expr: None,
-            braced: false,
-        });
-
-        let mut ssa = SsaFunction::trivial("::top", cfg.entry, cfg.block_names().to_vec());
-        let mut entry = empty_ssa_block("entry");
-        let s = assign_const_ssa(&mut ssa, "x", "42", 1);
-        entry.statements.push(s);
-        ssa.blocks.insert(entry_id, entry);
-
-        let du = build_def_use_chains(&ssa, Some(&cfg), tcl_lexer::LexerConfig::default());
-        let registry = tcl_registry::CommandRegistry::build_default();
-        let sccp_result = sccp(
-            &cfg,
-            &ssa,
-            None,
-            FoldPolicy::default(),
-            crate::sccp::TraceInputs {
-                source_metadata_input: None,
-                registry: &registry,
-                traced_variables: &BTreeSet::new(),
-                has_dynamic_variable_trace: false,
-                deferred_writes: &crate::ir::NO_DEFERRED_WRITES,
-                analysis_context: None,
-                existence: None,
-            },
-        );
-        let g = extract_function_dataflow::<std::collections::hash_map::RandomState>(
-            "::top",
-            &ssa,
-            &du,
-            Some(&sccp_result),
-            None,
-            None,
-        );
-
-        assert_eq!(g.function_name, "::top");
-        assert_eq!(g.total_defs, 1);
-        let node = g
-            .nodes
-            .iter()
-            .find(|n| n.name == "x")
-            .expect("x node present");
-        assert_eq!(node.version, 1);
-        assert_eq!(node.def_kind, "statement");
-        assert_eq!(node.lattice, "CONST(42)");
-        assert!(node.is_dead);
     }
 
     #[test]

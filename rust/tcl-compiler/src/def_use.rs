@@ -657,7 +657,6 @@ fn add_source_exit_uses(
 
 #[cfg(test)]
 mod tests {
-    use crate::interprocedural::test_body_identity::fixture_id;
 
     use super::*;
     use crate::Statement;
@@ -665,45 +664,6 @@ mod tests {
     use crate::ssa::{Phi, SsaBlock, SsaStatement};
     use std::collections::HashMap;
     use tcl_lexer::Span;
-
-    #[test]
-    fn original_source_chains_refuse_same_symbols_from_another_source_image() {
-        let source = "proc p {} {global g; set g 1}\np";
-        let (_, first) = crate::interprocedural::logical_completion_unit(source, "tcl8.6");
-        let (_, second) = crate::interprocedural::logical_completion_unit(source, "tcl8.6");
-        let (symbol, identity) = first
-            .top_level
-            .ssa
-            .source_variable_symbols()
-            .next()
-            .expect("authentic source MAY definition");
-        assert_eq!(
-            second.top_level.ssa.source_variable_symbol(symbol),
-            Some(identity)
-        );
-        assert!(
-            first
-                .top_level
-                .def_use
-                .source_variable_symbol(&first.top_level.ssa, symbol)
-                .is_some()
-        );
-        assert!(
-            first
-                .top_level
-                .def_use
-                .source_variable_symbol(&second.top_level.ssa, symbol)
-                .is_none(),
-            "same coordinate and typed source key cannot donate an old source graph"
-        );
-        assert!(
-            first
-                .top_level
-                .def_use
-                .cell_key(&first.top_level.ssa, symbol)
-                .is_none()
-        );
-    }
 
     #[test]
     fn distinct_native_key_data_does_not_become_a_presentation_lookup() {
@@ -800,40 +760,6 @@ mod tests {
         let copied = facts.clone();
         assert!(Arc::ptr_eq(&facts, &copied));
         assert_eq!(copied.cell_key(&ssa, symbol), ssa.cell_key(symbol));
-    }
-
-    #[test]
-    fn return_reads_preserve_both_producers_across_alias_retargeting() {
-        let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-        let source =
-            "proc p {} {set x OLD; set y NEW; upvar 0 x a; return \"$a[upvar 0 y a]$a\"}; p";
-        let unit = crate::compilation_unit::CompilationUnit::build_for_dialect(
-            source, registry, false, "tcl8.6",
-        );
-        let function = unit
-            .procedures
-            .get(&fixture_id(&unit.procedures, "::p"))
-            .expect("authored fixture body");
-        for name in ["x", "y"] {
-            let symbol = function.ssa.var_symbol(name).expect("unambiguous producer");
-            let cell = function.ssa.cell_key(symbol).expect("original location");
-            assert!(
-                function
-                    .def_use
-                    .chains
-                    .iter()
-                    .any(
-                        |((key, _), chain)| function.def_use.cell_key(&function.ssa, *key)
-                            == Some(cell)
-                            && chain
-                                .uses
-                                .iter()
-                                .any(|site| site.kind == UseKind::Terminator)
-                    ),
-                "{name}: {:?}",
-                function.def_use
-            );
-        }
     }
 
     /// Resolve a block name to its `BlockId` via the function's name table.

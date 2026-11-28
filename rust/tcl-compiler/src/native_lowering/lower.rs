@@ -1067,9 +1067,3 @@ fn unreachable_completion(function: &ExecutableFunction) -> crate::executable_ir
         .next()
         .unwrap_or_else(|| crate::executable_ir::CompletionId::new(function.id, 0))
 }
-
-#[cfg(test)]
-mod evaluated_region_tests;
-
-#[cfg(test)]
-mod original_entry_storage_tests;

@@ -682,16 +682,6 @@ fn next_switch_body(
     bodies[index..].iter().find_map(|body| *body)
 }
 
-#[cfg(test)]
-pub(in super::super) fn original_list_iterator_names(
-    registry: &CommandRegistry,
-    statement: &Statement,
-    iterators: &[crate::ir::ForeachIterator],
-) -> Option<Vec<Vec<String>>> {
-    original_list_iterator_sources(registry, statement, iterators)
-        .map(|sources| sources.into_iter().map(|(names, _)| names).collect())
-}
-
 fn original_list_iterator_sources(
     registry: &CommandRegistry,
     statement: &Statement,
