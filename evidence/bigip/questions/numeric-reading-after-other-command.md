@@ -2,7 +2,7 @@
 
 - **Status:** answered on 21.1
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` section 6 item 17
-- **Waiting on it:** `expr_operand_literal_reading` in `rust/tcl-compiler/tests/it_5/optimiser_coverage/constant_folding.rs`
+- **Waiting on it:** `expr_operand_literal_reading` in `rust/tcl-compiler-it/tests/it_5/optimiser_coverage/constant_folding.rs`
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
@@ -36,7 +36,7 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 17:
 ```markdown
 17. **A source literal read numerically after another command read it.** Not
     a naming question; the optimiser's (`expr_operand_literal_reading` in
-    `rust/tcl-compiler/tests/it_5/optimiser_coverage/constant_folding.rs`).
+    `rust/tcl-compiler-it/tests/it_5/optimiser_coverage/constant_folding.rs`).
     On every tclsh from 8.4.20 to 9.1.0 the numeric reading of a variable
     holding a source literal follows its string whatever read the shared
     object first, so the optimiser folds `$a` into an expression there. F5
