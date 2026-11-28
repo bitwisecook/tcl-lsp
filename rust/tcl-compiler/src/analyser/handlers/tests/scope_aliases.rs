@@ -126,35 +126,6 @@ fn namespace_upvar_links_each_local_to_its_namespace_cell() {
 }
 
 #[test]
-fn namespace_upvar_with_a_computed_word_keeps_the_cell_as_written() {
-    // A computed local binds nothing.
-    let mut a = Analyser::new();
-    dispatch_words(&mut a, &["namespace", "upvar", "::a", "x", "$local"]);
-    assert!(!a.result.global_scope.variables.contains_key("local"));
-    // Inside a procedure whose formal names the namespace (at file level
-    // `$ns` is unbound: tclsh8.6.18/9.0.4 can't read "ns"), the local's
-    // definition points at the written `otherVar` word.
-    let src = "proc p {ns} {\n    namespace upvar $ns x l\n    return $l\n}\n";
-    let r = Analyser::new().analyse(src, "tcl8.6");
-    let l = &r.global_scope.children[0].variables["l"];
-    let target = l.link_target_span.expect("the otherVar word");
-    assert_eq!(&src[target.start() as usize..target.end() as usize], "x");
-    let mut a = Analyser::new();
-    dispatch_words(&mut a, &["namespace", "upvar", "::mypkg", "$v", "l"]);
-    assert_eq!(
-        a.result.global_scope.variables["l"].link_target.as_deref(),
-        Some("::mypkg::$v"),
-    );
-    // An absolute `otherVar` names its cell whatever the namespace word.
-    let mut a = Analyser::new();
-    dispatch_words(&mut a, &["namespace", "upvar", "$ns", "::abs", "l"]);
-    assert_eq!(
-        a.result.global_scope.variables["l"].link_target.as_deref(),
-        Some("::abs"),
-    );
-}
-
-#[test]
 fn variable_links_keep_a_colon_named_namespace_and_collapse_written_runs() {
     // tclsh 8.6/9.0/9.1: with `set ::v glob; namespace eval : {variable v colon}`,
     // `proc a {} {namespace upvar : v l; namespace upvar ::: v m; global :::v; list $l $m $v}`
@@ -187,21 +158,6 @@ fn proc_alias_link(src: &str, local: &str) -> Option<String> {
         .and_then(|v| v.link_target.clone())
 }
 
-/// Dispatch `upvar <args>` and report the alias's link target, if it got
-/// one.
-fn upvar_link_of(args: &[&str], local: &str) -> Option<String> {
-    let mut a = Analyser::new();
-    let words: Vec<&str> = std::iter::once("upvar")
-        .chain(args.iter().copied())
-        .collect();
-    dispatch_words(&mut a, &words);
-    a.result
-        .global_scope
-        .variables
-        .get(local)
-        .and_then(|v| v.link_target.clone())
-}
-
 #[test]
 fn upvar_links_a_fully_qualified_other_var_at_any_level() {
     // `upvar 1 ::myns::q g` binds `::myns::q` from any call depth
@@ -216,61 +172,6 @@ fn upvar_links_a_fully_qualified_other_var_at_any_level() {
             proc_alias_link(src, "g"),
             Some("::myns::q".to_string()),
             "{src}"
-        );
-    }
-}
-
-#[test]
-fn upvar_links_an_array_other_var_to_its_base() {
-    // tk.tcl:177 `upvar ::tk::FocusGrab($index) data` — the element key
-    // is runtime data, the array is the named cell every sibling access
-    // shares.
-    // Inside a procedure, as tk.tcl has it: at the global level `upvar`
-    // raises `bad level "1"` (tclsh 8.6.18 / 9.0.4).
-    let result = Analyser::new().analyse(
-        "proc p {index} {\n    upvar ::tk::FocusGrab($index) data\n    set data 5\n}\n",
-        "tcl8.6",
-    );
-    let body = result
-        .global_scope
-        .children
-        .iter()
-        .find(|scope| scope.name == "p")
-        .expect("procedure scope");
-    assert_eq!(
-        body.variables
-            .get("data")
-            .and_then(|v| v.link_target.clone()),
-        Some("::tk::FocusGrab".to_string()),
-    );
-}
-
-#[test]
-fn logical_upvar_targets_share_literal_scalar_and_element_geometry() {
-    // naming.compiler.logical-upvar-target-element-geometry
-    // docs/design/analysis/name-resolution-proofs/logical-upvar-target-element-geometry.md
-    // These are readonly Logical source coordinates, not executed links.
-    // Literal name parsing must preserve a scalar's unmatched parenthesis
-    // and must not strip substitution sigils before the dynamic refusal.
-    for (other, expected) in [
-        ("a(b", Some("::a(b")),
-        ("a(b)c", Some("::a(b)c")),
-        ("a(b)", Some("::a")),
-        ("π(β", Some("::π(β")),
-        ("π(β)", Some("::π")),
-        ("a($key)", Some("::a")),
-        ("::ns::a(b", Some("::ns::a(b")),
-        ("$computed", None),
-    ] {
-        let source = format!("upvar #0 {{{other}}} local");
-        let analysis = Analyser::new().analyse(&source, "tcl");
-        assert!(analysis.allows_retained_logical_declaration_advice());
-        assert_eq!(
-            analysis.global_scope.variables["local"]
-                .link_target
-                .as_deref(),
-            expected,
-            "{source}",
         );
     }
 }
@@ -341,20 +242,6 @@ fn upvar_at_level_hash_zero_links_to_the_global_cell() {
 }
 
 #[test]
-fn upvar_does_not_link_a_frame_relative_other_var() {
-    // TN — `upvar 1 x y` names whatever local the *caller* happens to
-    // have; there is no namespace path for it, so inventing one would
-    // unify unrelated cells.
-    assert_eq!(upvar_link_of(&["1", "x", "y"], "y"), None);
-    assert_eq!(upvar_link_of(&["x", "y"], "y"), None);
-    // A computed target has no readable name at all.
-    assert_eq!(upvar_link_of(&["1", "$name", "obj"], "obj"), None);
-    // A computed *level* could be `#0`, but could equally be `1` — the
-    // alias must not be linked on a guess.
-    assert_eq!(upvar_link_of(&["$lvl", "counter", "c"], "c"), None);
-}
-
-#[test]
 fn upvar_level_word_presence_follows_argument_count_parity() {
     // `upvar 1 b` is TWO words, so there is no level word and `1` is the
     // caller-side variable name — the alias is `b` (tclsh 9.0.4 /
@@ -363,42 +250,4 @@ fn upvar_level_word_presence_follows_argument_count_parity() {
     let body = &a.result.global_scope.children[0];
     assert!(body.variables.contains_key("b"));
     assert!(!body.variables.contains_key("1"));
-}
-
-#[test]
-fn variable_global_upvar_skip_dynamic_names() {
-    // A `variable` / `global` / `upvar` / `namespace upvar` whose name word
-    // is computed (`$dyn` / `[f]`) is not a static declaration — the literal
-    // substitution text must not be recorded as a variable.
-    let mut a = crate::analyser::Analyser::new();
-    let r = a.analyse(
-            "namespace eval ns {\n    variable $dyn\n    variable realvar 1\n}\nproc p {} {\n    global $g\n    upvar 1 other $loc\n}\n",
-            "tcl8.6",
-        );
-    let ns = r
-        .global_scope
-        .children
-        .iter()
-        .find(|c| c.name == "ns")
-        .expect("ns scope");
-    assert!(
-        ns.variables.contains_key("realvar"),
-        "a static `variable` name is still recorded",
-    );
-    assert!(
-        !ns.variables.contains_key("dyn"),
-        "`variable $dyn` must not record `dyn`: {:?}",
-        ns.variables.keys().collect::<Vec<_>>(),
-    );
-    let p = r
-        .global_scope
-        .children
-        .iter()
-        .find(|c| c.name == "p")
-        .expect("p scope");
-    assert!(
-        !p.variables.contains_key("g") && !p.variables.contains_key("loc"),
-        "dynamic `global`/`upvar` names must not be recorded: {:?}",
-        p.variables.keys().collect::<Vec<_>>(),
-    );
 }

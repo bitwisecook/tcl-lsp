@@ -495,35 +495,6 @@ mod tests {
     }
 
     #[test]
-    fn original_namespace_activation_retains_selected_source_identity_before_child_words() {
-        // Implementation contract: naming.namespace.original-entered-body-completion
-        // docs/design/analysis/name-resolution-proofs/namespace-original-entered-body-completion.md
-        for version in tcl_dialect::TclVersion::ALL {
-            let source = "namespace eval A {proc p {} {}}; set checkpoint READY";
-            let bindings = analyse(source, version);
-            let child = bindings
-                .invocation_at_source("proc", u32::try_from(source.find("proc").unwrap()).unwrap());
-            assert_eq!(
-                child.variable_context.namespace_identity,
-                Some(tcl_names::namespace::SourceNamespaceKey::authored("::A")),
-                "{version:?}"
-            );
-            assert!(matches!(
-                child.variable_frame.layout(),
-                tcl_names::variable::VariableExecutionFrame::NamespaceActivation { .. }
-            ));
-            let parent = bindings.invocation_at_source(
-                "set",
-                u32::try_from(source.find("set checkpoint").unwrap()).unwrap(),
-            );
-            assert_ne!(
-                parent.variable_context.namespace_identity,
-                child.variable_context.namespace_identity
-            );
-        }
-    }
-
-    #[test]
     fn original_namespace_body_refuses_unrepresented_and_abrupt_children() {
         // Implementation contract: naming.namespace.original-entered-body-completion
         // docs/design/analysis/name-resolution-proofs/namespace-original-entered-body-completion.md

@@ -30,9 +30,6 @@
 #[cfg(test)]
 use std::collections::HashSet;
 
-#[cfg(test)]
-use rustc_hash::FxHashSet;
-
 mod existence_guards;
 mod hidden_writes;
 mod original_cells;
@@ -43,8 +40,6 @@ pub(super) use existence_guards::{
     ExistenceGuard, block_dominated_by, collect_condition_writes, collect_existence_guards,
     original_condition_read_is_guarded,
 };
-#[cfg(test)]
-use hidden_writes::{collect_expr_cmd_sub_writes, collect_script_concat_writes};
 pub(super) use original_cells::{
     DiagnosticCellFacts, collect_defined_vars, definition_has_cell_fact, globals_read_by_procs,
     globals_written_by_procs, original_argument_use_has_no_read, original_definition_places,
@@ -52,17 +47,15 @@ pub(super) use original_cells::{
     original_read_is_live_array_scalar, original_read_occurrence_at_span, read_has_cell_fact,
     special_variable_definition, special_variable_definition_at_span,
 };
+#[cfg(test)]
+pub(super) use phi_undef::has_global_startup_binding;
 pub(super) use phi_undef::{
     MayDefMap, PhiBlockMap, PhiDefMap, PhiUndefCtx, PhiUndefMemo, UndefIndexMaps,
     build_phi_undef_index, phi_can_undef, startup_cell_binding,
 };
-#[cfg(test)]
-pub(super) use phi_undef::{call_steps, has_global_startup_binding};
 pub(super) use undef_suppression::{
     UndefSuppression, UndefSuppressionSemantics, build_undef_suppression,
 };
-#[cfg(test)]
-use undef_suppression::{collect_qualified_variable_alias_tails, harvest_dict_with_suppression};
 
 /// Find a case-insensitive match for `variable` in `defined_vars`.
 ///

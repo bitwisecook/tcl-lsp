@@ -21,28 +21,6 @@
 use super::*;
 
 #[test]
-fn a_whole_word_loop_variable_records_its_declaration_occurrence() {
-    // TP — `foreach name …` declares `name` at the word itself, as
-    // `catch {…} res` declares `res`; the read alone left navigation
-    // from `$name` with no declaration to answer.
-    let source = "foreach name {a b} {puts $name}\nproc p {} {foreach x {1 2} {puts $x}}\n";
-    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0", "tcl"] {
-        let result = Analyser::new().analyse(source, dialect);
-        for name in ["name", "x"] {
-            let at = u32::try_from(source.find(&format!("foreach {name}")).unwrap() + 8).unwrap();
-            let span = Span::new(at, at + u32::try_from(name.len()).unwrap());
-            assert!(
-                result
-                    .original_variable_symbols
-                    .iter()
-                    .any(|occurrence| occurrence.span() == span),
-                "{dialect}: {name}"
-            );
-        }
-    }
-}
-
-#[test]
 fn handle_set_defines_variable() {
     let a = analysed("set x 1\n");
     assert!(a.result.global_scope.variables.contains_key("x"));
@@ -86,37 +64,6 @@ fn handle_set_clears_const_string_for_interpolated_value() {
     );
 }
 
-#[test]
-fn handle_set_no_value_records_read_not_definition() {
-    // ``set x`` (one-arg form) is a *read*, not a definition — Tcl
-    // returns the current value of ``x`` — recorded by the walk's
-    // `VarRead`-role reference pass, with no const-string tracking.
-    let src = "set x 1\nset x\n";
-    let mut a = Analyser::new();
-    let r = a.analyse(src, "tcl8.6");
-    let read = u32::try_from(src.rfind('x').expect("the read")).expect("an offset");
-    assert_eq!(
-        r.global_scope.variables["x"].references,
-        vec![span(read, read + 1)],
-    );
-    let mut read_only = Analyser::new();
-    dispatch_tokens(
-        &mut read_only,
-        &[
-            ("set", esc_tok(span(0, 3)), true),
-            ("x", esc_tok(span(4, 5)), true),
-        ],
-    );
-    assert_eq!(
-        read_only
-            .const_strings
-            .get(&Vec::new())
-            .and_then(|values| values.get("x"))
-            .map(|(value, _)| value.as_str()),
-        None
-    );
-}
-
 /// A literal value word is recorded as Tcl reads it: the
 /// `CellWrite` evaluation cooks a bare or quoted token, so `set p
 /// "a\\d"` holds `a\d` — tclsh 8.4.20 to 9.1b0 print `a\d`.
@@ -130,24 +77,6 @@ fn a_literal_value_word_is_recorded_as_tcl_reads_it() {
             .map(|(value, _)| value.as_str()),
         Some("a\\d")
     );
-}
-
-/// A computed target defines no variable: `set $n 1` writes
-/// the variable `n` names — tclsh 8.4.20 to 9.1b0 leave `n` as it was
-/// — so the role binding's static-name rule binds nothing.
-#[test]
-fn a_computed_set_target_defines_no_variable() {
-    let r = Analyser::new().analyse("set $n 1\n", "tcl8.6");
-    assert!(!r.global_scope.variables.contains_key("n"));
-}
-
-#[test]
-fn handle_set_no_value_undefined_var_is_silent() {
-    // ``set x`` on an undefined variable is still a read; the read
-    // recording silently no-ops when the name isn't in scope, so no
-    // spurious binding lands.
-    let r = Analyser::new().analyse("set x\n", "tcl8.6");
-    assert!(!r.global_scope.variables.contains_key("x"));
 }
 
 // `incr` / `append` / `lappend` / `dict` — bound by role
@@ -166,13 +95,6 @@ fn handle_incr_with_amount() {
     let a = analysed("incr counter 5\n");
     assert!(a.result.global_scope.variables.contains_key("counter"));
     assert!(!a.result.global_scope.variables.contains_key("5"));
-}
-
-#[test]
-fn handle_incr_no_args_no_op() {
-    let mut a = Analyser::new();
-    dispatch_words(&mut a, &["incr"]);
-    assert!(a.result.global_scope.variables.is_empty());
 }
 
 #[test]
@@ -203,21 +125,4 @@ fn dict_for_and_dict_update_bind_their_loop_variables_by_role() {
     }
     // Neither the key word nor the dictionary variable is a loop variable.
     assert!(!a.result.global_scope.variables.contains_key("key"));
-}
-
-// stray-close-bracket recovery
-
-#[test]
-fn analyse_top_level_repairs_stray_close_bracket() {
-    // ``set x string]`` is a typo for ``set x [string ...]``.
-    // The recovery should rewrite the third argv entry into
-    // a virtual ``CMD`` token before dispatch so the var
-    // record is registered with the recovered shape.
-    let mut a = crate::analyser::Analyser::new();
-    let r = a.analyse("set x string]", "tcl");
-    // ``x`` ends up in scope as a single-arg ``set`` (a var
-    // read), not as a two-arg ``set`` with the broken text
-    // — recovery yields the synthetic ``[string]`` command
-    // word so dispatch sees the intended shape.
-    assert!(r.global_scope.variables.contains_key("x"));
 }

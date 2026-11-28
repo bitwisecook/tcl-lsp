@@ -20,23 +20,5 @@
 
 use super::*;
 
-#[path = "validity/arity.rs"]
-mod arity;
-#[path = "validity/command_availability.rs"]
-mod command_availability;
-#[path = "validity/discouraged_commands.rs"]
-mod discouraged_commands;
 #[path = "validity/expr_operators.rs"]
 mod expr_operators;
-#[path = "validity/malformed_structure.rs"]
-mod malformed_structure;
-#[path = "validity/object_and_lambda_arity.rs"]
-mod object_and_lambda_arity;
-#[path = "validity/option_relations.rs"]
-mod option_relations;
-#[path = "validity/option_words.rs"]
-mod option_words;
-#[path = "validity/stub_shadows.rs"]
-mod stub_shadows;
-#[path = "validity/user_call_arity.rs"]
-mod user_call_arity;

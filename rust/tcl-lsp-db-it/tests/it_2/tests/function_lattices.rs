@@ -178,6 +178,7 @@ fn supplied_lattice_test_input(
 
 #[test]
 fn function_lattice_retains_supplied_availability_and_refuses_missing_or_foreign_input() {
+    crate::common::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     // Conditional source CFG completion only; no Native execution or handler grant.

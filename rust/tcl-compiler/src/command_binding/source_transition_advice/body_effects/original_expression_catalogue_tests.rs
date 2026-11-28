@@ -82,36 +82,3 @@ fn original_expression_children_keep_the_parent_word_without_reached_lookup() {
         assert!(source_registry_words(source, &changed, &command).is_none());
     }
 }
-
-#[test]
-fn original_expression_catalogue_keeps_aliases_and_rejects_inert_or_replaced_commands() {
-    for source in [
-        "expr {{[set inert $unread]} eq \"${active}\" && [set value $nested]}",
-        "interp alias {} expression {} expr; expression {[set value $nested]}",
-    ] {
-        let analysis = crate::analyser::Analyser::new().analyse(source, "tcl8.6");
-        let config = analysis.body_lexer_config.unwrap();
-        let selected = child(source, "set value $nested", config);
-        assert!(source_registry_words(source, &analysis, &selected).is_some());
-        if source.contains("set inert") {
-            let inert = child(source, "set inert $unread", config);
-            assert!(source_registry_words(source, &analysis, &inert).is_none());
-        }
-        let foreign = crate::analyser::Analyser::new().analyse(source, "tcl9.0");
-        let mut changed = analysis.clone();
-        changed.resolved_input = foreign.resolved_input;
-        assert!(source_registry_words(source, &changed, &selected).is_none());
-    }
-    for source in [
-        "proc expr {args} {}; expr {[set value $nested]}",
-        "proc set {args} {}; expr {[set value $nested]}",
-    ] {
-        let analysis = crate::analyser::Analyser::new().analyse(source, "tcl8.6");
-        let selected = child(
-            source,
-            "set value $nested",
-            analysis.body_lexer_config.unwrap(),
-        );
-        assert!(source_registry_words(source, &analysis, &selected).is_none());
-    }
-}

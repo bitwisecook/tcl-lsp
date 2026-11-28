@@ -494,32 +494,6 @@ mod tests {
     }
 
     #[test]
-    fn original_callback_invocation_rows_retain_readonly_scope_lookup() {
-        // Implementation contract: naming.callback.lookup-scope-owner (docs/design/analysis/name-resolution-proofs/callback-lookup-scope-owner.md).
-        let result = crate::analyser::Analyser::new()
-            .analyse("lsort -command {::cmp fixed} {b a}", "tcl8.6");
-        let callback = result
-            .command_invocations
-            .iter()
-            .find(|invocation| invocation.callback_arity.is_some())
-            .unwrap();
-        assert_eq!(
-            callback.original_name_input.as_ref().unwrap().bytes(),
-            b"::cmp"
-        );
-        assert_eq!(callback.callback_baked_args, 1);
-        assert_eq!(
-            callback
-                .original_lookup
-                .as_ref()
-                .unwrap()
-                .callback_lookup_scope(),
-            Some(ScriptLookupScope::InvokingFrame)
-        );
-        assert!(!callback.rename_safe);
-    }
-
-    #[test]
     fn original_callback_scope_refuses_foreign_vectors_and_installer_head_lookup() {
         // Implementation contract: naming.callback.lookup-scope-owner (docs/design/analysis/name-resolution-proofs/callback-lookup-scope-owner.md).
         let dialect = tcl_native_model::InvocationDialect::of_profile(

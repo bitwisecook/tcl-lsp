@@ -1,0 +1,93 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Moved from `tcl-compiler/src/command_binding/source_file.rs` (item 264a): these tests read the
+//! command registry, so they run here with the shipped surfaces installed.
+
+use std::sync::Arc;
+
+use tcl_compiler::command_binding::SourceCommandBindings;
+
+use tcl_compiler::command_binding::*;
+use tcl_dialect::model::Family;
+
+fn analyse(source: &str, files: &[TrustedSourceModuleLoader]) -> SourceCommandBindings {
+    let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
+    let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
+    SourceCommandBindings::analyse_with_options(
+        source,
+        tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+        &registry,
+        SourceAnalysisOptions {
+            trusted_source_modules: files,
+            invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
+            native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
+                mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    )
+}
+
+fn loader(text: &str) -> TrustedSourceModuleLoader {
+    TrustedSourceModuleLoader::new(
+        Family::Tcl,
+        "actual.tcl".to_owned(),
+        None,
+        "file-implementation".to_owned(),
+        &Arc::from(text),
+    )
+}
+
+#[test]
+fn loaded_replacement_keeps_the_computed_heads_actual_reference() {
+    crate::install_surfaces();
+    let source = "proc greet {} {return local}; source actual.tcl; set cmd greet; $cmd";
+    let bindings = analyse(source, &[loader("proc greet {} {return loaded}")]);
+    let offset = u32::try_from(source.rfind("$cmd").unwrap()).unwrap();
+    let call = bindings.invocation_at_source("$cmd", offset);
+    let reference = call
+        .command_reference("greet")
+        .unwrap_or_else(|| panic!("loaded computed head lost its positioned reference: {call:#?}"));
+    let definition = reference
+        .definition()
+        .expect("actual loaded procedure allocation");
+    assert!(matches!(
+        definition.allocation().site.source.kind(),
+        tcl_names::origin::SourceOriginKind::Loaded { .. }
+    ));
+    assert_eq!(definition.allocation().command, "::greet");
+}
+
+#[test]
+fn conflicting_or_unselected_file_contract_retains_unknown_execution() {
+    crate::install_surfaces();
+    let source = "source actual.tcl; loaded";
+    for files in [
+        vec![],
+        vec![loader("proc loaded {} {}"), loader("proc other {} {}")],
+    ] {
+        let offset = u32::try_from(source.rfind("loaded").unwrap()).unwrap();
+        assert!(
+            analyse(source, &files)
+                .invocation_at_source("loaded", offset)
+                .unknown
+        );
+    }
+}

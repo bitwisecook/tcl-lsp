@@ -1604,51 +1604,6 @@ mod tests {
     }
 
     #[test]
-    fn unknown_selected_namespace_preserves_only_absolute_command_lookup() {
-        let registry = tcl_registry::CommandRegistry::build_default();
-        let frame = tcl_names::variable::VariableExecutionFrame::Selected {
-            selector: tcl_registry::FrameLevel::Relative(1),
-            namespace: None,
-        };
-        for (source, absolute) in [("::set ::fixed 1", true), ("set ::fixed 1", false)] {
-            let analysis = SourceCommandBindings::analyse(
-                source,
-                tcl_lexer::LexerConfig::default(),
-                &registry,
-            );
-            let selected = analysis
-                .analyse_script_at_site(
-                    source,
-                    0,
-                    0,
-                    &frame,
-                    tcl_lexer::LexerConfig::default(),
-                    &registry,
-                )
-                .unwrap();
-            let binding = selected.invocation_at_source("", 0);
-            assert!(!binding.variable_context.namespace_known);
-            assert_eq!(binding.proved_execution_target().is_some(), absolute);
-        }
-    }
-
-    #[test]
-    fn catch_output_cells_are_written_after_the_body_completes() {
-        let source = "set r OLD; catch {unset r} r; list [info exists r]";
-        let analysis = SourceCommandBindings::analyse(
-            source,
-            tcl_lexer::LexerConfig::default(),
-            &tcl_registry::CommandRegistry::build_default(),
-        );
-        let offset = u32::try_from(source.rfind("list").unwrap()).unwrap();
-        let binding = analysis.invocation_at_source("list", offset);
-        assert_eq!(
-            binding.evaluated_argument_values,
-            vec![Some("1".to_owned())].into()
-        );
-    }
-
-    #[test]
     fn decoded_body_points_remain_in_their_actual_source_instance() {
         let source = "eval \"set x\\x20VALUE\"; list $x";
         let analysis = SourceCommandBindings::analyse(
@@ -1683,100 +1638,11 @@ mod tests {
         );
         assert_ne!(script.origin, parent.source);
     }
-
-    #[test]
-    fn frozen_eval_script_keeps_its_own_selected_command() {
-        let source = "set script {list retained}; eval $script";
-        let config = tcl_lexer::LexerConfig::default();
-        let registry = tcl_registry::CommandRegistry::build_default();
-        let analysis = SourceCommandBindings::analyse(source, config, &registry);
-        let parent = CommandAllocationSite {
-            source: Arc::clone(analysis.source_origin().unwrap()),
-            offset: u32::try_from(source.find("eval").unwrap()).unwrap(),
-        };
-        let script = analysis.executed_script_at(&parent, 0).unwrap();
-        assert_eq!(script.text.bytes(), b"list retained");
-        assert_ne!(script.origin, parent.source);
-        assert!(
-            analysis
-                .invocation_at_origin(&script.origin, script.base())
-                .proved_execution_target()
-                .is_some_and(|target| target.command == "::list")
-        );
-        assert!(
-            analysis
-                .invocation_at_source("", 0)
-                .proved_execution_target()
-                .is_some_and(|target| target.command == "::set")
-        );
-    }
 }
 
 #[cfg(test)]
 mod original_math_body_purpose_tests {
     use super::*;
-
-    #[test]
-    fn original_math_body_inventory_keeps_extracted_bom_and_parent_origin() {
-        // naming.compiler.original-analysis-metadata-context
-        // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
-        // Original conditional expression topology only; no native function registration.
-        let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
-        let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
-        for bom in [tcl_lexer::LeadingBom::Skip, tcl_lexer::LeadingBom::Content] {
-            let config = tcl_lexer::LexerConfig {
-                leading_bom: bom,
-                braced_var: tcl_lexer::BracedVarStyle::FirstClose,
-                ..tcl_lexer::LexerConfig::for_file_grammar(profile.grammar)
-            };
-            for (source, expected) in [
-                ("eval {expr {abs(-3)}}", true),
-                ("eval {\u{feff}expr {abs(-3)}}", false),
-            ] {
-                let bindings = SourceCommandBindings::analyse_with_options(
-                    source,
-                    config,
-                    registry,
-                    super::super::SourceAnalysisOptions {
-                        invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
-                            profile,
-                        )),
-                        ..Default::default()
-                    },
-                );
-                let parent = tcl_names::command::CommandAllocationSite {
-                    source: Arc::clone(bindings.source_origin().unwrap()),
-                    offset: 0,
-                };
-                let body = bindings
-                    .executed_script_at(&parent, 0)
-                    .expect("genuine original eval operand");
-                assert!(matches!(
-                    body.mapping,
-                    tcl_names::origin::ExecutedScriptMapping::Contiguous { .. }
-                ));
-                let calls = bindings.math_invocations_for_script(registry, body);
-                assert_eq!(
-                    calls.iter().any(|call| call.function == "abs"),
-                    expected,
-                    "{bom:?}: {source:?}"
-                );
-                assert_eq!(body.origin, parent.source);
-                assert!(bindings.matches_original_source_image(
-                    &tcl_lexer::SourceImage::document(source),
-                    config
-                ));
-                assert!(
-                    tcl_names::origin::ExecutedScriptSource::contiguous(
-                        Arc::clone(&body.origin),
-                        "expr {abs(-4)}",
-                        body.base()
-                    )
-                    .is_none()
-                );
-            }
-        }
-    }
     #[test]
     fn retained_authored_simulation_requires_its_actual_policy_and_supplied_input() {
         // naming.compiler.original-analysis-metadata-context

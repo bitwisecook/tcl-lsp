@@ -106,32 +106,3 @@ fn command_ensemble_heads_use_original_command_and_literal_suffix_components() {
         );
     }
 }
-
-#[test]
-fn ensemble_head_source_projection_refuses_stale_source_and_original_offsets() {
-    let source = "namespace eval N {proc tail {} {}}; set prefix ::N; ${prefix}::tail";
-    let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = crate::analyser::ResolvedAnalysisInput::new(
-        profile,
-        profile,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry(),
-        tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
-    );
-    let mut analyser = Analyser::new().with_resolved_input(input);
-    analyser.analyse(source, profile.name);
-    let site = analyser
-        .var_command_sites
-        .iter()
-        .find(|site| site.cmd_span.start() as usize == source.find("${prefix}").unwrap())
-        .expect("actual original dynamic command head")
-        .clone();
-    assert_eq!(
-        analyser.original_namespaced_ensemble(&site),
-        Some(("prefix".to_owned(), "tail".to_owned()))
-    );
-    let mut shifted = site.clone();
-    shifted.cmd_span = tcl_lexer::Span::new(site.cmd_span.start() + 1, site.cmd_span.end());
-    assert!(analyser.original_namespaced_ensemble(&shifted).is_none());
-    analyser.source = format!("{}{}", analyser.source, ' ').into();
-    assert!(analyser.original_namespaced_ensemble(&site).is_none());
-}

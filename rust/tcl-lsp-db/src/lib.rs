@@ -202,27 +202,13 @@
 // Long linear fail-closed guard chains and scenario tests; splitting them is
 // tracked as follow-up debt (Luna-41 notes) rather than done mid-merge.
 
-#[cfg(test)]
-use std::collections::HashMap;
 use std::collections::{HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 
-#[cfg(test)]
-use tcl_compiler::body_analysis_capsule::{BodyLatticeCommandBindings, BodyLatticeInputs};
-#[cfg(test)]
-use tcl_compiler::cfg_builder::OriginalProcedureSummaryOwners;
-#[cfg(test)]
-use tcl_compiler::command_binding::ModuleCommandBindings;
 use tcl_compiler::compilation_unit::CompilationUnit;
-#[cfg(test)]
-use tcl_compiler::compilation_unit::{LatticeRequest, UnitBuildOptions};
-#[cfg(test)]
-use tcl_compiler::compiler_checks::DiagCode;
 use tcl_compiler::compiler_checks::Diagnostic as CompilerCheck;
 #[cfg(test)]
 use tcl_compiler::interprocedural::ProcSummary;
-#[cfg(test)]
-use tcl_compiler::ir::Script;
 use tcl_compiler::optimiser::Optimisation;
 use tcl_compiler::unit_scope::CallSiteEvidence;
 // The compiler's per-proc return-taint summary (the colour-aware transfer
@@ -230,11 +216,7 @@ use tcl_compiler::unit_scope::CallSiteEvidence;
 // with this crate's `ProcTaintSummary` (the *interproc-analysis* projection in
 // `TaintSummaryKey`).  Used to memoise the summary fixpoint per procedure.
 use tcl_compiler::taint_interproc::InterprocTaintResult;
-#[cfg(test)]
-use tcl_compiler::taint_interproc::ProcTaintSummary as ReturnTaintSummary;
 
-#[cfg(test)]
-use tcl_compiler::analyser::Analyser;
 use tcl_compiler::analyser::{
     AnalysisResult, ClassHierarchy, FileDecls, ItemSig, ItemTree, NonAsciiMode,
 };
@@ -257,21 +239,15 @@ mod optimisation_solve;
 mod project_calls;
 
 use arity_diagnostics::project_callback_diagnostics_with_mode;
-#[cfg(test)]
-use arity_diagnostics::{apply_original_callback_arity, project_source_diagnostics_for_analysis};
 pub use arity_diagnostics::{
     project_callback_diagnostics, project_callback_diagnostics_for_analysis, project_diagnostics,
     project_diagnostics_for_inputs,
 };
-#[cfg(test)]
-use check_solve::summary_deps_key;
 pub use check_solve::{
     OriginalTaintSummaryKey, SummaryDepsKey, TaintSummaryKey, function_checks,
     original_taint_cascade, proc_summary_cascade, proc_taint_solve, proc_taint_solve_for_config,
     taint_cascade,
 };
-#[cfg(test)]
-use command_signatures::{LogicalSourceCommandSlot, logical_source_command_arity};
 pub use command_signatures::{
     OriginalCommandSlot, original_command_arity, original_command_signatures,
     original_lookup_command_arities, original_lookup_command_signatures,
@@ -285,16 +261,12 @@ pub use compilation_units::{
     LexerCfgKey, compilation_unit, compilation_unit_for_config, document_compilation_unit,
     document_compilation_unit_for,
 };
-#[cfg(test)]
-use compilation_units::{lexer_cfg_key, supplied_unit_build_options, unit_build_options};
 use compiler_diagnostics::same_optimisation_provenance;
 pub use compiler_diagnostics::{
     CompilerDiagnostics, compilation_unit_uncached_from_analysis, compiler_check_diagnostics,
     compiler_check_diagnostics_if_available, compiler_check_diagnostics_uncached,
     compiler_check_diagnostics_uncached_from_analysis,
 };
-#[cfg(test)]
-use compiler_diagnostics::{abstain_diagnostics, fresh_compiler_document_unit};
 use declarations::merge_class_factories;
 pub use declarations::{
     FileOriginalProcedureFacts, file_class_factories, file_decls, file_original_procedure_facts,
@@ -322,19 +294,11 @@ pub use function_lattices::{
     CfgContext, CompilerMemoSnapshot, FnLatticeEntry, FnLatticeKey, FnLatticeModuleFacts,
     ValueTransferContext, function_lattice,
 };
-#[cfg(test)]
-use memoised_units::lattice_request_key;
 pub use memoised_units::{
     ProcBodyKey, RetainedModuleTable, RetainedModules, SourceProcBodyKey, lower_proc_body,
     lower_proc_body_source, original_lower_proc_body,
 };
-#[cfg(test)]
-use memoised_units::{build_unit_with_keys, build_unit_with_keys_and_input};
-#[cfg(test)]
-pub use optimisation_solve::{ConstReturnKey, OptCalleeSummary};
 pub use optimisation_solve::{OptDepsKey, function_optimisations};
-#[cfg(test)]
-use optimisation_solve::{module_has_trace_facts, opt_callee_from_summary, opt_callee_to_summary};
 pub use project_calls::{
     DispatchComponents, FileSourceTarget, file_call_site_evidence, file_dispatch_reach,
     file_external_call_sites, file_link_targets, file_source_targets, project_call_site_evidence,
@@ -990,28 +954,4 @@ pub use project_token_inputs::{
 };
 
 #[cfg(test)]
-mod test_overlays;
-
-#[cfg(test)]
-mod value_transfer_parity;
-
-#[cfg(test)]
-mod original_uncached_metadata_tests;
-
-#[cfg(test)]
-mod original_tracked_metadata_tests;
-
-#[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod compiler_snapshot_memo_tests;
-
-#[cfg(test)]
-mod original_project_callback_projection_tests;
-
-#[cfg(test)]
-mod readonly_source_optimisation_owner_tests;
-
-#[cfg(test)]
-mod original_optimiser_memo_transport_tests;

@@ -168,24 +168,6 @@ fn callback_source_target_signatures(
     }
 }
 
-#[cfg(test)]
-pub(super) fn apply_original_callback_arity<'a>(
-    db: &dyn TclDb,
-    project: Project,
-    out: &mut Vec<tcl_compiler::analyser::types::Diagnostic>,
-    invocations: impl IntoIterator<
-        Item = &'a tcl_compiler::signature_scan::types::SignatureCommandInvocation,
-    >,
-    is_disabled: impl Fn(&str) -> bool,
-) {
-    apply_original_callback_arity_with_mode(
-        (db, project, ProjectSourceInputMode::Standalone),
-        out,
-        invocations,
-        is_disabled,
-    );
-}
-
 fn apply_original_callback_arity_with_mode<'a>(
     source: (&dyn TclDb, Project, ProjectSourceInputMode),
     out: &mut Vec<tcl_compiler::analyser::types::Diagnostic>,

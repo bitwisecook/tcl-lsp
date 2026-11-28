@@ -92,49 +92,6 @@ impl Analyser {
         }
     }
 
-    /// Compatibility for the existing whole-word currency fixture. The actual
-    /// retained parent command reissues the same selected production owner.
-    #[cfg(test)]
-    pub(super) fn emit_w114_redundant_nested_expr(&mut self, word: &tcl_lexer::NativeWord) {
-        let config = self.file_lexer_config();
-        if word.image().bytes() != self.source.as_bytes()
-            || word.config() != config
-            || !self
-                .result
-                .matches_original_source_image(word.image(), config)
-        {
-            return;
-        }
-        let Some((retained, offset)) = self
-            .head_identities
-            .original_written_word_at_span_in_source(word.image(), word.span(), config)
-        else {
-            return;
-        };
-        if retained != *word {
-            return;
-        }
-        let Some((command, _)) = self
-            .head_identities
-            .invocation_at_source("", offset)
-            .original_recorded_command()
-        else {
-            return;
-        };
-        let Some(original) = self.original_diagnostic_source_for_segment(&command) else {
-            return;
-        };
-        let matches = (0..original.arguments().len())
-            .filter(|&argument| {
-                original.written_index(argument).is_some() && original.word(argument) == Some(word)
-            })
-            .collect::<Vec<_>>();
-        let [argument] = matches.as_slice() else {
-            return;
-        };
-        self.emit_w114_original_nested_expr(&original, *argument);
-    }
-
     fn w114_original_regions(
         &self,
         word: &tcl_lexer::NativeWord,

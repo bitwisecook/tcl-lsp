@@ -1,0 +1,87 @@
+# `format`, `clock` and constant `expr` forms: on-box tclsh 8.5
+
+## Question
+
+plan Q27 (`format %c` of negative values), Q28 (character model under `scriptd`), Q29 (`format %#x 0`, `%#o 8`), Q30 (`clock add`, `%Ez`, `clock scan -format`), and bigip-name-checks section 6 items 10 (`1 << 70`), 11 (string character model), 13 (octal constants), 14 (double overflow) and 15 (word comparison operators outside iRules). The constant folder and the `Family::F5Tcl` character model need the answer for each host.
+
+Filed under [expr-double-overflow](../bigip/questions/expr-double-overflow.md), [format-alternate-forms](../bigip/questions/format-alternate-forms.md), [format-c-negative](../bigip/questions/format-c-negative.md).
+
+## Assumptions
+
+Run on 2026-11-28 UTC against BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned, in the on-box `tclsh8.5` context. The script below was copied to the appliance and run.
+
+The probe body is identical in every context of this set; only the wrapper and the emitter differ. Each labelled script runs under `catch` with `eval`.
+
+## Script
+
+```tcl-visible
+proc bq_emit {label value} { regsub -all {[\r\n]+} $value { / } value; puts "BQ|tclsh|$label|$value" }
+set bq_obs {
+    format-c {set out {}; foreach v {65 -1 -127 -383 255 256 65535 65536} { set r [format %c $v]; binary scan $r H* h; lappend out $v [string length $r] $h }; set out}
+    alt-x0 {format %#x 0}
+    alt-o8 {format %#o 8}
+    alt-o0 {format %#o 0}
+    alt-x255 {format %#x 255}
+    clock-add {clock add 0 1 day}
+    clock-Ez {clock format 0 -format %Ez -gmt 1}
+    clock-scan-format {clock scan {2026-01-02} -format {%Y-%m-%d} -gmt 1}
+    clock-ms {string is integer [clock milliseconds]}
+    char-model {set s [encoding convertfrom utf-8 "\xF0\x9F\x98\x80"]; list [string length $s] [scan [string index $s 0] %c]}
+    char-bmp {set s [encoding convertfrom utf-8 "\xE4\xB8\xAD"]; list [string length $s] [scan [string index $s 0] %c] [string bytelength $s]}
+    shift70 {list [expr {1 << 70}] [expr {(1 << 70) == 0}] [expr {-(1 << 70)}]}
+    shift63 {list [expr {1 << 63}] [expr {1 << 64}] [expr {1 << 31}] [expr {1 << 32}]}
+    octal {list [expr {1 + 2}] [expr {010 + 1}] [expr {-010}]}
+    overflow {expr {1e308 * 10}}
+    word-ops {list [expr {"abcde" contains "cd"}] [expr {"abcde" starts_with "ab"}] [expr {"abcde" ends_with "de"}] [expr {"abc" equals "abc"}]}
+    word-bool {list [expr {1 and 1}] [expr {not 0}] [expr {1 or 0}]}
+    lassign {list [lassign {a b c} x y] $x $y}
+    dict {dict create a 1}
+    wide {list [expr {wide(1) << 40}] [expr {2147483647 + 1}] [expr {int(2147483648.0)}]}
+}
+foreach {bq_l bq_s} $bq_obs {
+    set bq_c [catch {eval $bq_s} bq_r]
+    if {[string length $bq_r] <= 700} { bq_emit $bq_l "$bq_c|$bq_r"; continue }
+    for {set bq_i 0} {$bq_i * 700 < [string length $bq_r]} {incr bq_i} {
+        bq_emit "$bq_l#$bq_i" "$bq_c|[string range $bq_r [expr {$bq_i * 700}] [expr {$bq_i * 700 + 699}]]"
+    }
+}
+bq_emit done 1
+```
+
+## Results
+
+### BIG-IP 21.1.0.1 build 0.0.26, on-box `tclsh8.5`
+
+- Recorded version: BIG-IP 21.1.0.1 build 0.0.26
+- Recorded input channel: process standard output
+- Exit status: decoded below
+- Standard output: decoded below
+- Standard error: Not recorded
+- Recorded result:
+
+```text-visible
+RUN rc=0
+OUT BQ|tclsh|format-c|0|65 1 41 -1 1 fd -127 1 fd -383 1 fd 255 1 ff 256 1 00 65535 1 ff 65536 1 fd
+OUT BQ|tclsh|alt-x0|0|0x0
+OUT BQ|tclsh|alt-o8|0|010
+OUT BQ|tclsh|alt-o0|0|0
+OUT BQ|tclsh|alt-x255|0|0xff
+OUT BQ|tclsh|clock-add|0|86400
+OUT BQ|tclsh|clock-Ez|0|%Ez
+OUT BQ|tclsh|clock-scan-format|0|1767312000
+OUT BQ|tclsh|clock-ms|0|0
+OUT BQ|tclsh|char-model|0|4 240
+OUT BQ|tclsh|char-bmp|0|1 20013 3
+OUT BQ|tclsh|shift70|0|1180591620717411303424 0 -1180591620717411303424
+OUT BQ|tclsh|shift63|0|9223372036854775808 18446744073709551616 2147483648 4294967296
+OUT BQ|tclsh|octal|0|3 9 -8
+OUT BQ|tclsh|overflow|0|Inf
+OUT BQ|tclsh|word-ops|1|invalid bareword "contains" / in expression ""abcde" contains "cd""; / should be "$contains" or "{contains}" or "contains(...)" or ...
+OUT BQ|tclsh|word-bool|1|invalid bareword "and" / in expression "1 and 1"; / should be "$and" or "{and}" or "and(...)" or ...
+OUT BQ|tclsh|lassign|0|c a b
+OUT BQ|tclsh|dict|0|a 1
+OUT BQ|tclsh|wide|0|1099511627776 2147483648 2147483648
+OUT BQ|tclsh|done|1
+```
+
+`LOAD rc=<n>` is the exit status of `tmsh load sys config merge file` for the fragment above and its message. `RUN` is the exit status of the command that executed it. `OUT` is a standard-output line and `CREATE` is the `tmsh create sys application service` that created the iApp service (which runs the implementation once; its lines are `LOG(create)`), and `RUN` then the `execute-action definition` that ran it again. `LOG` a line the context wrote (`/var/log/ltm` for TMM, the probe's own output file for iApp and iCall, because scriptd throttles `tmsh::log` after a few messages per invocation), from the `BQ|` tag onward; `BQ|<context>|<label>|<catch code>|<result>` is one probe, with line breaks in the result replaced by ` / `. A label with `#<n>` is chunk n of a long result. `SCRIPTD` is another scriptd line from the same interval.

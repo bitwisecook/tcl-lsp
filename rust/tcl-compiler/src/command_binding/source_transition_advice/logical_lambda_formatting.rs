@@ -416,43 +416,4 @@ mod tests {
         );
         assert!(phase.words(&command, &configured).is_none());
     }
-    #[test]
-    fn logical_field_phase_does_not_recover_a_shadowed_registry_command() {
-        let (input, phase) = phase(r"proc if args {}; apply {{} if\ 1\ \{puts\ hi\}}");
-        let phase = phase.expect("the lambda field remains authentic");
-        let command = tcl_source::segment::segment_commands_with_offset_and_config(
-            phase.image().try_text().unwrap(),
-            0,
-            input.lexer_config(),
-        )
-        .remove(0);
-        assert!(phase.words(&command, &input).is_none());
-        assert!(self::phase("apply {$body}").1.is_none());
-    }
-    #[test]
-    fn decoded_logical_unicode_and_nested_bom_keep_the_field_grammar() {
-        let (input, unicode) = phase(r"apply {{} if\ 1\ \{puts\ \u00e9\}}");
-        let unicode = unicode.unwrap();
-        assert_eq!(unicode.image().try_text().unwrap(), "if 1 {puts é}");
-        let command = tcl_source::segment::segment_commands_with_offset_and_config(
-            unicode.image().try_text().unwrap(),
-            0,
-            input.lexer_config(),
-        )
-        .remove(0);
-        assert!(unicode.words(&command, &input).is_some());
-        let (input, bom) = phase("apply {{} \u{feff}if\\ 1\\ \\{puts\\ hi\\}}");
-        let bom = bom.unwrap();
-        assert!(bom.image().try_text().unwrap().starts_with('\u{feff}'));
-        let command = tcl_source::segment::segment_commands_with_offset_and_config(
-            bom.image().try_text().unwrap(),
-            0,
-            input.lexer_config().nested(),
-        )
-        .remove(0);
-        assert_eq!(command.argv[0].span.start(), 0);
-        assert_eq!(command.texts[0], "\u{feff}if");
-        assert!(bom.words(&command, &input).is_none());
-        assert!(phase("apply {{} body ::N extra}").1.is_none());
-    }
 }

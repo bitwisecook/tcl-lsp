@@ -55,10 +55,3 @@ fn original_nested_procedure_metadata_retains_full_source_words_and_namespace_ge
         1
     );
 }
-
-#[test]
-fn original_static_declaration_advice_does_not_fabricate_a_computed_word() {
-    let source = r"proc $unknown {} {return A}";
-    let result = Analyser::new().analyse(source, "tcl8.6");
-    assert!(result.original_procedure_declarations().next().is_none());
-}

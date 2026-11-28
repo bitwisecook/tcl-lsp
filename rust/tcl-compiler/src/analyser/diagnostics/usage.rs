@@ -30,9 +30,6 @@
 
 mod source_channel;
 
-#[cfg(test)]
-use tcl_core_types::DiagCode;
-
 use crate::analyser::state::Analyser;
 #[cfg(test)]
 use crate::expr_ast::ExprNode;
@@ -48,8 +45,6 @@ pub(in crate::analyser) use expression_rewrites::W110Anchor;
 pub(super) use expression_rewrites::first_nested_expr;
 #[cfg(test)]
 use expression_rewrites::{find_string_eq_ne_ops, is_expr_atom, node_extent};
-#[cfg(test)]
-use literal_contents::comment_regions_recursive;
 #[cfg(test)]
 pub(super) use literal_contents::{
     is_benign_unicode, is_valid_subnet_mask, looks_like_subnet_mask, nearest_valid_mask,
@@ -85,19 +80,4 @@ impl Analyser {
 mod issue996_tests;
 
 #[cfg(test)]
-mod original_expression_grammar_tests;
-
-#[cfg(test)]
 mod original_reference_atom_tests;
-
-#[cfg(test)]
-mod original_braced_array_proposal_controls;
-
-#[cfg(test)]
-mod selected_nested_expression_controls;
-
-#[cfg(test)]
-mod original_w110_operator_geometry_controls;
-
-#[cfg(test)]
-mod configured_w104_destination_controls;

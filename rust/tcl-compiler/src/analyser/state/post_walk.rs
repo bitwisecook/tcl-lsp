@@ -329,23 +329,7 @@ impl Analyser {
         if checkpoint(AnalysisCheckpoint::Diagnostics) {
             return;
         }
-        #[cfg(test)]
-        let before_cfg_ssa = self
-            .cfg_ssa_capture_for_test
-            .is_some()
-            .then(|| self.result.diagnostics.clone());
         self.emit_cfg_ssa_diagnostics(source);
-        #[cfg(test)]
-        if let Some(before) = before_cfg_ssa {
-            self.cfg_ssa_capture_for_test = Some(
-                self.result
-                    .diagnostics
-                    .iter()
-                    .filter(|diagnostic| !before.contains(diagnostic))
-                    .cloned()
-                    .collect(),
-            );
-        }
         trace_phase("cfg-ssa");
         if checkpoint(AnalysisCheckpoint::Diagnostics) {
             return;

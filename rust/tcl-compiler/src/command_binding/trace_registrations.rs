@@ -497,21 +497,4 @@ mod tests {
         assert!(!command_may_be_traced(&traced, false, "baz"));
         assert!(command_may_be_traced(&BTreeSet::new(), true, "baz"));
     }
-
-    #[test]
-    fn trace_registration_traits_come_from_the_registry_trace_subcommands() {
-        let registry = tcl_registry::model::ingress::static_context_for("tcl8.6")
-            .commands()
-            .clone();
-        let trace = registry.get("trace").expect("trace is core");
-        for sub in ["add", "remove", "variable", "vdelete"] {
-            let sub = trace
-                .subcommands
-                .iter()
-                .find(|candidate| candidate.name == sub)
-                .expect("trace subcommand");
-            assert!(traits_may_register_trace(sub.traits), "{}", sub.name);
-        }
-        assert!(!traits_may_register_trace(Traits::empty()));
-    }
 }

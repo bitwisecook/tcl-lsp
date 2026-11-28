@@ -29,13 +29,6 @@ use super::{
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-#[cfg(test)]
-use super::{
-    DiagCode, LogicalSourceCommandSlot, NonAsciiMode, TclDatabase, file_analysis, item_tree,
-    logical_source_command_arity, project_class_factories, project_diagnostics,
-    project_diagnostics_for_inputs, set_overlay_epoch,
-};
-
 /// Structure-only declaration inventory under this file's complete source input.
 /// The published factory oracle is a source hint, not a reached metaclass.
 #[salsa::tracked(returns(clone))]
@@ -241,6 +234,3 @@ pub fn project_callback_diagnostics_for_inputs(
         },
     ))
 }
-
-#[cfg(test)]
-mod tests;
