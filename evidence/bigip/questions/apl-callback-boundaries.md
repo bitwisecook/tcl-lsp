@@ -1,6 +1,6 @@
 # In an APL callback, does `[list {]} yes]` parse; and how does the config reader bound a quoted name with `{` and a rule word with an interior quote?
 
-- **Status:** open
+- **Status:** partly answered (config reader done; APL callback needs a browser)
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` section 6 item 7
 - **Waiting on it:** `BigIpExecutionContext::IAppPresentationTclCallback`; the native editor and tree-sitter configuration readers (they disagree on boundaries)
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
@@ -19,7 +19,9 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 
 ## Answers
 
-None yet.
+| Date | Release | Context | Result | Evidence |
+|---|---|---|---|---|
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | tmsh configuration reader | Config-reader half: a quoted object name containing `{` is refused as an invalid object name and the whole merge fails (the sibling is not created); a rule word `set x a"` loads, runs to `a"` like the braced `{a"}`, and is saved back byte for byte. | [config-reader-boundaries-21.1](../config-reader-boundaries-21.1.md) |
 
 ## Original question text
 
@@ -48,8 +50,8 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 7:
 
 ## What the answers mean
 
-The answers speak for themselves; no interpretation beyond them.
+The configuration reader bounds a rule by braces only; an interior quote in a bare word is plain data, as in Tcl. An editor reader should not pair it.
 
 ## Still open
 
-Everything: APL callbacks need the browser workflow in `scripts/dev/bigip-probes/name-patterns/apl.py`.
+The APL callback half (`[list {]} yes]` in an optional expression): it needs the browser workflow in `scripts/dev/bigip-probes/name-patterns/apl.py`.
