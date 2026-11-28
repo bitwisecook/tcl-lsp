@@ -481,30 +481,14 @@ mod inline {
     }
     #[cfg(test)]
     mod tests {
-        use super::super::{HookPlan, HostState, build_host};
+        use super::super::{HookPlan, HostState};
         use super::Service;
         use std::rc::Rc;
         use std::sync::Arc;
-        use tcl_registry::InvocationWordKind;
         use tcl_registry::pack_hooks::{
-            self, ConstraintCallCtx, HookAnswer, HookCall, HookFamily, HookInputs, HookSlot,
-            HookWord, OptionCallCtx, PackHookHost,
+            self, HookAnswer, HookCall, HookFamily, HookInputs, HookSlot, HookWord, PackHookHost,
         };
         use tcl_registry::value_transfer::ImplementationBudget;
-        use tcl_spec_hooks::{HookProgram, PackPrograms};
-
-        fn plan(mut programs: Vec<HookProgram>) -> Arc<HookPlan> {
-            for program in &mut programs {
-                program.slot =
-                    Some(pack_hooks::allocate(program.family, &program.inputs).expect("test slot"));
-            }
-            let mut pack = PackPrograms::new("inline-control");
-            pack.programs = programs;
-            Arc::new(HookPlan {
-                packs: vec![pack],
-                ..HookPlan::default()
-            })
-        }
 
         fn call<'a>(words: &'a [HookWord<'a>]) -> HookCall<'a> {
             HookCall {
@@ -524,149 +508,6 @@ mod inline {
             let tables = pack_hooks::begin_tabulation_plan();
             assert!(pack_hooks::activate_tabulation_plan(&tables));
             service.install(plan, false, tables);
-        }
-
-        fn family_programs() -> Vec<HookProgram> {
-            let fixtures = [
-                (
-                    HookFamily::ArgRoleResolver,
-                    "if {[lindex $words 0] eq {x}} {role 0 Body}",
-                ),
-                (HookFamily::CommandPrefixResolver, "prefix 0 {Exactly 2}"),
-                (HookFamily::ScriptTimingResolver, "timing 0 Deferred"),
-                (HookFamily::ConstFold, "fold [lindex $words 0]"),
-                (
-                    HookFamily::ConstFoldVersioned,
-                    "fold [dict get $ctx tcl-version]",
-                ),
-                (HookFamily::TaintSinkGate, "sink-suppressed"),
-                (HookFamily::ContextGate, "reject [dict get $ctx dialect]"),
-                (
-                    HookFamily::LiteralArgumentValidator,
-                    "invalid -index 0 -subject value -reason invalid-members -members x -allowed y",
-                ),
-                (HookFamily::ClauseShapeCheck, "missing-body 0"),
-                (
-                    HookFamily::OptionArity,
-                    "consume [dict get $ctx option-value-start]",
-                ),
-                (
-                    HookFamily::Constraints,
-                    "if {[option-value -min] > [option-value -max]} {invalid -min bounds}",
-                ),
-                (HookFamily::Evaluate, "write 1 $s; preserve 2; fold $s"),
-                (HookFamily::StateTransitionResolver, "namespace-variable 0"),
-            ];
-            assert_eq!(
-                fixtures.map(|(family, _)| family),
-                pack_hooks::HOOK_FAMILIES
-            );
-            fixtures
-                .iter()
-                .map(|(family, body)| {
-                    let mut program = HookProgram::new("inline::control", *family, *body);
-                    if *family == HookFamily::Constraints {
-                        program.inputs = HookInputs::parse(&["invocation"]);
-                    } else if *family == HookFamily::Evaluate {
-                        program.parameters = vec!["s".to_owned()];
-                        program.inputs = HookInputs::parse(&["words"]);
-                    }
-                    program
-                })
-                .collect()
-        }
-
-        #[test]
-        fn inline_service_runs_every_hook_family_on_the_actual_vm() {
-            let _guard = crate::cache::REDIRECT_LOCK
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let plan = plan(family_programs());
-            let direct = build_host(&plan);
-            let service = Service::default();
-            install(&service, Arc::clone(&plan));
-            assert!(service.state.borrow().as_ref().unwrap().host.is_none());
-            let words = [HookWord {
-                value: "x",
-                kind: InvocationWordKind::Literal,
-            }];
-            let options = [("-min", Some("9")), ("-max", Some("2"))];
-            for program in &plan.packs()[0].programs {
-                let slot = program.slot.unwrap();
-                let mut invocation = call(&words);
-                if program.family == HookFamily::OptionArity {
-                    invocation.option = Some(OptionCallCtx {
-                        option: "-value",
-                        index: 0,
-                        value_start: 1,
-                    });
-                } else if program.family == HookFamily::Constraints {
-                    invocation.constraints = Some(ConstraintCallCtx {
-                        options: &options,
-                        positionals: &[Some("body")],
-                        complete: true,
-                    });
-                } else if program.family == HookFamily::Evaluate {
-                    invocation.targets = &[1, 2];
-                }
-                let expected = direct.invoke(slot, &invocation);
-                assert_ne!(expected, HookAnswer::Abstain, "{:?}", program.family);
-                assert_eq!(
-                    service.invoke(slot, &invocation),
-                    expected,
-                    "{:?}",
-                    program.family
-                );
-                assert_eq!(
-                    service.invoke(slot, &invocation),
-                    expected,
-                    "warm {:?}",
-                    program.family
-                );
-            }
-            let first_host = Rc::clone(
-                service
-                    .state
-                    .borrow()
-                    .as_ref()
-                    .unwrap()
-                    .host
-                    .as_ref()
-                    .unwrap(),
-            );
-            let fold = plan.packs()[0]
-                .programs
-                .iter()
-                .find(|p| p.family == HookFamily::ConstFold)
-                .unwrap()
-                .slot
-                .unwrap();
-            let changed = [HookWord {
-                value: "different",
-                kind: InvocationWordKind::Literal,
-            }];
-            assert_eq!(
-                service.invoke(fold, &call(&changed)),
-                HookAnswer::Fold("different".to_owned())
-            );
-            assert!(Rc::ptr_eq(
-                &first_host,
-                service
-                    .state
-                    .borrow()
-                    .as_ref()
-                    .unwrap()
-                    .host
-                    .as_ref()
-                    .unwrap()
-            ));
-            install(&service, Arc::new(HookPlan::default()));
-            assert_eq!(service.invoke(fold, &call(&words)), HookAnswer::Abstain);
-            install(&service, Arc::clone(&plan));
-            assert_eq!(
-                service.invoke(fold, &call(&words)),
-                HookAnswer::Fold("x".to_owned())
-            );
         }
 
         struct Reentrant {
@@ -719,65 +560,6 @@ mod inline {
                     .contains(&slot)
             );
             assert_eq!(service.invoke(slot, &call(&[])), HookAnswer::Abstain);
-        }
-
-        #[test]
-        fn inline_service_contains_a_runaway_and_retains_a_healthy_hook() {
-            let _guard = crate::cache::REDIRECT_LOCK
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let plan = plan(vec![
-                HookProgram::new("inline::spin", HookFamily::ArgRoleResolver, "while 1 {}"),
-                HookProgram::new(
-                    "inline::healthy",
-                    HookFamily::ConstFold,
-                    "fold [lindex $words 0]",
-                ),
-            ]);
-            let spin = plan.packs()[0].programs[0].slot.unwrap();
-            let healthy = plan.packs()[0].programs[1].slot.unwrap();
-            let service = Service::default();
-            install(&service, plan);
-            let words = [HookWord {
-                value: "still-live",
-                kind: InvocationWordKind::Literal,
-            }];
-            assert_eq!(service.invoke(spin, &call(&words)), HookAnswer::Abstain);
-            assert!(
-                !service
-                    .state
-                    .borrow()
-                    .as_ref()
-                    .unwrap()
-                    .host
-                    .as_ref()
-                    .unwrap()
-                    .is_available(spin)
-            );
-            assert!(
-                super::super::QUARANTINED
-                    .lock()
-                    .unwrap()
-                    .slots
-                    .contains(&spin)
-            );
-            assert_eq!(service.invoke(spin, &call(&words)), HookAnswer::Abstain);
-            assert_eq!(
-                service.invoke(healthy, &call(&words)),
-                HookAnswer::Fold("still-live".to_owned())
-            );
-            let dynamic = [HookWord {
-                value: "still-live",
-                kind: InvocationWordKind::Dynamic,
-            }];
-            assert_eq!(
-                service.invoke(healthy, &call(&dynamic)),
-                HookAnswer::Abstain
-            );
-            assert_eq!(
-                service.invoke(healthy, &call(&words)),
-                HookAnswer::Fold("still-live".to_owned())
-            );
         }
     }
 }

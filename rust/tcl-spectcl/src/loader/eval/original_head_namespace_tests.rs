@@ -20,37 +20,6 @@ use super::*;
 use crate::loader::{FileBom, statements};
 
 #[test]
-fn static_speclib_body_folds_brace_continuations_like_interpreter() {
-    let source = "speclib demo 2.0 {command demo {hover -summary {before\\\n  after}; arity 1}}";
-    assert!(drive_file_statically(source, None, true).is_some());
-    let static_pack = evaluate_pack_in(source, &EvalOptions::default(), None);
-    let interpreter_pack = evaluate_pack_in(
-        source,
-        &EvalOptions {
-            static_fast_path: false,
-            ..EvalOptions::default()
-        },
-        None,
-    );
-    assert_eq!(
-        crate::golden::render(&static_pack),
-        crate::golden::render(&interpreter_pack)
-    );
-    assert_eq!(
-        static_pack.commands[0].line,
-        interpreter_pack.commands[0].line
-    );
-    assert!(
-        drive_file_statically(
-            "speclib demo 2.0 {set name demo; command $name {arity 1}}",
-            None,
-            true,
-        )
-        .is_none()
-    );
-}
-
-#[test]
 fn original_static_rows_keep_rooted_and_tcl_namespace_heads_on_the_interpreter_path() {
     for (head, general) in [
         ("tcl", false),

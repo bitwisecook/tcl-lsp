@@ -67,41 +67,6 @@ fn invalid_source_configuration_reference_withdraws_the_descriptor() {
 }
 
 #[test]
-fn source_configuration_reference_has_static_and_evaluated_loader_parity() {
-    let source = "speclib probe 2.0 { command sample { subcommand compare { \
-                      source_configuration_reference DataGroupComparison } } }";
-    let fast = evaluate_pack(source);
-    let evaluated = evaluate_pack_with(
-        source,
-        &EvalOptions {
-            static_fast_path: false,
-            ..EvalOptions::default()
-        },
-    );
-    let templated = evaluate_pack(
-        "speclib probe 2.0 { set layout DataGroupComparison; \
-             command sample { subcommand compare { \
-               source_configuration_reference $layout } } }",
-    );
-    for pack in [&fast, &evaluated, &templated] {
-        assert!(pack.load_error.is_none(), "{:?}", pack.load_error);
-        assert!(pack.notices.is_empty(), "{:?}", pack.notices);
-        assert_eq!(
-            pack.command("sample").unwrap().spec.subcommands[0].source_configuration_reference,
-            Some(tcl_registry::SourceConfigurationReferenceLayout::DataGroupComparison)
-        );
-    }
-    assert_eq!(
-        format!("{:?}", fast.command("sample").unwrap().spec),
-        format!("{:?}", evaluated.command("sample").unwrap().spec)
-    );
-    assert_eq!(
-        format!("{:?}", fast.command("sample").unwrap().spec),
-        format!("{:?}", templated.command("sample").unwrap().spec)
-    );
-}
-
-#[test]
 fn original_abstract_definition_grammar_loads_without_changing_factory_visibility() {
     // naming.tcloo.original-abstract-manufacturer-public-visibility
     // docs/design/analysis/name-resolution-proofs/tcloo-original-abstract-manufacturer-public-visibility.md

@@ -3,7 +3,6 @@
 # Surveyed 28 November 2026 with no such test: tcl-names, tcl-pkg, tcl-bigip-io, tcl-engine-wasm, runtime/rust (its interpreter construction installs the shipped list).
 crate	target	count	note
 tcl-engine-tclvm	lib	61	55 direct, 6 via the poisoned cache
-tcl-spectcl	lib	49	49 direct or via the poisoned cache
 tcl-codegen	lib	432	remaining after moves to tcl-codegen-it
 tcl-vm	lib	669	712 at the survey, all direct (each run alone, --test-threads=1, fallback empty); Vm construction reads the registry
 tcl-compiler	lib	8219	8619 direct when each test runs alone (none only via the poisoned cache), less package P13 (400, done); per-module partition and work packages in registry-test-moves-compiler.tsv

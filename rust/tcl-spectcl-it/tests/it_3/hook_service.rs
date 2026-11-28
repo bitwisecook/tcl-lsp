@@ -115,7 +115,7 @@ fn hook_bodies_answer_from_the_service_on_any_thread() {
     assert_eq!(first(&["x"]), vec![(0, ArgRole::Body)]);
 }
 
-static SERVICE_TEST: std::sync::Mutex<()> = std::sync::Mutex::new(());
+pub(crate) static SERVICE_TEST: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn edited_pack(source: &str) -> tcl_spectcl::PackSet {
     tcl_spectcl::pack::load_in_memory(vec![(

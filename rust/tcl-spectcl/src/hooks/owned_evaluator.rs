@@ -669,7 +669,6 @@ impl Drop for OwnedApplicationEvaluator {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::discovery::{Origin, PackFile, Tier};
 
     struct RecordingHost {
         calls: Cell<usize>,
@@ -864,105 +863,5 @@ mod tests {
         })
         .join()
         .unwrap();
-    }
-
-    fn pack_set(name: &str, source: &str) -> PackSet {
-        let dir = std::env::temp_dir().join(format!(
-            "tcl-spectcl-owned-evaluator-{name}-{}-{:?}",
-            std::process::id(),
-            std::thread::current().id()
-        ));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("owner.tclspec");
-        std::fs::write(&path, source).unwrap();
-        let packs = crate::pack::load(&[PackFile {
-            tier: Tier::Workspace,
-            path,
-            origin: Origin::DotDir,
-            dependency_tier: None,
-        }]);
-        let _ = std::fs::remove_dir_all(&dir);
-        assert!(packs.notices.is_empty(), "{:?}", packs.notices);
-        packs
-    }
-
-    fn hook_pack(name: &str, body: &str) -> PackSet {
-        pack_set(
-            name,
-            &format!(
-                "speclib owner 2.0 {{\n    command owner::f {{\n        arity 1\n        \
-                 arg 0 -role Value\n        const_fold -inputs {{words}} {{words ctx}} {{\n{body}\n        }}\n    }}\n}}\n"
-            ),
-        )
-    }
-
-    #[test]
-    fn an_owned_evaluator_answers_only_the_selected_pack_hook_request() {
-        let packs = hook_pack("length", "fold [string length [lindex $words 0]]");
-        let source = "puts [owner::f abcde]\nputs [string length abc]\n";
-        let answered =
-            fold_owned_application_source(&packs, source.to_owned()).expect("owned evaluation");
-        let [fold] = answered.folds.as_slice() else {
-            panic!("one owned fold: {answered:?}");
-        };
-        assert_eq!(&source[fold.span.clone()], "[owner::f abcde]");
-        assert_eq!(fold.value, "5");
-        assert_eq!(answered.telemetry.invocations, 1);
-        assert_eq!(answered.telemetry.fold_answers, 1);
-        assert_eq!(answered.telemetry.errors, 0);
-        assert_eq!(answered.telemetry.crashes, 0);
-        assert_eq!(answered.telemetry.quarantined, 0);
-        assert!(!pack_hooks::has_host(), "the caller's thread is untouched");
-    }
-
-    /// N17: `$arr($a:b)` reads element `x:b` of `arr` in C Tcl, so the
-    /// hook's own substitution answers `good`.
-    #[test]
-    fn an_owned_hook_body_substitutes_a_colon_suffixed_element_as_c_tcl_does() {
-        let packs = hook_pack(
-            "colon",
-            "set a x\nset a:b BAD\nset arr(x:b) good\nset arr(BAD) bad\nfold $arr($a:b)",
-        );
-        let answered = fold_owned_application_source(&packs, "puts [owner::f abcde]\n".to_owned())
-            .expect("owned evaluation");
-        assert_eq!(
-            answered
-                .folds
-                .iter()
-                .map(|fold| fold.value.as_str())
-                .collect::<Vec<_>>(),
-            ["good"]
-        );
-    }
-
-    #[test]
-    fn an_owned_evaluator_refuses_a_thread_that_already_has_a_host() {
-        let packs = hook_pack("occupied", "fold 1");
-        std::thread::spawn(move || {
-            let foreign = recording(false);
-            pack_hooks::install_host(foreign.clone());
-            assert_eq!(
-                owned_worker(&packs, "puts [owner::f abcde]\n").unwrap_err(),
-                ClosedSourceRefusal::NativeContext
-            );
-            assert_eq!(foreign.calls.get(), 0);
-            pack_hooks::clear_host();
-        })
-        .join()
-        .unwrap();
-    }
-
-    #[test]
-    fn procedure_source_is_refused_before_any_hook_runs() {
-        let packs = hook_pack("procedure", "fold 1");
-        assert_eq!(
-            fold_owned_application_source(
-                &packs,
-                "proc p {} {owner::f abcde}\nputs [p]\n".to_owned()
-            )
-            .unwrap_err(),
-            ClosedSourceRefusal::Source
-        );
     }
 }

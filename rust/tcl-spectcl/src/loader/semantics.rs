@@ -1516,47 +1516,6 @@ speclib probe 2.2 {
         ));
     }
 
-    #[test]
-    fn a_short_native_id_is_a_load_notice() {
-        let pack = evaluate_pack(
-            "speclib probe 2.2 {\n\
-             command demo {\n\
-             \x20   arity 1\n\
-             \x20   evaluate -native evaluate\n\
-             \x20   evaluate -direct nonexistent\n\
-             \x20   semantics -native demo::semantics\n\
-             \x20   facts -native facts\n\
-             \x20   subcommand go {\n\
-             \x20       evaluate -native go::evaluate\n\
-             \x20   }\n\
-             }\n\
-             }",
-        );
-        let messages: Vec<&str> = pack
-            .notices
-            .iter()
-            .map(|notice| notice.message.as_str())
-            .collect();
-        for expected in [
-            "`evaluate -native evaluate` is not this scope's id; spell it `demo::evaluate`",
-            "unknown direct evaluator `nonexistent` dropped",
-            "`semantics -native demo::semantics` names nothing this build ships",
-            "`facts -native facts` is not this scope's id; spell it `demo::facts`",
-            "`evaluate -native go::evaluate` is not this scope's id; spell it `demo::go::evaluate`",
-        ] {
-            assert!(
-                messages.iter().any(|message| message.contains(expected)),
-                "{expected}: {messages:#?}"
-            );
-        }
-        let demo = pack.command("demo").unwrap().spec;
-        assert!(matches!(demo.semantics, SemanticsDeclaration::Inherited));
-        assert!(matches!(
-            demo.subcommands[0].semantics,
-            SemanticsDeclaration::Inherited
-        ));
-    }
-
     /// What cannot be used is reported and dropped, never half-installed:
     /// a form's implementation (bodies bind at command and subcommand
     /// scope), a body whose parameters do not match its inputs,

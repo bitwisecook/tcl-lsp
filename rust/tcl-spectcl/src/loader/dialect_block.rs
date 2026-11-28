@@ -672,27 +672,4 @@ mod tests {
             pack.notices
         );
     }
-
-    /// The `dialect` spec's own documentation restates the axis names, and
-    /// it had already drifted — it omitted `array_index` and
-    /// `brace_line_continuation` before #2070 added five more. Pin the two
-    /// lists together so the next addition cannot forget the user-facing
-    /// half.
-    #[test]
-    fn the_registry_spec_documents_every_axis_issue_2070() {
-        let specs = tcl_registry::installed().specs_of("spectcl");
-        let dialect = specs
-            .iter()
-            .find(|spec| spec.name == "dialect")
-            .expect("a `dialect` statement spec");
-        let hover = dialect.hover.as_ref().expect("a hover snippet");
-        let documentation = format!("{} {}", hover.summary, hover.snippet);
-        for axis in AXES {
-            assert!(
-                documentation.contains(&format!("`{}`", axis.name)),
-                "the `dialect` spec does not document the `{}` axis",
-                axis.name
-            );
-        }
-    }
 }

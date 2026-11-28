@@ -19,21 +19,6 @@
 use super::*;
 
 #[test]
-fn genuine_templated_single_word_body_keeps_the_authored_registration() {
-    for source in [
-        "speclib demo 1.1 {set body unsafe_command; command one $body}",
-        "speclib demo 1.1 {proc define {name body} {command $name $body}; define one unsafe_command}",
-    ] {
-        let pack = evaluate_pack(source);
-        let spec = pack
-            .command("one")
-            .expect("actual evaluated body is not identified by whitespace");
-        // `pure` is a subcommand row; a one-word command body uses a command row.
-        assert!(spec.spec.unsafe_command, "{:?}", pack.notices);
-    }
-}
-
-#[test]
 fn evaluated_layout_retains_value_phase_and_refuses_extra_or_unknown_flags() {
     let values = |words: &[&str]| {
         words

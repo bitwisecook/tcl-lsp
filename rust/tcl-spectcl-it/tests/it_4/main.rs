@@ -23,6 +23,7 @@
 
 mod analyser_hooks;
 mod lazy_bundled;
+mod loader_registry;
 mod spectcl_dialect_analysis;
 mod value_transfers;
 

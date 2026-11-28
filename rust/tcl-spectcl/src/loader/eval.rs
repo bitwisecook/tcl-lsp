@@ -987,9 +987,6 @@ fn failed_pack(state: &State, failure: &PackEvalFailure) -> Pack {
 mod original_head_namespace_tests;
 
 #[cfg(test)]
-mod original_notice_body_capture_tests;
-
-#[cfg(test)]
 mod evaluated_source_correspondence_controls;
 
 #[cfg(test)]

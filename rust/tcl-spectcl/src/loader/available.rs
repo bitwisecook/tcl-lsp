@@ -491,24 +491,6 @@ mod explicit_restriction_controls {
     }
 
     #[test]
-    fn actual_availability_query_refuses_unknown_requirement_and_unknown_declared_support() {
-        for source in [
-            "speclib probe 2.0 {if {[available? {klingon}]} {command bad {arity 1}}}",
-            "speclib probe 2.0 {default available {klingon}; if {[available? {tcl 8.6-}]} {command bad {arity 1}}}",
-        ] {
-            let pack = super::super::evaluate_pack(source);
-            assert!(pack.command("bad").is_none());
-            assert!(
-                pack.notices
-                    .iter()
-                    .any(|notice| notice.message.contains("no boolean answer")),
-                "{:?}",
-                pack.notices
-            );
-        }
-    }
-
-    #[test]
     fn valid_source_restrictions_and_known_off_axis_compatibility_remain_distinct() {
         let pack = super::super::evaluate_pack(
             "speclib probe 2.0 {command good {arity 1; available {tcl 8.6-}}}",
