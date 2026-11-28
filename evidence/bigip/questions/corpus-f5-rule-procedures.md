@@ -23,10 +23,12 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 |---|---|---|---|---|
 | 2026-10-12 | 21.1.0.1 build 0.0.26 | TMM, cli, iApp, iCall, APL, stock | Evidence exists for the 15 authored reductions and 25 Wiki programs in all eight contexts (runs `exact1/2`, `aplexact1`, `aplwiki1`, `pat1/3`, `stock2/3`). The five `corpus-f5-*` IDs have TMM attempts that were reached (`app3`, `native1`, `native2`) and `nativecap1` tmsh/stock attempts (`invalid command name call`). | `evidence/tcl/bigip-log-nh20261012app3-*`, `…native1-*`, `…native2-*` |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM | `call /Common/RULE::proc` and `call RULE::proc` reach a rule's proc; `call` cannot reach a proc created at run time. | [rule-proc-home](rule-proc-home.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | Cross-partition: with `proc p` in `/Common/bnc_prov` and `/TenantA/bnc_prov`, a relative `bnc_prov::p` (literal or computed) from a rule attached to a `/TenantA` virtual server selects `/TenantA/bnc_prov` whether the calling rule is in `/TenantA` or `/Common`; `/Common/bnc_prov::p` and `/TenantA/bnc_prov::p` are exact; bare `p` (not in the caller) and `TenantA/bnc_prov::p` are `proc p not found`. Relative rule names follow the virtual server's partition, as pool names do. | [corpus-cross-partition-call](../../tcl/bigip-bq-corpus-cross-partition-call.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM | `corpus-f5-rule-path`, `corpus-f5-computed-target` and `corpus-f5-rule-lifetime` in `/Common`: see the F5-N11 cross-rule answers (computed targets bind at run time, literal ones at attach; replacing the provider applies to the next request). `corpus-f5-storage-context`: see F5-N13. | [n11-call-computed-targets](../../tcl/bigip-bq-n11-call-computed-targets.md) · [n11-call-provider-lifetime](../../tcl/bigip-bq-n11-call-provider-lifetime.md) · [n13-static-across-rules](../../tcl/bigip-bq-n13-static-across-rules.md) |
 
 All evidence files for this question:
 
+- [corpus-cross-partition-call](../../tcl/bigip-bq-corpus-cross-partition-call.md)
 - [n11-call-computed-targets](../../tcl/bigip-bq-n11-call-computed-targets.md)
 - [n11-call-provider-lifetime](../../tcl/bigip-bq-n11-call-provider-lifetime.md)
 - [n13-static-across-rules](../../tcl/bigip-bq-n13-static-across-rules.md)
@@ -50,4 +52,4 @@ Reconciled on 2026-11-28: `questions.json` now carries `exact_existing_answer` f
 
 ## Still open
 
-The `aplcap1` APL rows of `questions.json` can now cite the `bigip-bq-aplcap-*` files; cross-partition `call` with the same proc tail in two partitions.
+The 34 questions blocked by F5 capability (no `tcltest`, no ensembles, no TclOO) have no F5 answer to give; nothing else for 21.x.
