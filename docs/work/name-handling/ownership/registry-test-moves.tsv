@@ -49,3 +49,10 @@ tcl-bigip-query	integration	8	Fallback disabled; failures confirmed individually
 tcl-bigip-query	x509_only	0	Fallback disabled.
 tcl-diagram	lib	34	Fallback disabled; failures confirmed individually.
 tcl-explorer	lib	113	Fallback disabled; failures confirmed individually.
+tcl-lsp-db	lib	201	Fallback disabled; failures confirmed individually.
+tcl-lsp-db	class_factory_fixpoint	13	Fallback disabled; failures confirmed individually.
+tcl-lsp-db	compiler_check_corpus	4	Fallback disabled; two other failures are independent.
+tcl-lsp-db	file_analysis_corpus	2	Fallback disabled; failures confirmed individually.
+tcl-lsp-db	interned_gc	2	Fallback disabled; failures confirmed individually.
+tcl-lsp-db	it_2	5	Fallback disabled; failures confirmed individually.
+tcl-lsp-db	it_5	10	Fallback disabled; failures confirmed individually.

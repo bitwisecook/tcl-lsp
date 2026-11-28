@@ -170,6 +170,7 @@ fn installed_unit(
 /// is removed, it is not.
 #[test]
 fn a_workspace_pack_evaluator_reaches_i230_on_the_memoised_path() {
+    crate::common::install_surfaces();
     use salsa::Setter as _;
     let _published = PUBLISHED_PACKS
         .lock()
@@ -217,6 +218,7 @@ fn a_workspace_pack_evaluator_reaches_i230_on_the_memoised_path() {
 /// same query answers from the new body, never from the old lattice.
 #[test]
 fn a_pack_edit_invalidates_the_lattice() {
+    crate::common::install_surfaces();
     use salsa::Setter as _;
     let _published = PUBLISHED_PACKS
         .lock()
@@ -250,6 +252,7 @@ fn a_pack_edit_invalidates_the_lattice() {
 /// memoised that answer under the new key and epoch.
 #[test]
 fn a_pool_thread_with_a_stale_host_answers_with_the_new_plan() {
+    crate::common::install_surfaces();
     use salsa::Setter as _;
     let _published = PUBLISHED_PACKS
         .lock()
@@ -291,6 +294,7 @@ fn a_pool_thread_with_a_stale_host_answers_with_the_new_plan() {
 /// longer give.
 #[test]
 fn an_evaluator_epoch_re_keys_the_memoised_lattices() {
+    crate::common::install_surfaces();
     let _published = PUBLISHED_PACKS
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);

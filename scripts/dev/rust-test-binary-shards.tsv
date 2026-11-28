@@ -38,8 +38,6 @@
 2	tcl-lsp-core	lib	tcl-lsp-core	tcl_lsp_core
 2	tcl-lsp-db-it	lib	tcl-lsp-db-it	tcl_lsp_db_it
 2	tcl-lsp-db-it::it_2	test	tcl-lsp-db-it	it_2
-2	tcl-lsp-db::compiler_check_corpus	test	tcl-lsp-db	compiler_check_corpus
-2	tcl-lsp-db::it_2	test	tcl-lsp-db	it_2
 2	tcl-pkg	lib	tcl-pkg	tcl_pkg
 2	tcl-pkg-model	lib	tcl-pkg-model	tcl_pkg_model
 2	tcl-regex::it_2	test	tcl-regex	it_2
@@ -91,8 +89,6 @@
 3	tcl-lexer::edge_structural	test	tcl-lexer	edge_structural
 3	tcl-lsp-core::it_2	test	tcl-lsp-core	it_2
 3	tcl-lsp-core::it_3	test	tcl-lsp-core	it_3
-3	tcl-lsp-db::file_analysis_corpus	test	tcl-lsp-db	file_analysis_corpus
-3	tcl-lsp-db::interned_gc	test	tcl-lsp-db	interned_gc
 3	tcl-pkg::manifest_env_drift	test	tcl-pkg	manifest_env_drift
 3	tcl-registry::it_3	test	tcl-registry	it_3
 3	tcl-registry::package_protocol_oracle	test	tcl-registry	package_protocol_oracle
@@ -161,7 +157,6 @@
 4	tcl-lsp-core::it_4	test	tcl-lsp-core	it_4
 4	tcl-lsp-core::it_5	test	tcl-lsp-core	it_5
 4	tcl-lsp-db	lib	tcl-lsp-db	tcl_lsp_db
-4	tcl-lsp-db::class_factory_fixpoint	test	tcl-lsp-db	class_factory_fixpoint
 4	tcl-lsp-db::file_decls_corpus	test	tcl-lsp-db	file_decls_corpus
 4	tcl-lsp-db::project_diagnostics_corpus	test	tcl-lsp-db	project_diagnostics_corpus
 4	tcl-numeric	lib	tcl-numeric	tcl_numeric
@@ -216,7 +211,6 @@
 5	tcl-dialect::package_version_oracle	test	tcl-dialect	package_version_oracle
 5	tcl-lexer	lib	tcl-lexer	tcl_lexer
 5	tcl-lexer::bug_repro	test	tcl-lexer	bug_repro
-5	tcl-lsp-db::it_5	test	tcl-lsp-db	it_5
 5	tcl-mcp::bin/tcl-mcp	bin	tcl-mcp	tcl-mcp
 5	tcl-platform	lib	tcl-platform	tcl_platform
 5	tcl-regex::nullable_repeat	test	tcl-regex	nullable_repeat
@@ -270,3 +264,9 @@
 4	tcl-explorer-it::snapshots	test	tcl-explorer-it	snapshots
 4	tcl-explorer-it::view_tree	test	tcl-explorer-it	view_tree
 4	tcl-explorer-it::wasm	test	tcl-explorer-it	wasm
+2	tcl-lsp-db-it::compiler_check_corpus	test	tcl-lsp-db-it	compiler_check_corpus
+3	tcl-lsp-db-it::file_analysis_corpus	test	tcl-lsp-db-it	file_analysis_corpus
+3	tcl-lsp-db-it::interned_gc	test	tcl-lsp-db-it	interned_gc
+4	tcl-lsp-db-it::class_factory_fixpoint	test	tcl-lsp-db-it	class_factory_fixpoint
+4	tcl-lsp-db-it::db_tests	test	tcl-lsp-db-it	db_tests
+5	tcl-lsp-db-it::it_5	test	tcl-lsp-db-it	it_5
