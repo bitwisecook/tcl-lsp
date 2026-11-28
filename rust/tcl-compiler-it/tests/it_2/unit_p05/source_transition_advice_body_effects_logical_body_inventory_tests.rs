@@ -16,24 +16,26 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::command_binding::SourceCommandTransitionObligation;
-use crate::registry_invocation::source_structure::{OriginalRegistrySource, source_registry_words};
+use tcl_compiler::command_binding::SourceCommandTransitionObligation;
+use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
+use tcl_compiler::registry_invocation::source_structure::source_registry_words;
 
-fn analyse(source: &str) -> crate::analyser::AnalysisResult {
+fn analyse(source: &str) -> tcl_compiler::analyser::AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = crate::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    crate::analyser::Analyser::new()
+    tcl_compiler::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }
 
 #[test]
 fn logical_immediate_body_schema_keeps_original_geometry_and_unknown_effects_separate() {
+    crate::install_surfaces();
     // naming.source.original-editor-body-structure
     // docs/design/analysis/name-resolution-proofs/original-editor-body-structure.md
     for source in [
@@ -88,6 +90,7 @@ fn logical_immediate_body_schema_keeps_original_geometry_and_unknown_effects_sep
 
 #[test]
 fn logical_immediate_body_schema_keeps_child_mutations_and_foreign_owners_terminal() {
+    crate::install_surfaces();
     // naming.source.original-editor-body-structure
     // docs/design/analysis/name-resolution-proofs/original-editor-body-structure.md
     let source = "switch $subject one {rename set gone; set blocked 1}";
@@ -117,7 +120,7 @@ fn logical_immediate_body_schema_keeps_child_mutations_and_foreign_owners_termin
         ..config
     });
     assert!(source_registry_words(source, &analysis, &segment).is_none());
-    let native = crate::analyser::Analyser::new().analyse(source, "tcl9.1");
+    let native = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl9.1");
     if let Some(words) = source_registry_words(source, &native, &segment)
         && let OriginalRegistrySource::SourceTransitions(advice) = words.source()
     {
@@ -131,6 +134,7 @@ fn logical_immediate_body_schema_keeps_child_mutations_and_foreign_owners_termin
 }
 #[test]
 fn logical_root_substitutions_keep_alias_point_without_future_body_applicability() {
+    crate::install_surfaces();
     // naming.source.original-editor-body-structure
     // docs/design/analysis/name-resolution-proofs/original-editor-body-structure.md
     let source = "interp alias {} make {} list set x; eval [make $value]";
@@ -179,6 +183,7 @@ fn logical_root_substitutions_keep_alias_point_without_future_body_applicability
 
 #[test]
 fn logical_root_substitutions_keep_earlier_mutations_and_owner_refusals() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let source = "interp alias {} make {} list set x; eval [make $value]";

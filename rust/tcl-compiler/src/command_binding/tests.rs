@@ -35,25 +35,6 @@ fn analyse(src: &str) -> (CompilationUnit, CommandRegistry) {
     (cu, reg)
 }
 
-fn source_proof(
-    source: &str,
-    head: &str,
-    dialect: tcl_native_model::InvocationDialect,
-) -> SourceInvocationBinding {
-    let registry = CommandRegistry::build_default();
-    let binding = SourceCommandBindings::analyse_with_options(
-        source,
-        tcl_lexer::LexerConfig::default(),
-        &registry,
-        SourceAnalysisOptions {
-            invocation_dialect: Some(dialect),
-            native_compilation: crate::environment_ingress::authoring_native_compilation(),
-            ..SourceAnalysisOptions::default()
-        },
-    );
-    binding.invocation_at_source(head, u32::try_from(source.rfind(head).unwrap()).unwrap())
-}
-
 fn allocation_source(source: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,

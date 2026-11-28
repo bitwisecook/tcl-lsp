@@ -18,6 +18,7 @@
 
 #[test]
 fn original_conditional_source_catalogue_requires_current_custom_cell_barriers() {
+    crate::install_surfaces();
     // naming.compiler.conditional-registry-source-metadata
     // docs/design/analysis/name-resolution-proofs/conditional-registry-source-metadata.md
     for (dialect, source, target) in [
@@ -32,7 +33,7 @@ fn original_conditional_source_catalogue_requires_current_custom_cell_barriers()
             "::report::defstyle st",
         ),
     ] {
-        let analysis = crate::analyser::Analyser::new().analyse(source, dialect);
+        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
         let config = analysis.body_lexer_config.unwrap();
         let mut actual = None;
         let start = u32::try_from(source.find(target).unwrap()).unwrap();
@@ -40,7 +41,7 @@ fn original_conditional_source_catalogue_requires_current_custom_cell_barriers()
         // before metadata; no outer script's role can fill an inner miss.
         if analysis.has_original_vendor_source_names() {
             actual =
-                crate::registry_invocation::source_structure::selected_vendor_registry_words_at(
+                tcl_compiler::registry_invocation::source_structure::selected_vendor_registry_words_at(
                     source, &analysis, start,
                 )
                 .map(|(metadata, _)| metadata.shape().command().to_owned());

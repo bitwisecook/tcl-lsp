@@ -16,20 +16,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Original source restoration retains compiler obligations, never admission.
+use std::sync::Arc;
 
-use super::*;
-use crate::analyser::ResolvedAnalysisInput;
-use crate::ir::Module;
-use crate::native_compilation_admission::{
-    NativeCompilationAdmissionPlan, NativeCompilationAdmissionScope, script_admission_plan,
-};
+use tcl_compiler::Module;
+use tcl_compiler::analyser::ResolvedAnalysisInput;
+use tcl_compiler::command_binding::*;
+use tcl_compiler::native_compilation_admission::NativeCompilationAdmissionPlan;
+use tcl_compiler::native_compilation_admission::script_admission_plan;
+use tcl_runtime_api::NativeCompilationAdmissionScope;
 
 fn native_module(
     name: &str,
     source: &str,
 ) -> (
-    crate::environment_ingress::CapturedNativeEntry,
+    crate::unit_support::native_entry::CapturedNativeEntry,
     ResolvedAnalysisInput,
     Module,
 ) {
@@ -41,8 +41,8 @@ fn native_module(
         environment.default_context_registry(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    let held = crate::environment_ingress::captured_native_entry(profile);
-    let mut lowerer = crate::lowering::Lowerer::with_config(
+    let held = crate::unit_support::native_entry::captured_native_entry(profile);
+    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
         input.borrowed_context_registry().commands(),
         input.lexer_config(),
     )
@@ -74,6 +74,7 @@ fn positioned<'a>(module: &'a Module, input: &ResolvedAnalysisInput) -> &'a Sour
 
 #[test]
 fn original_native_restoration_retains_required_script_and_procedure_provider_plans() {
+    crate::install_surfaces();
     // naming.compiler.original-positioned-callee-body-availability
     // docs/design/analysis/name-resolution-proofs/original-positioned-callee-body-availability.md
     // Original held source/metadata only; no compiler or successful execution grant.
@@ -102,15 +103,16 @@ fn original_native_restoration_retains_required_script_and_procedure_provider_pl
         script_admission_plan(&restored, NativeCompilationAdmissionScope::ProcedureBody),
         NativeCompilationAdmissionPlan::HostProcedure(source),
     );
-    assert!(crate::native_compilation_admission::script_requires_admission(&restored));
+    assert!(tcl_compiler::native_compilation_admission::script_requires_admission(&restored));
     assert!(Arc::ptr_eq(
-        &crate::native_compilation_admission::retained_script_admission(&restored).unwrap(),
+        &tcl_compiler::native_compilation_admission::retained_script_admission(&restored).unwrap(),
         &original,
     ));
 }
 
 #[test]
 fn original_native_restoration_refuses_missing_changed_and_foreign_obligations_without_repair() {
+    crate::install_surfaces();
     // naming.compiler.original-positioned-callee-body-availability
     // docs/design/analysis/name-resolution-proofs/original-positioned-callee-body-availability.md
     let (_held, input, module) =
@@ -153,6 +155,7 @@ fn original_native_restoration_refuses_missing_changed_and_foreign_obligations_w
 
 #[test]
 fn original_native_restoration_requires_full_failure_contexts_and_dependency_generations() {
+    crate::install_surfaces();
     // naming.compiler.original-positioned-callee-body-availability
     // docs/design/analysis/name-resolution-proofs/original-positioned-callee-body-availability.md
     // A native compiler failure stays an entry obligation after metadata restoration.
@@ -167,11 +170,12 @@ fn original_native_restoration_requires_full_failure_contexts_and_dependency_gen
     let failure = original.failure.as_ref().unwrap();
     assert_ne!(
         failure.dependencies,
-        [] as [crate::command_binding::compiled_preflight::SourceNativeCompilationDependency; 0]
+        [] as [tcl_compiler::command_binding::compiled_preflight::SourceNativeCompilationDependency; 0]
     );
     assert_ne!(
         failure.contexts,
-        [] as [crate::command_binding::compiled_preflight::SourceNativeCompilationContext; 0]
+        [] as [tcl_compiler::command_binding::compiled_preflight::SourceNativeCompilationContext;
+            0]
     );
     let mut unchanged = module.top_level.clone();
     assert!(owner.restore_script_bindings(&mut unchanged));
@@ -179,7 +183,7 @@ fn original_native_restoration_requires_full_failure_contexts_and_dependency_gen
         unchanged.native_compilation_admission.as_ref(),
         Some(original)
     );
-    assert!(crate::native_compilation_admission::script_requires_admission(&unchanged));
+    assert!(tcl_compiler::native_compilation_admission::script_requires_admission(&unchanged));
     for axis in 0..4 {
         let mut restored = module.top_level.clone();
         let admission = Arc::make_mut(restored.native_compilation_admission.as_mut().unwrap());

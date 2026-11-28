@@ -16,16 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::registry_invocation::source_structure::{
-    OriginalRegistrySource, OriginalSourceRegistryContext,
-};
+use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
+use tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext;
 
 /// Whether the clause body's `set y 1` inherits an unknown earlier mutation.
 fn body_inherits_unknown_mutation(source: &str) -> bool {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let context =
-        crate::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
-    let input = crate::analyser::ResolvedAnalysisInput::new(
+        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
@@ -46,13 +45,14 @@ fn body_inherits_unknown_mutation(source: &str) -> bool {
     let OriginalRegistrySource::SourceTransitions(advice) = words.source() else {
         panic!("original transition advice: {source}")
     };
-    advice
-        .obligations()
-        .contains(&super::SourceCommandTransitionObligation::UnknownEarlierMutation)
+    advice.obligations().contains(
+        &tcl_compiler::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation,
+    )
 }
 
 #[test]
 fn selected_condition_children_leave_no_parent_debt_unless_unwalked_phases_remain() {
+    crate::install_surfaces();
     // Effect-free children of a selected first-match condition run once,
     // before the body, and are threaded rather than marked.
     assert!(!body_inherits_unknown_mutation(

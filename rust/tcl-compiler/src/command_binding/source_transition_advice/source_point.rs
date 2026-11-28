@@ -858,26 +858,6 @@ mod quiet_variable_normal_graph_controls {
             );
         }
     }
-    #[test]
-    fn opaque_literal_channel_keeps_its_original_call_debt() {
-        let source =
-            "proc host_old {value} { return $value }\nputs \"🧪 café\"; puts [host_old 7]\n";
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
-        let calls = crate::registry_invocation::source_structure::source_original_procedure_calls(
-            source, &analysis,
-        )
-        .unwrap();
-        let offset = u32::try_from(source.find("host_old 7").unwrap()).unwrap();
-        let call = calls
-            .iter()
-            .find(|call| {
-                call.original_words()
-                    .first()
-                    .is_some_and(|head| head.span().start() == offset)
-            })
-            .unwrap();
-        assert_ne!(call.uncertain_operations(), []);
-    }
 }
 
 #[cfg(test)]

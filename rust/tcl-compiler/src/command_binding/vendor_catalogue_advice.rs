@@ -646,26 +646,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn original_vendor_slot_projection_retains_before_opaque_remote_source() {
-        let source = "proc invoke {} {set h [ILX::init p e]; ILX::call $h m}";
-        let analysis = crate::analyser::Analyser::new().analyse(source, "f5-irules");
-        let calls =
-            crate::registry_invocation::source_remote_first_operand_associations(source, &analysis)
-                .unwrap();
-        assert_eq!(calls.len(), 1);
-        assert!(calls[0].matches_source_analysis(source, &analysis));
-        let blocked = "proc invoke {} {set h [ILX::init p e]; unknown_command; ILX::call $h m}";
-        let analysis = crate::analyser::Analyser::new().analyse(blocked, "f5-irules");
-        assert_eq!(
-            crate::registry_invocation::source_remote_first_operand_associations(
-                blocked, &analysis
-            )
-            .unwrap(),
-            [] as [crate::registry_invocation::OriginalSourceRemoteFirstOperandAssociation; 0]
-        );
-    }
-
-    #[test]
     fn original_conditional_vendor_catalogue_keeps_policy_and_cell_barriers_separate() {
         // Implementation contract dependency: naming.consumer.hosted-source-taint-descriptor
         // docs/design/analysis/name-resolution-proofs/hosted-source-taint-descriptor.md

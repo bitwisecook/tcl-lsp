@@ -16,12 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::*;
+use tcl_compiler::command_binding::*;
 
-fn analyse(source: &str) -> SourceCommandBindings {
+#[test]
+fn jim_alias_targets_use_each_actual_callers_namespace() {
+    crate::install_surfaces();
+    let source = "proc target {} {return ROOT}; namespace eval A {proc target {} {return A}}; alias a target; a; namespace eval A {a}";
     let context = tcl_registry::model::ingress::static_context_for("jim");
     let registry = context.commands();
-    SourceCommandBindings::analyse_with_options(
+    let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
         registry,
@@ -31,38 +34,17 @@ fn analyse(source: &str) -> SourceCommandBindings {
                 .map(tcl_native_model::InvocationDialect::of_profile),
             ..SourceAnalysisOptions::default()
         },
-    )
-}
-
-fn assert_saved_native_set(source: &str) {
-    let bindings = analyse(source);
-    let site = u32::try_from(source.rfind("saved x").unwrap()).unwrap();
-    let target = bindings.invocation_at_source("saved", site);
-    assert!(
-        target
-            .proved_execution_target()
-            .is_some_and(|target| target.registry_backed && target.command == "::set"),
-        "{target:#?}"
     );
-}
-
-#[test]
-fn static_formals_update_one_retained_slot_across_actual_calls() {
-    assert_saved_native_set(
-        "proc p {x} {{x OLD}} {return $x}; p OTHER; eval [p {rename set saved}]; saved x 1",
-    );
-}
-
-#[test]
-fn captured_raw_wrapper_observes_later_alias_retargeting() {
-    assert_saved_native_set(
-        "set a OLD; set b {rename set saved}; upvar 0 a x; proc p {} {&x} {return $x}; upvar 0 b x; eval [p]; saved x 1",
-    );
-}
-
-#[test]
-fn raw_capture_retains_old_cell_after_global_name_recreation() {
-    assert_saved_native_set(
-        "set x {rename set saved}; proc p {} {&x} {return $x}; unset x; set x OTHER; eval [p]; saved x 1",
-    );
+    for (offset, expected) in [
+        (source.find("; a;").unwrap() + 2, "::target"),
+        (source.rfind("{a}").unwrap() + 1, "::A::target"),
+    ] {
+        let binding = bindings.invocation_at_source("a", u32::try_from(offset).unwrap());
+        assert_eq!(
+            binding
+                .proved_target()
+                .map(|target| target.command.as_str()),
+            Some(expected)
+        );
+    }
 }

@@ -16,15 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::analyser::ResolvedAnalysisInput;
-use crate::registry_invocation::source_structure::{
-    OriginalRegistrySource, OriginalSourceRegistryContext,
-};
+use tcl_compiler::analyser::ResolvedAnalysisInput;
+use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
+use tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext;
 
 fn input() -> ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let context =
-        crate::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
     let config = tcl_lexer::LexerConfig {
         leading_bom: tcl_lexer::LeadingBom::Skip,
         strict_quoting: true,
@@ -36,6 +35,7 @@ fn input() -> ResolvedAnalysisInput {
 
 #[test]
 fn original_logical_expression_child_retains_alias_actual_base_and_no_native_recipe() {
+    crate::install_surfaces();
     // naming.source.authored-command-transition-advice
     // docs/design/analysis/name-resolution-proofs/authored-command-transition-advice.md
     // Original conditional source schema only; no entered command or runtime output.

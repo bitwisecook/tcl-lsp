@@ -248,8 +248,6 @@ pub use retained_body_inventory::RetainedSourceBodyInventory;
 mod original_body_namespace;
 pub(crate) use original_body_namespace::original_logical_frame_body_namespace_for_module;
 #[cfg(test)]
-mod original_restoration_obligation_tests;
-#[cfg(test)]
 mod original_restored_nested_declaration_tests;
 #[cfg(test)]
 mod original_script_parse_entry_tests;
@@ -1737,12 +1735,6 @@ mod tests;
 
 #[cfg(test)]
 mod source_variable_access_tests;
-
-#[cfg(test)]
-mod source_callable_static_tests;
-
-#[cfg(test)]
-mod source_alias_lookup_tests;
 
 #[cfg(test)]
 mod compiled_variable_policy_tests;

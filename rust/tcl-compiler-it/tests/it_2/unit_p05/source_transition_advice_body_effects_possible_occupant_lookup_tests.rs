@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::registry_invocation::source_structure::OriginalPackageIndexSourceSurvey;
+use tcl_compiler::registry_invocation::source_structure::OriginalPackageIndexSourceSurvey;
 
 /// Whether the Logical source survey still advertises the
 /// `package ifneeded q5` body command. The Native (`tcl8.6`) body-region
@@ -46,6 +46,7 @@ fn advertised(source: &str) -> bool {
 
 #[test]
 fn c_source_lookup_refuses_fall_through_past_condition_created_command() {
+    crate::install_surfaces();
     // tclsh 8.6 / 9.0: the condition defines `::ns5::package`, so the later
     // body's `package` is the shadow and nothing is registered.
     assert!(!advertised(

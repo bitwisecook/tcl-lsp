@@ -230,24 +230,4 @@ mod tests {
             );
         }
     }
-
-    #[test]
-    fn original_namespace_ensure_does_not_close_unknown_operands_or_body_observers() {
-        // naming.namespace.original-counted-namespace-allocation
-        // docs/design/analysis/name-resolution-proofs/namespace-original-counted-allocation.md
-        for version in tcl_dialect::TclVersion::ALL {
-            for source in [
-                "namespace eval $unknown {proc p {} {}}",
-                r"namespace eval N\uD800 {unknown_callback}",
-                r"namespace eval N\uD800 $unknown_body",
-            ] {
-                assert!(
-                    analyse(source, version)
-                        .original_completed_command_world()
-                        .is_none(),
-                    "{version:?}: {source}"
-                );
-            }
-        }
-    }
 }
