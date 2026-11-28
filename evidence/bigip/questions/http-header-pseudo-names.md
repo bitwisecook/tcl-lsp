@@ -23,9 +23,15 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 |---|---|---|---|---|
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM, HTTP/1.1 and 1.0 | `HTTP::header replace` accepts `:M` (method) and `:U` (URI) in requests and `:S` (status) in responses, and `:V` with an `HTTP/1.x` value in requests (TMM then adds `Connection`; `HTTP::version` is unchanged). `:S` in a request, `:M`/`:U` in a response and `:R` give `ERR_NOT_SUPPORTED`; a bare `1.0` for `:V` gives `ERR_ARG`. `value`, `values`, `exists`, `count` and `names` never see them, for any single-letter name. | [http-header-pseudo-req-M](../../tcl/bigip-bq-http-header-pseudo-req-M.md) · [http-header-pseudo-req-U](../../tcl/bigip-bq-http-header-pseudo-req-U.md) · [http-header-pseudo-req-V-http](../../tcl/bigip-bq-http-header-pseudo-req-V-http.md) · [http-header-pseudo-resp-S](../../tcl/bigip-bq-http-header-pseudo-resp-S.md) · [http-header-pseudo-resp-R](../../tcl/bigip-bq-http-header-pseudo-resp-R.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM | `HTTP::header value -all :S` adds a header literally named `-all` to the message. | [http-header-pseudo-dash-all](../../tcl/bigip-bq-http-header-pseudo-dash-all.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM and wire | Not an option: two arguments make `value` the setter. `value -all :S` sends `-all: :S`, `value -all Host` sends `-all: Host`, `value -foo bar` sends `-foo: bar`, and the bare `HTTP::header -all :S` does the same; a one-argument read of an absent header inserts nothing. The loader accepts all of these; it refuses `values -all Host` (`unexpected token(s)`). | [http-header-dash-all-value-dash-all-S](../../tcl/bigip-bq-http-header-dash-all-value-dash-all-S.md) · [http-header-dash-all-value-dash-foo-bar](../../tcl/bigip-bq-http-header-dash-all-value-dash-foo-bar.md) · [http-header-dash-all-value-absent-read](../../tcl/bigip-bq-http-header-dash-all-value-absent-read.md) |
 
 All evidence files for this question:
 
+- [http-header-dash-all-bare-dash-all-S](../../tcl/bigip-bq-http-header-dash-all-bare-dash-all-S.md)
+- [http-header-dash-all-value-absent-read](../../tcl/bigip-bq-http-header-dash-all-value-absent-read.md)
+- [http-header-dash-all-value-dash-all-Host](../../tcl/bigip-bq-http-header-dash-all-value-dash-all-Host.md)
+- [http-header-dash-all-value-dash-all-S](../../tcl/bigip-bq-http-header-dash-all-value-dash-all-S.md)
+- [http-header-dash-all-value-dash-foo-bar](../../tcl/bigip-bq-http-header-dash-all-value-dash-foo-bar.md)
 - [http-header-pseudo-colon-1](../../tcl/bigip-bq-http-header-pseudo-colon-1.md)
 - [http-header-pseudo-colon-2](../../tcl/bigip-bq-http-header-pseudo-colon-2.md)
 - [http-header-pseudo-colon-3](../../tcl/bigip-bq-http-header-pseudo-colon-3.md)
@@ -40,7 +46,7 @@ All evidence files for this question:
 
 ## What the answers mean
 
-The pseudo-names are write-only start-line setters: `HTTP::header replace :M`, `:U`, `:V` on requests and `:S` on responses. The registry should accept them for `replace` only, per side, and the simulator should apply them to the start line. `value -all` is not an option of `value` in 21.1: `-all` is read as a header name and inserted.
+The pseudo-names are write-only start-line setters: `HTTP::header replace :M`, `:U`, `:V` on requests and `:S` on responses. The registry should accept them for `replace` only, per side, and the simulator should apply them to the start line. `value -all` is not an option: with two arguments `value` is the setter, which the registry already models (`HEADER_SETTER`, arity 2); a stale installed LSP build reported E003 for it, and the current source does not (`fp_sty_hdr_*` tests).
 
 ## Still open
 

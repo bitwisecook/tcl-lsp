@@ -1288,3 +1288,41 @@ fn fp_sty_19_genuine_unknown_wm_and_geometry_subcommands_still_fire() {
         codes("grid bogus .frame", "tcl9.0")
     );
 }
+
+// FP-STY-HDR — `HTTP::header value <name> <value>` is the setter whatever the
+// first word looks like. BIG-IP 21.1.0.1 loads `HTTP::header value -all :S`
+// and sends a header named `-all` (evidence/tcl/bigip-bq-http-header-dash-all-value-dash-all-S.md);
+// `HTTP::header values -all Host` is refused at load. The undocumented HTTP/1
+// pseudo-names (`replace :M`, `:U`, `:V`, `:S`) load as ordinary names
+// (evidence/bigip/questions/http-header-pseudo-names.md).
+
+const IRULES: &str = "f5-irules";
+
+#[test]
+fn fp_sty_hdr_value_two_args_is_setter_no_e003() {
+    crate::install_surfaces();
+    for src in [
+        "when HTTP_REQUEST {\n    HTTP::header value X-A one\n}\n",
+        "when HTTP_REQUEST {\n    HTTP::header value -all :S\n}\n",
+        "when HTTP_REQUEST {\n    set a [HTTP::header value -all :S]\n}\n",
+        "when HTTP_REQUEST {\n    HTTP::header replace :M POST\n}\n",
+        "when HTTP_RESPONSE {\n    HTTP::header replace :S 404\n}\n",
+    ] {
+        assert!(
+            !fires(src, IRULES, "E003"),
+            "FP-STY-HDR: load-valid `HTTP::header` call must NOT fire E003: {src:?}; emitted: {:?}",
+            codes(src, IRULES)
+        );
+    }
+}
+
+#[test]
+fn fp_sty_hdr_values_takes_one_name_e003() {
+    crate::install_surfaces();
+    let src = "when HTTP_REQUEST {\n    set b [HTTP::header values -all Host]\n}\n";
+    assert!(
+        fires(src, IRULES, "E003"),
+        "FP-STY-HDR TP: `HTTP::header values` takes one name (BIG-IP refuses the extra word); emitted: {:?}",
+        codes(src, IRULES)
+    );
+}

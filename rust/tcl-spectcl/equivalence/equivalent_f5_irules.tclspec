@@ -11408,7 +11408,7 @@ command HTTP::header {
         summary {Inspect or mutate HTTP headers in an iRule event.}
         synopsis {HTTP::header <name> ?value?}
         synopsis {HTTP::header <subcommand> ?arg ...?}
-        description {Use an exact subcommand or supply a header name. A header name alone reads the last value. A name followed by a value writes the header.}
+        description {Use an exact subcommand or supply a header name. A header name alone reads the last value. A name followed by a value writes the header. Undocumented (measured on BIG-IP 21.1, HTTP/1): `HTTP::header replace` with `:M`, `:U` or `:V` rewrites the request method, URI or version, and with `:S` the response status code; these names are write-only.}
         source {https://clouddocs.f5.com/api/irules/HTTP__header.html}
     }
 
@@ -11503,7 +11503,7 @@ command HTTP::header {
 
     subcommand replace {
         arity 1..2
-        detail {Replace header value.}
+        detail {Replace header value. Undocumented (BIG-IP 21.1, HTTP/1): the pseudo-names `:M` (method), `:U` (URI) and `:V` (version, given as `HTTP/1.x`) rewrite the request line, and `:S` (status code) rewrites the response status line. On the other side they fail with `ERR_NOT_SUPPORTED`. They are write-only: `value`, `exists`, `count` and `names` never see them.}
         synopsis {HTTP::header replace <name> ?<string>?}
         mutator
 
@@ -11524,7 +11524,7 @@ command HTTP::header {
 
     subcommand value {
         arity 1..2
-        detail {Read the last header value or set the header.}
+        detail {Read the last header value or set the header. There is no `-all` option: with two arguments this is the setter, so `value -all <name>` sets and sends a header named `-all`.}
         synopsis {HTTP::header value <name> ?value?}
 
         refine getter {
