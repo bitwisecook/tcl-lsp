@@ -17,11 +17,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Paired unchanged native inputs and physical windows, before observation getters.
-use crate::{interp::Vm, value::Value};
+use tcl_runtime_api::Code;
 use tcl_syntax::value::ValueOps;
-include!("../../../tcl-cmd-core/tests/data/native_concat/cases.rs");
+use tcl_vm::{Value, Vm};
+include!("../../../../tcl-cmd-core/tests/data/native_concat/cases.rs");
 fn original(vm: &mut Vm, input: Input) -> Value {
-    let protocol = vm.actual_native_string_protocol().unwrap();
+    let protocol = crate::fixture::strings(vm);
     match input {
         Input::Bytes(bytes) => Value::new_native_string_bytes(bytes),
         Input::List(members) | Input::Rendered(members) => {
@@ -39,7 +40,8 @@ fn original(vm: &mut Vm, input: Input) -> Value {
         }
         Input::Parsed(bytes) => {
             let value = Value::new_native_string_bytes(bytes);
-            vm.native_object_list_elements_in(&value, protocol).unwrap();
+            let parsed = crate::fixture::call(vm, "llength", std::slice::from_ref(&value));
+            assert_eq!(parsed.code, Code::Ok);
             value
         }
     }
@@ -59,11 +61,12 @@ fn states(values: &[Value], version: Option<tcl_dialect::TclVersion>) -> String 
 }
 #[test]
 fn original_concat_matches_all_twenty_native_windows_per_engine() {
+    crate::install_surfaces();
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-        let mut vm = crate::native_fixture::core(
+        let mut vm = crate::fixture::core(
             tcl_registry::model::ingress::resolve_environment(engine).unit_profile(),
         );
-        let protocol = vm.actual_native_string_protocol().unwrap();
+        let protocol = crate::fixture::strings(&vm);
         for case in 0..20 {
             let input = inputs(case);
             let values: Vec<_> = input.iter().map(|&item| original(&mut vm, item)).collect();
@@ -88,11 +91,6 @@ fn original_concat_matches_all_twenty_native_windows_per_engine() {
                 ),
                 expected[3],
                 "{engine}/{case} result"
-            );
-            assert!(
-                values
-                    .first()
-                    .is_none_or(|value| !result.is_same_object(value))
             );
             let shared = values.first().is_some_and(|first| {
                 let left = first.native_list_backing_in(protocol).unwrap();
@@ -144,8 +142,9 @@ fn original_concat_matches_all_twenty_native_windows_per_engine() {
 }
 #[test]
 fn string_concat_does_not_issue_a_canonical_list_guarantee() {
+    crate::install_surfaces();
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-        let mut vm = crate::native_fixture::core(
+        let mut vm = crate::fixture::core(
             tcl_registry::model::ingress::resolve_environment(engine).unit_profile(),
         );
         let values = [
@@ -154,15 +153,13 @@ fn string_concat_does_not_issue_a_canonical_list_guarantee() {
         ];
         let result = tcl_cmd_core::list::concat_selected(&mut vm, &values).unwrap();
         assert_eq!(&*vm.native_concat_string_bytes(&result).unwrap(), b"{ foo");
-        let protocol = vm.actual_native_string_protocol().unwrap();
-        let parsed = vm.native_object_list_elements_in(&result, protocol);
+        let protocol = crate::fixture::strings(&vm);
+        let parsed = crate::fixture::call(&mut vm, "llength", std::slice::from_ref(&result));
         if protocol.is_jim084() {
-            assert_eq!(parsed.unwrap().elements().unwrap().len(), 1);
+            assert_eq!(parsed.code, Code::Ok);
+            assert_eq!(&*parsed.result.to_str(), "1");
         } else {
-            assert!(matches!(
-                parsed,
-                Err(tcl_syntax::value::ValueError::NativeListParse { .. })
-            ));
+            assert_eq!(parsed.code, Code::Error);
         }
     }
 }

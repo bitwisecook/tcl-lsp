@@ -262,9 +262,6 @@ const DICT_SUBS: &[&str] = &[
     "with",
 ];
 
-#[cfg(test)]
-type StringPairs = Vec<(String, Value)>;
-
 /// `dict subcommand ?arg ...?` — dispatch to the subcommand handler.
 fn cmd_dict(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let original_names =
@@ -349,17 +346,6 @@ fn member_op(vm: &mut Vm, sub: &str, args: &[Value]) -> Completion<Value> {
         None => tcl_syntax::naming::rooted_member_key("::tcl::dict", sub),
     };
     dict_op(vm, sub, args, &invoked)
-}
-
-/// The dict's **canonical** ordered `(key-string, value)` pairs, from the one
-/// [`ValueOps::dict_pairs`](tcl_syntax::value::ValueOps::dict_pairs) owner:
-/// first-occurrence position, **last value winning** on a duplicate key
-/// (`SetDictFromAny`, tclDictObj.c(9.0.4):589 → `Tcl_DictObjPut`). Decoding the
-/// list rep straight into `chunks_exact(2)` pairs instead leaves both values of
-/// a duplicate key present, so every [`lookup`] reads the *first*.
-#[cfg(test)]
-pub(crate) fn pairs(vm: &mut Vm, v: &Value) -> Result<StringPairs, Completion<Value>> {
-    vm.dict_pairs(v)
 }
 
 /// Read the dict in variable `varname`, transform the value at `key` via `f`
@@ -674,29 +660,6 @@ pub(crate) fn put_original_member(
         std::slice::from_ref(key),
         value,
     )
-}
-
-#[cfg(test)]
-fn set_path(
-    vm: &mut Vm,
-    current: &Value,
-    keys: &[Value],
-    value: Value,
-) -> Result<Value, Completion<Value>> {
-    let objects = VmDictionaryObjects::selected(vm)
-        .map_err(|error| crate::command::completion_from_cmd_error(vm, error))?;
-    let retained_input = current.clone();
-    tcl_cmd_core::native_dictionary::set_path(&objects, Some(&retained_input), keys, value)
-        .map_err(|error| crate::command::completion_from_cmd_error(vm, error))
-}
-
-#[cfg(test)]
-fn unset_path(vm: &mut Vm, current: &Value, keys: &[Value]) -> Result<Value, Completion<Value>> {
-    let objects = VmDictionaryObjects::selected(vm)
-        .map_err(|error| crate::command::completion_from_cmd_error(vm, error))?;
-    let retained_input = current.clone();
-    tcl_cmd_core::native_dictionary::remove_path(&objects, Some(&retained_input), keys)
-        .map_err(|error| crate::command::completion_from_cmd_error(vm, error))
 }
 
 fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<Value> {
@@ -1486,6 +1449,3 @@ fn cmd_dict_filter(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     }
     ok(Value::dict(kept))
 }
-
-#[cfg(test)]
-mod tests;

@@ -184,3 +184,134 @@ proc p {} {
         }
     }
 }
+
+/// `dict create` under the 9.0 command surface works whatever the source
+/// grammar (iRules), and leaves the VM's runtime version alone.
+#[test]
+fn host_dictionary_surface_is_independent_of_embedded_source_grammar() {
+    crate::install_surfaces();
+    let mut vm = crate::fixture::core(tcl_vm::test_support::profile("tcl9.0"));
+    vm.set_dialect_profile(tcl_dialect::DialectProfile::irules());
+    assert!(vm.set_command_surface_profile(
+        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile()
+    ));
+    let result = crate::fixture::call(
+        &mut vm,
+        "dict",
+        &[
+            Value::string("create"),
+            Value::string("key"),
+            Value::string("value"),
+        ],
+    );
+    assert_eq!(result.code, Code::Ok);
+    assert_eq!(&*result.result.to_str(), "key value");
+    assert_eq!(
+        vm.runtime_version(),
+        tcl_dialect::DialectProfile::irules().vm_runtime_version
+    );
+}
+
+/// A dictionary's top-level `(key, value-string)` pairs.
+fn top_pairs(value: &Value) -> Vec<(String, String)> {
+    value
+        .as_list()
+        .expect("a dictionary is a valid list")
+        .chunks(2)
+        .map(|pair| (pair[0].to_str().to_string(), pair[1].to_str().to_string()))
+        .collect()
+}
+
+/// `dict set d path... value` (or `dict unset d path...` when `value` is
+/// `None`) on a variable holding `start`, under Tcl 9.0. The interpreter
+/// comes back too: the result is the variable's value, which lives no
+/// longer than the interpreter.
+fn dict_path(start: &Value, path: &[Value], value: Option<Value>) -> (Vm, Completion<Value>) {
+    crate::install_surfaces();
+    let mut vm = crate::fixture::core(tcl_vm::test_support::profile("tcl9.0"));
+    vm.set_var("d", start.clone()).unwrap();
+    let mut words = vec![
+        Value::string(if value.is_some() { "set" } else { "unset" }),
+        Value::string("d"),
+    ];
+    words.extend_from_slice(path);
+    words.extend(value);
+    let completion = crate::fixture::call(&mut vm, "dict", &words);
+    (vm, completion)
+}
+
+/// `dict set` and `dict unset` down a 2,000-key path: descending the same
+/// key at every level reaches the value, and `unset` returns.
+#[test]
+fn deeply_nested_dict_set_and_unset_survive() {
+    const DEPTH: usize = 2_000;
+    let keys: Vec<Value> = (0..DEPTH).map(|_| Value::string("k")).collect();
+    let (_vm, set) = dict_path(&Value::empty(), &keys, Some(Value::string("v")));
+    assert_eq!(set.code, Code::Ok);
+    let mut cur = set.result.clone();
+    for _ in 0..DEPTH {
+        let level = cur.as_list().expect("valid dict at every level");
+        assert_eq!(level.len(), 2);
+        assert_eq!(&*level[0].to_str(), "k");
+        cur = level[1].clone();
+    }
+    assert_eq!(&*cur.to_str(), "v");
+    assert_eq!(dict_path(&set.result, &keys, None).1.code, Code::Ok);
+}
+
+/// `dict set` keeps key order, appends new keys and creates intermediate
+/// dictionaries; `dict unset` removes one leaf and fails on a missing
+/// intermediate key (tclsh 9.0).
+#[test]
+fn moderately_nested_dict_set_and_unset_unaffected() {
+    let s = Value::string;
+    let ok = |(_vm, completion): (Vm, Completion<Value>)| {
+        assert_eq!(completion.code, Code::Ok, "{:?}", completion.result);
+        top_pairs(&completion.result)
+    };
+    assert_eq!(
+        ok(dict_path(&Value::list(vec![]), &[s("a")], Some(s("1")))),
+        [("a".into(), "1".into())]
+    );
+    let base = Value::list(vec![s("a"), s("1"), s("b"), s("2")]);
+    assert_eq!(
+        ok(dict_path(&base, &[s("a")], Some(s("9")))),
+        [("a".into(), "9".into()), ("b".into(), "2".into())]
+    );
+    assert_eq!(
+        ok(dict_path(&base, &[s("c")], Some(s("3")))),
+        [
+            ("a".into(), "1".into()),
+            ("b".into(), "2".into()),
+            ("c".into(), "3".into())
+        ]
+    );
+    assert_eq!(
+        ok(dict_path(
+            &Value::list(vec![]),
+            &[s("a"), s("b")],
+            Some(s("1"))
+        )),
+        [("a".into(), "b 1".into())]
+    );
+    assert_eq!(
+        ok(dict_path(&base, &[s("a")], None)),
+        [("b".into(), "2".into())]
+    );
+    assert_eq!(
+        ok(dict_path(&base, &[s("z")], None)),
+        [("a".into(), "1".into()), ("b".into(), "2".into())]
+    );
+    let inner = Value::list(vec![s("b"), s("1"), s("c"), s("2")]);
+    let outer = Value::list(vec![s("a"), inner]);
+    assert_eq!(
+        ok(dict_path(&outer, &[s("a"), s("b")], None)),
+        [("a".into(), "c 2".into())]
+    );
+    let (_vm, error) = dict_path(&outer, &[s("a"), s("z"), s("q")], None);
+    assert_eq!(error.code, Code::Error);
+    assert_eq!(
+        error.result.string_bytes().as_ref(),
+        b"key \"z\" not known in dictionary"
+    );
+}

@@ -32,9 +32,6 @@
 use tcl_registry::native_rmw::LegacyIncrementDialect;
 #[path = "value_ops/native_concat.rs"]
 mod native_concat;
-#[cfg(test)]
-#[path = "value_ops/native_concat_tests.rs"]
-mod native_concat_tests;
 #[path = "value_ops/native_indexed_append.rs"]
 mod native_indexed_append;
 #[path = "value_ops/native_jim_index.rs"]
@@ -1578,50 +1575,6 @@ mod raw_value_tests {
                 original
             ))
         );
-    }
-}
-
-#[cfg(test)]
-mod native_equality_tests {
-    use super::*;
-    use tcl_syntax::{native_equality::full_native_equality, native_string::NativeStringProtocol};
-
-    #[test]
-    fn byte_and_unicode_equality_follow_the_original_native_cache() {
-        let mut vm = crate::native_fixture::core(crate::environment::profile_for_dialect("tcl8.6"));
-        let raw = Value::from_string_bytes(b"\xff".as_slice());
-        let encoded = Value::from_string_bytes(b"\xc3\xbf".as_slice());
-        assert_eq!(full_native_equality(&mut vm, &raw, &encoded), Ok(false));
-        raw.native_unicode_units(NativeStringProtocol::C(tcl_dialect::TclVersion::V8_6))
-            .unwrap();
-        encoded
-            .native_unicode_units(NativeStringProtocol::C(tcl_dialect::TclVersion::V8_6))
-            .unwrap();
-        assert_eq!(full_native_equality(&mut vm, &raw, &encoded), Ok(true));
-    }
-
-    #[test]
-    fn c_identity_shortcut_keeps_an_unmaterialized_integer() {
-        let mut vm = Vm::new();
-        vm.set_runtime_version(tcl_dialect::TclVersion::V9_0);
-        let value = Value::int(5);
-        assert_eq!(full_native_equality(&mut vm, &value, &value), Ok(true));
-        assert!(value.resident_string_bytes().is_none());
-    }
-
-    #[test]
-    fn jim_identity_still_reaches_original_string_and_count_getters() {
-        let mut vm = crate::native_fixture::core(crate::environment::profile_for_dialect("jim"));
-        let value = Value::int(5);
-        assert_eq!(full_native_equality(&mut vm, &value, &value), Ok(true));
-        assert_eq!(
-            value.resident_string_bytes().as_deref(),
-            Some(b"5".as_slice())
-        );
-        assert!(matches!(
-            value.native_object_snapshot().cache,
-            tcl_syntax::native_object::NativeObjectCacheSnapshot::JimString { num_chars: Some(1) }
-        ));
     }
 }
 

@@ -16,5 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+mod native_concat_selected_tests;
 mod native_concat_tests;
+mod native_equality_tests;
 mod raw_value_tests;

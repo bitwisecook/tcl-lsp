@@ -60,6 +60,7 @@ mod opcode_c_parity;
 mod opcode_catch_parity;
 mod prelude;
 mod retained_activation;
+mod return_options;
 mod safe_interp_e2e;
 mod string_map_identity_receipt;
 mod subst;

@@ -2483,8 +2483,6 @@ tcl-vm	rust/tcl-vm/src/cmd_binary.rs::original_format_scan_tests	5	29	5	16
 tcl-vm	rust/tcl-vm/src/cmd_chan.rs::original_channel_position_tests	1	0	0	5
 tcl-vm	rust/tcl-vm/src/cmd_control/native_each_loop_tests.rs	3	7	1	9
 tcl-vm	rust/tcl-vm/src/cmd_coro/native_injection_tests.rs	10	12	0	20
-tcl-vm	rust/tcl-vm/src/cmd_dict.rs	3	0	4	1
-tcl-vm	rust/tcl-vm/src/cmd_dict/tests.rs	4	3	1	3
 tcl-vm	rust/tcl-vm/src/cmd_event.rs::original_numeric_consumer_tests	1	7	2	5
 tcl-vm	rust/tcl-vm/src/cmd_file.rs::tests	1	3	0	1
 tcl-vm	rust/tcl-vm/src/cmd_info.rs::tests	8	19	7	29
@@ -2532,8 +2530,6 @@ tcl-vm	rust/tcl-vm/src/embed.rs::embedding_settlement_tests	3	13	0	11
 tcl-vm	rust/tcl-vm/src/embed.rs::procedure_definition_tests	1	1	0	1
 tcl-vm	rust/tcl-vm/src/embed/original_operand_projection_tests.rs	1	0	0	1
 tcl-vm	rust/tcl-vm/src/environment.rs::release_subcommand_tests	1	0	1	0
-tcl-vm	rust/tcl-vm/src/error.rs::checked_projection_tests	2	3	0	3
-tcl-vm	rust/tcl-vm/src/error.rs::tests	8	25	7	37
 tcl-vm	rust/tcl-vm/src/exec/active_manifest_tests.rs	5	18	0	24
 tcl-vm	rust/tcl-vm/src/exec/native_fixed_math_tests.rs	7	5	0	24
 tcl-vm	rust/tcl-vm/src/exec/native_jim_script.rs::evaluation_entry_tests	1	6	1	4
@@ -2628,7 +2624,6 @@ tcl-vm	rust/tcl-vm/src/native_number_tests.rs	6	1	0	7
 tcl-vm	rust/tcl-vm/src/native_return_merge.rs::physical_tests	3	8	0	14
 tcl-vm	rust/tcl-vm/src/release_units.rs::tests	3	0	0	27
 tcl-vm	rust/tcl-vm/src/return_options.rs::original_checked_return_tests	4	2	1	14
-tcl-vm	rust/tcl-vm/src/return_options.rs::tests	3	7	3	8
 tcl-vm	rust/tcl-vm/src/subst.rs	1	2	0	1
 tcl-vm	rust/tcl-vm/src/subst.rs::tests	6	7	3	10
 tcl-vm	rust/tcl-vm/src/value.rs	1	0	0	2
@@ -2643,9 +2638,7 @@ tcl-vm	rust/tcl-vm/src/value/native_property_name.rs::tests	1	0	1	5
 tcl-vm	rust/tcl-vm/src/value/native_substitution.rs::tests	7	9	0	29
 tcl-vm	rust/tcl-vm/src/value/tests.rs	22	10	0	100
 tcl-vm	rust/tcl-vm/src/value_ops.rs::native_equality_fixture_tests	2	1	0	4
-tcl-vm	rust/tcl-vm/src/value_ops.rs::native_equality_tests	2	1	2	0
 tcl-vm	rust/tcl-vm/src/value_ops.rs::raw_value_tests	8	11	8	10
-tcl-vm	rust/tcl-vm/src/value_ops/native_concat_tests.rs	4	0	0	17
 tcl-vm	rust/tcl-vm/src/value_ops/native_jim_index.rs::direct_binary_native_rows634a	2	9	1	6
 tcl-vm	rust/tcl-vm/src/value_ops/native_jim_index.rs::indexed_binary_native_projections633	2	5	1	7
 tcl-vm	rust/tcl-vm/src/value_ops/native_jim_index.rs::original_c_string_cache_controls637	2	5	2	2
