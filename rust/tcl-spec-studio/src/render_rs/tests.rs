@@ -16,51 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use std::collections::BTreeMap;
-
 use super::*;
 use tcl_dialect::model::SpecSurface;
-
-#[test]
-fn original_abstract_grammar_rust_render_keeps_the_shared_named_descriptor() {
-    // naming.tcloo.original-abstract-manufacturer-public-visibility
-    // docs/design/analysis/name-resolution-proofs/tcloo-original-abstract-manufacturer-public-visibility.md
-    let registry = tcl_registry::CommandRegistry::build_default();
-    let seeded = draft::from_command_spec(registry.get("oo::abstract").unwrap());
-    let rendered = render(&seeded);
-    assert!(rendered.contains("definition_body: Some(&crate::definer::TCLOO_ABSTRACT_GRAMMAR)"));
-    assert!(rendered.contains("manufacturer_methods:"));
-    assert_eq!(
-        definition_body_expr(&serde_json::json!("tcloo-abstract"), ""),
-        Some("Some(&crate::definer::TCLOO_ABSTRACT_GRAMMAR)".into())
-    );
-}
 
 /// A draft that is nothing but a name — all these tests read is the stem.
 fn named_draft(name: &str) -> (String, Draft) {
     let mut draft = draft::default_command_draft();
     draft.insert("name".to_owned(), serde_json::json!(name));
     (name.to_owned(), draft)
-}
-
-fn invalid_non_write_taint_draft() -> Draft {
-    let registry = tcl_registry::CommandRegistry::build_default();
-    let entry = registry.get("entry").expect("Tk entry spec");
-    let seeded = draft::from_command_spec(entry);
-    let mut option = seeded["options"]
-        .as_array()
-        .expect("entry options")
-        .iter()
-        .find(|option| as_str(&option["name"]) == "-textvariable")
-        .expect("entry -textvariable")
-        .clone();
-    option["value"]["role"] = serde_json::json!("Value");
-    option["value"]["also_role"] = Value::Null;
-    option["value"]["taints_var_write"] = serde_json::json!(true);
-    let mut draft = draft::default_command_draft();
-    draft.insert("name".into(), serde_json::json!("probe"));
-    draft.insert("options".into(), Value::Array(vec![option]));
-    draft
 }
 
 /// A Tcl body is rendered as the `const` call that builds it, and its author's
@@ -87,67 +50,6 @@ fn a_tcl_body_backing_is_rendered_with_its_authors_assertion() {
         Some("RuntimeBacking::package_source(\"lib/a.tcl\").evaluated()")
     );
     assert_eq!(rendered("tcl-body {-evaluate}"), None);
-}
-
-#[test]
-fn invalid_taint_link_is_not_rendered_without_var_write_role() {
-    let out = render(&invalid_non_write_taint_draft());
-    assert!(!out.contains("taints_var_write: true"), "{out}");
-}
-
-/// `return`'s `-errorstack` is the registry's real `OptionArity::Hook`.
-///
-/// Seeding cannot recover `errorstack_value` from a function pointer, so
-/// the arity seeds with an empty `hook` slot, the note names that one
-/// option rather than the whole `options` field, and supplying the
-/// expression both renders it and clears the note.
-#[test]
-fn option_arity_hook_round_trips_once_supplied() {
-    let reg = tcl_registry::registry::CommandRegistry::build_default();
-    let spec = reg.get("return").expect("return is a core command");
-    let mut d = draft::from_command_spec(spec);
-
-    // Seeded: the hook slot exists and is empty.
-    let opts = d["options"].as_array().expect("options array").clone();
-    let hooked: Vec<&str> = opts
-        .iter()
-        .filter(|o| as_str(&o["value"]["arity"]["kind"]) == "Hook")
-        .map(|o| as_str(&o["name"]))
-        .collect();
-    assert_eq!(
-        hooked,
-        vec!["-errorstack"],
-        "one option consumes via a hook"
-    );
-
-    // Unfilled: the TODO names the option, not the whole field.
-    let out = render(&d);
-    assert!(
-        out.contains("`-errorstack` consumes a computed number of words"),
-        "note must name the option, got:\n{out}"
-    );
-    assert!(
-        !out.contains("`options` is set on the source command"),
-        "the whole options field must not be reported unreadable:\n{out}"
-    );
-
-    // Supplied: it renders as a real arity and the note is gone.
-    let mut filled = opts;
-    for opt in &mut filled {
-        if as_str(&opt["value"]["arity"]["kind"]) == "Hook" {
-            opt["value"]["arity"]["hook"] = json!("errorstack_value");
-        }
-    }
-    d.insert("options".into(), Value::Array(filled));
-    let out = render(&d);
-    assert!(
-        out.contains("arity: OptionArity::Hook(errorstack_value),"),
-        "supplied hook must render:\n{out}"
-    );
-    assert!(
-        !out.contains("consumes a computed number of words"),
-        "note must clear once supplied:\n{out}"
-    );
 }
 
 use serde_json::json;
@@ -602,72 +504,6 @@ fn a_namespace_separator_is_a_double_underscore_as_the_registry_spells_it() {
     assert_ne!(
         suggested_path("IP::ttl", "irules"),
         suggested_path("ip_ttl", "irules"),
-    );
-}
-
-/// The convention is not a table written here: it is what the registry's
-/// thousand-odd command files already do, so the claim is checked against
-/// every shipped command.
-#[test]
-fn every_shipped_namespaced_command_keeps_its_separator() {
-    let mut checked = 0_usize;
-    for pack in tcl_registry::installed().surfaces() {
-        for spec in pack.specs() {
-            if !tcl_syntax::naming::unroot_rooted_key(spec.name)
-                .unwrap_or(spec.name)
-                .contains("::")
-            {
-                continue;
-            }
-            assert!(
-                suggested_path(spec.name, pack.id).contains("__"),
-                "{} lost its namespace separator: {}",
-                spec.name,
-                suggested_path(spec.name, pack.id)
-            );
-            checked += 1;
-        }
-    }
-    assert!(checked > 500, "only {checked} namespaced commands checked");
-}
-
-/// `irules` ships four pairs that met at one path under the old rule —
-/// `IP::addr`/`ip_addr`, `IP::protocol`/`ip_protocol`, `IP::tos`/`ip_tos`,
-/// `IP::ttl`/`ip_ttl` — and the registry files each pair in two modules.
-/// An export of that pack wrote one of each pair over the other, and the
-/// `mod.rs` declared the module once.
-///
-/// The pack as a whole is the assertion, not the four pairs: no two of its
-/// commands may propose one file. (`tcl` and `tcllib` cannot make the same
-/// claim — they ship the operator commands, whose names are punctuation
-/// and carry no identifier to be distinct in. That residual is what
-/// `pack_export` reports.)
-#[test]
-fn no_two_shipped_irules_commands_propose_the_same_file() {
-    let pack = tcl_registry::installed()
-        .surface("irules")
-        .expect("the irules pack");
-    let mut seen: BTreeMap<String, String> = BTreeMap::new();
-    for spec in pack.specs() {
-        // One command may ship under both its bare and its fully-qualified
-        // spelling, and the registry files those in one module.
-        let command = tcl_syntax::naming::unroot_rooted_key(spec.name)
-            .unwrap_or(spec.name)
-            .to_owned();
-        let path = suggested_path(spec.name, pack.id);
-        if let Some(other) = seen.insert(path.clone(), command.clone())
-            && other != command
-        {
-            panic!("{other} and {command} both render to {path}");
-        }
-    }
-    assert_eq!(
-        suggested_path("IP::ttl", "irules"),
-        "rust/tcl-registry/src/commands/irules/ip__ttl.rs"
-    );
-    assert_eq!(
-        suggested_path("ip_ttl", "irules"),
-        "rust/tcl-registry/src/commands/irules/ip_ttl.rs"
     );
 }
 

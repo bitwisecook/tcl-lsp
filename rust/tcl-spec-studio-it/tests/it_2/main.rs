@@ -23,9 +23,15 @@ mod coverage_registry;
 mod draft_registry;
 mod environment_registry;
 mod examples_registry;
+mod infer_registry;
 mod name_lookup_issue_witnesses;
 mod reference_doc;
+mod render_rs_registry;
+mod render_spectcl_registry;
 mod render_sweep;
+mod sample_registry;
+mod store_registry;
+mod studio_registry;
 
 /// Installs the shipped command surfaces; every test calls it before its
 /// first registry read.
