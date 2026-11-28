@@ -219,13 +219,16 @@ from code: the checker locates each `when` body with offsets that mix character 
 character precedes it the body appears not to start with `{`. A character after the last block changes no offset the
 checker uses.
 
-## Per-subcommand event checks come from TMM, not from the published schema
+## Per-subcommand event checks come from the rule checker's grammar, not from the published schema
 
 `/usr/local/www/docs/irule/irule-schema.json` on the appliance (1,155 entries) carries only `commandName`, `description`,
-`examples` and `returnValue`: no event data. The per-subcommand refusals measured
-([matrix](irule-subcommand-event-matrix-21.1.md)) therefore come from TMM's own command table, which also holds the
-checker. The schema text sometimes explains them: `event info` is described as "limited to LB_FAILED currently", and the
-loader refuses it in almost every other event.
+`examples` and `returnValue`: no event data. The rule checker's grammar (`libtclCheck_tcl`, dumped to
+`irule-grammar-21.1.0.1-0.0.26/grammar.json` in the extraction workspace) carries one constraint list per invocation
+form, for example `event info` with `BIGIP::jet_checkEvent {{allow LB_FAILED LB_QUEUED PERSIST_DOWN}}` and each
+`ACCESS::saml` subcommand with its own `ACCESS_SAML_*` event. Those per-form constraints are the source of the refusals
+measured in the [matrix](irule-subcommand-event-matrix-21.1.md). The same grammar also holds per-form profile constraints
+(`BIGIP::jet_profile_constraint`, for example `SIP::header names` needs `SIPROUTER` or `SIPSESSION` but `SIP::header value`
+also accepts `SIP`), value checks and arities.
 
 ## scriptd replaces `proc` with a Tcl wrapper: relative names land in `::`
 
