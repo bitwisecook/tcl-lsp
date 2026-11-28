@@ -22,11 +22,13 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | Without OneConnect: CLIENT_ACCEPTED, HTTP_REQUEST, HTTP_REQUEST_DATA, LB_SELECTED, SERVER_CONNECTED, HTTP_REQUEST_SEND, HTTP_RESPONSE, HTTP_RESPONSE_DATA, HTTP_RESPONSE_RELEASE, then for the second request HTTP_REQUEST, HTTP_REQUEST_DATA, HTTP_REQUEST_SEND, HTTP_RESPONSE, HTTP_RESPONSE_DATA, HTTP_RESPONSE_RELEASE, then CLIENT_CLOSED and SERVER_CLOSED. With OneConnect, LB_SELECTED fires again for the second request and SERVER_CLOSED did not appear before the run ended. | [event-order-both-sides-collect](../../tcl/bigip-bq-event-order-both-sides-collect.md) · [event-order-both-sides-collect-oneconnect](../../tcl/bigip-bq-event-order-both-sides-collect-oneconnect.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | With OneConnect and a 5 s server-side idle timeout, CLIENT_CLOSED fires when the client finishes and SERVER_CLOSED 9 s later, when the pooled server connection idles out (reset cause `Flow expired (sweeper) (idle timeout)`). | [q13-server-closed-oneconnect](../../tcl/bigip-bq-q13-server-closed-oneconnect.md) |
 
 All evidence files for this question:
 
 - [event-order-both-sides-collect](../../tcl/bigip-bq-event-order-both-sides-collect.md)
 - [event-order-both-sides-collect-oneconnect](../../tcl/bigip-bq-event-order-both-sides-collect-oneconnect.md)
+- [q13-server-closed-oneconnect](../../tcl/bigip-bq-q13-server-closed-oneconnect.md)
 
 ## Original question text
 
@@ -45,4 +47,4 @@ Without OneConnect, load balancing happens once per client connection; with it, 
 
 ## Still open
 
-SERVER_CLOSED timing with OneConnect (needs a longer observation window).
+Nothing for 21.x.

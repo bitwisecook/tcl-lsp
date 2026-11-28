@@ -22,6 +22,11 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | rule loader | Load and reference tracking for pools only: see the partition-reference question. | [rule-partition-references-21.1](../rule-partition-references-21.1.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | attach + TMM traffic | Relative `pool` names resolve against the attaching virtual server's partition, then `/Common`, regardless of the rule's own partition; another partition's pool is refused at attach. | [object-path-runtime-partitions](../../tcl/bigip-bq-object-path-runtime-partitions.md) |
+
+All evidence files for this question:
+
+- [object-path-runtime-partitions](../../tcl/bigip-bq-object-path-runtime-partitions.md)
 
 ## Original question text
 
@@ -42,4 +47,4 @@ The answers speak for themselves; no interpretation beyond them.
 
 ## Still open
 
-Run-time selection (traffic in a non-`/Common` partition), nested folders, colons, monitors, nodes, profiles, GTM, certificates.
+Nested folders, repeated slashes and colons; monitors, nodes, profiles, GTM and certificates; `:port` and IPv6 operands.

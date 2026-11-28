@@ -114,3 +114,44 @@ case("item16-taint-colours", "Item 16: the getter colours and sanitisers the tai
      assumptions="Raw requests are sent with `nc` so the request target is exactly as written; each is its own connection. "
      "Requests with `X-Redirect` run `HTTP::redirect [HTTP::uri]` and the response's `Location` is in the client output. "
      "`SSL::sni` and the IPv6/route-domain client are not covered (no client-ssl profile or IPv6 client in this lab).")
+
+PPOOL = lambda port: (f"ltm pool /Common/bnc_ppool {{\n members {{ 192.168.9.80:{port} {{ address 192.168.9.80 }} }}\n monitor none\n}}\n")
+MQ = ("printf '' > /var/tmp/bnc_mqtt.log; python3 /var/tmp/bnc_proto_peers.py mqtt-publish 192.168.9.24 19912 61fffec3a97a; "
+      "sleep 1; cat /var/tmp/bnc_mqtt.log")
+case("ts10-mqtt-payload-roundtrip", "TS-10: `MQTT::payload` round trip of non-UTF-8 bytes",
+     "bigip-name-checks section 6 item 28 (TS-10), test `mqtt_payload_roundtrip_fires_s110`: does reading `MQTT::payload` "
+     "and writing it back with `MQTT::payload replace` change the bytes the broker receives? Does a bare read in the "
+     "ingress event need `MQTT::collect` (the test expects IRULE1006 for it)?",
+     {RA: 'when MQTT_CLIENT_INGRESS {\n  log local0. "BNCmq|type|[MQTT::type]"\n  if {[MQTT::type] eq "PUBLISH"} {\n'
+          '    set c [catch {MQTT::payload} p]\n    if {$c == 0} { binary scan $p H* h; log local0. "BNCmq|read|$c|[string length $p]|$h"\n'
+          '      set c2 [catch {MQTT::payload replace $p} r2]; binary scan [MQTT::payload] H* h2; log local0. "BNCmq|replaced|$c2|$r2|$h2"\n'
+          '    } else { log local0. "BNCmq|read|$c|$p" }\n  }\n}'},
+     [MQ], tag="BNCmq", pool=False, profiles="tcp {} mqtt {}", extra_conf=PPOOL(19915),
+     extra_objects=(("ltm pool", "/Common/bnc_ppool"),), vs_extra=" pool /Common/bnc_ppool\n",
+     assumptions="The client and the broker are `scripts/dev/bigip-probes/bq/proto_peers.py` on the traffic host: the client "
+     "sends CONNECT, a QoS 0 PUBLISH on topic `t` with payload bytes `61 ff fe c3 a9 7a`, and DISCONNECT; the broker "
+     "answers CONNACK and logs each PUBLISH payload in hexadecimal (the `PUBLISH topic=t payload=` line).")
+DI = ("printf '' > /var/tmp/bnc_dia.log; python3 /var/tmp/bnc_proto_peers.py diameter-send 192.168.9.24 19912 61fffec3a97a; "
+      "sleep 4; cat /var/tmp/bnc_dia.log")
+case("ts10-diameter-payload-roundtrip", "TS-10: `DIAMETER::payload` round trip of non-UTF-8 bytes",
+     "bigip-name-checks section 6 item 28 (TS-10), test `diameter_payload_roundtrip_fires_s110_without_collect_warning`: does "
+     "reading `DIAMETER::payload` and writing it back with `DIAMETER::payload replace` change the bytes the server receives, "
+     "and is the payload readable in the ingress event with no collect?",
+     {RA: 'when DIAMETER_INGRESS {\n  set c [catch {DIAMETER::payload} p]\n  if {$c == 0} { binary scan $p H* h; log local0. "BNCdi|read|$c|[string length $p]|$h"\n'
+          '    set c2 [catch {DIAMETER::payload replace $p} r2]; binary scan [DIAMETER::payload] H* h2; log local0. "BNCdi|replaced|$c2|$r2|$h2"\n'
+          '  } else { log local0. "BNCdi|read|$c|$p" }\n}'},
+     [DI], tag="BNCdi", pool=False, profiles="tcp {} diameter {}", extra_conf=PPOOL(19916),
+     extra_objects=(("ltm pool", "/Common/bnc_ppool"),), vs_extra=" pool /Common/bnc_ppool\n",
+     assumptions="The client sends one Diameter request (version 1, command code 257, request flag) whose single AVP is code 1 "
+     "(User-Name, mandatory flag) holding the bytes `61 ff fe c3 a9 7a`; the server records every byte it receives "
+     "(`RECV` line). Uses the built-in `diameter` profile (not message routing).")
+case("ts10-mqtt-payload-roundtrip-collect", "TS-10: `MQTT::payload` round trip after `MQTT::collect`",
+     "bigip-name-checks section 6 item 28 (TS-10): the collected variant. Without `MQTT::collect` the ingress read returned "
+     "empty; after `MQTT::collect` in `MQTT_CLIENT_INGRESS`, does the read in `MQTT_CLIENT_DATA` and `replace` keep the bytes?",
+     {RA: 'when MQTT_CLIENT_INGRESS { if {[MQTT::type] eq "PUBLISH"} { MQTT::collect; log local0. "BNCmq|collect" } }\n'
+          'when MQTT_CLIENT_DATA {\n  set c [catch {MQTT::payload} p]; binary scan $p H* h; log local0. "BNCmq|data-read|$c|[string length $p]|$h"\n'
+          '  set c2 [catch {MQTT::payload replace $p} r2]; binary scan [MQTT::payload] H* h2; log local0. "BNCmq|data-replaced|$c2|$r2|$h2"\n'
+          '  MQTT::release\n}'},
+     [MQ], tag="BNCmq", pool=False, profiles="tcp {} mqtt {}", extra_conf=PPOOL(19915),
+     extra_objects=(("ltm pool", "/Common/bnc_ppool"),), vs_extra=" pool /Common/bnc_ppool\n",
+     assumptions="Same client and broker as the uncollected case.")

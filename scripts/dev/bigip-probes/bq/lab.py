@@ -113,14 +113,22 @@ def tmm_lines(lines: list[str], tag: str) -> list[str]:
 
 
 def delete(*objects: tuple[str, str]) -> list[str]:
-    """Delete objects in order and prove each is gone; return problems."""
-    problems = []
-    for kind, name in objects:
-        if exists(kind, name):
+    """Delete objects and prove each is gone; return problems. Objects that refer to each other (a rule calling
+    another rule's proc, a pool member's node) may need another pass, so passes repeat while any delete succeeds."""
+    left = [o for o in objects if exists(*o)]
+    while left:
+        for kind, name in left:
             tmsh(f"delete {kind} {name}")
-        if exists(kind, name):
-            problems.append(f"STILL PRESENT {kind} {name}")
-    return problems
+        still = [o for o in left if exists(*o)]
+        if len(still) == len(left):
+            # Mutual references (two rules calling each other's procs) need one delete naming both.
+            for kind in {k for k, _ in still}:
+                tmsh(f"delete {kind} " + " ".join(n for k, n in still if k == kind))
+            still = [o for o in still if exists(*o)]
+            if len(still) == len(left):
+                break
+        left = still
+    return [f"STILL PRESENT {kind} {name}" for kind, name in left]
 
 
 def require_absent(*objects: tuple[str, str]) -> None:
@@ -129,28 +137,29 @@ def require_absent(*objects: tuple[str, str]) -> None:
             raise SystemExit(f"name in use: {kind} {name}")
 
 
-def ensure_backend() -> None:
-    """A tiny HTTP backend on the client host, answering 'backend <path>'."""
-    probe = client(f"curl -s -m 2 http://127.0.0.1:{BACKEND_PORT}/ping || true").stdout
-    if probe.startswith("backend") and "v2" in client("cat /var/tmp/bnc_backend.ver 2>/dev/null").stdout:
+def ensure_backend(port: int | None = None) -> None:
+    """A tiny HTTP backend on the client host, answering 'backend <path>' (with `:port` when not the default)."""
+    BP = port or BACKEND_PORT
+    probe = client(f"curl -s -m 2 http://127.0.0.1:{BP}/ping || true").stdout
+    if probe.startswith("backend") and "v2" in client(f"cat /var/tmp/bnc_backend{BP}.ver 2>/dev/null").stdout:
         return
     code = (
         "import http.server,socketserver\n"
         "class H(http.server.BaseHTTPRequestHandler):\n"
         "    protocol_version='HTTP/1.1'\n"
         "    def do_GET(self):\n"
-        "        b=('backend '+self.path+' '+'|'.join(f'{k}={v}' for k,v in self.headers.items())+'\\n').encode()\n"
+        f"        b=('backend{'' if BP == BACKEND_PORT else ':' + str(BP)} '+self.path+' '+'|'.join(f'{{k}}={{v}}' for k,v in self.headers.items())+'\\n').encode()\n"
         "        self.send_response(200);self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)\n"
         "    def do_POST(self):\n"
         "        n=int(self.headers.get('Content-Length') or 0); body=self.rfile.read(n).decode('latin-1')\n"
-        "        b=('backend '+self.path+' body='+body+'\\n').encode()\n"
+        f"        b=('backend{'' if BP == BACKEND_PORT else ':' + str(BP)} '+self.path+' body='+body+'\\n').encode()\n"
         "        self.send_response(200);self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)\n"
         "    def log_message(self,*a):pass\n"
         "socketserver.ThreadingTCPServer.allow_reuse_address=True\n"
-        f"socketserver.ThreadingTCPServer(('0.0.0.0',{BACKEND_PORT}),H).serve_forever()\n"
+        f"socketserver.ThreadingTCPServer(('0.0.0.0',{BP}),H).serve_forever()\n"
     )
-    client("pkill -f bnc_backend.py; echo v2 > /var/tmp/bnc_backend.ver")
-    client(f"cat > /var/tmp/bnc_backend.py <<'EOF'\n{code}EOF\nsetsid nohup python3 /var/tmp/bnc_backend.py </dev/null >/dev/null 2>&1 &")
+    client(f"pkill -f 'bnc_backend{BP}[.]py'; echo v2 > /var/tmp/bnc_backend{BP}.ver")
+    client(f"cat > /var/tmp/bnc_backend{BP}.py <<'EOF'\n{code}EOF\nsetsid nohup python3 /var/tmp/bnc_backend{BP}.py </dev/null >/dev/null 2>&1 &")
     time.sleep(1)
 
 

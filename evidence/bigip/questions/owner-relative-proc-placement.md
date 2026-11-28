@@ -1,6 +1,6 @@
 # Should the tmsh, iApp and iCall contexts get their own rule for relative `proc` placement now?
 
-- **Status:** needs an owner decision
+- **Status:** answered (owner decision 2026-11-28)
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` section 6 item 4
 - **Waiting on it:** the naming layer's per-context rules
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
@@ -19,7 +19,9 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 
 ## Answers
 
-None yet.
+| Date | Release | Context | Result | Evidence |
+|---|---|---|---|---|
+| 2026-11-28 | n/a | n/a | Owner: add the per-context rule now; the 21.1 measurement is enough because only 21.x is in scope. | this file |
 
 ## Original question text
 
@@ -36,8 +38,8 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 4:
 
 ## What the answers mean
 
-The answers speak for themselves; no interpretation beyond them.
+The naming layer (`ObservedBigIpNamePolicy`, `MeasuredBigIpNameScope` in `rust/tcl-syntax/src/naming/execution_policy.rs`) gets a tmsh/iApp/iCall rule citing the 21.1 evidence.
 
 ## Still open
 
-The owner's decision.
+Implementation by the naming area.

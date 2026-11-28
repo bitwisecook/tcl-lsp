@@ -21,7 +21,12 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | attach + TMM traffic | When the rule is attached to a virtual server in `/TenantA`, a relative pool name resolves against the virtual server's partition, then `/Common`, wherever the rule lives (a `/Common` rule's `pool web_c` selected `/TenantA/web_c`); an absolute `/Common/web_c` is honoured; a pool only in `/TenantB` or nowhere makes the attach fail with `Unable to find pool (NAME)`. | [object-path-runtime-partitions](../../tcl/bigip-bq-object-path-runtime-partitions.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | rule loader, mcpd references | A `/TenantA` rule with `pool web_b` (only in `/TenantB`) or a pool that exists nowhere loads; relative names in a non-`/Common` rule are not tracked against either partition; an absolute `/TenantB/web_b` is tracked; a relative name in a `/Common` rule is tracked. | [rule-partition-references-21.1](../rule-partition-references-21.1.md) |
+
+All evidence files for this question:
+
+- [object-path-runtime-partitions](../../tcl/bigip-bq-object-path-runtime-partitions.md)
 
 ## Original question text
 
@@ -36,7 +41,7 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 26:
 
 ## What the answers mean
 
-Loader support for cross-partition reachability is absent; the report's partition-aware orphan logic should not count a relative reference from another partition as keeping a pool alive. Run-time selection is not measured.
+Relative names are bound per attachment, not per rule: the virtual server's partition, then `/Common`. Loading a rule checks nothing; attaching checks every literal `pool` name. A pool in a third partition is never reachable by a relative name. For orphan reports, a relative reference keeps alive the pool of that name in each attaching virtual server's partition, or in `/Common`.
 
 ## Still open
 

@@ -1,6 +1,6 @@
 # Do `pool`, `persist` and an inserted header persist across keep-alive requests, with and without OneConnect?
 
-- **Status:** partly answered
+- **Status:** answered on 21.1
 - **Asked by:** `docs/work/name-handling/plan.md` Q17; `docs/work/name-handling/bigip-name-checks.md` section 6 item 36
 - **Waiting on it:** `tcl_bigip::hud_chain`; `tcl-irule-test` request lifecycle
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
@@ -24,6 +24,7 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | An inserted header reaches only the request it was inserted on, with or without OneConnect, and is visible to `HTTP::header` in `HTTP_REQUEST_SEND` through `clientside`. | [lifetime-header-insert-keepalive](../../tcl/bigip-bq-lifetime-header-insert-keepalive.md) · [lifetime-header-insert-keepalive-oneconnect](../../tcl/bigip-bq-lifetime-header-insert-keepalive-oneconnect.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | A `pool` chosen on the first request stays chosen for the second without OneConnect; with OneConnect the second request goes back to the virtual server's default pool. | [lifetime-pool-keepalive](../../tcl/bigip-bq-lifetime-pool-keepalive.md) · [lifetime-pool-keepalive-oneconnect](../../tcl/bigip-bq-lifetime-pool-keepalive-oneconnect.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | Plain variables persist across the requests of one connection and are shared between rules (see connection variables). | [hud-connection-variables-across-rules-keepalive](../../tcl/bigip-bq-hud-connection-variables-across-rules-keepalive.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | `persist uie` on the first request creates a record that `persist lookup` returns on the second request, with and without OneConnect (under OneConnect LB_SELECTED runs again for the second request). A single pool member cannot show whether the second request was steered by it. | [q17-persist-uie-keepalive](../../tcl/bigip-bq-q17-persist-uie-keepalive.md) · [q17-persist-uie-keepalive-oneconnect](../../tcl/bigip-bq-q17-persist-uie-keepalive-oneconnect.md) |
 
 All evidence files for this question:
 
@@ -32,6 +33,8 @@ All evidence files for this question:
 - [lifetime-header-insert-keepalive-oneconnect](../../tcl/bigip-bq-lifetime-header-insert-keepalive-oneconnect.md)
 - [lifetime-pool-keepalive](../../tcl/bigip-bq-lifetime-pool-keepalive.md)
 - [lifetime-pool-keepalive-oneconnect](../../tcl/bigip-bq-lifetime-pool-keepalive-oneconnect.md)
+- [q17-persist-uie-keepalive](../../tcl/bigip-bq-q17-persist-uie-keepalive.md)
+- [q17-persist-uie-keepalive-oneconnect](../../tcl/bigip-bq-q17-persist-uie-keepalive-oneconnect.md)
 
 ## Original question text
 
@@ -52,8 +55,8 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 36:
 
 ## What the answers mean
 
-Headers are per request. The `pool` selection is per server-side connection: it lasts as long as the server connection does, and OneConnect detaches it per request.
+Headers are per request. The `pool` selection is per server-side connection: it lasts as long as the server connection does, and OneConnect detaches it per request. Persistence records outlive the request that made them.
 
 ## Still open
 
-`persist`.
+Steering by the persistence record with two pool members.
