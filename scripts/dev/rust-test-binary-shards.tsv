@@ -131,6 +131,8 @@
 4	bpf-tcl::kernel_load	test	bpf-tcl	kernel_load
 4	f5-xc-it::differential	test	f5-xc-it	differential
 4	f5-xc-it::model	test	f5-xc-it	model
+4	f5-xc-it::report	test	f5-xc-it	report
+4	f5-xc-it::translator_source	test	f5-xc-it	translator_source
 4	tcl-bigip	lib	tcl-bigip	tcl_bigip
 4	tcl-bigip-io::ucs	test	tcl-bigip-io	ucs
 4	tcl-bytecode	lib	tcl-bytecode	tcl_bytecode

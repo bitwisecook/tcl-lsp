@@ -30,8 +30,6 @@ use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_compiler::ir::Module;
 #[cfg(test)]
-use tcl_compiler::ir::Statement;
-#[cfg(test)]
 use tcl_compiler::registry_invocation::source_structure::original_single_source_command_substitution;
 use tcl_core_types::DiagCode;
 #[cfg(test)]
@@ -58,10 +56,6 @@ mod match_criteria;
 mod source_advice;
 
 use ir_walk::walk_script;
-#[cfg(test)]
-use match_criteria::condition_to_path_match;
-#[cfg(test)]
-use source_advice::SourceExpressionAdvice;
 
 const MAX_DEPTH: u32 = 10;
 
@@ -511,12 +505,3 @@ fn round_1dp(x: f64) -> f64 {
 
 #[cfg(test)]
 mod original_getter_geometry_tests;
-
-#[cfg(test)]
-mod original_call_owner_tests;
-
-#[cfg(test)]
-mod original_expression_owner_tests;
-
-#[cfg(test)]
-mod supplied_source_registry_tests;

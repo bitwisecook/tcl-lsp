@@ -219,32 +219,4 @@ mod tests {
             );
         }
     }
-
-    #[test]
-    fn a_diagnostic_converts_to_a_finding_with_its_byte_span() {
-        let src = "when HTTP_REQUEST {\n    pool my_pool\n}";
-        let diags = get_xc_diagnostics(src);
-        let pool = diags
-            .iter()
-            .find(|d| d.code == DiagCode::Xc100)
-            .expect("`pool` is an origin-pool mapping");
-        assert_eq!(pool.severity, XcSeverity::Hint);
-        assert_eq!(
-            &src[pool.span.start() as usize..pool.span.end() as usize],
-            "pool my_pool"
-        );
-        let finding = Finding::from(pool.clone());
-        assert_eq!(finding.code, DiagCode::Xc100);
-        assert_eq!(finding.span, pool.span);
-        assert_eq!(finding.severity, Severity::Hint);
-        assert_eq!(finding.producer, Producer::Xc);
-        assert!(finding.fixes.is_empty() && finding.data.is_none());
-        // An untranslatable event is informational.
-        let l4 = get_xc_diagnostics("when CLIENT_ACCEPTED {\n    TCP::collect\n}");
-        let event = l4
-            .iter()
-            .find(|d| d.code == DiagCode::Xc201)
-            .expect("an L4 event has no XC equivalent");
-        assert_eq!(Finding::from(event.clone()).severity, Severity::Info);
-    }
 }

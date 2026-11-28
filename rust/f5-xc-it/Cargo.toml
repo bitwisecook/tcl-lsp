@@ -35,6 +35,10 @@ f5-xc = { path = "../f5-xc" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-core-types = { path = "../tcl-core-types" }
 serde_json = "1"
+tcl-lsp-core = { path = "../tcl-lsp-core" }
+tcl-compiler = { path = "../tcl-compiler" }
+tcl-lexer = { path = "../tcl-lexer" }
+tcl-dialect = { path = "../tcl-dialect" }
 
 [lints]
 workspace = true
