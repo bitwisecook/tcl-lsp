@@ -142,34 +142,3 @@ impl PrivateApplicationHookHost {
         Ok(())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn private_hook_bootstrap_retains_actual_native_release_and_memory_output() {
-        std::thread::spawn(|| {
-            let (engine, retained) =
-                private_application_hook_engine(tcl_dialect::TclVersion::V9_1, true)
-                    .expect("private C9.1 bootstrap");
-            assert_eq!(engine.vm.runtime_version(), tcl_dialect::TclVersion::V9_1);
-            assert_eq!(engine.release(), Some("tcl9.1"));
-            assert!(retained.host.environment.borrow().is_empty());
-            assert!(retained.check_quiet_host().is_ok());
-            tcl_platform::StdIo::write_stdout(retained.host.as_ref(), b"private-only");
-            assert_eq!(
-                retained.host.sinks.borrow().stdout.as_slice(),
-                b"private-only"
-            );
-            assert_eq!(
-                retained.check_quiet_host(),
-                Err(ClosedSourceRefusal::Execution)
-            );
-            drop(engine);
-            drop(retained);
-        })
-        .join()
-        .expect("private hook owner joined");
-    }
-}

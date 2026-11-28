@@ -19,6 +19,9 @@
 //! `tcl-lsp-db`'s tests that load `SpecTcl` packs or run the VM, under their
 //! old module paths.
 
+#[path = "../common/registry.rs"]
+mod common;
 mod dialect_seam;
+mod overlay_generations;
 mod tests;
 mod value_transfer_parity;

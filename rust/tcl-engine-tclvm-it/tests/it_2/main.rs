@@ -18,7 +18,11 @@
 
 //! `tcl-engine-tclvm`'s registry-reading tests, through its public API.
 
+mod c84_wide;
+mod closed_native;
 mod doors;
+mod engine;
+mod projection;
 
 /// Installs the shipped command surfaces; every test calls it before its
 /// first registry read.
