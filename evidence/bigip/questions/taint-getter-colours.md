@@ -1,6 +1,6 @@
 # Do the sanitisers and fixed-shape getters the taint checks trust produce the claimed shapes?
 
-- **Status:** partly answered
+- **Status:** answered on 21.1 (route-domain client unavailable on this unit)
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` section 6 item 16
 - **Waiting on it:** IRULE3001–IRULE3004, IRULE3101, T106 (`classify_substitution_taint` in `rust/tcl-compiler/src/taint.rs`); the registry rows in `rust/tcl-registry/src/commands/irules/`
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
@@ -22,9 +22,13 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | `HTML::encode`, `URI::encode_component` and `URI::escape` do not exist (`invalid command name`; literal `HTML::encode` is refused at load). `URI::encode` percent-encodes CR, LF, `<`, `>`, `"`, `&`, `=`, `%` but leaves `'`. `HTTP::uri` is `http://h/x` for an absolute-form request and `*` for `*`. `//evil.example/x` and `/\evil.example/x` pass through `HTTP::uri` and `HTTP::path`; `-normalized` gives `/evil.example/x`. `HTTP::redirect [HTTP::uri]` then sends `Location: //evil.example/x` and `Location: /\evil.example/x`. `IP::client_addr` and `TCP::client_port` were plain. | [item16-taint-colours](../../tcl/bigip-bq-item16-taint-colours.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | `SSL::sni name` in `CLIENTSSL_CLIENTHELLO` returned empty for every server name, including `www.example.com`; `SSL::extensions -type 0` returned the raw server_name extension with `a b\r\nc` and `a\0b` byte for byte. | [item16-ssl-sni-control-bytes](../../tcl/bigip-bq-item16-ssl-sni-control-bytes.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | An IPv6 client: `IP::client_addr` and `IP::remote_addr` are the bare literal `fd5b:6e63::80` (no brackets, zone or `%`), `TCP::client_port` digits. Route-domain clients were not available on the single-VLAN VE. | [item16-ipv6-client-addr](../../tcl/bigip-bq-item16-ipv6-client-addr.md) |
 
 All evidence files for this question:
 
+- [item16-ipv6-client-addr](../../tcl/bigip-bq-item16-ipv6-client-addr.md)
+- [item16-ssl-sni-control-bytes](../../tcl/bigip-bq-item16-ssl-sni-control-bytes.md)
 - [item16-taint-colours](../../tcl/bigip-bq-item16-taint-colours.md)
 
 ## Original question text
@@ -75,8 +79,8 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 16:
 
 ## What the answers mean
 
-`PATH_PREFIXED` must stop clearing IRULE3004: `HTTP::uri` is not always path-prefixed and a leading `//` gives a protocol-relative redirect. `HTML::encode` must not be trusted as a sanitiser because it does not exist on 21.1.
+`PATH_PREFIXED` must stop clearing IRULE3004: `HTTP::uri` is not always path-prefixed and a leading `//` gives a protocol-relative redirect. `HTML::encode` must not be trusted as a sanitiser because it does not exist on 21.1. Anything that derives the server name from `SSL::extensions` carries control bytes, so a `FQDN` colour there is wrong.
 
 ## Still open
 
-`SSL::sni` with control bytes; an IPv6 client with a route domain.
+A client in a non-default route domain (needs a unit with a second VLAN). `SSL::sni name` later in the handshake.

@@ -96,7 +96,29 @@ def diameter_send(host, port, hexs):
     c.close(); print("SENT", msg.hex())
 
 
+def tls_hello(host, port, namehex):
+    """Send one TLS 1.2 ClientHello whose server_name extension carries the given bytes, print what comes back."""
+    import os
+    name = bytes.fromhex(namehex)
+    sni = struct.pack(">H", len(name) + 3) + b"\x00" + struct.pack(">H", len(name)) + name
+    exts = (struct.pack(">HH", 0, len(sni)) + sni
+            + struct.pack(">HH", 10, 4) + struct.pack(">H", 2) + b"\x00\x17"
+            + struct.pack(">HH", 11, 2) + b"\x01\x00"
+            + struct.pack(">HH", 13, 8) + struct.pack(">H", 6) + b"\x04\x01\x05\x01\x08\x04")
+    ciphers = b"\xc0\x2f\xc0\x30\x00\x9c\x00\x2f"
+    body = (b"\x03\x03" + os.urandom(32) + b"\x00" + struct.pack(">H", len(ciphers)) + ciphers + b"\x01\x00"
+            + struct.pack(">H", len(exts)) + exts)
+    hs = b"\x01" + struct.pack(">I", len(body))[1:] + body
+    rec = b"\x16\x03\x01" + struct.pack(">H", len(hs)) + hs
+    c = socket.create_connection((host, int(port)), timeout=5); c.sendall(rec)
+    try:
+        c.settimeout(3); d = c.recv(64); print("REPLY", d[:6].hex(), len(d))
+    except OSError as e:
+        print("NOREPLY", e)
+    c.close(); print("SENT server_name", namehex)
+
+
 if __name__ == "__main__":
     f = {"mqtt-broker": lambda a: mqtt_broker(int(a[0]), a[1]), "mqtt-publish": lambda a: mqtt_publish(*a),
-         "raw-server": lambda a: raw_server(int(a[0]), a[1]), "diameter-send": lambda a: diameter_send(*a)}
+         "raw-server": lambda a: raw_server(int(a[0]), a[1]), "diameter-send": lambda a: diameter_send(*a), "tls-hello": lambda a: tls_hello(*a)}
     f[sys.argv[1]](sys.argv[2:])
