@@ -1138,6 +1138,3 @@ impl Default for Analyser {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod retained_configuration_consumer_tests;

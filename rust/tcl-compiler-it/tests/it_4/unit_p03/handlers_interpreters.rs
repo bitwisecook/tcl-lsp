@@ -20,7 +20,6 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::*;
 
 /// Whether a W123 is reported at the `nth` occurrence of `needle` in `src`.
 fn w123_at(src: &str, needle: &str, nth: usize) -> bool {

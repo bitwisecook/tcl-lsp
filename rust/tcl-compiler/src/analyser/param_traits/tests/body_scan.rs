@@ -21,51 +21,6 @@
 use super::*;
 
 #[test]
-fn selected_lambda_source_refuses_a_foreign_document_image() {
-    let source = "proc f {body} {apply {x {eval $x}} $body}";
-    let analysis = crate::analyser::Analyser::new().analyse(source, "tcl9.0");
-    let offset = u32::try_from(source.find("apply").expect("apply head")).unwrap();
-    let changed = source.replace("$body", "$other");
-    assert!(
-        selected_lambda_source(
-            &changed,
-            &analysis,
-            Some(offset),
-            0,
-            analysis.body_lexer_config.expect("analysed lexer config"),
-        )
-        .is_none()
-    );
-}
-
-/// Deep-pass helper that mirrors [`infer`] for ergonomics.
-fn infer_deep(params: &[&str], body: &str) -> HashMap<String, HashSet<ProcArgTrait>> {
-    infer_owned(params, body, true)
-}
-
-#[test]
-fn deep_pass_respects_max_depth() {
-    // Build a body nested past `MAX_DEPTH` (8 levels of
-    // `if {1} { ... }`) with `eval $deep_var` at the
-    // innermost level.  The recursion should stop before
-    // reaching the innermost level and the trait should not
-    // be surfaced.  Using `MAX_DEPTH + 2` (10) levels of
-    // nesting puts the eval below the recursion bound.
-    let depth_to_nest = usize::from(MAX_DEPTH) + 2;
-    let mut body = String::from("eval $deep_var");
-    for _ in 0..depth_to_nest {
-        body = format!("if {{1}} {{ {body} }}");
-    }
-    let deep = infer_deep(&["deep_var"], &body);
-    assert!(
-        !deep
-            .get("deep_var")
-            .is_some_and(|s| s.contains(&ProcArgTrait::Eval)),
-        "MAX_DEPTH bound should keep deeply-nested eval from being surfaced, got {deep:?}",
-    );
-}
-
-#[test]
 fn merge_traits_unions_shallow_and_deep() {
     let mut shallow: HashMap<String, HashSet<ProcArgTrait>> = HashMap::new();
     shallow

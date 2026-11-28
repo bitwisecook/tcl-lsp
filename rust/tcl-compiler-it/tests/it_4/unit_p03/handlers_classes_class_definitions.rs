@@ -488,3 +488,25 @@ fn handle_oo_class_create_with_body() {
     let open = u32::try_from(src.find('{').unwrap()).unwrap();
     assert_eq!(a.all_classes["::MyClass"].body_span, span(open, open + 15));
 }
+
+/// `oo::objdefine` names its receiver by a `$var` word, braced or not, and
+/// a literal object by its spelling. tclsh 8.6.18 and 9.0.4 print `1 2 3`
+/// for the three forms over one object. The variable holding the object
+/// is used by the call, so the analysis reports nothing for any form.
+#[test]
+fn handle_oo_objdefine_records_its_receiver_word() {
+    crate::install_surfaces();
+    for receiver in ["$obj", "${obj}", "obj"] {
+        let result = Analyser::new().analyse(
+            &format!(
+                "oo::object create obj\nset obj obj\noo::objdefine {receiver} {{method m {{}} {{return 1}}}}\n"
+            ),
+            "tcl8.6",
+        );
+        assert!(
+            result.diagnostics.is_empty(),
+            "{receiver}: {:?}",
+            result.diagnostics
+        );
+    }
+}

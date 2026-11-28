@@ -27,9 +27,6 @@ mod interpreters;
 mod name_resolution;
 mod namespaces;
 mod procedures;
-mod scope_aliases;
-mod value_provenance;
-mod written_variables;
 
 fn esc_tok(span: Span) -> Token {
     Token::new(TokenType::Esc, span)
@@ -55,14 +52,6 @@ fn elements(text: &str) -> Option<Vec<String>> {
         tcl_lexer::LexerConfig::default(),
     )?;
     Some(std::iter::once(head).chain(args).collect())
-}
-
-/// Analyse `source` as Tcl 8.6 and keep the walk's state: the handlers
-/// read each word from the analysed source, which a bare token list lacks.
-fn analysed(source: &str) -> Analyser {
-    let mut analyser = Analyser::new();
-    analyser.analyse_and_retain_result_for_test(source, "tcl8.6");
-    analyser
 }
 
 // handle_namespace_eval_command

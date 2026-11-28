@@ -227,3 +227,24 @@ fn deep_pass_bounds_alternating_if_apply_nesting() {
              MAX_DEPTH (reset-to-0 bypass regression?)"
     );
 }
+
+/// Deeper than the deep pass's recursion bound (`MAX_DEPTH`, 8 levels of
+/// nesting) the `eval $deep_var` at the innermost level is not surfaced.
+#[test]
+fn deep_pass_respects_max_depth() {
+    crate::install_surfaces();
+    // Build a body nested past the bound (10 levels of `if {1} { ... }`)
+    // with `eval $deep_var` at the innermost level. The recursion stops
+    // before reaching it and the trait is not surfaced.
+    let mut body = String::from("eval $deep_var");
+    for _ in 0..10 {
+        body = format!("if {{1}} {{ {body} }}");
+    }
+    let deep = infer_deep(&["deep_var"], &body);
+    assert!(
+        !deep
+            .get("deep_var")
+            .is_some_and(|s| s.contains(&ProcArgTrait::Eval)),
+        "the depth bound should keep a deeply-nested eval from being surfaced, got {deep:?}",
+    );
+}
