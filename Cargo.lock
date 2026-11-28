@@ -488,6 +488,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "bpf-tcl-ir-it"
+version = "0.1.0"
+dependencies = [
+ "bpf-tcl-ir",
+ "tcl-compiler",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-registry",
+ "tcl-syntax",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4827,9 +4839,14 @@ dependencies = [
 name = "tcl-engine-tclvm-it"
 version = "0.1.0"
 dependencies = [
+ "tcl-dialect",
  "tcl-engine-api",
  "tcl-engine-tclvm",
+ "tcl-native-model",
  "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-syntax",
+ "tcl-vm",
 ]
 
 [[package]]
@@ -5067,7 +5084,9 @@ dependencies = [
 name = "tcl-lsp-db-it"
 version = "0.1.0"
 dependencies = [
+ "rayon",
  "salsa",
+ "serde_json",
  "tcl-bytecode",
  "tcl-compiler",
  "tcl-dialect",
@@ -5078,6 +5097,8 @@ dependencies = [
  "tcl-registry",
  "tcl-runtime-api",
  "tcl-spectcl",
+ "tcl-syntax",
+ "tcl-test-support",
  "tcl-vm",
 ]
 

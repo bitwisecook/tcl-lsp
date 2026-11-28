@@ -225,12 +225,6 @@ impl RetainedModuleTable {
         }
         self.entries.insert(key, (self.clock, module));
     }
-
-    /// The modules the table holds.
-    #[cfg(test)]
-    fn len(&self) -> usize {
-        self.entries.len()
-    }
 }
 
 /// The database's retained-module table. An input, so the interned collector
@@ -640,78 +634,4 @@ pub(super) fn lattice_request_key<'db>(
         },
         ValueTransferContext::of(db, req.analysis_context.clone(), epoch),
     )
-}
-
-#[cfg(test)]
-mod retained_module_tests {
-    use super::{RETAINED_MODULE_CAPACITY, RetainedModuleTable, RetainedModules};
-    use crate::{SourceFile, TclDatabase};
-    use std::sync::Arc;
-
-    type Entry = (
-        super::RetainedModuleKey,
-        Arc<tcl_compiler::compilation_unit::LoweredModule>,
-    );
-
-    /// A database holding the retained module of one analysed document.
-    fn analysed() -> (TclDatabase, Entry) {
-        let db = TclDatabase::default();
-        let file = SourceFile::new(
-            &db,
-            "proc p {} { return 1 }\np\n".to_owned(),
-            "tcl8.6".to_owned(),
-            None,
-        );
-        let config = crate::tests::cfg(&db);
-        let _ = crate::compiler_check_diagnostics(&db, file, config);
-        let entry = {
-            let table = RetainedModules::get(&db).table(&db).lock().unwrap();
-            let (key, (_, module)) = table
-                .entries
-                .iter()
-                .next()
-                .expect("the build retains its module");
-            (key.clone(), Arc::clone(module))
-        };
-        (db, entry)
-    }
-
-    /// Past its capacity the table gives up the least recently used module,
-    /// one at a time: a workspace with more live (document, configuration)
-    /// pairs than the capacity keeps reusing the ones it touches rather than
-    /// losing every entry at once (#2543 review).
-    #[test]
-    fn past_capacity_only_the_least_recently_used_module_goes() {
-        let (_db, ((_, inputs), module)) = analysed();
-        let full = module.inputs().clone();
-        let mut table = RetainedModuleTable::default();
-        let key = |n: u64| (salsa::Id::from_bits(n + 1), inputs.clone());
-        for n in 0..RETAINED_MODULE_CAPACITY as u64 {
-            table.insert(key(n), Arc::clone(&module));
-        }
-        assert!(table.get(&key(0), &full).is_some());
-        table.insert(key(9999), Arc::clone(&module));
-        assert_eq!(table.len(), RETAINED_MODULE_CAPACITY);
-        assert!(
-            table.get(&key(0), &full).is_some(),
-            "a recently used entry stays"
-        );
-        assert!(
-            table.get(&key(1), &full).is_none(),
-            "the least recently used goes"
-        );
-        assert!(table.get(&key(9999), &full).is_some());
-    }
-
-    /// The table belongs to its database: dropping the database releases
-    /// every module it retained (#2543 review).
-    #[test]
-    fn a_dropped_database_releases_its_retained_modules() {
-        let (db, (_, module)) = analysed();
-        let weak = Arc::downgrade(&module);
-        drop(module);
-        assert!(weak.upgrade().is_some(), "the database retains the module");
-        drop(db);
-        assert!(weak.upgrade().is_none(), "the dropped database released it");
-    }
 }
