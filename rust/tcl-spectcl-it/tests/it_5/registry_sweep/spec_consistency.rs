@@ -265,8 +265,8 @@ fn is_bare_operator_head(spec: &tcl_registry::CommandSpec) -> bool {
 /// registry-metadata: `runtime_backing` is registry data.
 #[test]
 fn a_spec_outside_the_core_set_declares_only_its_own_builtin() {
-    crate::install_surfaces();
     use tcl_registry::RuntimeBacking;
+    crate::install_surfaces();
 
     let specs = tcl_registry::installed().specs_of("tcl");
     let core: std::collections::BTreeMap<&str, RuntimeBacking> = specs
@@ -312,8 +312,8 @@ fn a_spec_outside_the_core_set_declares_only_its_own_builtin() {
 /// registry-metadata: `runtime_backing` is registry data.
 #[test]
 fn a_shipped_builtin_names_its_registered_implementation() {
-    crate::install_surfaces();
     use tcl_registry::{BodySource, RuntimeBacking};
+    crate::install_surfaces();
 
     let registry = CommandRegistry::build_default();
     let mut shipped = 0;

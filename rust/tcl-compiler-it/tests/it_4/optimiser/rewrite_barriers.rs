@@ -227,8 +227,8 @@ fn closed_native_consumer_refuses_callbacks_rebinding_and_value_escape() {
 /// reads: its writes are never unused or dead stores (#2413).
 #[test]
 fn sharedvar_writes_are_kept() {
-    crate::install_surfaces();
     const IR: &str = "f5-irules";
+    crate::install_surfaces();
     for src in [
         "when CLIENT_ACCEPTED {\n    sharedvar mode\n    set mode 1\n}\n\
          when SERVER_CONNECTED {\n    sharedvar mode\n    if {$mode == 1} { log local0. \"one\" }\n    set mode 2\n}\n",
@@ -253,8 +253,8 @@ fn sharedvar_writes_are_kept() {
 /// The same body in a Tcl procedure is a proved constant and is rewritten.
 #[test]
 fn a_handler_store_is_a_semantic_fact_and_never_a_rewrite() {
-    crate::install_surfaces();
     use tcl_compiler::analyses::{ConstValue, LatticeValue};
+    crate::install_surfaces();
     let handler = "when HTTP_REQUEST {\nset x 1\nlog local0. \"v=$x\"\n}";
     let registry = static_context_for("f5-irules").commands();
     let cu = CompilationUnit::build_for_dialect(handler, registry, false, "f5-irules");

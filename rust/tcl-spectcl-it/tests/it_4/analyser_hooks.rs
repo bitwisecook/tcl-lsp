@@ -88,8 +88,8 @@ fn full_registry() -> CommandRegistry {
 /// empty subcommand.
 #[test]
 fn analyser_hook_stamps_match_the_former_guard_list() {
-    crate::install_surfaces();
     use AnalyserHookId as H;
+    crate::install_surfaces();
     // Eleven variants are retired whose handler's only command-specific
     // knowledge was a position or a keyword a descriptor states — `Try`, `For`, `DictFor`, `DictUpdate`, `Incr`, `Append`,
     // `Lappend`, `Upvar`, `NamespaceUpvar`, `Global` and `Variable` — so
@@ -252,8 +252,8 @@ fn analyser_hook_stamps_agree_across_dialect_twins() {
 /// disjoint.)
 #[test]
 fn analyser_hook_stamps_are_disjoint_from_definer_families() {
-    crate::install_surfaces();
     use tcl_registry::definer::DefinerFamily;
+    crate::install_surfaces();
     let reg = full_registry();
     for name in reg.command_names() {
         for spec in reg.specs(name) {
@@ -284,7 +284,6 @@ fn analyser_hook_stamps_are_disjoint_from_definer_families() {
 /// through the one consumer door.
 #[test]
 fn command_table_transitions_match_the_former_name_matches() {
-    crate::install_surfaces();
     use tcl_registry::{CommandBindingTransition, InvocationWord, InvocationWords};
 
     /// The binding facts `head args…` states, under the plain profile.
@@ -299,6 +298,7 @@ fn command_table_transitions_match_the_former_name_matches() {
         .cloned()
         .collect()
     }
+    crate::install_surfaces();
 
     let reg = full_registry();
 

@@ -28,7 +28,6 @@ use super::*;
 /// whose wait an unset ends too, so its transfer stays generic.
 #[test]
 fn each_may_write_declaration_answers_a_may_bind_of_its_target() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::{BindingKind, LiteralInputs};
     type Declaration = (
         &'static str,
@@ -36,6 +35,7 @@ fn each_may_write_declaration_answers_a_may_bind_of_its_target() {
         &'static [&'static str],
         Option<BindingKind>,
     );
+    crate::install_surfaces();
     let declarations: [Declaration; 11] = [
         ("file", Some("stat"), &["f", "st"], Some(BindingKind::Array)),
         (

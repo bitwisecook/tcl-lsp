@@ -362,8 +362,8 @@ fn unpack(set: &PackSet) -> &tcl_spectcl::PackCommand {
 /// spec carries `CodegenHookId::Lassign`.
 #[test]
 fn a_workspace_stamp_without_alias_of_is_refused_and_names_the_target() {
-    crate::install_surfaces();
     use tcl_dialect::model::WorkspaceTrust;
+    crate::install_surfaces();
     let set = load_one(
         "stamp-no-alias",
         &unpack_pack(None),
@@ -391,8 +391,8 @@ fn a_workspace_stamp_without_alias_of_is_refused_and_names_the_target() {
 /// the command keeps its `alias_of` — only the stamp goes.
 #[test]
 fn a_workspace_stamp_with_alias_of_is_refused_by_the_tier_gate() {
-    crate::install_surfaces();
     use tcl_dialect::model::WorkspaceTrust;
+    crate::install_surfaces();
     let source = unpack_pack(Some("lassign"));
     for (tier, trust, label) in [
         (
@@ -435,8 +435,8 @@ fn a_workspace_stamp_with_alias_of_is_refused_by_the_tier_gate() {
 /// dropped stamp.
 #[test]
 fn a_refused_stamp_costs_no_analysis_fact() {
-    crate::install_surfaces();
     use tcl_dialect::model::WorkspaceTrust;
+    crate::install_surfaces();
     let source = unpack_pack(Some("lassign"));
     let set = load_one(
         "stamp-costs-nothing",
@@ -813,8 +813,8 @@ fn a_package_moving_in_the_graph_changes_what_its_pack_loads() {
 /// anything`.
 #[test]
 fn a_manifest_that_places_nothing_does_not_lift_its_pack() {
-    crate::install_surfaces();
     use tcl_dialect::model::DependencyTier;
+    crate::install_surfaces();
     let root = stage_packages("capability-unplaced", "require direct 1.0.0\n");
     let manifest = root.join("lib/direct-1.0.0/tclpkg.tcl");
 
@@ -856,8 +856,8 @@ fn a_manifest_that_places_nothing_does_not_lift_its_pack() {
 /// that has none.
 #[test]
 fn a_pack_no_package_ships_is_not_narrowed() {
-    crate::install_surfaces();
     use tcl_dialect::model::WorkspaceTrust;
+    crate::install_surfaces();
     let set = load_one(
         "capability-none",
         &packaged_pack("vendor"),

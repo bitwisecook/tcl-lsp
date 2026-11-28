@@ -113,7 +113,6 @@ pub(super) fn assert_arity_windows_consistent(
 /// real specs means "nothing is wrong" rather than "nothing is checked".
 #[test]
 fn arity_window_gate_rejects_each_malformed_shape() {
-    crate::install_surfaces();
     fn window(
         introduced: Option<&'static str>,
         retired: Option<&'static str>,
@@ -135,6 +134,7 @@ fn arity_window_gate_rejects_each_malformed_shape() {
         });
         assert!(caught.is_err(), "the gate must reject {why}");
     }
+    crate::install_surfaces();
 
     // A well-formed pair is accepted — the FN guard, so the cases below fail
     // for their stated reason and not because the helper rejects everything.
@@ -248,7 +248,6 @@ fn assert_spec_stamp_windows_consistent(spec: &tcl_registry::CommandSpec, what: 
 /// The malformed shapes below are what it exists to reject.
 #[test]
 fn stamp_windows_never_overlap() {
-    crate::install_surfaces();
     fn window(
         introduced: Option<&'static str>,
         retired: Option<&'static str>,
@@ -270,6 +269,7 @@ fn stamp_windows_never_overlap() {
         });
         assert!(caught.is_err(), "the gate must reject {why}");
     }
+    crate::install_surfaces();
 
     let reg = CommandRegistry::build_default();
     for name in reg.command_names() {

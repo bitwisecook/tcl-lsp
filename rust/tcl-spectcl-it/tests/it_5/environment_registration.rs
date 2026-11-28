@@ -307,7 +307,6 @@ fn a_profiles_runtime_context_follows_an_environment_extension() {
 /// sources, so the whole life cycle is asserted in one place.
 #[test]
 fn a_published_pack_set_registers_its_environments_and_dialects_and_retires_them() {
-    crate::install_surfaces();
     use std::path::PathBuf;
     use tcl_spectcl::{PackFile, discovery::Origin, pack::load_in_memory, publish_pack_set};
 
@@ -327,6 +326,7 @@ speclib picolpack 2.0 {
     command picol_eval { arity 1 }
 }
 ";
+    crate::install_surfaces();
     let set = load_in_memory(vec![(
         PackFile {
             tier: tcl_spectcl::Tier::User,

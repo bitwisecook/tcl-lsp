@@ -53,8 +53,8 @@ fn asserting_pack(command_rows: &str, body: &str, flag: &str) -> tcl_spectcl::pa
 /// parameters, and one whose author stated its evaluation.
 #[test]
 fn a_reference_body_is_a_declared_implementation_when_the_sandbox_can_express_it() {
-    crate::install_surfaces();
     use tcl_registry::pack_hooks::HookFamily;
+    crate::install_surfaces();
 
     let derived = reference_pack("", "proc vendor::double {x} {expr {$x * 2}}");
     assert!(
@@ -153,8 +153,8 @@ fn a_reference_body_is_a_declared_implementation_when_the_sandbox_can_express_it
 /// run, however plainly the sandbox could, and nothing is said of it.
 #[test]
 fn a_body_nobody_asserted_is_not_derived_from_however_plain_it_is() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::SemanticsDeclaration;
+    crate::install_surfaces();
 
     for body in [
         "proc vendor::double {x} {expr {$x * 2}}",
@@ -255,9 +255,9 @@ fn extension_pack(artefact: &[u8]) -> tcl_spectcl::PackSet {
 /// `Transient`, a state of the worker, never a verdict on the inputs.
 #[test]
 fn a_wasm_extension_implementation_runs_on_the_extension_host() {
-    crate::install_surfaces();
     use tcl_registry::extension_host;
     use tcl_registry::value_transfer::{LiteralInputs, evaluate_literal};
+    crate::install_surfaces();
 
     let artefact = b"\0asm\x01\0\0\0pkga";
     let packs = extension_pack(artefact);

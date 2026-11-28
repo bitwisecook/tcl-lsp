@@ -16,25 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use std::sync::Arc;
-use tcl_compiler::command_binding::SourceExecutionContext;
-use tcl_compiler::command_binding::compiled_preflight::ordered_locals::*;
-use tcl_compiler::command_binding::formal_topology::OriginalFormalTopology;
-use tcl_core_types::NameBytes;
-use tcl_names::command::CommandAllocationSite;
-use tcl_registry::native_compilation::{
-    NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
-};
-use tcl_syntax::naming::{
-    NativeCompiledVariableEnvironment, NativeCompiledVariableLookup, NativeCompiledVariableProtocol,
-};
-
 mod original_native_request_fixtures {
-    use crate as tcl_codegen;
     // tcl-lsp-no-smoke-include
     include!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/tests/support/native_compiled_fixture.rs"
+        "/../tcl-codegen/tests/support/native_compiled_fixture.rs"
     ));
 }
 
@@ -154,6 +140,7 @@ mod original_native_request_tests {
 
     #[test]
     fn original_native_request_formals_keep_actual_scope_and_withdraw_after_owner_retirement() {
+        crate::install_surfaces();
         let source = "proc p {a b} {set n 1; return [expr {$a + $b}]}";
         let mut fixture =
             super::original_native_request_fixtures::compiled_fixture(source, "::p", &["3", "4"]);
@@ -196,6 +183,7 @@ mod original_native_request_tests {
 
     #[test]
     fn original_native_request_formals_refuse_foreign_scope_and_keep_existing_body_boundaries() {
+        crate::install_surfaces();
         let source = "proc p {a b} {set n 1; return [expr {$a + $b}]}";
         let fixture =
             super::original_native_request_fixtures::compiled_fixture(source, "::p", &["3", "4"]);

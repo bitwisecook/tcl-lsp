@@ -107,8 +107,8 @@ fn catching(interp: &mut Interp<TclVmEngine>, script: &str) -> (i64, String, Str
 /// is the one the shell would answer to.
 #[test]
 fn the_loaded_report_bridges_to_the_default_fact() {
-    crate::install_surfaces();
     use tcl_registry::{CommandSpec, Traits};
+    crate::install_surfaces();
 
     let mut interp = Interp::new(TclVmEngine::new());
     // SAFETY: `Pkga_Init` is the test extension built against the shim header.
@@ -290,10 +290,10 @@ fn load_through_the_host_bridge_defines_the_commands() {
 /// the other way a host opts in.
 #[test]
 fn the_bundled_extension_loads_through_a_command_a_host_registers_itself() {
-    crate::install_surfaces();
     use std::rc::Rc;
 
     use tcl_engine_api::{CompileUnit, Engine};
+    crate::install_surfaces();
 
     let mut engine = TclVmEngine::new();
     engine

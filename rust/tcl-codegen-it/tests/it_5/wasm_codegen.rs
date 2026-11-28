@@ -96,8 +96,8 @@ fn compile_wasm_analysed_with(registry: &CommandRegistry, source: &str) -> WasmM
 /// (a WASM site records no pack claim).
 #[test]
 fn an_emitted_module_carries_its_identity_manifest() {
-    crate::install_surfaces();
     use tcl_runtime_api::ArtefactIdentityManifest;
+    crate::install_surfaces();
 
     for (dialect, release) in [("tcl8.4", "8.4"), ("tcl8.6", "8.6"), ("tcl9.0", "9.0")] {
         let registry = CommandRegistry::build_default().project_for_profile(

@@ -1,0 +1,9 @@
+# The parent keeps the documentation, the pack-writing helpers and the degenerate-input,
+# lifecycle, vocabulary and notice tests. Collisions between and within packs, and
+# scale, move out whole.
+file = "rust/tcl-spectcl-it/tests/it_2/pack_torture.rs"
+
+[[module]]
+name = "collisions_and_scale"
+doc = "Duplicate declarations, cross-pack claims, builtin redefinition, and loading many or very large packs."
+items = ["fn:duplicate_command_declarations_are_reported_and_the_first_wins..fn:one_broken_pack_does_not_cost_the_others"]

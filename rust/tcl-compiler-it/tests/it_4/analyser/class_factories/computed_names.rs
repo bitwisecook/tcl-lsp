@@ -377,8 +377,8 @@ fn malformed_helper_branch_cannot_fabricate_a_computed_creation_name() {
 
 #[test]
 fn deep_helper_call_chain_cannot_exhaust_the_provenance_budget() {
-    crate::install_surfaces();
     use std::fmt::Write as _;
+    crate::install_surfaces();
 
     let mut src = concat!(
         "namespace eval ::T {}\n",

@@ -230,7 +230,7 @@ mod tests {
             })
         );
         assert_eq!(got[0].target, None);
-        assert!(!got[0].obligations.is_empty());
+        assert_ne!(got[0].obligations.len(), 0);
         assert_eq!(&source[got[0].method_span.as_range()], "m");
         assert_eq!(
             tcl_irules::ilx::ilx_method_calls_from_source_context(

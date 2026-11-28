@@ -272,24 +272,6 @@ mod tests {
     }
 
     #[test]
-    fn simulation_degrades_gracefully_until_vm_is_ready() {
-        // The VM cannot yet execute the full orchestrator; the run must not
-        // panic — it returns a populated `error` and empty results.
-        let sources = vec!["when HTTP_REQUEST { pool web }".to_owned()];
-        let req = SimRequest {
-            method: "GET".to_owned(),
-            uri: "/".to_owned(),
-            ..SimRequest::default()
-        };
-        let out = simulate_irule(&sources, &["HTTP".to_owned()], &[], Some(&req));
-        // Either it ran (VM complete) or it degraded with a reason — never a
-        // panic, and `error` is the only signal that distinguishes the two.
-        if !out.error.is_empty() {
-            assert!(out.pool.is_empty() && out.node.is_empty());
-        }
-    }
-
-    #[test]
     fn decision_list_split_handles_braces() {
         // Braced elements group, nested braces stay whole (Tcl list grammar
         // via `tcl_syntax::list`).

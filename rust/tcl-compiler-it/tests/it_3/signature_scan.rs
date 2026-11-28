@@ -624,9 +624,9 @@ fn param_list_empty() {
 /// discovery tests below) rather than the walker.
 #[test]
 fn registry_definer_set_equals_former_hardcoded_list() {
-    crate::install_surfaces();
     use tcl_registry::Traits;
     use tcl_registry::definer::DefinitionShape;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut recognised: Vec<&str> = registry
         .command_names()

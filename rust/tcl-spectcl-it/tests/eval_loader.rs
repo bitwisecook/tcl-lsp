@@ -165,9 +165,9 @@ fn evaluate_through_the_interpreter(source: &str) -> Pack {
 
 #[test]
 fn every_shipped_pack_loads_identically_with_and_without_the_static_fast_path() {
-    crate::install_surfaces();
     use tcl_registry::CommandRegistry;
     use tcl_registry::command_snapshot::command_entry_json;
+    crate::install_surfaces();
 
     let files = inventory();
     assert!(
@@ -1170,8 +1170,8 @@ speclib probe 2.0 {
 /// subcommand level, through both evaluation paths.
 #[test]
 fn semantic_operation_round_trips_through_the_renderer() {
-    crate::install_surfaces();
     use std::fmt::Write as _;
+    crate::install_surfaces();
 
     let operations: Vec<_> = tcl_spectcl::semantic_operations().collect();
     assert!(
@@ -1355,7 +1355,6 @@ fn an_effect_naming_an_undeclared_family_is_a_notice() {
 /// host binds it. No row is dropped as "not yet loadable".
 #[test]
 fn a_state_transitions_block_loads_its_rows_and_its_resolver_body() {
-    crate::install_surfaces();
     use tcl_registry::pack_hooks::HookFamily;
     use tcl_registry::state_transition::{
         StateTransitionArgumentShape, StateTransitionCommit, StateTransitionDomain,
@@ -1363,6 +1362,7 @@ fn a_state_transitions_block_loads_its_rows_and_its_resolver_body() {
     };
     use tcl_registry::world_effect::{WorldEffectWriteSource, WorldStateDomain};
     use tcl_spectcl::loader::HookSource;
+    crate::install_surfaces();
     let source = r"speclib probe 2.1 {
     command probe::link {
         arity 2..
@@ -1464,9 +1464,9 @@ fn a_state_transitions_block_loads_its_rows_and_its_resolver_body() {
 /// descriptor keeps no resolver (negative).
 #[test]
 fn from_frame_effect_derives_the_alias_pairs_resolver() {
-    crate::install_surfaces();
     use tcl_registry::InvocationArguments;
     use tcl_registry::state_transition::StateTransition;
+    crate::install_surfaces();
     let source = r"speclib probe 2.1 {
     command probe::alias {
         arity 2..
@@ -1538,8 +1538,8 @@ fn from_frame_effect_derives_the_alias_pairs_resolver() {
 /// word is known to the static fast path as well as to the interpreter.
 #[test]
 fn runtime_backing_reads_each_shape_through_both_paths() {
-    crate::install_surfaces();
     use tcl_registry::RuntimeBacking;
+    crate::install_surfaces();
 
     let source = r"speclib probe 2.1 {
     command probe::bare { arity 3 }

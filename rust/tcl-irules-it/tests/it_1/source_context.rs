@@ -159,6 +159,7 @@ mod tests {
 
     #[test]
     #[allow(clippy::too_many_lines)]
+    #[allow(clippy::arc_with_non_send_sync)] // `set_cu_override` takes the unit by `Arc`
     fn configured_event_roots_preserve_literal_body_values_and_event_availability() {
         crate::support::install_surfaces();
         let source = concat!(
@@ -356,6 +357,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::arc_with_non_send_sync)] // `set_cu_override` takes the unit by `Arc`
     fn original_irules_called_body_uses_complete_source_geometry_and_not_proc_reports() {
         crate::support::install_surfaces();
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();

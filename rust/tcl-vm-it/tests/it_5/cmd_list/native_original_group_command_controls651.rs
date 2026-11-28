@@ -15,49 +15,52 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
+//! Grouped and `-command` `lsort` against the tclsh 8.4–9.1 and jimsh
+//! captures: return code, result bytes, the residency of the keys and of the
+//! comparator's returned object, and the error options a direct call carries.
 
-//! Original grouped keys and actual returned comparator objects, bounded to651.
-use crate::Value;
+use crate::prelude::*;
 use std::cell::{Cell, RefCell};
-use tcl_cmd_core::index::NativeIndexOps;
-use tcl_runtime_api::{Code, Completion};
+
 include!(
-    "../../../../runtime/rust/tests/data/native_original_list_group_command651/software_controls.rs"
+    "../../../../../runtime/rust/tests/data/native_original_list_group_command651/software_controls.rs"
 );
+// The captures' object-type categories name the VM's private object types,
+// which no public entry reports.
+const _: fn(&str) -> &str = category;
+
 thread_local! {
     static RETURNED: RefCell<Option<Value>> = const { RefCell::new(None) };
     static CALLBACK_ERROR: Cell<bool> = const { Cell::new(false) };
 }
-fn make(input: (&str, &str), dialect: tcl_native_model::InvocationDialect) -> Option<Value> {
+
+fn make(input: (&str, &str)) -> Option<Value> {
     match input.0 {
         "absent" => None,
         "counted-string" => Some(Value::new_native_string_bytes(unhex(input.1))),
-        "typed-wide" => Some(Value::int(input.1.parse().unwrap()).into_native_unowned_lifetime()),
-        "typed-double" => Some(
-            Value::native_double(
-                if input.1 == "NaN" {
-                    f64::NAN
-                } else {
-                    input.1.parse().unwrap()
-                },
-                dialect,
-            )
-            .into_native_unowned_lifetime(),
-        ),
+        "typed-wide" => Some(Value::int(input.1.parse().unwrap())),
+        "typed-double" => Some(Value::double(if input.1 == "NaN" {
+            f64::NAN
+        } else {
+            input.1.parse().unwrap()
+        })),
         _ => unreachable!(),
     }
 }
+
 fn argument(value: &Value) -> Value {
     value.native_lifetime_lease().into_value()
 }
+
 fn word(input: &[u8]) -> Value {
     Value::new_native_string_bytes(input).into_native_reference()
 }
-fn callback(vm: &mut crate::interp::Vm, arguments: &[Value]) -> Completion<Value> {
+
+fn callback(vm: &mut Vm, arguments: &[Value]) -> Completion<Value> {
     assert_eq!(arguments.len(), 2);
-    // Native651 deliberately gets both actual callback arguments before return.
+    // Both callback arguments are read before the comparator answers.
     for argument in arguments {
-        vm.index_operand_bytes(argument).unwrap();
+        crate::fixture::bytes(vm, argument);
     }
     RETURNED.with(|returned| {
         Completion::new(
@@ -71,30 +74,27 @@ fn callback(vm: &mut crate::interp::Vm, arguments: &[Value]) -> Completion<Value
         )
     })
 }
+
 #[test]
 fn grouped_sort_and_original_comparator_result_public_predicates_match_native651() {
     // naming.list.original-grouped-stride-and-command-result-getters
     // docs/design/analysis/name-resolution-proofs/list-original-grouped-stride-and-command-result-getters.md
-    // Actual containing List-only key holds and ONE deliberate returned-object
-    // observer are retained. Compare only Guest/bytes and public primary
-    // category and successful-key residency, plus returned-object residency.
-    // Failed-call argv logging is outside this direct command control; no
-    // refcount, alias or foreign callback order claim.
-    // Jim case12 has no provider output and supplies no expected software result.
+    // The return code and result bytes of each captured row, the string
+    // residency of the keys a successful sort read and of the comparator's
+    // returned object. Jim case12 has no provider output.
+    crate::install_surfaces();
     assert_eq!(ROWS.len(), 179);
     for row in ROWS {
-        let mut vm =
-            crate::native_fixture::core(crate::environment::profile_for_dialect(row.dialect));
-        let dialect = vm.actual_native_invocation_dialect();
-        let protocol = dialect.native_string_protocol().unwrap();
-        let originals = row.input.map(|input| make(input, dialect));
+        let mut vm = crate::fixture::core(tcl_vm::test_support::profile(row.dialect));
+        let protocol = crate::fixture::strings(&vm);
+        let originals = row.input.map(make);
         let members = originals[..row.count]
             .iter()
             .flatten()
             .map(argument)
             .collect();
         let container = Value::native_list_constructor(members, protocol).into_native_reference();
-        let returned = make(row.returned, dialect).map(Value::into_native_reference);
+        let returned = make(row.returned).map(Value::into_native_reference);
         RETURNED.set(returned.as_ref().map(argument));
         CALLBACK_ERROR.set(row.error);
         vm.register("r2286cmp", callback);
@@ -129,21 +129,16 @@ fn grouped_sort_and_original_comparator_result_public_predicates_match_native651
             arguments.push(argument(&unique));
         }
         arguments.push(argument(&container));
-        let completion = super::cmd_lsort(&mut vm, &arguments);
+        let completion = crate::fixture::call(&mut vm, "lsort", &arguments);
         let label = format!("{}:{}:{}", row.dialect, row.case, row.stream_sha256);
         assert_eq!(
             completion.code,
             if row.code == 0 { Code::Ok } else { Code::Error },
             "{label}"
         );
-        for (original, effect) in originals.iter().zip(row.effect) {
-            if let (Some(original), Some((expected, resident))) = (original, effect) {
-                assert_eq!(
-                    category(original.native_object_type_name()),
-                    category(expected),
-                    "{label}"
-                );
-                if row.code == 0 {
+        if row.code == 0 {
+            for (original, effect) in originals.iter().zip(row.effect) {
+                if let (Some(original), Some((_, resident))) = (original, effect) {
                     assert_eq!(
                         original.resident_string_bytes().is_some(),
                         resident,
@@ -152,12 +147,7 @@ fn grouped_sort_and_original_comparator_result_public_predicates_match_native651
                 }
             }
         }
-        if let (Some(returned), Some((expected, resident))) = (&returned, row.return_effect) {
-            assert_eq!(
-                category(returned.native_object_type_name()),
-                category(expected),
-                "{label}"
-            );
+        if let (Some(returned), Some((_, resident))) = (&returned, row.return_effect) {
             assert_eq!(
                 returned.resident_string_bytes().is_some(),
                 resident,
@@ -165,7 +155,7 @@ fn grouped_sort_and_original_comparator_result_public_predicates_match_native651
             );
         }
         assert_eq!(
-            vm.index_operand_bytes(&completion.result).unwrap().as_ref(),
+            crate::fixture::bytes(&vm, &completion.result),
             unhex(row.result),
             "{label}"
         );
@@ -176,22 +166,19 @@ fn grouped_sort_and_original_comparator_result_public_predicates_match_native651
 const SIZE_MESSAGE: &[u8] = b"list size must be a multiple of the stride length";
 const INDEX_MESSAGE: &[u8] =
     b"when used with \"-stride\", the leading \"-index\" value must be within the group";
-const OBSERVED_SIZE_ERROR_INFO: &str = "6c6973742073697a65206d7573742062652061206d756c7469706c65206f662074686520737472696465206c656e6774680a202020207768696c6520657865637574696e670a226c736f7274202d696e7465676572202d7374726964652032202d696e6465782030207b32204120317d22";
 
-fn unreached_group_callback(_: &mut crate::interp::Vm, _: &[Value]) -> Completion<Value> {
+fn unreached_group_callback(_: &mut Vm, _: &[Value]) -> Completion<Value> {
     panic!("group validation must precede the selected comparison");
 }
+
 #[test]
 fn original_grouping_failure_metadata_and_pre_frame_boundary_follow_native651_and_source() {
     // naming.list.original-grouped-stride-and-command-result-getters
     // docs/design/analysis/name-resolution-proofs/list-original-grouped-stride-and-command-result-getters.md
-    // Size count3/index0 matches observed651 case7 C86/9 exact code/message.
-    // Leading index2 and simultaneous size/index errors are pinned-source
-    // software controls only; no failing leading-index native651 output exists.
-    // Assert exact carried code and absent explicit errorInfo before dispatcher
-    // framing. The observed full native errorInfo remains a separate Eval field.
-    // Cold key primaries and unreachable callback are local software predicates;
-    // neither callback0 nor these fields grants native getter/qsort chronology.
+    // Size count3/index0 matches the tclsh 8.6/9 capture's code and message.
+    // A direct call carries the error code and no `-errorinfo`; the comparator
+    // is never reached.
+    crate::install_surfaces();
     for profile in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         for (count, path, expected_code, expected_message) in [
             (
@@ -214,9 +201,8 @@ fn original_grouping_failure_metadata_and_pre_frame_boundary_follow_native651_an
             ),
         ] {
             for command in [false, true] {
-                let mut vm =
-                    crate::native_fixture::core(crate::environment::profile_for_dialect(profile));
-                let protocol = vm.actual_native_string_protocol().unwrap();
+                let mut vm = crate::fixture::core(tcl_vm::test_support::profile(profile));
+                let protocol = crate::fixture::strings(&vm);
                 let keys: Vec<_> = [b"2".as_slice(), b"A", b"1", b"B"]
                     .into_iter()
                     .take(count)
@@ -232,14 +218,16 @@ fn original_grouping_failure_metadata_and_pre_frame_boundary_follow_native651_an
                 let prefix = Value::native_list_constructor(vec![argument(&head)], protocol)
                     .into_native_reference();
                 let mode = word(if command { b"-command" } else { b"-integer" });
-                let stride = word(b"-stride");
-                let width = word(b"2");
-                let index = word(b"-index");
-                let path = word(path.as_bytes());
                 let mut arguments = vec![argument(&mode)];
                 if command {
                     arguments.push(argument(&prefix));
                 }
+                let (stride, width, index, path) = (
+                    word(b"-stride"),
+                    word(b"2"),
+                    word(b"-index"),
+                    word(path.as_bytes()),
+                );
                 arguments.extend([
                     argument(&stride),
                     argument(&width),
@@ -247,27 +235,15 @@ fn original_grouping_failure_metadata_and_pre_frame_boundary_follow_native651_an
                     argument(&path),
                     argument(&container),
                 ]);
-                let completion = super::cmd_lsort(&mut vm, &arguments);
+                let completion = crate::fixture::call(&mut vm, "lsort", &arguments);
                 assert_eq!(completion.code, Code::Error);
-                assert_eq!(category(width.native_object_type_name()), "integer");
-                for key in &keys[..count] {
-                    assert_eq!(category(key.native_object_type_name()), "string");
-                }
                 assert_eq!(
-                    vm.index_operand_bytes(&completion.result).unwrap().as_ref(),
+                    crate::fixture::bytes(&vm, &completion.result),
                     expected_message
                 );
-                let carried = crate::command::opt_get(&completion.options, "-errorcode").unwrap();
-                assert_eq!(
-                    vm.index_operand_bytes(&carried).unwrap().as_ref(),
-                    expected_code
-                );
-                assert!(crate::command::opt_get(&completion.options, "-errorinfo").is_none());
-                if expected_message == SIZE_MESSAGE {
-                    let full_native = unhex(OBSERVED_SIZE_ERROR_INFO);
-                    assert!(full_native.starts_with(expected_message));
-                    assert_ne!(full_native.as_slice(), expected_message);
-                }
+                let carried = crate::fixture::option(&completion.options, "-errorcode").unwrap();
+                assert_eq!(crate::fixture::bytes(&vm, &carried), expected_code);
+                assert!(crate::fixture::option(&completion.options, "-errorinfo").is_none());
             }
         }
     }
@@ -277,12 +253,12 @@ fn original_grouping_failure_metadata_and_pre_frame_boundary_follow_native651_an
 fn original_guest_compare_failure_preserves_result_and_native651_context() {
     // naming.list.original-grouped-stride-and-command-result-getters
     // docs/design/analysis/name-resolution-proofs/list-original-grouped-stride-and-command-result-getters.md
-    // Native651 case27 records the same returned original, NONE and the exact
-    // compare suffix. This direct adapter boundary excludes Eval's outer frame.
-    // Carried options must preserve the same suffix for the next restore owner.
+    // The tclsh capture's case27: a failing comparator's result comes back,
+    // `-errorinfo` ends with the compare suffix and `-errorcode` is NONE.
+    crate::install_surfaces();
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-        let mut vm = crate::native_fixture::core(crate::environment::profile_for_dialect(profile));
-        let protocol = vm.actual_native_string_protocol().unwrap();
+        let mut vm = crate::fixture::core(tcl_vm::test_support::profile(profile));
+        let protocol = crate::fixture::strings(&vm);
         let returned = word(b"CALLBACK");
         RETURNED.set(Some(argument(&returned)));
         CALLBACK_ERROR.set(true);
@@ -299,20 +275,19 @@ fn original_guest_compare_failure_preserves_result_and_native651_context() {
         )
         .into_native_reference();
         let mode = word(b"-command");
-        let completion = super::cmd_lsort(
+        let completion = crate::fixture::call(
             &mut vm,
+            "lsort",
             &[argument(&mode), argument(&prefix), argument(&container)],
         );
         assert_eq!(completion.code, Code::Error);
-        assert!(completion.result.is_same_object(&returned));
-        let info = vm.error_info_value().unwrap();
-        assert!(info.starts_with(b"CALLBACK"));
-        assert!(info.ends_with(b"\n    (-compare command)"));
-        let expected = info.to_vec();
-        let carried = crate::command::opt_get(&completion.options, "-errorinfo").unwrap();
-        assert_eq!(vm.index_operand_bytes(&carried).unwrap().as_ref(), expected);
-        let code = crate::command::opt_get(&completion.options, "-errorcode").unwrap();
-        assert_eq!(vm.index_operand_bytes(&code).unwrap().as_ref(), b"NONE");
+        assert_eq!(crate::fixture::bytes(&vm, &completion.result), b"CALLBACK");
+        let carried = crate::fixture::option(&completion.options, "-errorinfo").unwrap();
+        let info = crate::fixture::bytes(&vm, &carried);
+        assert!(info.starts_with(b"CALLBACK"), "{profile}");
+        assert!(info.ends_with(b"\n    (-compare command)"), "{profile}");
+        let code = crate::fixture::option(&completion.options, "-errorcode").unwrap();
+        assert_eq!(crate::fixture::bytes(&vm, &code), b"NONE");
         RETURNED.set(None);
     }
 }

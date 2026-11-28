@@ -2,17 +2,13 @@
 # A count includes the tests that then fail on the poisoned registry cache mutex: they read the registry too. A test target with no such test has no row.
 # Surveyed 28 November 2026 with no such test: tcl-names, tcl-pkg, tcl-bigip-io, tcl-engine-wasm, runtime/rust (its interpreter construction installs the shipped list).
 crate	target	count	note
-f5-xc	lib	15	1 direct, 14 via the poisoned cache
-f5-xc	differential	1	1 direct, 0 via the poisoned cache
-f5-xc	model	26	1 direct, 25 via the poisoned cache
-tcl-irule-test	lib	43	1 direct, 42 via the poisoned cache
 bpf-tcl-ir	lib	62	1 direct, 61 via the poisoned cache
 tcl-engine-tclvm	lib	61	55 direct, 6 via the poisoned cache
-tcl-spec-studio	lib	108	39 direct, 69 via the poisoned cache
+tcl-spec-studio	lib	85	85 direct or via the poisoned cache
 tcl-spectcl	lib	106	27 direct, 79 via the poisoned cache
-tcl-codegen	lib	564	404 direct, 160 via the poisoned cache
-tcl-vm	lib	712	1 direct, 711 via the poisoned cache
-tcl-compiler	lib	8620	2722 direct, 5898 via the poisoned cache
+tcl-codegen	lib	550	remaining after moves to tcl-codegen-it
+tcl-vm	lib	691	712 at the survey, all direct (each run alone, --test-threads=1, fallback empty); Vm construction reads the registry
+tcl-compiler	lib	8619	8619 direct when each test runs alone (none only via the poisoned cache); per-module partition and work packages in registry-test-moves-compiler.tsv
 tcl-registry	lib	875	589 direct, 286 via the poisoned cache; the registry core: its surface tests move with the surfaces in item 264
 tcl-registry	dialect_oracle	3	3 direct, 0 via the poisoned cache; the registry core: its surface tests move with the surfaces in item 264
 tcl-registry	it_2	15	9 direct, 6 via the poisoned cache; the registry core: its surface tests move with the surfaces in item 264

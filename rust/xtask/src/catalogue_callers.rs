@@ -53,6 +53,10 @@ const SELF_PATH: &str = "rust/xtask/src/catalogue_callers.rs";
 /// Files allowed to enumerate the catalogue, each with why. Sorted by path.
 const ALLOWED: &[(&str, &str)] = &[
     (
+        "rust/tcl-cli-support-it/tests/it_4/environment.rs",
+        "tests: the document context answers like the threaded profile for every catalogue profile",
+    ),
+    (
         "rust/tcl-cli-support/src/environment.rs",
         "tests: the CLI's environment seam agrees with every catalogue profile",
     ),

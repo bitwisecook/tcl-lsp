@@ -16,27 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use rustc_hash::{FxHashMap, FxHashSet};
-use std::collections::{BTreeSet, HashMap};
-use std::sync::Arc;
-use tcl_compiler::cfg::{Block, BlockId, CfgModule, Function, LoopNode, Terminator};
-use tcl_compiler::cfg_builder::cfg_lower::matches_foreach_header;
-use tcl_compiler::cfg_builder::global_write_info::GlobalWriteInfo;
-use tcl_compiler::cfg_builder::summary_candidates::OriginalProcedureSummaryOwners;
-use tcl_compiler::cfg_builder::upvar_info::UpvarInfo;
-use tcl_compiler::command_binding::ModuleCommandBindings;
-use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ir::{CommandBindingSite, CommandTokens, Module, Script, Statement};
-use tcl_compiler::registry_invocation::OwnedInvocationMetadataContext as CfgMetadataContext;
-use tcl_compiler::var_refs::{VarReferenceScanner, VarScanOptions};
-use tcl_lexer::{Span, TokenType};
-use tcl_registry::EffectiveRegistrySemantics;
-use tcl_registry::hooks::LoweringHookId;
-use tcl_registry::{CommandRegistry, Traits};
+use tcl_compiler::ir::Statement;
+use tcl_registry::CommandRegistry;
 
-use crate::test_body_identity::{fixture_id, fixture_id_if_present};
+use crate::body_identity::fixture_id;
 use tcl_compiler::cfg_builder::*;
-use tcl_compiler::ir::{ForeachIterator, IfClause, SwitchArm, SwitchMode};
 
 fn native_registry() -> CommandRegistry {
     CommandRegistry::build_default().project_for_profile(
@@ -46,6 +30,7 @@ fn native_registry() -> CommandRegistry {
 
 #[test]
 fn folded_eval_keeps_a_separate_executable_compilation_boundary() {
+    crate::install_surfaces();
     let registry = native_registry();
     let module = tcl_compiler::lowering::lower_to_ir(
         "proc p {} {eval {set later CHILD}; set later PARENT; return $later}",
@@ -116,7 +101,7 @@ fn folded_eval_keeps_a_separate_executable_compilation_boundary() {
                 })
             })
     );
-    let assembly = crate::codegen::codegen_module(&executable, &module, &registry)
+    let assembly = tcl_codegen::codegen::codegen_module(&executable, &module, &registry)
         .expect("original source namespace");
     let body = assembly.procedures.values().next().expect("compiled p");
     assert!(body.lvt.find_bytes(b"later").is_some());

@@ -558,8 +558,8 @@ fn where_the_error_code_differs_from_c_tcl_the_difference_is_the_recorded_one() 
 /// properties that need more than one call or more than the answer.
 #[test]
 fn the_entry_point_reaches_the_frame_that_loaded_it_through_the_hosts_load() {
-    crate::install_surfaces();
     static TABLE: &[(&str, InitProc)] = &[("Doors", doors_init)];
+    crate::install_surfaces();
     let mut interp = Interp::new(TclVmEngine::new());
     // SAFETY: `Doors_Init` is the test extension built against the shim header.
     let extensions = unsafe { StaticExtensions::new(TABLE) };

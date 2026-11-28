@@ -25,25 +25,6 @@ use crate::value::Value;
 use tcl_runtime_api::Completion;
 
 impl Vm {
-    /// The display name of the command `key` ultimately came from, following
-    /// the `namespace import` chain to its source — C's
-    /// `TclGetOriginalCommand`, which backs `namespace origin`. The import
-    /// graph itself keeps the exact private placement key; rendering happens
-    /// only at this presentation boundary.
-    #[cfg(test)]
-    pub(crate) fn command_origin_key(&self, key: &str) -> String {
-        match self.ultimate_import_origin(&CommandSidecarKey::visible(key)) {
-            CommandSidecarKey::Visible(origin)
-                if self
-                    .command_token_identity(&CommandSidecarKey::visible(&origin))
-                    .is_some() =>
-            {
-                self.command_display_key(&origin)
-            }
-            CommandSidecarKey::Visible(origin) | CommandSidecarKey::Hidden(origin) => origin,
-        }
-    }
-
     /// Follow a namespace-import chain without collapsing the visible/hidden
     /// identity domain. A visible replacement may legitimately have the same
     /// spelling as a hidden source token, so lifecycle maintenance must compare

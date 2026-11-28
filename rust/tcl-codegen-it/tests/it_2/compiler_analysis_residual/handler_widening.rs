@@ -436,8 +436,8 @@ fn global_script_and_unseen_call_both_widen_seeded_parameter() {
 
 #[test]
 fn catch_header_handler_widens_seeded_parameter_on_both_dispatch_paths() {
-    crate::install_surfaces();
     use tcl_compiler::cfg_builder::{build_cfg_codegen_with_registry, build_cfg_with_registry};
+    crate::install_surfaces();
     let registry = reg();
     for body in ["", "set body_value ok"] {
         let source = format!(

@@ -1,0 +1,312 @@
+# Item 264a, tcl-compiler lib: the in-scope unit tests by module, and the work packages that move them.
+# Surveyed 28 November 2026: every lib test run alone in its own process with TCL_REGISTRY_TEST_INSTALL= and RUST_MIN_STACK=67108864.
+# In scope: 8619 tests panic with NOT_INSTALLED when run alone; none fails only on the poisoned cache. 1601 pass and stay; 22 fail for other reasons (all in the fallback-on baseline); 1 is #[ignore].
+# registry_invocation::vendor_source_barriers::scaling_tests::nested_if_heads_take_barrier_work_at_most_quadratic_in_depth overflows its stack in a whole-lib run and aborts it: run it alone (it passes alone with the fallback on, and is in scope).
+# Baseline with the fallback on (whole lib, that test skipped): 8751 pass, 1491 fail; 1468 of the in-scope tests are among those failures (notes column). A moved or rewritten test passes or fails as before.
+# module: a src path under rust/tcl-compiler/src without .rs; it owns <module>.rs and <module>/ (analyser/diagnostics alone owns diagnostics.rs and its loose files).
+# a: uses only public items (mechanical move); b: reads internals but a public observation exists; c: internal invariant with no public observation (delete with a reason under plan item 499).
+# a is a static count (identifiers each test and its helpers use, checked against crate item visibility); b and c split the rest by per-package sampling, so they are estimates.
+# Packages (id: modules, in_scope a b c, harness in rust/tcl-compiler-it, suggested model):
+#   P01: analyser/diagnostics/tests; 891 in scope, a 769, b 116, c 6; tests/it_2/unit_p01/; sonnet
+#   P02: 15 modules (rows below); 839 in scope, a 731, b 103, c 5; tests/it_3/unit_p02/; sonnet
+#   P03: analyser/handlers analyser/oo analyser/param_traits analyser/state; 730 in scope, a 512, b 201, c 17; tests/it_4/unit_p03/; sonnet
+#   P04: 28 modules (rows below); 807 in scope, a 587, b 194, c 26; tests/it_5/unit_p04/; sonnet
+#   P05: 73 modules (rows below); 747 in scope, a 333, b 250, c 164; tests/it_2/unit_p05/; opus
+#   P06: 73 modules (rows below); 533 in scope, a 171, b 222, c 140; tests/it_3/unit_p06/; opus
+#   P07: optimiser registry_invocation; 746 in scope, a 375, b 297, c 74; tests/it_4/unit_p07/; opus
+#   P08: cfg_builder lowering; 571 in scope, a 316, b 204, c 51; tests/it_5/unit_p08/; opus
+#   P09: irules_checks shimmer taint taint_interproc; 525 in scope, a 180, b 311, c 34; tests/it_2/unit_p09/; opus
+#   P10: interprocedural sccp ssa var_escape; 501 in scope, a 256, b 184, c 61; tests/it_3/unit_p10/; opus
+#   P11: 35 modules (rows below); 680 in scope, a 300, b 263, c 117; tests/it_4/unit_p11/; opus
+#   P12: 24 modules (rows below); 649 in scope, a 235, b 287, c 127; tests/it_5/unit_p12/; opus
+#   P13: 24 modules (rows below); 400 in scope, a 370, b 26, c 4; tests/it_2/unit_p13/; sonnet
+module	in_scope	a	b	c	public_observation	notes
+analyser/diagnostics/tests	891	769	116	6	Analyser::analyse(src, dialect).diagnostics (codes, spans, messages); plus compiler_checks::run_all_checks for the full `tcl diag` set	P01; 97 also fail with the fallback on
+analyser/diagnostics	6	0	6	0	Analyser::analyse(src, dialect).diagnostics (codes, spans, messages); plus compiler_checks::run_all_checks for the full `tcl diag` set	P02; 0 also fail with the fallback on
+analyser/diagnostics/dataflow	34	23	10	1	Analyser::analyse(src, dialect).diagnostics (codes, spans, messages); plus compiler_checks::run_all_checks for the full `tcl diag` set	P02; 2 also fail with the fallback on
+analyser/diagnostics/fp	574	560	13	1	Analyser::analyse(src, dialect).diagnostics (codes, spans, messages); plus compiler_checks::run_all_checks for the full `tcl diag` set	P02; 45 also fail with the fallback on
+analyser/diagnostics/helpers	20	6	13	1	Analyser::analyse(src, dialect).diagnostics (codes, spans, messages); plus compiler_checks::run_all_checks for the full `tcl diag` set	P02; 6 also fail with the fallback on
+analyser/diagnostics/original_control_advice	8	8	0	0	Analyser::analyse(src, dialect).diagnostics (codes, spans, messages); plus compiler_checks::run_all_checks for the full `tcl diag` set	P02; 0 also fail with the fallback on
+analyser/diagnostics/original_positioned_callee	3	0	3	0	Analyser::analyse(src, dialect).diagnostics (codes, spans, messages); plus compiler_checks::run_all_checks for the full `tcl diag` set	P02; 0 also fail with the fallback on
+analyser/diagnostics/original_roles	2	1	1	0	Analyser::analyse(src, dialect).diagnostics (codes, spans, messages); plus compiler_checks::run_all_checks for the full `tcl diag` set	P02; 0 also fail with the fallback on
+analyser/diagnostics/proven	5	0	5	0	Analyser::analyse(src, dialect).diagnostics (codes, spans, messages); plus compiler_checks::run_all_checks for the full `tcl diag` set	P02; 0 also fail with the fallback on
+analyser/diagnostics/security	35	3	30	2	Analyser::analyse(src, dialect).diagnostics (codes, spans, messages); plus compiler_checks::run_all_checks for the full `tcl diag` set	P02; 1 also fail with the fallback on
+analyser/diagnostics/unresolved	23	21	2	0	Analyser::analyse(src, dialect).diagnostics (codes, spans, messages); plus compiler_checks::run_all_checks for the full `tcl diag` set	P02; 2 also fail with the fallback on
+analyser/diagnostics/usage	17	11	6	0	Analyser::analyse(src, dialect).diagnostics (codes, spans, messages); plus compiler_checks::run_all_checks for the full `tcl diag` set	P02; 2 also fail with the fallback on
+analyser/diagnostics/validity	12	8	4	0	Analyser::analyse(src, dialect).diagnostics (codes, spans, messages); plus compiler_checks::run_all_checks for the full `tcl diag` set	P02; 3 also fail with the fallback on
+analyser/diagnostics/var_command	15	7	8	0	Analyser::analyse(src, dialect).diagnostics (codes, spans, messages); plus compiler_checks::run_all_checks for the full `tcl diag` set	P02; 5 also fail with the fallback on
+analyser/diagnostics/version_gate	74	72	2	0	Analyser::analyse(src, dialect).diagnostics (codes, spans, messages); plus compiler_checks::run_all_checks for the full `tcl diag` set	P02; 2 also fail with the fallback on
+analyser/diagnostics/widget_command	11	11	0	0	Analyser::analyse(src, dialect).diagnostics (codes, spans, messages); plus compiler_checks::run_all_checks for the full `tcl diag` set	P02; 1 also fail with the fallback on
+analyser/handlers	298	185	104	9	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P03; 26 also fail with the fallback on
+analyser/oo	127	109	17	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P03; 9 also fail with the fallback on
+analyser/param_traits	91	15	70	6	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P03; 15 also fail with the fallback on
+analyser/state	214	203	10	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P03; 10 also fail with the fallback on
+analyser/authenticated_report	21	1	18	2	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 5 also fail with the fallback on
+analyser/bounds_checks	65	51	12	2	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 12 also fail with the fallback on
+analyser/class_hierarchy	20	14	5	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 4 also fail with the fallback on
+analyser/class_lattice	12	0	11	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 2 also fail with the fallback on
+analyser/commands	74	50	21	3	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 6 also fail with the fallback on
+analyser/diagnostic_subject	13	10	3	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
+analyser/dispatch	5	5	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
+analyser/indirection	13	13	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
+analyser/input	9	5	4	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 1 also fail with the fallback on
+analyser/interp_visibility	14	8	5	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 5 also fail with the fallback on
+analyser/irules_event_checks	90	84	5	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 8 also fail with the fallback on
+analyser/item_tree	10	10	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 1 also fail with the fallback on
+analyser/logical_variable_alpha	3	1	2	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
+analyser/name_producer_tests	3	3	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
+analyser/original_definer	13	7	5	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 4 also fail with the fallback on
+analyser/original_members	35	31	4	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 8 also fail with the fallback on
+analyser/per_item	73	8	57	8	Analyser::analyse vs the incremental/per-item entry points, compared through public AnalysisResult fields	P04; 15 also fail with the fallback on
+analyser/provider_definition	4	4	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
+analyser/recovery	6	0	5	1	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
+analyser/scope	81	60	18	3	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 5 also fail with the fallback on
+analyser/snapshot	2	2	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
+analyser/source_integrity	2	2	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
+analyser/syntax_checks	50	50	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 0 also fail with the fallback on
+analyser/tk_checks	59	58	1	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 3 also fail with the fallback on
+analyser/types	79	64	13	2	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 5 also fail with the fallback on
+analyser/utils	37	36	1	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 1 also fail with the fallback on
+analyser/variable_alias_templates	5	1	4	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 1 also fail with the fallback on
+analyser/variable_source_declarations	9	9	0	0	public AnalysisResult from Analyser::analyse (diagnostics, procs, scopes, symbols, class hierarchy)	P04; 3 also fail with the fallback on
+command_binding/object_callbacks	9	2	4	3	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 4 also fail with the fallback on
+command_binding/object_instance	8	8	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/origin_inventory	13	5	5	3	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 1 also fail with the fallback on
+command_binding/original_alias_creation	1	1	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/original_body_namespace	9	0	5	4	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 2 also fail with the fallback on
+command_binding/original_callback_lookup	3	1	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/original_class_factory_transfer	1	1	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/original_command_mutation	7	7	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/original_command_table	23	1	13	9	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 2 also fail with the fallback on
+command_binding/original_compiled_list_owner_join_tests	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 1 also fail with the fallback on
+command_binding/original_compiler_effects	5	0	3	2	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/original_definition_body_purpose_tests	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/original_explicit_script_purpose_tests	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/original_literal_argv_rewrite	10	8	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/original_logical_source_layout_tests	5	0	3	2	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 2 also fail with the fallback on
+command_binding/original_math_function	7	5	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/original_missing_command	2	0	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/original_name_value	16	4	7	5	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 2 also fail with the fallback on
+command_binding/original_namespace_binding	3	2	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/original_namespace_body	3	1	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/original_namespace_deletion	2	2	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/original_namespace_ensure	2	1	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/original_namespace_path	3	0	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 3 also fail with the fallback on
+command_binding/original_restoration_obligation_tests	3	2	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 3 also fail with the fallback on
+command_binding/original_restored_nested_declaration_tests	3	0	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 3 also fail with the fallback on
+command_binding/original_script_parse_entry_tests	5	0	3	2	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/original_variable_compilation	4	0	2	2	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/original_variable_inventory	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/own_object_configuration	7	5	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 1 also fail with the fallback on
+command_binding/point_extents	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/pre_handler_failure	4	1	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 1 also fail with the fallback on
+command_binding/read_store_schedule	3	2	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/receiver_self	15	8	4	3	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 4 also fail with the fallback on
+command_binding/receiver_variable_inventory	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/registered_class_factory	2	0	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/retained_body_inventory	4	0	2	2	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/retained_source	18	2	10	6	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 3 also fail with the fallback on
+command_binding/retained_source_read_configuration_tests	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/root_layout_extents	2	0	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/rule_declaration	6	3	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 2 also fail with the fallback on
+command_binding/runtime_entry	36	0	22	14	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 4 also fail with the fallback on
+command_binding/scalar_body_alpha	5	3	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 1 also fail with the fallback on
+command_binding/selected_replay_formal_tests	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/semantic_equality	10	1	5	4	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 1 also fail with the fallback on
+command_binding/shared_noop_source_join_tests	2	0	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/source_alias_lookup_tests	1	1	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 1 also fail with the fallback on
+command_binding/source_analysis_cache	13	0	8	5	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 2 also fail with the fallback on
+command_binding/source_analysis_entry	5	3	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 1 also fail with the fallback on
+command_binding/source_argument_syntax	4	0	2	2	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/source_callable_static_tests	3	3	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 2 also fail with the fallback on
+command_binding/source_catalogue_advice	2	1	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/source_command_world	18	11	4	3	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 4 also fail with the fallback on
+command_binding/source_declared_command	11	8	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 8 also fail with the fallback on
+command_binding/source_declared_method_template	4	0	2	2	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/source_file	4	2	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/source_loop	8	6	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 2 also fail with the fallback on
+command_binding/source_name_lookup	4	4	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/source_point_entry	12	3	5	4	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 1 also fail with the fallback on
+command_binding/source_read_scope	4	0	2	2	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/source_representation	19	0	11	8	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 2 also fail with the fallback on
+command_binding/source_transition_advice	202	123	47	32	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 48 also fail with the fallback on
+command_binding/source_variable_access_tests	11	5	4	2	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 1 also fail with the fallback on
+command_binding/source_walk	1	1	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 1 also fail with the fallback on
+command_binding/standalone_document_layout_tests	4	0	2	2	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 2 also fail with the fallback on
+command_binding/substitution_template	6	6	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/tests	112	62	30	20	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 54 also fail with the fallback on
+command_binding/trace_registrations	1	1	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/trusted_package_transfer	2	2	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 1 also fail with the fallback on
+command_binding/unavailable_source_read_configuration_tests	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/variable_access_owners	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/variable_observers	20	14	4	2	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 1 also fail with the fallback on
+command_binding/variable_outputs	3	0	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/vendor_catalogue_advice	2	1	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P05; 0 also fail with the fallback on
+command_binding/argument_reads	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/array_destruction	3	0	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/array_iteration	1	1	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/binding_value_fixpoint_probe	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/body_template	6	3	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 4 also fail with the fallback on
+command_binding/cfg_lookup_context	5	2	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 2 also fail with the fallback on
+command_binding/command_mutations	7	5	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 1 also fail with the fallback on
+command_binding/command_observers	11	9	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 1 also fail with the fallback on
+command_binding/command_presence	16	4	7	5	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 5 also fail with the fallback on
+command_binding/command_publication	2	1	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/command_reference	9	7	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 2 also fail with the fallback on
+command_binding/compiled_invocation	28	15	8	5	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 5 also fail with the fallback on
+command_binding/compiled_preflight	19	0	11	8	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 2 also fail with the fallback on
+command_binding/compiler_inventory	22	12	6	4	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 2 also fail with the fallback on
+command_binding/conditional_body	11	3	5	3	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/conditional_expression_tests	7	0	4	3	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/conditional_source	20	12	5	3	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/constructor_execution	8	8	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 2 also fail with the fallback on
+command_binding/declaration_body_ownership	2	0	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/declaration_flow	37	0	22	15	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 3 also fail with the fallback on
+command_binding/declaration_layout	28	0	17	11	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 3 also fail with the fallback on
+command_binding/declaration_lookup	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/declaration_preview	38	4	20	14	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 16 also fail with the fallback on
+command_binding/default_manufacture_advice	2	0	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/deferred_body_index	3	0	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 3 also fail with the fallback on
+command_binding/deferred_forward	3	1	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/deferred_method	16	11	3	2	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 4 also fail with the fallback on
+command_binding/deferred_namespace_index	4	0	2	2	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 2 also fail with the fallback on
+command_binding/definition_reference_inventory	8	7	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 1 also fail with the fallback on
+command_binding/dictionary_scope	2	2	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/ensemble_compilation	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/evaluated_word	5	3	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 1 also fail with the fallback on
+command_binding/executed_script_source	3	2	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/expression_operand_advice	2	0	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 1 also fail with the fallback on
+command_binding/expression_preparation	18	7	7	4	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 4 also fail with the fallback on
+command_binding/formal_call_advice	2	0	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/formal_topology	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/formal_value	5	1	2	2	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 1 also fail with the fallback on
+command_binding/frozen_arguments	6	1	3	2	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/future_bodies	2	2	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/generated_procedures	8	1	4	3	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 1 also fail with the fallback on
+command_binding/hosted_procedure_body	3	0	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/hosted_storage_entry_tests	1	1	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/incomplete_body_metadata	3	0	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/insertion_template	2	0	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/interpreter_manufacture	1	1	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 1 also fail with the fallback on
+command_binding/invocation_reads	3	3	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/keyed_update_store	1	1	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/layout_projection_memo	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/lifecycle_advice	4	1	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 2 also fail with the fallback on
+command_binding/linked_definition	3	2	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 1 also fail with the fallback on
+command_binding/literal_object_pool	9	0	5	4	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 2 also fail with the fallback on
+command_binding/logical_definition	9	2	4	3	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 2 also fail with the fallback on
+command_binding/logical_dispatch_purpose_tests	3	0	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 1 also fail with the fallback on
+command_binding/logical_operation	13	6	4	3	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/logical_source_advice_join_tests	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/logical_word_values	3	0	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 2 also fail with the fallback on
+command_binding/materialized_footprint	31	0	19	12	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 16 also fail with the fallback on
+command_binding/math_occurrence	3	2	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 2 also fail with the fallback on
+command_binding/method_prefix	3	3	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/named_arguments	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/named_invocation	6	3	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 3 also fail with the fallback on
+command_binding/named_manufacture	6	4	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/namespace_context	1	0	1	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/namespace_slots	5	0	3	2	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/native_class_factory_roles	2	0	1	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/native_list_assignment	3	0	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 1 also fail with the fallback on
+command_binding/native_result	6	3	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 3 also fail with the fallback on
+command_binding/native_string_access	3	0	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 1 also fail with the fallback on
+command_binding/native_variable_tables	6	0	4	2	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/normal_result	18	13	3	2	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/normal_variable_continuation	2	2	0	0	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+command_binding/numeric_operand_cache	3	0	2	1	diagnostics (unknown command, arity, W1xx) via Analyser; SourceCommandBindings through SourceAnalysisEntry; `tcl explore` binding view	P06; 0 also fail with the fallback on
+optimiser	413	243	136	34	optimiser::optimise_raw / Optimisation list (codes, ranges, replacements); `tcl explore` opt view	P07; 110 also fail with the fallback on
+registry_invocation	333	132	161	40	diagnostics and CompilationUnit lowering through public types; native entries via tcl-vm public API	P07; 92 also fail with the fallback on
+cfg_builder	256	75	145	36	CompilationUnit IR/CFG through public types (ir::Module, cfg::Function); `tcl explore` ir/cfg output	P08; 78 also fail with the fallback on
+lowering	315	241	59	15	CompilationUnit IR/CFG through public types (ir::Module, cfg::Function); `tcl explore` ir/cfg output	P08; 71 also fail with the fallback on
+irules_checks	115	41	67	7	Analyser diagnostics under the f5-irules dialect (IRULE codes)	P09; 30 also fail with the fallback on
+shimmer	181	27	139	15	compiler_checks::run_all_checks shimmer diagnostics	P09; 32 also fail with the fallback on
+taint	207	101	95	11	compiler_checks::run_all_checks taint diagnostics; Analyser diagnostics	P09; 33 also fail with the fallback on
+taint_interproc	22	11	10	1	compiler_checks::run_all_checks taint diagnostics; Analyser diagnostics	P09; 13 also fail with the fallback on
+interprocedural	115	69	34	12	CompilationUnit public results (functions, ssa/sccp values, types); O-codes from optimise_raw; diagnostics	P10; 33 also fail with the fallback on
+sccp	124	67	43	14	CompilationUnit public results (functions, ssa/sccp values, types); O-codes from optimise_raw; diagnostics	P10; 38 also fail with the fallback on
+ssa	145	71	56	18	CompilationUnit public results (functions, ssa/sccp values, types); O-codes from optimise_raw; diagnostics	P10; 42 also fail with the fallback on
+var_escape	117	49	51	17	CompilationUnit public results (functions, ssa/sccp values, types); O-codes from optimise_raw; diagnostics	P10; 9 also fail with the fallback on
+allocated_instance	5	2	2	1	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
+analysis_control	4	2	1	1	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
+array_destruction	5	0	3	2	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
+auto_path_eval	76	72	3	1	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
+backend_registry	5	0	3	2	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
+body_analysis_capsule	18	12	4	2	public module API on CompilationUnit / Analyser output; diagnostics	P11; 9 also fail with the fallback on
+captured_cell	7	0	5	2	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
+cell_state_ssa	7	2	3	2	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
+common_aot_plan	33	2	22	9	public module API on CompilationUnit / Analyser output; diagnostics	P11; 16 also fail with the fallback on
+compilation_unit	103	45	41	17	CompilationUnit public results (functions, ssa/sccp values, types); O-codes from optimise_raw; diagnostics	P11; 20 also fail with the fallback on
+connection_scope	20	9	8	3	public module API on CompilationUnit / Analyser output; diagnostics	P11; 6 also fail with the fallback on
+const_subst	14	0	10	4	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
+contents_source	2	0	1	1	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
+deferred_writes	19	0	13	6	public module API on CompilationUnit / Analyser output; diagnostics	P11; 11 also fail with the fallback on
+depth_guard	9	1	6	2	public module API on CompilationUnit / Analyser output; diagnostics	P11; 1 also fail with the fallback on
+dictionary_bindings	6	2	3	1	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
+dispatch_proof	16	0	11	5	public module API on CompilationUnit / Analyser output; diagnostics	P11; 2 also fail with the fallback on
+environment_ingress	10	5	3	2	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
+execution_region	1	0	1	0	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
+existence_query	8	0	6	2	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
+gvn	68	63	3	2	CompilationUnit public results (functions, ssa/sccp values, types); O-codes from optimise_raw; diagnostics	P11; 11 also fail with the fallback on
+increment_rewrite	2	0	1	1	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
+ir	14	9	3	2	CompilationUnit IR/CFG through public types (ir::Module, cfg::Function); `tcl explore` ir/cfg output	P11; 0 also fail with the fallback on
+ir_helpers	27	11	11	5	CompilationUnit IR/CFG through public types (ir::Module, cfg::Function); `tcl explore` ir/cfg output	P11; 3 also fail with the fallback on
+lambda_literal	1	0	1	0	public module API on CompilationUnit / Analyser output; diagnostics	P11; 1 also fail with the fallback on
+lattice_rebase	5	3	1	1	public module API on CompilationUnit / Analyser output; diagnostics	P11; 2 also fail with the fallback on
+literal_contents	4	2	1	1	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
+lowering_hooks	24	15	6	3	public module API on CompilationUnit / Analyser output; diagnostics	P11; 2 also fail with the fallback on
+math_function_binding	4	1	2	1	public module API on CompilationUnit / Analyser output; diagnostics	P11; 1 also fail with the fallback on
+memory_ssa	16	1	11	4	public module API on CompilationUnit / Analyser output; diagnostics	P11; 1 also fail with the fallback on
+mixed_region_plan	9	2	5	2	public module API on CompilationUnit / Analyser output; diagnostics	P11; 1 also fail with the fallback on
+native_byte_compilation	24	0	17	7	public module API on CompilationUnit / Analyser output; diagnostics	P11; 4 also fail with the fallback on
+native_integer_proof	19	0	13	6	public module API on CompilationUnit / Analyser output; diagnostics	P11; 13 also fail with the fallback on
+native_numeric	27	8	13	6	public module API on CompilationUnit / Analyser output; diagnostics	P11; 4 also fail with the fallback on
+object_types	68	31	26	11	public module API on CompilationUnit / Analyser output; diagnostics	P11; 13 also fail with the fallback on
+place_bridge	18	5	9	4	public module API on CompilationUnit / Analyser output; diagnostics	P12; 6 also fail with the fallback on
+provider_fixtures	12	0	8	4	public module API on CompilationUnit / Analyser output; diagnostics	P12; 7 also fail with the fallback on
+raw_binding	12	6	4	2	public module API on CompilationUnit / Analyser output; diagnostics	P12; 0 also fail with the fallback on
+realm	56	22	24	10	public module API on CompilationUnit / Analyser output; diagnostics	P12; 6 also fail with the fallback on
+rendered_properties	7	0	5	2	public module API on CompilationUnit / Analyser output; diagnostics	P12; 6 also fail with the fallback on
+script_arg	6	4	1	1	public module API on CompilationUnit / Analyser output; diagnostics	P12; 0 also fail with the fallback on
+script_binds	15	0	11	4	public module API on CompilationUnit / Analyser output; diagnostics	P12; 2 also fail with the fallback on
+semantic_analysis	8	2	4	2	public module API on CompilationUnit / Analyser output; diagnostics	P12; 2 also fail with the fallback on
+side_effects	31	15	11	5	public module API on CompilationUnit / Analyser output; diagnostics	P12; 2 also fail with the fallback on
+signature_scan	82	40	29	13	public module API on CompilationUnit / Analyser output; diagnostics	P12; 4 also fail with the fallback on
+slot_allocation	6	0	4	2	public module API on CompilationUnit / Analyser output; diagnostics	P12; 3 also fail with the fallback on
+source_graph	7	2	3	2	public module API on CompilationUnit / Analyser output; diagnostics	P12; 2 also fail with the fallback on
+static_loops	27	20	5	2	public module API on CompilationUnit / Analyser output; diagnostics	P12; 2 also fail with the fallback on
+table_value_provenance	1	0	1	0	public module API on CompilationUnit / Analyser output; diagnostics	P12; 1 also fail with the fallback on
+tcl_expr_eval	2	1	1	0	public module API on CompilationUnit / Analyser output; diagnostics	P12; 0 also fail with the fallback on
+type_infer	51	22	20	9	CompilationUnit public results (functions, ssa/sccp values, types); O-codes from optimise_raw; diagnostics	P12; 7 also fail with the fallback on
+unit_scope	72	7	45	20	CompilationUnit public results (functions, ssa/sccp values, types); O-codes from optimise_raw; diagnostics	P12; 26 also fail with the fallback on
+value_provenance	5	0	3	2	public module API on CompilationUnit / Analyser output; diagnostics	P12; 3 also fail with the fallback on
+value_transfer	37	13	17	7	CompilationUnit public results (functions, ssa/sccp values, types); O-codes from optimise_raw; diagnostics	P12; 13 also fail with the fallback on
+var_observability	30	18	8	4	public module API on CompilationUnit / Analyser output; diagnostics	P12; 1 also fail with the fallback on
+var_resolve	78	33	31	14	public module API on CompilationUnit / Analyser output; diagnostics	P12; 3 also fail with the fallback on
+variable_bindings	38	4	24	10	public module API on CompilationUnit / Analyser output; diagnostics	P12; 0 also fail with the fallback on
+word_subst	38	21	12	5	public module API on CompilationUnit / Analyser output; diagnostics	P12; 11 also fail with the fallback on
+world_state_ssa	10	0	7	3	public module API on CompilationUnit / Analyser output; diagnostics	P12; 1 also fail with the fallback on
+alias	12	12	0	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 0 also fail with the fallback on
+cfg	1	1	0	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 0 also fail with the fallback on
+compiler_checks	22	21	1	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 9 also fail with the fallback on
+dataflow_graph	2	2	0	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 1 also fail with the fallback on
+declared_frame_effects	2	2	0	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 0 also fail with the fallback on
+def_use	2	2	0	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 1 also fail with the fallback on
+dynamic_names	34	33	1	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 12 also fail with the fallback on
+executable_ir	40	33	6	1	CompilationUnit IR/CFG through public types (ir::Module, cfg::Function); `tcl explore` ir/cfg output	P13; 4 also fail with the fallback on
+expression_rewrite	6	5	1	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 0 also fail with the fallback on
+inline_uplevel	42	41	1	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 16 also fail with the fallback on
+interval_bounds	14	13	1	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 1 also fail with the fallback on
+intervals	2	2	0	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 0 also fail with the fallback on
+loops	8	8	0	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 0 also fail with the fallback on
+native_compilation_admission	1	1	0	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 0 also fail with the fallback on
+native_lowering	48	40	6	2	CompilationUnit IR/CFG through public types (ir::Module, cfg::Function); `tcl explore` ir/cfg output	P13; 14 also fail with the fallback on
+path_concat	11	11	0	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 5 also fail with the fallback on
+regex_source	38	31	6	1	public module API on CompilationUnit / Analyser output; diagnostics	P13; 2 also fail with the fallback on
+source_command_observation	1	1	0	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 0 also fail with the fallback on
+specialise_factories	5	5	0	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 4 also fail with the fallback on
+subst_nocommands	18	18	0	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 0 also fail with the fallback on
+uri_split	40	38	2	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 0 also fail with the fallback on
+value_shapes	1	1	0	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 0 also fail with the fallback on
+var_refs	24	24	0	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 0 also fail with the fallback on
+var_scoping	26	25	1	0	public module API on CompilationUnit / Analyser output; diagnostics	P13; 0 also fail with the fallback on

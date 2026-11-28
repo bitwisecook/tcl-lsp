@@ -56,16 +56,16 @@ fn finds_probe(source: &str, registry: &CommandRegistry) -> bool {
         .any(|r| r.name == PROBE)
 }
 
-/// The roles `walker.rs` actually descends into.
-///
-/// Kept beside the walker's behaviour rather than inferred from it, so that a
-/// role which *starts* carrying a script has to be added here consciously.
-/// The walker must descend into every role the registry says holds code.
-///
-/// [`ArgRole::carries_script`] is an exhaustive match, so a new variant cannot
-/// be added without classifying it. This test closes the other half: once
-/// classified as script-bearing, it must actually be *walked*, or an object
-/// referenced only from that position silently leaves the graph.
+// The roles `walker.rs` actually descends into.
+//
+// Kept beside the walker's behaviour rather than inferred from it, so that a
+// role which *starts* carrying a script has to be added here consciously.
+// The walker must descend into every role the registry says holds code.
+//
+// [`ArgRole::carries_script`] is an exhaustive match, so a new variant cannot
+// be added without classifying it. This test closes the other half: once
+// classified as script-bearing, it must actually be *walked*, or an object
+// referenced only from that position silently leaves the graph.
 
 /// Every argument the registry marks [`ArgRole::Body`] on every command reachable
 /// from an iRule is descended into.

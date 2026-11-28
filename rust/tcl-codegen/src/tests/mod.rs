@@ -21,14 +21,4 @@
 //! emitters any more, so they run here.
 
 #[allow(unused_imports)]
-mod cfg_builder;
-#[allow(unused_imports)]
-mod native_control_carrier;
-#[allow(unused_imports)]
-mod ordered_locals;
-#[allow(unused_imports)]
-mod runtime_entry;
-#[allow(unused_imports)]
 mod semantic_optimisation;
-#[allow(unused_imports)]
-mod site_claims;

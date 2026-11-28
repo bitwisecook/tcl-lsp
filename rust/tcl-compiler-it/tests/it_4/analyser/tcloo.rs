@@ -872,10 +872,10 @@ mod oo_helpers_scoping {
     /// method frame".
     #[test]
     fn init_body_is_not_a_method_frame_but_still_reaches_oo_helpers() {
-        crate::install_surfaces();
         use tcl_compiler::analyser::{
             innermost_scope_is_oo_method_frame, innermost_scope_reaches_oo_helpers,
         };
+        crate::install_surfaces();
         let src = init_body("link", "initialize");
         let mut a = Analyser::new();
         let result = a.analyse(&src, "tcl9.0").clone();

@@ -196,7 +196,6 @@ fn a_command_may_delete_itself() {
 
 #[test]
 fn script_retirement_runs_native_delete_before_unbinding_and_keeps_replacement() {
-    crate::install_surfaces();
     struct Context {
         interp: *mut InterpState,
         calls: std::cell::Cell<usize>,
@@ -224,6 +223,7 @@ fn script_retirement_runs_native_delete_before_unbinding_and_keeps_replacement()
             );
         }
     }
+    crate::install_surfaces();
     let mut interp = Interp::new(TclVmEngine::new());
     // SAFETY: init uses the shim's supported registration ABI.
     unsafe { interp.load_static(init) }.unwrap();
@@ -393,9 +393,9 @@ unsafe extern "C" fn original_member_init(interp: *mut InterpState) -> c_int {
 
 #[test]
 fn original_string_cache_keeps_unicode_and_allocation_until_reached_conversion() {
-    crate::install_surfaces();
     use tcl_syntax::native_object::NativeObjectCacheSnapshot as Cache;
     use tcl_syntax::native_string::NativeStringProtocol;
+    crate::install_surfaces();
     let mut interp = Interp::new(TclVmEngine::new());
     // SAFETY: the initializer exclusively registers the static callbacks above.
     unsafe { interp.load_static(original_getter_init) }.unwrap();

@@ -16,31 +16,26 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::*;
-
+/// The pipeline end to end: lower, build the CFG, emit bytecode.
 #[test]
-fn translated_actions_use_original_source_owners_and_decline_shadowed_heads() {
-    let available = translate_irule("when HTTP_REQUEST {pool real_pool}");
-    assert!(
-        available
-            .origin_pools
-            .iter()
-            .any(|pool| pool.name == "real_pool")
+fn smoke_emits_bytecode_for_a_script() {
+    crate::install_surfaces();
+    let registry = tcl_registry::CommandRegistry::build_default();
+    let config = tcl_lexer::LexerConfig::default();
+    let ir = tcl_compiler::lowering::lower_script_module_for_bytecode(
+        "set x 1\nputs $x\n",
+        "",
+        &registry,
+        config,
+        None,
+        false,
     );
-    let shadowed = translate_irule("proc pool args {return}; when HTTP_REQUEST {pool fake_pool}");
-    assert!(
-        !shadowed
-            .origin_pools
-            .iter()
-            .any(|pool| pool.name == "fake_pool")
+    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
+        &ir, false, &registry, config,
     );
-    let dynamic = translate_irule("when HTTP_REQUEST {pool $selected_pool}");
-    assert_eq!(dynamic.origin_pools, [] as [crate::model::XCOriginPool; 0]);
-    let quoted = translate_irule("when HTTP_REQUEST {{pool} {literal pool}}");
-    assert!(
-        quoted
-            .origin_pools
-            .iter()
-            .any(|pool| pool.name == "literal pool")
+    let module = tcl_codegen::codegen::codegen_module(&cfg, &ir, &registry).expect("emits");
+    assert_ne!(
+        module.top_level.instructions,
+        [] as [tcl_bytecode::Instruction; 0]
     );
 }

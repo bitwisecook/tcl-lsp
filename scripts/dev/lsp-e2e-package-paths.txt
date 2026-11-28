@@ -2,12 +2,9 @@
 # `cargo nextest archive -p tcl-lsp-server --all-features`. The contract test
 # re-derives this list from the locked workspace graph, so a new local path
 # dependency cannot silently skip the archive and its three consumers.
-runtime/rust
 rust/f5-xc
 rust/tcl-bigip
-rust/tcl-bigip-it
 rust/tcl-bigip-query
-rust/tcl-bigip-query-it
 rust/tcl-bigip-schema
 rust/tcl-bytecode
 rust/tcl-bytecode-tables
@@ -16,22 +13,21 @@ rust/tcl-codegen
 rust/tcl-compiler
 rust/tcl-core-types
 rust/tcl-diagram
-rust/tcl-diagram-it
 rust/tcl-dialect
 rust/tcl-engine-api
 rust/tcl-engine-tclvm
 rust/tcl-explorer
-rust/tcl-explorer-it
 rust/tcl-expr
 rust/tcl-host-c-abi
 rust/tcl-host-native
 rust/tcl-irules
-rust/tcl-irules-it
 rust/tcl-lexer
 rust/tcl-lsp-core
 rust/tcl-lsp-db
 rust/tcl-lsp-db-it
 rust/tcl-lsp-server
+rust/tcl-names
+rust/tcl-native-model
 rust/tcl-numeric
 rust/tcl-pkg-model
 rust/tcl-platform

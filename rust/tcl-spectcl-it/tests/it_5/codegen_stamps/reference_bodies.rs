@@ -361,8 +361,8 @@ fn a_package_source_that_cannot_be_read_is_said_and_not_inlined() {
 /// author's word derives nothing.
 #[test]
 fn a_package_source_body_is_a_declared_implementation_too() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::SemanticsDeclaration;
+    crate::install_surfaces();
 
     let definition = "proc vdouble {x} {expr {$x * 2}}";
     let dir =

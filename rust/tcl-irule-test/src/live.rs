@@ -758,10 +758,3 @@ impl LiveSession {
         &mut self.vm
     }
 }
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-#[path = "live/original_projection_tests.rs"]
-mod original_projection_tests;

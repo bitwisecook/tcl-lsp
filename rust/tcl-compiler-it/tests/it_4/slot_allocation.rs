@@ -36,8 +36,7 @@
 //! — so they are asserted directly against the analysis result. This note
 //! discharges the structural-assertion requirement for the whole file.
 
-#[path = "../../../tcl-compiler/tests/support/body_identity.rs"]
-mod body_identity;
+use crate::body_identity;
 use body_identity::fixture_id;
 
 use std::collections::HashMap;

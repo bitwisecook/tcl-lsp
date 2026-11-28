@@ -513,10 +513,10 @@ fn check_definition_reports(root: &Path, jobs: &[Reference]) {
 
 #[test]
 fn confirmed_command_definitions() {
-    crate::install_surfaces();
     const CASES: &str = include_str!(
         "../../../docs/work/name-handling/handover/oo-dispatch-probe/definitions/confirmed.tsv"
     );
+    crate::install_surfaces();
     let mut failures = Vec::new();
     for line in CASES.lines().filter(|line| !line.starts_with('#')) {
         let fields: Vec<_> = tcl_test_support::fixture::tsv_fields_with_tail(line, 4).collect();

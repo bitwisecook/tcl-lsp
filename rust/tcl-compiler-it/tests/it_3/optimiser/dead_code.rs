@@ -69,8 +69,8 @@ fn unused_variable_elimination_o126() {
 
 #[test]
 fn unused_irule_procs_o124() {
-    crate::install_surfaces();
     const IR: &str = "f5-irules";
+    crate::install_surfaces();
     // Unused proc commented out.
     let unused = "proc helper {x} {\n    return $x\n}\n\nwhen HTTP_REQUEST {\n    pool my_pool\n}";
     let uo = optimised(unused, IR);
@@ -149,8 +149,8 @@ fn unused_irule_procs_o124() {
 
 #[test]
 fn unused_irule_procs_o124_eval_suppression() {
-    crate::install_surfaces();
     const IR: &str = "f5-irules";
+    crate::install_surfaces();
     // OMISSION: O124 is NOT suppressed when a reachable event/proc contains
     // `eval` (dynamic dispatch could in principle call the "unused" proc) — the
     // unused proc is still flagged as removable.
@@ -273,6 +273,7 @@ fn the_no_match_prover_still_reports_an_uncreated_target() {
 /// 8.4.20, 9.0.4 and 9.1b0 agree); O126, O109 and O108 deleted the statement
 /// and the program printed `hi` (#2249).
 #[test]
+#[allow(clippy::too_many_lines)] // the surface install is one line of the body
 fn a_dead_assignment_whose_value_can_raise_is_kept() {
     crate::install_surfaces();
     for (why, src, kept) in [

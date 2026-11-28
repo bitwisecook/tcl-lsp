@@ -1523,6 +1523,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "f5-xc-it"
+version = "0.1.0"
+dependencies = [
+ "f5-xc",
+ "serde_json",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-lsp-core",
+ "tcl-registry",
+]
+
+[[package]]
 name = "fallible-iterator"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4945,6 +4959,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-irule-test-it"
+version = "0.1.0"
+dependencies = [
+ "tcl-cmd-core",
+ "tcl-codegen",
+ "tcl-dialect",
+ "tcl-irule-test",
+ "tcl-irules",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-syntax",
+ "tcl-test-support",
+ "tcl-vm",
+]
+
+[[package]]
 name = "tcl-irules"
 version = "0.1.0"
 dependencies = [
@@ -5339,10 +5370,13 @@ name = "tcl-spec-studio-it"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "tcl-compiler",
  "tcl-dialect",
+ "tcl-lexer",
  "tcl-registry",
  "tcl-spec-studio",
  "tcl-spectcl",
+ "tcl-syntax",
 ]
 
 [[package]]

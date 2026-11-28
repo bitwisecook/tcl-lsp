@@ -165,8 +165,8 @@ fn formatting_a_pack_does_not_change_the_pack_it_loads() {
 /// braces.
 #[test]
 fn formatting_leaves_a_packs_prose_byte_for_byte() {
-    crate::install_surfaces();
     const PROSE: &str = "Two  spaces, a line break,\n    and a deliberately indented line.";
+    crate::install_surfaces();
     let source = format!(
         "speclib mylib 1 {{\n    command mylib::x {{\n        arity 1\n        \
          hover {{\n            summary {{One line.}}\n            \

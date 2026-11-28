@@ -215,43 +215,6 @@ fn the_nested_row_types_are_fully_surfaced() {
     assert_carried("Lifecycle", LIFECYCLE, &life_keys);
 }
 
-/// The clause-grammar descriptor is plain data all the way down: the
-/// draft's JSON objects for the grammar, a row, a slot and the default
-/// clause each carry a key per field. `if`'s grammar exercises every one —
-/// a head, a keyword row, a tail, and a default clause.
-#[test]
-fn the_clause_grammar_types_are_fully_surfaced() {
-    let grammar = tcl_registry::default_registry()
-        .get("if")
-        .and_then(|spec| spec.clause_grammar)
-        .expect("`if` declares a clause grammar");
-    witness_clause_grammar_spec(grammar);
-    witness_clause_row(&grammar.head);
-    witness_clause_slot(&grammar.head.slots()[0]);
-    witness_default_clause(&grammar.default_clause.expect("`if`'s else is the default"));
-    let drafted = draft::clause_grammar(Some(grammar));
-    assert_carried(
-        "ClauseGrammarSpec",
-        CLAUSE_GRAMMAR_SPEC,
-        &object_keys("ClauseGrammarSpec", &drafted),
-    );
-    assert_carried(
-        "ClauseRow",
-        CLAUSE_ROW,
-        &object_keys("ClauseRow", &drafted["head"]),
-    );
-    assert_carried(
-        "ClauseSlot",
-        CLAUSE_SLOT,
-        &object_keys("ClauseSlot", &drafted["head"]["slots"][0]),
-    );
-    assert_carried(
-        "DefaultClause",
-        DEFAULT_CLAUSE,
-        &object_keys("DefaultClause", &drafted["default_clause"]),
-    );
-}
-
 /// Every exclusion states a reason, and names a type whose fields really
 /// are reached through one shared-constant editor.
 #[test]
@@ -597,23 +560,6 @@ fn every_expression_field_reaches_the_rendered_spec() {
     assert!(
         !source.contains("`binds_handle` is set on the source command"),
         "binds_handle must round-trip, not be reported unrecoverable:\n{source}"
-    );
-}
-
-/// A descriptor the registry really declares survives the round trip —
-/// `set`'s handle binding, seeded from the live registry.
-#[test]
-fn a_live_registry_binding_round_trips() {
-    let registry = tcl_registry::registry::CommandRegistry::build_default();
-    let spec = registry.get("set").expect("set is a core command");
-    assert!(
-        spec.binds_handle.is_some(),
-        "`set` declares the handle binding this test exists to round-trip"
-    );
-    let source = render_rs::render(&draft::from_command_spec(spec));
-    assert!(
-        source.contains("binds_handle: Some(&HandleBindingSpec { name_from: HandleName::Word(0), "),
-        "the live binding must render as a literal:\n{source}"
     );
 }
 

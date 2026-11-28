@@ -38,9 +38,9 @@ use super::*;
 /// `-blocking tru` is accepted identically (prefix matching).
 #[test]
 fn boolean_argument_role_is_declared_and_consistent() {
-    crate::install_surfaces();
     use tcl_registry::ArgRole;
     use tcl_registry::hover::OptionSpec;
+    crate::install_surfaces();
 
     let mut declared = 0usize;
     for dialect in [
@@ -100,7 +100,6 @@ fn boolean_argument_role_is_declared_and_consistent() {
 /// packs; this sweep keeps hand-written Rust declarations equally honest.
 #[test]
 fn callback_and_variable_option_metadata_is_well_formed() {
-    crate::install_surfaces();
     use tcl_registry::hover::{OptionSpec, OptionValue, ScriptTiming, VariableScope};
 
     fn check_options(path: &str, options: &[OptionSpec]) {
@@ -163,6 +162,7 @@ fn callback_and_variable_option_metadata_is_well_formed() {
             );
         }
     }
+    crate::install_surfaces();
 
     for dialect in LOADABLE_DIALECTS {
         let registry = registry_for_dialect(dialect);
@@ -244,7 +244,6 @@ fn callback_and_variable_option_metadata_is_well_formed() {
 /// key or element being present).
 #[test]
 fn repeated_arg_layouts_never_pair_conditional_binding_with_an_ssa_def_role() {
-    crate::install_surfaces();
     use tcl_registry::RepeatedArgLayout;
 
     // Every `ArgRole` the compiler's own def-use code queries when deciding
@@ -253,6 +252,7 @@ fn repeated_arg_layouts_never_pair_conditional_binding_with_an_ssa_def_role() {
     // `VarWrite` is ever asked for; extending this list requires reading a
     // new unconditional-def call site into existence first, not guessing.
     const SSA_UNCONDITIONAL_DEF_ROLES: &[ArgRole] = &[ArgRole::VarWrite];
+    crate::install_surfaces();
 
     let mut conditional_layouts_checked = 0usize;
 
@@ -403,7 +403,6 @@ fn conditional_binding_clause_slots_never_carry_var_write() {
 /// slot and a handler rides a `Pattern` slot.
 #[test]
 fn clause_slots_use_only_the_six_roles() {
-    crate::install_surfaces();
     const CLAUSE_ROLES: &[ArgRole] = &[
         ArgRole::Expr,
         ArgRole::Body,
@@ -412,6 +411,7 @@ fn clause_slots_use_only_the_six_roles() {
         ArgRole::Keyword,
         ArgRole::Value,
     ];
+    crate::install_surfaces();
     let owners = clause_grammar_owners();
     assert!(
         !owners.is_empty(),
@@ -565,8 +565,8 @@ fn every_option_effect_names_a_declared_family() {
 /// than a default.
 #[test]
 fn a_family_base_mentions_only_axes_its_options_mention() {
-    crate::install_surfaces();
     use tcl_registry::FamilyBase;
+    crate::install_surfaces();
     let mut bases_checked = 0usize;
     for scope in option_effect_scopes() {
         for family in scope.families {
@@ -628,8 +628,8 @@ const DEFERS_BODY_WITHOUT_DESCRIPTOR: &[&str] = &[
 
 #[test]
 fn every_deferring_spec_states_a_deferred_body_execution() {
-    crate::install_surfaces();
     use tcl_registry::body_execution::BodyExecutionSpec;
+    crate::install_surfaces();
     let deferred = |spec: Option<BodyExecutionSpec>| {
         matches!(
             spec,

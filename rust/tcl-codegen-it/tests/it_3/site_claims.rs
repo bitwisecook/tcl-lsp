@@ -18,10 +18,9 @@
 
 use tcl_registry::CommandRegistry;
 use tcl_registry::pack_origin::PackOrigin;
-use tcl_registry::registry::ResolvedCall;
 use tcl_runtime_api::{CommandBindingIdentity, PackFactStamp, SiteClaim};
 
-use crate::test_body_identity::fixture_id;
+use crate::body_identity::fixture_id;
 
 use tcl_compiler::site_claims::*;
 use tcl_registry::CommandSpec;
@@ -51,7 +50,7 @@ fn compile(source: &str, registry: &CommandRegistry) -> tcl_bytecode::ModuleAsm 
     let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
         &ir, false, registry, config,
     );
-    crate::codegen::codegen_module(&cfg, &ir, registry).expect("original source namespace")
+    tcl_codegen::codegen::codegen_module(&cfg, &ir, registry).expect("original source namespace")
 }
 
 fn stamp(registry: &CommandRegistry) -> PackFactStamp {
@@ -67,11 +66,40 @@ fn double(args: &[&str]) -> Option<String> {
     Some((n * 2).to_string())
 }
 
+/// A pack command backed by a Tcl body: `vdouble` is its definition text.
+fn body_backed(name: &'static str, text: &'static str) -> CommandSpec {
+    CommandSpec {
+        name,
+        runtime_backing: tcl_registry::RuntimeBacking::pack_text(text),
+        ..CommandSpec::DEFAULT
+    }
+}
+
+const DOUBLE: &str = "proc vdouble {x} {expr {$x * 2}}";
+
+fn binding() -> tcl_runtime_api::ProcedureBindingIdentity {
+    tcl_runtime_api::ProcedureBindingIdentity::new("vdouble", "::vdouble", "x", "expr {$x * 2}")
+}
+
+fn service_over(registry: CommandRegistry) -> tcl_codegen::compile_service::BytecodeCompileService {
+    tcl_codegen::compile_service::BytecodeCompileService::new(registry)
+}
+
+fn calls_a_command(function: &tcl_bytecode::FunctionAsm) -> bool {
+    function.instructions.iter().any(|instruction| {
+        matches!(
+            instruction.op,
+            tcl_bytecode::Op::INVOKE_STK1 | tcl_bytecode::Op::INVOKE_STK4
+        )
+    })
+}
+
 /// Rung 1: a pack spec's `const_fold` answering a call at compile time
 /// claims the pack's facts; the same fold from a spec no pack supplied
 /// claims nothing.
 #[test]
 fn a_pack_fold_claims_the_pack_s_facts() {
+    crate::install_surfaces();
     let spec = CommandSpec {
         name: "vendor::double",
         const_fold: Some(double),
@@ -100,6 +128,7 @@ fn a_pack_fold_claims_the_pack_s_facts() {
 /// however many sites and functions claim it.
 #[test]
 fn a_manifests_packs_are_the_claims_stamps_each_once() {
+    crate::install_surfaces();
     fn other_origin() -> PackOrigin {
         PackOrigin {
             pack: "another".to_owned(),
@@ -153,34 +182,6 @@ fn a_manifests_packs_are_the_claims_stamps_each_once() {
     );
 }
 
-/// A pack command backed by a Tcl body: `vdouble` is its definition text.
-fn body_backed(name: &'static str, text: &'static str) -> CommandSpec {
-    CommandSpec {
-        name,
-        runtime_backing: tcl_registry::RuntimeBacking::pack_text(text),
-        ..CommandSpec::DEFAULT
-    }
-}
-
-const DOUBLE: &str = "proc vdouble {x} {expr {$x * 2}}";
-
-fn binding() -> tcl_runtime_api::ProcedureBindingIdentity {
-    tcl_runtime_api::ProcedureBindingIdentity::new("vdouble", "::vdouble", "x", "expr {$x * 2}")
-}
-
-fn service_over(registry: CommandRegistry) -> crate::compile_service::BytecodeCompileService {
-    crate::compile_service::BytecodeCompileService::new(registry)
-}
-
-fn calls_a_command(function: &tcl_bytecode::FunctionAsm) -> bool {
-    function.instructions.iter().any(|instruction| {
-        matches!(
-            instruction.op,
-            tcl_bytecode::Op::INVOKE_STK1 | tcl_bytecode::Op::INVOKE_STK4
-        )
-    })
-}
-
 /// Rung 3: a procedure that calls a pack command whose backing is a Tcl
 /// body has the body inlined, and the function records the binding that
 /// holds the live command to it and the claim on the pack that declared
@@ -188,6 +189,7 @@ fn calls_a_command(function: &tcl_bytecode::FunctionAsm) -> bool {
 /// the inliner appended, and the manifest lists the pack.
 #[test]
 fn a_reference_body_is_inlined_and_claims_the_pack_s_facts() {
+    crate::install_surfaces();
     use tcl_runtime_api::CompileService;
 
     let mut registry = CommandRegistry::build_default();
@@ -241,6 +243,7 @@ fn a_reference_body_is_inlined_and_claims_the_pack_s_facts() {
 /// of its own, and the definition is inlined and claimed there too.
 #[test]
 fn a_global_level_call_stays_a_call_and_a_procedure_body_compile_inlines() {
+    crate::install_surfaces();
     use tcl_runtime_api::{CompileService, ProcedureCompileTarget, ProcedureDispatch};
 
     let mut registry = CommandRegistry::build_default();
@@ -311,6 +314,7 @@ fn a_global_level_call_stays_a_call_and_a_procedure_body_compile_inlines() {
 /// command it backs.
 #[test]
 fn only_the_definition_a_pack_declared_for_the_command_is_inlined() {
+    crate::install_surfaces();
     use tcl_runtime_api::CompileService;
     let caller = "proc caller {n} {vdouble $n}";
     let inlined = |registry: CommandRegistry, source: &str| {
@@ -364,6 +368,7 @@ fn only_the_definition_a_pack_declared_for_the_command_is_inlined() {
 /// a procedure of the same text is what runs.
 #[test]
 fn a_host_native_backing_supplies_no_body() {
+    crate::install_surfaces();
     use tcl_runtime_api::CompileService;
     let mut registry = CommandRegistry::build_default();
     install(
@@ -394,6 +399,7 @@ fn a_host_native_backing_supplies_no_body() {
 /// the claim beside it.
 #[test]
 fn an_inline_alias_site_claims_the_builtin() {
+    crate::install_surfaces();
     let mut registry = CommandRegistry::build_default();
     install(
         &mut registry,

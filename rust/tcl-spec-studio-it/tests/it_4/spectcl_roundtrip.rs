@@ -375,7 +375,6 @@ fn only_nested_native_compilation(rendered: &Value, shipped: &Value) -> bool {
 /// drives one command that actually has them.
 #[test]
 fn arity_windows_survive_the_round_trip() {
-    crate::install_surfaces();
     use tcl_registry::arity::{Arity, ArityWindow};
     use tcl_registry::lifecycle::Lifecycle;
 
@@ -399,6 +398,7 @@ fn arity_windows_survive_the_round_trip() {
             arity: Arity::new(1, 3),
         },
     ];
+    crate::install_surfaces();
 
     let spec = tcl_registry::CommandSpec {
         name: "probe::grew",
@@ -449,7 +449,6 @@ fn arity_windows_survive_the_round_trip() {
 /// the field a pack cannot author.
 #[test]
 fn stamp_windows_survive_the_round_trip() {
-    crate::install_surfaces();
     use tcl_registry::hooks::{CodegenHookId, InlineCodegenHookId};
     use tcl_registry::intrinsic::IntrinsicId;
     use tcl_registry::lifecycle::Lifecycle;
@@ -472,6 +471,7 @@ fn stamp_windows_survive_the_round_trip() {
         lifecycle: Lifecycle::introduced_in("9.0"),
         value: CodegenHookId::Dict,
     }];
+    crate::install_surfaces();
 
     let spec = tcl_registry::CommandSpec {
         name: "probe::stamped",
@@ -562,7 +562,6 @@ fn stamp_windows_survive_the_round_trip() {
 /// out rather than inventing a row.
 #[test]
 fn native_lowering_windows_are_unrecoverable_and_not_rendered() {
-    crate::install_surfaces();
     use tcl_registry::lifecycle::Lifecycle;
     use tcl_registry::native_lowering::NativeLowering;
     use tcl_registry::stamp_window::StampWindow;
@@ -571,6 +570,7 @@ fn native_lowering_windows_are_unrecoverable_and_not_rendered() {
         lifecycle: Lifecycle::introduced_in("9.0"),
         value: NativeLowering::Generic,
     }];
+    crate::install_surfaces();
     let spec = tcl_registry::CommandSpec {
         name: "probe::native",
         native_lowering_windows: WINDOWS,
@@ -621,7 +621,6 @@ fn alias_of_survives_the_round_trip() {
 /// `example` beside it stays hover text.
 #[test]
 fn structured_examples_survive_the_round_trip() {
-    crate::install_surfaces();
     use tcl_registry::documentation::{
         DocumentationAnnotation, DocumentationCarrier, DocumentationExample,
     };
@@ -634,6 +633,7 @@ fn structured_examples_survive_the_round_trip() {
         DocumentationCarrier::new(1, "mypkg::count"),
         NOTES,
     )];
+    crate::install_surfaces();
     let spec = tcl_registry::CommandSpec {
         name: "mypkg::count",
         arity: tcl_registry::arity::Arity::exact(1),
@@ -674,7 +674,6 @@ fn structured_examples_survive_the_round_trip() {
 /// 8.4–9.1 and a 9.0-only window, and a package axis.
 #[test]
 fn side_effect_knowledge_survives_the_round_trip() {
-    crate::install_surfaces();
     use tcl_dialect::model::{Family, SpecSurface};
     use tcl_registry::knowledge::Knowledge;
     use tcl_registry::side_effects::{SideEffect, SideEffectTarget};
@@ -685,6 +684,7 @@ fn side_effect_knowledge_survives_the_round_trip() {
     }];
     const NINE: &[SpecSurface] = &[SpecSurface::core_in(Family::Tcl, &[("9.0", Some("9.1"))])];
     const PACKAGE: &[SpecSurface] = &[SpecSurface::package("struct::list")];
+    crate::install_surfaces();
     for (label, knowledge) in [
         (
             "complete and empty",
@@ -752,7 +752,6 @@ fn an_unreadable_completeness_window_is_refused() {
 /// example with it, rather than drawn somewhere else.
 #[test]
 fn a_structured_example_note_off_its_line_is_refused() {
-    crate::install_surfaces();
     use tcl_registry::documentation::{DocumentationAnnotation, DocumentationExample};
     const NOTES: &[DocumentationAnnotation] = &[DocumentationAnnotation::new(
         0,
@@ -763,6 +762,7 @@ fn a_structured_example_note_off_its_line_is_refused() {
         "set n [mypkg::count $items]",
         NOTES,
     )];
+    crate::install_surfaces();
     let spec = tcl_registry::CommandSpec {
         name: "mypkg::count",
         arity: tcl_registry::arity::Arity::exact(1),
@@ -791,8 +791,8 @@ fn a_structured_example_note_off_its_line_is_refused() {
 /// command, but no shipped spec declares the other three.
 #[test]
 fn runtime_backing_survives_the_round_trip() {
-    crate::install_surfaces();
     use tcl_registry::RuntimeBacking;
+    crate::install_surfaces();
 
     for backing in [
         RuntimeBacking::shipped("lassign"),
@@ -840,7 +840,6 @@ fn runtime_backing_survives_the_round_trip() {
 /// no notice, the reloaded declaration equal to the one drafted.
 #[test]
 fn a_declared_semantics_plan_survives_the_round_trip() {
-    crate::install_surfaces();
     use tcl_registry::types::TclType;
     use tcl_registry::value_transfer::{
         DeclaredEffect, DeclaredEvaluation, DeclaredSemantics, DeclaredStores, DeclaredStructure,
@@ -866,6 +865,7 @@ fn a_declared_semantics_plan_survives_the_round_trip() {
         }),
         option_declines: &[],
     };
+    crate::install_surfaces();
     let spec = tcl_registry::CommandSpec {
         name: "probe::grown",
         semantics: SemanticsDeclaration::Declared(&SEMANTICS),

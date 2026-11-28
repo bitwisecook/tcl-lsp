@@ -114,8 +114,8 @@ fn invoke(
 /// takes an optional name, i.e. any word that does not start with `-`.
 #[test]
 fn every_upf_optional_option_value_is_consumed_exactly_when_present() {
-    crate::install_surfaces();
     use tcl_registry::hover::{OptionArity, OptionValue};
+    crate::install_surfaces();
 
     let set = tcl_spectcl::bundled::load_from(&repo_root().join("specs"));
     let upf = set
