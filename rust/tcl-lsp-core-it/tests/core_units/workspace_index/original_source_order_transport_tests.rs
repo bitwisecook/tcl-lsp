@@ -1,0 +1,102 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+use super::*;
+use tcl_lsp_core::namespace_import::{ExportVerdict, NamespaceExportOracle};
+use tcl_lsp_core::source_graph::RunPoint;
+
+#[test]
+fn workspace_order_keeps_original_export_evidence_without_conditional_clear_completion() {
+    super::super::install_surfaces();
+    // Implementation contract: naming.namespace.original-export-source-advice
+    // docs/design/analysis/name-resolution-proofs/namespace-original-export-source-advice.md
+    // Within one document the source sequence is known, so this
+    // same-document unconditional `-clear` follows the pattern and revokes
+    // it. The cross-document shape keeps the conditional answer: see
+    // `workspace_order_keeps_cross_document_clear_conditional`.
+    let source = "proc p {} {}; namespace export p; namespace export -clear\n";
+    let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+    let declaration = analysis
+        .original_procedure_declarations()
+        .next()
+        .unwrap()
+        .name()
+        .clone();
+    let exports = analysis
+        .original_namespace_exports()
+        .cloned()
+        .collect::<Vec<_>>();
+    assert_eq!(exports.len(), 2);
+    analysis.namespace_exports.clear();
+    analysis.command_invocations.clear();
+    analysis.dialect = "display-only-label".into();
+    let uri = "file:///original-order.tcl";
+    let index = WorkspaceIndex::from_documents([(uri, &analysis)]);
+    let query = RunPoint {
+        uri,
+        at: u32::try_from(source.len()).unwrap(),
+        enclosing_body: None,
+    };
+    assert_eq!(
+        index.export_snapshot().exported_at_original(
+            declaration.slot(),
+            declaration.policy(),
+            query
+        ),
+        ExportVerdict::NotExported
+    );
+}
+
+#[test]
+fn workspace_order_keeps_cross_document_clear_conditional() {
+    super::super::install_surfaces();
+    // Implementation contract: naming.namespace.original-export-source-advice
+    // docs/design/analysis/name-resolution-proofs/namespace-original-export-source-advice.md
+    // Which of two documents runs first is not a static fact, so a
+    // `-clear` in another document is never ordered after the pattern and
+    // cannot revoke the original export evidence.
+    let library = "proc p {} {}; namespace export p\n";
+    let clearing = "namespace export -clear\n";
+    let mut lib = Analyser::new().analyse(library, "tcl8.6");
+    let mut clr = Analyser::new().analyse(clearing, "tcl8.6");
+    let declaration = lib
+        .original_procedure_declarations()
+        .next()
+        .unwrap()
+        .name()
+        .clone();
+    for analysis in [&mut lib, &mut clr] {
+        analysis.namespace_exports.clear();
+        analysis.command_invocations.clear();
+    }
+    let (lib_uri, clr_uri) = ("file:///original-lib.tcl", "file:///original-clear.tcl");
+    let index = WorkspaceIndex::from_documents([(lib_uri, &lib), (clr_uri, &clr)]);
+    let query = RunPoint {
+        uri: lib_uri,
+        at: u32::try_from(library.len()).unwrap(),
+        enclosing_body: None,
+    };
+    assert_eq!(
+        index.export_snapshot().exported_at_original(
+            declaration.slot(),
+            declaration.policy(),
+            query
+        ),
+        ExportVerdict::Exported
+    );
+}

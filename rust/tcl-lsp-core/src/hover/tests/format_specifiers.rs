@@ -78,20 +78,6 @@ fn clock_format_hover_handles_empty_format() {
     assert!(text.contains("No specifiers found"), "{text}");
 }
 
-#[test]
-fn hover_fires_for_clock_format_specifier() {
-    let src = "clock format $time -format {%Y-%m-%d}\n";
-    let mut a = tcl_compiler::analyser::Analyser::new();
-    let analysis = a.analyse(src, "tcl8.6").clone();
-    // Cursor inside the format literal.
-    let h = hover(src, 0, 30, &analysis, None).expect("hover");
-    assert!(
-        h.value.contains("Clock format string"),
-        "expected clock hover, got: {value}",
-        value = h.value,
-    );
-}
-
 // sprintf format hover
 
 #[test]
@@ -150,19 +136,6 @@ fn sprintf_format_hover_renders_specifier_table() {
 fn sprintf_format_hover_handles_empty_format() {
     let text = sprintf_format_hover_text("no specifiers here", format_profile());
     assert!(text.contains("No specifiers found"), "{text}");
-}
-
-#[test]
-fn hover_fires_for_sprintf_specifier() {
-    let src = "format {%d items} $count\n";
-    let mut a = tcl_compiler::analyser::Analyser::new();
-    let analysis = a.analyse(src, "tcl8.6").clone();
-    let h = hover(src, 0, 10, &analysis, None).expect("hover");
-    assert!(
-        h.value.contains("Format string"),
-        "expected sprintf hover, got: {value}",
-        value = h.value,
-    );
 }
 
 // binary format hover
@@ -272,37 +245,4 @@ fn binary_format_hover_renders_uint_modifier() {
 fn binary_format_hover_no_specifiers_returns_friendly_message() {
     let text = binary_format_hover_text(&binary_ctx("ZZZ"), format_profile());
     assert!(text.contains("No specifiers found"), "{text}");
-}
-
-#[test]
-fn hover_fires_for_binary_specifier() {
-    let src = "binary format {a4 i} val\n";
-    let mut a = tcl_compiler::analyser::Analyser::new();
-    let analysis = a.analyse(src, "tcl8.6").clone();
-    let h = hover(src, 0, 17, &analysis, None).expect("hover");
-    assert!(h.value.contains("binary format"), "{}", h.value);
-}
-
-#[test]
-fn binary_scan_hover_uses_variable_names_from_parsed_words() {
-    let source = "binary scan $buf \"cI\" byte word\n";
-    let analysis = tcl_compiler::analyser::Analyser::new()
-        .analyse(source, "tcl8.6")
-        .clone();
-    let column = u32::try_from(source.find("cI").expect("format word")).unwrap();
-    let hover = hover(source, 0, column, &analysis, None).expect("binary scan hover");
-    assert!(hover.value.contains("binary scan"), "{hover:?}");
-    assert!(hover.value.contains("byte"), "{hover:?}");
-    assert!(hover.value.contains("word"), "{hover:?}");
-}
-
-#[test]
-fn hover_fires_for_bare_binary_format_specifier() {
-    // Tcl accepts an unquoted format word.  The registry identifies it as
-    // the `FormatString`; hover must not require braces or quotes.
-    let src = "binary format c2s value\n";
-    let mut a = tcl_compiler::analyser::Analyser::new();
-    let analysis = a.analyse(src, "tcl8.6").clone();
-    let h = hover(src, 0, 15, &analysis, None).expect("hover");
-    assert!(h.value.contains("binary format"), "{}", h.value);
 }

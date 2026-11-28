@@ -119,7 +119,6 @@ pub const SUPERSEDED_ANALYSER_CODES: &[DiagCode] = &[DiagCode::W123];
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::profile_for_dialect;
 
     const THREE_ERRORS: &str = "sslictcl 1\n\
                                 endpoint /Common/a {\n\
@@ -136,15 +135,6 @@ mod tests {
             .into_iter()
             .map(|d| d.code.as_str().to_owned())
             .collect()
-    }
-
-    #[test]
-    fn the_sslictcl_environment_is_the_one_that_applies() {
-        assert!(applies_to(profile_for_dialect("sslictcl")));
-        assert!(applies_to(profile_for_dialect("sslic-tcl")));
-        for other in ["tcl9.0", "tcl8.6", "spectcl", "f5-irules", "f5-bigip"] {
-            assert!(!applies_to(profile_for_dialect(other)), "{other}");
-        }
     }
 
     #[test]

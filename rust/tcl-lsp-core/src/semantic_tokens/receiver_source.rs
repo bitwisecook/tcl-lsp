@@ -242,9 +242,6 @@ pub(super) fn insert_collection_method(
     }
 }
 
-#[cfg(test)]
-mod tests;
-
 /// Actual selected source class/member owner before any project retagging.
 pub(super) fn insert_project_method(
     ctx: ScriptCtx<'_>,

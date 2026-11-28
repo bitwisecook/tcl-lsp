@@ -1089,38 +1089,6 @@ pub(super) struct OriginalAutoIndexRegistration {
     file: PathBuf,
 }
 
-/// The `tclIndex` registrations whose target file exists.
-///
-/// The source survey owns a fresh complete source realm and exact per-release
-/// Registry input. Authenticated missing schemas or invalid authored filename
-/// layouts omit only that registration. Other missing proofs retain the full
-/// structural analyser; no partial analysis or runtime result is produced.
-/// It is a pure function of index bytes, directory, grammar and naming policy, so
-/// it is memoised across rescans (user decision 2026-10-19T11:00Z
-/// `product_fixes`: "host Tcl install rescan cache"): a folder add or
-/// workspace rescan re-surveys the same installed indexes. Only the extracted
-/// registrations are retained, never the analysis; existence is checked on
-/// every call. The memo is per thread (scans run on blocking workers), bounded
-/// by entry count and retained index bytes.
-#[cfg(test)]
-fn original_index_entries(
-    content: &str,
-    index_dir: &Path,
-    exists: &dyn Fn(&Path) -> bool,
-    config: LexerConfig,
-    policy: NamePolicyProtocol,
-) -> Vec<OriginalAutoIndexRegistration> {
-    let surveyed = cached_index_survey(content, index_dir, config, policy).unwrap_or_else(|| {
-        let surveyed = survey_index_entries(content, index_dir, config, policy);
-        remember_index_survey(content, index_dir, config, policy, &surveyed);
-        surveyed
-    });
-    surveyed
-        .into_iter()
-        .filter(|entry| exists(&entry.file))
-        .collect()
-}
-
 type IndexSurveyCacheRow = (
     Box<str>,
     PathBuf,
@@ -1474,12 +1442,3 @@ fn append_legacy_index_registrations(
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_index_body_purpose_tests;
-
-#[cfg(test)]
-mod original_filename_parser_purpose_tests;
-
-#[cfg(test)]
-mod original_index_filename_data_tests;

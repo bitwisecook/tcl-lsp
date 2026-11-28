@@ -966,6 +966,3 @@ fn proc_symbol(
         children: child_symbols,
     }
 }
-
-#[cfg(test)]
-mod tests;

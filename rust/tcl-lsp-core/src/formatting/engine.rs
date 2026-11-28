@@ -47,10 +47,10 @@ mod word_source;
 use argument_roles::identify_body_args;
 use command_parsing::parse_commands;
 #[cfg(test)]
+use command_reconstruction::count_body_commands;
+#[cfg(test)]
 use command_reconstruction::render_lambda_literal_arg;
 use command_reconstruction::{case_list_body_index, decoded_lambda, reconstruct_command};
-#[cfg(test)]
-use command_reconstruction::{count_body_commands, keyword_rewrites_for};
 use line_wrapping::split_commented_code;
 #[cfg(test)]
 use line_wrapping::wrap_braced_expr;
@@ -591,6 +591,3 @@ mod tests;
 
 #[cfg(test)]
 mod original_variable_reconstruction_tests;
-
-#[cfg(test)]
-mod decoded_logical_lambda_phase_tests;

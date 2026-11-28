@@ -1568,9 +1568,3 @@ pub fn readonly_local_reference_report(
     }
     Some(report)
 }
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod own_object_tests;

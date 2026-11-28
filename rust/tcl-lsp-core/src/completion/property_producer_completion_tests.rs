@@ -15,38 +15,3 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-
-use super::original_method_candidate_items;
-use tcl_compiler::analyser::types::MemberSide;
-use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
-
-#[test]
-fn foreign_property_ledger_terminates_method_candidates() {
-    let source = "oo::configurable create C {property size; method own {} {}}";
-    let current = Analyser::new().analyse(source, "tcl9.0");
-    let class = current.original_class_declarations().next().unwrap();
-    assert_ne!(
-        original_method_candidate_items(&current, class, "", MemberSide::Instance),
-        [] as [crate::completion::CompletionItem; 0]
-    );
-    let input = current.resolved_input.as_ref().unwrap();
-    let context = input.context_registry();
-    let distinct =
-        std::sync::Arc::new(context.with_command_store(std::sync::Arc::clone(context.commands())));
-    let other_input = ResolvedAnalysisInput::new(
-        input.analyser_profile(),
-        input.unit_profile(),
-        distinct,
-        input.lexer_config(),
-    );
-    let other = Analyser::new()
-        .with_resolved_input(other_input)
-        .analyse(source, "tcl9.0");
-    let mut mixed = current.clone();
-    mixed.original_class_metadata = other.original_class_metadata;
-    let class = mixed.original_class_declarations().next().unwrap();
-    assert_eq!(
-        original_method_candidate_items(&mixed, class, "", MemberSide::Instance),
-        [] as [crate::completion::CompletionItem; 0]
-    );
-}

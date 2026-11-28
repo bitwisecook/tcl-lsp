@@ -324,13 +324,19 @@ fn check_switch(
 }
 
 #[cfg(test)]
-mod tests {
+mod shared_expression_equality_tests {
+    use super::*;
+
     #[test]
     fn recheck_preserves_words_and_the_last_literal_default_pattern() {
         let config = LexerConfig::for_dialect("tcl8.6");
-        let registry = super::super::test_registry();
-        let layout =
-            super::ExactSwitchLayout::for_spec(registry.get("switch").unwrap(), None).unwrap();
+        let layout = super::ExactSwitchLayout {
+            head: "switch",
+            exact: "-exact",
+            end_options: "--",
+            fallback: "default",
+            fallthrough: Some("-"),
+        };
         let subject = crate::refactor::scalar_variable_source_syntax("$x", config).unwrap();
         let branches = [
             ("a".to_owned(), "puts {line one\n line two}".to_owned()),
@@ -350,303 +356,21 @@ mod tests {
     }
 
     #[test]
-    fn refuses_an_eagerly_interpolated_arm() {
-        let source = r#"if {$x eq "a"} "puts $y" elseif {$x eq "b"} {puts two}"#;
-        assert!(run(source, 0).is_none());
-    }
-
-    #[test]
-    fn refuses_a_rebound_switch_target() {
-        let source = "proc switch args {return custom}\nif {$x eq {a}} {puts one} elseif {$x eq {b}} {puts two}";
-        let action = run(source, u32::try_from(source.find("if {").unwrap()).unwrap());
-        assert!(
-            action
-                .as_ref()
-                .is_none_or(|proposal| proposal.disabled.is_some() && proposal.edits.is_empty()),
-            "{action:?}"
-        );
-    }
-
-    #[test]
-    fn selected_if_switch_scalar_syntax_preserves_reference_and_edit_permission() {
-        // Implementation contract: naming.refactor.selected-if-scalar-source-syntax
-        // docs/design/analysis/name-resolution-proofs/selected-if-scalar-source-syntax.md
-        for subject in [
-            "${a b}",
-            "\"${café}\"",
-            "${literal$name}",
-            "${a(k)tail}",
-            r"${a\b}",
-            "$café",
-        ] {
-            let source = format!(
-                "if {{{subject} eq \"a\"}} {{puts one}} elseif {{{subject} eq \"b\"}} {{puts two}}"
-            );
-            let action = run(&source, 0).expect("explicit Logical scalar source rewrite");
-            assert!(action.disabled.is_none());
-            assert!(
-                action
-                    .try_apply(&source)
-                    .unwrap()
-                    .starts_with(&format!("switch -exact -- {subject} {{"))
-            );
-        }
-        let config = LexerConfig::for_dialect("tcl8.6");
-        let expression = tcl_syntax::expr::parser::ExprParseContext::for_profile(
-            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        );
-        for subject in [
-            "$a(k)",
-            "${a(k)}",
-            "$café",
-            "{$x}",
-            "\"$x[set y]\"",
-            "${missing",
-        ] {
-            assert!(
-                parse_eq_test(&format!("{subject} eq \"one\""), config, &expression).is_none(),
-                "{subject:?}"
-            );
-        }
-        let source = "if {${a b} eq \"a\"} {puts one} elseif {${a b} eq \"b\"} {puts two}";
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
-        let action = if_to_switch(source, 0, &analysis, &LineIndex::new(source))
-            .expect("source advice refuses edit");
-        assert!(
-            action
-                .disabled
-                .as_deref()
-                .unwrap()
-                .contains("missing-control-flow-equivalence")
-        );
-        assert_eq!(action.edits, [] as [crate::refactor::RefactorEdit; 0]);
-    }
-
-    use super::*;
-
-    fn run(source: &str, cursor: u32) -> Option<Refactoring> {
-        let reg = super::super::test_registry();
-        let analysis = super::super::source_rewrite::lexical_analysis(source, &reg);
-        let li = LineIndex::new(source);
-        if_to_switch(source, cursor, &analysis, &li)
-    }
-
-    #[test]
-    fn simple_eq_chain() {
-        let source = "if {$x eq \"a\"} {\n    puts \"alpha\"\n} elseif {$x eq \"b\"} {\n    puts \"beta\"\n} elseif {$x eq \"c\"} {\n    puts \"gamma\"\n}";
-        let r = run(source, 0).expect("result");
-        assert!(r.title.to_lowercase().contains("switch"));
-        let applied = r.try_apply(source).unwrap();
-        assert!(applied.contains("switch -exact -- $x"), "{applied:?}");
-    }
-
-    #[test]
-    fn with_else_clause() {
-        let source = "if {$cmd eq \"GET\"} {\n    handle_get\n} elseif {$cmd eq \"POST\"} {\n    handle_post\n} else {\n    handle_other\n}";
-        let r = run(source, 0).expect("result");
-        assert!(r.try_apply(source).unwrap().contains("default"));
-    }
-
-    #[test]
-    fn dynamic_rhs_pattern_returns_none() {
-        // `$x eq $y` — the RHS `$y` can't be a literal braced
-        // switch pattern (it would never match), so decline the conversion.
-        let source = "if {$x eq $y} {\n    puts \"a\"\n} elseif {$x eq $z} {\n    puts \"b\"\n}";
-        assert!(run(source, 0).is_none());
-        // A `[cmd]` RHS is equally unusable as a literal pattern.
-        let source2 =
-            "if {$x eq [f]} {\n    puts \"a\"\n} elseif {$x eq \"b\"} {\n    puts \"b\"\n}";
-        assert!(run(source2, 0).is_none());
-        // FP-guard: literal string RHS values still convert.
-        let source3 =
-            "if {$x eq \"a\"} {\n    puts \"a\"\n} elseif {$x eq \"b\"} {\n    puts \"b\"\n}";
-        assert!(run(source3, 0).is_some());
-    }
-
-    #[test]
-    fn different_vars_returns_none() {
-        let source =
-            "if {$x eq \"a\"} {\n    puts \"x\"\n} elseif {$y eq \"b\"} {\n    puts \"y\"\n}";
-        assert!(run(source, 0).is_none());
-    }
-
-    #[test]
-    fn single_branch_returns_none() {
-        assert!(run("if {$x eq \"a\"} { puts \"alpha\" }", 0).is_none());
-    }
-
-    #[test]
-    fn ne_operator_returns_none() {
-        let source = "if {$x ne \"a\"} {\n    puts \"not a\"\n} elseif {$x ne \"b\"} {\n    puts \"not b\"\n}";
-        assert!(run(source, 0).is_none());
-    }
-
-    #[test]
-    fn rewrite_covers_entire_if_command() {
-        let source = "if {$x eq \"a\"} {\n    puts 1\n} elseif {$x eq \"b\"} {\n    puts 2\n}";
-        let applied = run(source, 0).expect("result").try_apply(source).unwrap();
-        assert_eq!(
-            applied,
-            "switch -exact -- $x {\n    a {\n        puts 1\n    }\n    b {\n        puts 2\n    }\n}"
-        );
-        let trimmed = applied.trim();
-        assert!(trimmed.ends_with('}'));
-        assert!(!trimmed.ends_with("}}"), "{trimmed:?}");
-    }
-
-    #[test]
-    fn values_with_spaces_are_braced() {
-        let source =
-            "if {$x eq \"a b\"} {\n    puts one\n} elseif {$x eq \"c d\"} {\n    puts two\n}";
-        let applied = run(source, 0).expect("result").try_apply(source).unwrap();
-        assert!(applied.contains("{a b}"), "{applied:?}");
-        assert!(applied.contains("{c d}"), "{applied:?}");
-    }
-
-    #[test]
-    fn inside_proc_body() {
-        let source = "proc handler {method} {\n    if {$method eq \"GET\"} {\n        handle_get\n    } elseif {$method eq \"POST\"} {\n        handle_post\n    } elseif {$method eq \"PUT\"} {\n        handle_put\n    }\n}";
-        // Cursor at line 1, col 4 — inside the `if`.
-        let cursor = u32::try_from(source.find("if {").unwrap()).unwrap();
-        let r = run(source, cursor).expect("nested result");
-        assert!(r.title.to_lowercase().contains("switch"));
-    }
-
-    /// The same conversion must fire inside an `apply` lambda
-    /// body.  `apply`'s literal is `ArgRole::LambdaLiteral`, so
-    /// `find_command_at` has to split it and descend into element 1;
-    /// reading the `{m}` argument list as a command name finds no `if` at
-    /// all, silently disabling this and the four other
-    /// `body_words`-backed code actions there.
-    #[test]
-    fn inside_apply_lambda_body() {
-        let source = "proc handler {} {\n    apply {{m} {\n        if {$m eq \"GET\"} {\n            handle_get\n        } elseif {$m eq \"POST\"} {\n            handle_post\n        } elseif {$m eq \"PUT\"} {\n            handle_put\n        }\n    }} $x\n}\n";
-        let cursor = u32::try_from(source.find("if {$m").unwrap()).unwrap();
-        let r = run(source, cursor).expect("result inside the apply lambda");
-        assert!(r.title.to_lowercase().contains("switch"));
-        let applied = r.try_apply(source).unwrap();
-        assert!(applied.contains("switch -exact -- $m"), "{applied:?}");
-        // The rewrite lands inside the lambda body, leaving `apply`'s own
-        // argument list and the enclosing proc intact.
-        assert!(applied.contains("apply {{m} {"), "{applied:?}");
-        assert!(applied.starts_with("proc handler {} {\n"), "{applied:?}");
-    }
-
-    /// This refactor walks whatever clause plan the registry resolves for
-    /// `if` — never a hardcoded Rust-side `if`/`elseif`/`else` keyword
-    /// table — so a pack overlay that redeclares `if`'s own grammar (a
-    /// registry fact a `.tclspec` pack states exactly the same way) is
-    /// still read correctly. Negative: a pack overlay for `if` with no
-    /// clause grammar at all has nothing for `clause_plan` to walk, so the
-    /// conversion declines rather than guessing.
-    #[test]
-    fn if_to_switch_reads_the_clause_plan() {
-        use tcl_registry::{
-            Arity, ClauseGrammarSpec, ClauseRow, ClauseSelection, ClauseSlot, ClauseTiming,
-            CommandSpec,
-        };
-
-        const COND_CLAUSE: &[ClauseSlot] =
-            &[ClauseSlot::of(ArgRole::Expr), ClauseSlot::of(ArgRole::Body)];
-        // Deliberately not the shipped grammar's shape (no `then` noise
-        // word, no `else` tail) — a pack's own if-shaped grammar, not a
-        // copy of `if`'s real one.
-        const PACK_GRAMMAR: ClauseGrammarSpec = ClauseGrammarSpec {
-            head: ClauseRow::head(COND_CLAUSE, ClauseTiming::Selected),
-            rows: &[ClauseRow::repeated(
-                "elseif",
-                COND_CLAUSE,
-                ClauseTiming::Selected,
-            )],
-            tail: None,
-            fallthrough_body: None,
-            default_clause: None,
-            selection: ClauseSelection::FirstMatch,
-            surface: None,
-        };
-
-        let source = "if {$x eq \"a\"} {\n    puts \"alpha\"\n} elseif {$x eq \"b\"} {\n    puts \"beta\"\n}";
-        let li = LineIndex::new(source);
-        let config = LexerConfig::default();
-        let analyse = |registry: &tcl_registry::CommandRegistry| {
-            let selected = super::super::source_rewrite::lexical_analysis(source, registry);
-            let original = selected.resolved_input.as_ref().unwrap();
-            let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-                original.analyser_profile(),
-                original.unit_profile(),
-                original.context_registry(),
-                config,
-            );
-            tcl_compiler::analyser::Analyser::new()
-                .with_resolved_input(input)
-                .analyse(source, original.analyser_profile().name)
-        };
-
-        let mut with_grammar = super::super::test_registry();
-        // Retain the independently selected baseline operation. These custom
-        // clauses supply source advice, not Native entry or rewrite equivalence.
-        let with_operation = with_grammar.get("if").unwrap().lowering_hook;
-        with_grammar.insert(CommandSpec {
-            name: "if",
-            arity: Arity::at_least(2),
-            arg_role_resolver_roles: &[ArgRole::Expr, ArgRole::Body],
-            clause_grammar: Some(&PACK_GRAMMAR),
-            lowering_hook: with_operation,
-            ..CommandSpec::DEFAULT
-        });
-        let with_analysis = analyse(&with_grammar);
-        let r = if_to_switch(source, 0, &with_analysis, &li);
-        assert!(
-            r.is_some(),
-            "a pack-declared if-shaped grammar still converts"
-        );
-
-        let mut without_grammar = super::super::test_registry();
-        let without_operation = without_grammar.get("if").unwrap().lowering_hook;
-        without_grammar.insert(CommandSpec {
-            name: "if",
-            arity: Arity::at_least(2),
-            clause_grammar: None,
-            lowering_hook: without_operation,
-            ..CommandSpec::DEFAULT
-        });
-        let without_analysis = analyse(&without_grammar);
-        assert!(
-            if_to_switch(source, 0, &without_analysis, &li).is_none(),
-            "a command without a clause grammar is never converted"
-        );
-    }
-}
-
-#[cfg(test)]
-mod decoded_clause_script_indentation_tests {
-    use super::*;
-
-    #[test]
-    fn if_conversion_keeps_literal_command_name_braces_in_selected_clause_values() {
-        let source = "if {$x eq \"a\"} {{return one}} elseif {$x eq \"b\"} {{return two}} else {{return other}}";
-        let registry = crate::refactor::test_registry();
-        let analysis = crate::refactor::source_rewrite::lexical_analysis(source, &registry);
-        let action = if_to_switch(source, 0, &analysis, &LineIndex::new(source))
-            .expect("actual selected original clause bodies");
-        assert!(action.disabled.is_none());
-        let proposal = action.try_apply(source).unwrap();
-        for literal in ["{return one}", "{return two}", "{return other}"] {
-            assert!(proposal.contains(literal), "{proposal}");
-        }
-        assert!(!proposal.contains("        return one\n"));
-    }
-}
-
-#[cfg(test)]
-mod shared_expression_equality_tests {
-    use super::*;
-
-    #[test]
     fn switch_conditions_use_original_expression_topology_and_literal_values() {
-        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-            let profile =
-                tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
+        let jim = tcl_dialect::DialectProfile::projected_from_point(
+            "jim",
+            &[],
+            "Jim",
+            tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
+        );
+        let profiles = tcl_dialect::TclVersion::ALL
+            .into_iter()
+            .map(|version| {
+                tcl_dialect::DialectProfile::find(version.dialect_profile_name()).unwrap()
+            })
+            .chain(std::iter::once(&jim));
+        for profile in profiles {
+            let dialect = profile.name;
             let config = LexerConfig::from_grammar(profile.grammar);
             let context = tcl_syntax::expr::parser::ExprParseContext::for_profile(profile);
             for (condition, value, negated) in [

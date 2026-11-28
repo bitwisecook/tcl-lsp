@@ -45,38 +45,3 @@ pub(super) fn expression_precedence_hover(
     text.push_str("```\n");
     Some(Hover::markdown(text))
 }
-
-#[cfg(test)]
-mod tests {
-    fn hover_at(source: &str, dialect: &str, needle: &str) -> Option<String> {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
-        let offset = source.find(needle)?;
-        let character = u32::try_from(offset).ok()?;
-        super::super::hover(source, 0, character, &analysis, None).map(|hover| hover.value)
-    }
-
-    #[test]
-    fn operator_hover_draws_the_parse_tree() {
-        let text = hover_at("if {$c & 0xff == 0x81} {puts x}", "tcl8.6", "&").unwrap();
-        assert!(text.contains("$c & (0xff == 0x81)"), "{text}");
-        assert!(
-            text.contains("&  (precedence 5)  ◀\n├─ $c\n└─ ==  (precedence 6)"),
-            "{text}"
-        );
-    }
-
-    #[test]
-    fn irules_word_operator_hover() {
-        let source =
-            "when HTTP_REQUEST { if {[HTTP::uri] starts_with \"/a\" and $x} { log local0. y } }";
-        let text = hover_at(source, "f5-irules", "and").unwrap();
-        assert!(text.contains("and  (precedence 2)  ◀"), "{text}");
-        assert!(text.contains("starts_with  (precedence 6)"), "{text}");
-    }
-
-    #[test]
-    fn operands_keep_their_own_hover() {
-        let text = hover_at("if {$c & 0xff == 0x81} {puts x}", "tcl8.6", "0xff");
-        assert!(text.is_none_or(|text| !text.contains("Expression precedence")));
-    }
-}

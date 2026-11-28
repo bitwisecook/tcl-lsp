@@ -342,57 +342,5 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// crate. The semantic owner remains `tcl-syntax::naming`.
 pub use tcl_syntax::naming::normalise_qualified_name as normalise_qualified_command_name;
 
-#[cfg(test)]
-mod dialect_ingress_tests {
-
-    /// The `tk` ingress leg.
-    ///
-    /// A `wish` document typically carries no `package require Tk`, so the Tk
-    /// checks are reachable only through the *dialect*. `tk` is not a
-    /// catalogue profile, so resolving the ingress with plain `by_name` sinks
-    /// it to the permissive plain-Tcl fallback, the name "tk" is lost, and
-    /// every provider that re-derives an analysis from the threaded profile
-    /// silently stops running the Tk checks.
-    ///
-    /// This pins all three legs of that triangle at once: the ingress keeps
-    /// the spelling, an analysis driven from it still reaches the Tk checks,
-    /// and the registry lookup still resolves to the plain-Tcl registry a
-    /// `tk` document has always been analysed against.
-    #[test]
-    fn the_tk_ingress_keeps_its_dialect_through_a_provider_analysis() {
-        let profile = super::profile_for_dialect("tk");
-        assert_eq!(profile.name, "tk", "the ingress must keep the spelling");
-        assert!(
-            profile.surface_query().carries("Tk"),
-            "the ingress must keep the TK availability bit"
-        );
-
-        let src = "frame .top\npack .top.a\ngrid .top.b\n";
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(src, profile.name);
-        assert!(
-            analysis
-                .diagnostics
-                .iter()
-                .any(|d| d.code.to_string().starts_with("TK")),
-            "a tk-dialect document must reach the Tk checks without \
-             `package require Tk`; got {:?}",
-            analysis
-                .diagnostics
-                .iter()
-                .map(|d| d.code.to_string())
-                .collect::<Vec<_>>()
-        );
-
-        // The third leg: the registry must stay the plain-store one the
-        // lenient ingress selects, not the one the Tk profile would build.
-        assert!(std::ptr::eq(
-            super::registry_for_dialect_profile(profile),
-            tcl_registry::model::ingress::static_context_for("tk")
-                .commands()
-                .as_ref(),
-        ));
-    }
-}
-
 /// Exact retained source interpretation adapters for conditional readonly advice.
 pub mod original_source_views;

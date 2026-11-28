@@ -1122,15 +1122,3 @@ fn position_within_range(line: u32, character: u32, range: LspRange) -> bool {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_hint_tests;
-
-#[cfg(test)]
-mod original_variable_type_tests;
-
-#[cfg(test)]
-mod original_procedure_topology_hint_tests;
-
-#[cfg(test)]
-mod retained_hint_context_tests;

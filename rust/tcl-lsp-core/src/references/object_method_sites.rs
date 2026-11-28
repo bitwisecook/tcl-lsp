@@ -123,38 +123,6 @@ pub(crate) fn logical_class_command_method_sites(
         .collect()
 }
 
-/// Find external object and class method reads whose temporal receiver entry
-/// identifies the desired original declaration. Candidate class maps and
-/// command spellings cannot supply editable reference authority.
-/// Returns spans of the written method-name tokens.
-///
-/// Scans three region kinds — the top-level command stream,
-/// each user proc body, and each class method body — and
-/// recurses into command-substitution (`[...]`) args at every
-/// level.  This covers the common call forms (`$d bark`,
-/// `puts [$d bark]`, calls inside procs / methods).  Method
-/// names embedded in quoted / word tokens
-/// (`"prefix[$d bark]"`) are not descended — a rare form.
-#[cfg(test)]
-pub(crate) fn find_obj_method_call_sites(
-    source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
-    analysis: &AnalysisResult,
-    class_q: &str,
-    method: &str,
-    is_classmethod: bool,
-) -> Vec<tcl_lexer::Span> {
-    find_obj_method_call_sites_with_extra_cmd_names(
-        source,
-        dialect,
-        analysis,
-        class_q,
-        method,
-        is_classmethod,
-        &[],
-    )
-}
-
 /// Native profiles: the written selectors whose actual receiver entry
 /// selects `class_q`'s own `method` declaration on the requested side. Self
 /// dispatch stays with the member-body scan, and a receiver with no retained

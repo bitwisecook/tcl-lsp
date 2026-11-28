@@ -698,157 +698,6 @@ mod tests {
     }
 
     #[test]
-    fn namespace_hazard_keeps_original_roles_and_unavailable_owner_refusal() {
-        // naming.core.original-dispatch-region-context
-        // docs/design/analysis/name-resolution-proofs/core-original-dispatch-region-context.md
-        // Source edit refusal inventory, not a native namespace or runtime call.
-        use std::sync::Arc;
-        let profile = tcl_dialect::DialectProfile::plain_tcl();
-        let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
-        let mut registry = tcl_registry::CommandRegistry::build_default();
-        registry.insert(tcl_registry::CommandSpec {
-            name: "source_namespace_reference",
-            arity: tcl_registry::Arity::exact(1),
-            arg_roles: &[(0, tcl_registry::ArgRole::NamespaceName)],
-            surface: registry.get("dict").unwrap().surface,
-            ..tcl_registry::CommandSpec::DEFAULT
-        });
-        let store = Arc::new(registry);
-        let context = Arc::new(
-            tcl_registry::model::ingress::static_context_for("tcl8.6")
-                .with_command_store(Arc::clone(&store)),
-        );
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-            profile,
-            profile,
-            Arc::clone(&context),
-            config,
-        );
-        let source = "source_namespace_reference $candidate";
-        let mut analysis = Analyser::new()
-            .with_resolved_input(input)
-            .analyse(source, profile.name);
-        let index = LineIndex::new(source);
-        let hazard = namespace_rename_hazard(source, profile, &analysis, "::kept", &[], &index)
-            .expect("actual custom NamespaceName role keeps the computed-name blocker");
-        assert!(hazard.reason.contains("computed at run time"));
-        let older = Arc::new(
-            tcl_registry::model::ingress::static_context_for("tcl8.4").with_command_store(store),
-        );
-        let older_input =
-            tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, older, config);
-        let older_analysis = Analyser::new()
-            .with_resolved_input(older_input)
-            .analyse(source, profile.name);
-        assert!(
-            namespace_rename_hazard(source, profile, &older_analysis, "::kept", &[], &index)
-                .unwrap()
-                .reason
-                .contains("argument roles are unavailable")
-        );
-        analysis.body_lexer_config.as_mut().unwrap().expand_syntax = !config.expand_syntax;
-        assert!(
-            namespace_rename_hazard(source, profile, &analysis, "::kept", &[], &index)
-                .unwrap()
-                .reason
-                .contains("metadata are unavailable")
-        );
-        analysis.body_lexer_config = Some(config);
-        analysis.resolved_input = None;
-        assert!(
-            namespace_rename_hazard(source, profile, &analysis, "::kept", &[], &index)
-                .unwrap()
-                .reason
-                .contains("metadata are unavailable")
-        );
-    }
-
-    #[test]
-    fn supplied_namespace_hazard_patterns_keep_parentheses_and_unknown_roles() {
-        // naming.core.original-dynamic-name-value-purpose
-        // docs/design/analysis/name-resolution-proofs/core-original-dynamic-name-value-purpose.md
-        use std::sync::Arc;
-        let profile = tcl_dialect::DialectProfile::plain_tcl();
-        let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
-        let mut registry = tcl_registry::CommandRegistry::build_default();
-        registry.insert(tcl_registry::CommandSpec {
-            name: "source_namespace_reference",
-            arity: tcl_registry::Arity::exact(1),
-            arg_roles: &[(0, tcl_registry::ArgRole::NamespaceName)],
-            surface: registry.get("dict").unwrap().surface,
-            ..tcl_registry::CommandSpec::DEFAULT
-        });
-        let store = Arc::new(registry);
-        for (source, cell, expected) in [
-            ("source_namespace_reference ::other::$n", "::kept", false),
-            (
-                "source_namespace_reference ::kept($n)",
-                "::kept(TAIL)",
-                true,
-            ),
-        ] {
-            let context = Arc::new(
-                tcl_registry::model::ingress::static_context_for("tcl8.6")
-                    .with_command_store(store.clone()),
-            );
-            let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-                profile, profile, context, config,
-            );
-            let current = Analyser::new()
-                .with_resolved_input(input)
-                .analyse(source, profile.name);
-            assert_eq!(
-                namespace_rename_hazard(
-                    source,
-                    profile,
-                    &current,
-                    cell,
-                    &[],
-                    &LineIndex::new(source),
-                )
-                .is_some(),
-                expected,
-                "{source}"
-            );
-        }
-        let source = "source_namespace_reference ::other::$n";
-        let context = Arc::new(
-            tcl_registry::model::ingress::static_context_for("tcl8.4").with_command_store(store),
-        );
-        let input =
-            tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
-        let older = Analyser::new()
-            .with_resolved_input(input)
-            .analyse(source, profile.name);
-        assert!(
-            namespace_rename_hazard(
-                source,
-                profile,
-                &older,
-                "::kept",
-                &[],
-                &LineIndex::new(source)
-            )
-            .unwrap()
-            .reason
-            .contains("argument roles are unavailable")
-        );
-        let source = "namespace eval ::other::$n {}";
-        let native = Analyser::new().analyse(source, "tcl8.6");
-        assert!(
-            namespace_rename_hazard(
-                source,
-                native.resolved_profile().unwrap(),
-                &native,
-                "::kept",
-                &[],
-                &LineIndex::new(source)
-            )
-            .is_some()
-        );
-    }
-
-    #[test]
     fn constructed_colon_namespace_membership_keeps_the_root_separate() {
         assert!(names_at_or_under(":::", ":::"));
         assert!(!names_at_or_under(":::", "::"));
@@ -902,43 +751,9 @@ mod tests {
     /// tclsh-proof (8.6.14) that the before/after programs agree: the source
     /// below prints `1 P`, and the same script with `old` spelled `new`
     /// throughout prints `1 P` too.
-    #[test]
-    fn tp_rewrites_every_written_spelling_of_the_namespace() {
-        let src = "namespace eval ::old {\n\
-                   \x20   variable v 1\n\
-                   \x20   proc p {} { return P }\n\
-                   }\n\
-                   namespace eval ::old { proc q {} { return Q } }\n\
-                   puts $::old::v\n\
-                   puts [::old::p]\n\
-                   namespace children ::old\n";
-        let out = renamed(src, "::old", "new").expect("a clean document must rename");
-        assert!(!out.contains("::old"), "no spelling may be left: {out}");
-        assert_eq!(out.matches("::new").count(), 5, "{out}");
-        // The unqualified names inside the block are untouched — they still
-        // resolve to the same cells after the block's own name changes.
-        assert!(
-            out.contains("variable v 1") && out.contains("proc p {}"),
-            "{out}"
-        );
-    }
 
     /// TP — a **relative** spelling written inside an enclosing block moves
     /// too, and only its own segment does.
-    #[test]
-    fn tp_rewrites_a_relatively_written_segment_only() {
-        let src = "namespace eval ::app {\n\
-                   \x20   namespace eval old { proc p {} { return P } }\n\
-                   \x20   proc use {} { return [old::p] }\n\
-                   }\n";
-        let out = renamed(src, "::app::old", "new").expect("rename");
-        assert!(out.contains("namespace eval new {"), "{out}");
-        assert!(out.contains("[new::p]"), "{out}");
-        assert!(
-            out.contains("namespace eval ::app {"),
-            "the parent is untouched: {out}"
-        );
-    }
 
     /// TP — a deeper block is how an **implicitly created** namespace is
     /// renamed at all: it has no declaring word of its own, so the edit is the
@@ -946,80 +761,27 @@ mod tests {
     ///
     /// tclsh-proof (8.6.14): `namespace eval ::p::q::r {}` leaves `namespace
     /// exists ::p::q` -> 1, so `::p::q` is a real namespace with no block.
-    #[test]
-    fn tp_renames_an_implicitly_created_namespace_through_its_deeper_block() {
-        let src = "namespace eval ::p::q::r { proc f {} {} }\nputs [::p::q::r::f]\n";
-        let out = renamed(src, "::p::q", "z").expect("rename");
-        assert!(out.contains("namespace eval ::p::z::r"), "{out}");
-        assert!(out.contains("[::p::z::r::f]"), "{out}");
-    }
 
     /// TN — a name that merely *shares the tail* is a different namespace and
     /// must not move.
-    #[test]
-    fn tn_a_same_tailed_sibling_namespace_is_untouched() {
-        let src = "namespace eval ::a::old { proc p {} {} }\n\
-                   namespace eval ::b::old { proc p {} {} }\n\
-                   puts [::b::old::p]\n";
-        let out = renamed(src, "::a::old", "new").expect("rename");
-        assert!(out.contains("namespace eval ::a::new"), "{out}");
-        assert!(out.contains("namespace eval ::b::old"), "{out}");
-        assert!(out.contains("[::b::old::p]"), "{out}");
-    }
 
     /// TP (refusal) — a computed namespace word may be this very namespace and
     /// has no word to rewrite.
-    #[test]
-    fn tp_refuses_a_computed_namespace_target() {
-        let src = "namespace eval ::old { variable v 1 }\n\
-                   proc mk {ns} { namespace eval $ns { variable w 2 } }\n";
-        let reason = renamed(src, "::old", "new").expect_err("a computed target must refuse");
-        assert!(reason.contains("computed at run time"), "{reason}");
-    }
 
     /// TN — a computed namespace word that provably cannot spell this
     /// namespace does not refuse (the per-site provenance rule, applied to
     /// namespace words).
-    #[test]
-    fn tn_a_computed_namespace_word_elsewhere_does_not_refuse() {
-        let src = "namespace eval ::old { variable v 1 }\n\
-                   proc mk {ns} { namespace eval ::other::$ns { variable w 2 } }\n";
-        assert!(
-            renamed(src, "::old", "new").is_ok(),
-            "`::other::$ns` cannot name `::old`",
-        );
-    }
 
     /// TP — a callback script the registry marks as a *body* is walked as
     /// code, so the name inside it is an attributed call site and moves with
     /// the namespace rather than refusing.
-    #[test]
-    fn tp_rewrites_a_name_inside_a_walked_callback_body() {
-        let src = "namespace eval ::old { proc tick {} {} }\n\
-                   after 0 {::old::tick}\n";
-        let out = renamed(src, "::old", "new").expect("a walked body is attributed");
-        assert!(out.contains("after 0 {::new::tick}"), "{out}");
-    }
 
     /// TP (refusal) — a rooted name beneath the namespace sitting in a plain
     /// data word is exactly what an edit set would leave behind: nothing
     /// attributes it, and it may well be `eval`'d or dispatched later.
-    #[test]
-    fn tp_refuses_an_unattributed_embedded_name() {
-        let src = "namespace eval ::old { proc tick {} {} }\n\
-                   set handlers [list ::old::tick]\n";
-        let reason = renamed(src, "::old", "new").expect_err("an embedded name must refuse");
-        assert!(reason.contains("cannot attribute"), "{reason}");
-    }
 
     /// TN control for the pair above: a data word naming something in a
     /// *different* namespace is not this rename's problem.
-    #[test]
-    fn tn_an_unattributed_name_elsewhere_does_not_refuse() {
-        let src = "namespace eval ::old { proc tick {} {} }\n\
-                   set handlers [list ::other::tick]\n";
-        assert!(renamed(src, "::old", "new").is_ok());
-    }
 
     /// TP — a literal `namespace path` entry naming the
     /// namespace is *rewritten*, not refused: each element carries its own
@@ -1029,30 +791,9 @@ mod tests {
     /// below prints `P`, and the same script with `old` spelled `new`
     /// throughout prints `P` too — while leaving the entry behind fails with
     /// `namespace "::old" not found in "::"`.
-    #[test]
-    fn tp_rewrites_a_namespace_path_entry() {
-        let src = "namespace eval ::old { proc p {} { return P } ; namespace export p }\n\
-                   namespace eval ::user { namespace path {::old}\n\
-                   \x20   proc use {} { return [p] } }\n\
-                   puts [::user::use]\n";
-        let out = renamed(src, "::old", "new").expect("a literal path entry is rewritable");
-        assert!(out.contains("namespace path {::new}"), "{out}");
-        assert!(out.contains("namespace eval ::new {"), "{out}");
-    }
 
     /// TP — only the entries naming the renamed namespace move; siblings in
     /// the same list word are left exactly as written.
-    #[test]
-    fn tp_rewrites_only_the_matching_namespace_path_entries() {
-        let src = "namespace eval ::old { proc p {} {} }\n\
-                   namespace eval ::keep { proc q {} {} }\n\
-                   namespace eval ::user { namespace path {::keep ::old::deep ::other} }\n";
-        let out = renamed(src, "::old", "new").expect("rename");
-        assert!(
-            out.contains("namespace path {::keep ::new::deep ::other}"),
-            "{out}"
-        );
-    }
 
     /// TP — a **relative** entry roots against the namespace the `namespace
     /// path` runs in, and only the segment that spells the renamed namespace
@@ -1064,42 +805,13 @@ mod tests {
     /// level deeper, in `::app::user`, fails `namespace "old" not found in
     /// "::app::user"`).  So a rename of `::app::old` must rewrite the bare
     /// `old` word.
-    #[test]
-    fn tp_rewrites_a_relatively_written_namespace_path_entry() {
-        let src = "namespace eval ::app {\n\
-                   \x20   namespace eval old { proc p {} {} }\n\
-                   \x20   namespace path {old}\n\
-                   }\n";
-        let out = renamed(src, "::app::old", "new").expect("rename");
-        assert!(out.contains("namespace path {new}"), "{out}");
-    }
 
     /// TN — a path list that names nothing beneath the renamed namespace is
     /// untouched and does not refuse.
-    #[test]
-    fn tn_an_unrelated_namespace_path_neither_moves_nor_refuses() {
-        let src = "namespace eval ::old { proc p {} {} }\n\
-                   namespace eval ::user { namespace path {::a ::b} }\n";
-        let out = renamed(src, "::old", "new").expect("an unrelated path must not refuse");
-        assert!(out.contains("namespace path {::a ::b}"), "{out}");
-    }
 
     /// TP (refusal) — a `namespace path` built from a value
     /// computed at run time still refuses: its entries are unknowable, any of
     /// them may be this namespace, and there is no element word to rewrite.
-    #[test]
-    fn tp_refuses_a_computed_namespace_path() {
-        for src in [
-            "namespace eval ::old { proc p {} {} }\n\
-             namespace eval ::user { namespace path $paths }\n",
-            "namespace eval ::old { proc p {} {} }\n\
-             namespace eval ::user { namespace path \"$ns ::a\" }\n",
-        ] {
-            let reason = renamed(src, "::old", "new").expect_err("a computed path must refuse");
-            assert!(reason.contains("namespace path"), "{reason}");
-            assert!(reason.contains("computed at run time"), "{reason}");
-        }
-    }
 
     /// TN — a **braced** `$`-spelled entry is not computed: braces suppress
     /// substitution, so the word is a literal path list and the tier neither
@@ -1108,40 +820,8 @@ mod tests {
     /// tclsh-proof (8.6.14): `namespace eval n { namespace path {::$ns ::a} }`
     /// (with a namespace literally named `::$ns`) echoes `{::$ns} ::a` — the
     /// entry is a name, never a variable read.
-    #[test]
-    fn tn_a_braced_dollar_entry_is_a_literal_path() {
-        let src = "namespace eval ::old { proc p {} {} }\n\
-                   namespace eval ::user { namespace path {::a ::b} }\n";
-        let analysis = analyse(src);
-        assert!(
-            analysis.namespace_path_computed.is_empty(),
-            "a braced literal list records no abstention",
-        );
-        assert!(renamed(src, "::old", "new").is_ok());
-
-        // Preserve the original control and add the discriminating literal
-        // spelling: the braced `$` belongs to the namespace name, not a read.
-        let dollar_src = "namespace eval ::old { proc p {} {} }\n\
-                          namespace eval ::user { namespace path {::$ns ::a} }\n";
-        let dollar_analysis = analyse(dollar_src);
-        assert!(
-            dollar_analysis.namespace_path_computed.is_empty(),
-            "a braced dollar-spelled literal list records no abstention",
-        );
-        assert!(renamed(dollar_src, "::old", "new").is_ok());
-    }
 
     /// TP — import patterns follow the namespace.
-    #[test]
-    fn tp_rewrites_an_import_pattern() {
-        let src = "namespace eval ::old { proc p {} {} ; namespace export p }\n\
-                   namespace eval ::user { namespace import ::old::p }\n";
-        let out = renamed(src, "::old", "new").expect("rename");
-        assert!(out.contains("namespace import ::new::p"), "{out}");
-        // The export pattern is unqualified and names no namespace, so it is
-        // untouched — a `::`-qualified export is a hard error in real Tcl.
-        assert!(out.contains("namespace export p"), "{out}");
-    }
 
     /// The segment finder is the one place that decides which byte range a
     /// written name gives to the rename.
@@ -1285,280 +965,5 @@ mod tests {
             )
             .is_none()
         );
-    }
-
-    #[test]
-    fn logical_braced_variable_geometry_uses_the_actual_header_span_and_close_rule() {
-        // naming.editor.logical-written-component-geometry
-        // docs/design/analysis/name-resolution-proofs/logical-written-component-geometry.md
-        // Actual produced source span; no Native cell or edit admission.
-        let source = "namespace eval {::app::old(x)} {}\nset {::app::old(x)::v} 1\nputs ${::::app:::old(x)::v}\n";
-        let analysis = Analyser::new().analyse(source, "tcl");
-        assert!(analysis.allows_lexical_declaration_advice());
-        let row = analysis
-            .qualified_var_refs
-            .iter()
-            .find(|row| {
-                source
-                    .get(row.span.as_range())
-                    .is_some_and(|raw| raw.starts_with("${"))
-            })
-            .expect("actual braced variable occurrence");
-        let config = analysis.body_lexer_config.unwrap();
-        assert_eq!(source.as_bytes().get(row.span.end() as usize), Some(&b'}'));
-        let Some(WrittenCellOccurrence::Written(selected)) = written_cell_occurrence(
-            source,
-            row.span,
-            &row.qualified_name,
-            "::app::old(x)",
-            WrittenNamePurpose::Variable(config),
-        ) else {
-            panic!("{row:?}")
-        };
-        assert_eq!(source.get(selected.as_range()), Some("old(x)"));
-        let cursor = source.find("${").unwrap();
-        for style in [
-            tcl_dialect::BracedVarStyle::FirstClose,
-            tcl_dialect::BracedVarStyle::Tcl9Nesting,
-        ] {
-            let mut actual = config;
-            actual.braced_var = style;
-            let extent = Span::new(u32::try_from(cursor).unwrap(), row.span.end());
-            let Some(WrittenCellOccurrence::Written(selected)) = written_cell_occurrence(
-                source,
-                extent,
-                "::app::old(x)::v",
-                "::app::old(x)",
-                WrittenNamePurpose::Variable(actual),
-            ) else {
-                panic!("{style:?}")
-            };
-            assert_eq!(source.get(selected.as_range()), Some("old(x)"));
-        }
-        let original = "${::app::old{a}b::v}";
-        let mut nesting = config;
-        nesting.braced_var = tcl_dialect::BracedVarStyle::Tcl9Nesting;
-        let span = Span::new(0, u32::try_from(original.len() - 1).unwrap());
-        let Some(WrittenCellOccurrence::Written(selected)) = written_cell_occurrence(
-            original,
-            span,
-            "::app::old{a}b::v",
-            "::app::old{a}b",
-            WrittenNamePurpose::Variable(nesting),
-        ) else {
-            panic!("nesting original header")
-        };
-        assert_eq!(original.get(selected.as_range()), Some("old{a}b"));
-        let mut first_close = config;
-        first_close.braced_var = tcl_dialect::BracedVarStyle::FirstClose;
-        assert!(
-            written_cell_occurrence(
-                original,
-                span,
-                "::app::old{a}b::v",
-                "::app::old{a}b",
-                WrittenNamePurpose::Variable(first_close)
-            )
-            .is_none()
-        );
-        let malformed = "${::app::old(x)::v";
-        assert!(
-            written_cell_occurrence(
-                malformed,
-                Span::new(0, u32::try_from(malformed.len()).unwrap()),
-                "::app::old(x)::v",
-                "::app::old(x)",
-                WrittenNamePurpose::Variable(config)
-            )
-            .is_none()
-        );
-    }
-
-    #[test]
-    fn logical_namespace_rename_maps_source_and_refuses_failed_occurrence_coverage() {
-        // naming.editor.logical-written-component-geometry
-        // docs/design/analysis/name-resolution-proofs/logical-written-component-geometry.md
-        let source = "namespace eval ::::app:::old {}\nset ::::app::::old:::v 1\n";
-        let analysis = Analyser::new().analyse(source, "tcl");
-        assert!(analysis.allows_lexical_declaration_advice());
-        let profile = analysis.resolved_profile().unwrap();
-        let edits =
-            namespace_rename_edits(source, profile, &analysis, "::app::old", "new").unwrap();
-        assert_eq!(edits.len(), 2);
-        let index = LineIndex::new(source);
-        let mut changed = source.to_owned();
-        let mut ranges = edits
-            .iter()
-            .map(|edit| {
-                let start = crate::definition::byte_offset_at(
-                    &index,
-                    source,
-                    edit.range.start_line,
-                    edit.range.start_character,
-                ) as usize;
-                let end = crate::definition::byte_offset_at(
-                    &index,
-                    source,
-                    edit.range.end_line,
-                    edit.range.end_character,
-                ) as usize;
-                assert_eq!(source.get(start..end), Some("old"));
-                (start, end, edit.new_text.as_str())
-            })
-            .collect::<Vec<_>>();
-        ranges.sort_by_key(|(start, _, _)| std::cmp::Reverse(*start));
-        for (start, end, replacement) in ranges {
-            changed.replace_range(start..end, replacement);
-        }
-        assert_eq!(
-            changed,
-            "namespace eval ::::app:::new {}\nset ::::app::::new:::v 1\n"
-        );
-        let mut mismatched = analysis.clone();
-        let row = mismatched
-            .namespace_refs
-            .iter_mut()
-            .find(|row| row.qualified_name == "::app::old")
-            .unwrap();
-        row.qualified_name = "::app::old::foreign".into();
-        assert!(namespace_rename_edits(source, profile, &mismatched, "::app::old", "new").is_err());
-        assert!(
-            namespace_rename_edits(
-                &format!("#{source}"),
-                profile,
-                &analysis,
-                "::app::old",
-                "new"
-            )
-            .is_err()
-        );
-        let cursor = u32::try_from(source.find("old").unwrap()).unwrap();
-        assert_eq!(
-            source.get(
-                namespace_segment_at(source, &analysis, cursor, "::app::old")
-                    .unwrap()
-                    .as_range()
-            ),
-            Some("old")
-        );
-        assert!(
-            namespace_segment_at(&format!("#{source}"), &analysis, cursor, "::app::old").is_none()
-        );
-        let mut foreign_config = analysis.clone();
-        foreign_config
-            .body_lexer_config
-            .as_mut()
-            .unwrap()
-            .strict_quoting = !analysis.body_lexer_config.unwrap().strict_quoting;
-        assert!(namespace_segment_at(source, &foreign_config, cursor, "::app::old").is_none());
-        let mut missing = analysis.clone();
-        missing.resolved_input = None;
-        assert!(namespace_rename_edits(source, profile, &missing, "::app::old", "new").is_err());
-        assert!(namespace_segment_at(source, &missing, cursor, "::app::old").is_none());
-        for dialect in [
-            "tcl8.4",
-            "tcl8.5",
-            "tcl8.6",
-            "tcl9.0",
-            "tcl9.1",
-            "jim",
-            "f5-irules",
-        ] {
-            let native = Analyser::new().analyse(source, dialect);
-            assert!(!native.allows_lexical_declaration_advice(), "{dialect}");
-        }
-    }
-
-    #[test]
-    fn logical_namespace_forget_rename_retains_complete_source_and_hazard_guards() {
-        // naming.editor.logical-written-component-geometry
-        // docs/design/analysis/name-resolution-proofs/logical-written-component-geometry.md
-        let source = "namespace eval 茶 {}\nnamespace forget ::茶::*\n";
-        let analysis = Analyser::new().analyse(source, "tcl");
-        let profile = tcl_dialect::DialectProfile::plain_tcl();
-        assert!(analysis.allows_lexical_declaration_advice());
-        assert_eq!(analysis.namespace_forgets.len(), 1);
-        let edits = namespace_rename_edits(source, profile, &analysis, "::茶", "box").unwrap();
-        assert_eq!(edits.len(), 2);
-        let index = LineIndex::new(source);
-        for edit in edits {
-            let start = crate::definition::byte_offset_at(
-                &index,
-                source,
-                edit.range.start_line,
-                edit.range.start_character,
-            );
-            let end = crate::definition::byte_offset_at(
-                &index,
-                source,
-                edit.range.end_line,
-                edit.range.end_character,
-            );
-            assert_eq!(&source[start as usize..end as usize], "茶");
-            assert_eq!(edit.new_text, "box");
-        }
-        assert!(
-            namespace_rename_edits(
-                "namespace eval 茶 {}\nnamespace forget ::茶::other\n",
-                profile,
-                &analysis,
-                "::茶",
-                "box"
-            )
-            .is_err()
-        );
-        let hazardous = "namespace eval 茶 {}\nafter 0 {::茶::callback}";
-        let unknown = Analyser::new().analyse(hazardous, "tcl");
-        assert!(namespace_rename_edits(hazardous, profile, &unknown, "::茶", "box").is_err());
-        assert_eq!(tcl_syntax::naming::qualify("::茶:::", "*"), "::茶:::::*");
-        assert_eq!(tcl_syntax::naming::qualify("::", "*"), "::*");
-    }
-}
-
-#[cfg(test)]
-mod potential_source_coverage_tests {
-    use super::*;
-    use tcl_compiler::analyser::Analyser;
-
-    #[test]
-    fn namespace_hazard_negative_requires_complete_original_source_coverage() {
-        for source in ["set value 1", "if {1} {set value 2}"] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
-            assert!(
-                namespace_rename_hazard(
-                    source,
-                    analysis.resolved_profile().unwrap(),
-                    &analysis,
-                    "::kept",
-                    &[],
-                    &LineIndex::new(source),
-                )
-                .is_none(),
-                "{source}"
-            );
-        }
-        for source in [
-            "set value 1; $handler {}",
-            "set value 1; if {1} $body",
-            "set value 1; apply $lambda",
-        ] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
-            let refusal = namespace_rename_hazard(
-                source,
-                analysis.resolved_profile().unwrap(),
-                &analysis,
-                "::kept",
-                &[],
-                &LineIndex::new(source),
-            )
-            .expect("an unrepresented source body cannot establish a hazard negative");
-            assert!(
-                refusal
-                    .reason
-                    .contains("potential source coverage is unavailable"),
-                "{source}: {}",
-                refusal.reason
-            );
-        }
     }
 }

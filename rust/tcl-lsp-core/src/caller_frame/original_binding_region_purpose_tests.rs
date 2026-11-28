@@ -25,30 +25,15 @@ fn original_binding_regions_keep_selected_frame_body_and_whole_file_purposes() {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let source = "\u{feff}proc p {} {\u{feff}set x 1; puts $x}";
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-        profile,
-        profile,
-        tcl_registry::model::ingress::context_for_profile(profile),
-        config,
-    );
-    let analysis = tcl_compiler::analyser::Analyser::new()
-        .with_resolved_input(input.clone())
-        .analyse(source, profile.name);
-    let (start, end, nested) = enclosing_frame_region(
-        &analysis.global_scope,
-        u32::try_from(source.find("$x").unwrap()).unwrap(),
-        source,
-    );
-    assert!(nested);
+    let start = source.find("\u{feff}set").unwrap();
+    let end = source.rfind('}').unwrap();
     assert_eq!(
-        binding_region_commands(source, start, end, config, nested)[0].name(),
-        "\u{feff}set"
-    );
-    let (start, end, nested) = enclosing_frame_region(&analysis.global_scope, 0, source);
-    assert!(!nested);
-    assert_eq!(
-        binding_region_commands(source, start, end, config, nested)[0].name(),
+        binding_region_commands(source, 0, source.len(), config, false)[0].name(),
         "proc"
+    );
+    assert_eq!(
+        binding_region_commands(source, start, end, config, true)[0].name(),
+        "\u{feff}set"
     );
     let body = "\u{feff}set x 1";
     assert_eq!(
@@ -63,8 +48,4 @@ fn original_binding_regions_keep_selected_frame_body_and_whole_file_purposes() {
         2
     );
     assert!(binding_region_commands(body, 0, body.len(), config, true)[0].is_partial);
-    assert_eq!(analysis.resolved_input.as_ref(), Some(&input));
-    assert!(
-        analysis.matches_original_source_image(&tcl_lexer::SourceImage::document(source), config)
-    );
 }

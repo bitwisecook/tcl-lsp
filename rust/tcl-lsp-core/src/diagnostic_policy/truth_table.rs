@@ -1228,41 +1228,6 @@ pub const ROWS: &[Row] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diagnostic_policy::Outcome;
-    use tcl_lexer::LineIndex;
-
-    /// Every finding of `report` and every gap, as observations — the lines on
-    /// the client's line model over `text`.
-    fn observed_in(text: &str, report: &Report) -> Vec<Observed> {
-        let line_index = LineIndex::new_lsp(text);
-        let mut observed: Vec<Observed> = report
-            .iter()
-            .map(|(finding, outcome)| Observed {
-                code: finding.code,
-                line: Some(line_index.line_at(finding.span.start()) + 1),
-                state: match outcome {
-                    Outcome::Shown { severity, .. } => ObservedState::Shown(Some(*severity)),
-                    Outcome::Suppressed(reason) => ObservedState::Suppressed(reason.to_string()),
-                },
-            })
-            .collect();
-        observed.extend(report.gaps().map(|(code, reason)| Observed {
-            code,
-            line: None,
-            state: ObservedState::Suppressed(reason.to_string()),
-        }));
-        for row in report.not_run() {
-            observed.extend(row.codes.iter().map(|&code| Observed {
-                code,
-                line: None,
-                state: ObservedState::NotRun {
-                    producer: row.producer.as_str().to_owned(),
-                    reason: row.reason.to_string(),
-                },
-            }));
-        }
-        observed
-    }
 
     /// The spelling of `reason`'s variant. A new [`Reason`] variant needs an
     /// arm here, an entry in [`REASON_KINDS`] and a row.
@@ -1311,41 +1276,6 @@ mod tests {
     /// Every [`PolicyLayer`], as [`layer_kind`] spells it.
     const LAYERS: &[&str] = &["global", "editor", "invocation", "project"];
 
-    #[test]
-    fn every_row_holds_in_the_core_report() {
-        let mut failures: Vec<String> = Vec::new();
-        for row in ROWS {
-            let (text, report) = core_report(row);
-            if let Err(failure) = check(row, Surface::Core, &observed_in(&text, &report)) {
-                failures.push(failure);
-                continue;
-            }
-            // The core report keeps the typed reason, so the inline
-            // directive's line is checked here too; the rendered spelling
-            // leaves it to the finding's own row.
-            let line_index = LineIndex::new_lsp(&text);
-            for expect in holding_on(row, Surface::Core) {
-                let Want::Suppressed(want) = expect.want else {
-                    continue;
-                };
-                let typed = report.suppressed().any(|(finding, reason)| {
-                    finding.code == expect.code
-                        && Some(line_index.line_at(finding.span.start()) + 1) == expect.line
-                        && reason == want
-                });
-                if !typed {
-                    failures.push(format!(
-                        "row `{}`: no {} at line {:?} suppressed as {want:?}",
-                        row.name, expect.code, expect.line
-                    ));
-                }
-            }
-        }
-        assert!(failures.is_empty(), "{}", failures.join("\n"));
-    }
-
-    /// The expectations that hold on `surface`: a defect's `today` where it
-    /// names the surface, else the row's own.
     fn holding_on(row: &Row, surface: Surface) -> &'static [Expect] {
         row.defects
             .iter()

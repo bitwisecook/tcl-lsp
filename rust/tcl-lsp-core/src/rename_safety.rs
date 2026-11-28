@@ -1261,18 +1261,3 @@ pub fn literal_name_variable_rename_refusal(
         Some(def.definition_span),
     ))
 }
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod original_receiver_hazard_tests;
-
-#[cfg(test)]
-mod original_hazard_context_tests;
-
-#[cfg(test)]
-mod configured_dispatch_receiver_tests;
-
-#[cfg(test)]
-mod checked_rename_hazard_census_tests;

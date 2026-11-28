@@ -1821,21 +1821,3 @@ fn span_to_range(source: &str, line_index: &LineIndex, span: tcl_lexer::Span) ->
         end_character: end.character.get(),
     }
 }
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod original_source_context_tests;
-
-#[cfg(test)]
-mod logical_call_target_tests;
-
-#[cfg(test)]
-mod logical_workspace_occurrence_tests;
-
-#[cfg(test)]
-mod logical_method_source_candidate_tests;
-
-#[cfg(test)]
-mod method_original_lookup_operand_effect_tests;

@@ -17,7 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_compiler::analyser::{Analyser, types::MemberSide};
 
 fn selected_bytes(
     item: &CompletionItem,
@@ -47,73 +46,4 @@ fn selected_bytes(
     .unwrap()
     .bytes()
     .to_vec()
-}
-
-#[test]
-fn original_inherited_method_candidates_use_byte_relations_after_reporting_clear() {
-    let source = r"oo::class create Base\uD800 {method b\uD800 {} {}}; oo::class create Base\uD801 {method wrong {} {}}; oo::class create Mix {method mixed {} {}}; oo::class create Child {superclass Base\uD800; mixin Mix; method own {} {}}";
-    let mut analysis = Analyser::new().analyse(source, "tcl8.6");
-    analysis.all_classes.clear();
-    analysis.superseded_classes.clear();
-    analysis.global_scope.classes.clear();
-    let record = analysis
-        .original_class_declarations()
-        .find(|record| record.name_input().bytes() == b"Child")
-        .unwrap();
-    let items = original_method_candidate_items(&analysis, record, "", MemberSide::Instance);
-    let mut values = items
-        .iter()
-        .map(|item| selected_bytes(item, record))
-        .collect::<Vec<_>>();
-    values.sort();
-    assert_eq!(
-        values,
-        [
-            b"b\xed\xa0\x80".to_vec(),
-            b"mixed".to_vec(),
-            b"own".to_vec()
-        ]
-    );
-    // An inherited member names its providing class; an own one does not.
-    for item in &items {
-        let detail = item.detail.as_deref().unwrap_or_default();
-        if item.label == "own" {
-            assert_eq!(detail, "method — source declaration candidate");
-        } else if item.label != "destroy" {
-            assert!(
-                detail.starts_with("method — source declaration candidate, inherited from "),
-                "{detail}"
-            );
-        }
-    }
-}
-
-#[test]
-fn original_property_accessor_candidates_follow_typed_source_inheritance_only() {
-    let source = "oo::configurable create Base {property x}; oo::class create Child {superclass Base; method own {} {}}";
-    let mut analysis = Analyser::new().analyse(source, "tcl9.0");
-    analysis.all_classes.clear();
-    analysis.global_scope.classes.clear();
-    let record = analysis
-        .original_class_declarations()
-        .find(|record| record.name_input().bytes() == b"Child")
-        .unwrap();
-    let items = original_method_candidate_items(&analysis, record, "", MemberSide::Instance);
-    // tclsh 9.0.4 and 9.1.0: lsort [info object methods [Child new] -all]
-    //   ->  configure destroy own
-    assert_eq!(
-        items
-            .iter()
-            .map(|item| item.label.as_str())
-            .collect::<Vec<_>>(),
-        ["configure", "destroy", "own"]
-    );
-    assert_eq!(
-        items[0].detail.as_deref(),
-        Some("method — property declaration candidate")
-    );
-    assert_eq!(
-        original_method_candidate_items(&analysis, record, "", MemberSide::ClassObject),
-        [] as [crate::completion::CompletionItem; 0]
-    );
 }

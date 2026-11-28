@@ -40,8 +40,6 @@ mod members;
 mod variables;
 
 pub use commands::{cross_document_symbol_edits, workspace_symbol_rename_edits};
-#[cfg(test)]
-use commands::{invocation_replacement, qualified_and_decl_text};
 use commands::{prepare_named_command_rename, rename_named_command};
 use members::{
     gated_untargeted_member_rename, member_family_spans, method_rename_refusal,
@@ -54,10 +52,7 @@ pub use members::{
     untargeted_member_rename_target,
 };
 #[cfg(test)]
-use variables::{
-    build_var_ref_replacement, build_var_replacement_in_analysis, rename_var, split_array_suffix,
-    var_ref_edit_span,
-};
+use variables::{build_var_ref_replacement, split_array_suffix, var_ref_edit_span};
 use variables::{class_variable_rename_refusal, rename_variable_at};
 pub use variables::{
     conditional_variable_rename_with_diagnosis, namespace_variable_rename_edits,
@@ -1092,16 +1087,4 @@ fn finish_rename_edits(
 mod tests;
 
 #[cfg(test)]
-mod selected_replacement_qualification_tests;
-
-#[cfg(test)]
 mod selected_reference_tail_proposal_tests;
-
-#[cfg(test)]
-mod source_declaration_rename_tests;
-
-#[cfg(test)]
-mod typed_namespace_variable_rename_tests;
-
-#[cfg(test)]
-mod conditional_source_alpha_tests;

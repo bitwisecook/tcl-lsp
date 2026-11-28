@@ -23,8 +23,6 @@
 
 #[cfg(test)]
 use crate::wire_session::EditorWireSession;
-#[cfg(test)]
-use std::collections::{BTreeMap, VecDeque};
 use tcl_compiler::analyser::types::{
     MemberSide, OriginalSourceMethodMetadata, OriginalSourcePropertyMetadata,
     OriginalSourceSpecialMemberMetadata,
@@ -1076,25 +1074,7 @@ pub fn declarations(
 }
 
 #[cfg(test)]
-mod readonly_source_reference_tests;
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod own_object_identity_tests;
-
-#[cfg(test)]
 mod logical_session_tests;
 
 #[cfg(test)]
-mod relationship_transport_purpose_tests;
-
-#[cfg(test)]
-mod property_source_census_unclassified_receiver_tests;
-
-#[cfg(test)]
 mod source_view_publication_tests;
-
-#[cfg(test)]
-mod property_producer_context_tests;

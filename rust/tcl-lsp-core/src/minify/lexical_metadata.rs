@@ -233,9 +233,8 @@ pub(super) fn commands(source: &str, env: MinifyEnv<'_>) -> Option<Vec<NativeScr
 
 #[cfg(test)]
 mod source_census_tests {
-    use super::*;
     use crate::minify::{MinifyEnv, original};
-    use tcl_compiler::analyser::{AnalysisResult, ResolvedAnalysisInput};
+    use tcl_compiler::analyser::ResolvedAnalysisInput;
 
     fn input() -> ResolvedAnalysisInput {
         let profile = tcl_dialect::DialectProfile::plain_tcl();
@@ -261,122 +260,5 @@ mod source_census_tests {
             registry: context.commands(),
             identities: analysis.retained_command_realm().unwrap(),
         })
-    }
-
-    #[test]
-    fn minifier_source_census_owns_selected_full_vectors_and_complete_regions() {
-        // naming.minifier.complete-logical-metadata
-        // docs/design/analysis/name-resolution-proofs/minifier-complete-logical-metadata.md
-        for (source, count) in [
-            ("list {string equal -nocase A a}", 1),
-            ("if {1} {string equal -nocase A a}", 2),
-            ("list [string equal -nocase A a]", 2),
-        ] {
-            with_analysis(source, |env| {
-                let census = command_census(source, env).unwrap();
-                assert!(census.is_complete(source, env.analysis), "{source}");
-                assert_eq!(census.observed_commands().len(), count, "{source}");
-                assert!(census.observed_commands().iter().all(|command| {
-                    command.words.iter().all(|word| {
-                        word.image().bytes() == source.as_bytes() && word.config() == env.config
-                    })
-                }));
-                assert!(
-                    census
-                        .coverage
-                        .script_regions(source, env.analysis)
-                        .is_some()
-                );
-                assert!(!census.is_complete(&format!("#{source}"), env.analysis));
-                assert!(
-                    census
-                        .coverage
-                        .script_regions(&format!("#{source}"), env.analysis)
-                        .is_none()
-                );
-            });
-        }
-    }
-
-    #[test]
-    fn minifier_source_census_retains_partial_candidates_without_barrier_absence() {
-        // naming.minifier.complete-logical-metadata
-        // docs/design/analysis/name-resolution-proofs/minifier-complete-logical-metadata.md
-        let source = "string equal -nocase A a; if {1} $body";
-        with_analysis(source, |env| {
-            let census = command_census(source, env).unwrap();
-            assert!(!census.is_complete(source, env.analysis));
-            assert!(census.observed_commands().iter().any(|command| {
-                command
-                    .words
-                    .first()
-                    .is_some_and(|word| ascii_value(word).as_deref() == Some("string"))
-            }));
-            let (output, count) = crate::minify::lexical_keywords::abbreviate(source, env);
-            assert!(count > 0, "{output}");
-            assert!(output.starts_with("string "), "{output}");
-            assert!(output.ends_with("if {1} $body"), "{output}");
-        });
-        let source = "proc p {{longName default}} {return VALUE}; if {1} $body";
-        let (output, mapping) = crate::minify::compact_names(source, &input(), false);
-        assert_eq!(output, source);
-        assert!(mapping.variables.is_empty());
-        assert!(mapping.procs.is_empty());
-    }
-
-    #[test]
-    fn minifier_source_census_keeps_unrepresented_or_unknown_regions_incomplete() {
-        // naming.minifier.complete-logical-metadata
-        // docs/design/analysis/name-resolution-proofs/minifier-complete-logical-metadata.md
-        for source in [
-            "mystery",
-            "if {1} $body",
-            "apply {{} {string equal -nocase A a}}",
-            "list {unterminated",
-        ] {
-            with_analysis(source, |env| {
-                let census = command_census(source, env).unwrap();
-                assert!(!census.is_complete(source, env.analysis), "{source}");
-            });
-        }
-    }
-
-    #[test]
-    fn minifier_source_census_refuses_foreign_analysis_realm_and_full_config() {
-        // naming.minifier.complete-logical-metadata
-        // docs/design/analysis/name-resolution-proofs/minifier-complete-logical-metadata.md
-        let source = "string equal -nocase A a";
-        with_analysis(source, |env| {
-            assert!(
-                command_census(source, env)
-                    .unwrap()
-                    .is_complete(source, env.analysis)
-            );
-            assert!(command_census("string equal -nocase B b", env).is_none());
-            let config = tcl_lexer::LexerConfig {
-                leading_bom: match env.config.leading_bom {
-                    tcl_lexer::LeadingBom::Content => tcl_lexer::LeadingBom::Skip,
-                    tcl_lexer::LeadingBom::Skip => tcl_lexer::LeadingBom::Content,
-                },
-                ..env.config
-            };
-            assert!(command_census(source, MinifyEnv { config, ..env }).is_none());
-            let foreign: AnalysisResult = original::analysis_with_input(source, env.input);
-            assert!(
-                !command_census(source, env)
-                    .unwrap()
-                    .is_complete(source, &foreign)
-            );
-            assert!(
-                command_census(
-                    source,
-                    MinifyEnv {
-                        analysis: &foreign,
-                        ..env
-                    }
-                )
-                .is_none()
-            );
-        });
     }
 }

@@ -17,18 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
-use tcl_dialect::model::{Family, SurfaceLayer};
-
+use tcl_compiler::analyser::Analyser;
 mod commands;
-mod member_hazards;
-mod member_targets;
-mod members;
-mod namespace_variables;
-mod override_families;
 mod variables;
-
-use member_hazards::IDX79_HAZARD;
 
 #[test]
 fn rename_edit_plan_refuses_conflicts_before_utf16_publication() {
@@ -103,60 +94,6 @@ fn apply_edits(source: &str, edits: &[TextEdit]) -> String {
     result
 }
 
-#[test]
-fn prepare_rename_returns_range_for_proc() {
-    let src = "proc greet {} {}\ngreet\n";
-    let analysis = analyse(src);
-    let p = prepare_rename(src, 0, 6, &analysis).expect("expected prepare_rename on proc name");
-    assert_eq!(p.placeholder, "greet");
-    // Anchored at the proc name span.
-    assert_eq!(p.range.start_line, 0);
-    assert_eq!(p.range.start_character, 5);
-}
-
-#[test]
-fn prepare_rename_returns_range_for_var() {
-    let src = "set x 1\nputs $x\n";
-    let analysis = analyse(src);
-    let p = prepare_rename(src, 1, 7, &analysis).expect("expected prepare_rename on var");
-    assert_eq!(p.placeholder, "x");
-}
-
-#[test]
-fn original_prepare_variable_rename_selects_the_tail_and_preserves_index_geometry() {
-    let source = "namespace eval N {}\nset ::N::a(k) 1\nlist $::N::a(k) ${::N::a(k)}\n";
-    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-        let mut analysis = Analyser::new().analyse(source, dialect);
-        analysis.global_scope.variables.clear();
-        for reference in &mut analysis.qualified_var_refs {
-            reference.qualified_name.clear();
-        }
-        for prefix in ["set ::N::", "list $::N::", "${::N::"] {
-            let offset = source.find(prefix).unwrap() + prefix.len();
-            let position =
-                LineIndex::new(source).position_at_utf16(u32::try_from(offset).unwrap(), source);
-            let prepared =
-                prepare_rename(source, position.line, position.character.get(), &analysis)
-                    .unwrap_or_else(|| panic!("{dialect}: {prefix}"));
-            assert_eq!(prepared.placeholder, "a");
-            assert_eq!(prepared.range.start_line, prepared.range.end_line);
-            assert_eq!(
-                prepared.range.end_character - prepared.range.start_character,
-                1
-            );
-        }
-        assert!(prepare_rename("# changed\n", 0, 2, &analysis).is_none());
-    }
-}
-
-#[test]
-fn prepare_rename_returns_none_for_unknown_word() {
-    let src = "puts hello\n";
-    let analysis = analyse(src);
-    // `hello` isn't a proc or var declaration.
-    assert!(prepare_rename(src, 0, 6, &analysis).is_none());
-}
-
 // safety gating
 
 #[test]
@@ -179,137 +116,4 @@ fn is_safe_symbol_name_rejects_invalid_shapes() {
     // Tcl-valid but rename-rejects (forces editor to refuse
     // partially-edited symbols).
     assert!(!is_safe_symbol_name("dotted.name"));
-}
-
-#[test]
-fn rename_returns_empty_for_unsafe_new_name() {
-    let src = "proc greet {} {}\ngreet\n";
-    let analysis = analyse(src);
-    // Whitespace in the new name fails the shape gate.
-    assert_eq!(
-        rename(
-            src,
-            tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-            0,
-            6,
-            "bad name",
-            &analysis,
-            None
-        ),
-        [] as [crate::rename::TextEdit; 0]
-    );
-    // Leading digit fails.
-    assert_eq!(
-        rename(
-            src,
-            tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-            0,
-            6,
-            "1lead",
-            &analysis,
-            None
-        ),
-        [] as [crate::rename::TextEdit; 0]
-    );
-    // Dash fails.
-    assert_eq!(
-        rename(
-            src,
-            tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-            0,
-            6,
-            "with-dash",
-            &analysis,
-            None
-        ),
-        [] as [crate::rename::TextEdit; 0]
-    );
-}
-
-#[test]
-fn rename_var_also_rejects_unsafe_new_name() {
-    // The shape gate applies to variable renames too.
-    let src = "set x 1\nputs $x\n";
-    let analysis = analyse(src);
-    assert_eq!(
-        rename(
-            src,
-            tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-            1,
-            7,
-            "bad name",
-            &analysis,
-            None
-        ),
-        [] as [crate::rename::TextEdit; 0]
-    );
-}
-
-#[test]
-fn rename_proc_to_builtin_command_name_blocked() {
-    // Renaming `greet` to `puts` would shadow the built-in
-    // `puts` command — the safety gate must reject the
-    // rename when a registry is provided.
-    let src = "proc greet {} {}\ngreet\n";
-    let analysis = analyse(src);
-    let registry = CommandRegistry::build_default();
-    let edits = rename(
-        src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-        0,
-        6,
-        "puts",
-        &analysis,
-        Some(&registry),
-    );
-    assert!(
-        edits.is_empty(),
-        "rename to built-in `puts` must produce no edits, got {edits:?}",
-    );
-}
-
-#[test]
-fn rename_proc_to_non_builtin_succeeds_with_registry() {
-    // Renaming `greet` to a non-built-in name should still
-    // succeed when the registry is provided.
-    let src = "proc greet {} {}\ngreet\n";
-    let analysis = analyse(src);
-    let registry = CommandRegistry::build_default();
-    let edits = rename(
-        src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-        0,
-        6,
-        "salut",
-        &analysis,
-        Some(&registry),
-    );
-    assert!(
-        !edits.is_empty(),
-        "rename to non-built-in `salut` should produce edits",
-    );
-    assert!(edits.iter().all(|e| e.new_text == "salut"));
-}
-
-#[test]
-fn rename_var_to_builtin_name_allowed() {
-    // The built-in-shadow gate is proc-only.  Variable
-    // names live in a separate namespace and can use any
-    // shape-valid identifier — including `puts`.
-    let src = "set x 1\nputs $x\n";
-    let analysis = analyse(src);
-    let registry = CommandRegistry::build_default();
-    let edits = rename(
-        src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-        1,
-        7,
-        "puts",
-        &analysis,
-        Some(&registry),
-    );
-    assert!(
-        !edits.is_empty(),
-        "variable rename to `puts` should succeed (different namespace)",
-    );
 }

@@ -1231,6 +1231,3 @@ fn location(path: &Path, text: &str, span: Span, kind: IlxSite) -> IlxLocation {
         kind,
     }
 }
-
-#[cfg(test)]
-mod tests;

@@ -262,24 +262,6 @@ pub(super) fn export_verdict(
     export_verdict_for_slot_in(analysis, ctx, name.slot(), name.policy(), import_at, order)
 }
 
-#[cfg(test)]
-pub(super) fn export_verdict_for_slot(
-    analysis: &AnalysisResult,
-    ctx: CallResolution<'_>,
-    slot: &tcl_core_types::ByteCommandSlot,
-    policy: tcl_syntax::naming::NamePolicyProtocol,
-    import_at: u32,
-) -> ExportVerdict {
-    export_verdict_for_slot_in(
-        analysis,
-        ctx,
-        slot,
-        policy,
-        import_at,
-        &DocumentOrderCell::new(),
-    )
-}
-
 pub(super) fn export_verdict_for_slot_in(
     analysis: &AnalysisResult,
     ctx: CallResolution<'_>,

@@ -262,6 +262,3 @@ pub(crate) fn completion_gap(source: &str, start: u32, cursor: u32, config: Lexe
     }
     true
 }
-
-#[cfg(test)]
-mod tests;

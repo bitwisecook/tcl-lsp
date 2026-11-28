@@ -828,35 +828,3 @@ fn resolve_path(path: &str, workspace_root: Option<&str>, home: Option<&str>) ->
         home.map(std::path::Path::new),
     )
 }
-
-#[cfg(test)]
-fn file_uri_for_path(path: &str) -> String {
-    crate::file_uri::standalone_windows_path(path, crate::file_uri::FileUriEscaping::PathCharacters)
-        .unwrap()
-}
-
-#[cfg(test)]
-fn percent_encode_path(path: &str) -> String {
-    crate::file_uri::escaped_path(path, crate::file_uri::FileUriEscaping::PathCharacters)
-}
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod original_document_link_tests;
-
-#[cfg(test)]
-mod original_hosted_document_link_tests;
-
-#[cfg(test)]
-mod original_link_parse_purpose_tests;
-
-#[cfg(test)]
-mod original_logical_link_prefix_tests;
-
-#[cfg(test)]
-mod original_logical_link_operand_order_tests;
-
-#[cfg(test)]
-mod authored_source_link_purpose_tests;

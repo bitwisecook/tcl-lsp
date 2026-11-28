@@ -80,7 +80,7 @@ fn forget_covers(forget_source: Option<&str>, source_ns: &str) -> bool {
 ///
 /// 1. **The import installs it** — gated by the source namespace's export
 ///    snapshot at the import's own position
-///    ([`exported_original_slot_at_import`]).
+///    ([`exported_original_slot_at_import_in`]).
 /// 2. **A conflict makes it install nothing.** Without `-force`, importing
 ///    onto a name the target namespace already holds raises `can't import
 ///    command "p": already exists`; the existing command survives and
@@ -563,24 +563,6 @@ pub(super) fn in_document_source_order(
         crate::source_graph::SourceOrderContext::capture(analysis)
             .map(|owner| (ctx.uri().to_owned(), owner))
             .into_iter(),
-    )
-}
-
-#[cfg(test)]
-pub(super) fn exported_original_slot_at_import(
-    analysis: &AnalysisResult,
-    ctx: CallResolution<'_>,
-    slot: &tcl_core_types::ByteCommandSlot,
-    policy: tcl_syntax::naming::NamePolicyProtocol,
-    import_at: u32,
-) -> ExportVerdict {
-    exported_original_slot_at_import_in(
-        analysis,
-        ctx,
-        slot,
-        policy,
-        import_at,
-        &DocumentOrderCell::new(),
     )
 }
 

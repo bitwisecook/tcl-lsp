@@ -1937,6 +1937,3 @@ fn validate_workspace_edit_order(
     }
     Ok(())
 }
-
-#[cfg(test)]
-mod tests;

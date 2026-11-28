@@ -1877,6 +1877,3 @@ pub fn original_member_prepare_span(
 ) -> Result<Span, OriginalMemberRenameRefusal> {
     original_member_prepare_span_in(&[document], identity, document.uri, cursor)
 }
-
-#[cfg(test)]
-mod tests;

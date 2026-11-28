@@ -79,27 +79,16 @@ mod object_method_sites;
 mod self_dispatch_scan;
 mod unentered_callbacks;
 
-#[cfg(test)]
-pub(crate) use call_sites::invocation_references_named;
 use call_sites::logical_proc_at_cursor;
-#[cfg(test)]
-use call_sites::{
-    RetainedDefinition, logical_class_reference_spans, logical_proc_reference_spans,
-    retained_definition,
-};
 pub(crate) use call_sites::{
     class_reference_spans, invocation_calls_named, invocation_calls_proc,
     invocation_references_class, invocation_references_proc, proc_reference_spans,
 };
 pub use callback_targets::callback_prefix_method_receiver_at_cursor;
-#[cfg(test)]
-use callback_targets::source_span_text;
 pub(crate) use callback_targets::{
     authored_callback_reference_spans, list_built_self_method_target_at_cursor,
     unproved_callback_method_selector,
 };
-#[cfg(test)]
-pub(crate) use dispatch_regions::strip_outer_braces;
 pub(crate) use dispatch_regions::{
     DispatchRegionCensus, MAX_DISPATCH_SCAN_DEPTH, dispatch_scan_regions, dispatch_source_context,
     frame_shifted_dispatch_regions, nested_dispatch_regions,
@@ -120,14 +109,8 @@ pub(crate) use next_dispatch::{
     original_special_next_chain_spans, scan_next_dispatch_sites,
     scan_next_dispatch_sites_with_target,
 };
-#[cfg(test)]
-pub(crate) use object_method_sites::find_obj_method_call_sites;
-#[cfg(test)]
-use object_method_sites::itcl_class_proc_call_sites;
 pub(crate) use object_method_sites::logical_class_command_method_sites;
 pub use object_method_sites::obj_method_call_sites;
-#[cfg(test)]
-use self_dispatch_scan::scan_method_sites_by_kind;
 pub(crate) use self_dispatch_scan::{scan_method_sites, scan_my_method_sites};
 pub(crate) use unentered_callbacks::unentered_callback_reference_spans;
 
@@ -1135,33 +1118,3 @@ fn dedup_ranges(ranges: &mut Vec<LspRange>) {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_highlight_selection_tests;
-
-#[cfg(test)]
-mod original_next_dispatch_context_tests;
-
-#[cfg(test)]
-mod original_dispatch_parser_purpose_tests;
-
-#[cfg(test)]
-mod logical_class_selector_tests;
-
-#[cfg(test)]
-mod constructed_compatibility_tests;
-
-#[cfg(test)]
-mod configured_callback_variable_tests;
-
-#[cfg(test)]
-mod itcl_original_source_geometry_tests;
-
-#[cfg(test)]
-mod logical_reference_source_owner_tests;
-
-#[cfg(test)]
-mod logical_consumed_and_callback_reference_tests;
-
-#[cfg(test)]
-mod dispatch_region_census_tests;

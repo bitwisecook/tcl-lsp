@@ -31,8 +31,6 @@
 //! The server owns caching and asynchronous scheduling; this provider performs
 //! synchronous computation over the supplied source and analysis.
 
-#[cfg(test)]
-use rustc_hash::FxHashMap;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_registry::CommandRegistry;
 
@@ -53,15 +51,11 @@ mod registered_instance;
 mod scoped_environments;
 mod variables;
 
-#[cfg(test)]
-use argument_values::subcommand_completions;
 use argument_values::{
     arg_value_completions_from, arg_value_completions_from_subcommands, boolean_value_completions,
     event_name_completions, sub_subcommand_completions, switch_completions,
     switch_partial_at_position,
 };
-#[cfg(test)]
-use commands::command_detail;
 #[cfg(test)]
 use commands::usage_bucket;
 use commands::{
@@ -69,26 +63,16 @@ use commands::{
     fuzzy_command_fallback, invoked_proc_completions, math_function_completions, proc_completions,
     proc_signature_str,
 };
-#[cfg(test)]
-use methods::{
-    generated_property_method_items, original_method_candidate_items, source_method_name_word,
-};
 use methods::{
     method_completions, original_instance_method_candidate_items_at,
     original_method_candidate_items_at, registry_method_items,
 };
 #[cfg(test)]
-use methods::{method_items, original_class_method_items};
-#[cfg(test)]
 use scoped_environments::scoped_command_completions;
-#[cfg(test)]
-use scoped_environments::{definition_grammar_at_position, grammar_member_completions};
 use scoped_environments::{
     definition_grammar_completion_items, extend_scoped_completion_items, scoped_env_at,
     scoped_op_completions,
 };
-#[cfg(test)]
-use variables::variable_completions;
 use variables::{
     VarEdit, push_local_var_items, variable_completions_in_source, visible_variable_names,
 };
@@ -895,9 +879,6 @@ fn package_version_floor<'a>(
 
 #[cfg(test)]
 mod source_catalogue_word_tests;
-
-#[cfg(test)]
-mod original_command_cursor_tests;
 
 fn nonlexical_context_completions(
     source: &str,

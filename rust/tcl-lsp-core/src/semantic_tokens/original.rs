@@ -1898,15 +1898,3 @@ pub(super) fn emit_expanded_role_extents(
     }
     true
 }
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod readonly_member_tests;
-
-#[cfg(test)]
-mod original_missing_head_tests;
-
-#[cfg(test)]
-mod original_source_schema_tests;

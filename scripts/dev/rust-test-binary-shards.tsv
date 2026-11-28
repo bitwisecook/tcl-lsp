@@ -91,8 +91,6 @@
 3	tcl-f5mku	lib	tcl-f5mku	tcl_f5mku
 3	tcl-host-c-abi	lib	tcl-host-c-abi	tcl_host_c_abi
 3	tcl-lexer::edge_structural	test	tcl-lexer	edge_structural
-3	tcl-lsp-core::it_2	test	tcl-lsp-core	it_2
-3	tcl-lsp-core::it_3	test	tcl-lsp-core	it_3
 3	tcl-pkg::manifest_env_drift	test	tcl-pkg	manifest_env_drift
 3	tcl-registry::it_3	test	tcl-registry	it_3
 3	tcl-registry::package_protocol_oracle	test	tcl-registry	package_protocol_oracle
@@ -160,8 +158,6 @@
 4	tcl-host-native	lib	tcl-host-native	tcl_host_native
 4	tcl-irules	lib	tcl-irules	tcl_irules
 4	tcl-lexer::it_4	test	tcl-lexer	it_4
-4	tcl-lsp-core::it_4	test	tcl-lsp-core	it_4
-4	tcl-lsp-core::it_5	test	tcl-lsp-core	it_5
 4	tcl-lsp-db	lib	tcl-lsp-db	tcl_lsp_db
 4	tcl-lsp-db::file_decls_corpus	test	tcl-lsp-db	file_decls_corpus
 4	tcl-lsp-db::project_diagnostics_corpus	test	tcl-lsp-db	project_diagnostics_corpus
@@ -276,6 +272,11 @@
 4	tcl-explorer-it::snapshots	test	tcl-explorer-it	snapshots
 4	tcl-explorer-it::view_tree	test	tcl-explorer-it	view_tree
 4	tcl-explorer-it::wasm	test	tcl-explorer-it	wasm
+2	tcl-lsp-core-it::it_2	test	tcl-lsp-core-it	it_2
+3	tcl-lsp-core-it::it_3	test	tcl-lsp-core-it	it_3
+4	tcl-lsp-core-it::it_4	test	tcl-lsp-core-it	it_4
+5	tcl-lsp-core-it::it_5	test	tcl-lsp-core-it	it_5
+4	tcl-lsp-core-it::core_units	test	tcl-lsp-core-it	core_units
 2	tcl-lsp-db-it::compiler_check_corpus	test	tcl-lsp-db-it	compiler_check_corpus
 3	tcl-lsp-db-it::file_analysis_corpus	test	tcl-lsp-db-it	file_analysis_corpus
 3	tcl-lsp-db-it::interned_gc	test	tcl-lsp-db-it	interned_gc

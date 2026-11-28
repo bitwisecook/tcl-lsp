@@ -575,8 +575,4 @@ impl SourceOrderContext {
 mod tests;
 
 #[cfg(test)]
-mod original_package_alternative_owner_tests;
-#[cfg(test)]
-mod original_source_navigation_order_tests;
-#[cfg(test)]
 mod project_source_action_tests;

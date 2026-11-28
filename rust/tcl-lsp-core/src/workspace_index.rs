@@ -75,18 +75,10 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-#[cfg(test)]
-use crate::namespace_import::ExportVerdict;
-#[cfg(test)]
-use crate::source_graph::RunPoint;
 use crate::workspace_symbols::IndexedWorkspaceSymbol;
-#[cfg(test)]
-use crate::workspace_symbols::WorkspaceSymbolKind;
 use tcl_compiler::analyser::{AnalysisResult, MemberRetractionRecord, MemberSide};
 use tcl_compiler::ir::MethodKind;
 use tcl_lexer::Span;
-#[cfg(test)]
-use tcl_syntax::naming::unroot_rooted_key;
 
 mod class_dispatch;
 mod command_settlement;
@@ -102,14 +94,10 @@ mod symbol_search;
 
 pub use class_dispatch::EffectiveMember;
 use command_settlement::IncrementalSettledTargets;
-#[cfg(test)]
-use command_settlement::SettledCommandTarget;
 pub use logical_navigation::{
     LogicalWorkspaceCommandCandidate, WorkspaceLogicalClassMemberTargets,
     WorkspaceLogicalSelfMemberTargets,
 };
-#[cfg(test)]
-use namespace_imports::WildcardImportIndex;
 pub use namespace_imports::{
     CallSite, ConditionalNamespaceDebt, ConditionalNamespaceImportAdvice, NamespaceAdviceDocument,
     NamespaceExportSnapshot,
@@ -1095,63 +1083,6 @@ impl WorkspaceIndex {
         uris
     }
 }
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod original_settlement_transport_tests;
-
-#[cfg(test)]
-mod original_namespace_export_index_tests;
-
-#[cfg(test)]
-mod retained_store_consumer_tests;
-
-#[cfg(test)]
-mod logical_navigation_candidate_tests;
-
-#[cfg(test)]
-mod logical_class_navigation_candidate_tests;
-
-#[cfg(test)]
-mod shared_import_pattern_classification_tests;
-
-#[cfg(test)]
-mod selected_import_export_policy_tests;
-
-#[cfg(test)]
-mod typed_variable_source_index_tests;
-
-#[cfg(test)]
-mod original_source_order_transport_tests;
-
-#[cfg(test)]
-mod retained_logical_call_membership_tests;
-
-#[cfg(test)]
-mod logical_indexed_declaration_membership_tests;
-
-#[cfg(test)]
-mod logical_indexed_variable_location_tests;
-
-#[cfg(test)]
-mod logical_variable_input_correspondence_tests;
-
-#[cfg(test)]
-mod logical_indexed_namespace_locations_tests;
-
-#[cfg(test)]
-mod logical_namespace_request_symbol_tests;
-
-#[cfg(test)]
-mod logical_cross_document_class_member_tests;
-
-#[cfg(test)]
-mod logical_library_input_correspondence_tests;
-
-#[cfg(test)]
-mod logical_self_member_source_tests;
 
 mod source_views;
 pub use source_views::WorkspaceOriginalSourceView;

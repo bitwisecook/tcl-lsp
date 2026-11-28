@@ -19,34 +19,6 @@
 use super::*;
 
 #[test]
-fn variable_style_proposals_keep_original_array_indices_and_selected_name_grammar() {
-    let registry = CommandRegistry::build_default();
-    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-        let config = FormatterConfig {
-            enforce_braced_variables: true,
-            ..FormatterConfig::for_dialect(dialect)
-        };
-        for (source, expected) in [
-            ("puts $x\n", "puts ${x}\n"),
-            ("puts \"v:$x\"\n", "puts \"v:${x}\"\n"),
-            ("puts $a(k)\n", "puts $a(k)\n"),
-            ("puts $a($i)\n", "puts $a($i)\n"),
-            ("puts ${a($i)}\n", "puts ${a($i)}\n"),
-            ("puts \"v:$a($i)\"\n", "puts \"v:$a($i)\"\n"),
-            ("puts ${$n}\n", "puts ${$n}\n"),
-            ("puts ${}\n", "puts ${}\n"),
-            ("puts ${a{b}c}\n", "puts ${a{b}c}\n"),
-        ] {
-            assert_eq!(
-                format_tcl(source, &config, &registry),
-                expected,
-                "{dialect}"
-            );
-        }
-    }
-}
-
-#[test]
 fn configured_variable_reconstruction_reborrows_whole_words_and_refuses_changed_tokens() {
     for dialect in ["tcl8.6", "tcl9.1", "jim"] {
         let config = FormatterConfig::for_dialect(dialect).lexer_config();

@@ -17,7 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_compiler::analyser::Analyser;
 
 #[test]
 fn configured_method_heads_require_the_whole_variable_operand() {
@@ -67,38 +66,4 @@ fn configured_method_heads_require_the_whole_variable_operand() {
         Some((r"a\}b".to_owned(), "longMethod".to_owned(), true)),
     );
     assert!(method(r"${a\}b}", first).is_none());
-}
-
-#[test]
-fn actual_method_navigation_does_not_promote_compound_variable_syntax() {
-    // naming.core.original-source-instance-completion
-    // docs/design/analysis/name-resolution-proofs/core-original-source-instance-completion.md
-    for dialect in ["tcl8.6", "tcl9.1"] {
-        for (head, present) in [
-            ("${箱}", true),
-            ("${箱}suffix", false),
-            ("${箱}[list suffix]", false),
-        ] {
-            let source = format!(
-                "oo::class create C {{method longMethod {{}} {{}}}}\nset {{箱}} [C new]\n{head} longMethod\n"
-            );
-            let analysis = Analyser::new().analyse(&source, dialect);
-            let line = source.lines().nth(2).unwrap();
-            let character = u32::try_from(
-                line[..line.find("longMethod").unwrap()]
-                    .encode_utf16()
-                    .count(),
-            )
-            .unwrap();
-            let locations = definition(&source, 2, character, &analysis);
-            assert_eq!(
-                !locations.is_empty(),
-                present,
-                "{dialect}: {head}: {locations:?}"
-            );
-            if present {
-                assert!(locations.iter().all(|location| location.start_line == 0));
-            }
-        }
-    }
 }

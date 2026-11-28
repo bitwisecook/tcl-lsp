@@ -55,19 +55,11 @@
 //! original selection. BIG-IP configuration object navigation is a separate
 //! dialect consumer and does not supply Tcl command or cell authority.
 
-#[cfg(test)]
-use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, Utf16Col};
-#[cfg(test)]
-use tcl_registry::CommandRegistry;
 
-#[cfg(test)]
-use crate::namespace_import::ExportVerdict;
 use crate::namespace_import::NamespaceExportOracle;
 use crate::original_context::CurrentSourcePosition;
-#[cfg(test)]
-use crate::source_graph::RunPoint;
 
 mod call_resolution;
 mod command_heads;
@@ -78,15 +70,9 @@ mod namespace_imports;
 mod object_dispatch;
 mod variables;
 
-#[cfg(test)]
-pub(crate) use call_resolution::fallback_proc_by_simple_name;
-#[cfg(test)]
-use call_resolution::proc_visible_from_namespace;
 pub(crate) use call_resolution::{
     resolve_called_proc, resolve_class_target_at, resolve_proc_target_at,
 };
-#[cfg(test)]
-use command_heads::logical_procedure_header_at;
 use command_heads::resolved_indirect_head_target;
 pub use command_heads::{
     OriginalAutoloadRequest, command_head_and_namespace_at, indirection_pending_at,
@@ -98,18 +84,8 @@ pub(crate) use command_heads::{
     resolved_indirect_head_proc,
 };
 use import_slot_events::IN_DOCUMENT_URI;
-#[cfg(test)]
-use import_slot_events::{exported_original_slot_at_import, in_document_source_order};
-#[cfg(test)]
-use import_slot_events::{in_document_point, live_import_at};
-#[cfg(test)]
-pub(crate) use itcl_class_procs::itcl_class_proc_at;
-#[cfg(test)]
-use itcl_class_procs::itcl_class_proc_at_in_registry;
 use itcl_class_procs::itcl_class_proc_declaration;
 pub use itcl_class_procs::itcl_class_proc_target_at;
-#[cfg(test)]
-use itcl_class_procs::itcl_self_qualified_candidate;
 pub(crate) use itcl_class_procs::{
     class_definer_family, class_definition_grammar, itcl_class_proc_target,
 };
@@ -120,10 +96,6 @@ pub(crate) use method_receivers::{
     MethodBucket, canonicalise_class, enclosing_class_at, lattice_singleton_class,
     logical_receiver_candidate_at, original_instance_method_at_cursor,
 };
-#[cfg(test)]
-use namespace_imports::{ImportQuery, proc_visible_via_wildcard_import};
-#[cfg(test)]
-use namespace_imports::{export_verdict_for_slot, namespace_exports_observable};
 pub(crate) use namespace_imports::{forced_import_shadows, import_chain_target};
 pub use namespace_imports::{forced_import_shadows_call, program_forced_import_abstains};
 pub use object_dispatch::{ExternalObjectDispatchMask, object_dispatch_mask};
@@ -131,10 +103,6 @@ pub(crate) use object_dispatch::{
     declared_class_at, declared_self_dispatch_at, object_member_state_at,
 };
 use object_dispatch::{instance_method_definition, lookup_class_member};
-#[cfg(test)]
-pub(crate) use variables::cross_namespace_qualified_vars;
-#[cfg(test)]
-use variables::variable_scope_extent;
 pub(crate) use variables::{
     ParamListPosition, SourceScopeBodySpans, global_vars_needing_qualification,
     linked_var_reference_spans, lookup_var_in_scope_chain, lookup_var_read_at,
@@ -1012,28 +980,4 @@ pub fn span_to_range(source: &str, line_index: &LineIndex, span: tcl_lexer::Span
 mod tests;
 
 #[cfg(test)]
-mod original_namespace_export_advice_tests;
-
-#[cfg(test)]
-mod original_next_source_context_tests;
-
-#[cfg(test)]
 mod configured_receiver_head_tests;
-
-#[cfg(test)]
-mod itcl_family_context_tests;
-
-#[cfg(test)]
-mod logical_variable_scope_owner_tests;
-
-#[cfg(test)]
-mod logical_class_navigation_tests;
-
-#[cfg(test)]
-mod exact_source_position_advice_tests;
-
-#[cfg(test)]
-mod original_document_source_order_tests;
-
-#[cfg(test)]
-mod configured_parameter_word_extent_tests;

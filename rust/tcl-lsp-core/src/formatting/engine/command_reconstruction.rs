@@ -310,7 +310,7 @@ fn append_word_arg(ctx: &WordArgContext<'_>, parts: &mut Vec<String>) -> bool {
 /// delimit, and a `Body`/`ParamList`/`Keyword`/`LambdaLiteral` argument is
 /// not a keyword-table position at all. Everything else — the dialect gate,
 /// the strictness flag, ambiguity, dynamic words — is decided by
-/// [`super::super::keywords::rewrites_for_command`].
+/// the selected invocation descriptor.
 pub(super) fn keyword_rewrites_for(
     cmd: &ParsedCommand,
     _registry: &CommandRegistry,

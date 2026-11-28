@@ -810,6 +810,3 @@ impl<'a> Output<'a> {
         Ok(())
     }
 }
-
-#[cfg(test)]
-mod tests;

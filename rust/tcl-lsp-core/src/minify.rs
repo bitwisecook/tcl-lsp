@@ -137,19 +137,13 @@ pub use original::{MinifyOptions, MinifyRefusal, MinifyTier, minify_with_analysi
 
 use tcl_compiler::analyser::AnalysisResult;
 #[cfg(test)]
-use tcl_compiler::analyser::ScopeKind;
-#[cfg(test)]
 use tcl_compiler::ir::Statement;
 #[cfg(test)]
 use tcl_compiler::ssa::Version;
 #[cfg(test)]
 use tcl_compiler::taint::TaintLattice;
-#[cfg(test)]
-use tcl_lexer::TokenType;
 use tcl_lexer::{Lexer, LexerConfig, SourceEdit, SourceMap, Span, Token, apply_edits};
 use tcl_registry::CommandRegistry;
-#[cfg(test)]
-use tcl_registry::Traits;
 
 mod aliasing;
 mod case_lists;
@@ -162,8 +156,7 @@ mod unminify;
 
 #[cfg(test)]
 use aliasing::{
-    AliasWordPurpose, LiveNameInventoryGap, StringLiteralFragment, alias_by_uses,
-    alias_string_reference, authored_alias_spelling, collect_string_literals, source_alias_uses,
+    StringLiteralFragment, alias_by_uses, alias_string_reference, authored_alias_spelling,
 };
 use aliasing::{
     abbreviate_keywords, alias_repeated_arguments, alias_repeated_commands, alias_string_literals,
@@ -171,25 +164,16 @@ use aliasing::{
 };
 #[cfg(test)]
 use command_rendering::{
-    can_strip_quotes, lexical_head_value, lexical_script_words, lexical_source_schema,
-    reconstruct_variable_reference, strip_braced_var_refs,
+    can_strip_quotes, lexical_head_value, lexical_script_words, strip_braced_var_refs,
 };
 use command_rendering::{parse_commands, render_command};
-#[cfg(test)]
-use expressions::{ExprTok, expression_token_signature, strip_expr_whitespace, tokenise_expr};
 use expressions::{shrink_expr_ast, strip_expr_whitespace_with_script_compaction};
 use name_compaction::compact_names;
 #[cfg(test)]
-use name_compaction::find_rename_barriers;
-#[cfg(test)]
-use name_compaction::{
-    RenameBarriers, apply_rename_traits, compact_logical_formals, current_proc_call_sites,
-    find_proc_call_sites, record_variable_report, rename_params_in_list, source_scope_at_offset,
-    variable_reference_name_spans,
-};
+use name_compaction::record_variable_report;
 use static_folding::fold_original_static_substrings;
 #[cfg(test)]
-use static_folding::{fold_static_substrings, parse_var_ref};
+use static_folding::parse_var_ref;
 #[cfg(test)]
 use symbol_map::SYMBOL_MAP_RECORD;
 pub use symbol_map::{ScopedSymbolMapLabel, SymbolMap, SymbolMapReportError};
@@ -602,12 +586,6 @@ fn minify_body(
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod constructed_compatibility_tests;
-
-#[cfg(test)]
-mod selected_scalar_reference_emission_tests;
 
 #[cfg(test)]
 mod symbol_report_tests;

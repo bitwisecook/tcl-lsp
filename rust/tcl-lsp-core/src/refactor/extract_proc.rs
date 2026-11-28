@@ -1449,12 +1449,3 @@ mod tests;
 
 #[cfg(test)]
 mod original_extract_tests;
-
-#[cfg(test)]
-mod selected_source_variable_tests;
-
-#[cfg(test)]
-mod exact_logical_paramlist_owner_tests;
-
-#[cfg(test)]
-mod logical_extraction_selected_source_tests;

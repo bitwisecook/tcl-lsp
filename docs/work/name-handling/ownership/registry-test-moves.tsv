@@ -48,3 +48,9 @@ tcl-lsp-db	file_analysis_corpus	2	Fallback disabled; failures confirmed individu
 tcl-lsp-db	interned_gc	2	Fallback disabled; failures confirmed individually.
 tcl-lsp-db	it_2	5	Fallback disabled; failures confirmed individually.
 tcl-lsp-db	it_5	10	Fallback disabled; failures confirmed individually.
+tcl-lsp-core	lib	3153	Fallback disabled; cache-poisoned failures confirmed individually.
+tcl-lsp-core	conformance	0	Fallback disabled; conformance failures need Tcl 8.4.
+tcl-lsp-core	it_2	251	Fallback disabled; failures confirmed individually.
+tcl-lsp-core	it_3	271	Fallback disabled; failures confirmed individually.
+tcl-lsp-core	it_4	321	Fallback disabled; failures confirmed individually.
+tcl-lsp-core	it_5	327	Fallback disabled; failures confirmed individually.

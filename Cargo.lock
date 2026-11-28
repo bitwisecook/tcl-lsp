@@ -5067,6 +5067,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-lsp-core-it"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "serde_json",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-irules",
+ "tcl-lexer",
+ "tcl-lsp-core",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-platform",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-test-support",
+ "tower-lsp-server",
+]
+
+[[package]]
 name = "tcl-lsp-db"
 version = "0.1.0"
 dependencies = [

@@ -81,32 +81,7 @@ fn regsub_hover_handles_no_backrefs() {
     assert!(text.contains("No backreferences found"), "{text}");
 }
 
-#[test]
-fn hover_fires_for_regsub_backref() {
-    let src = "regsub foo bar {\\1-baz} out\n";
-    let mut a = tcl_compiler::analyser::Analyser::new();
-    let analysis = a.analyse(src, "tcl8.6").clone();
-    let h = hover(src, 0, 18, &analysis, None).expect("hover");
-    assert!(h.value.contains("Substitution spec"), "{}", h.value);
-}
-
 // glob pattern hover
-
-#[test]
-fn hover_fires_for_glob_pattern() {
-    // Braced glob pattern — single-line literal detection
-    // requires `"..."` or `{...}` delimiters.  Bare globs
-    // (`glob *.tcl`) fall through to the proc / word
-    // lookup; their support lives in the same multi-line
-    // / arg-position machinery that other `*-rich`
-    // sub-strips defer.
-    let src = "glob {*.tcl}\n";
-    let mut a = tcl_compiler::analyser::Analyser::new();
-    let analysis = a.analyse(src, "tcl8.6").clone();
-    // Cursor inside the braced pattern.
-    let h = hover(src, 0, 8, &analysis, None).expect("hover");
-    assert!(h.value.contains("Glob pattern"), "{}", h.value);
-}
 
 // regex pattern hover
 
@@ -115,14 +90,4 @@ fn regex_hover_renders_table() {
     let text = c_regex_hover("^foo$");
     assert!(text.contains("**Regex pattern**"), "{text}");
     assert!(text.contains("| `^` |"), "{text}");
-}
-
-#[test]
-fn hover_fires_for_regex_pattern() {
-    let src = "regexp {^foo.*$} $line\n";
-    let mut a = tcl_compiler::analyser::Analyser::new();
-    let analysis = a.analyse(src, "tcl8.6").clone();
-    // Cursor inside the pattern literal.
-    let h = hover(src, 0, 10, &analysis, None).expect("hover");
-    assert!(h.value.contains("Regex pattern"), "{}", h.value);
 }

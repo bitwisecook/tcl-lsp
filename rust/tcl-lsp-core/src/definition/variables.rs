@@ -552,50 +552,6 @@ pub(crate) fn global_vars_needing_qualification(
 }
 
 /// Test-only display coordinate for isolated scope-walk geometry controls.
-/// Production insertion uses current Logical source namespace advice.
-#[cfg(test)]
-fn qualified_var_name(scope: &tcl_compiler::analyser::Scope, var: &str) -> String {
-    use tcl_compiler::analyser::ScopeKind;
-    if tcl_syntax::naming::unroot_rooted_key(var).is_some() {
-        var.to_string()
-    } else if scope.kind == ScopeKind::Global {
-        tcl_syntax::naming::root_unrooted_key(var)
-    } else {
-        // Join constructed Logical display coordinates without reparsing
-        // literal colon components as a written name.
-        format!("{}::{var}", scope.name)
-    }
-}
-
-/// Walk the scope tree and return the fully-qualified names of every
-/// namespace / global variable whose enclosing namespace is not in the
-/// cursor's lexical `chain` (proc locals excluded).
-#[cfg(test)]
-pub(crate) fn cross_namespace_qualified_vars(
-    global: &tcl_compiler::analyser::Scope,
-    chain: &FxHashSet<String>,
-) -> Vec<String> {
-    use tcl_compiler::analyser::{Scope, ScopeKind};
-    fn visit(scope: &Scope, chain: &FxHashSet<String>, out: &mut Vec<String>, depth: u32) {
-        if crate::MAX_SCOPE_WALK_DEPTH.exceeded(depth) {
-            return;
-        }
-        if matches!(scope.kind, ScopeKind::Namespace | ScopeKind::Global)
-            && !chain.contains(&scope.name)
-        {
-            for vname in scope.variables.keys() {
-                out.push(qualified_var_name(scope, vname));
-            }
-        }
-        for child in &scope.children {
-            visit(child, chain, out, depth + 1);
-        }
-    }
-    let mut out = Vec::new();
-    visit(global, chain, &mut out, 0);
-    out
-}
-
 /// Current readonly scan geometry. Document visibility is explicit, rather
 /// than inferred from an empty or unavailable collection of body spans.
 pub(crate) enum SourceScopeBodySpans {

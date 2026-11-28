@@ -1722,6 +1722,3 @@ fn implicit_root() -> TkWidget {
         certainty: TkFactCertainty::Certain,
     }
 }
-
-#[cfg(test)]
-mod tests;

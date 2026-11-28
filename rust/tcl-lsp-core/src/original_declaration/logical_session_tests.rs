@@ -17,62 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_compiler::analyser::Analyser;
-
-#[test]
-fn missing_random_allocation_withholds_logical_call_without_changing_legacy_wire() {
-    let source = "proc helper {} {}\nhelper\n";
-    let analysis = Analyser::new().analyse(source, "tcl");
-    let document = OriginalDeclarationDocument {
-        uri: "file:///session-failure.tcl",
-        source,
-        analysis: &analysis,
-    };
-    let advice =
-        crate::call_hierarchy::prepare_logical_from_inventory(document.uri, 0, 5, &[document])
-            .unwrap();
-    let identity = advice.possible_source_items()[0].identity().clone();
-    let publication = LogicalCallHostPublication::retain(());
-    let mut registry = OriginalDeclarationRegistry {
-        session: None,
-        ..OriginalDeclarationRegistry::default()
-    };
-    assert!(
-        registry
-            .issue_logical_call(identity.clone(), publication.clone())
-            .is_none()
-    );
-    assert!(registry.rows.is_empty());
-    let legacy = registry
-        .issue(OriginalDeclarationIdentity::for_document(document.uri, source, &analysis).unwrap())
-        .unwrap();
-    assert_eq!(
-        serde_json::to_value(legacy).unwrap(),
-        serde_json::json!({"schema":1,"token":1})
-    );
-    assert!(
-        registry
-            .resolve(legacy, document.uri, source, &analysis)
-            .is_some()
-    );
-    // A genuine retained CALL from an entropy-available issuer cannot be
-    // reborrowed once the current allocation owner is unavailable.
-    let mut issuer = OriginalDeclarationRegistry::default();
-    let handle = issuer
-        .issue_logical_call(identity, publication.clone())
-        .unwrap();
-    assert!(
-        issuer
-            .resolve_logical_call(handle, document.uri, &[document], &publication)
-            .is_some()
-    );
-    issuer.session = None;
-    assert!(
-        issuer
-            .resolve_logical_call(handle, document.uri, &[document], &publication)
-            .is_none()
-    );
-}
 
 #[test]
 fn session_wire_bytes_are_lossless_and_legacy_shapes_stay_strict() {

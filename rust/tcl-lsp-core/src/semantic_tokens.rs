@@ -132,9 +132,9 @@ use object_dispatch::{
     ObjectClassMap, insert_user_configure_options, mark_method_word, named_instances_from_analysis,
     retag_original_variable_argument,
 };
-use object_handles::{augment_loop_var_handles, augment_snit_handles};
 #[cfg(test)]
-use object_handles::{selected_member_handle_regions, static_loop_var_names};
+use object_handles::static_loop_var_names;
+use object_handles::{augment_loop_var_handles, augment_snit_handles};
 use regex_subtokens::mark_literal_fragments;
 use script_walk::{MAX_TOKEN_RECURSION, ScriptCtx, WalkFacts, collect_script};
 pub use variable_name_roles::VarNameArgRoles;
@@ -694,33 +694,3 @@ fn collect_context_entries(
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_proc_role_tests;
-
-#[cfg(test)]
-mod original_procedure_topology_colour_tests;
-
-#[cfg(test)]
-mod original_variable_argument_geometry_colour_tests;
-
-#[cfg(test)]
-mod original_realm_consumer_tests;
-
-#[cfg(test)]
-mod original_definition_vocabulary_tests;
-
-#[cfg(test)]
-mod selected_source_token_tests;
-
-#[cfg(test)]
-mod configured_semantic_receiver_tests;
-
-#[cfg(test)]
-mod original_comment_token_tests;
-
-/// The iRules overlays (BIG-IP object references, `when`/procedure
-/// declarations) over representative fixtures, read the way the server
-/// supplies an iRules document: its own analysis, input and unit.
-#[cfg(test)]
-mod irules_overlay_tests;

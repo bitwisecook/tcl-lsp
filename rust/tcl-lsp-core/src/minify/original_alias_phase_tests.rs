@@ -19,51 +19,6 @@
 use super::*;
 
 #[test]
-fn alias_inventory_keeps_inert_data_out_of_selected_nested_phases() {
-    let source = "set data {foo --verylongflag --verylongflag}\nproc p {} {foo --verylongflag;foo --verylongflag}\nputs [foo --verylongflag]\n";
-    let registry = CommandRegistry::build_default();
-    let analysis =
-        original::analysis_for_profile(source, tcl_dialect::DialectProfile::plain_tcl(), &registry);
-    let input = analysis.resolved_input.as_ref().unwrap();
-    let (_, uses) = source_alias_uses(source, input, AliasWordPurpose::Argument);
-    assert_eq!(uses["--verylongflag"].len(), 3);
-    assert!(
-        uses["--verylongflag"]
-            .iter()
-            .all(|off| *off > source.find("proc p").unwrap())
-    );
-    let (rewritten, aliases) = alias_repeated_arguments(source, input, &mut HashSet::new());
-    assert!(aliases.contains_key("--verylongflag"));
-    assert!(rewritten.contains("{foo --verylongflag --verylongflag}"));
-}
-
-#[test]
-fn alias_heads_retain_whole_bare_geometry_and_native_refusal() {
-    let source =
-        "mylongcommand x\n{mylongcommand} x\n\"mylongcommand\" x\nset x 1\nset y 2\nset z 3\n";
-    let registry = CommandRegistry::build_default();
-    let analysis =
-        original::analysis_for_profile(source, tcl_dialect::DialectProfile::plain_tcl(), &registry);
-    let (_, uses) = source_alias_uses(
-        source,
-        analysis.resolved_input.as_ref().unwrap(),
-        AliasWordPurpose::CommandHead,
-    );
-    assert_eq!(uses["mylongcommand"], vec![0]);
-    assert!(!uses.contains_key("set"));
-    let native = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
-    assert!(
-        source_alias_uses(
-            source,
-            native.resolved_input.as_ref().unwrap(),
-            AliasWordPurpose::CommandHead
-        )
-        .1
-        .is_empty()
-    );
-}
-
-#[test]
 fn alias_source_constructor_preserves_literal_data_and_scalar_read() {
     let config = LexerConfig::for_profile(Some(tcl_dialect::DialectProfile::plain_tcl()));
     let value = "literal;set victim [danger] $read\\tail";

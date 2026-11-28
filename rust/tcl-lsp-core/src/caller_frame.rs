@@ -951,10 +951,4 @@ pub(crate) fn primary_binding(bindings: &[CallerFrameBinding]) -> Option<&Caller
 mod tests;
 
 #[cfg(test)]
-mod caller_frame_navigation_tests;
-
-#[cfg(test)]
 mod original_binding_region_purpose_tests;
-
-#[cfg(test)]
-mod original_logical_caller_read_geometry_tests;

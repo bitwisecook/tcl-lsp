@@ -65,13 +65,10 @@ mod registered_instance;
 mod source_documentation;
 mod variables;
 
-use builtin_commands::{EventRelease, append_command_event_metadata};
+use builtin_commands::EventRelease;
+use builtin_commands::append_command_event_metadata;
 #[cfg(test)]
-use builtin_commands::{
-    append_valid_events, builtin_command_hover_text, effective_event_requires, valid_events,
-};
-#[cfg(test)]
-use class_members::oo_method_resolution_note;
+use builtin_commands::{append_valid_events, effective_event_requires, valid_events};
 use class_members::{
     class_member_hover_text, declared_class_hover, method_dispatch_hover,
     original_linked_member_hover_text, source_constructor_hover,
@@ -81,8 +78,6 @@ use classes::{
     class_hover_text, counted_initial_method_hover, original_property_source_hover,
     positioned_class_hover,
 };
-#[cfg(test)]
-use embedded_operands::original_pattern_format_hover;
 pub use embedded_operands::{
     registry_pattern_format_hover, registry_pattern_format_hover_in_workspace,
 };
@@ -1083,30 +1078,3 @@ pub fn find_var_at_position_with_config(
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_alias_hover_tests;
-
-#[cfg(test)]
-mod original_math_hover_tests;
-
-#[cfg(test)]
-mod original_vendor_hover_tests;
-
-#[cfg(test)]
-mod original_pattern_hover_tests;
-
-#[cfg(test)]
-mod original_special_variable_context_tests;
-
-#[cfg(test)]
-mod logical_math_source_hover_tests;
-
-#[cfg(test)]
-mod original_hover_independent_registry_tests;
-
-#[cfg(test)]
-mod local_logical_hover_source_owner_tests;
-
-#[cfg(test)]
-mod source_documentation_tests;

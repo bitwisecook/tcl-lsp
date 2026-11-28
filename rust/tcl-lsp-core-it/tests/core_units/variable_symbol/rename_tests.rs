@@ -1,0 +1,218 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+use tcl_compiler::analyser::AnalysisResult;
+use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
+use tcl_lexer::{LineIndex, SourceImage, Utf16Col};
+use tcl_lsp_core::rename_safety::RenameRefusal;
+use tcl_lsp_core::variable_symbol::original_variable_rename_edits;
+
+fn byte_offset_at(index: &LineIndex, source: &str, line: u32, character: u32) -> u32 {
+    index.offset_at_utf16(line, Utf16Col::new(character), source)
+}
+
+mod tests {
+    use super::*;
+    use tcl_compiler::analyser::Analyser;
+
+    fn apply(
+        source: &str,
+        analysis: &AnalysisResult,
+        symbol: &SignatureSourceVariableSymbol,
+    ) -> Result<String, RenameRefusal> {
+        let index = LineIndex::new(source);
+        let mut edits = original_variable_rename_edits(source, analysis, symbol, "changed")?
+            .into_iter()
+            .map(|edit| {
+                let start = super::byte_offset_at(
+                    &index,
+                    source,
+                    edit.range.start_line,
+                    edit.range.start_character,
+                ) as usize;
+                let end = super::byte_offset_at(
+                    &index,
+                    source,
+                    edit.range.end_line,
+                    edit.range.end_character,
+                ) as usize;
+                (start, end, edit.new_text)
+            })
+            .collect::<Vec<_>>();
+        edits.sort_by_key(|(start, _, _)| std::cmp::Reverse(*start));
+        let mut after = source.to_owned();
+        for (start, end, text) in edits {
+            after.replace_range(start..end, &text);
+        }
+        Ok(after)
+    }
+
+    fn selected(
+        source: &str,
+        analysis: &AnalysisResult,
+        at: &str,
+    ) -> SignatureSourceVariableSymbol {
+        let offset = u32::try_from(source.find(at).unwrap()).unwrap();
+        analysis
+            .original_variable_symbol_in_source(
+                &SourceImage::document(source),
+                analysis.body_lexer_config.unwrap(),
+                offset,
+            )
+            .unwrap()
+            .symbol()
+            .clone()
+    }
+
+    #[test]
+    fn original_variable_rename_keeps_opaque_siblings_and_array_indices() {
+        crate::common::install_surfaces();
+        // Implementation contract: naming.editor.original-variable-rename-opaque-root
+        // docs/design/analysis/name-resolution-proofs/editor-original-variable-rename-opaque-root.md
+        let source = r"set ::N::v\uD800(k) 1; set ::N::v\uD801 2; info exists ::N::v\uD800(k)";
+        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let symbol = selected(source, &analysis, r"::N::v\uD800");
+        assert_eq!(
+            apply(source, &analysis, &symbol).unwrap(),
+            r"set ::N::changed(k) 1; set ::N::v\uD801 2; info exists ::N::changed(k)"
+        );
+    }
+
+    #[test]
+    fn original_variable_rename_preserves_lexical_braces_and_separate_array_index() {
+        crate::common::install_surfaces();
+        // Implementation contract: naming.editor.original-variable-rename-lexical-geometry
+        // docs/design/analysis/name-resolution-proofs/editor-original-variable-rename-lexical-geometry.md
+        let source = "set ::N::a(k) 1; list $::N::a(k) ${::N::a(k)}";
+        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let symbol = selected(source, &analysis, "::N::a(k)");
+        assert_eq!(
+            apply(source, &analysis, &symbol).unwrap(),
+            "set ::N::changed(k) 1; list $::N::changed(k) ${::N::changed(k)}"
+        );
+    }
+
+    #[test]
+    fn original_variable_rename_uses_authentic_local_frame_and_refuses_stale_or_colliding_sources()
+    {
+        crate::common::install_surfaces();
+        // Implementation contract: naming.editor.original-variable-rename-frame-currency
+        // docs/design/analysis/name-resolution-proofs/editor-original-variable-rename-frame-currency.md
+        let source = "proc p {} {set local 1; list $local}; proc q {} {set local 2; list $local}";
+        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let symbol = selected(source, &analysis, "local 1");
+        assert_eq!(
+            apply(source, &analysis, &symbol).unwrap(),
+            "proc p {} {set changed 1; list $changed}; proc q {} {set local 2; list $local}"
+        );
+        assert!(apply(&source.replace("local 1", "other 1"), &analysis, &symbol).is_err());
+        let colliding = "set local 1; set changed 2; list $local";
+        let analysis = Analyser::new().analyse(colliding, "tcl8.6");
+        let symbol = selected(colliding, &analysis, "local 1");
+        assert!(apply(colliding, &analysis, &symbol).is_err());
+    }
+
+    #[test]
+    fn original_variable_rename_accounts_for_derived_and_independent_alias_reads() {
+        crate::common::install_surfaces();
+        // Implementation contract: naming.editor.original-variable-rename-alias-coverage
+        // docs/design/analysis/name-resolution-proofs/editor-original-variable-rename-alias-coverage.md
+        let source = "namespace eval ::N {variable v 1}; proc p {} {global ::N::v; list $v}; proc q {} {upvar #0 ::N::v alias; list $alias}";
+        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let symbol = selected(source, &analysis, "v 1");
+        assert_eq!(
+            apply(source, &analysis, &symbol).unwrap(),
+            "namespace eval ::N {variable changed 1}; proc p {} {global ::N::changed; list $changed}; proc q {} {upvar #0 ::N::changed alias; list $alias}"
+        );
+    }
+}
+
+mod afterimage_source_intent_tests {
+    use super::*;
+    use tcl_compiler::analyser::Analyser;
+
+    fn rename(source: &str, old: &[u8], new: &str) -> Result<String, RenameRefusal> {
+        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let offset = source.find(std::str::from_utf8(old).unwrap()).unwrap();
+        let symbol = analysis
+            .original_variable_symbol_in_source(
+                &SourceImage::document(source),
+                analysis.body_lexer_config.unwrap(),
+                u32::try_from(offset).unwrap(),
+            )
+            .unwrap()
+            .symbol();
+        let edits = original_variable_rename_edits(source, &analysis, symbol, new)?;
+        let index = LineIndex::new(source);
+        let mut ranges = edits
+            .into_iter()
+            .map(|edit| {
+                (
+                    index.offset_at_utf16(
+                        edit.range.start_line,
+                        tcl_lexer::Utf16Col::new(edit.range.start_character),
+                        source,
+                    ) as usize,
+                    index.offset_at_utf16(
+                        edit.range.end_line,
+                        tcl_lexer::Utf16Col::new(edit.range.end_character),
+                        source,
+                    ) as usize,
+                    edit.new_text,
+                )
+            })
+            .collect::<Vec<_>>();
+        ranges.sort_by_key(|(start, _, _)| std::cmp::Reverse(*start));
+        let mut after = source.to_owned();
+        for (start, end, text) in ranges {
+            after.replace_range(start..end, &text);
+        }
+        Ok(after)
+    }
+
+    #[test]
+    fn intentional_variable_rename_preserves_actual_local_scope_and_default_topology() {
+        crate::common::install_surfaces();
+        let source = "# 😀\r\nproc p {} {set value 3; puts $value}\r\nproc other {} {set value 4; puts $value}";
+        let after = rename(source, b"value", "total").unwrap();
+        assert_eq!(
+            after,
+            "# 😀\r\nproc p {} {set total 3; puts $total}\r\nproc other {} {set value 4; puts $value}"
+        );
+        assert!(rename(source, b"value", "café").is_err());
+        assert!(rename("proc p {value} {puts $value}", b"value", "args").is_err());
+        assert!(rename("proc p {args} {puts $args}", b"args", "value").is_err());
+    }
+
+    #[test]
+    fn source_rename_keeps_known_alias_and_trace_subject_correspondence_without_observer_absence() {
+        crate::common::install_surfaces();
+        let source = "set ::actual 1; proc p {} {upvar #0 ::actual local; puts $local}; trace add variable ::actual read observer";
+        let after = rename(source, b"actual", "changed").unwrap();
+        assert_eq!(
+            after,
+            "set ::changed 1; proc p {} {upvar #0 ::changed local; puts $local}; trace add variable ::changed read observer"
+        );
+        let source = "set ::actual 1; proc p {} {global actual; puts $actual}";
+        let after = rename(source, b"actual", "changed").unwrap();
+        assert_eq!(
+            after,
+            "set ::changed 1; proc p {} {global changed; puts $changed}"
+        );
+    }
+}

@@ -22,8 +22,6 @@ use std::collections::{BTreeSet, VecDeque};
 use std::sync::Arc;
 use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
 use tcl_lexer::{ExecutablePart, LexerConfig, SourceImage, Span};
-#[cfg(test)]
-use tcl_registry::ArgRole;
 use tcl_registry::CommandRegistry;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
@@ -35,8 +33,6 @@ mod syntax_coverage;
 mod syntax_structure;
 
 use command_bodies::declared_bodies;
-#[cfg(test)]
-use command_bodies::logical_declared_bodies;
 pub(crate) use cursor_syntax::{
     OriginalVariableReferences, SourceVariableReference, original_complete_cursor_word,
     original_cursor_word_value, original_method_site_at, original_variable_cursor_prefix,
@@ -431,15 +427,3 @@ impl SourceStructure {
             .min_by_key(|span| span.end() - span.start())
     }
 }
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod syntax_compaction_tests;
-
-#[cfg(test)]
-mod original_hover_word_geometry_tests;
-
-#[cfg(test)]
-mod opaque_script_authoring_tests;

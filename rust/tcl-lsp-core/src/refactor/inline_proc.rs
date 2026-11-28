@@ -1242,21 +1242,3 @@ fn append_inline_formal_binding(
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_inline_tests;
-
-#[cfg(test)]
-mod original_inline_destination_tests;
-
-#[cfg(test)]
-mod selected_source_body_tests;
-
-#[cfg(test)]
-mod original_inline_body_purpose_tests;
-
-#[cfg(test)]
-mod source_binding_transport_tests;
-
-#[cfg(test)]
-mod retained_literal_container_tests;

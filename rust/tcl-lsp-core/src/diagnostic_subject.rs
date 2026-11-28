@@ -1437,9 +1437,3 @@ pub fn diagnostic_subject_data(diagnostic: &Diagnostic) -> Option<Value> {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod conditional_user_signature_transport_controls;
-
-#[cfg(test)]
-mod private_tcl_source_policy_wire_controls;

@@ -99,20 +99,16 @@ pub use context_diagnostics::{
     ContextDiagnostic, context_diagnostic_actions, context_diagnostic_actions_in_analysis,
 };
 #[cfg(test)]
-use context_diagnostics::{HTML_ENCODE_PROC, selected_event_handlers, source_action_spec};
-#[cfg(test)]
 use context_diagnostics::{context_action, deduplicate_context_actions};
 use docstring_stub::docstring_actions;
 use expression_rewrites::expr_rewrite_actions;
 pub use irules_profiles::profiles_action;
+#[cfg(test)]
+use package_suggestions::package_named_by_namespace;
 pub use package_suggestions::{
     PackageRequireSource, package_require_actions, package_require_actions_in_program,
     package_require_source,
 };
-#[cfg(test)]
-use package_suggestions::{original_source_package_already_named, package_named_by_namespace};
-#[cfg(test)]
-use spec_pack_fixes::statement_head_at;
 pub use spec_pack_fixes::{SPEC_PACK_DIAGNOSTIC_CODE, spec_pack_quick_fixes};
 
 /// LSP code-action kind.  Maps to the dotted strings the editor / e2e
@@ -1150,27 +1146,3 @@ fn refactoring_to_action(
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_docstring_tests;
-
-#[cfg(test)]
-mod original_package_suggestion_tests;
-
-#[cfg(test)]
-mod original_refactor_context_tests;
-
-#[cfg(test)]
-mod original_event_action_boundary_tests;
-
-#[cfg(test)]
-mod original_expression_action_tests;
-
-#[cfg(test)]
-mod package_presence_census_tests;
-
-#[cfg(test)]
-mod issued_optimiser_rewrite_currency_tests;
-
-#[cfg(test)]
-mod package_authoring_source_tests;

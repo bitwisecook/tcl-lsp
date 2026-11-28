@@ -17,38 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_compiler::analyser::Analyser;
-
-#[test]
-fn original_extract_name_collision_uses_publications_without_reporting_maps() {
-    // Implementation contract: naming.refactor.original-extracted-procedure-publication
-    // docs/design/analysis/name-resolution-proofs/refactor-original-extracted-procedure-publication.md
-    let source = "proc extracted_proc {} {}; interp alias {} extracted_proc_2 {} list; puts VALUE";
-    let mut analysis = Analyser::new().analyse(source, "tcl8.6");
-    analysis.all_procs.clear();
-    analysis.global_scope.procs.clear();
-    assert_eq!(
-        unique_proc_name(source, &analysis, analysis.resolved_registry().unwrap()).unwrap(),
-        "extracted_proc_3"
-    );
-    assert!(
-        unique_proc_name(
-            &format!("#{source}"),
-            &analysis,
-            analysis.resolved_registry().unwrap()
-        )
-        .is_err()
-    );
-    assert!(
-        extract_proc(
-            &format!("#{source}"),
-            (1, 20),
-            &analysis,
-            analysis.resolved_registry().unwrap()
-        )
-        .is_none()
-    );
-}
 
 #[test]
 fn original_extract_name_search_refuses_unknown_or_fully_occupied_slots() {
