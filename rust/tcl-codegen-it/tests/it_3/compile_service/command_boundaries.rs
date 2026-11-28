@@ -16,12 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Command boundaries of structured commands: start-command owners, constant-`if` boundaries and bodies left for runtime compilation.
-
 use super::*;
 
 #[test]
 fn cfg_edges_keep_ranges_but_are_not_runtime_recompile_sites() {
+    crate::install_surfaces();
     let source = "proc continue {} {return -code break}\n\
                       if {[incr i] > 3} {set seen 1}\ncontinue";
     let module = BytecodeCompileService::default().compile(source).unwrap();
@@ -48,6 +47,7 @@ fn cfg_edges_keep_ranges_but_are_not_runtime_recompile_sites() {
 
 #[test]
 fn generic_eval_keeps_its_body_for_runtime_compilation() {
+    crate::install_surfaces();
     let module = BytecodeCompileService::default()
         .compile("eval {while {0} {}}")
         .unwrap();

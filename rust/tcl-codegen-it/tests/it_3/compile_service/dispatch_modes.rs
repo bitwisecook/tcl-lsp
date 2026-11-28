@@ -16,12 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Plain and specialising dispatch: what plain dispatch leaves generic and what a projected profile keeps in both modes.
-
 use super::*;
 
 #[test]
 fn service_marks_plain_dispatch_and_preserves_profile() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile();
     let service = BytecodeCompileService::for_profile(profile);
     let fast = service.compile("expr {1 + 2}").unwrap();
@@ -40,6 +39,7 @@ fn service_marks_plain_dispatch_and_preserves_profile() {
 
 #[test]
 fn plain_dispatch_does_not_append_builtin_error_semantics() {
+    crate::install_surfaces();
     let service = BytecodeCompileService::default();
     let plain = service.compile_traced("error \"boom\"").unwrap();
     let ops: Vec<_> = plain
@@ -66,6 +66,7 @@ fn plain_dispatch_does_not_append_builtin_error_semantics() {
 
 #[test]
 fn owned_registry_tcl84_projection_keeps_user_throw_fallthrough() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile();
     let service = BytecodeCompileService::new(CommandRegistry::build_default());
     let module = service
@@ -101,6 +102,7 @@ fn owned_registry_tcl84_projection_keeps_user_throw_fallthrough() {
 
 #[test]
 fn plain_procedure_dispatch_does_not_specialise_internal_dict_loops() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let service = BytecodeCompileService::for_profile(profile);
     for command in ["::tcl::dict::for", "::tcl::dict::map"] {

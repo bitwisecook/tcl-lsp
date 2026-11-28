@@ -16,22 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::test_body_identity::{fixture_id, fixture_id_if_present};
-
 use super::*;
-use tcl_compiler::lowering::{
-    lower_proc_body_module_for_bytecode, lower_to_ir_for_bytecode_with_dialect,
-};
 
-mod command_boundaries;
 mod command_plans;
-mod dispatch_modes;
-mod entered_source;
 mod entry_policy;
-mod procedure_targets;
-mod profiles;
-mod retained_bindings;
-mod word_compilation;
 
 fn policy_entry(
     profile: &'static DialectProfile,
@@ -80,39 +68,3 @@ fn policy_entry(
         frame: NativeCompilationFrame::Unknown,
     }
 }
-
-/// The registry a profile-backed service compiles `profile` against.
-fn profile_registry<'a>(
-    service: &'a BytecodeCompileService,
-    profile: &'static DialectProfile,
-) -> ProfileRegistry<'a> {
-    service
-        .registry
-        .registry_for_profile(profile)
-        .expect("a profile-backed registry")
-}
-
-fn instructions_without_source_spans(
-    instructions: &[tcl_bytecode::Instruction],
-) -> Vec<tcl_bytecode::Instruction> {
-    // Direct procedure targets start at zero; enclosing modules use source
-    // coordinates. All other codegen facts must remain equivalent.
-    let mut instructions = instructions.to_vec();
-    for instruction in &mut instructions {
-        instruction.source_span = None;
-        for operation in &mut instruction.native_operation_selections {
-            operation.span = tcl_lexer::Span::new(0, operation.span.len());
-        }
-    }
-    instructions
-}
-
-const PROCEDURE_TARGET_MATRIX_BODY: &str = "namespace import ::source::*\n\
-                    namespace export exposed\n\
-                    interp alias {} mirror {} append\n\
-                    mirror value $suffix\n\
-                    rename mirror appended\n\
-                    appended value !\n\
-                    set child_body {return child}\n\
-                    proc child {} $child_body\n\
-                    return $value";

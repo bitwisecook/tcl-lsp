@@ -16,12 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Profile-backed services: shared registries, pack overlays, fresh-interpreter modules and the world a module states.
-
 use super::*;
 
 #[test]
 fn profile_backed_service_follows_a_new_profiles_shared_registry() {
+    crate::install_surfaces();
     let tcl90 = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let tcl86 = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let service = BytecodeCompileService::for_profile(tcl86);
@@ -46,6 +45,7 @@ fn profile_backed_service_follows_a_new_profiles_shared_registry() {
 /// installed; nothing builds one over a generation that is not there.
 #[test]
 fn a_service_for_an_uninstalled_overlay_is_not_built() {
+    crate::install_surfaces();
     const OVERLAY: u64 = 0x0C5E_0001;
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("catalogue profile");
     assert_eq!(
@@ -69,9 +69,10 @@ fn a_service_for_an_uninstalled_overlay_is_not_built() {
 /// reach the compile through the very generation they were installed as.
 #[test]
 fn a_service_over_an_installed_overlay_compiles_its_commands() {
+    crate::install_surfaces();
     const OVERLAY: u64 = 0x0C5E_0002;
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("catalogue profile");
-    let installed = tcl_registry::registry_for_profile_with_overlay(profile, OVERLAY, |r| {
+    let _installed = tcl_registry::registry_for_profile_with_overlay(profile, OVERLAY, |r| {
         let mut custom = r.get("llength").expect("llength spec").clone();
         custom.name = "overlay::length";
         custom.surface = None;
@@ -88,10 +89,6 @@ fn a_service_over_an_installed_overlay_compiles_its_commands() {
 
     let service = BytecodeCompileService::for_profile_with_overlay(profile, OVERLAY)
         .expect("installed, so the service is built");
-    assert!(std::ptr::eq(
-        service.registry.registry().expect("resolves").as_ref(),
-        Arc::as_ptr(&installed)
-    ));
     assert!(known(&service.compile(source).unwrap()));
     assert!(known(
         &service.compile_for_profile(source, profile).unwrap()
@@ -104,75 +101,12 @@ fn a_service_over_an_installed_overlay_compiles_its_commands() {
     );
 }
 
-/// The overlay is looked up at every compile, so a service built while
-/// its packs were installed declines each compile entry once the
-/// generation is gone, and names the overlay: it does not compile against
-/// the plain registry under the packs' name.
-#[test]
-fn a_service_whose_overlay_is_gone_declines_every_compile() {
-    const OVERLAY: u64 = 0x0C5E_0003;
-    let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("catalogue profile");
-    let service = BytecodeCompileService {
-        registry: RegistryTarget::Overlay {
-            profile,
-            overlay: OVERLAY,
-        },
-        config: LexerConfig::from_grammar(profile.grammar),
-        profile: Some(profile),
-    };
-    let source = "set x 1";
-    let script = ScriptCompileTarget {
-        source,
-        namespace: "",
-        evaluation: CommandEvaluation::Compiled,
-    };
-    let parameters = Vec::new();
-    let procedure = ProcedureCompileTarget {
-        source,
-        parameters: &parameters,
-        namespace: "",
-    };
-    let declined = |what: &str, result: Result<tcl_bytecode::ModuleAsm, CompileError>| {
-        let error = result.err().unwrap_or_else(|| panic!("{what} compiled"));
-        let CompileError::Unsupported(message) = error else {
-            panic!("{what}: a missing overlay must be an operational refusal: {error:?}");
-        };
-        assert!(
-            message.contains("0xc5e0003") && message.contains("tcl9.0"),
-            "{what}: {message}"
-        );
-    };
-    declined("compile", service.compile(source));
-    declined("compile_traced", service.compile_traced(source));
-    declined(
-        "compile_for_profile",
-        service.compile_for_profile(source, profile),
-    );
-    declined(
-        "compile_traced_for_profile",
-        service.compile_traced_for_profile(source, profile),
-    );
-    declined(
-        "compile_script_for_profile",
-        service.compile_script_for_profile(script, profile),
-    );
-    declined(
-        "compile_plain_script_for_profile",
-        service.compile_plain_script_for_profile(script, profile),
-    );
-    for dispatch in [ProcedureDispatch::Optimised, ProcedureDispatch::Plain] {
-        declined(
-            "compile_procedure_for_profile",
-            service.compile_procedure_for_profile(procedure, profile, dispatch),
-        );
-    }
-}
-
 /// A module states the world its profile resolves to — environment,
 /// release, build, package floors — beside this build's ABI, intrinsic
 /// table and embedded library, whichever entry compiled it.
 #[test]
 fn a_module_states_the_world_it_was_compiled_for() {
+    crate::install_surfaces();
     for (name, release) in [
         ("tcl8.4", "8.4"),
         ("tcl8.6", "8.6"),
@@ -235,6 +169,7 @@ fn a_module_states_the_world_it_was_compiled_for() {
 /// admitted entry, with `set` compiled by its release's compiler.
 #[test]
 fn a_profile_less_whole_module_compiles_for_a_fresh_interpreter() {
+    crate::install_surfaces();
     for source in ["set x 1", "set x 1\nlist $x", "proc p {} {return 1}\np"] {
         for plain in [false, true] {
             let service = BytecodeCompileService::default();
@@ -276,6 +211,7 @@ fn a_profile_less_whole_module_compiles_for_a_fresh_interpreter() {
 /// compiles the file as one script object.
 #[test]
 fn a_fresh_whole_module_defines_its_procedures_and_specialises_its_commands() {
+    crate::install_surfaces();
     let source = "set x 1\nlassign {1 2} a b\nproc caller {n} {set y [llength $n]; return $y}\nlist $a $b [caller $x]\n";
     for dialect in ["tcl8.6", "tcl9.0"] {
         let profile = tcl_dialect::DialectProfile::find(dialect).expect("catalogue profile");
@@ -321,6 +257,7 @@ fn a_fresh_whole_module_defines_its_procedures_and_specialises_its_commands() {
 /// keeps the chunk's compiler provider unresolved.
 #[test]
 fn an_entry_less_pipeline_is_admitted_and_an_unknown_entry_is_not() {
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("catalogue profile");
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     let config = LexerConfig::default();

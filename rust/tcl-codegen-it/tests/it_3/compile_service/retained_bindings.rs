@@ -16,12 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The command bindings and native selections a compiled unit retains: escaped heads, inline bodies, hooks and inlined callees.
-
 use super::*;
 
 #[test]
 fn retained_string_selection_captures_a_private_name_without_a_public_token() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let service = BytecodeCompileService::for_profile(profile);
     let module = service
@@ -48,6 +47,7 @@ fn retained_string_selection_captures_a_private_name_without_a_public_token() {
 
 #[test]
 fn escaped_heads_retain_decoded_bindings_at_the_native_release_boundary() {
+    crate::install_surfaces();
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
         let service = BytecodeCompileService::for_profile(profile);
@@ -97,6 +97,7 @@ fn escaped_heads_retain_decoded_bindings_at_the_native_release_boundary() {
 
 #[test]
 fn lowering_fallback_keeps_the_native_compiler_selection() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let service = BytecodeCompileService::for_profile(profile);
     let specialised = service
@@ -152,6 +153,7 @@ fn lowering_fallback_keeps_the_native_compiler_selection() {
 
 #[test]
 fn catch_keeps_its_binding_and_exact_replay_boundary_after_cfg_lowering() {
+    crate::install_surfaces();
     let source = "proc p {} {mutate; catch {error x} msg; return $msg}";
     let catch_source = "catch {error x} msg";
     let module = BytecodeCompileService::default().compile(source).unwrap();
@@ -173,6 +175,7 @@ fn catch_keeps_its_binding_and_exact_replay_boundary_after_cfg_lowering() {
 
 #[test]
 fn nested_inline_bodies_retain_every_consumed_command_binding() {
+    crate::install_surfaces();
     let module = BytecodeCompileService::default()
             .compile(
                 "proc ret {} {return [expr {1 + 2}]}\n\
@@ -240,6 +243,7 @@ fn nested_inline_bodies_retain_every_consumed_command_binding() {
 
 #[test]
 fn native_operation_metadata_is_specialisation_scoped() {
+    crate::install_surfaces();
     let service = BytecodeCompileService::default();
     let eligible = service.compile("set result [llength [pid]]").unwrap();
     let generic = service.compile("set result [pid]").unwrap();
@@ -270,6 +274,7 @@ fn native_operation_metadata_is_specialisation_scoped() {
 
 #[test]
 fn every_applicable_typed_codegen_hook_retains_operation_selection() {
+    crate::install_surfaces();
     let cases = [
         ("lassign", "lassign {a b} a b"),
         // Keep const-foldable hooks dynamic: this test exercises the
@@ -340,6 +345,7 @@ fn every_applicable_typed_codegen_hook_retains_operation_selection() {
 
 #[test]
 fn return_expr_alias_retains_the_source_binding_identity() {
+    crate::install_surfaces();
     let module = BytecodeCompileService::default()
         .compile("interp alias {} e {} expr; proc p {} {return [e {1 + 2}]}")
         .unwrap();
@@ -362,6 +368,7 @@ fn return_expr_alias_retains_the_source_binding_identity() {
 
 #[test]
 fn foreach_line_binding_dependency_follows_the_resolved_release_profile() {
+    crate::install_surfaces();
     let tcl90 = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let tcl86 = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let source = "foreachLine line file.txt {set seen $line}";
@@ -397,6 +404,7 @@ fn foreach_line_binding_dependency_follows_the_resolved_release_profile() {
 
 #[test]
 fn inlining_preserves_callee_structured_bindings_through_cfg_and_codegen() {
+    crate::install_surfaces();
     let source = "proc direct {enabled} {while {$enabled} {}}\n\
                       proc wrapped {enabled} {if {$enabled} {set seen 1}; return $enabled}\n\
                       direct 0\n\
@@ -404,7 +412,7 @@ fn inlining_preserves_callee_structured_bindings_through_cfg_and_codegen() {
                       set done 1";
     let registry = CommandRegistry::build_default();
     let lowered = tcl_compiler::lowering::lower_to_ir_for_bytecode(source, &registry);
-    let inlined = crate::inlining::inline_module(lowered, &registry);
+    let inlined = tcl_codegen::inlining::inline_module(lowered, &registry);
 
     assert!(
         inlined.top_level.statements.iter().all(|statement| {

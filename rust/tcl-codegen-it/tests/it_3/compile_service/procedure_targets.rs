@@ -16,12 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Procedure targets: seeded parameters, parity with a static `proc` across profiles and constructed namespaces.
-
 use super::*;
 
 #[test]
 fn procedure_target_matches_static_proc_across_profiles_and_dispatches() {
+    crate::install_surfaces();
     // Keep the cases together: each exercises module state a
     // procedure-target lowering must assemble the same way a static
     // `proc` body does (procedure frame/LVT, namespace resolution, nested and
@@ -43,7 +42,7 @@ fn procedure_target_matches_static_proc_across_profiles_and_dispatches() {
             .unwrap();
         let static_ir = lower_to_ir_for_bytecode_with_dialect(
             &static_source,
-            profile_registry(&service, profile).as_ref(),
+            profile_registry(profile),
             LexerConfig::from_grammar(profile.grammar),
             Some(profile),
         );
@@ -52,7 +51,7 @@ fn procedure_target_matches_static_proc_across_profiles_and_dispatches() {
             let direct_ir = lower_proc_body_module_for_bytecode(
                 body,
                 "matrix",
-                profile_registry(&service, profile).as_ref(),
+                profile_registry(profile),
                 LexerConfig::from_grammar(profile.grammar),
                 Some(profile),
                 dispatch == ProcedureDispatch::Plain,
@@ -131,21 +130,16 @@ fn procedure_target_matches_static_proc_across_profiles_and_dispatches() {
 
 #[test]
 fn procedure_target_roots_literal_colon_constructed_namespace_once() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let service = BytecodeCompileService::for_profile(profile);
-    let registry = profile_registry(&service, profile);
+    let registry = profile_registry(profile);
     let config = LexerConfig::from_grammar(profile.grammar);
     let body = "namespace export exposed\n\
                     proc child {} {return [namespace current]}\n\
                     return [namespace current]";
-    let direct_ir = lower_proc_body_module_for_bytecode(
-        body,
-        ":",
-        registry.as_ref(),
-        config,
-        Some(profile),
-        false,
-    );
+    let direct_ir =
+        lower_proc_body_module_for_bytecode(body, ":", registry, config, Some(profile), false);
     let direct_module = service
         .compile_procedure_for_profile(
             ProcedureCompileTarget {
@@ -173,12 +167,8 @@ fn procedure_target_roots_literal_colon_constructed_namespace_once() {
                 return [namespace current]\
             }\
         }";
-    let static_ir = lower_to_ir_for_bytecode_with_dialect(
-        static_source,
-        registry.as_ref(),
-        config,
-        Some(profile),
-    );
+    let static_ir =
+        lower_to_ir_for_bytecode_with_dialect(static_source, registry, config, Some(profile));
     let namespace_proofs: Vec<_> = fixture_id_if_present(&static_ir.procedures, ":::::p")
         .and_then(|id| static_ir.procedures.get(&id))
         .into_iter()
@@ -193,9 +183,7 @@ fn procedure_target_roots_literal_colon_constructed_namespace_once() {
                 binding.and_then(|binding| binding.proved_execution_target()),
                 binding.map(|binding| &binding.evaluated_argument_values),
                 tcl_compiler::registry_invocation::namespace_directive_footprint(
-                    registry.as_ref(),
-                    None,
-                    tokens,
+                    registry, None, tokens,
                 ),
             )
         })

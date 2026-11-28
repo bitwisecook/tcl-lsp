@@ -16,8 +16,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! How words compile: live variables in native operands, `string cat` literal folding and where a variable reference ends.
-
 use super::*;
 
 /// A quoted word inside a command substitution reaches a native operand
@@ -29,6 +27,7 @@ use super::*;
 /// `"{}$z" "$z{}" "a$z" "{}" "{$z}" "a{}$z" "\{}$z" "\{\}$z"`.
 #[test]
 fn native_operand_words_in_a_substitution_keep_their_variables_live() {
+    crate::install_surfaces();
     let shapes = [
         (r#"string length "{}$z""#, "{}$z"),
         (r#"string length "$z{}""#, "$z{}"),
@@ -73,6 +72,7 @@ fn native_operand_words_in_a_substitution_keep_their_variables_live() {
 /// operands, and `""` for no words — not an invocation of the command.
 #[test]
 fn string_cat_compiles_with_its_literal_runs_folded() {
+    crate::install_surfaces();
     let source = "set b x\nset r [string cat a - $b {c} d]\nset e [string cat]\n";
     for dialect in ["tcl8.6", "tcl9.0"] {
         let profile = tcl_dialect::DialectProfile::find(dialect).expect("catalogue profile");
@@ -112,6 +112,7 @@ fn string_cat_compiles_with_its_literal_runs_folded() {
 /// script); the result is the same compiled at top level and in a proc.
 #[test]
 fn a_variable_reference_ends_where_the_release_scanner_ends_it() {
+    crate::install_surfaces();
     const SETUP: &str = "namespace eval a {variable b NSB}\n\
             set a x\nset a:b BAD\nset {a:} LONE\n\
             set arr(x:b) good\nset arr(BAD) bad\nset arr(x:) lone-good\n\

@@ -23,14 +23,10 @@
 //! makes the lowering mode, parse grammar, registry, expression dialect, and
 //! bytecode profile one indivisible target selection.
 
-#[cfg(test)]
-use crate::codegen::codegen_module;
 use crate::codegen::emitter::{
     ModuleEmissionScope, codegen_module_with_emission_scope,
     codegen_procedure_module_with_emission_scope,
 };
-#[cfg(test)]
-use tcl_compiler::cfg_builder::build_cfg_codegen_with_registry;
 use tcl_compiler::cfg_builder::{
     build_cfg_codegen_with_registry_and_context, prepare_cfg_context_bundle,
 };

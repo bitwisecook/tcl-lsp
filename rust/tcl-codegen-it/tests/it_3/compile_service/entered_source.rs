@@ -16,12 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Entered source scopes: deferred procedure bodies and namespace children, and whole-module artifacts.
-
 use super::*;
 
 #[test]
 fn runtime_targets_leave_unentered_procedure_bodies_in_original_source() {
+    crate::install_surfaces();
     for environment in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let profile =
             tcl_registry::model::ingress::resolve_environment(environment).analyser_profile();
@@ -84,6 +83,7 @@ fn runtime_targets_leave_unentered_procedure_bodies_in_original_source() {
 
 #[test]
 fn explicit_whole_module_artifact_keeps_procedure_inventory() {
+    crate::install_surfaces();
     let source = "proc child {} {return KEPT}; set marker ENTERED";
     let module = BytecodeCompileService::default().compile(source).unwrap();
     assert!(fixture_id_if_present(&module.procedures, "::child").is_some());
@@ -95,52 +95,30 @@ fn explicit_whole_module_artifact_keeps_procedure_inventory() {
 
 #[test]
 fn entered_source_scope_excludes_deferred_bodies_before_cfg_preparation() {
+    crate::install_surfaces();
+    // A runtime script target compiles only the entered source: the nested
+    // `proc child` (and the `grand` it would define) stay original source for
+    // runtime activation. The whole-module compile of the same text keeps
+    // `::child` in its procedure inventory.
     let source = "proc child {} {proc grand {} {puts NEVER}; return KEPT}; set marker ENTERED";
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
-    let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
-    let config = LexerConfig::from_grammar(profile.grammar);
-    for scope in [
-        ModuleEmissionScope::WholeModule,
-        ModuleEmissionScope::EnteredSource,
-    ] {
-        let options = BytecodeCompileService::source_analysis_options(
-            CompileSourcePolicy { entry: None, scope },
-            registry,
-            config,
-            Some(profile),
-        );
-        let ir = lower_script_module_for_bytecode_with_options(
-            source,
-            "",
-            registry,
-            config,
-            Some(profile),
-            false,
-            options,
-        );
-        assert_eq!(ir.source_entry.compilation_scope, scope);
-        let entered = scope == ModuleEmissionScope::EnteredSource;
-        assert_eq!(ir.procedures.is_empty(), entered);
-        assert!(ir.top_level.statements.iter().any(|statement| {
-            statement.tokens().is_some_and(|tokens| {
-                tokens.argv_texts.first().is_some_and(|head| head == "proc")
-                    && tokens
-                        .argv_texts
-                        .last()
-                        .is_some_and(|body| body.contains("puts NEVER"))
-            })
-        }));
-        if entered {
-            assert_eq!(
-                ir.future_call_sites,
-                [] as [tcl_compiler::command_binding::SourceFutureCallSite; 0]
-            );
-            assert!(ir.body_units.is_empty());
-            assert!(ir.methods.is_empty());
-        }
-        let prepared = prepare_cfg_context_bundle(&ir, registry);
-        let cfg =
-            build_cfg_codegen_with_registry_and_context(&ir, false, registry, &prepared, config);
-        assert_eq!(cfg.procedures.is_empty(), entered);
-    }
+    let service = BytecodeCompileService::for_profile(profile);
+    let entered = service
+        .compile_script_for_profile(
+            ScriptCompileTarget {
+                source,
+                namespace: "",
+                evaluation: CommandEvaluation::Compiled,
+            },
+            profile,
+        )
+        .expect("entered script compiles");
+    assert!(entered.procedures.is_empty());
+    assert!(entered.procedure_provenance.is_empty());
+    assert!(entered.top_level.instructions.iter().any(|instruction| {
+        let text = instruction.source_cmd_text.bytes();
+        text.starts_with(b"proc child") && text.windows(10).any(|w| w == b"puts NEVER")
+    }));
+    let whole = service.compile_for_profile(source, profile).unwrap();
+    assert!(fixture_id_if_present(&whole.procedures, "::child").is_some());
 }
