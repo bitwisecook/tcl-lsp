@@ -2,7 +2,6 @@
 # A count includes the tests that then fail on the poisoned registry cache mutex: they read the registry too. A test target with no such test has no row.
 # Surveyed 28 November 2026 with no such test: tcl-names, tcl-pkg, tcl-bigip-io, tcl-engine-wasm, runtime/rust (its interpreter construction installs the shipped list).
 crate	target	count	note
-tcl-engine-tclvm	lib	61	55 direct, 6 via the poisoned cache
 tcl-spectcl	lib	106	27 direct, 79 via the poisoned cache
 tcl-codegen	lib	550	remaining after moves to tcl-codegen-it
 tcl-vm	lib	691	712 at the survey, all direct (each run alone, --test-threads=1, fallback empty); Vm construction reads the registry
