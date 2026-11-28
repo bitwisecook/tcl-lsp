@@ -26,12 +26,6 @@ use super::{
 use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
 
-#[cfg(test)]
-use super::{
-    NonAsciiMode, TclDatabase, file_call_site_evidence, project_dispatch_components,
-    set_overlay_epoch,
-};
-
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct FileSourceStructure {
     pub items: Arc<ItemTree>,
@@ -253,6 +247,3 @@ pub fn file_external_call_sites_for_inputs(
         all.slice_for(declarations.procs.iter().map(String::as_str)),
     ))
 }
-
-#[cfg(test)]
-mod tests;

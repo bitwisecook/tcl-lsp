@@ -2,7 +2,6 @@
 # A count includes the tests that then fail on the poisoned registry cache mutex: they read the registry too. A test target with no such test has no row.
 # Surveyed 28 November 2026 with no such test: tcl-names, tcl-pkg, tcl-bigip-io, tcl-engine-wasm, runtime/rust (its interpreter construction installs the shipped list).
 crate	target	count	note
-tcl-engine-tclvm	lib	61	55 direct, 6 via the poisoned cache
 tcl-codegen	lib	432	remaining after moves to tcl-codegen-it
 tcl-vm	lib	669	712 at the survey, all direct (each run alone, --test-threads=1, fallback empty); Vm construction reads the registry
 tcl-compiler	lib	8219	8619 direct when each test runs alone (none only via the poisoned cache), less package P13 (400, done); per-module partition and work packages in registry-test-moves-compiler.tsv
@@ -42,3 +41,10 @@ tcl-bigip-query	integration	8	Fallback disabled; failures confirmed individually
 tcl-bigip-query	x509_only	0	Fallback disabled.
 tcl-diagram	lib	34	Fallback disabled; failures confirmed individually.
 tcl-explorer	lib	113	Fallback disabled; failures confirmed individually.
+tcl-lsp-db	lib	201	Fallback disabled; failures confirmed individually.
+tcl-lsp-db	class_factory_fixpoint	13	Fallback disabled; failures confirmed individually.
+tcl-lsp-db	compiler_check_corpus	4	Fallback disabled; two other failures are independent.
+tcl-lsp-db	file_analysis_corpus	2	Fallback disabled; failures confirmed individually.
+tcl-lsp-db	interned_gc	2	Fallback disabled; failures confirmed individually.
+tcl-lsp-db	it_2	5	Fallback disabled; failures confirmed individually.
+tcl-lsp-db	it_5	10	Fallback disabled; failures confirmed individually.
