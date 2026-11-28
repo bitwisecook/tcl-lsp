@@ -56,7 +56,7 @@ One file per question; see [the README](../README.md) for how to ask and answer.
 | [Does a source literal's numeric reading follow its string after another command read it?](numeric-reading-after-other-command.md) | answered on 21.1 | `docs/work/name-handling/bigip-name-checks.md` section 6 item 17 |
 | [Does TMM have `lassign`?](lassign-in-tmm.md) | answered on 21.1 | `docs/work/name-handling/bigip-name-checks.md` section 6 item 32 |
 | [Are the 36 core builtins TMM shares with Tcl 8.4 pure under `f5-irules`?](pure-builtins.md) | answered on 21.1 | `docs/work/name-handling/bigip-name-checks.md` section 6 item 33 |
-| [Do the sanitisers and fixed-shape getters the taint checks trust produce the claimed shapes?](taint-getter-colours.md) | answered on 21.1 (route-domain client unavailable on this unit) | `docs/work/name-handling/bigip-name-checks.md` section 6 item 16 |
+| [Do the sanitisers and fixed-shape getters the taint checks trust produce the claimed shapes?](taint-getter-colours.md) | answered on 21.1 (IPv6 route-domain client unavailable on a single-NIC unit) | `docs/work/name-handling/bigip-name-checks.md` section 6 item 16 |
 | [How does the rule loader treat top-level statements, procs named like keywords, and priority spellings?](rule-loader-top-level-statements.md) | answered on 21.1 | `docs/work/name-handling/bigip-name-checks.md` section 6 items 18, 25, 29 and 30 (18 (a)–(f); TS-07; CF-01; CF-02) |
 | [TS-01: per-TMM state, `after`, and a rule re-save](ts01-per-tmm-state.md) | answered on 21.1 | `docs/work/name-handling/bigip-name-checks.md` section 6 item 19 |
 | [TS-02: `class match` operators and `--`](ts02-class-match-operators.md) | answered on 21.1 | `docs/work/name-handling/bigip-name-checks.md` section 6 item 20 |
