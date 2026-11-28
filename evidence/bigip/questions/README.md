@@ -65,7 +65,7 @@ One file per question; see [the README](../README.md) for how to ask and answer.
 | [TS-06: `priority`/`timing` modifiers, computed heads, snatpool members](ts06-loader-modifiers.md) | answered on 21.1 | `docs/work/name-handling/bigip-name-checks.md` section 6 item 24 |
 | [TS-08: is a pool in another partition reachable from a rule by a relative name?](rule-partition-references.md) | answered on 21.1 | `docs/work/name-handling/bigip-name-checks.md` section 6 item 26 |
 | [TS-09: do the quick-fix texts' claims hold?](ts09-quickfix-claims.md) | answered on 21.1 | `docs/work/name-handling/bigip-name-checks.md` section 6 item 27 |
-| [TS-10: is an `HTTP::payload` round trip of non-UTF-8 bytes lossy?](ts10-payload-roundtrip.md) | partly answered | `docs/work/name-handling/bigip-name-checks.md` section 6 item 28 |
+| [TS-10: is an `HTTP::payload` round trip of non-UTF-8 bytes lossy?](ts10-payload-roundtrip.md) | answered on 21.1 | `docs/work/name-handling/bigip-name-checks.md` section 6 item 28 |
 | [Which F5-provided and Tcl commands can a rule replace in TMM, how far does the replacement reach, and can it be undone?](tmm-command-shadowing.md) | answered on 21.1 | the owner, 2026-11-28, following the XC request's `proc HTTP::path` case (`experiments/name-handling/f5/requests/xc-translation-source-owners-20261014.md`) |
 | [How do empty, `$`-named and qualified local names behave in an F5 procedure frame?](frame-local-name-geometry.md) | answered on 21.1 | `experiments/name-handling/f5/questions/`frame-local-name-geometry.md |
 | [Can `set`/`incr`/`foreach`/`dict with` read and write the empty name and a literal `{$name}`?](ssa-empty-read-write-names.md) | answered on 21.1 | `experiments/name-handling/f5/questions/`ssa-empty-read-write-names.md |

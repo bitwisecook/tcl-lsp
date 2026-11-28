@@ -25,6 +25,7 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM | F5-N11: rule procs live outside Tcl namespaces and are reached only by `call` (see rule proc home). F5-N13: per-TMM state and re-save (TS-01); global commands persist across rules (shadowing). | [rule-proc-home](rule-proc-home.md) · [ts01-per-tmm-state](ts01-per-tmm-state.md) · [tmm-command-shadowing](tmm-command-shadowing.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM | F5-N11 across rules: a literal bare `call p` naming another rule's proc fails at attach (`::p(rule::procedure) cannot be found`); `call bnc_ra::p` and `call /Common/bnc_ra::p` work, `Common/bnc_ra::p` and `::bnc_ra::p` do not; `rename` cannot reach a rule proc; with the same tail in two rules a bare `call` takes the caller's own; replacing the provider rule takes effect for the next request, and emptying or deleting a referenced provider is refused. Two rules that reference each other cannot be deleted at all. | [n11-call-literal-bare-other-rule](../../tcl/bigip-bq-n11-call-literal-bare-other-rule.md) · [n11-call-computed-targets](../../tcl/bigip-bq-n11-call-computed-targets.md) · [n11-call-same-tail-two-rules](../../tcl/bigip-bq-n11-call-same-tail-two-rules.md) · [n11-call-provider-lifetime](../../tcl/bigip-bq-n11-call-provider-lifetime.md) · [rule-reference-cycle-21.1](../rule-reference-cycle-21.1.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM | F5-N13: `static::` written in one rule's `RULE_INIT` is read by another rule's event and by its proc; a `static::` counter persists across connections per TMM; locals do not. | [n13-static-across-rules](../../tcl/bigip-bq-n13-static-across-rules.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | on-box tclsh 8.4.13 / 8.5.13 | The missing stock controls were run with the same bytes: `display-name-roundtrip`, `duplicate-display-slots`, `lone-colon-command`, `oo-forward-owned-target` on 8.4 and 8.5, and `namespace-path-relative`, `namespace-unknown-handler` on 8.4. | [stock-display-name-roundtrip-tclsh84](../../tcl/bigip-bq-stock-display-name-roundtrip-tclsh84.md) · [stock-duplicate-display-slots-tclsh84](../../tcl/bigip-bq-stock-duplicate-display-slots-tclsh84.md) · [stock-lone-colon-command-tclsh84](../../tcl/bigip-bq-stock-lone-colon-command-tclsh84.md) · [stock-oo-forward-owned-target-tclsh84](../../tcl/bigip-bq-stock-oo-forward-owned-target-tclsh84.md) · [stock-namespace-path-relative-tclsh84](../../tcl/bigip-bq-stock-namespace-path-relative-tclsh84.md) · [stock-namespace-unknown-handler-tclsh84](../../tcl/bigip-bq-stock-namespace-unknown-handler-tclsh84.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | rule loader + TMM | F5-N01 TMM literal control: verdict for every stock command named literally, with run-time presence; 15 names refused at load exist at run time (reachable through a computed head), and `encoding` and `history` pass the loader but do not exist. | [irule-literal-stock-commands-21.1](../irule-literal-stock-commands-21.1.md) · [n01-runtime-command-presence](../../tcl/bigip-bq-n01-runtime-command-presence.md) |
 
 All evidence files for this question:
@@ -35,6 +36,16 @@ All evidence files for this question:
 - [n11-call-provider-lifetime](../../tcl/bigip-bq-n11-call-provider-lifetime.md)
 - [n11-call-same-tail-two-rules](../../tcl/bigip-bq-n11-call-same-tail-two-rules.md)
 - [n13-static-across-rules](../../tcl/bigip-bq-n13-static-across-rules.md)
+- [stock-display-name-roundtrip-tclsh84](../../tcl/bigip-bq-stock-display-name-roundtrip-tclsh84.md)
+- [stock-display-name-roundtrip-tclsh85](../../tcl/bigip-bq-stock-display-name-roundtrip-tclsh85.md)
+- [stock-duplicate-display-slots-tclsh84](../../tcl/bigip-bq-stock-duplicate-display-slots-tclsh84.md)
+- [stock-duplicate-display-slots-tclsh85](../../tcl/bigip-bq-stock-duplicate-display-slots-tclsh85.md)
+- [stock-lone-colon-command-tclsh84](../../tcl/bigip-bq-stock-lone-colon-command-tclsh84.md)
+- [stock-lone-colon-command-tclsh85](../../tcl/bigip-bq-stock-lone-colon-command-tclsh85.md)
+- [stock-namespace-path-relative-tclsh84](../../tcl/bigip-bq-stock-namespace-path-relative-tclsh84.md)
+- [stock-namespace-unknown-handler-tclsh84](../../tcl/bigip-bq-stock-namespace-unknown-handler-tclsh84.md)
+- [stock-oo-forward-owned-target-tclsh84](../../tcl/bigip-bq-stock-oo-forward-owned-target-tclsh84.md)
+- [stock-oo-forward-owned-target-tclsh85](../../tcl/bigip-bq-stock-oo-forward-owned-target-tclsh85.md)
 
 ## Original question text
 
@@ -55,4 +66,4 @@ The answers speak for themselves; no interpretation beyond them.
 
 ## Still open
 
-F5-N01: APL capability probes (none). Stock controls missing for `display-name-roundtrip`, `duplicate-display-slots`, `lone-colon-command`, `oo-forward-owned-target`, and 8.4 for `namespace-path-relative`, `namespace-unknown-handler`. The REQUEST's named variant splits (such as `F5-N07-import-rename-RULE_INIT`).
+F5-N01: APL capability probes (none). The REQUEST's named variant splits (such as `F5-N07-import-rename-RULE_INIT`).

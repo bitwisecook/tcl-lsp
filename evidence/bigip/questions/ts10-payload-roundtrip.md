@@ -1,6 +1,6 @@
 # TS-10: is an `HTTP::payload` round trip of non-UTF-8 bytes lossy?
 
-- **Status:** partly answered
+- **Status:** answered on 21.1
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` section 6 item 28
 - **Waiting on it:** server `irules::{payload_string_roundtrip_fires_s110, mqtt_payload_roundtrip_fires_s110, diameter_payload_roundtrip_fires_s110_without_collect_warning}`
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
@@ -23,7 +23,7 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 |---|---|---|---|---|
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | `HTTP::payload`: no; `61 ff fe c3 a9 7a` read and replaced arrives unchanged at the server. | [ts10-payload-roundtrip-non-utf8](../../tcl/bigip-bq-ts10-payload-roundtrip-non-utf8.md) |
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | `MQTT::payload`: yes. A bare read in `MQTT_CLIENT_INGRESS` without `MQTT::collect` returns empty, and replacing with it erases the payload (the broker receives an empty PUBLISH). After `MQTT::collect`, the read in `MQTT_CLIENT_DATA` gives 5 characters and the broker receives `61 ff fe e9 7a`: the UTF-8 pair `c3 a9` came back as one byte. | [ts10-mqtt-payload-roundtrip](../../tcl/bigip-bq-ts10-mqtt-payload-roundtrip.md) · [ts10-mqtt-payload-roundtrip-collect](../../tcl/bigip-bq-ts10-mqtt-payload-roundtrip-collect.md) |
-| 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | `DIAMETER::payload` in `DIAMETER_INGRESS` reads the AVP area byte-exact with no collect (16 bytes) and is unchanged after `replace` in TMM; the appliance then reset the connection, so the server saw nothing. | [ts10-diameter-payload-roundtrip](../../tcl/bigip-bq-ts10-diameter-payload-roundtrip.md) |
+| 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM traffic | `DIAMETER::payload` in `DIAMETER_INGRESS` reads the AVP area with no collect (104 bytes of a Capabilities-Exchange-Request); after `replace` with itself the server received the same AVPs byte for byte, the User-Name bytes `61 ff fe c3 a9 7a` included. The `diameter` profile itself rewrote Host-IP-Address to the appliance's address. | [ts10-diameter-payload-roundtrip](../../tcl/bigip-bq-ts10-diameter-payload-roundtrip.md) |
 
 All evidence files for this question:
 
@@ -45,8 +45,8 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 28:
 
 ## What the answers mean
 
-S110's premise holds for `MQTT::payload` (UTF-8 decoded on read, written back as bytes) and not for `HTTP::payload`; the MQTT test's IRULE1006 expectation is right (an uncollected read is empty). `DIAMETER::payload` needs no collect.
+S110's premise holds for `MQTT::payload` (UTF-8 decoded on read, written back as bytes) and not for `HTTP::payload`; the MQTT test's IRULE1006 expectation is right (an uncollected read is empty). `DIAMETER::payload` needs no collect and its read-and-replace round trip kept every byte, so the lossy-round-trip premise of S110 did not reproduce for Diameter.
 
 ## Still open
 
-The Diameter server-side bytes: the appliance reset the test message before forwarding it (a complete CER with Origin-Host and Origin-Realm would be needed).
+Nothing for 21.x.

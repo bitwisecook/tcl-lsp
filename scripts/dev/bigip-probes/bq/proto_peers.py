@@ -77,13 +77,17 @@ def raw_server(port, log):
         c.close()
 
 
+def avp(code, data, flags=0x40):
+    ln = 8 + len(data)
+    return struct.pack(">I", code) + bytes([flags]) + struct.pack(">I", ln)[1:] + data + b"\x00" * ((4 - ln % 4) % 4)
+
+
 def diameter_send(host, port, hexs):
-    val = bytes.fromhex(hexs)
-    avp_len = 8 + len(val)
-    avp = struct.pack(">IBxxx", 1, 0x40)[:5] + struct.pack(">I", avp_len)[1:] + val + b"\x00" * ((4 - avp_len % 4) % 4)
-    avp = struct.pack(">I", 1) + bytes([0x40]) + struct.pack(">I", avp_len)[1:] + val + b"\x00" * ((4 - avp_len % 4) % 4)
-    hdr_len = 20 + len(avp)
-    msg = bytes([1]) + struct.pack(">I", hdr_len)[1:] + bytes([0x80]) + struct.pack(">I", 257)[1:] + struct.pack(">III", 0, 1, 1) + avp
+    """A Capabilities-Exchange-Request with the mandatory AVPs, plus User-Name (1) holding the test bytes."""
+    body = (avp(264, b"client.bnq.example") + avp(296, b"bnq.example") + avp(257, b"\x00\x01" + socket.inet_aton("192.168.9.80"))
+            + avp(266, struct.pack(">I", 0)) + avp(269, b"bnq", 0) + avp(1, bytes.fromhex(hexs)))
+    ln = 20 + len(body)
+    msg = bytes([1]) + struct.pack(">I", ln)[1:] + bytes([0x80]) + struct.pack(">I", 257)[1:] + struct.pack(">III", 0, 1, 1) + body
     c = socket.create_connection((host, int(port)), timeout=5); c.sendall(msg)
     try:
         c.settimeout(3); print("REPLY", c.recv(4096).hex())

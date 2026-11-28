@@ -142,9 +142,10 @@ case("ts10-diameter-payload-roundtrip", "TS-10: `DIAMETER::payload` round trip o
           '  } else { log local0. "BNCdi|read|$c|$p" }\n}'},
      [DI], tag="BNCdi", pool=False, profiles="tcp {} diameter {}", extra_conf=PPOOL(19916),
      extra_objects=(("ltm pool", "/Common/bnc_ppool"),), vs_extra=" pool /Common/bnc_ppool\n",
-     assumptions="The client sends one Diameter request (version 1, command code 257, request flag) whose single AVP is code 1 "
-     "(User-Name, mandatory flag) holding the bytes `61 ff fe c3 a9 7a`; the server records every byte it receives "
-     "(`RECV` line). Uses the built-in `diameter` profile (not message routing).")
+     assumptions="The client sends one Capabilities-Exchange-Request (version 1, command code 257, request flag) with "
+     "Origin-Host, Origin-Realm, Host-IP-Address, Vendor-Id and Product-Name, plus User-Name (AVP 1) holding the bytes "
+     "`61 ff fe c3 a9 7a`; the server records every byte it receives (`RECV` line). Uses the built-in `diameter` profile "
+     "(not message routing). A first run with only the User-Name AVP was reset by the appliance before forwarding.")
 case("ts10-mqtt-payload-roundtrip-collect", "TS-10: `MQTT::payload` round trip after `MQTT::collect`",
      "bigip-name-checks section 6 item 28 (TS-10): the collected variant. Without `MQTT::collect` the ingress read returned "
      "empty; after `MQTT::collect` in `MQTT_CLIENT_INGRESS`, does the read in `MQTT_CLIENT_DATA` and `replace` keep the bytes?",
