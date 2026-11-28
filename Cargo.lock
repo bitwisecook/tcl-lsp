@@ -488,6 +488,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "bpf-tcl-ir-it"
+version = "0.1.0"
+dependencies = [
+ "bpf-tcl-ir",
+ "tcl-compiler",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-registry",
+ "tcl-syntax",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"

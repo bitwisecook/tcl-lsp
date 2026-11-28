@@ -28,6 +28,8 @@
 2	bpf-tcl-codegen	lib	bpf-tcl-codegen	bpf_tcl_codegen
 2	bpf-tcl-codegen-it	lib	bpf-tcl-codegen-it	bpf_tcl_codegen_it
 2	bpf-tcl-codegen-it::it_2	test	bpf-tcl-codegen-it	it_2
+2	bpf-tcl-ir-it	lib	bpf-tcl-ir-it	bpf_tcl_ir_it
+2	bpf-tcl-ir-it::it_1	test	bpf-tcl-ir-it	it_1
 2	bpf-tcl::hardening	test	bpf-tcl	hardening
 2	bpf-tcl::loops	test	bpf-tcl	loops
 2	tcl-bigip-io	lib	tcl-bigip-io	tcl_bigip_io
