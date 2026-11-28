@@ -1579,6 +1579,3 @@ fn format_arguments(template: &[u8], format_index: usize) -> Vec<(usize, u8, boo
         })
         .collect()
 }
-
-#[cfg(test)]
-mod tests;

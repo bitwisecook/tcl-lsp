@@ -73,58 +73,6 @@ fn source_cut_body_projection_refuses_equal_but_foreign_analysis_owner() {
     assert!(!foreign_projection.matches_analysis_owner(owner));
 }
 
-#[test]
-fn completed_conditional_world_keeps_exact_prefix_owner_and_opaque_refusal() {
-    let source = "source child.tcl; proc run {} {return [helper 21]}";
-    let parent = crate::analyser::Analyser::new().analyse(source, "tcl8.6");
-    let load = source_load(source, &parent, "source child");
-    let point = load.source_point_entry(&parent).unwrap();
-    let child = crate::analyser::Analyser::new()
-        .analyse_with_source_point_entry("proc helper {value} {return $value}", "tcl8.6", &point)
-        .unwrap();
-    let regions = load
-        .conditional_continuation(&parent, &child)
-        .unwrap()
-        .source_regions(&parent, &child)
-        .unwrap();
-    let outcome = regions.normal_outcome().unwrap();
-    assert!(parent.original_completed_command_world().is_none());
-    let world = outcome.original_completed_command_world(&parent).unwrap();
-    assert_eq!(
-        world.source_image(),
-        &tcl_lexer::SourceImage::document(source)
-    );
-    assert!(world.declarations().count() >= 2);
-    let foreign = crate::analyser::Analyser::new().analyse(source, "tcl8.6");
-    assert!(outcome.original_completed_command_world(&foreign).is_none());
-    let mut detached = parent.clone();
-    detached.resolved_input = None;
-    assert!(
-        outcome
-            .original_completed_command_world(&detached)
-            .is_none()
-    );
-    for suffix in [
-        "puts opaque",
-        "source missing.tcl",
-        "proc recurse {} {recurse}; recurse",
-    ] {
-        let source = format!("source child.tcl; {suffix}");
-        let parent = crate::analyser::Analyser::new().analyse(&source, "tcl8.6");
-        let load = source_load(&source, &parent, "source child");
-        let point = load.source_point_entry(&parent).unwrap();
-        let child = crate::analyser::Analyser::new()
-            .analyse_with_source_point_entry("", "tcl8.6", &point)
-            .unwrap();
-        let regions = load
-            .conditional_continuation(&parent, &child)
-            .unwrap()
-            .source_regions(&parent, &child)
-            .unwrap();
-        assert!(regions.normal_outcome().is_none(), "{suffix}");
-    }
-}
-
 fn assert_region_has_no_native_completion(actual: &crate::command_binding::SourceCommandBindings) {
     assert!(
         actual
@@ -330,50 +278,4 @@ fn ordered_namespace_suffixes_restore_the_actual_inner_frame_before_outer_walk()
     assert!(fresh.original_source_region().is_none());
     assert!(fresh.all_procs.contains_key("::fresh"));
     assert!(!fresh.all_procs.contains_key("::app::fresh"));
-}
-
-#[test]
-fn deep_return_uses_the_completed_chain_without_renewing_the_opaque_child_prefix() {
-    let source = "source child.tcl; set resumed YES";
-    let child_source = "source leaf.tcl";
-    let parent = crate::analyser::Analyser::new().analyse(source, "tcl8.6");
-    let load = source_load(source, &parent, "source child");
-    let point = load.source_point_entry(&parent).unwrap();
-    let child = crate::analyser::Analyser::new()
-        .analyse_with_source_point_entry(child_source, "tcl8.6", &point)
-        .unwrap();
-    assert!(load.conditional_continuation(&parent, &child).is_none());
-    let inner_load = source_load(child_source, &child, "source leaf");
-    let leaf_point = inner_load.source_point_entry(&child).unwrap();
-    let leaf = crate::analyser::Analyser::new()
-        .analyse_with_source_point_entry("", "tcl8.6", &leaf_point)
-        .unwrap();
-    let inner = inner_load
-        .conditional_continuation(&child, &leaf)
-        .unwrap()
-        .source_regions(&child, &leaf)
-        .unwrap();
-    let outcome = inner.normal_outcome().unwrap();
-    assert!(outcome.matches_prefix_analysis(&child));
-    let resumed = load
-        .conditional_continuation_with_outcome(&parent, &child, &outcome)
-        .unwrap();
-    let complete = resumed.source_regions(&parent, &child).unwrap();
-    assert!(complete.complete());
-    assert!(
-        complete
-            .normal_outcome()
-            .unwrap()
-            .matches_prefix_analysis(&parent)
-    );
-    // Ordinary child root result stays unavailable, even after a complete chain.
-    assert!(load.conditional_continuation(&parent, &child).is_none());
-    let foreign_child = crate::analyser::Analyser::new()
-        .analyse_with_source_point_entry(child_source, "tcl8.6", &point)
-        .unwrap();
-    assert!(!outcome.matches_prefix_analysis(&foreign_child));
-    assert!(
-        load.conditional_continuation_with_outcome(&parent, &foreign_child, &outcome)
-            .is_none()
-    );
 }

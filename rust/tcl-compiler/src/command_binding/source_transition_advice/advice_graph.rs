@@ -31,8 +31,6 @@ use std::sync::Arc;
 use tcl_core_types::{ByteCommandSlot, ByteNamespacePath, NameBytes};
 use tcl_lexer::NativeWord;
 use tcl_native_model::InvocationDialect;
-#[cfg(test)]
-use tcl_registry::model::ContextRegistry;
 use tcl_registry::{
     AliasTargetLookup, CommandBindingTransition, StateTransition, TransitionSubject,
 };
@@ -70,16 +68,6 @@ pub(super) fn lookup_key(policy: &AdviceNamingPolicy, bytes: &[u8]) -> Option<By
 }
 
 impl AdviceGraph {
-    #[cfg(test)]
-    pub(super) fn new(
-        context: &ContextRegistry,
-        policy: &AdviceNamingPolicy,
-        dialect: InvocationDialect,
-    ) -> Option<Self> {
-        let seed = catalogue_seed::AdviceCatalogueSeed::build(context, policy)?;
-        Some(Self::from_catalogue_seed(policy, dialect, &seed))
-    }
-
     pub(super) fn from_catalogue_seed(
         policy: &AdviceNamingPolicy,
         dialect: InvocationDialect,

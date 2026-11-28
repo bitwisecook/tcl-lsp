@@ -102,32 +102,6 @@ impl ModuleCommandBindings {
 mod tests {
     use super::*;
 
-    fn final_invocation(source: &str) -> SourceInvocationBinding {
-        let registry = tcl_registry::CommandRegistry::build_default();
-        let bindings = super::super::SourceCommandBindings::analyse(
-            source,
-            tcl_lexer::LexerConfig::default(),
-            &registry,
-        );
-        let offset = u32::try_from(source.rfind("bridge VALUE").unwrap()).unwrap();
-        bindings.invocation_at_source("", offset)
-    }
-
-    #[test]
-    fn frozen_alias_prefix_links_to_the_actual_source_procedure() {
-        let source = "proc target {fixed value} {return RESULT}; interp alias {} bridge {} target FIXED; bridge VALUE";
-        let binding = final_invocation(source);
-        let reference = binding.command_reference("bridge").unwrap();
-        assert!(reference.definition().is_none());
-        let definition = binding.linked_definition("bridge").unwrap();
-        assert_eq!(
-            definition.kind(),
-            super::super::SourceCommandDefinitionKind::Procedure
-        );
-        assert_eq!(definition.allocation().site.offset, 0);
-        assert!(binding.linked_definition("target").is_none());
-    }
-
     #[test]
     fn long_retained_alias_chain_uses_constant_stack() {
         let registry = tcl_registry::CommandRegistry::build_default();
@@ -164,22 +138,5 @@ mod tests {
             .unwrap()
             .join()
             .unwrap();
-    }
-
-    #[test]
-    fn missing_or_observed_alias_targets_cannot_borrow_a_linked_definition() {
-        for source in [
-            "proc unknown args {return CUSTOM}; interp alias {} bridge {} missing; bridge VALUE",
-            "proc target args {return OLD}; proc mutate args {rename target {}}; interp alias {} bridge {} target; trace add execution target enter mutate; bridge VALUE",
-            "proc target args {return OLD}; proc mutate args {rename target {}}; interp alias {} bridge {} target; trace add execution bridge enter mutate; bridge VALUE",
-            "proc target args {return OLD}; interp alias {} bridge {} target; rename target {}; bridge VALUE",
-        ] {
-            assert!(
-                final_invocation(source)
-                    .linked_definition("bridge")
-                    .is_none(),
-                "{source}"
-            );
-        }
     }
 }

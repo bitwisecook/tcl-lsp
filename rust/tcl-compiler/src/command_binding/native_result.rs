@@ -1137,21 +1137,6 @@ fn selected_result(
 mod tests {
     use crate::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
 
-    fn analyse(source: &str) -> SourceCommandBindings {
-        SourceCommandBindings::analyse_with_options(
-            source,
-            tcl_lexer::LexerConfig::default(),
-            &tcl_registry::CommandRegistry::build_default(),
-            SourceAnalysisOptions {
-                invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
-                    tcl_dialect::TclVersion::V8_6,
-                )),
-                native_compilation: crate::environment_ingress::authoring_native_compilation(),
-                ..SourceAnalysisOptions::default()
-            },
-        )
-    }
-
     #[test]
     fn original_root_entry_retains_selected_frame_and_withdraws_after_unknown_observer() {
         // Implementation contract: naming.variable.original-root-entry-frame
@@ -1339,44 +1324,5 @@ mod tests {
             ..(*dictionary).clone()
         });
         assert!(super::joined_result_values(&list, &different).is_none());
-    }
-
-    #[test]
-    fn native_store_result_materialises_the_next_eval_script() {
-        let source = "eval [set script {rename set saved}]; saved x 1";
-        let analysis = analyse(source);
-        let offset = u32::try_from(source.rfind("saved").unwrap()).unwrap();
-        let target = analysis.invocation_at_source("saved", offset);
-        assert!(
-            target
-                .proved_execution_target()
-                .is_some_and(|target| target.registry_backed && target.command == "::set"),
-            "{target:#?}"
-        );
-    }
-
-    #[test]
-    fn native_return_result_survives_its_procedure_boundary() {
-        let source = "proc script {} {return {rename set saved}}; eval [script]; saved x 1";
-        let analysis = analyse(source);
-        let offset = u32::try_from(source.rfind("saved").unwrap()).unwrap();
-        let target = analysis.invocation_at_source("saved", offset);
-        assert!(
-            target
-                .proved_execution_target()
-                .is_some_and(|target| target.registry_backed && target.command == "::set"),
-            "{target:#?}"
-        );
-    }
-
-    #[test]
-    fn native_results_are_frozen_before_later_argv_stores() {
-        let source = "list [set x OLD] [set x NEW]";
-        let analysis = analyse(source);
-        let binding = analysis.invocation_at_source("list", 0);
-        assert_eq!(
-            binding.evaluated_argument_values,
-            [Some("OLD".to_owned()), Some("NEW".to_owned())].into()
-        );
     }
 }

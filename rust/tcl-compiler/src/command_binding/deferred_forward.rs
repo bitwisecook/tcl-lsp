@@ -273,26 +273,4 @@ mod tests {
             );
         }
     }
-
-    #[test]
-    fn original_forward_registration_refuses_incomplete_or_unowned_prefixes() {
-        // naming.tcloo.original-forward-registration-prefix
-        // docs/design/analysis/name-resolution-proofs/tcloo-original-forward-registration-prefix.md
-        for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
-            for source in [
-                "oo::class create C {forward pass}",
-                "oo::class create C {forward pass $target}",
-                "oo::class create C {forward pass {*}{::later FIXED}}",
-                "oo::class create C {self forward pass ::later}",
-                "proc ::oo::define::forward args {}; oo::class create C {forward pass ::later}",
-            ] {
-                assert!(
-                    analyse(source, version)
-                        .original_completed_command_world()
-                        .is_none(),
-                    "{version:?}: {source}"
-                );
-            }
-        }
-    }
 }

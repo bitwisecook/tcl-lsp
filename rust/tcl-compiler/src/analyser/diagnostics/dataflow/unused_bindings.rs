@@ -636,34 +636,3 @@ fn names_observed_by_unseen_calls(fu: &crate::compilation_unit::FunctionUnit) ->
         })
         .collect()
 }
-
-/// Authored fixture adapter; production supplies its actual declaration/body owner.
-#[cfg(test)]
-pub(in super::super) fn body_references_param(
-    body: &str,
-    param: &str,
-    config: tcl_lexer::LexerConfig,
-) -> bool {
-    let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let context =
-        crate::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
-    let input =
-        crate::analyser::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
-    let parameters = tcl_syntax::list::join_list([param]);
-    let source = tcl_syntax::list::join_list(["proc", "__w214__", &parameters, body]);
-    let analysis = Analyser::new()
-        .with_resolved_input(input)
-        .analyse(&source, "tcl");
-    let Some(selected) = crate::registry_invocation::source_structure::source_registry_words_at(
-        &source, &analysis, 0,
-    ) else {
-        return false;
-    };
-    let mut bodies = selected.source_script_bodies(&context).into_iter();
-    let Some(body) = bodies.next() else {
-        return false;
-    };
-    bodies.next().is_none()
-        && crate::registry_invocation::original_body_reference_candidates(&source, &analysis, &body)
-            .is_some_and(|names| names.contains(param))
-}

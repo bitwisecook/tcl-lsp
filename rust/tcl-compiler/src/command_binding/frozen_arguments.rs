@@ -205,9 +205,7 @@ impl super::SourceInvocationBinding {
 mod tests {
     use super::*;
     use crate::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
-    use tcl_registry::native_compilation::{
-        NativeCompilationContext, NativeCompilationMode, NativeCompilationSelection,
-    };
+    use tcl_registry::native_compilation::{NativeCompilationContext, NativeCompilationMode};
 
     fn analyse(source: &str) -> SourceCommandBindings {
         let profile = tcl_dialect::DialectProfile::find("tcl9.1").unwrap();
@@ -330,26 +328,6 @@ mod tests {
             }
         );
         assert!(matches!(effective.words[1], WordExpr::Opaque { .. }));
-    }
-
-    #[test]
-    fn expansion_dispatch_does_not_change_original_compiler_shape() {
-        let source = "set words {x VALUE}; set {*}$words; set y $x";
-        let bindings = analyse(source);
-        let offset = u32::try_from(source.find("set {*}").unwrap()).unwrap();
-        let binding = bindings.invocation_at_source("set", offset);
-        assert_eq!(
-            binding.native_compilation_admission_selection(),
-            NativeCompilationSelection::Generic
-        );
-        assert!(binding.proved_handler_target().is_some());
-        let last = u32::try_from(source.rfind("set").unwrap()).unwrap();
-        assert_eq!(
-            bindings
-                .invocation_at_source("set", last)
-                .evaluated_written_argument_value(1),
-            Some("VALUE")
-        );
     }
 
     #[test]

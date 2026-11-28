@@ -199,13 +199,6 @@ impl std::fmt::Debug for DerivedIndexes {
 }
 
 #[cfg(test)]
-impl<T> SharedSourceInventory<T> {
-    pub(super) fn shares_storage(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.0, &other.0)
-    }
-}
-
-#[cfg(test)]
 mod index_cache_tests {
     use super::{InventoryIndexCache, SharedSourceInventory};
     use std::sync::Arc;

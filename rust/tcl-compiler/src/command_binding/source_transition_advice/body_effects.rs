@@ -23,8 +23,6 @@ use super::{
     OriginalSourceCommandTransitionAdvice, OriginalSourceTransitionAdviceTape,
     SourceCommandTransitionObligation, capture_transition,
 };
-#[cfg(test)]
-use super::{original_words, registry_words};
 use std::sync::Arc;
 use tcl_lexer::{ExecutablePart, NativeWord, Span};
 use tcl_registry::world_effect::{EffectAccessMode, WorldStateDomain};
@@ -827,30 +825,6 @@ impl AdviceInvocationContext<'_> {
         }
     }
 }
-
-#[cfg(test)]
-mod logical_body_inventory_tests;
-
-#[cfg(test)]
-mod original_empty_coverage_tests;
-
-#[cfg(test)]
-mod original_source_expression_topology_tests;
-
-#[cfg(test)]
-mod original_expression_purpose_frontier_tests;
-
-#[cfg(test)]
-mod original_expression_catalogue_tests;
-
-#[cfg(test)]
-mod ordered_condition_uncertainty_tests;
-
-#[cfg(test)]
-mod possible_occupant_lookup_tests;
-
-#[cfg(test)]
-mod normal_case_mutation_coverage_tests;
 
 #[cfg(test)]
 fn note_source_point_body_walk(

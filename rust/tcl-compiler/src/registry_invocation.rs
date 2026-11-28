@@ -213,8 +213,6 @@ pub(crate) use store_advice::{
 };
 
 use tcl_dialect::EscapeSyntax;
-#[cfg(test)]
-use tcl_registry::InvocationWordKind;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::{CommandRegistry, InvocationFacts, InvocationWord, InvocationWords};
 

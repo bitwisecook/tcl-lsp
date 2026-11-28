@@ -80,8 +80,6 @@ pub(super) use outcomes::{
     opaque_source_invocation, publish_source_branch,
 };
 pub(super) use script_formals::ScriptFormalSource;
-#[cfg(test)]
-pub(super) use substitution_walk::{original_variable_arena, original_variable_source};
 pub(super) use target_walk::{
     PreparedSourceNativeInvocation, prepare_source_native_invocation,
     resolve_source_invocation_facts,

@@ -363,9 +363,9 @@ The [pattern-specific appliance bundle](f5/README.md) and
 five appliance-specific questions across eight independent contexts. The matrix
 separates accepted answers, measured attempts and unmeasured boundaries.
 Stock interpreter observations establish no TMM/CLI/iApp/iCall/APL answer.
-C/Jim desktop reductions are not ready-to-load iRules. [Appliance request](../f5/REQUEST.md),
-[answer template](../f5/ANSWER-TEMPLATE.md) and
-[corpus F5 supplement](corpus-f5-questions.md) specify separate TMM event,
+C/Jim desktop reductions are not ready-to-load iRules. The BIG-IP questions, including the
+[corpus F5 supplement](../../../evidence/bigip/questions/corpus-f5-rule-procedures.md), live in
+[`evidence/bigip/questions/`](../../../evidence/bigip/questions/README.md) and specify separate TMM event,
 `RULE_INIT`, standalone Tcl and CLI/iApp contexts. Retain exact accepted and
 rejected source, administrative object/rule/partition context, version/hotfix,
 load result, reached runtime result and cleanup. Load rejection cannot answer

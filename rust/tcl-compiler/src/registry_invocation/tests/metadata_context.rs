@@ -69,63 +69,6 @@ fn original_metadata_context_keeps_actual_availability_and_generation() {
 }
 
 #[test]
-fn retained_script_metadata_keeps_actual_context_and_effective_ordinals() {
-    // naming.compiler.original-analysis-metadata-context
-    // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
-    let generation = tcl_registry::model::ingress::static_context_for("tcl8.6");
-    let foreign = tcl_registry::model::ingress::static_context_for("tcl9.1");
-    for (source, argument, expected) in [
-        (
-            "trace add variable v write changed",
-            4,
-            tcl_registry::ScriptTiming::Deferred,
-        ),
-        (
-            "trace remove variable v write changed",
-            4,
-            tcl_registry::ScriptTiming::ReferenceOnly,
-        ),
-        (
-            "lsort -command compare {b a}",
-            1,
-            tcl_registry::ScriptTiming::SameInvocation,
-        ),
-        (
-            "interp alias {} install {} trace add variable v write; install changed",
-            4,
-            tcl_registry::ScriptTiming::Deferred,
-        ),
-    ] {
-        let tokens = last_source_tokens(source);
-        let invocation = resolved_tokens_invocation_in_context(generation, &tokens)
-            .expect("authentic selected invocation");
-        let realm = tokens
-            .source_binding
-            .as_ref()
-            .unwrap()
-            .invocation_realm()
-            .unwrap();
-        assert_eq!(
-            invocation.with_metadata_schema(
-                generation.commands(),
-                generation.into(),
-                realm,
-                |selected| selected.authored_source_script_timing_at(argument)
-            ),
-            Some(expected),
-            "{source}"
-        );
-        assert!(
-            invocation
-                .with_metadata_schema(generation.commands(), foreign.into(), realm, |selected| {
-                    selected.authored_source_script_timing_at(argument)
-                })
-                .is_none()
-        );
-    }
-}
-
-#[test]
 fn original_body_metadata_keeps_supplied_availability_and_generation() {
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md

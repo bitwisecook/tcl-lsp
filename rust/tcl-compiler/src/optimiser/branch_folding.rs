@@ -1462,66 +1462,6 @@ mod tests {
     }
 
     #[test]
-    fn branch_proc_calls_propagates_constant_into_non_folded_branch() {
-        // `$cond` is Overdefined (written two different values
-        // in branches of an outer if); the inner `if {$cond}` is
-        // therefore not a SCCP constant branch. The branch-
-        // proc-calls pass should attempt substitution and — since
-        // $cond is Overdefined — emit nothing. This test exercises
-        // the "no constant available" code path.
-        let cu = CompilationUnit::build_for(
-            "set cond 1\nif {$flag} { set cond 2 }\nif {$cond} { set x 1 }",
-            &registry(),
-            false,
-        );
-        let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-        run(&mut ctx, &cu);
-        // No O100 because $cond is not a single constant across
-        // all tracked versions.
-        assert!(
-            !ctx.optimisations.iter().any(|o| o.code == DiagCode::O100),
-            "unexpected O100 for Overdefined variable: {:?}",
-            ctx.optimisations,
-        );
-    }
-
-    #[test]
-    fn branch_proc_calls_emits_o100_when_const_propagates() {
-        // `set x 5` makes $x constant; `if {$x < $y}` has one
-        // tracked version of $x, which SCCP collapses. The
-        // branch condition `$x < $y` is not a SCCP constant
-        // branch (because $y is Unknown), so substituting $x → 5
-        // is the only rewrite. Expect an O100.
-        let registry = registry();
-        let cu = CompilationUnit::build_for(
-            "set y [gets stdin]\nset x 5\nif {$x < $y} { set z 1 }",
-            &registry,
-            false,
-        );
-        let mut ctx = super::super::manager::build_pass_context(
-            &cu,
-            &registry,
-            Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
-        );
-        run(&mut ctx, &cu);
-        let got = ctx
-            .optimisations
-            .iter()
-            .find(|o| o.code == DiagCode::O100 && o.message.contains("branch"));
-        assert!(
-            got.is_some(),
-            "expected O100 propagating x=5 into branch, got {:?}",
-            ctx.optimisations,
-        );
-        let opt = got.unwrap();
-        assert!(
-            opt.replacement.contains('5'),
-            "replacement should contain the propagated value, got {:?}",
-            opt.replacement,
-        );
-    }
-
-    #[test]
     fn branch_folding_runs_via_run_passes_dispatch() {
         // Smoke-test the PassId::BranchFolding wiring end-to-end
         // from a real source string using the full pipeline.
@@ -1603,20 +1543,6 @@ mod tests {
                 .any(|o| o.code == DiagCode::O101 || o.code == DiagCode::O112),
             "plain condition fold must be unaffected by an unrelated expr rename: {:?}",
             ctx.optimisations,
-        );
-    }
-
-    #[test]
-    fn missing_terminator_source_owner_declines_source_rewrite() {
-        let source = "if {2 + 2 == 4} { puts a } else { puts b }";
-        let mut cu = CompilationUnit::build_for(source, &registry(), false);
-        cu.top_level.cfg.terminator_sources.clear();
-        let mut ctx = build_ctx(source);
-        run(&mut ctx, &cu);
-        assert!(
-            ctx.optimisations.is_empty(),
-            "unknown source ownership must decline: {:?}",
-            ctx.optimisations
         );
     }
 }

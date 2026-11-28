@@ -1,0 +1,2770 @@
+{
+"events": [
+"ACCESS2_POLICY_EXPRESSION_EVAL",
+"ACCESS_ACL_ALLOWED",
+"ACCESS_ACL_DENIED",
+"ACCESS_PER_REQUEST_AGENT_EVENT",
+"ACCESS_POLICY_AGENT_EVENT",
+"ACCESS_POLICY_COMPLETED",
+"ACCESS_SAML_ASSERTION",
+"ACCESS_SAML_AUTHN",
+"ACCESS_SAML_SLO_REQ",
+"ACCESS_SAML_SLO_RESP",
+"ACCESS_SESSION_CLOSED",
+"ACCESS_SESSION_STARTED",
+"ADAPT_REQUEST_HEADERS",
+"ADAPT_REQUEST_RESULT",
+"ADAPT_RESPONSE_HEADERS",
+"ADAPT_RESPONSE_RESULT",
+"ANTIFRAUD_ALERT",
+"ANTIFRAUD_LOGIN",
+"ASM_REQUEST_BLOCKING",
+"ASM_REQUEST_DONE",
+"ASM_REQUEST_VIOLATION",
+"ASM_RESPONSE_LOGIN",
+"ASM_RESPONSE_VIOLATION",
+"AUTH_ERROR",
+"AUTH_FAILURE",
+"AUTH_RESULT",
+"AUTH_SUCCESS",
+"AUTH_WANTCREDENTIAL",
+"AVR_CSPM_INJECTION",
+"BOTDEFENSE_ACTION",
+"BOTDEFENSE_REQUEST",
+"CACHE_REQUEST",
+"CACHE_RESPONSE",
+"CACHE_UPDATE",
+"CATEGORY_MATCHED",
+"CLASSIFICATION_DETECTED",
+"CLIENTSSL_CLIENTCERT",
+"CLIENTSSL_CLIENTHELLO",
+"CLIENTSSL_DATA",
+"CLIENTSSL_HANDSHAKE",
+"CLIENTSSL_PASSTHROUGH",
+"CLIENTSSL_SERVERHELLO_SEND",
+"CLIENT_ACCEPTED",
+"CLIENT_CLOSED",
+"CLIENT_DATA",
+"CONNECTOR_OPEN",
+"DIAMETER_EGRESS",
+"DIAMETER_INGRESS",
+"DIAMETER_RETRANSMISSION",
+"DNS_REQUEST",
+"DNS_RESPONSE",
+"ECA_REQUEST_ALLOWED",
+"ECA_REQUEST_DENIED",
+"EPI_NA_CHECK_HTTP_REQUEST",
+"FIX_HEADER",
+"FIX_MESSAGE",
+"FLOW_INIT",
+"GENERICMESSAGE_EGRESS",
+"GENERICMESSAGE_INGRESS",
+"GTP_GPDU_EGRESS",
+"GTP_GPDU_INGRESS",
+"GTP_PRIME_EGRESS",
+"GTP_PRIME_INGRESS",
+"GTP_SIGNALLING_EGRESS",
+"GTP_SIGNALLING_INGRESS",
+"HTML_COMMENT_MATCHED",
+"HTML_TAG_MATCHED",
+"HTTP_DISABLED",
+"HTTP_PROXY_CONNECT",
+"HTTP_PROXY_REQUEST",
+"HTTP_PROXY_RESPONSE",
+"HTTP_REJECT",
+"HTTP_REQUEST",
+"HTTP_REQUEST_DATA",
+"HTTP_REQUEST_RELEASE",
+"HTTP_REQUEST_SEND",
+"HTTP_RESPONSE",
+"HTTP_RESPONSE_CONTINUE",
+"HTTP_RESPONSE_DATA",
+"HTTP_RESPONSE_RELEASE",
+"ICAP_REQUEST",
+"ICAP_RESPONSE",
+"IN_DOSL7_ATTACK",
+"IVS_ENTRY_REQUEST",
+"IVS_ENTRY_RESPONSE",
+"JSON_REQUEST",
+"JSON_REQUEST_ERROR",
+"JSON_REQUEST_MISSING",
+"JSON_RESPONSE",
+"JSON_RESPONSE_ERROR",
+"JSON_RESPONSE_MISSING",
+"L7CHECK_CLIENT_DATA",
+"L7CHECK_SERVER_DATA",
+"LB_FAILED",
+"LB_QUEUED",
+"LB_SELECTED",
+"MQTT_CLIENT_DATA",
+"MQTT_CLIENT_EGRESS",
+"MQTT_CLIENT_INGRESS",
+"MQTT_CLIENT_SHUTDOWN",
+"MQTT_SERVER_DATA",
+"MQTT_SERVER_EGRESS",
+"MQTT_SERVER_INGRESS",
+"MR_DATA",
+"MR_EGRESS",
+"MR_FAILED",
+"MR_INGRESS",
+"NAME_RESOLVED",
+"PCP_REQUEST",
+"PCP_RESPONSE",
+"PEM_POLICY",
+"PEM_SUBS_SESS_CREATED",
+"PEM_SUBS_SESS_DELETED",
+"PEM_SUBS_SESS_UPDATED",
+"PERSIST_DOWN",
+"PING_REQUEST_READY",
+"PING_RESPONSE_READY",
+"PROTOCOL_INSPECTION_MATCH",
+"QOE_PARSE_DONE",
+"RADIUS_AAA_ACCT_REQUEST",
+"RADIUS_AAA_ACCT_RESPONSE",
+"RADIUS_AAA_AUTH_REQUEST",
+"RADIUS_AAA_AUTH_RESPONSE",
+"REWRITE_REQUEST",
+"REWRITE_REQUEST_DONE",
+"REWRITE_RESPONSE",
+"REWRITE_RESPONSE_DONE",
+"RTSP_REQUEST",
+"RTSP_REQUEST_DATA",
+"RTSP_RESPONSE",
+"RTSP_RESPONSE_DATA",
+"RULE_INIT",
+"SA_PICKED",
+"SERVERSSL_CLIENTHELLO_SEND",
+"SERVERSSL_DATA",
+"SERVERSSL_HANDSHAKE",
+"SERVERSSL_SERVERCERT",
+"SERVERSSL_SERVERHELLO",
+"SERVER_CLOSED",
+"SERVER_CONNECTED",
+"SERVER_DATA",
+"SERVER_INIT",
+"SIP_REQUEST",
+"SIP_REQUEST_SEND",
+"SIP_RESPONSE",
+"SIP_RESPONSE_SEND",
+"SOCKS_REQUEST",
+"SSE_RESPONSE",
+"STREAM_MATCHED",
+"TAP_REQUEST",
+"TDS_REQUEST",
+"TDS_RESPONSE",
+"USER_REQUEST",
+"USER_RESPONSE",
+"WS_CLIENT_DATA",
+"WS_CLIENT_FRAME",
+"WS_CLIENT_FRAME_DONE",
+"WS_REQUEST",
+"WS_RESPONSE",
+"WS_SERVER_DATA",
+"WS_SERVER_FRAME",
+"WS_SERVER_FRAME_DONE",
+"XML_CONTENT_BASED_ROUTING"
+],
+"forms": {
+"ACCESS::acl eval": [
+"ACCESS::acl eval <acl_name>"
+],
+"ACCESS::acl lookup": [
+"ACCESS::acl lookup"
+],
+"ACCESS::acl matched": [
+"ACCESS::acl matched"
+],
+"ACCESS::acl result": [
+"ACCESS::acl result"
+],
+"ACCESS::ephemeral-auth create": [
+"ACCESS::ephemeral-auth create ('-user' USER) ('-auth_cfg' AUTH_CONFIG)? ('-sid' SESSION_ID)?"
+],
+"ACCESS::oauth sign": [
+"ACCESS::oauth sign ((-payload VALUE) (-key JWK_OBJECT)"
+],
+"ACCESS::perflow get": [
+"ACCESS::perflow get <key>"
+],
+"ACCESS::perflow set": [
+"ACCESS::perflow set <key> <value>"
+],
+"ACCESS::policy agent_id": [
+"ACCESS::policy agent_id"
+],
+"ACCESS::policy evaluate": [
+"ACCESS::policy evaluate ?-sid id?"
+],
+"ACCESS::policy result": [
+"ACCESS::policy result ?-sid id?"
+],
+"ACCESS::policy uri": [
+"ACCESS::policy uri"
+],
+"ACCESS::saml assertion": [
+"ACCESS::saml assertion ?content?"
+],
+"ACCESS::saml authn": [
+"ACCESS::saml authn ?content?"
+],
+"ACCESS::saml slo_req": [
+"ACCESS::saml slo_req ?content?"
+],
+"ACCESS::saml slo_resp": [
+"ACCESS::saml slo_resp ?content?"
+],
+"ACCESS::session create": [
+"ACCESS::session create ?-flow? ?-timeout secs? ?-lifetime secs?"
+],
+"ACCESS::session data": [
+"ACCESS::session data <get|set> ?-sid id? <key> ?--? ?value?"
+],
+"ACCESS::session exists": [
+"ACCESS::session exists ?-sid id?"
+],
+"ACCESS::session modify": [
+"ACCESS::session modify ?-sid id? ?-timeout secs? ?-lifetime secs?"
+],
+"ACCESS::session remove": [
+"ACCESS::session remove ?-sid id?"
+],
+"ACCESS::session sid": [
+"ACCESS::session sid"
+],
+"ACCESS::user getkey": [
+"ACCESS::user getkey <sid_hash>"
+],
+"ACCESS::user getsid": [
+"ACCESS::user getsid <key>"
+],
+"ACCESS::uuid getsid": [
+"ACCESS::uuid getsid SESSION_ID"
+],
+"ASN1::element init": [
+"ASN1::element init ('BER' | 'DER')"
+],
+"BOTDEFENSE::cs_attribute device_id": [
+"BOTDEFENSE::cs_attribute 'device_id' (BOOLEAN)?"
+],
+"CONNECTOR::remap server_addr": [
+"CONNECTOR::remap server_addr IP_ADDR"
+],
+"DATAGRAM::ip6 hop_limit": [
+"DATAGRAM::ip6 hop_limit"
+],
+"DATAGRAM::l2 dest": [
+"DATAGRAM::l2 dest"
+],
+"DATAGRAM::udp payload": [
+"DATAGRAM::udp payload (LENGTH)?"
+],
+"DIAMETER::avp append": [
+"DIAMETER::avp append <avp_code> <data> ?vendor_id?"
+],
+"DIAMETER::avp code": [
+"DIAMETER::avp code <avp_code> ?vendor_id? ?index?"
+],
+"DIAMETER::avp count": [
+"DIAMETER::avp count <avp_code> ?vendor_id?"
+],
+"DIAMETER::avp create": [
+"DIAMETER::avp create <avp_code> <data> ?vendor_id?"
+],
+"DIAMETER::avp data": [
+"DIAMETER::avp data <avp_code> ?vendor_id? ?index?"
+],
+"DIAMETER::avp delete": [
+"DIAMETER::avp delete <avp_code> ?vendor_id? ?index?"
+],
+"DIAMETER::avp flags": [
+"DIAMETER::avp flags <get|set> <avp_code> ?value? ?vendor_id? ?index?"
+],
+"DIAMETER::avp insert": [
+"DIAMETER::avp insert <position> <avp_code> <data> ?vendor_id?"
+],
+"DIAMETER::avp length": [
+"DIAMETER::avp length <avp_code> ?vendor_id? ?index?"
+],
+"DIAMETER::avp replace": [
+"DIAMETER::avp replace <avp_code> <data> ?vendor_id? ?index?"
+],
+"DIAMETER::header application_id": [
+"DIAMETER::header application_id ?value?"
+],
+"DIAMETER::header command_code": [
+"DIAMETER::header command_code ?value?"
+],
+"DIAMETER::header eflag": [
+"DIAMETER::header eflag ?value?"
+],
+"DIAMETER::header end_to_end_id": [
+"DIAMETER::header end_to_end_id ?value?"
+],
+"DIAMETER::header hop_by_hop_id": [
+"DIAMETER::header hop_by_hop_id ?value?"
+],
+"DIAMETER::header length": [
+"DIAMETER::header length"
+],
+"DIAMETER::header pflag": [
+"DIAMETER::header pflag ?value?"
+],
+"DIAMETER::header rflag": [
+"DIAMETER::header rflag ?value?"
+],
+"DIAMETER::header tflag": [
+"DIAMETER::header tflag ?value?"
+],
+"DIAMETER::header version": [
+"DIAMETER::header version ?value?"
+],
+"DIAMETER::retransmission action": [
+"DIAMETER::retransmission action"
+],
+"DIAMETER::retransmission_default action": [
+"DIAMETER::retransmission_default action"
+],
+"DNS::additional clear": [
+"DNS::additional clear"
+],
+"DNS::additional insert": [
+"DNS::additional insert <rr_object>"
+],
+"DNS::additional remove": [
+"DNS::additional remove <rr_object>"
+],
+"DNS::answer clear": [
+"DNS::answer clear"
+],
+"DNS::answer insert": [
+"DNS::answer insert <rr_object>"
+],
+"DNS::answer remove": [
+"DNS::answer remove <rr_object>"
+],
+"DNS::authority clear": [
+"DNS::authority clear"
+],
+"DNS::authority insert": [
+"DNS::authority insert <rr_object>"
+],
+"DNS::authority remove": [
+"DNS::authority remove <rr_object>"
+],
+"DNS::edns0 remove": [
+"DNS::edns0 'remove' ('nsid' | 'subnet')?"
+],
+"DNS::header aa": [
+"DNS::header aa ?value?"
+],
+"DNS::header ad": [
+"DNS::header ad ?value?"
+],
+"DNS::header ancount": [
+"DNS::header ancount ?value?"
+],
+"DNS::header arcount": [
+"DNS::header arcount ?value?"
+],
+"DNS::header cd": [
+"DNS::header cd ?value?"
+],
+"DNS::header id": [
+"DNS::header id ?value?"
+],
+"DNS::header nscount": [
+"DNS::header nscount ?value?"
+],
+"DNS::header opcode": [
+"DNS::header opcode ?value?"
+],
+"DNS::header qdcount": [
+"DNS::header qdcount ?value?"
+],
+"DNS::header qr": [
+"DNS::header qr ?value?"
+],
+"DNS::header ra": [
+"DNS::header ra ?value?"
+],
+"DNS::header rcode": [
+"DNS::header rcode ?value?"
+],
+"DNS::header rd": [
+"DNS::header rd ?value?"
+],
+"DNS::header tc": [
+"DNS::header tc ?value?"
+],
+"DNS::tsig remove": [
+"DNS::tsig 'remove'"
+],
+"FIX::tag map set": [
+"FIX::tag map set SENDER DATA_GROUP"
+],
+"FLOWTABLE::limit virtual": [
+"FLOWTABLE::limit virtual (VIRTUAL_SERVER_OBJ)?"
+],
+"GENERICMESSAGE::peer name": [
+"GENERICMESSAGE::peer name (NAME)?"
+],
+"GTP::header extension": [
+"GTP::header extension ?args?"
+],
+"GTP::header npdu": [
+"GTP::header npdu ?set|remove? ?-message msg? ?value?"
+],
+"GTP::header sequence": [
+"GTP::header sequence ?set|remove? ?-message msg? ?value?"
+],
+"GTP::header teid": [
+"GTP::header teid ?set|remove? ?-message msg? ?value?"
+],
+"GTP::header type": [
+"GTP::header type ?-message msg?"
+],
+"GTP::header version": [
+"GTP::header version ?-message msg?"
+],
+"GTP::ie exists": [
+"GTP::ie 'exists' ('-message' MESSAGE)? (IE_PATH)?"
+],
+"HTTP2::header remove": [
+"HTTP2::header remove <name>"
+],
+"HTTP2::header replace": [
+"HTTP2::header replace <name> ?<string>?"
+],
+"HTTP2::stream id": [
+"HTTP2::stream id"
+],
+"HTTP2::stream priority": [
+"HTTP2::stream priority ?<priority>?"
+],
+"HTTP::class select": [
+"HTTP::class select <name>"
+],
+"HTTP::cookie attribute": [
+"HTTP::cookie attribute <name> ?insert <attr> ?value? | exists <attr> | value <attr> | remove <attr> | names | count?"
+],
+"HTTP::cookie comment": [
+"HTTP::cookie comment <name> ?value?"
+],
+"HTTP::cookie commenturl": [
+"HTTP::cookie commenturl <name> ?value?"
+],
+"HTTP::cookie count": [
+"HTTP::cookie count"
+],
+"HTTP::cookie decrypt": [
+"HTTP::cookie decrypt <name> <passphrase> ?128 | 192 | 256?"
+],
+"HTTP::cookie domain": [
+"HTTP::cookie domain <name> ?value?"
+],
+"HTTP::cookie encrypt": [
+"HTTP::cookie encrypt <name> <passphrase> ?128 | 192 | 256?"
+],
+"HTTP::cookie exists": [
+"HTTP::cookie exists <name>"
+],
+"HTTP::cookie expires": [
+"HTTP::cookie expires <name> ?seconds? ?absolute | relative?"
+],
+"HTTP::cookie httponly": [
+"HTTP::cookie httponly <name> ?enable|disable?"
+],
+"HTTP::cookie insert name": [
+"HTTP::cookie insert name <name> value <value> ?path <path>? ?domain <domain>? ?version <0 | 1 | 2>?"
+],
+"HTTP::cookie maxage": [
+"HTTP::cookie maxage <name> ?value?"
+],
+"HTTP::cookie names": [
+"HTTP::cookie names"
+],
+"HTTP::cookie path": [
+"HTTP::cookie path <name> ?value?"
+],
+"HTTP::cookie ports": [
+"HTTP::cookie ports <name> ?value?"
+],
+"HTTP::cookie remove": [
+"HTTP::cookie remove <name>"
+],
+"HTTP::cookie replace": [
+"HTTP::cookie replace <name> <value>"
+],
+"HTTP::cookie sanitize": [
+"HTTP::cookie sanitize <name-list>"
+],
+"HTTP::cookie secure": [
+"HTTP::cookie secure <name> ?enable|disable?"
+],
+"HTTP::cookie value": [
+"HTTP::cookie value <name> ?string?"
+],
+"HTTP::cookie version": [
+"HTTP::cookie version <name> ?value?"
+],
+"HTTP::header at": [
+"HTTP::header at <index>"
+],
+"HTTP::header count": [
+"HTTP::header count ?<name>?"
+],
+"HTTP::header exists": [
+"HTTP::header exists <name>"
+],
+"HTTP::header insert": [
+"HTTP::header insert <name> <value>"
+],
+"HTTP::header insert_modssl_fields": [
+"HTTP::header insert_modssl_fields <addr port | addr addr addr | port port port>"
+],
+"HTTP::header is_keepalive": [
+"HTTP::header is_keepalive"
+],
+"HTTP::header is_redirect": [
+"HTTP::header is_redirect"
+],
+"HTTP::header lws": [
+"HTTP::header lws"
+],
+"HTTP::header names": [
+"HTTP::header names"
+],
+"HTTP::header remove": [
+"HTTP::header remove <name>"
+],
+"HTTP::header replace": [
+"HTTP::header replace <name> ?<string>?"
+],
+"HTTP::header sanitize": [
+"HTTP::header sanitize <name-list>"
+],
+"HTTP::header value": [
+"HTTP::header value <name> ?value?"
+],
+"HTTP::header values": [
+"HTTP::header values <name>"
+],
+"HTTP::hsts include-subdomains": [
+"HTTP::hsts include-subdomains <enable | disable>"
+],
+"HTTP::hsts maximum-age": [
+"HTTP::hsts maximum-age <seconds>"
+],
+"HTTP::hsts mode": [
+"HTTP::hsts mode <enable | disable>"
+],
+"HTTP::hsts preload": [
+"HTTP::hsts preload <enable | disable>"
+],
+"HTTP::proxy addr": [
+"HTTP::proxy addr"
+],
+"HTTP::proxy chain": [
+"HTTP::proxy chain ?args?"
+],
+"HTTP::proxy disable": [
+"HTTP::proxy disable"
+],
+"HTTP::proxy enable": [
+"HTTP::proxy enable"
+],
+"HTTP::proxy exists": [
+"HTTP::proxy exists"
+],
+"HTTP::proxy iptuple": [
+"HTTP::proxy iptuple"
+],
+"HTTP::proxy port": [
+"HTTP::proxy port"
+],
+"HTTP::proxy rtdom": [
+"HTTP::proxy rtdom"
+],
+"HTTP::proxy uri-rewrite": [
+"HTTP::proxy uri-rewrite ?enable|disable?"
+],
+"ICAP::header names": [
+"ICAP::header 'names'"
+],
+"IP::stats age": [
+"IP::stats age"
+],
+"IP::stats bytes": [
+"IP::stats bytes ?in|out?"
+],
+"IP::stats in": [
+"IP::stats in"
+],
+"IP::stats out": [
+"IP::stats out"
+],
+"IP::stats pkts": [
+"IP::stats pkts ?in|out?"
+],
+"L7CHECK::protocol set": [
+"L7CHECK::protocol set VALUE"
+],
+"LB::connlimit node": [
+"LB::connlimit node ?limit <value>? ?key <value>?"
+],
+"LB::connlimit poolmember": [
+"LB::connlimit poolmember ?limit <value>? ?key <value>?"
+],
+"LB::connlimit virtual": [
+"LB::connlimit virtual ?limit <value>? ?key <value>?"
+],
+"LB::down node": [
+"LB::down node <address>"
+],
+"LB::down pool": [
+"LB::down pool <pool> member <address> <port>"
+],
+"LB::persist cookie": [
+"LB::persist cookie"
+],
+"LB::persist key": [
+"LB::persist key"
+],
+"LB::queue queued": [
+"LB::queue queued"
+],
+"LB::server addr": [
+"LB::server addr"
+],
+"LB::server name": [
+"LB::server name"
+],
+"LB::server pool": [
+"LB::server pool"
+],
+"LB::server port": [
+"LB::server port"
+],
+"LB::server priority": [
+"LB::server priority"
+],
+"LB::server ratio": [
+"LB::server ratio"
+],
+"LB::server ripeness": [
+"LB::server ripeness"
+],
+"LB::server route_domain": [
+"LB::server route_domain"
+],
+"LB::server weight": [
+"LB::server weight"
+],
+"LB::status node": [
+"LB::status node <addr> ?status?"
+],
+"LB::status pool": [
+"LB::status pool <pool> member <addr> <port> ?status?"
+],
+"LB::up node": [
+"LB::up node <address>"
+],
+"LB::up pool": [
+"LB::up pool <pool> member <address> <port>"
+],
+"LSN::inbound disable": [
+"LSN::inbound disable"
+],
+"LSN::persistence none": [
+"LSN::persistence none (TIMEOUT)?"
+],
+"MQTT::payload append": [
+"MQTT::payload append <data>"
+],
+"MQTT::payload length": [
+"MQTT::payload length"
+],
+"MQTT::payload prepend": [
+"MQTT::payload prepend <data>"
+],
+"MQTT::payload replace": [
+"MQTT::payload replace <data> ?offset? ?length?"
+],
+"MQTT::topic add": [
+"MQTT::topic add <topic> ?qos?"
+],
+"MQTT::topic count": [
+"MQTT::topic count"
+],
+"MQTT::topic delete": [
+"MQTT::topic delete <index>"
+],
+"MQTT::topic index": [
+"MQTT::topic index <n>"
+],
+"MQTT::topic list": [
+"MQTT::topic list"
+],
+"MQTT::topic qos": [
+"MQTT::topic qos ?index?"
+],
+"MQTT::topic replace": [
+"MQTT::topic replace <topic> ?index?"
+],
+"MR::message clone": [
+"MR::message clone (CLONE_ID)+"
+],
+"ONECONNECT::label update": [
+"ONECONNECT::label update KEY"
+],
+"PEM::flow transactional disable": [
+"PEM::flow transactional disable"
+],
+"PEM::session config policy": [
+"PEM::session config policy ((get IP_ADDR) |"
+],
+"PEM::subscriber config policy": [
+"PEM::subscriber config policy ( (get SUBS_ID (PEM_SUBS_TYPE2))"
+],
+"PROFILE::list auth": [
+"PROFILE::list 'auth'"
+],
+"SIP::header at": [
+"SIP::header at <index>"
+],
+"SIP::header count": [
+"SIP::header count <name>"
+],
+"SIP::header exists": [
+"SIP::header exists <name>"
+],
+"SIP::header insert": [
+"SIP::header insert <name> <value> ?index?"
+],
+"SIP::header names": [
+"SIP::header names"
+],
+"SIP::header remove": [
+"SIP::header remove <name> ?index?"
+],
+"SIP::header replace": [
+"SIP::header replace <name> <value> ?index?"
+],
+"SIP::header value": [
+"SIP::header value <name> ?index?"
+],
+"SIP::header values": [
+"SIP::header values <name>"
+],
+"SIP::response code": [
+"SIP::response code"
+],
+"SIP::response phrase": [
+"SIP::response phrase"
+],
+"SIP::response rewrite": [
+"SIP::response rewrite <code> ?phrase?"
+],
+"SIP::via branch": [
+"SIP::via branch ?index?"
+],
+"SIP::via maddr": [
+"SIP::via maddr ?index?"
+],
+"SIP::via proto": [
+"SIP::via proto ?index?"
+],
+"SIP::via received": [
+"SIP::via received ?index?"
+],
+"SIP::via sent_by": [
+"SIP::via sent_by ?index?"
+],
+"SIP::via ttl": [
+"SIP::via ttl ?index?"
+],
+"SSL::alpn set": [
+"SSL::alpn set (ARG)+"
+],
+"SSL::authenticate always": [
+"SSL::authenticate always"
+],
+"SSL::authenticate depth": [
+"SSL::authenticate depth <number>"
+],
+"SSL::authenticate once": [
+"SSL::authenticate once"
+],
+"SSL::c3d cert": [
+"SSL::c3d cert <certificate>"
+],
+"SSL::c3d cert_lifespan": [
+"SSL::c3d cert_lifespan <hours>"
+],
+"SSL::c3d cert_start_date": [
+"SSL::c3d cert_start_date ?override|original?"
+],
+"SSL::c3d extension": [
+"SSL::c3d extension <oid> <value>"
+],
+"SSL::c3d subject": [
+"SSL::c3d subject <field> <value>"
+],
+"SSL::cert count": [
+"SSL::cert count"
+],
+"SSL::cert issuer": [
+"SSL::cert issuer <index>"
+],
+"SSL::cert mode": [
+"SSL::cert mode ?ignore|request|require?"
+],
+"SSL::cipher bits": [
+"SSL::cipher bits"
+],
+"SSL::cipher clientlist": [
+"SSL::cipher clientlist"
+],
+"SSL::cipher name": [
+"SSL::cipher name"
+],
+"SSL::cipher version": [
+"SSL::cipher version"
+],
+"SSL::forward_proxy cert": [
+"SSL::forward_proxy cert ?response_control? ?status?"
+],
+"SSL::forward_proxy extension": [
+"SSL::forward_proxy extension <oid> <value>"
+],
+"SSL::forward_proxy policy": [
+"SSL::forward_proxy policy ?bypass | intercept?"
+],
+"SSL::forward_proxy verified_handshake": [
+"SSL::forward_proxy verified_handshake ?enable | disable?"
+],
+"SSL::payload length": [
+"SSL::payload length"
+],
+"SSL::payload replace": [
+"SSL::payload replace <offset> <length> <data>"
+],
+"SSL::session invalidate": [
+"SSL::session invalidate ( drop | nodrop )?"
+],
+"SSL::sni name": [
+"SSL::sni name"
+],
+"SSL::sni required": [
+"SSL::sni required"
+],
+"SSL::tls13_secret client": [
+"SSL::tls13_secret client (app | hs | early)"
+],
+"SSL::tls13_secret server": [
+"SSL::tls13_secret server (app | hs)"
+],
+"TAP::insight set": [
+"TAP::insight set (TAP_INSIGHT_KEY TAP_INSIGHT_VALUE)*"
+],
+"TCP::option get": [
+"TCP::option get <kind>"
+],
+"TCP::option noset": [
+"TCP::option noset <kind>"
+],
+"TCP::option set": [
+"TCP::option set <kind> <value> ?all?"
+],
+"TCP::payload length": [
+"TCP::payload length"
+],
+"TCP::payload replace": [
+"TCP::payload replace <offset> <length> <data>"
+],
+"WS::frame append": [
+"WS::frame append <data>"
+],
+"WS::frame drop": [
+"WS::frame drop"
+],
+"WS::frame eom": [
+"WS::frame eom"
+],
+"WS::frame insert": [
+"WS::frame insert <type> <payload> ?mask?"
+],
+"WS::frame mask": [
+"WS::frame mask"
+],
+"WS::frame orig_masked": [
+"WS::frame orig_masked"
+],
+"WS::frame prepend": [
+"WS::frame prepend <data>"
+],
+"WS::frame replace": [
+"WS::frame replace <data>"
+],
+"WS::frame type": [
+"WS::frame type"
+],
+"WS::request extension": [
+"WS::request extension"
+],
+"WS::request key": [
+"WS::request key"
+],
+"WS::request protocol": [
+"WS::request protocol"
+],
+"WS::request version": [
+"WS::request version"
+],
+"WS::response extension": [
+"WS::response extension"
+],
+"WS::response key": [
+"WS::response key"
+],
+"WS::response protocol": [
+"WS::response protocol"
+],
+"WS::response valid": [
+"WS::response valid"
+],
+"WS::response version": [
+"WS::response version"
+],
+"XLAT::src_endpoint_reservation create": [
+"XLAT::src_endpoint_reservation create ?options? <client_ip> <client_port> <protocol> <lifetime>"
+],
+"class anymore": [
+"class anymore <class> <search_id>"
+],
+"class donesearch": [
+"class donesearch <class> <search_id>"
+],
+"class element": [
+"class element ?-value|-name? ?--? <index> <class>"
+],
+"class exists": [
+"class exists <class>"
+],
+"class get": [
+"class get ?-nocase? ?-list? ?--? <class> ?pattern?"
+],
+"class lookup": [
+"class lookup <name> <class>"
+],
+"class match": [
+"class match ?options? ?--? <item> <operator> <class>"
+],
+"class names": [
+"class names ?-nocase? ?-list? ?--? <class> ?pattern?"
+],
+"class nextelement": [
+"class nextelement ?options? ?--? <class> <search_id>"
+],
+"class search": [
+"class search ?options? ?--? <class> <operator> <item>"
+],
+"class size": [
+"class size <class>"
+],
+"class startsearch": [
+"class startsearch <class>"
+],
+"class type": [
+"class type <class>"
+],
+"clone pool": [
+"clone pool POOL_OBJ (member IP_ADDR (PORT)?)?"
+],
+"cpu usage": [
+"cpu usage ("
+],
+"event info": [
+"event info"
+],
+"ifile listall": [
+"ifile 'listall'"
+],
+"node ip_addr": [
+"node ip_addr ?service_port?"
+],
+"node ip_addr:service_port": [
+"node ip_addr:service_port"
+],
+"pem_dtos tac lookup": [
+"pem_dtos 'tac' 'lookup' PEM_DTOS_MCRO"
+],
+"persist add": [
+"persist add <mode> <key> ?timeout?"
+],
+"persist carp": [
+"persist carp <string> ?timeout?"
+],
+"persist cookie": [
+"persist cookie ?insert|rewrite|passive|hash ...?"
+],
+"persist delete": [
+"persist delete <mode> <key>"
+],
+"persist dest_addr": [
+"persist dest_addr ?mask? ?timeout?"
+],
+"persist hash": [
+"persist hash <string> ?timeout?"
+],
+"persist host": [
+"persist host ?timeout?"
+],
+"persist lookup": [
+"persist lookup <mode> <key> ?all|node|port|pool?"
+],
+"persist mcp": [
+"persist mcp <persistence-name>"
+],
+"persist msrdp": [
+"persist msrdp ?timeout?"
+],
+"persist none": [
+"persist none"
+],
+"persist simple": [
+"persist simple ?mask? ?timeout?"
+],
+"persist sip": [
+"persist sip <string> ?timeout?"
+],
+"persist source_addr": [
+"persist source_addr ?mask? ?timeout?"
+],
+"persist ssl": [
+"persist ssl ?timeout?"
+],
+"persist sticky": [
+"persist sticky ?mask? ?timeout?"
+],
+"persist uie": [
+"persist uie <string> ?timeout?"
+],
+"persist universal": [
+"persist universal <string> ?timeout?"
+],
+"redirect to": [
+"redirect to HOST_URI"
+],
+"session add": [
+"session add SESSION_MODE"
+],
+"table add": [
+"table add ?-notouch? ?-subtable name | -georedundancy? key value ?timeout ?lifetime??"
+],
+"table append": [
+"table append ?-notouch? ?-subtable name | -georedundancy? ?-mustexist? key string"
+],
+"table delete": [
+"table delete ?-subtable name | -georedundancy? key | -all"
+],
+"table incr": [
+"table incr ?-notouch? ?-subtable name | -georedundancy? ?-mustexist? key ?delta?"
+],
+"table keys": [
+"table keys -subtable name ?-count | -notouch?"
+],
+"table lifetime": [
+"table lifetime ?-subtable name | -georedundancy? key ?value | -remaining?"
+],
+"table lookup": [
+"table lookup ?-notouch? ?-subtable name | -georedundancy? key"
+],
+"table replace": [
+"table replace ?-notouch? ?-subtable name | -georedundancy? key value ?timeout ?lifetime??"
+],
+"table set": [
+"table set ?-notouch? ?-subtable name | -georedundancy? ?-mustexist | -excl? key value ?timeout ?lifetime??"
+],
+"table timeout": [
+"table timeout ?-subtable name | -georedundancy? key ?value | -remaining?"
+],
+"use clone pool": [
+"use clone pool POOL_OBJ (member IP_ADDR)?"
+]
+},
+"measured_cells": 24725,
+"method": "scripts/dev/bigip-probes/bq/formmatrix.py: every multi-word instantiation (command plus literal subcommand words) of a synopsis in rust/tcl-registry/src/commands/irules/*.rs, inside `if {0} {\u2026}` in `when EVENT`, for the events the 21.1 loader accepts, only where 21.1-event-matrix.json calls the bare command valid",
+"not_valid": {
+"ACCESS2_POLICY_EXPRESSION_EVAL": {
+"ACCESS::acl eval": "invalid",
+"ACCESS::acl lookup": "invalid",
+"ACCESS::acl matched": "invalid",
+"ACCESS::acl result": "invalid",
+"ACCESS::perflow get": "invalid",
+"ACCESS::perflow set": "invalid",
+"ACCESS::policy agent_id": "invalid",
+"ACCESS::policy uri": "invalid",
+"ACCESS::saml assertion": "invalid",
+"ASN1::element init": "invalid-warn",
+"BOTDEFENSE::cs_attribute device_id": "invalid",
+"DATAGRAM::ip6 hop_limit": "invalid",
+"DATAGRAM::l2 dest": "invalid",
+"DATAGRAM::udp payload": "invalid",
+"DIAMETER::avp append": "invalid",
+"DIAMETER::avp code": "invalid",
+"DIAMETER::avp count": "invalid",
+"DIAMETER::avp create": "invalid",
+"DIAMETER::avp data": "invalid",
+"DIAMETER::avp delete": "invalid",
+"DIAMETER::avp flags": "invalid",
+"DIAMETER::avp insert": "invalid",
+"DIAMETER::avp length": "invalid",
+"DIAMETER::avp replace": "invalid",
+"DIAMETER::header application_id": "invalid",
+"DIAMETER::header command_code": "invalid",
+"DIAMETER::header eflag": "invalid",
+"DIAMETER::header end_to_end_id": "invalid",
+"DIAMETER::header hop_by_hop_id": "invalid",
+"DIAMETER::header length": "invalid",
+"DIAMETER::header pflag": "invalid",
+"DIAMETER::header rflag": "invalid",
+"DIAMETER::header tflag": "invalid",
+"DIAMETER::header version": "invalid",
+"DIAMETER::retransmission action": "invalid",
+"DIAMETER::retransmission_default action": "invalid",
+"DNS::additional clear": "invalid",
+"DNS::additional insert": "invalid",
+"DNS::additional remove": "invalid",
+"DNS::answer clear": "invalid",
+"DNS::answer insert": "invalid",
+"DNS::answer remove": "invalid",
+"DNS::authority clear": "invalid",
+"DNS::authority insert": "invalid",
+"DNS::authority remove": "invalid",
+"DNS::edns0 remove": "invalid",
+"DNS::header aa": "invalid",
+"DNS::header ad": "invalid",
+"DNS::header ancount": "invalid",
+"DNS::header arcount": "invalid",
+"DNS::header cd": "invalid",
+"DNS::header id": "invalid",
+"DNS::header nscount": "invalid",
+"DNS::header opcode": "invalid",
+"DNS::header qdcount": "invalid",
+"DNS::header qr": "invalid",
+"DNS::header ra": "invalid",
+"DNS::header rcode": "invalid",
+"DNS::header rd": "invalid",
+"DNS::header tc": "invalid",
+"DNS::tsig remove": "invalid",
+"GTP::header extension": "invalid-warn",
+"HTTP::proxy chain": "invalid-warn",
+"HTTP::proxy uri-rewrite": "invalid-warn",
+"ICAP::header names": "invalid",
+"L7CHECK::protocol set": "invalid",
+"LSN::inbound disable": "invalid",
+"LSN::persistence none": "invalid",
+"MQTT::payload append": "invalid",
+"MQTT::payload length": "invalid",
+"MQTT::payload prepend": "invalid",
+"MQTT::payload replace": "invalid",
+"MQTT::topic add": "invalid",
+"MQTT::topic count": "invalid",
+"MQTT::topic delete": "invalid",
+"MQTT::topic index": "invalid",
+"MQTT::topic list": "invalid",
+"MQTT::topic qos": "invalid",
+"MQTT::topic replace": "invalid",
+"MR::message clone": "invalid",
+"SIP::header at": "invalid",
+"SIP::header count": "invalid",
+"SIP::header exists": "invalid",
+"SIP::header insert": "invalid",
+"SIP::header names": "invalid",
+"SIP::header remove": "invalid",
+"SIP::header replace": "invalid",
+"SIP::header value": "invalid",
+"SIP::header values": "invalid",
+"SIP::response code": "invalid",
+"SIP::response phrase": "invalid",
+"SIP::response rewrite": "invalid",
+"SIP::via branch": "invalid",
+"SIP::via maddr": "invalid",
+"SIP::via proto": "invalid",
+"SIP::via received": "invalid",
+"SIP::via sent_by": "invalid",
+"SSL::forward_proxy cert": "invalid",
+"WS::frame append": "invalid",
+"WS::frame drop": "invalid",
+"WS::request extension": "invalid",
+"WS::response extension": "invalid",
+"event info": "invalid"
+},
+"ACCESS_ACL_ALLOWED": {
+"ACCESS::policy uri": "invalid",
+"ACCESS::saml assertion": "invalid",
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ACCESS_ACL_DENIED": {
+"ACCESS::policy uri": "invalid",
+"ACCESS::saml assertion": "invalid",
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ACCESS_PER_REQUEST_AGENT_EVENT": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ACCESS_POLICY_AGENT_EVENT": {
+"ACCESS::policy uri": "invalid",
+"ACCESS::saml assertion": "invalid",
+"ACCESS::saml authn": "invalid",
+"ACCESS::saml slo_req": "invalid",
+"ACCESS::saml slo_resp": "invalid",
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ACCESS_POLICY_COMPLETED": {
+"ACCESS::policy uri": "invalid",
+"ACCESS::saml assertion": "invalid",
+"ACCESS::saml authn": "invalid",
+"ACCESS::saml slo_req": "invalid",
+"ACCESS::saml slo_resp": "invalid",
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ACCESS_SAML_ASSERTION": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ACCESS_SAML_AUTHN": {
+"ACCESS::policy uri": "invalid",
+"ACCESS::saml assertion": "invalid",
+"ACCESS::saml slo_req": "invalid",
+"ACCESS::saml slo_resp": "invalid",
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ACCESS_SAML_SLO_REQ": {
+"ACCESS::policy uri": "invalid",
+"ACCESS::saml assertion": "invalid",
+"ACCESS::saml authn": "invalid",
+"ACCESS::saml slo_resp": "invalid",
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ACCESS_SAML_SLO_RESP": {
+"ACCESS::policy uri": "invalid",
+"ACCESS::saml assertion": "invalid",
+"ACCESS::saml authn": "invalid",
+"ACCESS::saml slo_req": "invalid",
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ACCESS_SESSION_CLOSED": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"clone pool": "invalid-warn",
+"event info": "invalid",
+"use clone pool": "invalid-warn"
+},
+"ACCESS_SESSION_STARTED": {
+"ACCESS::policy uri": "invalid",
+"ACCESS::saml assertion": "invalid",
+"ACCESS::saml authn": "invalid",
+"ACCESS::saml slo_req": "invalid",
+"ACCESS::saml slo_resp": "invalid",
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ADAPT_REQUEST_HEADERS": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ADAPT_REQUEST_RESULT": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ADAPT_RESPONSE_HEADERS": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ADAPT_RESPONSE_RESULT": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ANTIFRAUD_ALERT": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ANTIFRAUD_LOGIN": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ASM_REQUEST_BLOCKING": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ASM_REQUEST_DONE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ASM_REQUEST_VIOLATION": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ASM_RESPONSE_LOGIN": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ASM_RESPONSE_VIOLATION": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"AUTH_ERROR": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"AUTH_FAILURE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"AUTH_RESULT": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"AUTH_SUCCESS": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"AUTH_WANTCREDENTIAL": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"AVR_CSPM_INJECTION": {
+"ACCESS::acl eval": "invalid",
+"ACCESS::acl lookup": "invalid",
+"ACCESS::acl matched": "invalid",
+"ACCESS::acl result": "invalid",
+"ACCESS::perflow get": "invalid",
+"ACCESS::perflow set": "invalid",
+"ACCESS::policy agent_id": "invalid",
+"ACCESS::policy uri": "invalid",
+"ACCESS::saml assertion": "invalid",
+"ASN1::element init": "invalid-warn",
+"BOTDEFENSE::cs_attribute device_id": "invalid",
+"DATAGRAM::ip6 hop_limit": "invalid",
+"DATAGRAM::l2 dest": "invalid",
+"DATAGRAM::udp payload": "invalid",
+"DIAMETER::avp append": "invalid",
+"DIAMETER::avp code": "invalid",
+"DIAMETER::avp count": "invalid",
+"DIAMETER::avp create": "invalid",
+"DIAMETER::avp data": "invalid",
+"DIAMETER::avp delete": "invalid",
+"DIAMETER::avp flags": "invalid",
+"DIAMETER::avp insert": "invalid",
+"DIAMETER::avp length": "invalid",
+"DIAMETER::avp replace": "invalid",
+"DIAMETER::header application_id": "invalid",
+"DIAMETER::header command_code": "invalid",
+"DIAMETER::header eflag": "invalid",
+"DIAMETER::header end_to_end_id": "invalid",
+"DIAMETER::header hop_by_hop_id": "invalid",
+"DIAMETER::header length": "invalid",
+"DIAMETER::header pflag": "invalid",
+"DIAMETER::header rflag": "invalid",
+"DIAMETER::header tflag": "invalid",
+"DIAMETER::header version": "invalid",
+"DIAMETER::retransmission action": "invalid",
+"DIAMETER::retransmission_default action": "invalid",
+"DNS::additional clear": "invalid",
+"DNS::additional insert": "invalid",
+"DNS::additional remove": "invalid",
+"DNS::answer clear": "invalid",
+"DNS::answer insert": "invalid",
+"DNS::answer remove": "invalid",
+"DNS::authority clear": "invalid",
+"DNS::authority insert": "invalid",
+"DNS::authority remove": "invalid",
+"DNS::edns0 remove": "invalid",
+"DNS::header aa": "invalid",
+"DNS::header ad": "invalid",
+"DNS::header ancount": "invalid",
+"DNS::header arcount": "invalid",
+"DNS::header cd": "invalid",
+"DNS::header id": "invalid",
+"DNS::header nscount": "invalid",
+"DNS::header opcode": "invalid",
+"DNS::header qdcount": "invalid",
+"DNS::header qr": "invalid",
+"DNS::header ra": "invalid",
+"DNS::header rcode": "invalid",
+"DNS::header rd": "invalid",
+"DNS::header tc": "invalid",
+"DNS::tsig remove": "invalid",
+"GTP::header extension": "invalid-warn",
+"HTTP::proxy chain": "invalid-warn",
+"HTTP::proxy uri-rewrite": "invalid-warn",
+"ICAP::header names": "invalid",
+"L7CHECK::protocol set": "invalid",
+"LSN::inbound disable": "invalid",
+"LSN::persistence none": "invalid",
+"MQTT::payload append": "invalid",
+"MQTT::payload length": "invalid",
+"MQTT::payload prepend": "invalid",
+"MQTT::payload replace": "invalid",
+"MQTT::topic add": "invalid",
+"MQTT::topic count": "invalid",
+"MQTT::topic delete": "invalid",
+"MQTT::topic index": "invalid",
+"MQTT::topic list": "invalid",
+"MQTT::topic qos": "invalid",
+"MQTT::topic replace": "invalid",
+"MR::message clone": "invalid",
+"SIP::header at": "invalid",
+"SIP::header count": "invalid",
+"SIP::header exists": "invalid",
+"SIP::header insert": "invalid",
+"SIP::header names": "invalid",
+"SIP::header remove": "invalid",
+"SIP::header replace": "invalid",
+"SIP::header value": "invalid",
+"SIP::header values": "invalid",
+"SIP::response code": "invalid",
+"SIP::response phrase": "invalid",
+"SIP::response rewrite": "invalid",
+"SIP::via branch": "invalid",
+"SIP::via maddr": "invalid",
+"SIP::via proto": "invalid",
+"SIP::via received": "invalid",
+"SIP::via sent_by": "invalid",
+"SSL::forward_proxy cert": "invalid",
+"WS::frame append": "invalid",
+"WS::frame drop": "invalid",
+"WS::request extension": "invalid",
+"WS::response extension": "invalid",
+"event info": "invalid"
+},
+"BOTDEFENSE_ACTION": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"SSL::forward_proxy verified_handshake": "invalid",
+"event info": "invalid"
+},
+"BOTDEFENSE_REQUEST": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"SSL::forward_proxy verified_handshake": "invalid",
+"event info": "invalid"
+},
+"CACHE_REQUEST": {
+"ACCESS::saml assertion": "invalid",
+"ACCESS::saml authn": "invalid",
+"ACCESS::saml slo_req": "invalid",
+"ACCESS::saml slo_resp": "invalid",
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"CACHE_RESPONSE": {
+"ACCESS::policy uri": "invalid",
+"ACCESS::saml assertion": "invalid",
+"ACCESS::saml authn": "invalid",
+"ACCESS::saml slo_req": "invalid",
+"ACCESS::saml slo_resp": "invalid",
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"CACHE_UPDATE": {
+"ACCESS::policy uri": "invalid",
+"ACCESS::saml assertion": "invalid",
+"ACCESS::saml authn": "invalid",
+"ACCESS::saml slo_req": "invalid",
+"ACCESS::saml slo_resp": "invalid",
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"CATEGORY_MATCHED": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"CLASSIFICATION_DETECTED": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"CLIENTSSL_CLIENTCERT": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"CLIENTSSL_CLIENTHELLO": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"CLIENTSSL_DATA": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"CLIENTSSL_HANDSHAKE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"CLIENTSSL_PASSTHROUGH": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"CLIENTSSL_SERVERHELLO_SEND": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"CLIENT_ACCEPTED": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"CLIENT_CLOSED": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"CLIENT_DATA": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"CONNECTOR_OPEN": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"DIAMETER_EGRESS": {
+"ASN1::element init": "invalid-warn",
+"DIAMETER::avp code": "invalid-warn",
+"DIAMETER::header application_id": "invalid-warn",
+"DIAMETER::header command_code": "invalid-warn",
+"DIAMETER::header end_to_end_id": "invalid-warn",
+"DIAMETER::header hop_by_hop_id": "invalid-warn",
+"DIAMETER::header length": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"SSL::forward_proxy verified_handshake": "invalid",
+"event info": "invalid"
+},
+"DIAMETER_INGRESS": {
+"ASN1::element init": "invalid-warn",
+"DIAMETER::avp code": "invalid-warn",
+"DIAMETER::header application_id": "invalid-warn",
+"DIAMETER::header command_code": "invalid-warn",
+"DIAMETER::header end_to_end_id": "invalid-warn",
+"DIAMETER::header hop_by_hop_id": "invalid-warn",
+"DIAMETER::header length": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"SSL::forward_proxy policy": "invalid",
+"event info": "invalid"
+},
+"DIAMETER_RETRANSMISSION": {
+"ASN1::element init": "invalid-warn",
+"DIAMETER::avp code": "invalid-warn",
+"DIAMETER::header application_id": "invalid-warn",
+"DIAMETER::header command_code": "invalid-warn",
+"DIAMETER::header end_to_end_id": "invalid-warn",
+"DIAMETER::header hop_by_hop_id": "invalid-warn",
+"DIAMETER::header length": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"DNS_REQUEST": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"DNS_RESPONSE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"ECA_REQUEST_ALLOWED": {
+"ACCESS::acl eval": "invalid",
+"ACCESS::acl lookup": "invalid",
+"ACCESS::acl matched": "invalid",
+"ACCESS::acl result": "invalid",
+"ACCESS::perflow get": "invalid",
+"ACCESS::perflow set": "invalid",
+"ACCESS::policy agent_id": "invalid",
+"ACCESS::policy uri": "invalid",
+"ACCESS::saml assertion": "invalid",
+"ASN1::element init": "invalid-warn",
+"BOTDEFENSE::cs_attribute device_id": "invalid",
+"DATAGRAM::ip6 hop_limit": "invalid",
+"DATAGRAM::l2 dest": "invalid",
+"DATAGRAM::udp payload": "invalid",
+"DIAMETER::avp append": "invalid",
+"DIAMETER::avp code": "invalid",
+"DIAMETER::avp count": "invalid",
+"DIAMETER::avp create": "invalid",
+"DIAMETER::avp data": "invalid",
+"DIAMETER::avp delete": "invalid",
+"DIAMETER::avp flags": "invalid",
+"DIAMETER::avp insert": "invalid",
+"DIAMETER::avp length": "invalid",
+"DIAMETER::avp replace": "invalid",
+"DIAMETER::header application_id": "invalid",
+"DIAMETER::header command_code": "invalid",
+"DIAMETER::header eflag": "invalid",
+"DIAMETER::header end_to_end_id": "invalid",
+"DIAMETER::header hop_by_hop_id": "invalid",
+"DIAMETER::header length": "invalid",
+"DIAMETER::header pflag": "invalid",
+"DIAMETER::header rflag": "invalid",
+"DIAMETER::header tflag": "invalid",
+"DIAMETER::header version": "invalid",
+"DIAMETER::retransmission action": "invalid",
+"DIAMETER::retransmission_default action": "invalid",
+"DNS::additional clear": "invalid",
+"DNS::additional insert": "invalid",
+"DNS::additional remove": "invalid",
+"DNS::answer clear": "invalid",
+"DNS::answer insert": "invalid",
+"DNS::answer remove": "invalid",
+"DNS::authority clear": "invalid",
+"DNS::authority insert": "invalid",
+"DNS::authority remove": "invalid",
+"DNS::edns0 remove": "invalid",
+"DNS::header aa": "invalid",
+"DNS::header ad": "invalid",
+"DNS::header ancount": "invalid",
+"DNS::header arcount": "invalid",
+"DNS::header cd": "invalid",
+"DNS::header id": "invalid",
+"DNS::header nscount": "invalid",
+"DNS::header opcode": "invalid",
+"DNS::header qdcount": "invalid",
+"DNS::header qr": "invalid",
+"DNS::header ra": "invalid",
+"DNS::header rcode": "invalid",
+"DNS::header rd": "invalid",
+"DNS::header tc": "invalid",
+"DNS::tsig remove": "invalid",
+"GTP::header extension": "invalid-warn",
+"HTTP::proxy chain": "invalid-warn",
+"HTTP::proxy uri-rewrite": "invalid-warn",
+"ICAP::header names": "invalid",
+"L7CHECK::protocol set": "invalid",
+"LSN::inbound disable": "invalid",
+"LSN::persistence none": "invalid",
+"MQTT::payload append": "invalid",
+"MQTT::payload length": "invalid",
+"MQTT::payload prepend": "invalid",
+"MQTT::payload replace": "invalid",
+"MQTT::topic add": "invalid",
+"MQTT::topic count": "invalid",
+"MQTT::topic delete": "invalid",
+"MQTT::topic index": "invalid",
+"MQTT::topic list": "invalid",
+"MQTT::topic qos": "invalid",
+"MQTT::topic replace": "invalid",
+"MR::message clone": "invalid",
+"SIP::header at": "invalid",
+"SIP::header count": "invalid",
+"SIP::header exists": "invalid",
+"SIP::header insert": "invalid",
+"SIP::header names": "invalid",
+"SIP::header remove": "invalid",
+"SIP::header replace": "invalid",
+"SIP::header value": "invalid",
+"SIP::header values": "invalid",
+"SIP::response code": "invalid",
+"SIP::response phrase": "invalid",
+"SIP::response rewrite": "invalid",
+"SIP::via branch": "invalid",
+"SIP::via maddr": "invalid",
+"SIP::via proto": "invalid",
+"SIP::via received": "invalid",
+"SIP::via sent_by": "invalid",
+"SSL::forward_proxy cert": "invalid",
+"WS::frame append": "invalid",
+"WS::frame drop": "invalid",
+"WS::request extension": "invalid",
+"WS::response extension": "invalid",
+"event info": "invalid"
+},
+"ECA_REQUEST_DENIED": {
+"ACCESS::acl eval": "invalid",
+"ACCESS::acl lookup": "invalid",
+"ACCESS::acl matched": "invalid",
+"ACCESS::acl result": "invalid",
+"ACCESS::perflow get": "invalid",
+"ACCESS::perflow set": "invalid",
+"ACCESS::policy agent_id": "invalid",
+"ACCESS::policy uri": "invalid",
+"ACCESS::saml assertion": "invalid",
+"ASN1::element init": "invalid-warn",
+"BOTDEFENSE::cs_attribute device_id": "invalid",
+"DATAGRAM::ip6 hop_limit": "invalid",
+"DATAGRAM::l2 dest": "invalid",
+"DATAGRAM::udp payload": "invalid",
+"DIAMETER::avp append": "invalid",
+"DIAMETER::avp code": "invalid",
+"DIAMETER::avp count": "invalid",
+"DIAMETER::avp create": "invalid",
+"DIAMETER::avp data": "invalid",
+"DIAMETER::avp delete": "invalid",
+"DIAMETER::avp flags": "invalid",
+"DIAMETER::avp insert": "invalid",
+"DIAMETER::avp length": "invalid",
+"DIAMETER::avp replace": "invalid",
+"DIAMETER::header application_id": "invalid",
+"DIAMETER::header command_code": "invalid",
+"DIAMETER::header eflag": "invalid",
+"DIAMETER::header end_to_end_id": "invalid",
+"DIAMETER::header hop_by_hop_id": "invalid",
+"DIAMETER::header length": "invalid",
+"DIAMETER::header pflag": "invalid",
+"DIAMETER::header rflag": "invalid",
+"DIAMETER::header tflag": "invalid",
+"DIAMETER::header version": "invalid",
+"DIAMETER::retransmission action": "invalid",
+"DIAMETER::retransmission_default action": "invalid",
+"DNS::additional clear": "invalid",
+"DNS::additional insert": "invalid",
+"DNS::additional remove": "invalid",
+"DNS::answer clear": "invalid",
+"DNS::answer insert": "invalid",
+"DNS::answer remove": "invalid",
+"DNS::authority clear": "invalid",
+"DNS::authority insert": "invalid",
+"DNS::authority remove": "invalid",
+"DNS::edns0 remove": "invalid",
+"DNS::header aa": "invalid",
+"DNS::header ad": "invalid",
+"DNS::header ancount": "invalid",
+"DNS::header arcount": "invalid",
+"DNS::header cd": "invalid",
+"DNS::header id": "invalid",
+"DNS::header nscount": "invalid",
+"DNS::header opcode": "invalid",
+"DNS::header qdcount": "invalid",
+"DNS::header qr": "invalid",
+"DNS::header ra": "invalid",
+"DNS::header rcode": "invalid",
+"DNS::header rd": "invalid",
+"DNS::header tc": "invalid",
+"DNS::tsig remove": "invalid",
+"GTP::header extension": "invalid-warn",
+"HTTP::proxy chain": "invalid-warn",
+"HTTP::proxy uri-rewrite": "invalid-warn",
+"ICAP::header names": "invalid",
+"L7CHECK::protocol set": "invalid",
+"LSN::inbound disable": "invalid",
+"LSN::persistence none": "invalid",
+"MQTT::payload append": "invalid",
+"MQTT::payload length": "invalid",
+"MQTT::payload prepend": "invalid",
+"MQTT::payload replace": "invalid",
+"MQTT::topic add": "invalid",
+"MQTT::topic count": "invalid",
+"MQTT::topic delete": "invalid",
+"MQTT::topic index": "invalid",
+"MQTT::topic list": "invalid",
+"MQTT::topic qos": "invalid",
+"MQTT::topic replace": "invalid",
+"MR::message clone": "invalid",
+"SIP::header at": "invalid",
+"SIP::header count": "invalid",
+"SIP::header exists": "invalid",
+"SIP::header insert": "invalid",
+"SIP::header names": "invalid",
+"SIP::header remove": "invalid",
+"SIP::header replace": "invalid",
+"SIP::header value": "invalid",
+"SIP::header values": "invalid",
+"SIP::response code": "invalid",
+"SIP::response phrase": "invalid",
+"SIP::response rewrite": "invalid",
+"SIP::via branch": "invalid",
+"SIP::via maddr": "invalid",
+"SIP::via proto": "invalid",
+"SIP::via received": "invalid",
+"SIP::via sent_by": "invalid",
+"SSL::forward_proxy cert": "invalid",
+"WS::frame append": "invalid",
+"WS::frame drop": "invalid",
+"WS::request extension": "invalid",
+"WS::response extension": "invalid",
+"event info": "invalid"
+},
+"EPI_NA_CHECK_HTTP_REQUEST": {
+"ACCESS::acl eval": "invalid",
+"ACCESS::acl lookup": "invalid",
+"ACCESS::acl matched": "invalid",
+"ACCESS::acl result": "invalid",
+"ACCESS::policy uri": "invalid",
+"ACCESS::saml assertion": "invalid",
+"ASN1::element init": "invalid-warn",
+"BOTDEFENSE::cs_attribute device_id": "invalid",
+"DATAGRAM::ip6 hop_limit": "invalid",
+"DATAGRAM::l2 dest": "invalid",
+"DATAGRAM::udp payload": "invalid",
+"DIAMETER::avp append": "invalid",
+"DIAMETER::avp code": "invalid",
+"DIAMETER::avp count": "invalid",
+"DIAMETER::avp create": "invalid",
+"DIAMETER::avp data": "invalid",
+"DIAMETER::avp delete": "invalid",
+"DIAMETER::avp flags": "invalid",
+"DIAMETER::avp insert": "invalid",
+"DIAMETER::avp length": "invalid",
+"DIAMETER::avp replace": "invalid",
+"DIAMETER::header application_id": "invalid",
+"DIAMETER::header command_code": "invalid",
+"DIAMETER::header eflag": "invalid",
+"DIAMETER::header end_to_end_id": "invalid",
+"DIAMETER::header hop_by_hop_id": "invalid",
+"DIAMETER::header length": "invalid",
+"DIAMETER::header pflag": "invalid",
+"DIAMETER::header rflag": "invalid",
+"DIAMETER::header tflag": "invalid",
+"DIAMETER::header version": "invalid",
+"DIAMETER::retransmission action": "invalid",
+"DIAMETER::retransmission_default action": "invalid",
+"DNS::additional clear": "invalid",
+"DNS::additional insert": "invalid",
+"DNS::additional remove": "invalid",
+"DNS::answer clear": "invalid",
+"DNS::answer insert": "invalid",
+"DNS::answer remove": "invalid",
+"DNS::authority clear": "invalid",
+"DNS::authority insert": "invalid",
+"DNS::authority remove": "invalid",
+"DNS::edns0 remove": "invalid",
+"DNS::header aa": "invalid",
+"DNS::header ad": "invalid",
+"DNS::header ancount": "invalid",
+"DNS::header arcount": "invalid",
+"DNS::header cd": "invalid",
+"DNS::header id": "invalid",
+"DNS::header nscount": "invalid",
+"DNS::header opcode": "invalid",
+"DNS::header qdcount": "invalid",
+"DNS::header qr": "invalid",
+"DNS::header ra": "invalid",
+"DNS::header rcode": "invalid",
+"DNS::header rd": "invalid",
+"DNS::header tc": "invalid",
+"DNS::tsig remove": "invalid",
+"GTP::header extension": "invalid-warn",
+"HTTP::proxy chain": "invalid-warn",
+"HTTP::proxy uri-rewrite": "invalid-warn",
+"ICAP::header names": "invalid",
+"L7CHECK::protocol set": "invalid",
+"LSN::inbound disable": "invalid",
+"LSN::persistence none": "invalid",
+"MQTT::payload append": "invalid",
+"MQTT::payload length": "invalid",
+"MQTT::payload prepend": "invalid",
+"MQTT::payload replace": "invalid",
+"MQTT::topic add": "invalid",
+"MQTT::topic count": "invalid",
+"MQTT::topic delete": "invalid",
+"MQTT::topic index": "invalid",
+"MQTT::topic list": "invalid",
+"MQTT::topic qos": "invalid",
+"MQTT::topic replace": "invalid",
+"MR::message clone": "invalid",
+"SIP::header at": "invalid",
+"SIP::header count": "invalid",
+"SIP::header exists": "invalid",
+"SIP::header insert": "invalid",
+"SIP::header names": "invalid",
+"SIP::header remove": "invalid",
+"SIP::header replace": "invalid",
+"SIP::header value": "invalid",
+"SIP::header values": "invalid",
+"SIP::response code": "invalid",
+"SIP::response phrase": "invalid",
+"SIP::response rewrite": "invalid",
+"SIP::via branch": "invalid",
+"SIP::via maddr": "invalid",
+"SIP::via proto": "invalid",
+"SIP::via received": "invalid",
+"SIP::via sent_by": "invalid",
+"SSL::forward_proxy cert": "invalid",
+"WS::frame append": "invalid",
+"WS::frame drop": "invalid",
+"WS::request extension": "invalid",
+"WS::response extension": "invalid",
+"event info": "invalid"
+},
+"FIX_HEADER": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"FIX_MESSAGE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"FLOW_INIT": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"GENERICMESSAGE_EGRESS": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"GENERICMESSAGE_INGRESS": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"GTP_GPDU_EGRESS": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"GTP_GPDU_INGRESS": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"GTP_PRIME_EGRESS": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"GTP_PRIME_INGRESS": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"GTP_SIGNALLING_EGRESS": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"GTP_SIGNALLING_INGRESS": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"HTML_COMMENT_MATCHED": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"HTML_TAG_MATCHED": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"HTTP_DISABLED": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"HTTP_PROXY_CONNECT": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"HTTP_PROXY_REQUEST": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"HTTP::proxy chain": "invalid-warn",
+"HTTP::proxy uri-rewrite": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"HTTP_PROXY_RESPONSE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"HTTP_REJECT": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"HTTP_REQUEST": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"SSL::forward_proxy policy": "invalid",
+"event info": "invalid"
+},
+"HTTP_REQUEST_DATA": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"HTTP_REQUEST_RELEASE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"HTTP_REQUEST_SEND": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"HTTP_RESPONSE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"HTTP_RESPONSE_CONTINUE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"HTTP_RESPONSE_DATA": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"HTTP_RESPONSE_RELEASE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ICAP_REQUEST": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"ICAP_RESPONSE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"IN_DOSL7_ATTACK": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"IVS_ENTRY_REQUEST": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"IVS_ENTRY_RESPONSE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"JSON_REQUEST": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"JSON_REQUEST_ERROR": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"JSON_REQUEST_MISSING": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"JSON_RESPONSE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"JSON_RESPONSE_ERROR": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"JSON_RESPONSE_MISSING": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"L7CHECK_CLIENT_DATA": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"L7CHECK_SERVER_DATA": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"LB_FAILED": {
+"ASN1::element init": "invalid-warn",
+"DIAMETER::avp code": "invalid-warn",
+"DIAMETER::header application_id": "invalid-warn",
+"DIAMETER::header command_code": "invalid-warn",
+"DIAMETER::header end_to_end_id": "invalid-warn",
+"DIAMETER::header hop_by_hop_id": "invalid-warn",
+"DIAMETER::header length": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"HTTP::proxy chain": "invalid-warn",
+"HTTP::proxy uri-rewrite": "invalid-warn",
+"MR::message clone": "invalid-warn",
+"SIP::header at": "invalid-warn",
+"SIP::header exists": "invalid-warn",
+"SIP::header value": "invalid-warn"
+},
+"LB_QUEUED": {
+"ASN1::element init": "invalid-warn",
+"DIAMETER::avp code": "invalid-warn",
+"DIAMETER::header application_id": "invalid-warn",
+"DIAMETER::header command_code": "invalid-warn",
+"DIAMETER::header end_to_end_id": "invalid-warn",
+"DIAMETER::header hop_by_hop_id": "invalid-warn",
+"DIAMETER::header length": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"HTTP::proxy chain": "invalid-warn",
+"HTTP::proxy uri-rewrite": "invalid-warn",
+"MR::message clone": "invalid-warn",
+"SIP::header at": "invalid-warn",
+"SIP::header exists": "invalid-warn",
+"SIP::header value": "invalid-warn"
+},
+"LB_SELECTED": {
+"ASN1::element init": "invalid-warn",
+"DIAMETER::avp code": "invalid-warn",
+"DIAMETER::header application_id": "invalid-warn",
+"DIAMETER::header command_code": "invalid-warn",
+"DIAMETER::header end_to_end_id": "invalid-warn",
+"DIAMETER::header hop_by_hop_id": "invalid-warn",
+"DIAMETER::header length": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"HTTP::proxy chain": "invalid-warn",
+"HTTP::proxy uri-rewrite": "invalid-warn",
+"MR::message clone": "invalid-warn",
+"SIP::header at": "invalid-warn",
+"SIP::header exists": "invalid-warn",
+"SIP::header value": "invalid-warn"
+},
+"MQTT_CLIENT_DATA": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"MQTT_CLIENT_EGRESS": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"MQTT_CLIENT_INGRESS": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"MQTT_CLIENT_SHUTDOWN": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"MQTT_SERVER_DATA": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"MQTT_SERVER_EGRESS": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"MQTT_SERVER_INGRESS": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"MR_DATA": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"MR::message clone": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"MR_EGRESS": {
+"ASN1::element init": "invalid-warn",
+"DIAMETER::avp code": "invalid-warn",
+"DIAMETER::header application_id": "invalid-warn",
+"DIAMETER::header command_code": "invalid-warn",
+"DIAMETER::header end_to_end_id": "invalid-warn",
+"DIAMETER::header hop_by_hop_id": "invalid-warn",
+"DIAMETER::header length": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"MR::message clone": "invalid-warn",
+"SIP::header at": "invalid-warn",
+"SIP::header exists": "invalid-warn",
+"SIP::header value": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"MR_FAILED": {
+"ASN1::element init": "invalid-warn",
+"DIAMETER::avp code": "invalid-warn",
+"DIAMETER::header application_id": "invalid-warn",
+"DIAMETER::header command_code": "invalid-warn",
+"DIAMETER::header end_to_end_id": "invalid-warn",
+"DIAMETER::header hop_by_hop_id": "invalid-warn",
+"DIAMETER::header length": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"MR::message clone": "invalid-warn",
+"SIP::header at": "invalid-warn",
+"SIP::header exists": "invalid-warn",
+"SIP::header value": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"MR_INGRESS": {
+"ASN1::element init": "invalid-warn",
+"DIAMETER::avp code": "invalid-warn",
+"DIAMETER::header application_id": "invalid-warn",
+"DIAMETER::header command_code": "invalid-warn",
+"DIAMETER::header end_to_end_id": "invalid-warn",
+"DIAMETER::header hop_by_hop_id": "invalid-warn",
+"DIAMETER::header length": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"MR::message clone": "invalid-warn",
+"SIP::header at": "invalid-warn",
+"SIP::header exists": "invalid-warn",
+"SIP::header value": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"NAME_RESOLVED": {
+"ASN1::element init": "invalid-warn",
+"DIAMETER::avp code": "invalid-warn",
+"DIAMETER::header application_id": "invalid-warn",
+"DIAMETER::header command_code": "invalid-warn",
+"DIAMETER::header end_to_end_id": "invalid-warn",
+"DIAMETER::header hop_by_hop_id": "invalid-warn",
+"DIAMETER::header length": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"HTTP::proxy chain": "invalid-warn",
+"HTTP::proxy uri-rewrite": "invalid-warn",
+"MR::message clone": "invalid-warn",
+"SIP::header at": "invalid-warn",
+"SIP::header exists": "invalid-warn",
+"SIP::header value": "invalid-warn"
+},
+"PCP_REQUEST": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"PCP_RESPONSE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"PEM_POLICY": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"PEM_SUBS_SESS_CREATED": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"PEM_SUBS_SESS_DELETED": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"PEM_SUBS_SESS_UPDATED": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"PERSIST_DOWN": {
+"ASN1::element init": "invalid-warn",
+"DIAMETER::avp code": "invalid-warn",
+"DIAMETER::header application_id": "invalid-warn",
+"DIAMETER::header command_code": "invalid-warn",
+"DIAMETER::header end_to_end_id": "invalid-warn",
+"DIAMETER::header hop_by_hop_id": "invalid-warn",
+"DIAMETER::header length": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"HTTP::proxy chain": "invalid-warn",
+"HTTP::proxy uri-rewrite": "invalid-warn",
+"MR::message clone": "invalid-warn",
+"SIP::header at": "invalid-warn",
+"SIP::header exists": "invalid-warn",
+"SIP::header value": "invalid-warn"
+},
+"PING_REQUEST_READY": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"PING_RESPONSE_READY": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"PROTOCOL_INSPECTION_MATCH": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"QOE_PARSE_DONE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"RADIUS_AAA_ACCT_REQUEST": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"RADIUS_AAA_ACCT_RESPONSE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"RADIUS_AAA_AUTH_REQUEST": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"RADIUS_AAA_AUTH_RESPONSE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"REWRITE_REQUEST": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"REWRITE_REQUEST_DONE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"REWRITE_RESPONSE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"REWRITE_RESPONSE_DONE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"RTSP_REQUEST": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"RTSP_REQUEST_DATA": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"RTSP_RESPONSE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"RTSP_RESPONSE_DATA": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"RULE_INIT": {
+"ACCESS::acl eval": "invalid-warn",
+"ACCESS::acl lookup": "invalid-warn",
+"ACCESS::acl matched": "invalid-warn",
+"ACCESS::acl result": "invalid-warn",
+"ACCESS::ephemeral-auth create": "invalid-warn",
+"ACCESS::oauth sign": "invalid-warn",
+"BOTDEFENSE::cs_attribute device_id": "invalid-warn",
+"DATAGRAM::ip6 hop_limit": "invalid-warn",
+"DATAGRAM::l2 dest": "invalid-warn",
+"DATAGRAM::udp payload": "invalid-warn",
+"DIAMETER::retransmission action": "invalid-warn",
+"DIAMETER::retransmission_default action": "invalid-warn",
+"GENERICMESSAGE::peer name": "invalid-warn",
+"HTTP2::header remove": "invalid-warn",
+"HTTP2::header replace": "invalid-warn",
+"HTTP2::stream id": "invalid-warn",
+"HTTP2::stream priority": "invalid-warn",
+"HTTP::header at": "invalid-warn",
+"HTTP::header count": "invalid-warn",
+"HTTP::header exists": "invalid-warn",
+"HTTP::header insert": "invalid-warn",
+"HTTP::header insert_modssl_fields": "invalid-warn",
+"HTTP::header is_keepalive": "invalid-warn",
+"HTTP::header is_redirect": "invalid-warn",
+"HTTP::header lws": "invalid-warn",
+"HTTP::header names": "invalid-warn",
+"HTTP::header remove": "invalid-warn",
+"HTTP::header replace": "invalid-warn",
+"HTTP::header sanitize": "invalid-warn",
+"HTTP::header value": "invalid-warn",
+"HTTP::header values": "invalid-warn",
+"HTTP::proxy addr": "invalid-warn",
+"HTTP::proxy chain": "invalid",
+"HTTP::proxy disable": "invalid-warn",
+"HTTP::proxy enable": "invalid-warn",
+"HTTP::proxy exists": "invalid-warn",
+"HTTP::proxy iptuple": "invalid-warn",
+"HTTP::proxy port": "invalid-warn",
+"HTTP::proxy rtdom": "invalid-warn",
+"HTTP::proxy uri-rewrite": "invalid",
+"L7CHECK::protocol set": "invalid-warn",
+"LSN::inbound disable": "invalid-warn",
+"LSN::persistence none": "invalid-warn",
+"MQTT::payload append": "invalid-warn",
+"MQTT::payload length": "invalid-warn",
+"MQTT::payload prepend": "invalid-warn",
+"MQTT::payload replace": "invalid-warn",
+"MQTT::topic add": "invalid-warn",
+"MQTT::topic count": "invalid-warn",
+"MQTT::topic delete": "invalid-warn",
+"MQTT::topic index": "invalid-warn",
+"MQTT::topic list": "invalid-warn",
+"MQTT::topic qos": "invalid-warn",
+"MQTT::topic replace": "invalid-warn",
+"MR::message clone": "invalid-warn",
+"PEM::flow transactional disable": "invalid-warn",
+"PEM::session config policy": "invalid-warn",
+"PEM::subscriber config policy": "invalid-warn",
+"SIP::header at": "invalid-warn",
+"SIP::header count": "invalid-warn",
+"SIP::header exists": "invalid-warn",
+"SIP::header insert": "invalid-warn",
+"SIP::header names": "invalid-warn",
+"SIP::header remove": "invalid-warn",
+"SIP::header replace": "invalid-warn",
+"SIP::header value": "invalid-warn",
+"SIP::header values": "invalid-warn",
+"SIP::response code": "invalid-warn",
+"SIP::response phrase": "invalid-warn",
+"SIP::response rewrite": "invalid-warn",
+"SIP::via branch": "invalid-warn",
+"SIP::via maddr": "invalid-warn",
+"SIP::via proto": "invalid-warn",
+"SIP::via received": "invalid-warn",
+"SIP::via sent_by": "invalid-warn",
+"SIP::via ttl": "invalid-warn",
+"SSL::alpn set": "invalid",
+"WS::frame append": "invalid-warn",
+"WS::frame drop": "invalid-warn",
+"WS::frame eom": "invalid-warn",
+"WS::frame insert": "invalid-warn",
+"WS::frame mask": "invalid-warn",
+"WS::request extension": "invalid-warn",
+"WS::response extension": "invalid-warn",
+"WS::response valid": "invalid-warn",
+"WS::response version": "invalid-warn",
+"redirect to": "invalid-warn"
+},
+"SA_PICKED": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"SERVERSSL_CLIENTHELLO_SEND": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"SERVERSSL_DATA": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"SERVERSSL_HANDSHAKE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"SERVERSSL_SERVERCERT": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"SERVERSSL_SERVERHELLO": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"SERVER_CLOSED": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"SERVER_CONNECTED": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"SERVER_DATA": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"SERVER_INIT": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"SIP_REQUEST": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SIP::header at": "invalid-warn",
+"SIP::header exists": "invalid-warn",
+"SIP::header value": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"SSL::forward_proxy verified_handshake": "invalid",
+"event info": "invalid"
+},
+"SIP_REQUEST_SEND": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SIP::header at": "invalid-warn",
+"SIP::header exists": "invalid-warn",
+"SIP::header value": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"SIP_RESPONSE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SIP::header at": "invalid-warn",
+"SIP::header exists": "invalid-warn",
+"SIP::header value": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"SIP_RESPONSE_SEND": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SIP::header at": "invalid-warn",
+"SIP::header exists": "invalid-warn",
+"SIP::header value": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"SOCKS_REQUEST": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"SSE_RESPONSE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"STREAM_MATCHED": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"TAP_REQUEST": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"TDS_REQUEST": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"TDS_RESPONSE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"USER_REQUEST": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"USER_RESPONSE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"event info": "invalid"
+},
+"WS_CLIENT_DATA": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"WS_CLIENT_FRAME": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"WS_CLIENT_FRAME_DONE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"WS_REQUEST": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"WS_RESPONSE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"WS_SERVER_DATA": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"WS_SERVER_FRAME": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"WS_SERVER_FRAME_DONE": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+},
+"XML_CONTENT_BASED_ROUTING": {
+"ASN1::element init": "invalid-warn",
+"GTP::header extension": "invalid-warn",
+"SSL::forward_proxy cert": "invalid",
+"event info": "invalid"
+}
+},
+"source": "BIG-IP 21.1.0.1 build 0.0.26 rule loader (`tmsh load sys config merge file \u2026 verify`), 2026-11-28",
+"verdicts": {
+"invalid": "load error naming the event context",
+"invalid-warn": "loads with the 'errors were not caught before' context warning",
+"valid": "no context message (argument validity not covered)"
+}
+}

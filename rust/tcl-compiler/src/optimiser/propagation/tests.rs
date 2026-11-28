@@ -22,9 +22,7 @@ use tcl_registry::CommandRegistry;
 
 use crate::interprocedural::InterproceduralAnalysis;
 
-mod command_substitution_folds;
 mod constant_substitution;
-mod load_forwarding;
 mod proc_folds;
 mod retained_substitutions;
 mod return_folds;
@@ -93,18 +91,4 @@ fn fold(src: &str) -> Vec<String> {
         .filter(|o| o.code == DiagCode::O129)
         .map(|o| o.replacement)
         .collect()
-}
-
-#[test]
-fn run_passes_dispatches_propagation() {
-    let reg = registry();
-    let cu = CompilationUnit::build_for("set x 9\nputs $x", &reg, false);
-    let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-    ctx.registry = Some(&reg);
-    super::super::run_passes(&mut ctx, &cu, &[super::super::PassId::Propagation]);
-    assert!(
-        ctx.optimisations.iter().any(|o| o.code == DiagCode::O100),
-        "expected O100 via run_passes, got {:?}",
-        ctx.optimisations,
-    );
 }

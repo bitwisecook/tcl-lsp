@@ -1352,6 +1352,3 @@ impl OriginalSourceClassDeclaration {
         })
     }
 }
-
-#[cfg(test)]
-mod tests;

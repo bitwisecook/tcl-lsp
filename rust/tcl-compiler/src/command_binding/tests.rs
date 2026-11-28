@@ -16,55 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::interprocedural::test_body_identity::fixture_id;
-
-mod cfg_lattice;
-mod compilation_lookup_advice;
-mod evaluated_bodies;
 mod module_bindings;
 mod mutation_summary;
-mod source_walk;
 
 use super::*;
-use crate::compilation_unit::CompilationUnit;
-
-fn analyse(src: &str) -> (CompilationUnit, CommandRegistry) {
-    let reg = CommandRegistry::build_default()
-        .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let cu = CompilationUnit::build_for(src, &reg, false);
-    (cu, reg)
-}
-
-fn source_proof(
-    source: &str,
-    head: &str,
-    dialect: tcl_native_model::InvocationDialect,
-) -> SourceInvocationBinding {
-    let registry = CommandRegistry::build_default();
-    let binding = SourceCommandBindings::analyse_with_options(
-        source,
-        tcl_lexer::LexerConfig::default(),
-        &registry,
-        SourceAnalysisOptions {
-            invocation_dialect: Some(dialect),
-            native_compilation: crate::environment_ingress::authoring_native_compilation(),
-            ..SourceAnalysisOptions::default()
-        },
-    );
-    binding.invocation_at_source(head, u32::try_from(source.rfind(head).unwrap()).unwrap())
-}
-
-fn allocation_source(source: &str) -> SourceCommandBindings {
-    SourceCommandBindings::analyse_with_options(
-        source,
-        tcl_lexer::LexerConfig::default(),
-        &CommandRegistry::build_default(),
-        SourceAnalysisOptions {
-            native_compilation: crate::environment_ingress::authoring_native_compilation(),
-            invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
-                tcl_dialect::TclVersion::V8_6,
-            )),
-            ..SourceAnalysisOptions::default()
-        },
-    )
-}

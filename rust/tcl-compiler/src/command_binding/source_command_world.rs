@@ -23,8 +23,6 @@
 //! compatibility labels never recover their bytes. A modeled publication is
 //! independent of native interpreter existence, compilation and body entry.
 
-#[cfg(test)]
-use super::SourceCommandBindings;
 use super::{
     Arc, ModuleCommandBindings, SourceCommandDefinition, SourceExecutionContext,
     SourceNativeInvocation,
@@ -33,8 +31,6 @@ use crate::signature_scan::scope::SignatureSourceNameInput;
 use tcl_core_types::ByteCommandSlot;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::namespace::{SignatureNamespaceScope, SourceNamespaceKey};
-#[cfg(test)]
-use tcl_registry::CommandBindingDefinitionKind;
 use tcl_registry::{InvocationFacts, TransitionSubject};
 use tcl_syntax::naming::{NamePolicyProtocol, NativeNameProtocol};
 
@@ -1176,6 +1172,3 @@ pub(super) fn namespace_body_world_closed_on_normal_return(
         && !normal.source_execution_observed(None)
         && normal.unknown_handler_is_original()
 }
-
-#[cfg(test)]
-mod tests;

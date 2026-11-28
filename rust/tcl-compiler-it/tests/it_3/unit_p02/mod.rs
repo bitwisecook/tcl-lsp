@@ -36,3 +36,5 @@
 //! - `analyser/diagnostics/var_command`
 //! - `analyser/diagnostics/version_gate`
 //! - `analyser/diagnostics/widget_command`
+
+mod diagnostics;

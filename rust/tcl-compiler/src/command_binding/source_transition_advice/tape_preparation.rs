@@ -87,33 +87,6 @@ impl super::super::SourceCommandBindings {
         self.final_state.logical_source_name_advice_input()
     }
 
-    #[cfg(test)]
-    pub(super) fn prepare_source_advice_tape(
-        &self,
-        context: &ContextRegistry,
-    ) -> Option<AdviceTapeInputs<'_>> {
-        let seed = self.original_source_transition_seed()?;
-        let prepared = seed
-            .prepare_source_advice_tape(context, OriginalSourceCataloguePurpose::CompleteProgram)?;
-        Some(AdviceTapeInputs {
-            origin: self.source_origin()?,
-            config: prepared.config,
-            policy: prepared.policy,
-            dialect: prepared.dialect,
-            plan: prepared.plan,
-        })
-    }
-
-    #[cfg(test)]
-    pub(super) fn initial_source_advice_graph(
-        &self,
-        context: &ContextRegistry,
-        policy: &AdviceNamingPolicy,
-    ) -> Option<AdviceGraph> {
-        self.original_source_transition_seed()?
-            .initial_source_advice_graph(context, policy)
-    }
-
     pub(in super::super) fn original_source_transition_seed(
         &self,
     ) -> Option<OriginalSourceTransitionSeed> {

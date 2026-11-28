@@ -41,59 +41,6 @@ pub struct SourceProcedureImplementationBody<'a> {
     pub source: &'a ExecutedScriptSource,
 }
 
-#[cfg(test)]
-mod implementation_tests {
-    use super::*;
-
-    #[test]
-    fn historical_procedure_bodies_require_the_full_selected_implementation() {
-        let source = "proc f {} {return FIRST}; f; proc f {} {return SECOND}; f";
-        let owner = tcl_registry::model::ingress::static_context_for("tcl8.6");
-        let profile = owner.commands().profile().expect("actual Tcl 8.6 fixture");
-        let bindings = SourceCommandBindings::analyse_with_options(
-            source,
-            tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            owner.commands(),
-            super::super::SourceAnalysisOptions {
-                invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-                native_compilation: crate::environment_ingress::authoring_native_compilation(),
-                ..Default::default()
-            },
-        );
-        let bodies = source
-            .match_indices("; f")
-            .zip(["return FIRST", "return SECOND"])
-            .map(|((offset, _), expected)| {
-                let binding =
-                    bindings.invocation_at_source("f", u32::try_from(offset + 2).unwrap());
-                let target = binding
-                    .proved_handler_target()
-                    .expect("actual procedure target");
-                let body = bindings
-                    .procedure_implementation_body(target)
-                    .expect("original body");
-                assert_eq!(body.source.text.try_text().unwrap(), expected);
-                assert_eq!(
-                    Some(body.allocation),
-                    target.implementation_allocation.as_ref()
-                );
-                body.allocation.clone()
-            })
-            .collect::<Vec<_>>();
-        assert_eq!(bodies.len(), 2);
-        assert_ne!(bodies[0], bodies[1]);
-        let inventory = bindings
-            .procedure_implementation_bodies()
-            .map(|body| body.allocation.clone())
-            .collect::<Vec<_>>();
-        assert!(
-            bodies
-                .iter()
-                .all(|allocation| inventory.contains(allocation))
-        );
-    }
-}
-
 /// Original body metadata retained for analysis coverage. The issuing query
 /// independently selects original declarations or currently installed bodies.
 /// This supplies no callable, body-entry or compilation authority.

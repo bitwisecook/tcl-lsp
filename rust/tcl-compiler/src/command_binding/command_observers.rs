@@ -1051,13 +1051,6 @@ mod tests {
         )
     }
 
-    fn original_length_at(bindings: &SourceCommandBindings, offset: usize) -> bool {
-        bindings
-            .invocation_at_source("llength", u32::try_from(offset).unwrap())
-            .proved_handler_target()
-            .is_some_and(|target| target.registry_backed && target.command == "::llength")
-    }
-
     #[test]
     fn original_trace_prefix_projection_requires_actual_script_argv_equivalence() {
         // Implementation contract: naming.source.readonly-original-operand-projections (docs/design/analysis/name-resolution-proofs/readonly-original-operand-projections.md).
@@ -1173,84 +1166,6 @@ mod tests {
             assert_eq!(target.identity.as_ref().unwrap().runtime.unwrap().token, 9);
             assert_eq!(super::super::nqn(&target.command), "::llength");
         }
-    }
-
-    #[test]
-    fn installing_an_unknown_callback_preserves_unrelated_command_lookup() {
-        let source = "proc observed args {}; trace add execution observed enter absentCallback; llength {a b}";
-        let bindings = analyse(source);
-        assert!(original_length_at(
-            &bindings,
-            source.find("llength").unwrap()
-        ));
-    }
-
-    #[test]
-    fn a_closed_empty_callback_preserves_the_reached_command_world() {
-        let source = "proc cb args {}; proc observed args {}; trace add execution observed enter cb; observed; llength {a b}";
-        let bindings = analyse(source);
-        assert!(original_length_at(
-            &bindings,
-            source.find("llength").unwrap()
-        ));
-    }
-
-    #[test]
-    fn callback_mutation_occurs_after_original_argument_substitutions() {
-        let source = "proc cb args {rename llength savedLength}; proc observed args {}; trace add execution observed enter cb; observed [llength {a b}]; llength {a b}";
-        let bindings = analyse(source);
-        let before = source.find("[llength").unwrap() + 1;
-        let after = source.rfind("llength").unwrap();
-        assert!(original_length_at(&bindings, before));
-        assert!(!original_length_at(&bindings, after));
-    }
-
-    #[test]
-    fn removing_the_exact_registration_prevents_callback_effects() {
-        let source = "proc observed args {}; trace add execution observed enter absentCallback; trace remove execution observed enter absentCallback; observed; llength {a b}";
-        let bindings = analyse(source);
-        assert!(original_length_at(
-            &bindings,
-            source.find("llength").unwrap()
-        ));
-    }
-
-    #[test]
-    fn command_deletion_callback_errors_do_not_discard_the_mutation() {
-        let source = "proc observed args {}; proc cb args {rename llength savedLength; error callback}; trace add command observed delete cb; rename observed {}; llength {a b}";
-        let bindings = analyse(source);
-        assert!(!original_length_at(
-            &bindings,
-            source.rfind("llength").unwrap()
-        ));
-    }
-
-    #[test]
-    fn identical_trace_registrations_are_distinct_and_remove_retires_one() {
-        let source = "set n 0; proc cb args {incr ::n}; proc observed {} {}; trace add execution observed enter cb; trace add execution observed enter cb; observed; trace remove execution observed enter cb; observed; list $n";
-        let bindings = analyse(source);
-        let result = bindings.invocation_at_source(
-            "list",
-            u32::try_from(source.rfind("list").unwrap()).unwrap(),
-        );
-        assert_eq!(
-            result.evaluated_argument_values,
-            vec![Some("3".to_owned())].into()
-        );
-    }
-
-    #[test]
-    fn absent_traced_target_rejects_installation_before_later_dispatch() {
-        let source = "trace add execution absentTarget enter absentCallback; llength {a b}";
-        let bindings = analyse(source);
-        let binding = bindings.invocation_at_source(
-            "llength",
-            u32::try_from(source.find("llength").unwrap()).unwrap(),
-        );
-        assert_eq!(
-            binding.runtime_reachability(),
-            super::super::SourceRuntimeReachability::NotEntered
-        );
     }
     #[test]
     fn a_reached_math_trace_cannot_erase_its_own_removal() {

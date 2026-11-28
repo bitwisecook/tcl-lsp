@@ -41,16 +41,6 @@ mod unused_bindings;
 mod value_domains;
 
 #[cfg(test)]
-use dead_stores::original_store_metadata;
-#[cfg(test)]
-pub(crate) use dead_stores::report_original_store_diagnostic_gates;
-#[cfg(test)]
-use no_match_outputs::selected_matcher_no_match_outputs;
-#[cfg(test)]
-use read_before_set::barrier_body_locally_sets;
-#[cfg(test)]
-pub(super) use unused_bindings::body_references_param;
-#[cfg(test)]
 use value_domains::collect_expr_command_texts;
 #[cfg(test)]
 pub(super) use value_domains::find_ipv6_candidates;
@@ -450,28 +440,4 @@ fn namespace_of(qualified_name: &str) -> String {
 mod issue996_tests;
 
 #[cfg(test)]
-mod source_body_purpose_tests;
-
-#[cfg(test)]
-mod original_variable_anchor_tests;
-
-#[cfg(test)]
-mod original_matcher_admission_tests;
-
-#[cfg(test)]
-mod original_store_context_tests;
-
-#[cfg(test)]
-mod original_body_parser_config_tests;
-
-#[cfg(test)]
-mod original_condition_child_purpose_tests;
-
-#[cfg(test)]
-mod original_condition_extent_tests;
-
-#[cfg(test)]
 mod constructed_projection_tests;
-
-#[cfg(test)]
-mod original_formal_diagnostic_source_tests;

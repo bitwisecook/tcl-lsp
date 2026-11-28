@@ -10,8 +10,9 @@ Measured answers are standalone files under
 [`evidence/tcl`](../../../../evidence/tcl/README.md) named `bigip-*`. Cases that
 share a harness link a [fixture](../../../../evidence/tcl/fixtures/README.md)
 holding the setup and template, and record only their own setup, operation
-and cleanup with the decoded results. Use the [main request](../../f5/REQUEST.md),
-the [answer template](../../f5/ANSWER-TEMPLATE.md) and the
+and cleanup with the decoded results. The bundle's open questions are tracked in
+[`evidence/bigip/questions/corpus-f5-rule-procedures.md`](../../../../evidence/bigip/questions/corpus-f5-rule-procedures.md);
+ask and answer BIG-IP questions only under [`evidence/bigip/`](../../../../evidence/bigip/README.md), with the
 [appliance infrastructure](../../../../scripts/dev/bigip-probes/README.md).
 
 ## Exact questions and inputs

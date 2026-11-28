@@ -159,10 +159,12 @@ const SUBCOMMANDS: &[SubCommand] = &[
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
         ..SubCommand::DEFAULT
     },
+    // Over HTTP/1, `replace` also takes undocumented start-line pseudo-header names that no read subcommand
+    // sees (BIG-IP 21.1.0.1, `evidence/bigip/questions/http-header-pseudo-names.md`).
     SubCommand {
         name: "replace",
         arity: Arity::new(1, 2),
-        detail: "Replace header value.",
+        detail: "Replace header value. Undocumented (BIG-IP 21.1, HTTP/1): the pseudo-names `:M` (method), `:U` (URI) and `:V` (version, given as `HTTP/1.x`) rewrite the request line, and `:S` (status code) rewrites the response status line. On the other side they fail with `ERR_NOT_SUPPORTED`. They are write-only: `value`, `exists`, `count` and `names` never see them.",
         synopsis: "HTTP::header replace <name> ?<string>?",
         mutator: true,
         subcommand_forms: &[CommandForm {
@@ -190,7 +192,9 @@ const SUBCOMMANDS: &[SubCommand] = &[
     SubCommand {
         name: "value",
         arity: Arity::new(1, 2),
-        detail: "Read the last header value or set the header.",
+        // With two arguments this is the setter, whatever the first word looks like: `value -all <name>` sets a header
+        // named `-all` and sends it (BIG-IP 21.1.0.1, `evidence/tcl/bigip-bq-http-header-dash-all-value-dash-all-S.md`).
+        detail: "Read the last header value or set the header. There is no `-all` option: with two arguments this is the setter, so `value -all <name>` sets and sends a header named `-all`.",
         synopsis: "HTTP::header value <name> ?value?",
         subcommand_forms: &[
             CommandForm {
@@ -242,7 +246,7 @@ pub const fn spec() -> CommandSpec {
                 "HTTP::header <name> ?value?",
                 "HTTP::header <subcommand> ?arg ...?",
             ],
-            snippet: "Use an exact subcommand or supply a header name. A header name alone reads the last value. A name followed by a value writes the header.",
+            snippet: "Use an exact subcommand or supply a header name. A header name alone reads the last value. A name followed by a value writes the header. Undocumented (measured on BIG-IP 21.1, HTTP/1): `HTTP::header replace` with `:M`, `:U` or `:V` rewrites the request method, URI or version, and with `:S` the response status code; these names are write-only.",
             source: "https://clouddocs.f5.com/api/irules/HTTP__header.html",
             examples: "",
             return_value: "",

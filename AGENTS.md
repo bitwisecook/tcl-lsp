@@ -31,7 +31,8 @@ observations as minimised [execution evidence](docs/design/contracts/tcl-executi
 (the script that ran and the result the question depends on, with a shared
 fixture for a common harness), never as archives, raw logs, whole
 configurations, build outputs, run receipts, scratch mirrors or progress
-snapshots. Do not record content hashes unless the hash is what was measured. Before pausing or handing off, record
+snapshots. Do not record content hashes unless the hash is what was measured. Questions that need a BIG-IP appliance are asked and answered only in
+[`evidence/bigip/questions/`](evidence/bigip/questions/README.md) ([how](evidence/bigip/README.md)). Before pausing or handing off, record
 the current obligations, exact validation/evidence paths, blockers and next
 actions in the project's active coordination documents. Keep these documents
 as a current snapshot; git records the sequence of completed changes. Coordinate

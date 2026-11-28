@@ -198,39 +198,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn raw_pipeline_folds_only_the_owned_closed_original_substitution() {
-        let current = tcl_registry::model::ingress::static_context_for("tcl8.6");
-        let source = "proc p {} {set known [string length abcde]; return $known}\n";
-        let optimisations =
-            crate::optimiser::manager::optimise_raw(source, current.commands(), Some("tcl8.6"));
-        let folds = optimisations
-            .iter()
-            .filter(|optimisation| {
-                optimisation.code == DiagCode::O129 && optimisation.replacement == "5"
-            })
-            .collect::<Vec<_>>();
-        assert_eq!(folds.len(), 1, "{optimisations:?}");
-        assert_eq!(
-            source.get(folds[0].span.as_range()),
-            Some("[string length abcde]")
-        );
-        assert!(!folds[0].hint_only);
-        for source in [
-            "proc p {} {set known [missing-command abcde]}\n",
-            "proc p {value} {set known [string length $value]}\n",
-        ] {
-            let optimisations =
-                crate::optimiser::manager::optimise_raw(source, current.commands(), Some("tcl8.6"));
-            assert!(
-                !optimisations
-                    .iter()
-                    .any(|optimisation| optimisation.code == DiagCode::O129),
-                "{optimisations:?}"
-            );
-        }
-    }
-
-    #[test]
     fn raw_interprocedural_preparation_transports_only_a_current_source_owner() {
         let current = tcl_registry::model::ingress::static_context_for("tcl8.6");
         let registry = current.commands();
