@@ -5349,10 +5349,13 @@ name = "tcl-spec-studio-it"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "tcl-compiler",
  "tcl-dialect",
+ "tcl-lexer",
  "tcl-registry",
  "tcl-spec-studio",
  "tcl-spectcl",
+ "tcl-syntax",
 ]
 
 [[package]]

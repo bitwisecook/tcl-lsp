@@ -85,8 +85,6 @@ use command_seed::{
     command_advanced, command_docs, command_hooks, command_identity, command_options,
     command_taint, command_types,
 };
-#[cfg(test)]
-pub(crate) use definition_grammar::clause_grammar;
 pub use definition_grammar::definition_body_block;
 #[cfg(test)]
 use field_values::dialects;

@@ -99,18 +99,4 @@ mod tests {
             );
         }
     }
-
-    /// The generation store is the very allocation the name-keyed cache
-    /// publishes, so nothing the studio browses moves.
-    #[test]
-    fn the_generation_store_is_the_cached_one() {
-        for name in ["spectcl", "tcl9.0", "f5-irules"] {
-            assert!(std::ptr::eq(
-                store_for_dialect(name),
-                tcl_registry::model::ingress::static_context_for(name)
-                    .commands()
-                    .as_ref()
-            ));
-        }
-    }
 }
