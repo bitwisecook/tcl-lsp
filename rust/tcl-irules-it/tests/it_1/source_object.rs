@@ -23,8 +23,8 @@ mod tests {
 
     #[test]
     fn original_data_group_operands_keep_unknown_item_and_refuse_unknown_reference() {
-        crate::support::install_surfaces();
         use InvocationWord::{Dynamic, Expanded, Literal};
+        crate::support::install_surfaces();
         let context = tcl_registry::model::ingress::static_context_for("f5-irules");
         let select = |args: &[InvocationWord<'_>]| {
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
@@ -67,8 +67,8 @@ mod tests {
 
     #[test]
     fn typed_configuration_decline_does_not_reenter_literal_compatibility() {
-        crate::support::install_surfaces();
         use InvocationWord::Literal;
+        crate::support::install_surfaces();
         let context = tcl_registry::model::ingress::static_context_for("f5-irules");
         for args in [
             vec!["match", "item", "equals", "dg", "extra"],

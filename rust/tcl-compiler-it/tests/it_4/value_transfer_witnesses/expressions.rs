@@ -28,10 +28,10 @@ use super::*;
 /// synthetic `bpfexpr` stands for the frontend's expression arguments.
 #[test]
 fn a_bpf_expression_never_takes_the_tcl_answer() {
-    crate::install_surfaces();
     use tcl_registry::spec::CommandSpec;
     use tcl_registry::value_transfer::SemanticsDeclaration;
     use tcl_registry::value_transfer::builtins::BPF_EXPR;
+    crate::install_surfaces();
     let mut registry = tcl_registry::CommandRegistry::build_default();
     registry.insert(CommandSpec {
         name: "bpfexpr",

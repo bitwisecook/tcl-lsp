@@ -364,10 +364,10 @@ fn wasm_view_serialises_multiple_mixed_regions_in_node_order() {
 
 #[test]
 fn interproc_view_shows_what_every_call_passes_and_its_withdrawal() {
-    support::install_surfaces();
     const HELPER: &str = "proc helper {mode} {\n\
              if {$mode eq \"prod\"} { set x 1 } else { set x 2 }\n\
              }\nhelper prod\nhelper prod\n";
+    support::install_surfaces();
     let seeded = serialise_result(&run_pipeline(HELPER, "tcl8.6"))["interprocedural"].clone();
     let entry = seeded
         .as_array()

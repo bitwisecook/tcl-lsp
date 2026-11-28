@@ -137,11 +137,11 @@ mod list_quoted_script_arguments {
 
     #[test]
     fn tn_a_dynamic_build_stays_an_opaque_barrier() {
-        crate::install_surfaces();
         // `[list $cb inner 1]` names no statically known command, and
         // `[$build …]` is not a list build at all — both keep today's
         // behaviour rather than guessing.
         use tcl_compiler::analyser::ScopeKind;
+        crate::install_surfaces();
         for src in [
             "proc f {} {\n    uplevel 1 [list $cb inner 1]\n}\n",
             "proc f {} {\n    uplevel 1 [$build inner]\n}\n",

@@ -342,11 +342,11 @@ if {$total > 5} {
 
     #[test]
     fn format_constant_rejects_nan() {
-        crate::install_surfaces();
         // The value formatter `format_tcl_value` must render NaN so it cannot be
         // spliced back as a substitutable numeric literal (42 → "42"; 1 → "1";
         // 0 → "0"; NaN → not a finite numeric literal).
         use tcl_compiler::{TclValue, format_tcl_value};
+        crate::install_surfaces();
         // Non-NaN values format to their Tcl text. (Tcl booleans are Int(0/1).)
         assert_eq!(format_tcl_value(&TclValue::Int(42)), "42");
         assert_eq!(format_tcl_value(&TclValue::Int(1)), "1");

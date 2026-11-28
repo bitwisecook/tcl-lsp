@@ -188,8 +188,8 @@ fn sweep_lifecycle_ordering_is_valid_everywhere() {
 /// f5-dialect: the event/profile releases are F5 facts, not tclsh.
 #[test]
 fn sweep_lifecycle_seed_cases() {
-    crate::install_surfaces();
     use tcl_registry::lifecycle::LifecycleState;
+    crate::install_surfaces();
 
     let events = EventRegistry::build();
 

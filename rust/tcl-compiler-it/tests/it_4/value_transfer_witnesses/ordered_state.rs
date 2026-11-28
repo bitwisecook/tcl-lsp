@@ -256,12 +256,12 @@ fn a_nested_write_in_a_host_prints_what_tclsh_prints() {
 /// optimiser, and the values the lattice holds are the ones printed.
 #[test]
 fn a_command_substitution_lands_its_writes_beside_its_result() {
-    crate::install_surfaces();
     type Program = (
         &'static str,
         &'static str,
         &'static [(&'static str, &'static str)],
     );
+    crate::install_surfaces();
     let programs: [Program; 7] = [
         (
             "proc p {} {set n 1; set a [incr n]; return \"$a $n\"}\nputs [p]\n",

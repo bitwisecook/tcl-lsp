@@ -557,10 +557,10 @@ fn catch_body_empty_pushes_empty() {
 
 #[test]
 fn detect_const_expr_error_modulo_by_zero() {
-    crate::install_surfaces();
     // detect_const_expr_error covers `%` by a constant zero as well as `/`.
     use tcl_codegen::codegen::control_flow::detect_const_expr_error;
     use tcl_compiler::expr_ast::{BinOp, ExprNode};
+    crate::install_surfaces();
     let node = ExprNode::Binary {
         op: BinOp::Mod,
         left: Box::new(ExprNode::Literal {
@@ -583,10 +583,10 @@ fn detect_const_expr_error_modulo_by_zero() {
 
 #[test]
 fn detect_const_expr_error_non_constant_divisor() {
-    crate::install_surfaces();
     // A non-literal divisor (a variable) is not a compile-time error.
     use tcl_codegen::codegen::control_flow::detect_const_expr_error;
     use tcl_compiler::expr_ast::{BinOp, ExprNode};
+    crate::install_surfaces();
     let node = ExprNode::Binary {
         op: BinOp::Div,
         left: Box::new(ExprNode::Literal {

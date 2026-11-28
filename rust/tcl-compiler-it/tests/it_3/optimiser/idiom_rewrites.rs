@@ -31,8 +31,8 @@ use super::*;
 
 #[test]
 fn pattern_match_simplification_negatives_hold() {
-    crate::install_surfaces();
     const IR: &str = "f5-irules";
+    crate::install_surfaces();
     // Negative cases that must remain `matches_regex` / `matches_glob`.
     // These all hold (the construct is simply never simplified).
     let neg = [

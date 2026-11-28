@@ -706,9 +706,9 @@ fn the_expected_divergence_ledger_is_well_formed() {
 /// program is selected and rejects nothing.
 #[test]
 fn a_failed_native_add_names_every_rejected_premise() {
-    crate::install_surfaces();
     const PROGRAM: &str =
         "proc add {b c} {return [expr {$b + $c}]}\nset d 2\nset e 4\nputs [add $d $e]\n";
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );

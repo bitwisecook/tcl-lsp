@@ -198,8 +198,8 @@ fn the_extension_claims_moved(legacy: &tcl_spectcl::Pack, modern: &tcl_spectcl::
 /// the VM can execute one to the same answer. Three readings, one result.
 #[test]
 fn every_shipped_pack_upgrades_to_2_0_and_loads_identically() {
-    crate::install_surfaces();
     use tcl_spectcl::{EvalOptions, UpgradeOptions, UpgradeStatus, upgrade_source};
+    crate::install_surfaces();
 
     let root = repo_root();
     // The interpreter route is what the fast path exists to avoid: 20k

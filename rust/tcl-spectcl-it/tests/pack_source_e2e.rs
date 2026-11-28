@@ -605,8 +605,8 @@ fn real_shell(release: &str, definition: &str, call: &str) -> Shell {
 /// rows.
 #[test]
 fn a_derived_body_runs_under_the_release_the_call_is_analysed_under() {
-    crate::install_surfaces();
     const ALL: &[&str] = &["8.4", "8.5", "8.6", "9.0", "9.1"];
+    crate::install_surfaces();
 
     let cat = "proc vendor::f {a b} {string cat $a $b}";
     for (dialect, expected) in [

@@ -89,8 +89,8 @@ fn every_definition_grammar() -> Vec<(
 /// - only a wrapper shifts what it wraps, and a wrapper is `Configuration`.
 #[test]
 fn every_member_carries_an_effect_that_agrees_with_its_roles() {
-    crate::install_surfaces();
     use tcl_registry::definer::{MemberEffect, MemberKind};
+    crate::install_surfaces();
     let grammars = every_definition_grammar();
     let mut members = 0usize;
     for (path, grammar) in &grammars {
@@ -196,10 +196,10 @@ fn every_member_carries_an_effect_that_agrees_with_its_roles() {
 /// family is named.
 #[test]
 fn no_member_effect_names_a_family() {
-    crate::install_surfaces();
     use tcl_registry::definer::{
         CallableRole, InitTiming, MemberEffect, MemberReceiver, RelationSlot, StateScope,
     };
+    crate::install_surfaces();
     let mut spellings: Vec<String> = MemberEffect::KIND_SPELLINGS
         .iter()
         .map(|spelling| (*spelling).to_owned())

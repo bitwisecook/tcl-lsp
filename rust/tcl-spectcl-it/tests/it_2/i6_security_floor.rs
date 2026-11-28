@@ -340,8 +340,8 @@ fn the_floor_leaves_removed_and_new_invocation_routes_as_declared() {
 
 #[test]
 fn a_new_command_keeps_the_backing_it_declares() {
-    crate::install_surfaces();
     use tcl_registry::RuntimeBacking;
+    crate::install_surfaces();
 
     let dir = tmpdir("new-backing");
     let packs = packs_from(

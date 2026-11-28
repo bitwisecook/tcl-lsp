@@ -506,8 +506,8 @@ fn a_call_site_in_a_terminator_or_fused_statement_is_evidence() {
 /// program no longer terminated.
 #[test]
 fn a_self_call_in_a_braced_expr_word_is_evidence() {
-    crate::install_surfaces();
     const BODY: &str = "proc fact {n acc} {\n    if {$n <= 1} { return $acc }\n    return [expr {[fact [expr {$n - 1}] [expr {$n * $acc}]]}]\n}\n";
+    crate::install_surfaces();
     for (why, src) in [
         (
             "two call sites",

@@ -1123,8 +1123,8 @@ fn the_subst_port_answers_the_same_kinds_as_the_shipped_spec() {
 /// (negative). An unwritten `callable` slot is positioned by the row's roles.
 #[test]
 fn a_member_row_without_an_effect_is_dropped_with_a_notice() {
-    crate::install_surfaces();
     use tcl_registry::definer::{CallableRole, MemberEffect, MemberReceiver};
+    crate::install_surfaces();
     let source = r"speclib probe 2.1 {
 command probe::class {
     arity 2
@@ -1274,13 +1274,13 @@ fn the_inline_snit_grammar_matches_the_shipped_constant() {
 
 #[test]
 fn implicit_receiver_roles_round_trip_without_becoming_all_implicit_variables() {
-    crate::install_surfaces();
     use tcl_registry::definer::{DefinitionBodyGrammar, ITCL_GRAMMAR};
     const GRAMMAR: DefinitionBodyGrammar = DefinitionBodyGrammar {
         implicit_vars: &["receiver", "options"],
         implicit_receiver_vars: &["receiver", "hidden"],
         ..ITCL_GRAMMAR
     };
+    crate::install_surfaces();
     let spec = tcl_registry::CommandSpec {
         name: "source_class",
         definition_body: Some(&GRAMMAR),

@@ -281,8 +281,8 @@ mod tests {
     /// at all, not what it returns.
     #[test]
     fn deeply_nested_command_substitution_does_not_crash() {
-        crate::support::install_surfaces();
         const DEPTH: usize = 300;
+        crate::support::install_surfaces();
         let mut source = "when HTTP_REQUEST {\n    set x ".to_owned();
         for _ in 0..DEPTH {
             source.push('[');

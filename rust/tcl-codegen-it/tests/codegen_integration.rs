@@ -421,7 +421,6 @@ fn unseen_call_marker_after_if_arm_call_keeps_the_arm_value() {
 
 #[test]
 fn switch_dispatch_emits_jump_table() {
-    crate::install_surfaces();
     use tcl_compiler::expr_ast::BinOp;
 
     // `end: pat.len() as u32` — the fixture patterns are short string literals
@@ -449,6 +448,7 @@ fn switch_dispatch_emits_jump_table() {
             condition_base: None,
         }
     }
+    crate::install_surfaces();
 
     let mut cfg = CfgFunction::new("::top", "d1");
     let d1 = cfg.entry;
@@ -528,12 +528,12 @@ fn switch_dispatch_emits_jump_table() {
 
 #[test]
 fn switch_glob_as_proc_tail_keeps_result_on_stack() {
-    crate::install_surfaces();
     // A glob/regexp `switch` as a proc's last command must leave the
     // invoke result on TOS for the proc return — emitting a statement-level
     // POP underflows the stack.
     use tcl_compiler::cfg_builder::build_cfg_codegen;
     use tcl_compiler::lowering::lower_to_ir;
+    crate::install_surfaces();
 
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
@@ -561,7 +561,6 @@ fn switch_glob_as_proc_tail_keeps_result_on_stack() {
 
 #[test]
 fn foreach_synthetic_ops_carry_no_source_span() {
-    crate::install_surfaces();
     // foreach_step / foreach_end are synthetic loop machinery with no Tcl
     // source construct. The sticky statement span
     // must be cleared after the body so they serialise as null `range` in the
@@ -569,6 +568,7 @@ fn foreach_synthetic_ops_carry_no_source_span() {
     // span (which would render them as clickable ranges on that statement).
     use tcl_compiler::cfg_builder::build_cfg_codegen;
     use tcl_compiler::lowering::lower_to_ir;
+    crate::install_surfaces();
 
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
@@ -598,9 +598,9 @@ fn foreach_synthetic_ops_carry_no_source_span() {
 
 #[test]
 fn switch_glob_emits_generic_invoke_not_jump_table() {
-    crate::install_surfaces();
     use tcl_compiler::cfg_builder::build_cfg_function;
     use tcl_compiler::ir::{SwitchArm, SwitchMode};
+    crate::install_surfaces();
 
     let arm = |pat: &str| SwitchArm {
         pattern: pat.into(),
@@ -896,8 +896,8 @@ fn complex_foreach_body_emits_step_at_end() {
 
 #[test]
 fn while_in_proc_emits_start_cmd() {
-    crate::install_surfaces();
     use tcl_compiler::expr_ast::ExprNode;
+    crate::install_surfaces();
 
     let mut cfg = CfgFunction::new("::f", "entry_0");
     let entry = cfg.entry;

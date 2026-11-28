@@ -225,8 +225,8 @@ fn instcombine_ternary_and_boolean_context() {
 /// itself.
 #[test]
 fn irules_word_operators_fold_through_sccp() {
-    crate::install_surfaces();
     const IR: &str = "f5-irules";
+    crate::install_surfaces();
     // A known-constant subject: the lattice resolves `$x` to `abcde` and the
     // word operator folds, collapsing the condition to a literal.
     let contains = "when HTTP_REQUEST {\n    set x \"abcde\"\n    if {$x contains \"cd\"} {\n        pool p1\n    }\n}";

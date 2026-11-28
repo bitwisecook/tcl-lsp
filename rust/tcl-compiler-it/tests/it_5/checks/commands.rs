@@ -198,8 +198,8 @@ mod private_tcl_namespace {
 
     #[test]
     fn every_whole_private_namespace_fires() {
-        crate::install_surfaces();
         use tcl_registry::private_tcl_namespaces::{PRIVATE_TCL_NAMESPACES, TailRule};
+        crate::install_surfaces();
         for ns in PRIVATE_TCL_NAMESPACES
             .iter()
             .filter(|n| n.tail_rule == TailRule::Whole)

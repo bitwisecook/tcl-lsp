@@ -113,12 +113,12 @@ fn terminator_resolves_subcommand_prefix() {
 /// are exactly what tclsh reports (probed via `catch {string is bogus}` etc.).
 #[test]
 fn family_string_dict_list_ops() {
-    crate::install_surfaces();
     // tclsh8.6 & 9.0: `string is bogus` lists these classes (8.6∩9.0).
     const CLASSES: &[&str] = &[
         "alnum", "alpha", "ascii", "boolean", "control", "digit", "double", "false", "integer",
         "list", "lower", "space", "true", "upper", "xdigit",
     ];
+    crate::install_surfaces();
     let reg = registry_for_dialect("tcl8.6");
 
     let string = reg.get("string").expect("string");
@@ -243,7 +243,6 @@ fn family_io_shapes() {
 /// children…which on 8.6 & 9.0). `proc` defines a procedure.
 #[test]
 fn family_namespace_proc_shapes() {
-    crate::install_surfaces();
     // tclsh8.6 & 9.0: namespace subcommand set (8.6∩9.0 — identical on both).
     const NS_SUBS: &[&str] = &[
         "children",
@@ -266,6 +265,7 @@ fn family_namespace_proc_shapes() {
         "upvar",
         "which",
     ];
+    crate::install_surfaces();
     let reg = registry_for_dialect("tcl8.6");
 
     let ns = reg.get("namespace").expect("namespace");
@@ -311,7 +311,6 @@ fn family_namespace_proc_shapes() {
 /// milliseconds, scan, seconds.
 #[test]
 fn family_array_clock_subcommands() {
-    crate::install_surfaces();
     const ARRAY_SUBS: &[&str] = &[
         "anymore",
         "donesearch",
@@ -334,6 +333,7 @@ fn family_array_clock_subcommands() {
         "scan",
         "seconds",
     ];
+    crate::install_surfaces();
     let reg = registry_for_dialect("tcl8.6");
 
     let array = reg.get("array").expect("array");

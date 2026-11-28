@@ -1,0 +1,14 @@
+# Child files hold whole inline modules, unchanged and under their names (no child is
+# named like a module it holds). The parent keeps the documentation, the dialect
+# constants and the warning runners.
+file = "rust/tcl-compiler-it/tests/it_4/taint_depth.rs"
+
+[[module]]
+name = "irules_sink_depth"
+doc = "The iRules sink families: IRULE3001 to IRULE3004 and IRULE3101."
+items = ["mod:irule3001_depth..mod:irule3101_depth"]
+
+[[module]]
+name = "destructive_file_and_flow"
+doc = "The destructive-file pass, transform propagation, sanitisers, dialect gating and interprocedural depth."
+items = ["mod:w313_destructive_file..mod:interproc_depth"]

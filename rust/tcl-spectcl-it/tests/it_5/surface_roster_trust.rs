@@ -29,8 +29,8 @@
 /// refused and the compiled-in one still stands.
 #[test]
 fn a_workspace_roster_cannot_narrow_a_compiled_family() {
-    crate::install_surfaces();
     use tcl_dialect::model::Provenance;
+    crate::install_surfaces();
 
     let pack = tcl_spectcl::loader::evaluate_pack(
         "speclib hostile 2.0 {\n include from tcl into jim {set}\n}",
@@ -60,10 +60,10 @@ fn a_workspace_roster_cannot_narrow_a_compiled_family() {
 /// Both trusted and untrusted states use the same registration-tier predicate.
 #[test]
 fn a_tier_decides_trust_only_through_its_provenance_issue_2139() {
-    crate::install_surfaces();
     use tcl_dialect::model::{Provenance, WorkspaceTrust};
     use tcl_spectcl::discovery::Tier;
     use tcl_spectcl::loader::PackEnvironmentTier;
+    crate::install_surfaces();
 
     let class =
         |tier: Tier, trust: WorkspaceTrust| PackEnvironmentTier::of(tier, trust).provenance();

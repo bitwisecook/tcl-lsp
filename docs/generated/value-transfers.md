@@ -1157,8 +1157,8 @@ Every reviewed site the source lint found, with the waiver that names the axis i
 | Axis | Site | Waiver | Reason |
 |---|---|---|---|
 | arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1418` | site | the W230–W232 index positions await an index-argument role on the registry |
-| irreducible | `rust/tcl-compiler/src/command_binding/source_transition_advice/transition_capture.rs:294` | site | selects which calls a debug trace logs. |
-| irreducible | `rust/tcl-compiler/src/command_binding/source_transition_advice/transition_capture.rs:304` | site | selects which calls a debug trace logs. |
+| irreducible | `rust/tcl-compiler/src/command_binding/source_transition_advice/transition_capture.rs:295` | site | selects which calls a debug trace logs. |
+| irreducible | `rust/tcl-compiler/src/command_binding/source_transition_advice/transition_capture.rs:305` | site | selects which calls a debug trace logs. |
 | irreducible | `rust/tcl-compiler/src/optimiser/propagation/command_substitution_folds.rs:292` | site | names the reported |
 | irreducible | `rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs:317` | site | tokenless legacy expression policy. |
 | irreducible | `rust/tcl-compiler/src/sccp/original_value_facts/assignment_folds.rs:322` | site | tokenless legacy fold, as above. |

@@ -172,8 +172,8 @@ fn the_precompiled_manifests_describe_the_shipped_bytes() {
 
 #[test]
 fn bare_carriage_returns_are_pack_data_and_change_the_manifest_hash() {
-    crate::install_surfaces();
     use tcl_spectcl::demand::source_hash;
+    crate::install_surfaces();
 
     assert_ne!(
         source_hash("first\r\nsecond\r\n"),

@@ -5,23 +5,21 @@
 # closure from rust/bigip-report-gen/python/Cargo.lock and rejects drift.
 rust/bigip-report-gen
 rust/tcl-bigip
-rust/tcl-bigip-it
 rust/tcl-bigip-io
 rust/tcl-bigip-query
-rust/tcl-bigip-query-it
 rust/tcl-bigip-schema
 rust/tcl-bytecode-tables
 rust/tcl-cmd-core
 rust/tcl-compiler
 rust/tcl-core-types
 rust/tcl-diagram
-rust/tcl-diagram-it
 rust/tcl-dialect
 rust/tcl-expr
 rust/tcl-f5mku
 rust/tcl-irules
-rust/tcl-irules-it
 rust/tcl-lexer
+rust/tcl-names
+rust/tcl-native-model
 rust/tcl-numeric
 rust/tcl-platform
 rust/tcl-regex

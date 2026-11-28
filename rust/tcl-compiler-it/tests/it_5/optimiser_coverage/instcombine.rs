@@ -349,8 +349,8 @@ fn invert_logic_via_o110() {
 /// total order for `lt`/etc., a direct definitional negation for `in`/`ni`).
 #[test]
 fn invert_logic_covers_tip461_and_membership_operators() {
-    crate::install_surfaces();
     const TCL9: &str = "tcl9.0";
+    crate::install_surfaces();
     assert!(optimised(&in_proc("set v [expr {!($a lt $b)}]"), TCL9).contains("$a ge $b"));
     assert!(optimised(&in_proc("set v [expr {!($a le $b)}]"), TCL9).contains("$a gt $b"));
     assert!(optimised(&in_proc("set v [expr {!($a gt $b)}]"), TCL9).contains("$a le $b"));

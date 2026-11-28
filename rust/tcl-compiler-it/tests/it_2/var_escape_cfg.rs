@@ -782,10 +782,10 @@ fn ir_eval_literal_body_recurses_into_nested_if() {
 
 #[test]
 fn ir_eval_dynamic_body_is_pessimistic() {
-    crate::install_surfaces();
     // A `$var` reference makes the whole eval body dynamic — the walker can't
     // scan it, so it records an Eval barrier and goes pessimistic.
     use tcl_compiler::var_escape::BarrierKind;
+    crate::install_surfaces();
     let s = escape_ir("proc ::p {} { set q 1\n eval {puts $q} }");
     let p = summary(&s, "::p");
     assert!(
@@ -801,7 +801,6 @@ fn ir_eval_dynamic_body_is_pessimistic() {
 
 #[test]
 fn ir_eval_multiword_body_escapes_through_the_joined_script() {
-    crate::install_surfaces();
     // `handle_eval` joins a multi-word `eval` with single spaces before
     // scanning, exactly as `Tcl_ConcatObj` does at run time, so a `$x`
     // buried in a trailing word still escapes.
@@ -809,6 +808,7 @@ fn ir_eval_multiword_body_escapes_through_the_joined_script() {
     // tclsh8.6.14 / tclsh9.0.4: `set x l2; eval set $x hello; puts $l2`
     // → `hello` — the substituted word really is part of the script.
     use tcl_compiler::var_escape::BarrierKind;
+    crate::install_surfaces();
     let s = escape_ir("proc ::p {} { set x 1\n eval set l2 $x }");
     let p = summary(&s, "::p");
     assert!(

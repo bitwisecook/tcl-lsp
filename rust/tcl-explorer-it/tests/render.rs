@@ -165,8 +165,8 @@ fn aot_text_lists_every_rejected_native_premise() {
 /// ones the missing pass takes down are named with the call they concern.
 #[test]
 fn aot_text_follows_the_pass_selection() {
-    support::install_surfaces();
     use tcl_explorer::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+    support::install_surfaces();
     let mut config = SemanticOptimisationConfig::new();
     for pass in [
         SemanticOptimisationPassId::DirectProc,

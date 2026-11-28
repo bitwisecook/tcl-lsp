@@ -854,8 +854,8 @@ fn a_computed_double_is_spelled_as_tcl_spells_it() {
 /// had no proved place, and the read after it was rewritten to `1`.
 #[test]
 fn a_store_in_a_loop_body_reaches_the_reads_after_the_loop() {
-    crate::install_surfaces();
     const FOO: &str = "proc foo {n} {if {$n == 2} {error x}}\n";
+    crate::install_surfaces();
     for body in [
         "set x 1; for {set i 0} {$i < 3} {incr i} {set x $i}; puts $x",
         "set x 1; set i 0; while {$i < 3} {set x $i; incr i}; puts $x",
