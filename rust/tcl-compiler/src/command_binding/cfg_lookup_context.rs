@@ -637,49 +637,4 @@ mod tests {
             BindingKind::Unknown
         );
     }
-
-    #[test]
-    fn original_cfg_binding_replay_keeps_native_move_and_delete_horizons() {
-        // naming.compiler.original-analysis-metadata-context
-        // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
-        let (_owner, unit, context) = native_fixture(
-            "rename set saved_set\nsaved_set result VALUE\nrename saved_set {}\nset other VALUE",
-        );
-        let cfg = &unit.top_level.cfg;
-        let original_index = |head: &str, occurrence: usize| {
-            cfg.blocks[&cfg.entry]
-                .statements
-                .iter()
-                .enumerate()
-                .filter(|(_, statement)| {
-                    CommandBindingSites::unanimous_statement_source_tokens(
-                        &cfg.command_binding_sites,
-                        statement,
-                    )
-                    .and_then(|tokens| tokens.source_binding.as_ref())
-                    .and_then(super::super::SourceInvocationBinding::evaluated_command_word)
-                        == Some(head)
-                })
-                .nth(occurrence)
-                .unwrap()
-                .0
-        };
-        let renamed = original_index("saved_set", 0);
-        let after_delete = original_index("set", 0);
-        let flow = analyse_command_binding(cfg, context.commands(), &[]);
-        assert_eq!(
-            flow.binding_at(cfg.entry, renamed, "set").kind,
-            BindingKind::Opaque
-        );
-        assert_eq!(
-            flow.binding_at(cfg.entry, renamed, "saved_set").kind,
-            BindingKind::Builtin
-        );
-        assert_eq!(
-            flow.binding_at(cfg.entry, after_delete, "saved_set").kind,
-            BindingKind::Opaque
-        );
-        assert!(flow.rebound_names().contains("::set"));
-        assert!(flow.rebound_names().contains("::saved_set"));
-    }
 }

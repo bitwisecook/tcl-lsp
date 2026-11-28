@@ -923,26 +923,6 @@ mod tests {
     }
 
     #[test]
-    fn run_passes_empty_source_produces_nothing() {
-        use tcl_registry::CommandRegistry;
-        let registry = CommandRegistry::build_default();
-        let cu = CompilationUnit::build_for("", &registry, false);
-        let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-        run_passes(&mut ctx, &cu, &PassId::all());
-        assert_eq!(ctx.optimisations, [] as [crate::optimiser::Optimisation; 0]);
-    }
-
-    #[test]
-    fn run_passes_empty_list_is_noop() {
-        use tcl_registry::CommandRegistry;
-        let registry = CommandRegistry::build_default();
-        let cu = CompilationUnit::build_for("set x 1", &registry, false);
-        let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-        run_passes(&mut ctx, &cu, &[]);
-        assert_eq!(ctx.optimisations, [] as [crate::optimiser::Optimisation; 0]);
-    }
-
-    #[test]
     fn pass_braced_variable_style_uses_actual_full_source_config() {
         let mut ctx = PassContext::new("", InterproceduralAnalysis::default());
         ctx.dialect = tcl_dialect::DialectProfile::find("tcl8.6");

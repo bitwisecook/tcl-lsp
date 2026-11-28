@@ -815,9 +815,6 @@ impl OriginalBodyWrittenWordOwner {
     }
 }
 
-#[cfg(test)]
-mod graph_tests;
-
 /// Independently selected original variable compiler preparation. This seal
 /// carries recipes and original ordinals only, not a physical local table,
 /// activation, successful handler or the value of a variable read.

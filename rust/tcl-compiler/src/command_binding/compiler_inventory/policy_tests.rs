@@ -86,66 +86,6 @@ fn namespace_analysis(
     (inventory, config, entry)
 }
 
-#[test]
-fn original_structured_preparation_retains_native_recipe_and_exact_source_owner() {
-    let sources = [
-        "if {0} {set skipped 1} else {set kept 1}",
-        "while {0} {set skipped 1}",
-        "for {set x 0} {$x} {set next 1} {set body 1}",
-        "catch {set protected 1} result",
-        "foreach x {A} {set body 1}",
-        "expr {1 + 2}",
-    ];
-    for name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-        for source in sources {
-            let (inventory, _, _owner) = namespace_analysis(source, name);
-            let site = CommandAllocationSite {
-                source: Arc::clone(inventory.source_origin().unwrap()),
-                offset: 0,
-            };
-            let retained = inventory
-                .structured_compilation_at(&site)
-                .unwrap_or_else(|| panic!("{name}/{source}: original structured preparation"));
-            assert_eq!(retained.compilation_site(), &site);
-            assert!(
-                !inventory.native_compilation_provider_required_at(0),
-                "{name}/{source}"
-            );
-            let relocated = CommandAllocationSite {
-                source: Arc::new(tcl_names::origin::SourceOriginId::authored(&Arc::from(
-                    format!("{source}\n"),
-                ))),
-                offset: 0,
-            };
-            assert!(inventory.structured_compilation_at(&relocated).is_none());
-        }
-    }
-    for name in ["tcl8.6", "tcl9.0", "tcl9.1"] {
-        let (inventory, _, _owner) =
-            namespace_analysis("try {set protected 1} finally {set cleanup 1}", name);
-        let site = CommandAllocationSite {
-            source: Arc::clone(inventory.source_origin().unwrap()),
-            offset: 0,
-        };
-        assert!(matches!(
-            inventory.structured_compilation_at(&site).unwrap().recipe(),
-            tcl_registry::native_instruction_plan::NativeInstructionPlan::Try(_)
-        ));
-    }
-    let source = "if {0} {set skipped 1} else {set kept 1}";
-    let (inventory, _, _owner) = namespace_analysis(source, "tcl8.6");
-    for (child, visited) in [("set skipped", false), ("set kept", true)] {
-        let offset = u32::try_from(source.find(child).unwrap()).unwrap();
-        assert_eq!(
-            inventory
-                .compiler_invocations
-                .keys()
-                .any(|site| site.offset == offset),
-            visited
-        );
-    }
-}
-
 const SWITCH_SOURCES: [&str; 6] = [
     "switch -exact -- miss x {set kept 1} x {set masked 2} default {set done 3}",
     "switch -exact -- miss {x {set kept 1} x {set masked 2} default {set done 3}}",
@@ -346,66 +286,6 @@ fn original_switch_preflight_uses_native_arm_spans_and_duplicate_masking() {
 }
 
 #[test]
-fn original_namespace_binding_preparation_keeps_declined_prefix_geometry() {
-    use tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand;
-    use tcl_registry::native_namespace_binding_compilation::{
-        NativeNamespaceBindingOutcome, NativeNamespaceBindingVisit,
-    };
-    for name in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-        let source = "variable v [set reached 1] {a)} [set later 2]";
-        let (inventory, _, _owner) = namespace_analysis(source, name);
-        let site = CommandAllocationSite {
-            source: Arc::clone(inventory.source_origin().unwrap()),
-            offset: 0,
-        };
-        let prepared = inventory.namespace_binding_preparation_at(&site).unwrap();
-        assert_eq!(
-            prepared.recipe().outcome,
-            NativeNamespaceBindingOutcome::Generic,
-            "{name}"
-        );
-        assert_eq!(prepared.recipe().bindings.len(), 1, "{name}");
-        assert_eq!(prepared.recipe().bindings[0].local, b"v");
-        assert_eq!(
-            prepared.recipe().visits,
-            vec![
-                NativeNamespaceBindingVisit::DeclareLocal(b"v".to_vec()),
-                NativeNamespaceBindingVisit::Word(NativeCompilerWordOperand::Original(1)),
-                NativeNamespaceBindingVisit::Word(NativeCompilerWordOperand::Original(2)),
-            ]
-        );
-        assert!(
-            inventory.native_compilation_failure_at(0).is_none(),
-            "{name}"
-        );
-        assert!(
-            !inventory.native_compilation_provider_required_at(0),
-            "{name}"
-        );
-        for child in ["set reached", "set later"] {
-            let offset = u32::try_from(source.find(child).unwrap()).unwrap();
-            assert!(
-                inventory
-                    .invocation_at_source("set", offset)
-                    .admitted_inline_invocation()
-                    .is_some(),
-                "{name}: original child {child}"
-            );
-        }
-        assert!(
-            inventory
-                .namespace_binding_preparation_at(&CommandAllocationSite {
-                    source: Arc::new(tcl_names::origin::SourceOriginId::authored(&Arc::from(
-                        format!("{source}\n")
-                    ))),
-                    offset: 0,
-                })
-                .is_none()
-        );
-    }
-}
-
-#[test]
 fn original_switch_source_admission_withdraws_changed_or_truncated_vectors() {
     use tcl_registry::native_compilation::{
         NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
@@ -597,36 +477,4 @@ fn original_namespace_source_admission_rejects_changed_or_truncated_vectors() {
     assert!(joined.original_compiler_source(&tokens).is_none());
     joined.join(&binding);
     assert!(joined.original_compiler_source(&tokens).is_none());
-}
-
-#[test]
-fn original_namespace_dynamic_tail_admission_uses_the_selected_release() {
-    use tcl_registry::native_compilation::NativeCompilationSelection;
-    for name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-        for (source, head) in [
-            ("variable ${ns}::v", "variable"),
-            ("global ${ns}::v", "global"),
-        ] {
-            let (inventory, _, _owner) = namespace_analysis(source, name);
-            let binding = inventory.invocation_at_source(head, 0);
-            assert_eq!(
-                matches!(
-                    binding.native_compilation_admission_selection(),
-                    NativeCompilationSelection::Inline { .. }
-                ),
-                matches!(name, "tcl8.6" | "tcl9.0" | "tcl9.1"),
-                "{name}: {binding:?}"
-            );
-        }
-        for (source, head) in [("variable ${ns}v", "variable"), ("global ${ns}v", "global")] {
-            let (without_tail, _, _owner) = namespace_analysis(source, name);
-            assert_eq!(
-                without_tail
-                    .invocation_at_source(head, 0)
-                    .native_compilation_admission_selection(),
-                NativeCompilationSelection::Generic,
-                "{name}"
-            );
-        }
-    }
 }

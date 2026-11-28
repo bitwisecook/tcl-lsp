@@ -429,22 +429,6 @@ pub(super) fn analytical_command_name(
     tcl_syntax::naming::native_command_source_spelling(entry.command_name_policy()?.recipe(), slot)
 }
 
-/// Checked authored presentation used only by compatibility projection tests.
-#[cfg(test)]
-fn analytical_namespace_context_key(
-    entry: &tcl_runtime_api::NativeCompilationEntry,
-    namespace: &tcl_runtime_api::native_compilation::NativeCompilationNamespace,
-) -> Option<String> {
-    let protocol = entry.command_name_policy()?.recipe();
-    if protocol.is_jim084() {
-        tcl_syntax::naming::native_jim_namespace_source_spelling(
-            namespace.jim_namespace_object.as_ref()?.as_bytes(),
-        )
-    } else {
-        tcl_syntax::naming::checked_namespace_path_key(&namespace.path)
-    }
-}
-
 pub(super) fn native_namespace_key(
     entry: &tcl_runtime_api::NativeCompilationEntry,
     token: u64,

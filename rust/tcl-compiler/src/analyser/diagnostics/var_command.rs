@@ -32,8 +32,6 @@
 //! partially-interpolated command heads that fold to a finite
 //! known-command set (W123 suppression).
 
-#[cfg(test)]
-use std::collections::HashMap;
 use std::collections::HashSet;
 use tcl_core_types::{BodyFrameId, DiagCode};
 
@@ -55,11 +53,8 @@ use computed_command_names::{
 };
 #[cfg(test)]
 use computed_command_names::{
-    command_namespaced_ensemble, harvest_array_set_constants, is_callback_array_slot,
-    parse_namespaced_ensemble,
+    command_namespaced_ensemble, is_callback_array_slot, parse_namespaced_ensemble,
 };
-#[cfg(test)]
-use factory_objects::{original_source_return_operand, returned_scalar_reference_name};
 
 /// Dispatch reach and source anchors consumed together when W308 is built.
 #[derive(Clone, Copy)]
@@ -308,31 +303,7 @@ struct FactoryObjectAdvice {
 }
 
 #[cfg(test)]
-mod retained_constant_context_tests;
-
-#[cfg(test)]
 mod original_callback_slot_name_tests;
 
 #[cfg(test)]
-mod factory_metadata_context_tests;
-
-#[cfg(test)]
-mod original_abstract_factory_context_tests;
-
-#[cfg(test)]
-mod self_dispatch_observation_tests;
-
-#[cfg(test)]
 mod original_ensemble_head_tests;
-
-#[cfg(test)]
-mod configured_method_proposal_controls;
-
-#[cfg(test)]
-mod selected_method_return_source_tests;
-
-#[cfg(test)]
-mod logical_enclosing_member_inventory_tests;
-
-#[cfg(test)]
-mod tk_widget_path_tests;

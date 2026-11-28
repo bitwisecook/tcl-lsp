@@ -73,27 +73,6 @@ fn inspect_native_root_model(
 }
 
 #[test]
-fn completed_command_values_preserve_short_circuit_mutation_order() {
-    let fixtures: serde_json::Value =
-        serde_json::from_str(include_str!("../../tests/data/w210-short-circuit.json")).unwrap();
-    for case in fixtures["mutations"].as_array().unwrap() {
-        let Some(expected) = case["expected_model_rhs_dispatch"].as_bool() else {
-            continue;
-        };
-        let source = case["source"].as_str().unwrap();
-        let rhs = u32::try_from(source.find("[set x 9]").unwrap() + 1).unwrap();
-        inspect_native_root_model(source, |bindings, _| {
-            assert_eq!(
-                bindings.has_site(rhs),
-                expected,
-                "{}: original model RHS dispatch at {rhs}",
-                case["id"]
-            );
-        });
-    }
-}
-
-#[test]
 fn unsupported_completions_do_not_donate_a_child_or_later_store() {
     let fixtures: serde_json::Value =
         serde_json::from_str(include_str!("../../tests/data/w210-short-circuit.json")).unwrap();

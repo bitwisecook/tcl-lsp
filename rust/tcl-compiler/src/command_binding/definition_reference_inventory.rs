@@ -242,90 +242,6 @@ mod tests {
     }
 
     #[test]
-    fn metadata_names_keep_their_definition_phase_and_retired_class() {
-        let source = "oo::class create C {export ghost; method ghost {} {return GHOST}; method Upper {} {return FIRST}; export Upper; method Upper {} {return SECOND}; unexport Upper}; rename C retired; oo::class create C {method Upper {} {return THIRD}; export Upper}";
-        let bindings = analyse(source);
-        let inventories = bindings
-            .definition_method_reference_inventories()
-            .collect::<Vec<_>>();
-        assert_eq!(inventories.len(), 2);
-        let references = inventories
-            .iter()
-            .map(|(_, references)| references.expect("closed native metadata"))
-            .collect::<Vec<_>>();
-        assert_eq!(references[0].len(), 6);
-        assert_eq!(references[1].len(), 2);
-        let metadata = references
-            .iter()
-            .map(|refs| metadata_only(refs))
-            .collect::<Vec<_>>();
-        assert_eq!(metadata[0].len(), 3);
-        assert_eq!(metadata[0][0].name(), "ghost");
-        assert!(metadata[0][0].method_entry().is_none());
-        for (reference, body) in [
-            (metadata[0][1], "return FIRST"),
-            (metadata[0][2], "return SECOND"),
-            (metadata[1][0], "return THIRD"),
-        ] {
-            assert_eq!(
-                reference
-                    .method_entry()
-                    .unwrap()
-                    .body()
-                    .text
-                    .try_text()
-                    .unwrap(),
-                body
-            );
-            assert_eq!(
-                reference.receiver(),
-                super::super::SourceMethodReceiver::Instance
-            );
-            assert_eq!(
-                bindings.definition_method_reference_at(
-                    &reference.invocation().source,
-                    reference.operand(),
-                ),
-                Some(reference),
-            );
-        }
-        assert_ne!(inventories[0].0.identity, inventories[1].0.identity);
-        assert_eq!(
-            bindings.definition_method_references_for_class(inventories[0].0),
-            Some(references[0]),
-        );
-    }
-
-    #[test]
-    fn method_declaration_operand_retains_its_original_private_worker() {
-        let bindings = analyse("oo::class create C {method ping {} {return ORIGINAL}}");
-        let (_, references) = bindings
-            .definition_method_reference_inventories()
-            .next()
-            .unwrap();
-        let references = references.expect("original native method declaration");
-        assert_eq!(references.len(), 1);
-        let reference = &references[0];
-        let entry = reference
-            .method_entry()
-            .expect("the newly declared original method");
-        assert_eq!(entry.declaration(), reference.invocation());
-        assert_eq!(entry.name(), reference.name());
-        assert_eq!(entry.body().text.try_text().unwrap(), "return ORIGINAL");
-        assert_eq!(
-            reference.worker().command.trim_start_matches("::"),
-            "oo::define::method"
-        );
-        assert_eq!(
-            bindings.definition_method_reference_at(
-                &reference.invocation().source,
-                reference.operand()
-            ),
-            Some(reference)
-        );
-    }
-
-    #[test]
     fn metadata_coverage_keeps_empty_observations_and_declines_conflicts() {
         let mut bindings = analyse("oo::class create C {}");
         let class = bindings
@@ -352,72 +268,6 @@ mod tests {
                 .definition_method_references_for_class(&class)
                 .is_none()
         );
-    }
-
-    #[test]
-    fn replaced_private_metadata_worker_cannot_supply_reference_coverage() {
-        let bindings = analyse(
-            "proc ::oo::define::export args {return CUSTOM}; oo::class create C {method Upper {} {return OK}; export Upper}",
-        );
-        assert!(
-            bindings
-                .definition_method_reference_inventories()
-                .next()
-                .is_none()
-        );
-    }
-
-    #[test]
-    fn standalone_exports_keep_the_original_method_and_written_operand() {
-        for invocation in ["oo::define C export Upper", "oo::define C {export Upper}"] {
-            let source = format!(
-                "oo::class create C {{method Upper {{}} {{return ORIGINAL}}}}; {invocation}"
-            );
-            let bindings = analyse(&source);
-            let (class, references) = bindings
-                .definition_method_reference_inventories()
-                .next()
-                .unwrap();
-            let references = references.expect("original standalone worker and class");
-            assert_eq!(references.len(), 2);
-            let metadata = metadata_only(references);
-            assert_eq!(metadata.len(), 1);
-            let reference = metadata[0];
-            assert_eq!(reference.name(), "Upper");
-            assert_eq!(
-                reference
-                    .method_entry()
-                    .unwrap()
-                    .body()
-                    .text
-                    .try_text()
-                    .unwrap(),
-                "return ORIGINAL"
-            );
-            assert_eq!(reference.class().identity, class.identity);
-            assert_eq!(
-                bindings.definition_method_reference_at(
-                    &reference.invocation().source,
-                    reference.operand()
-                ),
-                Some(reference)
-            );
-        }
-    }
-
-    #[test]
-    fn standalone_missing_names_do_not_borrow_later_declarations() {
-        let bindings = analyse(
-            "oo::class create C {method Upper {} {return ORIGINAL}}; oo::define C {export absent}",
-        );
-        let (_, references) = bindings
-            .definition_method_reference_inventories()
-            .next()
-            .unwrap();
-        let metadata = metadata_only(references.unwrap());
-        let reference = metadata[0];
-        assert_eq!(reference.name(), "absent");
-        assert!(reference.method_entry().is_none());
     }
 
     #[test]
@@ -456,29 +306,5 @@ mod tests {
                     .is_some()
             );
         }
-    }
-
-    #[test]
-    fn a_renamed_class_keeps_its_original_allocation_for_standalone_metadata() {
-        let bindings = analyse(
-            "oo::class create C {method Upper {} {return ORIGINAL}}; rename C saved; oo::define saved {export Upper}; oo::class create C {method Upper {} {return NEW}}",
-        );
-        let inventories = bindings
-            .definition_method_reference_inventories()
-            .collect::<Vec<_>>();
-        assert_eq!(inventories.len(), 2);
-        let metadata = metadata_only(inventories[0].1.unwrap());
-        let reference = metadata[0];
-        assert_eq!(
-            reference
-                .method_entry()
-                .unwrap()
-                .body()
-                .text
-                .try_text()
-                .unwrap(),
-            "return ORIGINAL"
-        );
-        assert_ne!(reference.class().identity, inventories[1].0.identity);
     }
 }

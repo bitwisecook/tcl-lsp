@@ -94,14 +94,6 @@ impl OriginalLogicalParameterSourcePrefix {
             && body.matches_source(self.formal.image(), input)
             && !body.has_earlier_unknown_mutations()
     }
-    #[cfg(test)]
-    pub(crate) fn operations(&self) -> &[Arc<OriginalSourceCommandTransitionAdvice>] {
-        &self.operations
-    }
-    #[cfg(test)]
-    pub(crate) fn formal_read_count(&self) -> usize {
-        self.reads.len()
-    }
 }
 
 struct SourceParameterPrefixAccumulator<'a> {

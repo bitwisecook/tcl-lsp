@@ -10,15 +10,15 @@
 # Shared helpers, in rust/tcl-compiler-it/tests/unit_support: builders (registry, analyse, unit, diagnostic_codes, logical_completion_unit), native_entry (captured_native_entry[_with_owner[_using]], CapturedNativeEntry, RetainedNativeFixture, RetainedNativeUnit) and provider_fixtures (entry, analyse, original_native_module, Provider). Use them in place of the #[cfg(test)] originals in environment_ingress, provider_fixtures and interprocedural::completion; add a helper there only when two packages need it.
 # A moved file that names a retired-api-gate needle (command_table_transitions, DeclaredSurface, ...) is listed as an owner beside its src original in rust/xtask/src/retired_api_gate.rs; run `cargo xtask retired-api-gate`. Record rewrites, trims and deletions under plan item 499; delete #[cfg(test)] src helpers left unused.
 # Packages (id: modules, in_scope a b c, harness in rust/tcl-compiler-it, suggested model):
-#   P01: analyser/diagnostics/tests; 891 in scope, a 769, b 116, c 6; tests/it_2/unit_p01/; sonnet
-#   P02: 15 modules (rows below); 839 in scope, a 731, b 103, c 5; tests/it_3/unit_p02/; sonnet
-#   P03: analyser/handlers analyser/oo analyser/param_traits analyser/state; 730 in scope, a 512, b 201, c 17; tests/it_4/unit_p03/; sonnet
+#   P01: analyser/diagnostics/tests; 891 in scope, a 769, b 116, c 6; tests/it_2/unit_p01/; sonnet; DONE 28 November 2026 (797 moved, 94 rewritten, 0 deleted, recorded under plan item 499)
+#   P02: 15 modules (rows below); 839 in scope, a 731, b 103, c 5; tests/it_3/unit_p02/; sonnet; DONE 28 November 2026 (759 moved, 66 rewritten, 14 deleted, recorded under plan item 499)
+#   P03: analyser/handlers analyser/oo analyser/param_traits analyser/state; 730 in scope, a 512, b 201, c 17; tests/it_4/unit_p03/; sonnet; DONE 28 November 2026 (613 moved, 49 rewritten, 68 deleted, recorded under plan item 499)
 #   P04: 28 modules (rows below); 807 in scope, a 587, b 194, c 26; tests/it_5/unit_p04/; sonnet
-#   P05: 73 modules (rows below); 747 in scope, a 333, b 250, c 164; tests/it_2/unit_p05/; opus
+#   P05: 73 modules (rows below); 747 in scope, a 333, b 250, c 164; tests/it_2/unit_p05/; opus; DONE 28 November 2026 (379 moved, 136 rewritten, 232 deleted, recorded under plan item 499)
 #   P06: 73 modules (rows below); 533 in scope, a 171, b 222, c 140; tests/it_3/unit_p06/; opus
 #   P07: optimiser registry_invocation; 746 in scope, a 375, b 297, c 74; tests/it_4/unit_p07/; opus
-#   P08: cfg_builder lowering; 571 in scope, a 316, b 204, c 51; tests/it_5/unit_p08/; opus
-#   P09: irules_checks shimmer taint taint_interproc; 525 in scope, a 180, b 311, c 34; tests/it_2/unit_p09/; opus
+#   P08: cfg_builder lowering; 571 in scope, a 316, b 204, c 51; tests/it_5/unit_p08/; opus; PAUSED: 571 left (draft in 264a-wip/p08.patch)
+#   P09: irules_checks shimmer taint taint_interproc; 525 in scope, a 180, b 311, c 34; tests/it_2/unit_p09/; opus; PAUSED: 525 left (generator WIP in 264a-wip/p09.patch)
 #   P10: interprocedural sccp ssa var_escape; 501 in scope, a 256, b 184, c 61; tests/it_3/unit_p10/; opus
 #   P11: 35 modules (rows below); 680 in scope, a 300, b 263, c 117; tests/it_4/unit_p11/; opus
 #   P12: 24 modules (rows below); 649 in scope, a 235, b 287, c 127; tests/it_5/unit_p12/; opus

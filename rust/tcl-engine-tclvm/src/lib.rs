@@ -68,15 +68,11 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use tcl_codegen::compile_service::BytecodeCompileService;
-#[cfg(test)]
-use tcl_engine_api::CommandRegistrar;
 use tcl_engine_api::{
     Budget, BudgetKind, CommandPublicationService, CompileUnit, CompletionCode, Engine,
     EngineError, HostCommand, HostOutcome, PreparedCommandPublication, Value,
 };
 use tcl_registry::CommandRegistry;
-#[cfg(test)]
-use tcl_vm::NativeCommand;
 use tcl_vm::{Code, Completion, LimitKind, Vm};
 
 mod host_command;
@@ -86,9 +82,7 @@ mod registration;
 mod value_conversion;
 
 #[cfg(test)]
-use original_recovery::recover_original_result;
-#[cfg(test)]
-use original_recovery::{recover_dictionary_children, recover_original_result_in};
+use original_recovery::recover_dictionary_children;
 pub use registration::register_host_command;
 use registration::{
     define_host_command, define_prepared_host_command, open_publication_service,
@@ -573,20 +567,6 @@ impl TclVmEngine {
         GrammarGuard::claim(self.vm.runtime_version().number_syntax())
     }
 
-    /// Translate a VM completion into the interface's result, mapping the
-    /// budget errors the VM reports as ordinary Tcl errors back to
-    /// [`EngineError::BudgetExceeded`] — the host must be able to tell "your
-    /// hook is too expensive" from "your hook is wrong".
-    #[cfg(test)]
-    fn completion_to_result(
-        vm: &mut Vm,
-        completion: &Completion<tcl_vm::Value>,
-    ) -> Result<Value, EngineError> {
-        with_engine_projection(vm, |vm, original| {
-            Self::completion_to_result_using(vm, original, completion)
-        })
-    }
-
     fn completion_to_result_using(
         vm: &mut Vm,
         original: &tcl_vm::embed::OriginalOperandProjection,
@@ -917,14 +897,3 @@ impl Engine for TclVmEngine {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-#[path = "c84_wide_transport_tests.rs"]
-mod c84_wide_transport_tests;
-
-#[cfg(test)]
-#[path = "original_projection_tests.rs"]
-mod original_projection_tests;
-
-#[cfg(test)]
-mod metadata_reader_unknown_profile_controls;

@@ -143,8 +143,6 @@ impl Analyser {
             non_ascii_mode: NonAsciiMode::Default,
             structure_only: false,
             source_shell: false,
-            #[cfg(test)]
-            cfg_ssa_capture_for_test: None,
             workspace_classes: std::collections::HashSet::new(),
             workspace_bare_word_classes: std::collections::HashSet::new(),
             workspace_class_factories: None,

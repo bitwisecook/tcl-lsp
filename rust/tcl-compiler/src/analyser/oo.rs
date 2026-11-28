@@ -64,10 +64,8 @@ use super::diagnostics::helpers::has_substitution;
 use super::state::Analyser;
 use super::types::{ClassDef, MemberSide, MethodDef};
 #[cfg(test)]
-use super::types::{DefinitionAbort, DefinitionAbortKind, Scope, UnknownProcInfo};
+use super::types::{DefinitionAbort, DefinitionAbortKind};
 use crate::ir::MethodKind;
-#[cfg(test)]
-use crate::ir::Statement;
 use crate::signature_scan::types::ParamDef;
 
 mod definition_body;
@@ -82,19 +80,13 @@ mod unknown_proc;
 
 #[cfg(test)]
 use definition_body::collect_var_decl_spans;
-#[cfg(test)]
-use definition_body::expand_wrapper_block_members;
 pub(super) use definition_body::parse_oo_define_inline_in;
 #[cfg(test)]
 pub(super) use member_effects::apply_oo_subcommand;
 #[cfg(test)]
 use member_effects::extract_method_def;
 pub(super) use member_effects::{apply_oo_subcommand_in, extract_method_def_in};
-#[cfg(test)]
-use member_references::loop_installed_member_shape;
 pub(super) use member_references::loop_installer_pair;
-#[cfg(test)]
-use unknown_proc::walk_unknown_stmt;
 
 struct ClassBodyCtx<'a> {
     grammar: &'static DefinitionBodyGrammar,
@@ -473,6 +465,3 @@ fn declared_member_visibility(
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod lifecycle_formal_tests;

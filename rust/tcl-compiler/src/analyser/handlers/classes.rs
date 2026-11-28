@@ -35,15 +35,11 @@ mod unknown_dispatch;
 mod workspace_class_factory;
 
 #[cfg(test)]
-pub(super) use class_definitions::original_class_definition_body_in_analysis;
-#[cfg(test)]
 pub(super) use class_factories::{ProloguePiece, prologue_pieces, resolve_factory_member};
 #[cfg(test)]
 pub(super) use parameterised_creations::{
     ParameterisedCreation, join_parameterised_class_observations,
 };
-#[cfg(test)]
-pub(super) use static_provenance::substitute_bound_words;
 
 /// A recorded class that is itself a `TclOO` class factory, with the
 /// definition-body grammar the bodies it manufactures obey.

@@ -94,3 +94,51 @@
 //! - `command_binding/normal_result`
 //! - `command_binding/normal_variable_continuation`
 //! - `command_binding/numeric_operand_cache`
+
+mod array_iteration;
+mod cfg_lookup_context;
+mod command_mutations;
+mod command_observers;
+mod command_presence;
+mod command_reference;
+mod compiled_invocation;
+mod compiled_preflight;
+mod compiled_preflight_ordered_locals;
+mod compiler_inventory;
+mod compiler_inventory_policy_tests;
+mod conditional_body_native_context_tests;
+mod conditional_expression_tests;
+mod conditional_source_continuation_controls;
+mod conditional_source_region_closed_publication;
+mod conditional_source_region_controls;
+mod conditional_source_region_declaration_dependency_controls;
+mod conditional_source_region_foreign_completed_region_controls;
+mod conditional_source_region_sequential_controls;
+mod constructor_execution;
+mod declaration_layout_logical_purpose_tests;
+mod declaration_preview;
+mod deferred_forward;
+mod deferred_method;
+mod definition_reference_inventory;
+mod dictionary_scope;
+mod evaluated_word;
+mod executed_script_source;
+mod expression_preparation;
+mod frozen_arguments;
+mod future_bodies;
+mod generated_procedures_implementation_tests;
+mod incomplete_body_metadata;
+mod invocation_reads;
+mod keyed_update_store;
+mod linked_definition;
+mod logical_definition;
+mod logical_dispatch_purpose_tests;
+mod logical_operation;
+mod math_occurrence;
+mod method_prefix;
+mod named_invocation;
+mod named_manufacture;
+mod namespace_context_native_root_tests;
+mod native_result;
+mod normal_result;
+mod normal_variable_continuation;

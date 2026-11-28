@@ -53,11 +53,7 @@ use binding_walk::collect_normal_binding_states;
 pub(super) use binding_walk::{BindingInvocationMetadata, apply_embedded_transitions_in};
 pub(super) use bounded_classes::{BoundedClassConstruction, definition_body_command_tokens};
 pub(crate) use evaluated_bodies::constructed_script_words_with_metadata_context;
-#[cfg(test)]
-pub(super) use evaluated_bodies::constructed_script_words_with_optional_metadata;
 pub(super) use evaluated_bodies::qualify_execution_name;
-#[cfg(test)]
-pub(super) use invocation_transitions::{ProcedureDefinitionReplay, recover_procedure_definition};
 pub(super) use invocation_transitions::{
     apply_declared_binding_transitions, apply_may_invocation_transitions,
 };

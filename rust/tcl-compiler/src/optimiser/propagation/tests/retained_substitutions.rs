@@ -110,69 +110,6 @@ fn retained_substitution_inventory_keeps_module_input_config_and_availability() 
 }
 
 #[test]
-fn retained_substitution_folds_use_the_selected_namespace_path_procedure() {
-    let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
-    let source = "proc ::p {} {return GLOBAL}\n\
-                      namespace eval ::lib {proc p {} {return PATH}}\n\
-                      namespace eval ::N {namespace path ::lib; proc caller {} {puts [p]}}\n\
-                      ::N::caller";
-    let cu = CompilationUnit::build_for_dialect(source, registry, false, "tcl9.0")
-        .with_interprocedural(
-            registry,
-            Some(tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile()),
-        );
-    let mut context = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-    context.registry = Some(registry);
-    run(&mut context, &cu);
-    assert!(
-        context.optimisations.iter().all(|optimisation| {
-            optimisation.code != DiagCode::O103
-                || optimisation.hint_only
-                || optimisation.replacement != "GLOBAL"
-        }),
-        "{:?}",
-        context.optimisations
-    );
-}
-
-#[test]
-fn retained_substitution_folds_decline_namespaced_builtin_shadows() {
-    let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
-    for invocation in ["[expr {1 + 2}]", "[string length abc]", "[list a b]"] {
-        let source = format!(
-            "namespace eval N {{proc expr {{args}} {{return EXPR}}; proc string {{args}} {{return STRING}}; proc list {{args}} {{return LIST}}; proc run {{}} {{puts {invocation}}}}}\nN::run"
-        );
-        let cu = CompilationUnit::build_for_dialect(&source, registry, false, "tcl9.0")
-            .with_interprocedural(
-                registry,
-                Some(
-                    tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-                ),
-            );
-        let mut context = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-        context.registry = Some(registry);
-        run(&mut context, &cu);
-        assert!(
-            context.optimisations.iter().all(|optimisation| {
-                !matches!(
-                    optimisation.code,
-                    DiagCode::O101
-                        | DiagCode::O115
-                        | DiagCode::O116
-                        | DiagCode::O118
-                        | DiagCode::O129
-                ) || optimisation.hint_only
-                    || !source
-                        .get(optimisation.span.as_range())
-                        .is_some_and(|text| text.contains(invocation))
-            }),
-            "{source}: {:?}",
-            context.optimisations
-        );
-    }
-}
-
-#[test]
 fn retained_substitution_missing_child_receipt_withdraws_applicable_folding() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let source = "puts [list a b]";
@@ -196,30 +133,6 @@ fn retained_substitution_missing_child_receipt_withdraws_applicable_folding() {
         statement.span(),
     );
     assert_eq!(context.optimisations.len(), 0);
-}
-
-#[test]
-fn retained_substitution_procedure_folding_preserves_arity_and_argument_effects() {
-    let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
-    for source in [
-        "proc f {required} {return CONSTANT}; puts [f]",
-        "proc f {} {return CONSTANT}; puts [f EXTRA]",
-        "proc f {ignored} {return CONSTANT}; set x 0; puts [f [incr x]]; puts $x",
-    ] {
-        let cu = CompilationUnit::build_for_dialect(source, registry, false, "tcl9.0")
-            .with_interprocedural(registry, registry.profile());
-        let mut context = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-        context.registry = Some(registry);
-        run(&mut context, &cu);
-        assert!(
-            context
-                .optimisations
-                .iter()
-                .all(|optimisation| optimisation.code != DiagCode::O103 || optimisation.hint_only),
-            "{source}: {:?}",
-            context.optimisations
-        );
-    }
 }
 
 #[test]

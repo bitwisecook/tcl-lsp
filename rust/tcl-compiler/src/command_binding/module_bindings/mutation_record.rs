@@ -337,11 +337,4 @@ impl ModuleCommandBindings {
         };
         outcome.post.opaque_binding_mutation || outcome.observed.opaque_binding_mutation
     }
-
-    #[cfg(test)]
-    pub(in super::super) fn rebound_names(&self) -> impl Iterator<Item = &str> {
-        self.rebound_names
-            .iter()
-            .filter_map(SourceCommandKey::authored_spelling)
-    }
 }

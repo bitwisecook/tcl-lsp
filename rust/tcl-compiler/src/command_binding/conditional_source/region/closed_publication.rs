@@ -200,73 +200,6 @@ mod tests {
     }
 
     #[test]
-    fn closed_cut_publication_joins_real_child_and_deferred_parent_reference() {
-        let source = "source child.tcl; proc run {} {helper}";
-        let child_source = "proc helper {} {return VALUE}";
-        with_cut(source, child_source, |prefix, child, survey| {
-            assert!(child.original_completed_command_world().is_none());
-            let declaration = child.original_procedure_declarations().next().unwrap();
-            let publication = survey
-                .closed_child_procedure_publication(declaration)
-                .expect("actual child return and whole-root Normal publication");
-            assert!(publication.is_for_analysis(child));
-            assert!(!publication.is_for_analysis(prefix));
-            assert!(!publication.is_for_analysis(&child.clone()));
-            assert_eq!(publication.source_image().try_text().unwrap(), child_source);
-            assert_eq!(
-                publication.publication().declaration_site(),
-                declaration.declaration_site()
-            );
-            assert_eq!(
-                publication
-                    .command_slot_occupied(declaration.name().slot(), declaration.name().policy(),),
-                Some(true)
-            );
-            assert!(child.original_completed_command_world().is_none());
-        });
-    }
-
-    #[test]
-    fn closed_cut_publication_refuses_foreign_equal_source_declarations() {
-        let child_source = "proc helper {} {return VALUE}";
-        with_cut(
-            "source child.tcl; proc run {} {helper}",
-            child_source,
-            |_, child, survey| {
-                let declaration = child.original_procedure_declarations().next().unwrap();
-                assert!(
-                    survey
-                        .closed_child_procedure_publication(declaration)
-                        .is_some()
-                );
-                let ordinary = Analyser::new().analyse(child_source, "tcl8.6");
-                let foreign = ordinary.original_procedure_declarations().next().unwrap();
-                assert!(survey.closed_child_procedure_publication(foreign).is_none());
-                let cloned = child.clone();
-                let foreign = cloned.original_procedure_declarations().next().unwrap();
-                assert!(survey.closed_child_procedure_publication(foreign).is_none());
-            },
-        );
-    }
-
-    #[test]
-    fn closed_cut_publication_refuses_child_allocation_replaced_in_suffix() {
-        with_cut(
-            "source child.tcl; proc helper {} {return REPLACED}",
-            "proc helper {} {return VALUE}",
-            |_, child, survey| {
-                let declaration = child.original_procedure_declarations().next().unwrap();
-                assert!(
-                    survey
-                        .closed_child_procedure_publication(declaration)
-                        .is_none()
-                );
-                assert!(child.original_completed_command_world().is_none());
-            },
-        );
-    }
-
-    #[test]
     fn closed_cut_survey_keeps_exact_child_owner_and_unique_membership() {
         let source = "source child.tcl; proc run {} {helper}";
         let child_source = "proc helper {} {return VALUE}";
@@ -339,22 +272,5 @@ mod tests {
                 "two eligible retained captures remain ambiguous membership",
             );
         });
-    }
-
-    #[test]
-    fn direct_source_procedure_calls_do_not_gain_a_closed_cut() {
-        let source = "source child.tcl; helper";
-        let child_source = "proc helper {} {return VALUE}; helper";
-        let prefix = Analyser::new().analyse(source, "tcl8.6");
-        let load = crate::registry_invocation::source_structure::original_project_source_load_at(
-            source, &prefix, 0,
-        )
-        .unwrap();
-        let point = load.source_point_entry(&prefix).unwrap();
-        let child = Analyser::new()
-            .analyse_with_source_point_entry(child_source, "tcl8.6", &point)
-            .unwrap();
-        assert!(child.original_completed_command_world().is_none());
-        assert!(load.conditional_continuation(&prefix, &child).is_none());
     }
 }

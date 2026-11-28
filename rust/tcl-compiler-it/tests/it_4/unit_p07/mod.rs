@@ -23,3 +23,6 @@
 //!
 //! - `optimiser`
 //! - `registry_invocation`
+
+mod optimiser;
+mod registry_invocation;

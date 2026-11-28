@@ -40,17 +40,12 @@
 mod finite_foreach_source;
 
 pub(super) use finite_foreach_source::FiniteForeachReportingState;
-#[cfg(test)]
-use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, Token, TokenType};
-
-#[cfg(test)]
-use tcl_source::segment::SegmentedCommand;
 
 use super::state::Analyser;
 #[cfg(test)]
 use super::types::{
-    ClassDef, ClassFactory, FactoryMember, FactoryWord, MemberSide, MetaclassProvenance, ProcDef,
+    ClassDef, ClassFactory, FactoryMember, FactoryWord, MetaclassProvenance, ProcDef,
 };
 
 mod apply_lambda;
@@ -72,9 +67,8 @@ mod written_variables;
 
 #[cfg(test)]
 use classes::{
-    ControlArm, ManufacturerLayout, ParameterisedCreation, ProloguePiece,
-    join_parameterised_class_observations, original_class_definition_body_in_analysis,
-    prologue_pieces, resolve_factory_member, substitute_bound_words,
+    ParameterisedCreation, ProloguePiece, join_parameterised_class_observations, prologue_pieces,
+    resolve_factory_member,
 };
 
 /// Build a fully-qualified Tcl proc / class name from a namespace
@@ -299,25 +293,4 @@ impl Analyser {
 mod tests;
 
 #[cfg(test)]
-mod original_native_namespace_path_tests;
-
-#[cfg(test)]
-mod original_static_declaration_tests;
-
-#[cfg(test)]
-mod original_optlist_declaration_tests;
-
-#[cfg(test)]
-mod original_registry_symbol_tests;
-
-#[cfg(test)]
-mod original_parent_purpose_tests;
-
-#[cfg(test)]
-mod retained_static_context_tests;
-
-#[cfg(test)]
 mod constructed_projection_tests;
-
-#[cfg(test)]
-mod direct_original_class_body_tests;

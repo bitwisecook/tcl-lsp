@@ -1,3 +1,3 @@
 # BIG-IP naming questions
 
-The [XC translation source-owner questions](xc-translation-source-owners-20261014.md) are unanswered. Run them from the chat with actual BIG-IP access and retain original answers and raw captures in answers on `work`. Generic C Tcl and Jim observations do not answer appliance dispatch, publication or event-context questions.
+Moved on 2026-11-28 to [`evidence/bigip/questions/`](../../../../evidence/bigip/questions/README.md). The XC translation source-owner questions are [xc-translation-source-owners](../../../../evidence/bigip/questions/xc-translation-source-owners.md).
