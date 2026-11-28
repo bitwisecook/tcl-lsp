@@ -4,7 +4,7 @@
 crate	target	count	note
 tcl-codegen	lib	109	PAUSED: 109 left after moves to tcl-codegen-it; WIP for the wasm modules in 264a-wip/tcl-codegen.patch
 tcl-vm	lib	538	712 at the survey, all direct (each run alone, --test-threads=1, fallback empty); Vm construction reads the registry
-tcl-compiler	lib	4350	8619 direct when each test runs alone (none only via the poisoned cache), less package P13 (400, done), P02 (839, done), P05 (747, done), P01 (891, done), P03 (730, done), P07 (495 of 746 so far), P06 (167 of 533, paused); per-module partition and work packages in registry-test-moves-compiler.tsv
+tcl-compiler	lib	4350	8619 direct when each test runs alone (none only via the poisoned cache), less package P13 (400, done), P02 (839, done), P05 (747, done), P01 (891, done), P03 (730, done), P07 (495 of 746, paused), P06 (167 of 533, paused); per-module partition and work packages in registry-test-moves-compiler.tsv
 tcl-registry	lib	875	589 direct, 286 via the poisoned cache; the registry core: its surface tests move with the surfaces in item 264
 tcl-registry	dialect_oracle	3	3 direct, 0 via the poisoned cache; the registry core: its surface tests move with the surfaces in item 264
 tcl-registry	it_2	15	9 direct, 6 via the poisoned cache; the registry core: its surface tests move with the surfaces in item 264

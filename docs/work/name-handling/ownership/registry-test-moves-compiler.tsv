@@ -16,7 +16,7 @@
 #   P04: 28 modules (rows below); 807 in scope, a 587, b 194, c 26; tests/it_5/unit_p04/; sonnet
 #   P05: 73 modules (rows below); 747 in scope, a 333, b 250, c 164; tests/it_2/unit_p05/; opus; DONE 28 November 2026 (379 moved, 136 rewritten, 232 deleted, recorded under plan item 499)
 #   P06: 73 modules (rows below); 533 in scope, a 171, b 222, c 140; tests/it_3/unit_p06/; opus; PAUSED: 366 left (167 moved 28 November 2026; see ownership/264a-wip/p06-notes.txt)
-#   P07: optimiser registry_invocation; 746 in scope, a 375, b 297, c 74; tests/it_4/unit_p07/; opus
+#   P07: optimiser registry_invocation; 746 in scope, a 375, b 297, c 74; tests/it_4/unit_p07/; opus; PAUSED: 251 left (495 moved 28 November 2026; WIP in ownership/264a-wip/p07.patch and p07-notes.txt)
 #   P08: cfg_builder lowering; 571 in scope, a 316, b 204, c 51; tests/it_5/unit_p08/; opus; PAUSED: 571 left (draft in 264a-wip/p08.patch)
 #   P09: irules_checks shimmer taint taint_interproc; 525 in scope, a 180, b 311, c 34; tests/it_2/unit_p09/; opus; PAUSED: 525 left (generator WIP in 264a-wip/p09.patch)
 #   P10: interprocedural sccp ssa var_escape; 501 in scope, a 256, b 184, c 61; tests/it_3/unit_p10/; opus
