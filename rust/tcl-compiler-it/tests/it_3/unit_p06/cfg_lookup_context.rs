@@ -1,0 +1,108 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Moved from `tcl-compiler/src/command_binding/cfg_lookup_context.rs` (item 264a): these tests read the
+//! command registry, so they run here with the shipped surfaces installed.
+
+use std::sync::Arc;
+use tcl_compiler::command_binding::*;
+use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_compiler::compilation_unit::UnitBuildOptions;
+use tcl_compiler::ir::CommandBindingSites;
+use tcl_names::command::BindingKind;
+
+fn native_fixture(
+    source: &str,
+) -> (
+    tcl_vm::Vm,
+    CompilationUnit,
+    Arc<tcl_registry::model::ContextRegistry>,
+) {
+    let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
+    let context =
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
+    let (owner, captured) =
+        crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
+    let entry = SourceAnalysisEntry {
+        native_entry: Some(Arc::new(captured)),
+        invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
+        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        ..Default::default()
+    };
+    let unit = CompilationUnit::build_with_context_registry(
+        source,
+        UnitBuildOptions {
+            registry: context.commands(),
+            defer_top_level: false,
+            config: tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
+            dialect: Some(profile),
+            external_call_sites: None,
+            declared_commands: None,
+        },
+        Some(&entry),
+        Arc::clone(&context),
+    );
+    (owner, unit, context)
+}
+
+#[test]
+fn original_cfg_binding_replay_keeps_native_move_and_delete_horizons() {
+    crate::install_surfaces();
+    // naming.compiler.original-analysis-metadata-context
+    // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
+    let (_owner, unit, context) = native_fixture(
+        "rename set saved_set\nsaved_set result VALUE\nrename saved_set {}\nset other VALUE",
+    );
+    let cfg = &unit.top_level.cfg;
+    let original_index = |head: &str, occurrence: usize| {
+        cfg.blocks[&cfg.entry]
+            .statements
+            .iter()
+            .enumerate()
+            .filter(|(_, statement)| {
+                CommandBindingSites::unanimous_statement_source_tokens(
+                    &cfg.command_binding_sites,
+                    statement,
+                )
+                .and_then(|tokens| tokens.source_binding.as_ref())
+                .and_then(
+                    tcl_compiler::command_binding::SourceInvocationBinding::evaluated_command_word,
+                ) == Some(head)
+            })
+            .nth(occurrence)
+            .unwrap()
+            .0
+    };
+    let renamed = original_index("saved_set", 0);
+    let after_delete = original_index("set", 0);
+    let flow = analyse_command_binding(cfg, context.commands(), &[]);
+    assert_eq!(
+        flow.binding_at(cfg.entry, renamed, "set").kind,
+        BindingKind::Opaque
+    );
+    assert_eq!(
+        flow.binding_at(cfg.entry, renamed, "saved_set").kind,
+        BindingKind::Builtin
+    );
+    assert_eq!(
+        flow.binding_at(cfg.entry, after_delete, "saved_set").kind,
+        BindingKind::Opaque
+    );
+    assert!(flow.rebound_names().contains("::set"));
+    assert!(flow.rebound_names().contains("::saved_set"));
+}
