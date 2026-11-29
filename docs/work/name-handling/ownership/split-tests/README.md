@@ -1,0 +1,72 @@
+# Crate split test survey — incomplete draft
+
+These inventories are **not yet mechanical move lists**; counts below are
+snapshots during review. They retain unknown
+subjects, candidate public observations and unresolved destinations. No source
+or test files were changed. See [baseline and audit evidence](baseline-and-audit.md)
+and the named [compiler failset](compiler-baseline.tsv) for commands, results,
+isolated failures and recovery of the registry draft.
+
+| Extraction | Draft count and package | Open boundary |
+|---|---|---|
+| Registry 264 | 2,354 tests (source census verified): 1,819 a, 465 b, 52 candidate b, 4 c and 14 unknown; provisional cohorts of 696, 430, 460 and 481 tests plus 287 owner-pending rows | Per-test surface, install choice and remaining package assignments need review. |
+| Values 280 | 186 inventory rows: 105 a, 76 b and 5 candidate b; one 75-test candidate package, with two lattice units and 73 integration tests | 100 source tests overlap paused P12; 11 client-subject tests stay with their owners. The proposed package is below 400 tests. |
+| Model 249/275–277 | 254 source candidates, 51 located in integration harnesses and two historical names unlocated; 109 a, 1 b, 113 candidate b and 31 unknown among the 254 original source candidates | Eleven nonpaused model unit candidates are confirmed; model, binding and analysis share other subjects, and no model-it package is established yet. |
+| IR 252 | 86 rows: 49 a, 30 b and 7 unknown, including one already-moved P13 cross-reference; 24 nonpaused tcl-ir-it candidates need a generic fixture rewrite | P11 module overlaps retain both candidate targets; five cfg-layout tests belong to lowering, and private and BPF boundaries remain open. The nonpaused cohort needs a size exception. |
+| Native model 117a | 396 cross-inventory candidates, including 324 in 55 pending modules | Registry selectors and moving runtime protocol must be separated test by test. These rows duplicate registry inventory, not its count. |
+| Analysis 255 | 633 rows: 391 a, 11 b, 138 candidate b, 1 c and 92 unknown; 630 are in the 15 design module roots | All 308 analysis-it candidates overlap paused modules; 43 nonpaused unit candidates remain, pending dependency review. No package is approved. |
+| Optimiser 284 | 243 source tests: 75 a, 54 b, 72 candidate b, 24 c and 18 unknown; 337 existing P07 integration rows in a separate overlap inventory | P07 targets remain unselected; package destinations and broader integration coverage need review. |
+| Diagnostics 257 | 3,606 current rows: 116 a, 1,054 b, 1,034 candidate b, 760 unknown and 642 paused rows unreviewed; 98 historical names unlocated | Hypothetical 500/552-test cohorts include 689 unresolved-target candidates; strict filtering leaves 363. Deduplication and ownership review remain open. |
+| Native planning 256/283 | 179 candidate rows: 91 a, 22 candidate b and 66 unknown | P11 overlaps retain both targets. Public proof surfaces and private fixtures need owner decisions. |
+| Binding 253 | 1,226 source rows and 86 integration rows; many have partial fixture or public-equivalence review | A 21-test public source group is planning-eligible; 20 consumer-harness tests remain unresolved. Final build and transitive overlap reconciliation are incomplete. |
+| Unit 258 | 1,230 current source tests: 418 a, 140 b, 287 b?, 1 c and 384 ?; 39 moved P07 rows remain unreviewed; 30 source-view cross-references are not counted | Two disjoint hypothetical `tcl-unit-it` cohorts size at 571 and 639 tests; all 1,299 ledger rows carry P07/P09–P12 overlap labels and placement remains unselected. 11 direct iRules tests and 9 connection-scope owner-pending tests stay outside the cohorts. |
+| Compile 292 | 546 selected rows, including five non-counting cross-references; seven rows with unverified authorship are omitted from this commit | Driver, emitter and runtime subjects need review; paused codegen and VM remainders are excluded. Seven rows with unverified authorship are omitted from the committed snapshot pending attribution. |
+| Lowering 254 | 1,063 unique rows: 1,003 current source-test rows + 25 P13 rows + 4 dialect-threading tests + 7 span-boundary tests + 23 cfg integration tests + 1 real-jobs cross-owner reference. The cfg rows have no P08 module-level overlap under item264a’s source-path definition. Five registry-free lane tests are b source-unit candidates, raising the provisional cohort to 65 (34 -it + 31 source-unit). Seventeen registry-backed cfg tests remain b? outside that cohort pending the stable build_cfg/build_cfg_codegen/cfg_layout API path; one SpecTcl mixed-owner test and the separate real-jobs row remain excluded. Source scan found no missing step-09 declarations in the checked file families | A 60-test nonpaused cohort is provisional and needs a size exception: 34 distinct `-it` candidates (23 P13 plus four dialect-threading and seven span-boundary lower-output tests) and 26 current source-unit candidates; two separate P13 `def_use` integrations remain unassigned due above-owner fixtures. |
+| Other scheduled splits | KCS help 293: no direct moving tests found; F5 explain 293: three private-helper candidates, no confirmed public moves | Caller cross-references do not count as package members. Both proposed harnesses are below 400 tests. |
+
+
+### Item 258: hypothetical integration cohorts
+
+These module groups are disjoint sizing sketches for `-it` harnesses. They are
+not approved destinations or move lists. Every cohort retains paused 264a
+alternatives and has **no placement selected**.
+
+| Cohort | Whole modules | Current source tests | Registry readers / other | Illustrative harness | Risks and exclusions |
+|---|---|---:|---:|---|---|
+| A | `taint`, `shimmer`, `interprocedural` | 571 (133 a, 72 b, 199 b?, 167 ?) | 506 / 65 | `rust/tcl-unit-it/tests/cohort_a.rs` | P09/P10/P12 overlaps; private source-proof helpers and unresolved public equivalence remain. |
+| B | `var_escape`, `compilation_unit`, `unit_scope`, `gvn`, `object_types`, `optimiser`, `taint_interproc`, `body_analysis_capsule`, `source_graph`, `lattice_rebase` | 639 (274 a, 68 b, 88 b?, 208 ?, 1 c) | 503 / 136 | `rust/tcl-unit-it/tests/cohort_b.rs` | P07/P10/P11/P12 overlaps; object-types owner and optimizer-scan versus pass boundary need review. If the single `c` candidate is deleted, this cohort is 638. |
+
+Counts cover current source tests by whole module, including unresolved rows;
+registry readers are routed to a hypothetical `-it` harness and not a
+`tcl-unit` crate-unit target. The 11 direct iRules connection-scope tests are
+excluded from item 258. Nine other `connection_scope` tests remain outside
+these cohorts pending the item 391 handle-lifetime owner decision. The 39
+already-moved P07 rows and 30 source-view cross-inventory references are not
+counted again. The paused P07/P09–P12 overlaps retain both target alternatives
+without selecting a destination.
+
+Paused 264a P04–P12 module overlaps record both candidate targets without a
+selection. The database rename in item 286 starts in the explicitly excluded
+`tcl-lsp-db`; the named LSP-side crates and paused codegen and VM remainders
+are outside this survey. The requested `build_atlas.py` was absent in this
+checkout. Small packages are recorded as exceptions rather than padded with
+unrelated tests.
+
+Owner decisions remain on tests that cross new crate boundaries, use private
+state with no proven public equivalent, require a forbidden dev-edge or widened
+visibility, or depend on unverified narrower installations. For item 293, the
+F5 source-event helper test reads the registry through its fixture; the two
+flow-helper tests do not show that dependency in the focused runs. All three
+still need a verified public report observation.
+
+Possible baseline bugs or stale expectations include the registry fallback-on
+failures listed in the evidence file, the compiler BPF scalar-tree and lattice
+rebase failures, and the native-plan intrinsic guard-domain expectation for
+`InfoCommandsResolve`. Five fallback-on CFG integration failures, four dialect-threading integration failures, two Jim optimiser failures and the compiler depth-guard stack overflow also
+need investigation. Separately, a Tk test's W120 absence assertion is vacuous
+because its helper filters W120 out before the assertion. These are findings,
+not diagnoses.
+
+`make prep-pr` failed on missing LSP smoke paths and a missing manifest row
+at the surveyed base. The push was explicitly authorised with that gate bypassed; details are in the
+[baseline evidence](baseline-and-audit.md#pre-push-gate-at-the-surveyed-base).

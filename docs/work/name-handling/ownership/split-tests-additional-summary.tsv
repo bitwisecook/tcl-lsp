@@ -1,0 +1,38 @@
+# Counts of static candidates, not executed tests or confirmed moves. See split-tests-additional-candidates.tsv for limits and identities. Other requested extractions require separate inventories: tcl-db includes LSP feature queries that move up, tcl-compile separates drivers from emitters, 293 extracts selected CLI functions, and 117a native-model is already in progress/moved; no blanket source-file attribution is safe. Existing compiler-it moves and other integration suites are not censused.
+candidate_owner	264a_module_overlap	candidate_count
+tcl-analysis	P10	209
+tcl-analysis	P11	35
+tcl-analysis	P12	326
+tcl-analysis	P13	61
+tcl-analysis	not mapped	2
+tcl-binding	P05	30
+tcl-binding	P06	393
+tcl-binding	P07	198
+tcl-binding	P11	127
+tcl-binding	P12	459
+tcl-binding	P13	22
+tcl-binding	not mapped	20
+tcl-diagnostics	P01	15
+tcl-diagnostics	P02	15
+tcl-diagnostics	P03	77
+tcl-diagnostics	P04	319
+tcl-diagnostics	P11	80
+tcl-diagnostics	P12	7
+tcl-diagnostics	P13	3
+tcl-lowering	P08	618
+tcl-lowering	P10	172
+tcl-lowering	P11	122
+tcl-lowering	P12	36
+tcl-lowering	P13	9
+tcl-lowering	not mapped	17
+tcl-native-plan	P11	65
+tcl-native-plan	P13	14
+tcl-native-plan	not mapped	46
+tcl-optimiser	P07	212
+tcl-optimiser	P11	2
+tcl-unit	P07	31
+tcl-unit	P09	465
+tcl-unit	P10	345
+tcl-unit	P11	303
+tcl-unit	P12	113
+tcl-unit	P13	20
