@@ -24,18 +24,10 @@ use super::*;
 mod analysis_passes;
 #[path = "diagnostics/closed_files.rs"]
 mod closed_files;
-#[path = "diagnostics/command_refinement.rs"]
-mod command_refinement;
-#[path = "diagnostics/consumers.rs"]
-mod consumers;
 #[path = "diagnostics/f5_models.rs"]
 mod f5_models;
-#[path = "diagnostics/inputs.rs"]
-mod inputs;
 #[path = "diagnostics/package_refinement.rs"]
 mod package_refinement;
-#[path = "diagnostics/publication.rs"]
-mod publication;
 #[path = "diagnostics/publisher.rs"]
 mod publisher;
 #[path = "diagnostics/pull.rs"]

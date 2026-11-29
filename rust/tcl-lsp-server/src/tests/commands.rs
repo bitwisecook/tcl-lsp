@@ -26,11 +26,5 @@ mod catalogue_queries;
 mod config_reports;
 #[path = "commands/dialect_selection.rs"]
 mod dialect_selection;
-#[path = "commands/document_views.rs"]
-mod document_views;
-#[path = "commands/fix_all.rs"]
-mod fix_all;
 #[path = "commands/source_transforms.rs"]
 mod source_transforms;
-#[path = "commands/xc_translate.rs"]
-mod xc_translate;

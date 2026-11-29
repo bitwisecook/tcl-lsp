@@ -470,9 +470,3 @@ impl DiagnosticCacheReceipt {
         self
     }
 }
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod proposal_endpoint_tests;

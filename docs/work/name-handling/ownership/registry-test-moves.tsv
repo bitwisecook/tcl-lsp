@@ -54,3 +54,9 @@ tcl-lsp-core	it_2	251	Fallback disabled; failures confirmed individually.
 tcl-lsp-core	it_3	271	Fallback disabled; failures confirmed individually.
 tcl-lsp-core	it_4	321	Fallback disabled; failures confirmed individually.
 tcl-lsp-core	it_5	327	Fallback disabled; failures confirmed individually.
+tcl-lsp-server	lib	660	Full run hung; fresh-process isolation confirmed registry panics, including seven timed out after the panic.
+tcl-lsp-server	smoke	14	Fallback disabled; failures confirmed individually.
+tcl-lsp-server	preview_tickets_e2e	24	Fallback disabled; isolated tests confirmed, including two that panic then hang.
+tcl-lsp-server	installs_surfaces	0	Fallback disabled.
+tcl-lsp-server	stdio_deadlock	0	Fallback disabled.
+tcl-lsp-server	e2e	0	Fallback-disabled target completed without a NOT_INSTALLED panic; other baseline failures remain.

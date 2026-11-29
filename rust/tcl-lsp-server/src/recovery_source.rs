@@ -18,11 +18,6 @@
 
 //! Conditional parser recognition for incomplete documents.
 
-#[cfg(test)]
-use super::{
-    Analyser, compute_base_analysis, original_document_is_complete,
-    prepare_base_completeness_input, vfs,
-};
 use super::{
     AnalysisResult, Arc, Backend, Client, CommandRegistry, ControlFlow, HashSet, Mutex,
     NonAsciiMode, PackageResolver, Path, PathBuf, PreparedCompletenessInput,
@@ -432,6 +427,3 @@ async fn shared_recovery_names(
     ctx.cache.lock().await.shared = Some((key.clone(), Arc::clone(&names)));
     names
 }
-
-#[cfg(test)]
-mod tests;

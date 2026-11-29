@@ -27,7 +27,6 @@ mod dialects;
 mod documents;
 mod language_server;
 mod method_families;
-mod navigation;
 mod protocol;
 mod rename;
 mod semantic_tokens;

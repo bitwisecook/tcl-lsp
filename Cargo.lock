@@ -5167,6 +5167,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-lsp-server-it"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tcl-core-types",
+ "tcl-lsp-core",
+ "tcl-lsp-server",
+ "tcl-registry",
+ "tokio",
+ "tower-lsp-server",
+]
+
+[[package]]
 name = "tcl-mcp"
 version = "0.1.0"
 dependencies = [

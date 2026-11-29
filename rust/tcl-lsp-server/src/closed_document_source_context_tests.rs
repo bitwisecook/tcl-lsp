@@ -146,58 +146,6 @@ async fn closed_read_retains_actual_decoder_report_and_pre_normalised_text() {
 }
 
 #[tokio::test]
-async fn closed_selected_source_and_dialect_reach_real_fresh_analysis_input() {
-    let store = Arc::new(vfs::MemoryStore::new());
-    let uri = Uri::from_str("file:///client/app.tcl").unwrap();
-    let source = "# tcl-dialect: tcl8.4\nproc p {} {return 1}\np\n";
-    store.upsert_uri(
-        uri.as_str(),
-        "/mounted/app.data",
-        source.as_bytes().to_vec(),
-    );
-    store.upsert("/client/app.tcl", b"# tcl-dialect: tcl9.0\n".to_vec());
-    let mut backend = tests::test_backend();
-    backend.state_mut_for_test().store = store;
-    let document = backend.read_document(&uri).await.unwrap().unwrap();
-    assert_eq!(document.text.as_ref(), source);
-    assert_eq!(document.dialect, "tcl8.4");
-    assert_eq!(
-        document.path_admission.as_ref().unwrap().path(),
-        Some(Path::new("/mounted/app.data"))
-    );
-    let seed = backend
-        .fresh_analysis_seed(&uri, Arc::clone(&document.text), document.dialect.clone())
-        .await
-        .unwrap();
-    assert!(std::ptr::eq(
-        seed.analysis.resolved_profile().unwrap(),
-        tcl_lsp_core::profile_for_dialect("tcl8.4")
-    ));
-    assert!(tcl_compiler::source_graph::current_analysis(&document.text, &seed.analysis).is_some());
-    assert!(
-        tcl_compiler::source_graph::current_analysis("set different 1\n", &seed.analysis).is_none()
-    );
-    backend
-        .document_dialect_overrides
-        .lock()
-        .await
-        .insert(uri.as_str().to_owned(), "tcl9.0".to_owned());
-    let changed = backend.read_document(&uri).await.unwrap().unwrap();
-    let changed_seed = backend
-        .fresh_analysis_seed(&uri, Arc::clone(&changed.text), changed.dialect)
-        .await
-        .unwrap();
-    assert!(std::ptr::eq(
-        changed_seed.analysis.resolved_profile().unwrap(),
-        tcl_lsp_core::profile_for_dialect("tcl9.0")
-    ));
-    assert_ne!(
-        seed.analysis.resolved_input,
-        changed_seed.analysis.resolved_input
-    );
-}
-
-#[tokio::test]
 async fn closed_source_read_does_not_renew_retired_provider_mapping() {
     let store = Arc::new(vfs::MemoryStore::new());
     let uri = Uri::from_str("file:///client/same.tcl").unwrap();

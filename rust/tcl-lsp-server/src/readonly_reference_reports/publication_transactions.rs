@@ -19,8 +19,6 @@
 //! The final transactions that publish a readonly answer only while its captured sources are current: documents, factory sources and library analyses.
 
 use super::super::{Backend, DocumentPathAdmission, DocumentSourceResult};
-#[cfg(test)]
-use super::UNRELATED_WRITES_BEFORE_FINAL;
 use super::{
     OriginalReadonlyReferenceDocument, ReadonlyPublicationInputs, ReadonlySavedSources,
     ReadonlySourceDocument, ReadonlySourceState, ReadonlyTransaction,
@@ -180,22 +178,6 @@ impl Backend {
         .map(ReadonlyTransaction::published)
     }
 
-    /// Rewrite one retained file's cross-file evidence with its own value, as
-    /// the diagnostics worker does: the revision moves, captured values do not.
-    #[cfg(test)]
-    async fn write_unrelated_input_before_final(&self) {
-        use salsa::Setter as _;
-        if UNRELATED_WRITES_BEFORE_FINAL.get() == 0 {
-            return;
-        }
-        UNRELATED_WRITES_BEFORE_FINAL.set(UNRELATED_WRITES_BEFORE_FINAL.get() - 1);
-        let mut db = self.db.lock().await;
-        let files = self.db_files.lock().await;
-        let file = *files.values().next().expect("a retained source file");
-        let evidence = file.external_call_sites(&*db).clone();
-        file.set_external_call_sites(&mut *db).to(evidence);
-    }
-
     pub(super) async fn readonly_source_transaction<T, Checked>(
         &self,
         inputs_epoch: u64,
@@ -247,8 +229,6 @@ impl Backend {
         mut publish: impl FnMut(&ReadonlySourceState<'_>, &Checked) -> Option<T>,
     ) -> DocumentSourceResult<ReadonlyTransaction<T>> {
         let (inputs_epoch, factory_generation) = epochs;
-        #[cfg(test)]
-        self.write_unrelated_input_before_final().await;
         let _inputs = self.analyser_inputs_gate.read().await;
         let generation = self.class_factory_generation.read().await;
         let open = self

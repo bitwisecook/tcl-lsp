@@ -20,8 +20,6 @@
 
 use super::*;
 
-#[path = "dialects/changes.rs"]
-mod changes;
 #[path = "dialects/hint_gate.rs"]
 mod hint_gate;
 #[path = "dialects/language_ids.rs"]

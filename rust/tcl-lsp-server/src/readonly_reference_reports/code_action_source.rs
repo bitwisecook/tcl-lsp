@@ -54,18 +54,6 @@ impl Backend {
         }))
     }
 
-    #[cfg(test)]
-    pub(in super::super) async fn finish_code_action_response(
-        &self,
-        source: &OriginalCodeActionSource,
-        actions: Vec<tcl_lsp_core::code_actions::CodeAction>,
-        only: Option<&Vec<tower_lsp_server::ls_types::CodeActionKind>>,
-    ) -> DocumentSourceResult<Option<Vec<tower_lsp_server::ls_types::CodeActionOrCommand>>> {
-        self.code_action_response_transaction(source, actions, only)
-            .await
-            .map(ReadonlyTransaction::published)
-    }
-
     pub(in super::super) async fn code_action_response_transaction(
         &self,
         source: &OriginalCodeActionSource,

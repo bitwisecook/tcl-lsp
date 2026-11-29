@@ -54,19 +54,6 @@ impl Backend {
         Ok(Some(source))
     }
 
-    /// Same bounded readonly transaction, including original provider lease,
-    /// encloses both coarse token cache mutation and response projection.
-    #[cfg(test)]
-    pub(in super::super) async fn with_current_coarse_semantic_source<T>(
-        &self,
-        source: &CoarseSemanticTokenSource,
-        publish: impl FnMut() -> Option<T>,
-    ) -> DocumentSourceResult<Option<T>> {
-        self.coarse_semantic_source_transaction(source, publish)
-            .await
-            .map(ReadonlyTransaction::published)
-    }
-
     pub(in super::super) async fn coarse_semantic_source_transaction<T>(
         &self,
         source: &CoarseSemanticTokenSource,

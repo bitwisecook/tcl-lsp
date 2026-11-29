@@ -33,8 +33,6 @@ use std::collections::{HashMap, HashSet};
 use tcl_compiler::auto_path_eval::FoldedPathConstants;
 use tcl_compiler::command_binding::OriginalSourcePointEntry;
 use tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceCurrentCut;
-#[cfg(test)]
-use tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceFrontier as SourceFrontier;
 use tower_lsp_server::ls_types::Uri;
 
 mod call_hierarchy;
@@ -274,9 +272,6 @@ struct ConditionalAutoloadProvider {
     source: ConditionalAutoloadProviderSource,
     owner: WorkspaceSymbolSourceAnalysis,
 }
-
-#[cfg(all(test, not(target_family = "wasm")))]
-mod completed_world_owner_controls;
 
 #[cfg(all(test, not(target_family = "wasm")))]
 mod closed_source_child_ingress_tests;

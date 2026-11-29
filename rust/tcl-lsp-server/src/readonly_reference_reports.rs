@@ -22,11 +22,7 @@ use super::{Backend, DocumentPathAdmission, DocumentSourceResult, LibraryPublica
 use std::ops::ControlFlow;
 use std::sync::Arc;
 use tcl_compiler::analyser::{AnalysisResult, ResolvedAnalysisInput};
-#[cfg(test)]
-use tcl_lsp_core::original_declaration::OriginalDeclarationIdentity;
 use tcl_lsp_core::original_declaration::ReadonlyReferenceCoverage;
-#[cfg(test)]
-use tower_lsp_server::ls_types::Range;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 struct OriginalReadonlyReferenceDocument {
@@ -272,13 +268,6 @@ impl<T> ReadonlyTransaction<T> {
     }
 }
 
-#[cfg(test)]
-thread_local! {
-    /// Unrelated Salsa input writes to land before the next final transactions.
-    static UNRELATED_WRITES_BEFORE_FINAL: std::cell::Cell<usize> =
-        const { std::cell::Cell::new(0) };
-}
-
 mod capture;
 mod coarse_semantic_source;
 mod code_action_source;
@@ -290,10 +279,6 @@ mod publication_transactions;
 mod snapshot_currency;
 mod workspace_symbols;
 
-#[cfg(test)]
-use logical_calls::LogicalCallPublicationStamp;
-#[cfg(test)]
-use logical_calls::logical_call_inventory;
 use snapshot_currency::original_readonly_analysis_matches_input;
 
 /// Run one whole capture, compute and final transaction, recapturing only
@@ -383,41 +368,8 @@ impl OriginalReadonlyReferenceReport {
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
-mod logical_hierarchy_tests;
-
-#[cfg(test)]
-mod conditional_navigation_publication_tests;
-
-#[cfg(test)]
-mod logical_call_wire_tests;
-
-#[cfg(test)]
-mod logical_call_provider_generation_tests;
-
-#[cfg(test)]
-mod logical_lens_wire_tests;
-
-#[cfg(test)]
-mod logical_call_backend_session_tests;
-
-#[cfg(test)]
-mod workspace_symbol_input_lease_tests;
-
-#[cfg(test)]
-mod workspace_symbol_original_admission_tests;
-
-#[cfg(test)]
-mod code_action_source_version_tests;
-
-#[cfg(test)]
-mod coarse_semantic_source_tests;
-
 // Source-only retained interpretation owners and publication leases.
 pub(crate) mod source_views;
-
-#[cfg(test)]
-mod factory_source_custody_tests;
 
 #[cfg(test)]
 mod saved_source_allocation_tests;

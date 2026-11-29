@@ -24,12 +24,6 @@ use super::{
     ResourceAnalyserInputs, RwLock, TrackedMutex, Uri, longest_folder_match,
     merged_folder_dialect_overrides, session_dialect_from, vfs,
 };
-#[cfg(test)]
-use super::{
-    ControlFlow, DiagCode, RecoveryWidenCtx, SalsaAnalysisCtx, W120Availability,
-    compute_base_analysis, defined_original_commands_from_analysis,
-    refine_original_w123_diagnostics, widen_recovery_extra_commands,
-};
 use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_registry::model::OverlayMiss;
 
@@ -679,6 +673,3 @@ impl ProviderSourceAccess<'_> {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;

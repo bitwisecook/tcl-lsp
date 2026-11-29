@@ -94,105 +94,6 @@ async fn a_barrier_that_has_caught_up_is_not_reported_as_a_stall() {
     );
     drop(queued);
 }
-
-/// A stalled turn must name the `await` it is suspended at, not merely the
-/// handler that holds it.
-///
-/// Naming the handler narrows a wedge from "the server is wedged" to
-/// "`did_open` is wedged" and no further: a backtrace of the wedged
-/// process shows every Tokio worker parked with an empty run queue, so the
-/// holder is a suspended future that appears in no stack. The phase marker
-/// is the only reading that can close that gap, and this test is what says
-/// it is telling the truth rather than reporting a stale or default value.
-///
-/// Constructed, not raced: the test itself holds the `documents` lock that
-/// `did_open` takes for its short ordered stage, so the handler is granted
-/// the turn, suspends at exactly one known point, and stays there for as
-/// long as the assertion needs. Nothing but this test can release it.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_stalled_turn_names_the_await_it_is_suspended_at() {
-    let backend = Arc::new(test_backend());
-    let uri = Uri::from_str("file:///w/phase.tcl").unwrap();
-
-    let held_documents = backend.documents.lock("test").await;
-
-    let opener = {
-        let backend = Arc::clone(&backend);
-        let uri = uri.clone();
-        tokio::spawn(async move {
-            Box::pin(backend.did_open(DidOpenTextDocumentParams {
-                text_document: tower_lsp_server::ls_types::TextDocumentItem {
-                    uri,
-                    language_id: "tcl".to_owned(),
-                    version: 1,
-                    text: "set x 1\n".to_owned(),
-                },
-            }))
-            .await;
-        })
-    };
-
-    let holder_now = || {
-        backend
-            .edit_order
-            .holder
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone()
-    };
-    let reached = crate::rt::timeout(std::time::Duration::from_secs(5), async {
-        loop {
-            if let Some(h) = holder_now()
-                && h.phase == "did_open: documents.lock"
-            {
-                return h;
-            }
-            crate::rt::sleep(std::time::Duration::from_millis(5)).await;
-        }
-    })
-    .await;
-    let Ok(holder) = reached else {
-        panic!(
-            "the turn holder never reported the `await` it is suspended at. `did_open` is \
-                 parked on the `documents` lock this test holds and cannot be anywhere else, so \
-                 the marker is missing or stale. Without it a #1657 stall line names only the \
-                 handler, which is where the investigation already was. Last observed holder: \
-                 {:?}",
-            holder_now(),
-        )
-    };
-
-    assert_eq!(
-        holder.what, "didOpen",
-        "the phase must be attributed to the handler that actually holds the turn",
-    );
-    assert_eq!(holder.uri, uri.as_str(), "…and to the document it is for");
-    assert!(
-        holder.phase != TURN_PHASE_GRANTED,
-        "a holder past its first marked await must not still read as freshly granted",
-    );
-    // The phase was entered after the grant, so a reader can tell "stuck at
-    // its first await" from "got several awaits in and then stopped".
-    assert!(
-        holder.since.elapsed() >= holder.phase_since.elapsed(),
-        "the phase cannot predate the turn that owns it",
-    );
-
-    // Release it and let the handler finish, so the test leaves no wedged
-    // task behind — and so this really was a suspension, not a deadlock.
-    drop(held_documents);
-    crate::rt::timeout(std::time::Duration::from_secs(5), opener)
-        .await
-        .expect("did_open must complete once the lock is released")
-        .expect("the did_open task must not panic");
-    assert!(
-        holder_now().is_none(),
-        "the turn must be handed on, clearing the holder with it",
-    );
-}
-
-/// The stall line reports all three readings, and says nothing about a
-/// high-water mark it does not have.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_stall_line_names_the_longest_phase() {
     let store = DocumentStore::default();
@@ -215,14 +116,6 @@ async fn the_stall_line_names_the_longest_phase() {
         "the line must name the phase that burned the time: {line}",
     );
 }
-
-/// The mark covers finished phases only, so it must not be called the
-/// longest while the phase running now has already outlasted it.
-///
-/// A hold 70s into `publish send` after a 1s earlier phase would otherwise
-/// read `70.0s at this point; longest phase so far <earlier>
-/// (1.0s)` — false, and pointing an investigation at the wrong step. The
-/// live reading already names the longest phase in that case.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_line_does_not_call_an_earlier_phase_longest_than_the_running_one() {
     let store = DocumentStore::default();
@@ -247,17 +140,6 @@ async fn the_line_does_not_call_an_earlier_phase_longest_than_the_running_one() 
         "{line}",
     );
 }
-
-/// A barrier that catches up *during* the sample window must not be
-/// reported, and must not burn the rate limiter's slot.
-///
-/// The reporter sleeps for `DOCUMENTS_CONTENTION_SAMPLE_GAP` between its
-/// two contention samples, which reopens the same race the entry check
-/// closes: the stalled edit can land while it sleeps. Announcing a
-/// permanent wedge that
-/// is already over is bad on its own; recording that position in the rate
-/// limiter is worse, because it would suppress the next *genuine* stall
-/// there.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_barrier_that_catches_up_during_the_sample_window_is_not_reported() {
     let backend = Arc::new(test_backend());
@@ -296,8 +178,6 @@ async fn a_barrier_that_catches_up_during_the_sample_window_is_not_reported() {
              closed again here)",
     );
 }
-
-/// A stalled barrier report carries the index clause.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_stall_report_names_the_workspace_index_holder() {
     let backend = Arc::new(test_backend());
@@ -330,14 +210,6 @@ async fn the_stall_report_names_the_workspace_index_holder() {
     drop(queued);
     drop(index);
 }
-
-/// The waiter clause must state the right verdict for each telemetry shape.
-///
-/// The whole point of the shim is that a human reads the verdict off the
-/// stall line, so the mapping from counters to words is behaviour, not
-/// cosmetics: woken-after-last-poll must read as a driving problem,
-/// and never-woken as a lost wake, without guessing which scheduler layer
-/// failed to drive it.
 #[test]
 fn the_waiter_clause_states_the_verdict() {
     let base = WaiterSnapshot {

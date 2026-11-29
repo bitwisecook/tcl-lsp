@@ -56,6 +56,7 @@ rust/tcl-lsp-core-it
 rust/tcl-lsp-db
 rust/tcl-lsp-db-it
 rust/tcl-lsp-server
+rust/tcl-lsp-server-it
 rust/tcl-mcp
 rust/tcl-names
 rust/tcl-native-model

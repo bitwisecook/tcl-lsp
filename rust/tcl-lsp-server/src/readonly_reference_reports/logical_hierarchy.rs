@@ -78,24 +78,6 @@ impl Backend {
         .await
     }
 
-    #[cfg(test)]
-    pub(super) async fn finish_logical_hierarchy_items(
-        &self,
-        documents: &[OriginalReadonlyReferenceDocument],
-        items: &[tcl_lsp_core::type_hierarchy::TypeHierarchyItem],
-        inputs_epoch: u64,
-        factory_generation: u64,
-    ) -> DocumentSourceResult<Vec<tower_lsp_server::ls_types::TypeHierarchyItem>> {
-        self.finish_logical_hierarchy_projection(
-            documents,
-            || items,
-            inputs_epoch,
-            factory_generation,
-        )
-        .await
-        .map(|transaction| transaction.published().unwrap_or_default())
-    }
-
     pub(in super::super) async fn readonly_logical_hierarchy_prepare(
         &self,
         selected: &Uri,

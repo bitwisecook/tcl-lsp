@@ -24,27 +24,5 @@ use super::*;
 mod db_sources;
 #[path = "source_publication/dependency_waits.rs"]
 mod dependency_waits;
-#[path = "source_publication/disk_files.rs"]
-mod disk_files;
-#[path = "source_publication/live_buffers.rs"]
-mod live_buffers;
-#[path = "source_publication/live_index.rs"]
-mod live_index;
 #[path = "source_publication/lock_bundles.rs"]
 mod lock_bundles;
-
-async fn wait_for_publication_intents_1854(backend: &Backend, expected: usize, failure: &str) {
-    crate::rt::timeout(std::time::Duration::from_secs(5), async {
-        while backend
-            .db
-            .snapshots
-            .publication_intent
-            .load(std::sync::atomic::Ordering::Acquire)
-            < expected
-        {
-            crate::rt::yield_now().await;
-        }
-    })
-    .await
-    .expect(failure);
-}

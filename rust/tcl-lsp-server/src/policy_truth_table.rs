@@ -16,27 +16,22 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The language server's passes over the diagnostic-policy truth table
-//! (`docs/design/compiler/diagnostic-policy.md` § The truth table): every
-//! row the server can realise, configured through the session's three
-//! layers — the slot as the editor layer — and rendered through the pull
-//! path, which shares `lifted_report` with both pushes, the lightbulb, and
-//! `tcl-lsp.optimiseDocument`. Each rendering is held to what the row
-//! expects of that surface ([`check`]).
+//! The language server's code-action pass over the diagnostic-policy truth
+//! table (`docs/design/compiler/diagnostic-policy.md` § The truth table).
+//! Public LSP tests cover published diagnostics and `tcl-lsp.optimiseDocument`;
+//! this source test checks which fixes the lightbulb offers ([`check`]).
 
 use std::str::FromStr;
 use std::sync::Arc;
 
 use serde_json::Value;
-use tcl_core_types::{DiagCode, Severity};
 use tcl_lsp_core::diagnostic_policy::truth_table::{
     ActionView, Observed, ObservedState, ROWS, Row, Surface, check, offered,
 };
 use tower_lsp_server::LanguageServer;
 use tower_lsp_server::ls_types::{
-    CodeActionContext, CodeActionOrCommand, CodeActionParams, DiagnosticSeverity, DiagnosticTag,
-    NumberOrString, PartialResultParams, Position, Range, TextDocumentIdentifier, Uri,
-    WorkDoneProgressParams,
+    CodeActionContext, CodeActionOrCommand, CodeActionParams, PartialResultParams, Position, Range,
+    TextDocumentIdentifier, Uri, WorkDoneProgressParams,
 };
 
 use crate::tests::test_backend;
@@ -67,72 +62,6 @@ async fn backend_holding(row: &Row, layers: &PolicyLayers) -> (Backend, Uri, Str
         .await
         .insert(uri.clone(), doc);
     (backend, uri, text)
-}
-
-/// The severity a published diagnostic carries, in the producers' terms.
-fn severity_of(severity: Option<DiagnosticSeverity>) -> Option<Severity> {
-    severity.and_then(|severity| match severity {
-        DiagnosticSeverity::ERROR => Some(Severity::Error),
-        DiagnosticSeverity::WARNING => Some(Severity::Warning),
-        DiagnosticSeverity::INFORMATION => Some(Severity::Info),
-        DiagnosticSeverity::HINT => Some(Severity::Hint),
-        _ => None,
-    })
-}
-
-/// A published diagnostic's code, when it is a catalogued one.
-fn code_of(diagnostic: &tower_lsp_server::ls_types::Diagnostic) -> Option<DiagCode> {
-    match &diagnostic.code {
-        Some(NumberOrString::String(code)) => DiagCode::from_str(code).ok(),
-        _ => None,
-    }
-}
-
-/// Every row the server publishes is published as the row expects: its
-/// shown findings, at their severities, and nothing it suppresses. The row
-/// that checks a tag also checks it on the wire.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn every_row_publishes_its_shown_set() {
-    let mut failures: Vec<String> = Vec::new();
-    for row in ROWS.iter().filter(|row| row.runs_on(Surface::Lsp)) {
-        let (backend, uri, text) = Box::pin(backend_holding(row, &session_layers(row))).await;
-        let published = backend
-            .full_diagnostics_for(
-                &uri,
-                Arc::from(text.as_str()),
-                row.dialect.to_owned(),
-                "tcl",
-            )
-            .await
-            .unwrap();
-        let observed: Vec<Observed> = published
-            .iter()
-            .filter_map(|diagnostic| {
-                Some(Observed {
-                    code: code_of(diagnostic)?,
-                    line: Some(diagnostic.range.start.line + 1),
-                    state: ObservedState::Shown(severity_of(diagnostic.severity)),
-                })
-            })
-            .collect();
-        if let Err(failure) = check(row, Surface::Lsp, &observed) {
-            failures.push(failure);
-        }
-        if row.name == "a_tagged_code_carries_its_tag" {
-            let tags: Vec<_> = published
-                .iter()
-                .filter(|diagnostic| code_of(diagnostic) == Some(DiagCode::W211))
-                .map(|diagnostic| diagnostic.tags.clone())
-                .collect();
-            if tags != [Some(vec![DiagnosticTag::UNNECESSARY])] {
-                failures.push(format!(
-                    "row `{}` on Lsp: W211 carries tags {tags:?}, not [UNNECESSARY]",
-                    row.name
-                ));
-            }
-        }
-    }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 /// The lightbulb over the whole document offers a subject's fix exactly
@@ -188,46 +117,6 @@ async fn every_row_offers_fixes_for_shown_findings_only() {
             })
             .collect();
         if let Err(failure) = check(row, Surface::LspActions, &observed) {
-            failures.push(failure);
-        }
-    }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
-}
-
-/// `tcl-lsp.optimiseDocument` applies the fold exactly when the row shows
-/// it: the slot's profile is the command's argument, its per-code keys sit
-/// in the editor layer, and the other layers are the session's.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn every_rewrite_row_applies_through_optimise_document() {
-    let mut failures: Vec<String> = Vec::new();
-    for row in ROWS.iter().filter(|row| row.runs_on(Surface::LspRewrite)) {
-        let mut layers = session_layers(row);
-        let profile = layers
-            .editor
-            .get_mut("optimiser")
-            .and_then(Value::as_object_mut)
-            .and_then(|optimiser| optimiser.remove("profile"));
-        let (backend, uri, _) = Box::pin(backend_holding(row, &layers)).await;
-        let mut args = vec![serde_json::json!(uri.as_str())];
-        args.extend(profile);
-        let result = backend
-            .optimise_document_command(&args)
-            .await
-            .expect("the command succeeds")
-            .expect("a result for a held document");
-        let applied = result["source"]
-            .as_str()
-            .is_some_and(|source| source.contains("set x 3"));
-        let observed: Vec<Observed> = row
-            .expected(Surface::LspRewrite)
-            .iter()
-            .map(|expect| Observed {
-                code: expect.code,
-                line: expect.line,
-                state: ObservedState::Applied(applied),
-            })
-            .collect();
-        if let Err(failure) = check(row, Surface::LspRewrite, &observed) {
             failures.push(failure);
         }
     }

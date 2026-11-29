@@ -1317,9 +1317,6 @@ use tcl_registry::dialects::TCL_SOURCE_EXTENSIONS;
 mod tests;
 
 #[cfg(test)]
-mod retained_class_family_receiver_tests;
-
-#[cfg(test)]
 mod closed_document_source_context_tests;
 
 #[cfg(test)]
@@ -1332,22 +1329,10 @@ mod pack_configuration_input_gate_tests;
 mod native_class_type_source_revision_tests;
 
 #[cfg(test)]
-mod native_cross_document_snapshot_tests;
-
-#[cfg(test)]
 mod orphan_dependency_currency_tests;
 
 #[cfg(test)]
-mod original_method_final_source_batch_tests;
-
-#[cfg(test)]
 mod backend_shared_ownership;
-
-#[cfg(test)]
-mod closed_scan_input_custody;
-
-#[cfg(test)]
-mod file_rename_publication_custody;
 
 #[cfg(test)]
 mod conditional_rename_annotation_tests;

@@ -22,14 +22,8 @@ use super::*;
 
 #[path = "workspace/class_factories.rs"]
 mod class_factories;
-#[path = "workspace/disk_reindex.rs"]
-mod disk_reindex;
 #[path = "workspace/folder_scan.rs"]
 mod folder_scan;
-#[path = "workspace/folders.rs"]
-mod folders;
-#[path = "workspace/library_indexing.rs"]
-mod library_indexing;
 #[path = "workspace/package_database.rs"]
 mod package_database;
 #[path = "workspace/project_inputs.rs"]
@@ -42,8 +36,6 @@ mod source_files;
 mod source_graph;
 #[path = "workspace/source_rehoming.rs"]
 mod source_rehoming;
-#[path = "workspace/warm.rs"]
-mod warm;
 #[path = "workspace/watched_files.rs"]
 mod watched_files;
 #[path = "workspace/watched_open_paths.rs"]

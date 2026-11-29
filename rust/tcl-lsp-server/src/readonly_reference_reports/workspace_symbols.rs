@@ -132,69 +132,6 @@ impl WorkspaceSymbolPublication<'_> {
 }
 
 impl Backend {
-    /// Project once while the request's captured snapshot remains valid: the
-    /// analyser-input epoch, factory generation, configuration and provider
-    /// receipts it was analysed under, and each document revision it captured.
-    /// A document whose client version advanced after capture keeps its
-    /// captured answer (#1854); one whose captured revision was replaced in
-    /// place, closed or deleted is withdrawn, and so is a closed document
-    /// whose disk read or index revision changed. This retains possible
-    /// symbol advice, not a complete workspace absence census.
-    #[cfg(test)]
-    pub(in super::super) async fn finish_workspace_symbol_response(
-        &self,
-        analyses: &std::collections::HashMap<String, Option<WorkspaceSymbolSourceAnalysis>>,
-        rows: &[WorkspaceSymbolRow],
-        inputs_epoch: u64,
-        factory_generation: u64,
-    ) -> DocumentSourceResult<Option<tower_lsp_server::ls_types::WorkspaceSymbolResponse>> {
-        self.workspace_symbol_response_transaction(analyses, rows, inputs_epoch, factory_generation)
-            .await
-            .map(ReadonlyTransaction::published)
-    }
-
-    #[cfg(test)]
-    pub(in super::super) async fn workspace_symbol_response_transaction(
-        &self,
-        analyses: &std::collections::HashMap<String, Option<WorkspaceSymbolSourceAnalysis>>,
-        rows: &[WorkspaceSymbolRow],
-        inputs_epoch: u64,
-        factory_generation: u64,
-    ) -> DocumentSourceResult<
-        ReadonlyTransaction<tower_lsp_server::ls_types::WorkspaceSymbolResponse>,
-    > {
-        self.workspace_symbol_response_transaction_diagnostic(
-            analyses,
-            rows,
-            inputs_epoch,
-            factory_generation,
-            &super::super::WorkspaceSymbolDiagnostic::default(),
-        )
-        .await
-    }
-
-    #[cfg(test)]
-    pub(in super::super) async fn workspace_symbol_response_transaction_diagnostic(
-        &self,
-        analyses: &std::collections::HashMap<String, Option<WorkspaceSymbolSourceAnalysis>>,
-        rows: &[WorkspaceSymbolRow],
-        inputs_epoch: u64,
-        factory_generation: u64,
-        diagnostic: &super::super::WorkspaceSymbolDiagnostic,
-    ) -> DocumentSourceResult<
-        ReadonlyTransaction<tower_lsp_server::ls_types::WorkspaceSymbolResponse>,
-    > {
-        self.workspace_symbol_response_transaction_with_views(
-            analyses,
-            rows,
-            &[],
-            (inputs_epoch, factory_generation),
-            diagnostic,
-            MovedIndexRows::Omit,
-        )
-        .await
-    }
-
     pub(in super::super) async fn workspace_symbol_response_transaction_with_views(
         &self,
         analyses: &std::collections::HashMap<String, Option<WorkspaceSymbolSourceAnalysis>>,

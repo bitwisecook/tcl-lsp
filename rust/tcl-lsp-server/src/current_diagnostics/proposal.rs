@@ -643,7 +643,8 @@ impl Backend {
         let is_selected = uri == &context.expected.uri;
         if is_selected
             && (row.dialect != context.document.dialect
-                || !Arc::ptr_eq(&published.admission, &context.document.admission)
+                // Publication and the live document hold independently allocated receipts.
+                || published.admission.as_ref() != context.document.admission.as_ref()
                 || tcl_lexer::normalise_lone_cr(&row.text).as_ref()
                     != tcl_lexer::normalise_lone_cr(&context.expected.source).as_ref())
         {

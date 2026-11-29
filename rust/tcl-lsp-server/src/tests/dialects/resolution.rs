@@ -184,7 +184,6 @@ async fn folder_dialect_overrides_prefer_initialisation_options() {
         "an unnamed folder takes its pulled `tclLsp.dialect`",
     );
 }
-
 #[tokio::test]
 async fn resolve_folder_dialect_picks_deepest_prefix() {
     let backend = test_backend();
@@ -211,7 +210,6 @@ async fn resolve_folder_dialect_picks_deepest_prefix() {
     let unrelated = Uri::from_str("file:///elsewhere/x.tcl").unwrap();
     assert_eq!(backend.resolve_folder_dialect(&unrelated).await, None);
 }
-
 #[tokio::test]
 async fn resolve_folder_dialect_respects_directory_boundary() {
     // A prefix-only
@@ -240,7 +238,6 @@ async fn resolve_folder_dialect_respects_directory_boundary() {
         Some("f5-irules".to_owned()),
     );
 }
-
 #[test]
 fn folder_dialect_for_prefers_deepest_match() {
     let folders = vec![
@@ -267,7 +264,6 @@ fn folder_dialect_for_prefers_deepest_match() {
     let outside = Uri::from_str("file:///other/x.tcl").unwrap();
     assert_eq!(folder_dialect_for(&outside, &folders), None);
 }
-
 #[tokio::test]
 async fn dialect_for_open_falls_back_to_folder_dialect() {
     let backend = test_backend();
@@ -307,97 +303,6 @@ async fn dialect_for_open_falls_back_to_folder_dialect() {
 /// The canonical name and the editor spellings are accepted directly too,
 /// for MCP / direct callers and any integration that contributes its own
 /// language id.
-#[tokio::test]
-async fn dialect_for_open_routes_tclspec_to_the_spectcl_dialect() {
-    let backend = test_backend();
-    // A folder override is in place precisely to prove the file's own
-    // identity beats it: a `.tclspec` under an iRules folder is still a
-    // spec pack.
-    *backend.folder_dialects.lock().await = vec![(
-        Uri::from_str("file:///workspace/").unwrap(),
-        "f5-irules".to_owned(),
-    )];
-    let pack = Uri::from_str("file:///workspace/mylib.tclspec").unwrap();
-    assert_eq!(
-        backend
-            .dialect_for_open(&pack, "tcl", "command foo { arity 1 }\n")
-            .await,
-        "spectcl".to_owned(),
-        "the `.tclspec` extension selects the SpecTcl dialect",
-    );
-    // The `speclib` directive is a content signature, so a pack saved
-    // under a `.tcl` name routes too.
-    let misnamed = Uri::from_str("file:///workspace/mylib.tcl").unwrap();
-    assert_eq!(
-        backend
-            .dialect_for_open(&misnamed, "tcl", "speclib mylib 1.0 {\n}\n")
-            .await,
-        "spectcl".to_owned(),
-    );
-    // An explicit language id — canonical or editor spelling — routes
-    // directly, without consulting the document at all.
-    for id in ["spectcl", "tclspec", "tcl-spec"] {
-        assert_eq!(
-            backend.dialect_for_open(&pack, id, "").await,
-            "spectcl".to_owned(),
-            "language id {id:?} names the SpecTcl dialect",
-        );
-    }
-    // …and the registry that dialect resolves to really carries the pack.
-    let reg = tcl_registry::model::ingress::static_context_for("spectcl").commands();
-    assert!(reg.get("speclib").is_some(), "the SpecTcl pack is loaded");
-    assert!(reg.get("set").is_some(), "core Tcl stays underneath it");
-}
-
-/// Opening a `.sslictcl` activates the `SslicTcl` vocabulary.
-///
-/// The `SpecTcl` test above, for the sibling declarative dialect: the
-/// `.sslictcl` extension routes under the bare `tcl` language id every
-/// editor sends, the mandatory `sslictcl VERSION` header is the content
-/// signature that recognises a document saved under a `.tcl` name, and the
-/// canonical name — which is also the editor language id — routes
-/// directly.
-#[tokio::test]
-async fn dialect_for_open_routes_sslictcl_to_the_sslictcl_dialect() {
-    let backend = test_backend();
-    // As above: a folder override proves the file's own identity wins.
-    *backend.folder_dialects.lock().await = vec![(
-        Uri::from_str("file:///workspace/").unwrap(),
-        "f5-irules".to_owned(),
-    )];
-    let doc = Uri::from_str("file:///workspace/site.sslictcl").unwrap();
-    assert_eq!(
-        backend
-            .dialect_for_open(&doc, "tcl", "sslictcl 1\nendpoint /Common/www {\n}\n")
-            .await,
-        "sslictcl".to_owned(),
-        "the `.sslictcl` extension selects the SslicTcl dialect",
-    );
-    let misnamed = Uri::from_str("file:///workspace/site.tcl").unwrap();
-    assert_eq!(
-        backend
-            .dialect_for_open(&misnamed, "tcl", "sslictcl 1\n")
-            .await,
-        "sslictcl".to_owned(),
-        "the `sslictcl VERSION` header is the content signature",
-    );
-    for id in ["sslictcl"] {
-        assert_eq!(
-            backend.dialect_for_open(&doc, id, "").await,
-            "sslictcl".to_owned(),
-            "language id {id:?} names the SslicTcl dialect",
-        );
-    }
-    // …and the registry that dialect resolves to really carries the pack.
-    let reg = tcl_registry::model::ingress::static_context_for("sslictcl").commands();
-    assert!(reg.get("endpoint").is_some(), "the SslicTcl pack is loaded");
-    assert!(reg.get("set").is_some(), "core Tcl stays underneath it");
-}
-
-/// A `dialect =` key in `config.ini` / `.tcl-lsp.ini` sets the session
-/// `default_dialect`; a normally-opened `.tcl` buffer (language id `"tcl"`,
-/// which every editor sends) must resolve to it rather than pinning
-/// `tcl8.6`.
 #[tokio::test]
 async fn dialect_for_open_respects_config_default_dialect() {
     let backend = test_backend();
@@ -463,56 +368,4 @@ async fn dialect_for_open_reads_the_decoded_uri_basename() {
         backend.dialect_for_open(&doc, "tcl", "").await,
         "f5-bigip".to_owned(),
     );
-}
-
-/// A session-default dialect change (as `tclLsp.selectDialect` pushes via
-/// `workspace/didChangeConfiguration`) re-resolves already-open documents:
-/// one that fell back to the default moves to the new default, while one
-/// opened with an explicit language id keeps its dialect.
-#[tokio::test]
-async fn dialect_config_change_reresolves_open_documents() {
-    let backend = test_backend();
-    *backend.default_dialect.lock().await = "tcl8.6".to_owned();
-
-    let plain = Uri::from_str("file:///plain.tcl").unwrap();
-    let irule = Uri::from_str("file:///app.irule").unwrap();
-    {
-        let mut docs = backend.documents.lock("test").await;
-        // No recognised language id → opened under the session default.
-        docs.insert(
-            plain.clone(),
-            DocumentState::new("set x 1\n".to_owned(), "tcl8.6".to_owned())
-                .with_language_id("plaintext".to_owned()),
-        );
-        // An explicit iRules language id → resolved independently of the
-        // default.
-        docs.insert(
-            irule.clone(),
-            DocumentState::new("when HTTP_REQUEST {}\n".to_owned(), "f5-irules".to_owned())
-                .with_language_id("tcl-irule".to_owned()),
-        );
-    }
-
-    // The user switches the session dialect to tcl9.0.
-    *backend.default_dialect.lock().await = "tcl9.0".to_owned();
-    backend.reresolve_open_document_dialects().await.unwrap();
-
-    let docs = backend.documents.lock("test").await;
-    assert_eq!(
-        docs.get(&plain).unwrap().dialect,
-        "tcl9.0",
-        "a default-resolved document should follow the new session default",
-    );
-    assert_eq!(
-        docs.get(&irule).unwrap().dialect,
-        "f5-irules",
-        "an explicit-language-id document keeps its dialect",
-    );
-}
-
-#[test]
-fn bigip_routing_uses_the_profile_availability_fact() {
-    assert!(Backend::is_bigip_dialect("f5-bigip"));
-    assert!(!Backend::is_bigip_dialect("f5-irules"));
-    assert!(!Backend::is_bigip_dialect("not-a-real-dialect"));
 }

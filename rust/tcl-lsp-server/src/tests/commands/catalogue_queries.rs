@@ -54,7 +54,6 @@ fn tcl_installation_picker_selection_refuses_unrepresentable_native_paths() {
         );
     }
 }
-
 #[test]
 fn list_irule_events_command_returns_sorted_known_events() {
     let out = Backend::list_irule_events_command();
@@ -70,143 +69,6 @@ fn list_irule_events_command_returns_sorted_known_events() {
     sorted.sort_unstable();
     assert_eq!(names, sorted, "events must be sorted");
 }
-
-#[tokio::test]
-async fn describe_irule_event_command_reports_known_and_unknown() {
-    let backend = test_backend();
-    let known = backend
-        .describe_irule_event_command(&[serde_json::json!("HTTP_REQUEST")])
-        .await
-        .expect("ok")
-        .expect("some");
-    assert_eq!(
-        known.get("known").and_then(serde_json::Value::as_bool),
-        Some(true)
-    );
-    assert!(
-        known
-            .get("validCommandCount")
-            .and_then(serde_json::Value::as_u64)
-            .unwrap_or(0)
-            > 0,
-        "a known event should report valid commands: {known:?}",
-    );
-    let unknown = backend
-        .describe_irule_event_command(&[serde_json::json!("NOPE_EVENT")])
-        .await
-        .expect("ok")
-        .expect("some");
-    assert_eq!(
-        unknown.get("known").and_then(serde_json::Value::as_bool),
-        Some(false),
-    );
-}
-
-#[tokio::test]
-async fn describe_irule_command_keeps_context_unavailable_descriptors_out_of_case_advice() {
-    let backend = test_backend();
-    let registry = backend.registry_for_dialect("f5-irules").await;
-    let context = tcl_lsp_core::context_for_dialect("f5-irules");
-    assert!(registry.get("oo::configurable").is_some());
-    assert!(
-        context
-            .context()
-            .resolve_spec(&registry, "oo::configurable")
-            .is_none()
-    );
-    for name in ["oo::configurable", "OO::CONFIGURABLE"] {
-        let response = backend
-            .describe_irule_command_command(&[serde_json::json!(name)])
-            .await
-            .unwrap()
-            .unwrap();
-        assert_eq!(response["found"], false, "{name}: {response}");
-    }
-}
-
-#[tokio::test]
-async fn describe_irule_command_preserves_literal_space_and_empty_queries() {
-    let backend = test_backend();
-    for name in [
-        "",
-        " HTTP::header",
-        "HTTP::header ",
-        "\tHTTP::header",
-        "http::HEADER ",
-    ] {
-        let response = backend
-            .describe_irule_command_command(&[serde_json::json!(name)])
-            .await
-            .unwrap()
-            .unwrap();
-        assert_eq!(response["found"], false, "{name:?}: {response}");
-        assert_eq!(response["command"], name);
-    }
-}
-
-#[tokio::test]
-async fn describe_irule_command_command_resolves_case_insensitively() {
-    let backend = test_backend();
-    let found = backend
-        .describe_irule_command_command(&[serde_json::json!("HTTP::header")])
-        .await
-        .expect("ok")
-        .expect("some");
-    assert_eq!(
-        found.get("found").and_then(serde_json::Value::as_bool),
-        Some(true)
-    );
-    let canonical = found.get("command").and_then(serde_json::Value::as_str);
-    // A differently-cased spelling resolves to the same canonical command.
-    let ci = backend
-        .describe_irule_command_command(&[serde_json::json!("http::HEADER")])
-        .await
-        .expect("ok")
-        .expect("some");
-    assert_eq!(
-        ci.get("found").and_then(serde_json::Value::as_bool),
-        Some(true)
-    );
-    assert_eq!(
-        ci.get("command").and_then(serde_json::Value::as_str),
-        canonical
-    );
-    // An unknown command reports `found: false`.
-    let missing = backend
-        .describe_irule_command_command(&[serde_json::json!("NoSuchCmd")])
-        .await
-        .expect("ok")
-        .expect("some");
-    assert_eq!(
-        missing.get("found").and_then(serde_json::Value::as_bool),
-        Some(false)
-    );
-}
-
-#[tokio::test]
-async fn list_subcommands_command_returns_sorted_subcommands() {
-    let backend = test_backend();
-    let out = backend
-        .list_subcommands_command(&[serde_json::json!("string")])
-        .await
-        .expect("some");
-    assert_eq!(
-        out.get("command").and_then(serde_json::Value::as_str),
-        Some("string")
-    );
-    let subs: Vec<&str> = out
-        .get("subcommands")
-        .and_then(|v| v.as_array())
-        .unwrap()
-        .iter()
-        .filter_map(|s| s.get("name").and_then(serde_json::Value::as_str))
-        .collect();
-    assert!(subs.contains(&"length"), "string subcommands: {subs:?}");
-    let mut sorted = subs.clone();
-    sorted.sort_unstable();
-    assert_eq!(subs, sorted, "subcommands must be sorted");
-}
-
 #[test]
 fn suggest_packages_echoes_symbol_with_list() {
     let args = vec![serde_json::json!("json::write")];
@@ -220,7 +82,6 @@ fn suggest_packages_echoes_symbol_with_list() {
             .is_some_and(serde_json::Value::is_array)
     );
 }
-
 #[test]
 fn list_known_packages_reports_a_list() {
     let out = Backend::list_known_packages_command();

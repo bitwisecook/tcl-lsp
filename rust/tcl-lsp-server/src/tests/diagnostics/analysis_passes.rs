@@ -20,62 +20,6 @@
 
 use super::*;
 
-/// The evaluator epoch reaches the query database after a diagnostics
-/// pass. A hook quarantined on a worker thread moves the process's
-/// epoch, and nothing a query reads says so; the refresh that follows the
-/// pass takes it, compare-then-set, and reschedules nothing for it. That
-/// the input re-keys the memoised lattices is `tcl-lsp-db`'s
-/// `an_evaluator_epoch_re_keys_the_memoised_lattices`.
-#[tokio::test]
-async fn the_pass_after_a_quarantine_takes_the_evaluator_epoch() {
-    let backend = test_backend();
-    let uri = Uri::from_str("file:///w/evaluator-epoch-d104.tcl").unwrap();
-    backend
-        .db_set_source(&uri, "proc p {} {return 1}\n", "tcl8.6".to_owned())
-        .await
-        .unwrap();
-    let taken = || async {
-        let db = backend.db.lock().await;
-        tcl_lsp_db::EvaluatorEpoch::try_get(&*db).map(|epoch| epoch.generation(&*db))
-    };
-    std::thread::spawn(tcl_registry::pack_hooks::note_quarantine)
-        .join()
-        .expect("the worker quarantined");
-    let moved = tcl_registry::pack_hooks::evaluator_epoch();
-    assert!(
-        taken().await.is_some_and(|epoch| epoch < moved),
-        "the database has not seen the quarantine"
-    );
-    let handles = EvidenceHandles {
-        db_config: Arc::clone(&backend.db_config),
-        folder_db_configs: Arc::clone(&backend.folder_db_configs),
-        db: Arc::clone(&backend.db),
-        db_files: Arc::clone(&backend.db_files),
-        db_project_members: Arc::clone(&backend.db_project_members),
-        db_project: Arc::clone(&backend.db_project),
-        workspace_index: Arc::clone(&backend.workspace_index),
-        documents: Arc::clone(&backend.documents),
-        rehoming_gate: Arc::clone(&backend.rehoming_gate),
-        live_publication_gate: Arc::clone(&backend.live_publication_gate),
-        class_factory_generation: Arc::clone(&backend.class_factory_generation),
-    };
-    let slots = Arc::new(Mutex::new(HashMap::from([(
-        uri.clone(),
-        DiagSlot::default(),
-    )])));
-
-    refresh_cross_file_evidence(&handles, &slots, &uri).await;
-
-    assert!(
-        taken().await.is_some_and(|epoch| epoch >= moved),
-        "the refresh after the pass takes the moved epoch"
-    );
-    assert!(
-        !slots.lock().await[&uri].dirty,
-        "and reschedules nothing for it"
-    );
-}
-
 /// A workspace whose packs are not installed is one line on the log: the
 /// overlay and the dialect it was asked for, and what waits for it.
 #[test]
