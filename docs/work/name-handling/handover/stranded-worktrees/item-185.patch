@@ -1,0 +1,926 @@
+diff --git a/runtime/rust/src/interp/setup/bootstrap.rs b/runtime/rust/src/interp/setup/bootstrap.rs
+index d01a0a418e..8f14f66459 100644
+--- a/runtime/rust/src/interp/setup/bootstrap.rs
++++ b/runtime/rust/src/interp/setup/bootstrap.rs
+@@ -61,6 +61,20 @@ impl Interp {
+                 return;
+             }
+         }
++        // `tcl_platform(threaded)` exists exactly when the release's reference
++        // build is threaded, the fact `tcl::build-info threaded` also reads.
++        if self.var_is_array(b"::tcl_platform") {
++            if version.release_facts().threaded {
++                let _ = self.publish_host_bootstrap_value(
++                    scope.currency(),
++                    b"::tcl_platform",
++                    Some(b"threaded"),
++                    b"1",
++                );
++            } else {
++                self.quiet_var_unset_at(b"::tcl_platform(threaded)", 0);
++            }
++        }
+     }
+ 
+     /// Bootstrap the standard library like C's `Tcl_Init`: source
+@@ -100,6 +114,7 @@ impl Interp {
+             &*self.host(),
+             "treewalk",
+             env!("CARGO_PKG_VERSION"),
++            self.runtime_version().release_facts().threaded,
+             || scope.currency().ensure_current_or_refuse(),
+         )
+         .map_err(|first| self.refuse_native_execution(first))?;
+@@ -312,6 +327,7 @@ impl Interp {
+             &*self.host(),
+             "treewalk",
+             env!("CARGO_PKG_VERSION"),
++            self.runtime_version().release_facts().threaded,
+             || scope.currency().ensure_current_or_refuse(),
+         )
+         .map_err(|first| self.refuse_native_execution(first))?;
+diff --git a/runtime/rust/src/interp/tests/bootstrap.rs b/runtime/rust/src/interp/tests/bootstrap.rs
+index f21e4d7038..6e95a92132 100644
+--- a/runtime/rust/src/interp/tests/bootstrap.rs
++++ b/runtime/rust/src/interp/tests/bootstrap.rs
+@@ -271,6 +271,7 @@ fn fresh_interp_installs_the_shared_platform_schema_before_init() {
+         let mut expected = tcl_platform::bootstrap::entries()
+             .iter()
+             .map(|entry| entry.name())
++            .filter(|name| *name != "threaded")
+             .collect::<Vec<_>>();
+         expected.sort_unstable();
+         assert_eq!(
+@@ -360,6 +361,7 @@ fn child_and_safe_platform_schemas_come_from_the_shared_owner() {
+         let mut child_keys = tcl_platform::bootstrap::entries()
+             .iter()
+             .map(|entry| entry.name())
++            .filter(|name| *name != "threaded")
+             .collect::<Vec<_>>();
+         child_keys.sort_unstable();
+         assert_eq!(
+@@ -374,7 +376,7 @@ fn child_and_safe_platform_schemas_come_from_the_shared_owner() {
+         let mut safe_keys = tcl_platform::bootstrap::entries()
+             .iter()
+             .map(|entry| entry.name())
+-            .filter(|name| !scrubbed.contains(name))
++            .filter(|name| *name != "threaded" && !scrubbed.contains(name))
+             .collect::<Vec<_>>();
+         safe_keys.sort_unstable();
+         assert_eq!(
+@@ -384,7 +386,7 @@ fn child_and_safe_platform_schemas_come_from_the_shared_owner() {
+             ),
+             safe_keys.join(" ").as_bytes()
+         );
+-        assert!(safe_keys.contains(&"threaded"));
++        assert!(!scrubbed.contains(&"threaded"));
+         assert_eq!(
+             ok(
+                 i,
+diff --git a/rust/tcl-compiler/src/analyser/handlers/tests/safe_interpreters.rs b/rust/tcl-compiler/src/analyser/handlers/tests/safe_interpreters.rs
+index 3f4c493a8f..9ad2c295a5 100644
+--- a/rust/tcl-compiler/src/analyser/handlers/tests/safe_interpreters.rs
++++ b/rust/tcl-compiler/src/analyser/handlers/tests/safe_interpreters.rs
+@@ -822,3 +822,32 @@ fn safe_interp_w129_ensemble_configure_map_replaces_not_merges_1001() {
+         r.diagnostics
+     );
+ }
++
++#[test]
++fn interp_create_options_read_anywhere_before_the_end_marker_by_prefix() {
++    // tclsh 8.4.20 to 9.1.0: `-s` is `-safe`, an option may follow the path,
++    // and a name after `--` is only a name.
++    let source = "interp create -s b\n\
++                  interp create c -safe\n\
++                  interp create -- -safe\n\
++                  interp eval b {exec echo hi}\n\
++                  interp eval c {exec echo hi}\n";
++    for dialect in ["tcl8.6", "tcl9.0"] {
++        let mut a = Analyser::new();
++        let r = a.analyse(source, dialect);
++        assert!(
++            !r.diagnostics
++                .iter()
++                .any(|d| d.code == tcl_core_types::DiagCode::E003),
++            "{dialect}: {:?}",
++            r.diagnostics
++        );
++        let hidden: Vec<_> = r
++            .diagnostics
++            .iter()
++            .filter(|d| d.code == tcl_core_types::DiagCode::W129)
++            .map(|d| d.span.start.line)
++            .collect();
++        assert_eq!(hidden.len(), 2, "{dialect}: {:?}", r.diagnostics);
++    }
++}
+diff --git a/rust/tcl-dialect/data/release-facts.tcl b/rust/tcl-dialect/data/release-facts.tcl
+index e0ba795f1c..953478e61c 100644
+--- a/rust/tcl-dialect/data/release-facts.tcl
++++ b/rust/tcl-dialect/data/release-facts.tcl
+@@ -18,3 +18,6 @@ foreach name [lsort [package names]] {
+ if {[info exists ::oo::version]} {
+     puts "oo\t$::oo::version\t$::oo::patchlevel"
+ }
++set threaded [info exists ::tcl_platform(threaded)]
++if {[llength [info commands ::tcl::build-info]]} { set threaded [::tcl::build-info threaded] }
++puts "threaded\t$threaded"
+diff --git a/rust/tcl-dialect/data/release-facts.tsv b/rust/tcl-dialect/data/release-facts.tsv
+index a143c58b05..1f8345c4e3 100644
+--- a/rust/tcl-dialect/data/release-facts.tsv
++++ b/rust/tcl-dialect/data/release-facts.tsv
+@@ -1,5 +1,6 @@
+ # Tcl release	fact kind	value	optional values
+ 8.4	meta	8.4.20	core-8-4-20
++8.4	threaded	0
+ 8.4	math	abs
+ 8.4	math	acos
+ 8.4	math	asin
+@@ -204,6 +205,7 @@
+ 8.4	command	::while
+ 8.4	provided	Tcl	8.4	0
+ 8.5	meta	8.5.19	core-8-5-19
++8.5	threaded	0
+ 8.5	math	abs
+ 8.5	math	acos
+ 8.5	math	asin
+@@ -567,6 +569,7 @@
+ 8.5	provided	Tcl	8.5.19	0
+ 8.5	provided	tcl::tommath	8.5.19	0
+ 8.6	meta	8.6.18	core-8-6-18
++8.6	threaded	1
+ 8.6	math	abs
+ 8.6	math	acos
+ 8.6	math	asin
+@@ -1129,6 +1132,7 @@
+ 8.6	package	tdbcsqlite3	tdbc::sqlite3
+ 8.6	package	thread	Thread
+ 9.0	meta	9.0.4	core-9-0-4
++9.0	threaded	0
+ 9.0	math	abs
+ 9.0	math	acos
+ 9.0	math	asin
+@@ -1829,6 +1833,7 @@
+ 9.0	package	tdbcsqlite3	tdbc::sqlite3
+ 9.0	package	thread	Thread
+ 9.1	meta	9.1.0	core-9-1-0
++9.1	threaded	0
+ 9.1	math	abs
+ 9.1	math	acos
+ 9.1	math	acosh
+diff --git a/rust/tcl-dialect/src/build_info.rs b/rust/tcl-dialect/src/build_info.rs
+index 91caccb472..68bb638f83 100644
+--- a/rust/tcl-dialect/src/build_info.rs
++++ b/rust/tcl-dialect/src/build_info.rs
+@@ -61,7 +61,15 @@ const NO_COMMIT: &str = "0000000000000000000000000000000000000000";
+ /// compiler and its options.
+ #[must_use]
+ pub fn build_info(version: TclVersion, engine: &str) -> String {
+-    format!("{}+{NO_COMMIT}.{engine}", version.patchlevel())
++    with_threads(version, engine, version.release_facts().threaded)
++}
++
++/// [`build_info`] for an engine whose thread support differs from the
++/// release's reference build. `tcl_platform(threaded)` reads the same fact.
++#[must_use]
++pub fn with_threads(version: TclVersion, engine: &str, threaded: bool) -> String {
++    let threads = if threaded { ".threaded" } else { "" };
++    format!("{}+{NO_COMMIT}.{engine}{threads}", version.patchlevel())
+ }
+ 
+ /// Answer `::tcl::build-info <option>` over an already-composed `data`
+@@ -120,7 +128,7 @@ fn suffix_word<'a>(data: &'a str, word: &str) -> Option<&'a str> {
+ 
+ #[cfg(test)]
+ mod tests {
+-    use super::{build_info, query};
++    use super::{build_info, query, with_threads};
+     use crate::TclVersion;
+ 
+     /// C's own `version`/`patchlevel` split, reproduced for both 9.x
+@@ -143,6 +151,17 @@ mod tests {
+         assert_eq!(query(beta, "version"), "9.1b0");
+     }
+ 
++    #[test]
++    fn threaded_word_follows_the_release_fact_that_tcl_platform_reads() {
++        for version in TclVersion::ALL {
++            let data = build_info(version, "rust");
++            let expected = if version.release_facts().threaded { "1" } else { "0" };
++            assert_eq!(query(&data, "threaded"), expected, "{version:?}");
++        }
++        assert_eq!(query(&with_threads(TclVersion::V9_0, "rust", true), "threaded"), "1");
++        assert_eq!(query(&with_threads(TclVersion::V8_6, "rust", false), "threaded"), "0");
++    }
++
+     #[test]
+     fn commit_and_feature_words() {
+         let data = build_info(TclVersion::V9_0, "rust");
+diff --git a/rust/tcl-dialect/src/generated_release_facts.rs b/rust/tcl-dialect/src/generated_release_facts.rs
+index d9967876f8..0b6916e575 100644
+--- a/rust/tcl-dialect/src/generated_release_facts.rs
++++ b/rust/tcl-dialect/src/generated_release_facts.rs
+@@ -7,6 +7,7 @@ pub(crate) const RELEASE_FACTS: &[ReleaseFacts] = &[
+         profile_name: "tcl8.4",
+         patchlevel: "8.4.20",
+         source_tag: "core-8-4-20",
++        threaded: false,
+         math_functions: &[
+             "abs", "acos", "asin", "atan", "atan2", "ceil", "cos", "cosh", "double", "exp",
+             "floor", "fmod", "hypot", "int", "log", "log10", "pow", "rand", "round", "sin", "sinh",
+@@ -209,6 +210,7 @@ pub(crate) const RELEASE_FACTS: &[ReleaseFacts] = &[
+         profile_name: "tcl8.5",
+         patchlevel: "8.5.19",
+         source_tag: "core-8-5-19",
++        threaded: false,
+         math_functions: &[
+             "abs", "acos", "asin", "atan", "atan2", "bool", "ceil", "cos", "cosh", "double",
+             "entier", "exp", "floor", "fmod", "hypot", "int", "isqrt", "log", "log10", "max",
+@@ -564,6 +566,7 @@ pub(crate) const RELEASE_FACTS: &[ReleaseFacts] = &[
+         profile_name: "tcl8.6",
+         patchlevel: "8.6.18",
+         source_tag: "core-8-6-18",
++        threaded: true,
+         math_functions: &[
+             "abs", "acos", "asin", "atan", "atan2", "bool", "ceil", "cos", "cosh", "double",
+             "entier", "exp", "floor", "fmod", "hypot", "int", "isqrt", "log", "log10", "max",
+@@ -1129,6 +1132,7 @@ pub(crate) const RELEASE_FACTS: &[ReleaseFacts] = &[
+         profile_name: "tcl9.0",
+         patchlevel: "9.0.4",
+         source_tag: "core-9-0-4",
++        threaded: false,
+         math_functions: &[
+             "abs",
+             "acos",
+@@ -1872,6 +1876,7 @@ pub(crate) const RELEASE_FACTS: &[ReleaseFacts] = &[
+         profile_name: "tcl9.1",
+         patchlevel: "9.1.0",
+         source_tag: "core-9-1-0",
++        threaded: false,
+         math_functions: &[
+             "abs",
+             "acos",
+diff --git a/rust/tcl-dialect/src/release_facts.rs b/rust/tcl-dialect/src/release_facts.rs
+index 94e2b87c84..dfef28f74c 100644
+--- a/rust/tcl-dialect/src/release_facts.rs
++++ b/rust/tcl-dialect/src/release_facts.rs
+@@ -38,6 +38,9 @@ pub struct ReleaseFacts {
+     pub patchlevel: &'static str,
+     /// Upstream source tag from the reference-toolchain manifest.
+     pub source_tag: &'static str,
++    /// Whether the reference build is threaded: `tcl_platform(threaded)` exists
++    /// in it and `tcl::build-info threaded` answers 1.
++    pub threaded: bool,
+     /// Builtin expression functions in the default reference build.
+     pub math_functions: &'static [&'static str],
+     /// Encoding files and builtins, checked against `encoding names`.
+diff --git a/rust/tcl-platform/src/lib.rs b/rust/tcl-platform/src/lib.rs
+index 5254bbe5dd..497c61a3a5 100644
+--- a/rust/tcl-platform/src/lib.rs
++++ b/rust/tcl-platform/src/lib.rs
+@@ -590,6 +590,7 @@ pub mod bootstrap {
+         Wasi,
+         WasiVersion,
+         Ebpf,
++        Threaded,
+     }
+ 
+     /// Engine-provided values for the non-constant platform facts.
+@@ -608,6 +609,8 @@ pub mod bootstrap {
+         pub wasi: &'a str,
+         pub wasi_version: &'a str,
+         pub ebpf: &'a str,
++        /// Whether the build being emulated is threaded.
++        pub threaded: bool,
+     }
+ 
+     /// Owned host-derived values installed into a fresh or rebound interpreter.
+@@ -679,6 +682,7 @@ pub mod bootstrap {
+                 ValueSource::Wasi => values.wasi,
+                 ValueSource::WasiVersion => values.wasi_version,
+                 ValueSource::Ebpf => values.ebpf,
++                ValueSource::Threaded => "1",
+             }
+         }
+ 
+@@ -700,9 +704,10 @@ pub mod bootstrap {
+         Entry::new("pathSeparator", ValueSource::Literal(":"), false),
+         Entry::new("engine", ValueSource::Literal("Tcl"), false),
+         // Tcl itself keeps `threaded` in a safe child.  It reports build
+-        // capability rather than host identity; an embedder may change it to
+-        // `1` after bootstrap when it installs thread support.
+-        Entry::new("threaded", ValueSource::Literal("0"), false),
++        // capability rather than host identity, and exists only in a threaded
++        // build: the engine says whether the pinned release's reference build
++        // was one, and an embedder may add it when it installs thread support.
++        Entry::new("threaded", ValueSource::Threaded, false),
+         Entry::new("user", ValueSource::User, true),
+         Entry::new(backend::key::RUNTIME, ValueSource::Runtime, true),
+         Entry::new(
+@@ -724,8 +729,13 @@ pub mod bootstrap {
+ 
+     /// Capture every host-derived bootstrap value for one interpreter engine.
+     #[must_use]
+-    pub fn snapshot(host: &dyn Host, runtime: &str, runtime_version: &str) -> Snapshot {
+-        match snapshot_checked(host, runtime, runtime_version, || {
++    pub fn snapshot(
++        host: &dyn Host,
++        runtime: &str,
++        runtime_version: &str,
++        threaded: bool,
++    ) -> Snapshot {
++        match snapshot_checked(host, runtime, runtime_version, threaded, || {
+             Ok::<_, std::convert::Infallible>(())
+         }) {
+             Ok(snapshot) => snapshot,
+@@ -740,6 +750,7 @@ pub mod bootstrap {
+         host: &dyn Host,
+         runtime: &str,
+         runtime_version: &str,
++        threaded: bool,
+         mut check: impl FnMut() -> Result<(), E>,
+     ) -> Result<Snapshot, E> {
+         use backend::key;
+@@ -779,10 +790,12 @@ pub mod bootstrap {
+             wasi: &interface_level,
+             wasi_version: &interface_host,
+             ebpf: &bpf_level,
++            threaded,
+         };
+         let platform = entries()
+             .iter()
+             .copied()
++            .filter(|entry| threaded || entry.name() != "threaded")
+             .map(|entry| (entry.name(), entry.value(&values).to_string()))
+             .collect();
+         check()?;
+@@ -822,6 +835,7 @@ pub mod bootstrap {
+             wasi: "wasi",
+             wasi_version: "wasi-version",
+             ebpf: "ebpf",
++            threaded: true,
+         };
+ 
+         #[test]
+diff --git a/rust/tcl-registry/src/commands/tcl/interp.rs b/rust/tcl-registry/src/commands/tcl/interp.rs
+index 77aaae60b8..4a06af2c5d 100644
+--- a/rust/tcl-registry/src/commands/tcl/interp.rs
++++ b/rust/tcl-registry/src/commands/tcl/interp.rs
+@@ -23,6 +23,7 @@ use crate::world_effect::{
+     StaticEffectAccess, StaticEffectFootprint, StaticInterpreterScope, StaticNamespaceScope,
+     StaticSubjectScope, SubjectScope,
+ };
++use crate::InvocationWord;
+ use tcl_dialect::model::SpecSurface;
+ use tcl_dialect::surface;
+ 
+@@ -1232,6 +1233,54 @@ fn jim_interp_create_transitions(arguments: InvocationArguments<'_>) -> StateTra
+     transitions
+ }
+ 
++/// The subcommands a child interpreter's own command accepts (`SlaveObjectCmd`
++/// in `tclInterp.c`, identical in 8.4.20 to 9.1.0 apart from the releases that
++/// add `bgerror`, `debug`, `limit` and `set`). Each is the `interp`
++/// subcommand of the same name with the child as its first word.
++pub const CHILD_COMMAND_SUBCOMMANDS: &[&str] = &[
++    "alias",
++    "aliases",
++    "bgerror",
++    "debug",
++    "eval",
++    "expose",
++    "hidden",
++    "hide",
++    "invokehidden",
++    "issafe",
++    "limit",
++    "marktrusted",
++    "recursionlimit",
++    "set",
++];
++
++/// The `interp` invocation words a call of a child's own command spells:
++/// `child SUB args...` is `interp SUB child args...`, so the child's
++/// evaluation contexts are the `interp` descriptors with the child as path.
++/// An unknown or computed subcommand word has no `interp` reading.
++#[must_use]
++pub fn child_command_as_interp_words<'w>(
++    child: InvocationWord<'w>,
++    words: &[InvocationWord<'w>],
++) -> Option<Vec<InvocationWord<'w>>> {
++    let (subcommand, rest) = words.split_first()?;
++    let given = subcommand.literal()?;
++    let name = if CHILD_COMMAND_SUBCOMMANDS.contains(&given) {
++        given
++    } else {
++        let mut named = CHILD_COMMAND_SUBCOMMANDS
++            .iter()
++            .filter(|name| name.starts_with(given));
++        match (named.next(), named.next()) {
++            (Some(name), None) if !given.is_empty() => name,
++            _ => return None,
++        }
++    };
++    let mut interp = vec![InvocationWord::Literal(name), child];
++    interp.extend_from_slice(rest);
++    Some(interp)
++}
++
+ /// Jim's interpreter command is a factory, rather than the C ensemble.
+ pub fn jim_spec() -> CommandSpec {
+     CommandSpec {
+diff --git a/rust/tcl-registry/src/commands/tcl/mod.rs b/rust/tcl-registry/src/commands/tcl/mod.rs
+index a0f1e2f3d2..b3abb45b9b 100644
+--- a/rust/tcl-registry/src/commands/tcl/mod.rs
++++ b/rust/tcl-registry/src/commands/tcl/mod.rs
+@@ -120,6 +120,7 @@ pub use info_jim::{
+     NativeJimVariableInventoryKind,
+ };
+ mod interp;
++pub use interp::{CHILD_COMMAND_SUBCOMMANDS, child_command_as_interp_words};
+ mod join_;
+ mod lappend_;
+ mod lassign;
+@@ -213,6 +214,7 @@ mod tcl_idna;
+ mod tcl_process;
+ mod tcl_unsupported_corotype;
+ mod tcl_unsupported_grapheme;
++mod tcl_unsupported_internals;
+ mod tcl_unsupported_representation;
+ mod tcl_zipfs;
+ mod tcllog;
+@@ -271,6 +273,8 @@ pub(crate) fn authored_tcl_command_specs() -> Vec<CommandSpec> {
+     // spelling — real, separately-callable commands whose *bare* twins are
+     // method-context-only.
+     specs.extend(oo_helpers::qualified_specs());
++    // The undocumented `::tcl::unsupported` commands no engine executes.
++    specs.extend(tcl_unsupported_internals::specs());
+     // Simple named commands not yet implemented. (`vec!` — the spec
+     // table is past clippy's stack-array size threshold.)
+     specs.extend(vec![
+@@ -454,6 +458,8 @@ fn tcl_specs_m_through_z() -> Vec<CommandSpec> {
+         time::spec(),
+         timer::spec(),
+         timerate::spec(),
++        timerate::unsupported_spec("tcl::unsupported::timerate"),
++        timerate::unsupported_spec("::tcl::unsupported::timerate"),
+         trace::spec(),
+         try_::spec(),
+         unknown::spec(),
+diff --git a/rust/tcl-registry/src/commands/tcl/tcl_unsupported_internals.rs b/rust/tcl-registry/src/commands/tcl/tcl_unsupported_internals.rs
+new file mode 100644
+index 0000000000..23fb4ef080
+--- /dev/null
++++ b/rust/tcl-registry/src/commands/tcl/tcl_unsupported_internals.rs
+@@ -0,0 +1,110 @@
++// tcl-lsp — a language server and toolchain for Tcl
++// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
++// SPDX-License-Identifier: AGPL-3.0-or-later
++//! `::tcl::unsupported::*` commands the engines do not execute: the bytecode
++//! tools, coroutine injection, ICU loading and clock configuration.
++//!
++//! Each name's release window is the observed `info commands` roster of the
++//! pinned tclsh builds (`tcl_dialect::release_facts`), not a hand-written
++//! range. The specs make the names known and give their arities; nothing in
++//! `runtime/rust` or `tcl-vm` backs them, so the backing is recorded as none.
++use crate::prelude::*;
++
++struct Internal {
++    name: &'static str,
++    rooted: &'static str,
++    synopsis: &'static [&'static str],
++    arity: Arity,
++    summary: &'static str,
++    return_type: TclType,
++}
++
++const INTERNALS: &[Internal] = &[
++    Internal {
++        name: "tcl::unsupported::assemble",
++        rooted: "::tcl::unsupported::assemble",
++        synopsis: &["::tcl::unsupported::assemble bytecodeList"],
++        arity: Arity::exact(1),
++        summary: "Assemble a list of bytecode assembly instructions and run the result in the current frame.",
++        return_type: TclType::String,
++    },
++    Internal {
++        name: "tcl::unsupported::disassemble",
++        rooted: "::tcl::unsupported::disassemble",
++        synopsis: &["::tcl::unsupported::disassemble type ?arg ...?"],
++        arity: Arity::at_least(1),
++        summary: "Return a bytecode disassembly of a script, proc, lambda, method or constructor.",
++        return_type: TclType::String,
++    },
++    Internal {
++        name: "tcl::unsupported::getbytecode",
++        rooted: "::tcl::unsupported::getbytecode",
++        synopsis: &["::tcl::unsupported::getbytecode type ?arg ...?"],
++        arity: Arity::at_least(1),
++        summary: "Return the compiled bytecode of a script, proc, lambda, method or constructor as a dictionary.",
++        return_type: TclType::Dict,
++    },
++    Internal {
++        name: "tcl::unsupported::inject",
++        rooted: "::tcl::unsupported::inject",
++        synopsis: &["::tcl::unsupported::inject coroName cmd ?arg ...?"],
++        arity: Arity::at_least(2),
++        summary: "Arrange for a command to run inside a suspended coroutine the next time it is resumed.",
++        return_type: TclType::String,
++    },
++    Internal {
++        name: "tcl::unsupported::loadIcu",
++        rooted: "::tcl::unsupported::loadIcu",
++        synopsis: &["::tcl::unsupported::loadIcu"],
++        arity: Arity::exact(0),
++        summary: "Load the ICU library used for locale-aware string and clock operations.",
++        return_type: TclType::String,
++    },
++    Internal {
++        name: "tcl::unsupported::clock::configure",
++        rooted: "::tcl::unsupported::clock::configure",
++        synopsis: &["::tcl::unsupported::clock::configure ?option ?value??"],
++        arity: Arity::any(),
++        summary: "Query or set the clock command's internal configuration.",
++        return_type: TclType::String,
++    },
++];
++
++fn make_spec(name: &'static str, internal: &'static Internal) -> CommandSpec {
++    CommandSpec {
++        name,
++        surface: tcl_dialect::release_facts::reference_command_surface(internal.name),
++        arity: internal.arity,
++        return_type: Some(internal.return_type),
++        hover: Some(HoverSnippet::brief(
++            internal.summary,
++            internal.synopsis,
++            "Tcl ::tcl::unsupported (undocumented; no manual page)",
++        )),
++        ..CommandSpec::DEFAULT
++    }
++}
++
++/// Both spellings of every internal command.
++pub fn specs() -> impl Iterator<Item = CommandSpec> {
++    INTERNALS.iter().flat_map(|internal| {
++        [
++            make_spec(internal.name, internal),
++            make_spec(internal.rooted, internal),
++        ]
++    })
++}
+diff --git a/rust/tcl-registry/src/commands/tcl/timerate.rs b/rust/tcl-registry/src/commands/tcl/timerate.rs
+index f5f28ee99d..0b1ed5ecb1 100644
+--- a/rust/tcl-registry/src/commands/tcl/timerate.rs
++++ b/rust/tcl-registry/src/commands/tcl/timerate.rs
+@@ -280,3 +280,17 @@ pub fn spec() -> CommandSpec {
+         ..CommandSpec::DEFAULT
+     }
+ }
++
++/// Tcl 8.6's own spelling: `::tcl::unsupported::timerate`, which the library
++/// index imports as bare `timerate` on first use. The window is the observed
++/// roster, so it is absent from 9.0 where `timerate` is a core command.
++pub fn unsupported_spec(name: &'static str) -> CommandSpec {
++    CommandSpec {
++        name,
++        surface: tcl_dialect::release_facts::reference_command_surface(
++            "tcl::unsupported::timerate",
++        ),
++        runtime_backing: RuntimeBacking::shipped(name),
++        ..spec()
++    }
++}
+diff --git a/rust/tcl-registry/src/evaluation_context/tests.rs b/rust/tcl-registry/src/evaluation_context/tests.rs
+index 45203f423f..9834b205a4 100644
+--- a/rust/tcl-registry/src/evaluation_context/tests.rs
++++ b/rust/tcl-registry/src/evaluation_context/tests.rs
+@@ -475,3 +475,176 @@ fn global_variable_option_scope_overrides_a_broader_caller_context() {
+     assert_eq!(context.frame, EvaluationFrame::Global);
+     assert_eq!(context.timing, ScriptTiming::ReferenceOnly);
+ }
++
++fn interp_word(
++    registry: &CommandRegistry,
++    arguments: &[&str],
++    word: usize,
++) -> (BodyInterpreter, EvaluationFrame, ScriptTiming) {
++    let context = registry
++        .resolve_invocation("interp", arguments, None)
++        .unwrap()
++        .argument_evaluation_context(word)
++        .unwrap_or_else(|| panic!("{arguments:?} word {word} has no evaluation context"));
++    (context.interpreter, context.frame, context.timing)
++}
++
++#[test]
++fn every_interp_word_taking_a_command_script_or_variable_selects_its_interpreter() {
++    let registry = CommandRegistry::build_default();
++    let child = BodyInterpreter::Argument(0);
++    let global = EvaluationFrame::Global;
++    for (arguments, word, expected) in [
++        (
++            &["eval", "c", "body"][..],
++            2,
++            (child, global, ScriptTiming::SameInvocation),
++        ),
++        (
++            &["bgerror", "c", "handler"],
++            2,
++            (child, global, ScriptTiming::Deferred),
++        ),
++        (
++            &["hide", "c", "cmd"],
++            2,
++            (child, global, ScriptTiming::ReferenceOnly),
++        ),
++        (
++            &["expose", "c", "cmd", "new"],
++            2,
++            (child, global, ScriptTiming::ReferenceOnly),
++        ),
++        (
++            &["target", "c", "alias"],
++            2,
++            (child, global, ScriptTiming::ReferenceOnly),
++        ),
++        (
++            &["invokehidden", "c", "cmd"],
++            2,
++            (child, EvaluationFrame::Invoking, ScriptTiming::SameInvocation),
++        ),
++        (
++            &["invokehidden", "c", "-global", "cmd"],
++            3,
++            (child, global, ScriptTiming::SameInvocation),
++        ),
++        (
++            &["alias", "c", "name", "p", "target", "arg"],
++            2,
++            (child, global, ScriptTiming::ReferenceOnly),
++        ),
++        (
++            &["alias", "c", "name", "p", "target", "arg"],
++            4,
++            (
++                BodyInterpreter::Argument(2),
++                global,
++                ScriptTiming::Deferred,
++            ),
++        ),
++        (
++            &["limit", "c", "commands", "-command", "handler"],
++            4,
++            (
++                BodyInterpreter::Current,
++                global,
++                ScriptTiming::Deferred,
++            ),
++        ),
++    ] {
++        assert_eq!(
++            interp_word(&registry, arguments, word),
++            expected,
++            "{arguments:?} word {word}"
++        );
++    }
++}
++
++#[test]
++fn interp_selectors_leave_the_path_word_and_data_words_without_a_script_context() {
++    let registry = CommandRegistry::build_default();
++    for (arguments, word) in [
++        (&["eval", "c", "body"][..], 1),
++        (&["hide", "c", "cmd"], 1),
++        (&["bgerror", "c", "handler"], 1),
++        (&["limit", "c", "commands", "-value", "5"], 4),
++    ] {
++        let context = registry
++            .resolve_invocation("interp", arguments, None)
++            .unwrap()
++            .argument_evaluation_context(word);
++        assert!(
++            context.is_none_or(|context| context.timing != ScriptTiming::Deferred
++                && context.timing != ScriptTiming::SameInvocation),
++            "{arguments:?} word {word}: {context:?}"
++        );
++    }
++}
++
++#[test]
++fn a_child_command_call_reads_the_interp_descriptors_with_the_child_as_path() {
++    use crate::commands::tcl::{CHILD_COMMAND_SUBCOMMANDS, child_command_as_interp_words};
++    let registry = CommandRegistry::build_default();
++    let call = |words: &[InvocationWord<'_>]| {
++        let interp =
++            child_command_as_interp_words(InvocationWord::Literal("kid"), words).unwrap();
++        registry
++            .resolve_structured_invocation(
++                InvocationWords::structured(InvocationWord::Literal("interp"), &interp),
++                None,
++            )
++            .resolved()
++            .unwrap()
++            .argument_evaluation_contexts()
++            .unwrap()
++    };
++    let body = call(&[InvocationWord::Literal("eval"), InvocationWord::Literal("body")]);
++    let body = body
++        .iter()
++        .find(|context| context.role == ArgRole::Body)
++        .unwrap();
++    assert_eq!(body.argument, 2);
++    assert_eq!(body.interpreter, InterpreterScope::named("kid"));
++    assert_eq!(body.context.unwrap().frame, EvaluationFrame::Global);
++    let handler = call(&[
++        InvocationWord::Literal("bgerror"),
++        InvocationWord::Literal("handler"),
++    ]);
++    let handler = handler
++        .iter()
++        .find(|context| context.role == ArgRole::CommandPrefix)
++        .unwrap();
++    assert_eq!(handler.interpreter, InterpreterScope::named("kid"));
++    assert_eq!(handler.context.unwrap().timing, ScriptTiming::Deferred);
++
++    let prefix = child_command_as_interp_words(
++        InvocationWord::Literal("kid"),
++        &[InvocationWord::Literal("ev"), InvocationWord::Literal("x")],
++    )
++    .unwrap();
++    assert_eq!(prefix[0], InvocationWord::Literal("eval"));
++    for refused in [
++        &[InvocationWord::Literal("hid")][..],
++        &[InvocationWord::Literal("create")],
++        &[InvocationWord::Literal("")],
++        &[InvocationWord::Dynamic],
++    ] {
++        assert!(child_command_as_interp_words(InvocationWord::Literal("kid"), refused).is_none());
++    }
++    assert!(
++        child_command_as_interp_words(
++            InvocationWord::Literal("kid"),
++            &[InvocationWord::Literal("hide")]
++        )
++        .is_some()
++    );
++    for name in CHILD_COMMAND_SUBCOMMANDS {
++        assert!(
++            registry.resolve_invocation("interp", &[name, "kid"], None).is_some()
++                || *name == "set",
++            "{name}"
++        );
++    }
++}
+diff --git a/rust/tcl-vm/src/cmd_thread.rs b/rust/tcl-vm/src/cmd_thread.rs
+index a4d3e6e08d..563693123f 100644
+--- a/rust/tcl-vm/src/cmd_thread.rs
++++ b/rust/tcl-vm/src/cmd_thread.rs
+@@ -172,6 +172,11 @@ impl Write for SharedOut {
+ }
+ 
+ impl Vm {
++    /// Whether the Thread package is installed on this interpreter.
++    pub(crate) fn threads_enabled(&self) -> bool {
++        self.thread.is_enabled()
++    }
++
+     /// Enable the `thread` package on this (main) interpreter. `factory` builds a
+     /// compiler for each worker's `Vm`; `output` is the shared `puts` sink. Sets
+     /// `tcl_platform(threaded)` to `1`. Idempotent-ish: a second call re-seeds
+diff --git a/rust/tcl-vm/src/command.rs b/rust/tcl-vm/src/command.rs
+index 3d8fc94d71..85c9175612 100644
+--- a/rust/tcl-vm/src/command.rs
++++ b/rust/tcl-vm/src/command.rs
+@@ -559,7 +559,11 @@ fn cmd_source(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+ /// command itself to `TCL90_PLUS`, matching `tclsh8.6`, where
+ /// `::tcl::build-info` is an invalid command name.
+ fn cmd_build_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+-    let data = tcl_dialect::build_info::build_info(vm.runtime_version(), "tclvm");
++    let data = tcl_dialect::build_info::with_threads(
++        vm.runtime_version(),
++        "tclvm",
++        vm.runtime_version().release_facts().threaded || vm.threads_enabled(),
++    );
+     match args {
+         [] => ok(Value::string(data)),
+         [option] => ok(Value::string(tcl_dialect::build_info::query(
+diff --git a/rust/tcl-vm/src/interp/bootstrap.rs b/rust/tcl-vm/src/interp/bootstrap.rs
+index 43e5527397..7676ef82c1 100644
+--- a/rust/tcl-vm/src/interp/bootstrap.rs
++++ b/rust/tcl-vm/src/interp/bootstrap.rs
+@@ -422,6 +422,21 @@ impl Vm {
+             "tcl_patchLevel",
+             Value::string(self.runtime_version.patchlevel()),
+         );
++        self.write_threaded_platform_element();
++    }
++
++    /// `tcl_platform(threaded)` exists exactly when the emulated build is
++    /// threaded: the pinned release's reference build, or a VM that has
++    /// installed the Thread package.
++    pub(super) fn write_threaded_platform_element(&mut self) {
++        if self.array_keys_from(0, "tcl_platform").is_none() {
++            return;
++        }
++        if self.runtime_version.release_facts().threaded || self.threads_enabled() {
++            let _ = self.write_array_raw("tcl_platform", "threaded", Value::string("1"));
++        } else {
++            self.unset_array_elem_from(0, "tcl_platform", "threaded");
++        }
+     }
+ 
+     pub(super) fn bootstrap_native_core(
+@@ -434,6 +449,7 @@ impl Vm {
+             &*self.host_rc(),
+             "bytecode",
+             env!("CARGO_PKG_VERSION"),
++            self.runtime_version.release_facts().threaded,
+         );
+         for variable in protocol
+             .allocations(
+@@ -593,6 +609,7 @@ impl Vm {
+             &*self.host_rc(),
+             "bytecode",
+             env!("CARGO_PKG_VERSION"),
++            self.runtime_version.release_facts().threaded,
+         );
+         for name in tcl_platform::bootstrap::HOST_ARRAYS {
+             self.unset_global_raw(name);
+diff --git a/rust/xtask/src/release_facts.rs b/rust/xtask/src/release_facts.rs
+index 7e2e2a7291..63b34a19bc 100644
+--- a/rust/xtask/src/release_facts.rs
++++ b/rust/xtask/src/release_facts.rs
+@@ -132,6 +132,7 @@ struct Observation {
+     commands: BTreeSet<String>,
+     provided: BTreeMap<String, (String, bool)>,
+     tcloo: Option<(String, String)>,
++    threaded: Option<bool>,
+ }
+ 
+ fn observe(tree: &TclSourceTree, version: TclVersion) -> Result<Observation> {
+@@ -170,6 +171,13 @@ fn observe(tree: &TclSourceTree, version: TclVersion) -> Result<Observation> {
+                     "duplicate provided package"
+                 );
+             }
++            "threaded" => {
++                ensure!(
++                    matches!(value, "0" | "1")
++                        && observation.threaded.replace(value == "1").is_none(),
++                    "invalid threaded observation"
++                );
++            }
+             "oo" => {
+                 let (version, patchlevel) = value
+                     .split_once('\t')
+@@ -189,6 +197,7 @@ fn observe(tree: &TclSourceTree, version: TclVersion) -> Result<Observation> {
+         patchlevel == Some(tree.patchlevel.as_str()),
+         "release probe patchlevel mismatch"
+     );
++    ensure!(observation.threaded.is_some(), "release probe lacks threaded");
+     ensure!(
+         !observation.commands.is_empty(),
+         "release probe command roster is empty"
+@@ -276,6 +285,9 @@ fn extract(root: &Path) -> Result<String> {
+         );
+         let observation = observe(&tree, version)?;
+         writeln!(text, "{}\tmeta\t{}\t{}", fields[0], fields[1], fields[2])?;
++        if let Some(threaded) = observation.threaded {
++            writeln!(text, "{}\tthreaded\t{}", fields[0], u8::from(threaded))?;
++        }
+         for (kind, names) in [
+             ("math", observation.math_functions),
+             ("encoding", observation.encodings),
+@@ -321,7 +333,7 @@ fn fact_rows(data: &str) -> Result<Vec<Vec<&str>>> {
+         ensure!(
+             matches!(
+                 row[1],
+-                "meta" | "math" | "encoding" | "command" | "package" | "provided" | "oo"
++                "meta" | "threaded" | "math" | "encoding" | "command" | "package" | "provided" | "oo"
+             ),
+             "unknown release fact kind"
+         );
+@@ -361,6 +373,9 @@ fn render(data: &str) -> Result<String> {
+             "ReleaseFacts {{ version: TclVersion::{version:?}, native_c_version: tcl_core_types::NativeCVersion::{version:?}, version_string: {release:?}, profile_name: {:?}, patchlevel: {:?}, source_tag: {:?},",
+             profile_name, metadata[2], metadata[3]
+         )?;
++        let threaded: Vec<_> = release_rows.iter().filter(|row| row[1] == "threaded").collect();
++        ensure!(threaded.len() == 1, "{release} requires exactly one threaded row");
++        writeln!(text, "threaded: {},", threaded[0][2] == "1")?;
+         for (field, kind) in [
+             ("math_functions", "math"),
+             ("encodings", "encoding"),

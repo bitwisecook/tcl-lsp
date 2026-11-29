@@ -1,0 +1,843 @@
+diff --git a/rust/tcl-compiler/src/analyser/diagnostics/dataflow/unused_bindings.rs b/rust/tcl-compiler/src/analyser/diagnostics/dataflow/unused_bindings.rs
+index 5bcf8a7126..0a01b91372 100644
+--- a/rust/tcl-compiler/src/analyser/diagnostics/dataflow/unused_bindings.rs
++++ b/rust/tcl-compiler/src/analyser/diagnostics/dataflow/unused_bindings.rs
+@@ -472,10 +472,18 @@ impl Analyser {
+                     .then(|| peer.protocol.params.iter().cloned().collect::<HashSet<_>>())
+             })
+             .unwrap_or_default();
++        let handler_uses = self.result.channel_handler_uses(&ir_proc.qualified_name);
+         for (idx, param) in unused {
+             if protocol_params.contains(&param) {
+                 continue;
+             }
++            // The host fixes these words; the handler cannot drop them.
++            if handler_uses.iter().any(|handler| {
++                (handler.baked..handler.baked + handler.protocol.max_appended_count())
++                    .contains(&idx)
++            }) {
++                continue;
++            }
+             let message = format!(
+                 "Parameter '{param}' of proc '{name}' is unused",
+                 name = ir_proc.qualified_name,
+diff --git a/rust/tcl-compiler/src/analyser/mod.rs b/rust/tcl-compiler/src/analyser/mod.rs
+index f60d9faddc..5806167fe1 100644
+--- a/rust/tcl-compiler/src/analyser/mod.rs
++++ b/rust/tcl-compiler/src/analyser/mod.rs
+@@ -128,7 +128,7 @@ pub use source_integrity::bidi_control_diagnostics;
+ pub use state::{Analyser, NonAsciiMode};
+ pub use tcl_syntax::mro::{self, MroError, build_mro_map, tcloo_linearise};
+ pub use types::{
+-    AnalysisResult, ClassDef, ClassFactory, ClassFactoryIndex, CodeFix, DefinedSymbol,
++    AnalysisResult, ChannelHandlerUse, ClassDef, ClassFactory, ClassFactoryIndex, CodeFix, DefinedSymbol,
+     DefinitionAbortKind, Diagnostic, FactoryMember, FactoryWord, FixSafety,
+     LogicalSourceObjectMembers, ManufacturerSpec, MemberRetractionRecord, MemberSide,
+     MetaclassProvenance, MethodDef, ObjectMemberState, ObjectMethodDef, ProcArgTrait, ProcDef,
+diff --git a/rust/tcl-compiler/src/analyser/state/tests/flow_diagnostics.rs b/rust/tcl-compiler/src/analyser/state/tests/flow_diagnostics.rs
+index 2d5be0814d..d7bef4f5e8 100644
+--- a/rust/tcl-compiler/src/analyser/state/tests/flow_diagnostics.rs
++++ b/rust/tcl-compiler/src/analyser/state/tests/flow_diagnostics.rs
+@@ -630,3 +630,40 @@ fn analyse_w128_fires_on_call_to_renamed_command() {
+         r3.diagnostics,
+     );
+ }
++
++#[test]
++fn w214_skips_parameters_a_channel_protocol_fixes() {
++    // The host appends the accepted channel, address and port, and a
++    // refchan call's method, channel and arguments; the handler cannot
++    // drop them, so only a parameter outside those words is reported.
++    for (src, expected) in [
++        (
++            "proc acc {s a p} {puts $s}\nsocket -server acc 8080\n",
++            0,
++        ),
++        (
++            "proc rc {cmd id args} {puts $cmd}\nset c [chan create read rc]\n",
++            0,
++        ),
++        (
++            "proc xf {cmd id args} {puts $cmd}\nchan push stdout xf\n",
++            0,
++        ),
++        (
++            "proc done {n {err {}}} {puts $n}\nfcopy stdin stdout -command done\n",
++            0,
++        ),
++        ("proc acc {s a p} {puts $s}\nacc 1 2 3\n", 2),
++        (
++            "proc acc {first s a p} {puts $first}\nsocket -server {acc 1} 8080\n",
++            0,
++        ),
++        (
++            "proc acc {first s a p extra} {puts $first}\nsocket -server {acc 1} 8080\n",
++            1,
++        ),
++    ] {
++        let unused = rbs_codes(src).iter().filter(|code| *code == "W214").count();
++        assert_eq!(unused, expected, "{src}");
++    }
++}
+diff --git a/rust/tcl-compiler/src/analyser/types.rs b/rust/tcl-compiler/src/analyser/types.rs
+index c39bb6b4e8..6b9339da4a 100644
+--- a/rust/tcl-compiler/src/analyser/types.rs
++++ b/rust/tcl-compiler/src/analyser/types.rs
+@@ -976,6 +976,7 @@ bitflags::bitflags! {
+ }
+ 
+ mod class_def;
++mod channel_handlers;
+ mod class_factories;
+ mod class_members;
+ mod definition_queries;
+@@ -1007,6 +1008,7 @@ pub use occurrence_records::{
+     AutoPathEntry, AutoPathForm, DynamicVariableNameSite, InstanceCommandBinding, NamespaceRef,
+     PackageIfneeded, PackageProvide, QualifiedVarRef, RegexPattern,
+ };
++pub use channel_handlers::ChannelHandlerUse;
+ pub use procedures::{
+     DefinedSymbol, EnsembleSubcommandTarget, PendingCtorArity, PendingNextArity,
+     PendingUserCallArity, ProcArgTrait, ProcDef, UnknownProcInfo,
+diff --git a/rust/tcl-compiler/src/analyser/types/channel_handlers.rs b/rust/tcl-compiler/src/analyser/types/channel_handlers.rs
+new file mode 100644
+index 0000000000..2378011630
+--- /dev/null
++++ b/rust/tcl-compiler/src/analyser/types/channel_handlers.rs
+@@ -0,0 +1,77 @@
++// tcl-lsp — a language server and toolchain for Tcl
++// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
++
++//! `AnalysisResult` queries over channel handler prefixes: which protocols name a procedure and which word is a handler.
++
++use super::AnalysisResult;
++use tcl_registry::channel_protocols::ChannelCallbackProtocol;
++
++/// One handler prefix naming a procedure, with the words baked before the
++/// protocol's appended words.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub struct ChannelHandlerUse {
++    /// Protocol the host follows when it calls the prefix.
++    pub protocol: ChannelCallbackProtocol,
++    /// Words written in the prefix after its head.
++    pub baked: usize,
++}
++
++impl AnalysisResult {
++    /// Handler prefixes that name `qualified` (a `::`-rooted procedure name).
++    /// A prefix names no installed handler; it only describes the call shape.
++    #[must_use]
++    pub fn channel_handler_uses(&self, qualified: &str) -> Vec<ChannelHandlerUse> {
++        let mut uses: Vec<ChannelHandlerUse> = self
++            .command_invocations
++            .iter()
++            .filter(|row| {
++                row.resolved_qualified_name.as_deref().map_or_else(
++                    || {
++                        row.name == qualified
++                            || qualified.strip_prefix("::").is_some_and(|tail| tail == row.name)
++                    },
++                    |name| name == qualified,
++                )
++            })
++            .filter_map(|row| {
++                let prefix = row.original_callback_prefix.as_ref()?;
++                Some(ChannelHandlerUse {
++                    protocol: prefix.channel_protocol()?,
++                    baked: prefix.baked_argument_count(),
++                })
++            })
++            .collect();
++        uses.dedup();
++        uses
++    }
++
++    /// The handler prefix whose head word covers `offset`.
++    #[must_use]
++    pub fn channel_handler_at(&self, offset: u32) -> Option<(&str, ChannelHandlerUse)> {
++        self.command_invocations.iter().find_map(|row| {
++            let prefix = row.original_callback_prefix.as_ref()?;
++            let protocol = prefix.channel_protocol()?;
++            (row.range.start() <= offset && offset <= row.range.end()).then_some((
++                row.name.as_str(),
++                ChannelHandlerUse {
++                    protocol,
++                    baked: prefix.baked_argument_count(),
++                },
++            ))
++        })
++    }
++}
+diff --git a/rust/tcl-compiler/src/command_binding/original_callback_lookup.rs b/rust/tcl-compiler/src/command_binding/original_callback_lookup.rs
+index e5ee69325b..499cd8aba7 100644
+--- a/rust/tcl-compiler/src/command_binding/original_callback_lookup.rs
++++ b/rust/tcl-compiler/src/command_binding/original_callback_lookup.rs
+@@ -34,6 +34,7 @@ pub struct OriginalCallbackPrefix {
+     source_registration: Option<Arc<super::OriginalSourceCallbackRegistration>>,
+     scope: Option<ScriptLookupScope>,
+     appended: Option<AppendedArity>,
++    protocol: Option<tcl_registry::channel_protocols::ChannelCallbackProtocol>,
+     baked: usize,
+ }
+ 
+@@ -43,6 +44,7 @@ impl std::hash::Hash for OriginalCallbackPrefix {
+         self.lookup.hash(state);
+         self.scope.hash(state);
+         self.appended.hash(state);
++        self.protocol.hash(state);
+         self.baked.hash(state);
+         self.source_registration
+             .as_ref()
+@@ -102,6 +104,11 @@ impl OriginalCallbackPrefix {
+     pub const fn appended_arity(&self) -> Option<AppendedArity> {
+         self.appended
+     }
++    /// Channel handler protocol the receiver follows, when it is one.
++    #[must_use]
++    pub const fn channel_protocol(&self) -> Option<tcl_registry::channel_protocols::ChannelCallbackProtocol> {
++        self.protocol
++    }
+     /// Fixed arguments preceding the receiving callback suffix.
+     #[must_use]
+     pub const fn baked_argument_count(&self) -> usize {
+@@ -121,6 +128,7 @@ impl OriginalCallbackPrefix {
+             source_registration: None,
+             scope: facts.script_lookup_scope(argument),
+             appended: Some(appended),
++            protocol: facts.callback_protocol(argument),
+             baked,
+         })
+     }
+@@ -147,6 +155,7 @@ impl OriginalCallbackPrefix {
+             source_registration: None,
+             scope,
+             appended,
++            protocol: facts.callback_protocol(argument),
+             baked: inputs.len() - 1,
+         })
+     }
+@@ -253,6 +262,7 @@ impl SourceInvocationBinding {
+             source_registration: None,
+             scope: Some(scope),
+             appended,
++            protocol: invocation.facts.callback_protocol(argument),
+             baked: inputs.len() - 1,
+         })
+     }
+diff --git a/rust/tcl-lsp-core/src/completion.rs b/rust/tcl-lsp-core/src/completion.rs
+index ff632fd3ce..f8b5ef8399 100644
+--- a/rust/tcl-lsp-core/src/completion.rs
++++ b/rust/tcl-lsp-core/src/completion.rs
+@@ -47,6 +47,7 @@ use crate::definition::utf16_col_to_char_col;
+ use tcl_dialect::model::SpecSurface;
+ 
+ mod argument_values;
++mod channel_handler;
+ mod commands;
+ mod methods;
+ mod registered_instance;
+@@ -535,6 +536,11 @@ pub fn completions(
+     {
+         return items;
+     }
++    if let Some(items) =
++        channel_handler::items(source, line, character, analysis, current.profile())
++    {
++        return items;
++    }
+     let Some(prefix) = word_prefix_at_position(source, line, character, analysis) else {
+         return Vec::new();
+     };
+diff --git a/rust/tcl-lsp-core/src/completion/channel_handler.rs b/rust/tcl-lsp-core/src/completion/channel_handler.rs
+new file mode 100644
+index 0000000000..06a46b38d2
+--- /dev/null
++++ b/rust/tcl-lsp-core/src/completion/channel_handler.rs
+@@ -0,0 +1,198 @@
++// tcl-lsp — a language server and toolchain for Tcl
++// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
++
++//! Method names offered where a channel handler's `switch` selects on the method word.
++
++use super::{CompletionEdit, CompletionItem, CompletionKind};
++use tcl_compiler::analyser::AnalysisResult;
++use tcl_registry::channel_protocols::ChannelCallbackProtocol;
++
++pub(super) fn items(
++    source: &str,
++    line: u32,
++    character: u32,
++    analysis: &AnalysisResult,
++    profile: &'static tcl_dialect::DialectProfile,
++) -> Option<Vec<CompletionItem>> {
++    let index = tcl_lexer::LineIndex::new(source);
++    let cursor = crate::definition::byte_offset_at(&index, source, line, character) as usize;
++    let proc_def = analysis
++        .all_procs
++        .values()
++        .filter(|proc_def| {
++            let span = proc_def.body_span;
++            span.start() as usize <= cursor && cursor <= span.end() as usize
++        })
++        .min_by_key(|proc_def| proc_def.body_span.as_range().len())?;
++    let base = proc_def.body_span.start() as usize;
++    let body = source.get(base..proc_def.body_span.end() as usize)?;
++    let mut protocols: Vec<ChannelCallbackProtocol> = Vec::new();
++    let mut range = None;
++    for handler in analysis.channel_handler_uses(&proc_def.qualified_name) {
++        let method_word = proc_def.params.get(handler.baked)?.name.as_str();
++        if !handler.protocol.dispatches_methods() || protocols.contains(&handler.protocol) {
++            continue;
++        }
++        if let Some(found) = pattern_at(body, cursor - base, method_word) {
++            range = Some(found);
++            protocols.push(handler.protocol);
++        }
++    }
++    let (from, to) = range?;
++    let start = index.position_at_utf16(u32::try_from(base + from).ok()?, source);
++    let end = index.position_at_utf16(u32::try_from(base + to).ok()?, source);
++    if start.line != line || end.line != line {
++        return None;
++    }
++    let edit = (start.character.get(), end.character.get());
++    let version = profile
++        .effective_tcl_version(None)
++        .unwrap_or(tcl_dialect::TclVersion::V8_6);
++    let mut items: Vec<CompletionItem> = Vec::new();
++    for protocol in protocols {
++        for method in protocol.methods_for(version) {
++            if items.iter().any(|item| item.label == method.name) {
++                continue;
++            }
++            items.push(CompletionItem {
++                label: method.name.to_owned(),
++                insert_text: method.name.to_owned(),
++                kind: CompletionKind::EnumValue,
++                detail: Some(method.appended_words.join(" ")),
++                documentation: Some(format!("{} method", protocol.name())),
++                sort_text: Some(format!("{:02}", items.len())),
++                text_edit: Some(CompletionEdit {
++                    start_char: edit.0,
++                    end_char: edit.1,
++                    new_text: method.name.to_owned(),
++                }),
++                ..CompletionItem::default()
++            });
++        }
++    }
++    Some(items)
++}
++
++/// Byte range of the pattern word the cursor edits in a `switch $method {…}`
++/// of `body`, or an empty range at the cursor between words.
++fn pattern_at(body: &str, cursor: usize, method_word: &str) -> Option<(usize, usize)> {
++    let bytes = body.as_bytes();
++    let mut from = 0;
++    while let Some(found) = body[from..].find("switch") {
++        let at = from + found;
++        from = at + "switch".len();
++        let before = at.checked_sub(1).map(|prior| bytes[prior]);
++        if before.is_some_and(|byte| !matches!(byte, b' ' | b'\t' | b'\n' | b';' | b'{' | b'[')) {
++            continue;
++        }
++        let mut words = Words {
++            body,
++            at: from,
++        };
++        let mut subject = words.next()?;
++        while body[subject.0..subject.1].starts_with('-') {
++            let done = &body[subject.0..subject.1] == "--";
++            subject = words.next()?;
++            if done {
++                break;
++            }
++        }
++        let name = body[subject.0..subject.1]
++            .strip_prefix('$')
++            .map(|name| name.trim_matches(|c| c == '{' || c == '}'));
++        let Some(arms) = words.next() else { continue };
++        if name != Some(method_word) || !body[arms.0..arms.1].starts_with('{') {
++            continue;
++        }
++        let (open, close) = (arms.0 + 1, arms.1.saturating_sub(1));
++        if cursor < open || cursor > close {
++            continue;
++        }
++        let mut inner = Words {
++            body: &body[..close],
++            at: open,
++        };
++        let mut index = 0;
++        let mut before_cursor = 0;
++        while let Some((start, end)) = inner.next() {
++            if start <= cursor && cursor <= end {
++                return (index % 2 == 0).then_some((start, cursor.max(start)));
++            }
++            if end < cursor {
++                before_cursor = index + 1;
++            }
++            index += 1;
++        }
++        return (before_cursor % 2 == 0).then_some((cursor, cursor));
++    }
++    None
++}
++
++struct Words<'a> {
++    body: &'a str,
++    at: usize,
++}
++
++impl Words<'_> {
++    /// Next whitespace-separated word, treating braces and quotes as one word.
++    fn next(&mut self) -> Option<(usize, usize)> {
++        let bytes = self.body.as_bytes();
++        while bytes.get(self.at).is_some_and(u8::is_ascii_whitespace) {
++            self.at += 1;
++        }
++        let start = self.at;
++        let first = *bytes.get(start)?;
++        let mut end = start;
++        match first {
++            b'{' => {
++                let mut depth = 0usize;
++                while let Some(&byte) = bytes.get(end) {
++                    end += 1;
++                    match byte {
++                        b'\\' => end += 1,
++                        b'{' => depth += 1,
++                        b'}' => {
++                            depth -= 1;
++                            if depth == 0 {
++                                break;
++                            }
++                        }
++                        _ => {}
++                    }
++                }
++            }
++            b'"' => {
++                end += 1;
++                while let Some(&byte) = bytes.get(end) {
++                    end += 1;
++                    match byte {
++                        b'\\' => end += 1,
++                        b'"' => break,
++                        _ => {}
++                    }
++                }
++            }
++            _ => {
++                while bytes.get(end).is_some_and(|byte| !byte.is_ascii_whitespace()) {
++                    end += 1;
++                }
++            }
++        }
++        self.at = end.min(bytes.len());
++        Some((start, self.at))
++    }
++}
+diff --git a/rust/tcl-lsp-core/src/completion/tests.rs b/rust/tcl-lsp-core/src/completion/tests.rs
+index 75827ff69b..859caadb45 100644
+--- a/rust/tcl-lsp-core/src/completion/tests.rs
++++ b/rust/tcl-lsp-core/src/completion/tests.rs
+@@ -21,6 +21,7 @@ use tcl_compiler::analyser::Analyser;
+ use tcl_dialect::model::{Family, SurfaceLayer};
+ 
+ mod argument_values;
++mod channel_handler;
+ mod commands;
+ mod methods;
+ mod variables;
+diff --git a/rust/tcl-lsp-core/src/completion/tests/channel_handler.rs b/rust/tcl-lsp-core/src/completion/tests/channel_handler.rs
+new file mode 100644
+index 0000000000..60f522b473
+--- /dev/null
++++ b/rust/tcl-lsp-core/src/completion/tests/channel_handler.rs
+@@ -0,0 +1,87 @@
++// tcl-lsp — a language server and toolchain for Tcl
++// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU Affero General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++//
++// This program is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU Affero General Public License for more details.
++//
++// You should have received a copy of the GNU Affero General Public License
++// along with this program.  If not, see <https://www.gnu.org/licenses/>.
++//
++// SPDX-License-Identifier: AGPL-3.0-or-later
++
++//! Channel handler completion: method names inside the handler's `switch`.
++
++use super::*;
++
++const REFCHAN: &str = "proc rc {cmd id args} {\n    switch -- $cmd {\n        initialize { return {} }\n    }\n}\nset c [chan create read rc]\n";
++
++fn labels_at(src: &str, line: u32, character: u32, environment: &str) -> Vec<String> {
++    let analysis = analyse_for(src, environment);
++    let registry = CommandRegistry::build_default();
++    completions(
++        src,
++        line,
++        character,
++        &analysis,
++        Some(&registry),
++        None,
++        tcl_registry::model::ingress::resolve_environment(environment).analyser_profile(),
++    )
++    .into_iter()
++    .map(|item| item.label)
++    .collect()
++}
++
++#[test]
++fn refchan_switch_pattern_offers_the_protocol_methods() {
++    let labels = labels_at(REFCHAN, 2, 18, "tcl8.6");
++    assert_eq!(
++        labels,
++        [
++            "initialize",
++            "finalize",
++            "watch",
++            "read",
++            "write",
++            "seek",
++            "configure",
++            "cget",
++            "cgetall",
++            "blocking"
++        ]
++    );
++    assert!(
++        labels_at(REFCHAN, 2, 18, "tcl9.0")
++            .iter()
++            .any(|label| label == "truncate")
++    );
++}
++
++#[test]
++fn a_blank_pattern_position_offers_the_methods_and_a_body_does_not() {
++    let src = REFCHAN.replace("initialize { return {} }", "initialize { return {} }\n        ");
++    assert!(labels_at(&src, 3, 8, "tcl8.6").contains(&"finalize".to_owned()));
++    let labels = labels_at(REFCHAN, 2, 30, "tcl8.6");
++    assert!(!labels.contains(&"finalize".to_owned()), "{labels:?}");
++}
++
++#[test]
++fn a_procedure_no_channel_calls_offers_no_methods() {
++    let src = REFCHAN.replace("set c [chan create read rc]\n", "");
++    assert!(!labels_at(&src, 2, 18, "tcl8.6").contains(&"finalize".to_owned()));
++}
++
++#[test]
++fn transform_switch_offers_transform_methods() {
++    let src = REFCHAN.replace("[chan create read rc]", "[chan push stdout rc]");
++    let labels = labels_at(&src, 2, 18, "tcl8.6");
++    assert!(labels.contains(&"drain".to_owned()));
++    assert!(!labels.contains(&"seek".to_owned()));
++}
+diff --git a/rust/tcl-lsp-core/src/hover.rs b/rust/tcl-lsp-core/src/hover.rs
+index b3bbfb76be..fa45384153 100644
+--- a/rust/tcl-lsp-core/src/hover.rs
++++ b/rust/tcl-lsp-core/src/hover.rs
+@@ -288,7 +288,8 @@ pub fn hover_in_program(
+     // The caller's registry never replaces the retained one, but supplying it
+     // is how a caller opts into the compiler-pipeline intrep/taint lines.
+     let annotate = registry.is_some();
+-    hover_impl(
++    let profile = current.profile();
++    let hover = hover_impl(
+         source,
+         line,
+         character,
+@@ -297,9 +298,30 @@ pub fn hover_in_program(
+             registry: Some(current.registry()),
+             program,
+         },
+-        current.profile(),
++        profile,
+         annotate,
+-    )
++    );
++    channel_handler_hover(analysis, offset, profile, hover)
++}
++
++/// A channel handler word also lists the calls its protocol makes.
++fn channel_handler_hover(
++    analysis: &AnalysisResult,
++    offset: u32,
++    profile: &'static tcl_dialect::DialectProfile,
++    hover: Option<Hover>,
++) -> Option<Hover> {
++    let Some((_, handler)) = analysis.channel_handler_at(offset) else {
++        return hover;
++    };
++    let version = profile
++        .effective_tcl_version(None)
++        .unwrap_or(tcl_dialect::TclVersion::V8_6);
++    let card = handler.protocol.describe(version);
++    Some(Hover::markdown(match hover {
++        Some(hover) => format!("{}\n\n{card}", hover.value),
++        None => card,
++    }))
+ }
+ 
+ /// Render the hover body for a proc or class that lives in **another**
+diff --git a/rust/tcl-lsp-db/src/tests/callback_arity.rs b/rust/tcl-lsp-db/src/tests/callback_arity.rs
+index d002acfd01..8be178a0af 100644
+--- a/rust/tcl-lsp-db/src/tests/callback_arity.rs
++++ b/rust/tcl-lsp-db/src/tests/callback_arity.rs
+@@ -1030,3 +1030,38 @@ fn callback_arity_struct_tree_walkproc_checked() {
+         &tcl_compiler::analyser::SourceCallbackArgumentCounts::Finite(vec![3]),
+     );
+ }
++
++#[test]
++fn channel_handlers_that_cannot_take_the_appended_words_are_reported() {
++    for (source, name, code) in [
++        ("proc rc1 {cmd} {}\nchan create read rc1\n", "rc1", "E003"),
++        ("proc cb {} {}\nfcopy stdin stdout -command cb\n", "cb", "E003"),
++        ("proc one {a} {}\nchan push stdout one\n", "one", "E003"),
++        ("proc one {a} {}\nsocket -server one 0\n", "one", "E003"),
++        ("proc one {a b c d} {}\nsocket -server one 0\n", "one", "E002"),
++    ] {
++        let d = callback_arity_codes(source);
++        assert!(
++            d.iter().any(|(c, m)| c == code && m.contains(name)),
++            "{source}: expected {code}; got {d:?}"
++        );
++    }
++}
++
++#[test]
++fn channel_handlers_taking_the_appended_words_are_silent() {
++    for source in [
++        "proc rc {cmd id args} {puts $cmd}\nchan create read rc\n",
++        "proc xf {cmd id args} {puts $cmd}\nchan push stdout xf\n",
++        "proc acc {s a p} {puts $s}\nsocket -server acc 8080\n",
++        "proc acc {s a p} {puts $s}\nsocket -server acc -myaddr 127.0.0.1 0\n",
++        "proc cb {n args} {puts $n}\nfcopy stdin stdout -command cb\n",
++    ] {
++        let d = callback_arity_codes(source);
++        assert!(
++            !d.iter()
++                .any(|(c, _)| matches!(c.as_str(), "E002" | "E003" | "E005")),
++            "{source}: {d:?}"
++        );
++    }
++}
+diff --git a/rust/tcl-registry/src/channel_protocols.rs b/rust/tcl-registry/src/channel_protocols.rs
+index a5cbb5ee4b..6be97592f5 100644
+--- a/rust/tcl-registry/src/channel_protocols.rs
++++ b/rust/tcl-registry/src/channel_protocols.rs
+@@ -312,6 +312,55 @@ impl ChannelCallbackProtocol {
+         matches!(self, Self::Transform)
+     }
+ 
++    /// Whether the first appended word selects a method the handler dispatches on.
++    #[must_use]
++    pub const fn dispatches_methods(self) -> bool {
++        matches!(self, Self::Reflected | Self::Transform)
++    }
++
++    /// Most words any method of this protocol appends after the prefix.
++    #[must_use]
++    pub const fn max_appended_count(self) -> usize {
++        let methods = self.methods();
++        let mut most = 0;
++        let mut index = 0;
++        while index < methods.len() {
++            let count = methods[index].appended_count() as usize;
++            if count > most {
++                most = count;
++            }
++            index += 1;
++        }
++        most
++    }
++
++    /// Markdown card listing the calls a handler of this protocol receives in
++    /// the selected release.
++    #[must_use]
++    pub fn describe(self, version: TclVersion) -> String {
++        let (title, tail) = match self {
++            Self::Reflected => ("Reflected channel handler (`chan create`)", "method channel ?arg ...?"),
++            Self::Transform => ("Channel transform handler (`chan push`)", "method handle ?arg ...?"),
++            Self::SocketServer => ("Socket accept callback (`socket -server`)", "channel address port"),
++            Self::Copy => ("Channel copy completion (`fcopy -command`)", "bytes ?error?"),
++        };
++        use std::fmt::Write as _;
++        let mut text = format!("**{title}**\n\nCalled as `handler {tail}`.");
++        if self.dispatches_methods() {
++            text.push_str("\n\n");
++            for method in self.methods_for(version) {
++                let need = match method.requirement {
++                    MethodRequirement::Always => " (required)",
++                    MethodRequirement::Readable => " (required to read)",
++                    MethodRequirement::Writable => " (required to write)",
++                    MethodRequirement::Optional => "",
++                };
++                let _ = writeln!(text, "- `{}`{need}", method.appended_words.join(" "));
++            }
++        }
++        text
++    }
++
+     /// Counts every handler must accept. Optional methods are checked only
+     /// after their advertised presence is independently known.
+     #[must_use]
+diff --git a/rust/tcl-registry/src/channel_protocols/tests.rs b/rust/tcl-registry/src/channel_protocols/tests.rs
+index 2d77ccc211..a8ffb12aaa 100644
+--- a/rust/tcl-registry/src/channel_protocols/tests.rs
++++ b/rust/tcl-registry/src/channel_protocols/tests.rs
+@@ -243,3 +243,53 @@ fn channel_protocol_c06_c09_orders_and_word_counts_match_reference_tcl() {
+         }
+     }
+ }
++
++#[test]
++fn protocol_cards_list_the_release_methods_and_widest_call() {
++    let reflected = ChannelCallbackProtocol::Reflected;
++    let card = reflected.describe(TclVersion::V8_6);
++    assert!(card.contains("- `initialize channel mode` (required)"), "{card}");
++    assert!(card.contains("- `read channel count` (required to read)"), "{card}");
++    assert!(!card.contains("truncate"), "{card}");
++    assert!(
++        reflected
++            .describe(TclVersion::V9_0)
++            .contains("- `truncate channel length`")
++    );
++    assert!(
++        ChannelCallbackProtocol::SocketServer
++            .describe(TclVersion::V8_6)
++            .contains("`handler channel address port`")
++    );
++    for (protocol, widest) in [
++        (ChannelCallbackProtocol::Reflected, 4),
++        (ChannelCallbackProtocol::Transform, 3),
++        (ChannelCallbackProtocol::SocketServer, 3),
++        (ChannelCallbackProtocol::Copy, 2),
++    ] {
++        assert_eq!(protocol.max_appended_count(), widest, "{}", protocol.name());
++    }
++    assert!(reflected.dispatches_methods());
++    assert!(!ChannelCallbackProtocol::SocketServer.dispatches_methods());
++}
++
++#[test]
++fn invocation_facts_name_the_callback_protocol_of_each_prefix_operand() {
++    let registry = CommandRegistry::build_default();
++    let surface = Some(SurfaceQuery::core(Family::Tcl, "9.0"));
++    let words = |arguments: &[&str]| -> Option<ChannelCallbackProtocol> {
++        let invocation = registry
++            .resolve_invocation("chan", arguments, surface)
++            .unwrap();
++        invocation.facts().callback_protocol(2)
++    };
++    assert_eq!(
++        words(&["create", "read", "h"]),
++        Some(ChannelCallbackProtocol::Reflected)
++    );
++    assert_eq!(
++        words(&["push", "ch", "h"]),
++        Some(ChannelCallbackProtocol::Transform)
++    );
++    assert_eq!(words(&["configure", "ch", "-blocking"]), None);
++}
+diff --git a/rust/tcl-registry/src/resolved_invocation/channel_facts.rs b/rust/tcl-registry/src/resolved_invocation/channel_facts.rs
+index 8aa359cb5c..a2be02db58 100644
+--- a/rust/tcl-registry/src/resolved_invocation/channel_facts.rs
++++ b/rust/tcl-registry/src/resolved_invocation/channel_facts.rs
+@@ -22,6 +22,17 @@ use super::ResolvedInvocation;
+ use crate::channel_protocols::ChannelCallbackProtocol;
+ 
+ impl ResolvedInvocation<'_, '_> {
++    /// Every command-prefix operand that selects a channel protocol.
++    pub(super) fn authored_source_callback_protocols(
++        &self,
++    ) -> Vec<(usize, ChannelCallbackProtocol)> {
++        self.authored_source_command_prefix_arguments()
++            .into_iter()
++            .flatten()
++            .filter_map(|(index, _)| Some((index, self.authored_source_callback_protocol(index)?)))
++            .collect()
++    }
++
+     /// Protocol of one original command-prefix operand in effective post-head
+     /// coordinates. Unknown layouts and unclassified/reference-only positions
+     /// abstain. This supplies no handler, native entry or future dispatch proof.
+diff --git a/rust/tcl-registry/src/resolved_invocation/invocation_facts.rs b/rust/tcl-registry/src/resolved_invocation/invocation_facts.rs
+index 7854423662..573a52ff03 100644
+--- a/rust/tcl-registry/src/resolved_invocation/invocation_facts.rs
++++ b/rust/tcl-registry/src/resolved_invocation/invocation_facts.rs
+@@ -69,6 +69,7 @@ pub struct InvocationFacts {
+     deferred_script_arguments: Option<Vec<usize>>,
+     script_lookup_arguments: Option<Vec<(usize, crate::ScriptLookupScope)>>,
+     command_prefix_arguments: Option<Vec<(usize, crate::AppendedArity)>>,
++    callback_protocols: Vec<(usize, crate::channel_protocols::ChannelCallbackProtocol)>,
+     argument_type_hints: Option<SelectedArgumentTypeHints>,
+     /// Selected normal naming-factory contract, independent of object identity.
+     pub named_object_factory: Option<NamedObjectFactory>,
+@@ -394,6 +395,19 @@ impl InvocationFacts {
+             .find_map(|&(index, arity)| (index == argument_index).then_some(arity))
+     }
+ 
++    /// Channel handler protocol of one command-prefix operand, in the same
++    /// coordinates as [`Self::command_prefix_arity`]. It names the calls the
++    /// host would make; it proves no installed handler.
++    #[must_use]
++    pub fn callback_protocol(
++        &self,
++        argument_index: usize,
++    ) -> Option<crate::channel_protocols::ChannelCallbackProtocol> {
++        self.callback_protocols
++            .iter()
++            .find_map(|&(index, protocol)| (index == argument_index).then_some(protocol))
++    }
++
+     /// Positional representation advice retained from this selected invocation.
+     /// It establishes neither actual representation nor a conversion result.
+     /// Unknown cardinality/options and rejected arity supply no hint.
+@@ -844,6 +858,7 @@ impl ResolvedInvocation<'_, '_> {
+                 &arg_roles,
+                 arg_roles_complete,
+             ),
++            callback_protocols: self.authored_source_callback_protocols(),
+             argument_type_hints: self.selected_argument_type_hints(),
+             named_object_factory: self.semantics.named_object_factory,
+             canonical_command: self.canonical_command.to_owned(),
