@@ -26,25 +26,26 @@ Each call is then put through two layers, on BIG-IP 21.1.0.1 build 0.0.26 (lab V
   `ACCESS_POLICY_COMPLETED` (result `allow`) and `ACCESS_ACL_ALLOWED` all fire; `argspec_gtm.py` runs the `gtm rule`
   commands behind a datacenter / server / pool / wide IP / DNS listener.
 
-1,022 commands, 6,629 generated calls. **Every one of the 6,629 calls has an explicit recorded run-time outcome, and all
-1,022 commands have a real (non-null) run-time result in the context they belong to.** No command is left verified only
-by a crash record.
+1,022 commands, 6,629 generated calls. **Every call has an explicit recorded run-time outcome; 1,021 of the 1,022
+commands executed at run time in the context they belong to.** The single exception is `TAP::score`, whose run-time
+value cannot be observed on this lab; it is detailed below. No command is left verified only by a crash record.
 
 Two commands first crashed TMM when a generated call reached them through `eval` in `HTTP_REQUEST` — the wrong context —
-and were investigated to a clean result rather than left as crashes:
+and were investigated rather than left as crashes:
 
 - `DOSL7::is_ip_slowdown` (and `DOSL7::is_mitigated`, `DOSL7::profile`) require a DOSL7 (application / L7) DoS profile on
   the virtual; the loader rejects the rule without one. With a `security dos profile … application { … }` attached they
   execute in `HTTP_REQUEST` (`is_ip_slowdown` → `0`, `profile` → the profile name) and do not crash. The crash was
-  calling them with no DoS context at all.
-- `TAP::score` is valid only in `TAP_REQUEST` (checker: `jet_checkEvent {{allow TAP_REQUEST}}`). It loads cleanly there,
-  and its argument is validated at load (`TAP::score 5` loads, `TAP::score x` is rejected `invalid argument`). The event
-  fires only behind a TAP/Shape anti-fraud profile, which is not provisioned on this lab, so its *value* in
-  `TAP_REQUEST` is not observed; its argument processing is verified. The earlier crash was `eval` forcing it into
-  `HTTP_REQUEST`, where it is not a valid command.
+  calling them with no DoS context at all. **Resolved — executes.**
+- `TAP::score` is valid only in `TAP_REQUEST` (checker: `jet_checkEvent {{allow TAP_REQUEST}}`). It loads cleanly there
+  and its argument is validated at load (`TAP::score`, `TAP::score 5` load; `TAP::score x`, `TAP::score bqextra` are
+  rejected with `invalid argument`). `TAP_REQUEST` fires only behind the F5 TAP / Shape Account-Protection integration,
+  which is **not in this lab's licence** (no such profile can be created), so its run-time *value* is not observable
+  here. Its argument processing is verified at the loader layer; its run-time execution is the one genuinely
+  unreachable item. The earlier crash was `eval` forcing it into `HTTP_REQUEST`, where it is not a valid command.
 
-(17 individual calls still carry a crash record from the generic pass — the bad-context variants of these two commands —
-but each command itself now has a real result in its proper context.)
+(17 individual calls — the bad-context `eval`-in-`HTTP_REQUEST` variants of these two commands — still carry a crash
+record from the generic pass; each command itself is resolved above.)
 
 | Family | Commands | Run-time context |
 |---|---|---|
