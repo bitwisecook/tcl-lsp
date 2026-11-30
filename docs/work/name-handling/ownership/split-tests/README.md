@@ -6,14 +6,16 @@ subjects, candidate public observations and unresolved destinations. No source
 or test files were changed. See [baseline and audit evidence](baseline-and-audit.md)
 and the named [compiler failset](compiler-baseline.tsv) for commands, results,
 isolated failures and recovery of the registry draft.
+The named [compiler integration it_4 baseline](compiler-it4-baseline.tsv)
+records both fallback modes, including the one filtered depth-stress test.
 
 | Extraction | Draft count and package | Open boundary |
 |---|---|---|
-| Registry 264 | 2,354 tests (source census verified): 1,824 a, 470 b, 30 candidate b, 4 c and 26 unknown; provisional cohorts of 696, 430, 460 and 481 tests plus 287 owner-pending rows | Per-test surface, install choice and remaining package assignments need review. |
+| Registry 264 | 2,354 tests (source census verified): 1,824 a, 473 b, 26 candidate b, 4 c and 27 unknown; provisional cohorts of 696, 430, 460 and 481 tests plus 287 owner-pending rows | Per-test surface, install choice and remaining package assignments need review. |
 | Values 280 | 186 inventory rows: 105 a, 77 b and 4 candidate b; one 75-test candidate package, with two lattice units and 73 integration tests | 100 source tests overlap paused P12; 11 client-subject tests stay with their owners. The proposed package is below 400 tests. |
 | Model 249/275–277 | 254 source candidates, 51 located in integration harnesses and two historical names unlocated; 109 a, 1 b, 113 candidate b and 31 unknown among the 254 original source candidates | Eleven nonpaused model unit candidates are confirmed; model, binding and analysis share other subjects, and no model-it package is established yet. |
 | IR 252 | 86 rows: 49 a, 30 b and 7 unknown, including one already-moved P13 cross-reference; 24 nonpaused tcl-ir-it candidates need a generic fixture rewrite | P11 module overlaps retain both candidate targets; five cfg-layout tests belong to lowering, and private and BPF boundaries remain open. The nonpaused cohort needs a size exception. |
-| Native model 117a | 396 cross-inventory references, including 324 in 55 pending modules; 30 registry-subject tests are excluded from 117a moves, nine model tests are candidates, and 357 references remain under review | Registry selectors and moving runtime protocol must be separated test by test. These rows duplicate registry inventory, not its count. |
+| Native model 117a | 396 cross-inventory references, including 324 in 55 pending modules; 51 registry-subject tests are excluded from 117a moves, ten model tests are candidates, and 335 references remain under review | Registry selectors and moving runtime protocol must be separated test by test. These rows duplicate registry inventory, not its count. |
 | Analysis 255 | 633 rows: 391 a, 14 b, 138 candidate b, 1 c and 89 unknown; 630 are in the 15 design module roots | All unresolved and 308 analysis-it candidate rows overlap paused modules; 43 nonpaused unit candidates remain, pending dependency review. No package is approved. |
 | Optimiser 284 | 243 source tests: 75 a, 54 b, 72 candidate b, 24 c and 18 unknown; 337 existing P07 integration rows in a separate overlap inventory | P07 targets remain unselected; package destinations and broader integration coverage need review. |
 | Diagnostics 257 | 3,606 current rows: 116 a, 1,054 b, 1,034 candidate b, 760 unknown and 642 paused rows unreviewed; 98 historical names unlocated | Hypothetical 500/552-test cohorts include 689 unresolved-target candidates; strict filtering leaves 363. Deduplication and ownership review remain open. |
