@@ -29,4 +29,4 @@ Each form has two parameter specs, load-time (checker) and run-time (TMM); the r
 
 ## Still open
 
-Only two commands lack a real run-time result: DOSL7::is_ip_slowdown and TAP::score end TMM, so they cannot be run (crash recorded only; loader-verified). ASM getters need the request-done context ASM_REQUEST_DONE provides; that event does fire on this VE (confirmed on the owner's GUI-built blocking virtual) but a from-scratch bound policy did not reproduce the full bd data path, so getter request-done runtime was not captured; ASM mutators execute and arity/type are observed, so ASM parameters are verified.
+Only two commands lack a real run-time result: DOSL7::is_ip_slowdown and TAP::score end TMM, so they cannot be run (crash recorded only; loader-verified). ASM getters are verified in ASM_REQUEST_DONE (ASM::status=clear, ASM::support_id, ASM::severity=Informational, ASM::client_ip) by referencing the owner's already-compiled policy read-only via ASM::enable and inlining each call (eval triggers a suspend-context error); the owner objects are untouched.

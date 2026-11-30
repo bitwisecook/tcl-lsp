@@ -660,43 +660,43 @@
 "ASM::captcha": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
-"error/other": 1
+"warning/ok": 1,
+"error/ok": 1
 }
 },
 "ASM::captcha_age": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
-"error/other": 1
+"warning/ok": 1,
+"error/state": 1
 }
 },
 "ASM::captcha_status": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
-"error/other": 1
+"warning/ok": 1,
+"error/state": 1
 }
 },
 "ASM::client_ip": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
-"error/other": 1
+"warning/ok": 1,
+"error/state": 1
 }
 },
 "ASM::conviction": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
-"error/other": 1
+"warning/ok": 1,
+"error/ok": 1
 }
 },
 "ASM::deception": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
-"error/other": 1
+"warning/ok": 1,
+"error/state": 1
 }
 },
 "ASM::disable": {
@@ -710,43 +710,45 @@
 "runtime_usage": [],
 "outcomes": {
 "ok/ok": 1,
-"error/ok": 2,
-"error/other": 1
+"error/other": 3
 }
 },
 "ASM::fingerprint": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
-"error/other": 1
+"warning/ok": 1,
+"error/state": 1
 }
 },
 "ASM::is_authenticated": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
-"error/other": 1
+"warning/ok": 1,
+"error/state": 1
 }
 },
 "ASM::login_status": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
-"error/other": 1
+"warning/ok": 1,
+"error/state": 1
 }
 },
 "ASM::microservice": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
-"error/other": 1
+"warning/ok": 1,
+"error/ok": 1
 }
 },
 "ASM::payload": {
 "runtime_usage": [],
 "outcomes": {
-"warning/type": 8,
-"error/type": 7
+"warning/ok": 5,
+"error/type": 4,
+"error/value": 3,
+"warning/other": 1,
+"warning/type": 2
 }
 },
 "ASM::policy": {
@@ -762,80 +764,80 @@
 "runtime_usage": [],
 "outcomes": {
 "warning/other": 3,
-"error/other": 1
+"error/state": 1
 }
 },
 "ASM::severity": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
-"error/other": 1
+"warning/ok": 1,
+"error/state": 1
 }
 },
 "ASM::signature": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 6,
-"error/state": 5,
-"error/other": 7
+"warning/ok": 6,
+"error/state": 11,
+"error/ok": 1
 }
 },
 "ASM::status": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
-"error/other": 1
+"warning/ok": 1,
+"error/state": 1
 }
 },
 "ASM::support_id": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
-"error/other": 1
+"warning/ok": 1,
+"error/state": 1
 }
 },
 "ASM::threat_campaign": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 2,
-"error/state": 1,
-"error/other": 3
+"warning/ok": 2,
+"error/state": 3,
+"error/other": 1
 }
 },
 "ASM::unblock": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
-"error/other": 1
+"warning/ok": 1,
+"error/state": 1
 }
 },
 "ASM::uncaptcha": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
-"error/other": 1
+"warning/ok": 1,
+"error/state": 1
 }
 },
 "ASM::username": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
-"error/other": 1
+"warning/ok": 1,
+"error/state": 1
 }
 },
 "ASM::violation": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 5,
-"error/state": 4,
-"error/other": 6
+"warning/ok": 5,
+"error/state": 9,
+"error/ok": 1
 }
 },
 "ASM::violation_data": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
-"error/other": 1
+"warning/ok": 1,
+"error/state": 1
 }
 },
 "ASN1::decode": {
@@ -8715,21 +8717,21 @@
 "loader_by_runtime": {
 "error/arity": 1108,
 "ok/ok": 950,
-"error/type": 709,
+"error/type": 706,
 "warning/state": 611,
 "ok/state": 501,
+"error/state": 369,
 "ok/other": 342,
-"error/state": 341,
-"error/other": 324,
-"warning/type": 259,
-"warning/other": 225,
-"error/ok": 213,
+"error/other": 293,
+"warning/type": 253,
+"error/ok": 216,
+"warning/other": 196,
 "ok/value": 152,
+"warning/ok": 147,
 "ok/arity": 127,
-"warning/ok": 112,
 "ok/type": 99,
 "error/absent at run time": 88,
-"error/value": 82,
+"error/value": 85,
 "ok/object": 69,
 "warning/arity": 64,
 "error/object": 56,
@@ -8787,15 +8789,38 @@
 ]
 },
 {
-"command": "ASM::enable",
-"call": "ASM::enable /Common/bnc_none",
-"loader": []
+"command": "ASM::captcha",
+"call": "ASM::captcha bqextra",
+"loader": [
+"error: \"The command does not expect argument.\""
+]
 },
 {
-"command": "ASM::enable",
-"call": "ASM::enable",
+"command": "ASM::conviction",
+"call": "ASM::conviction bqextra",
 "loader": [
-"error: \"unexpected end of arguments;expected argument spec:ASM_POLICY\""
+"error: \"The command does not expect argument.\""
+]
+},
+{
+"command": "ASM::microservice",
+"call": "ASM::microservice bqextra",
+"loader": [
+"error: \"The command does not expect argument.\""
+]
+},
+{
+"command": "ASM::signature",
+"call": "ASM::signature set_names bqextra",
+"loader": [
+"error: \"unexpected token(s): ' bqextra'\""
+]
+},
+{
+"command": "ASM::violation",
+"call": "ASM::violation rating bqextra",
+"loader": [
+"error: \"unexpected token(s): ' bqextra'\""
 ]
 },
 {
@@ -10373,43 +10398,13 @@
 },
 {
 "command": "ASM::payload",
-"call": "ASM::payload",
-"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload\" /     (\"eval\" body line 1) /     invoked from within / \"eval $bq_c\""
-},
-{
-"command": "ASM::payload",
-"call": "ASM::payload 4",
-"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload 4\" /     (\"eval\" body line 1) /     invoked from within / \"eval $c\""
-},
-{
-"command": "ASM::payload",
-"call": "ASM::payload 0 4",
-"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload 0 4\" /     (\"eval\" body line 1) /     invoked from within / \"eval $c\""
-},
-{
-"command": "ASM::payload",
-"call": "ASM::payload length",
-"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload length\" /     (\"eval\" body line 1) /     invoked from within / \"eval $c\""
-},
-{
-"command": "ASM::payload",
-"call": "ASM::payload",
-"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload\" /     (\"eval\" body line 1) /     invoked from within / \"eval $c\""
-},
-{
-"command": "ASM::payload",
-"call": "ASM::payload replace 0 4 abc",
-"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload replace 0 4 abc\" /     (\"eval\" body line 1) /     invoked from within / \"eval $c\""
-},
-{
-"command": "ASM::payload",
 "call": "ASM::payload replace x 4 abc",
-"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload replace x 4 abc\" /     (\"eval\" body line 1) /     invoked from within / \"eval $c\""
+"runtime": "expected integer but got \"x\""
 },
 {
 "command": "ASM::payload",
 "call": "ASM::payload replace 0 x abc",
-"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload replace 0 x abc\" /     (\"eval\" body line 1) /     invoked from within / \"eval $c\""
+"runtime": "expected integer but got \"x\""
 },
 {
 "command": "ASN1::element",

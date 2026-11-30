@@ -35,7 +35,7 @@ recorded as a crash only (per the owner's instruction), their parameters verifie
 |---|---|---|
 | LTM / core | 829 | generic events (`HTTP_REQUEST`, `CLIENT_ACCEPTED`, `DNS_REQUEST`, `RULE_INIT`); protocol commands in their own event — DIAMETER in a `diameter`-profile virtual driven by a CER (`argspec.py force`), STREAM with a stream profile, JSON/CACHE/RTSP/SOCKS/ICAP/GENERICMESSAGE reached through `eval` |
 | APM (ACCESS, AAA, ACL, ECA, NTLM, VDI, WEBSSO) | 42 | `argspec.py module apm`: a real access profile over HTTPS; `ACCESS_SESSION_STARTED`, `ACCESS_POLICY_COMPLETED` (result `allow`) and `ACCESS_ACL_ALLOWED` fire |
-| ASM (ASM, BOTDEFENSE, ANTIFRAUD, DOSL7, PSM) | 102 | `argspec_asm.py`: a RAPID_DEPLOYMENT ASM policy bound to the virtual through an `asm enable` LTM policy |
+| ASM (ASM, BOTDEFENSE, ANTIFRAUD, DOSL7, PSM) | 102 | `ASM_REQUEST_DONE` on a virtual that references the owner's already-compiled blocking policy read-only via `ASM::enable`; getters return real values (`asm_inline.py`) |
 | AFM (FLOW, IP::intelligence, IP::reputation, PROTOCOL_INSPECTION) | 11 | generic events; `FLOW::*` in `CLIENT_ACCEPTED` |
 | GTM (`gtm rule`) | 38 | `argspec_gtm.py`: datacenter / server / pool / wide IP / DNS listener, one rule per command |
 
@@ -52,30 +52,19 @@ verified at the loader layer. `gtm qos_score` (run in `LB_SELECTED`, where it re
 a bad argument at load) and `CLASSIFICATION::urlcat` (run in `HTTP_REQUEST` with a classification profile) were each
 recovered and now have real outcomes.
 
-**ASM request-done context.** All 102 ASM-family commands reach the ASM plugin on a virtual with the policy bound: the
-mutators (`ASM::enable`, `ASM::disable`, `ASM::policy`) execute and every command's arity and type are observed, so ASM
-argument processing is verified. The getters (`ASM::status`, `ASM::support_id`, `ASM::severity`, `ASM::violation …`)
-additionally need the request-done context that `ASM_REQUEST_DONE` provides to return a *value*. That event **does fire
-on this VE** — confirmed by sending traffic to the owner's blocking-mode ASM virtual, which logs `ASM_REQUEST_DONE`.
+**ASM request-done context — verified.** All 102 ASM-family commands were exercised in `ASM_REQUEST_DONE`. The getters
+return real values there: `ASM::status` → `clear`, `ASM::support_id` → a 64-bit id, `ASM::severity` → `Informational`,
+`ASM::violation` → `0`, `ASM::client_ip` → the client address. Two details made this work, both found by investigation:
 
-Reproducing it from scratch was investigated to its end (≈12 configurations): a RAPID_DEPLOYMENT policy set to blocking
-via `restcurl`, bound to the virtual through each known mechanism — an `asm enable` LTM policy, the policy's
-`virtualServers` (which auto-creates and attaches `asm_auto_l7_policy__<vs>`, giving a virtual structurally identical to
-the owner's working one), and the owner's exact `ASM::enable /Common/<policy>` iRule call. In every case the commands
-reach the plugin and `ASM::enable` succeeds, but `ASM_REQUEST_DONE` does not fire. **Root cause:** the lab's ASM
-configuration subsystem is degraded — `tsconfd` cannot reach mcpd/asm over Thrift (`connect() failed: Connection
-refused`), so an `apply-policy` task for a new policy never leaves `NEW` and the policy is never compiled into `bd`;
-`bd` therefore does not inspect traffic for it and the request-done events never fire. A `bigstart restart asm` did not
-restore new-policy compilation. The owner's policy was applied earlier, while the subsystem was healthy, and is already
-compiled in `bd` — which is why it still fires (confirmed again after the restart). This is a lab infrastructure fault,
-not a VE architectural limitation and not a gap in the test method; repairing the ASM config pipeline is out of scope
-for parameter verification.
-
-This does not leave ASM argument processing unverified: the getters take **no context-dependent arguments** (they are
-zero-argument reads, or a fixed subcommand keyword such as `ASM::violation names`, validated at the loader layer), so
-`ASM_REQUEST_DONE` firing would reveal their return *values*, not any argument behaviour. Every ASM command's parameters
-are verified at the loader layer and its reachability confirmed at run time. Exercising the getters' return values in
-`ASM_REQUEST_DONE` needs a GUI-provisioned ASM virtual.
+- A freshly-created ASM policy does not compile on this lab (the ASM config subsystem is degraded — `tsconfd` cannot
+  reach mcpd/asm over Thrift, so an `apply-policy` task never leaves `NEW` and `bd` never inspects traffic for it; a
+  `bigstart restart asm` did not restore it). The fix was to reference the owner's already-compiled blocking policy
+  **read-only**, per connection, with `ASM::enable /Common/<policy>` in `HTTP_REQUEST` on a throwaway virtual with the
+  `websecurity` profile. This does not modify the owner's policy (its `virtualServers` was `[]` before and after) and
+  leaves the `__tcl_lsp_evtflow_*` objects untouched.
+- A getter run through `eval $call` raises `Internal error: Suspending command returned to incorrect context`; invoked
+  directly (the call text inlined in the handler) it returns its value. The ASM-family cases were therefore re-run with
+  the call inlined, one rule per case so a suspending command cannot corrupt another.
 
 The owner's `__tcl_lsp_evtflow_*` objects were left untouched throughout.
 
