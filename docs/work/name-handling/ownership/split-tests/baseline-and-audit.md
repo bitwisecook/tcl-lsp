@@ -62,9 +62,19 @@ bugs or stale expectations, not diagnosed causes. Full logs are
 `/tmp/tcl-split-dialect-isolated-on.log` and
 `/tmp/tcl-split-dialect-isolated-off.log`. The separate Cargo target was removed.
 
-## CFG integration survey paused
+## CFG integration survey
 
-A targeted fallback-on run of `python3 scripts/dev/failset.py run -- -p
+At `67e415f0032f0cb8749ac74dc859ce1ed44471ee`, the CFG suite was rerun
+with `CARGO_INCREMENTAL=0` and an isolated target directory. Fallback on
+(`TCL_REGISTRY_TEST_INSTALL=1`) used `python3 scripts/dev/failset.py run -- -p
+tcl-compiler-it --test it_4 'cfg::' -- --test-threads=1`; fallback off used
+`TCL_REGISTRY_TEST_INSTALL=` and the same command with `--test-threads=2`,
+avoiding failset's environment-blind cache key. Each run reported 18 passing
+and the same five failures named below. The failures were assertions, not
+`NOT_INSTALLED` or poisoned-mutex panics. Logs are
+`/tmp/tcl-split-cfg-resume-{on,off}.log`. The span-target runs remain unrun.
+
+An earlier targeted fallback-on run of `python3 scripts/dev/failset.py run -- -p
 tcl-compiler-it --test it_4 'cfg::' -- --test-threads=1`, with
 `CARGO_INCREMENTAL=0`, reported 18 passed and 5 failed. The failed names are
 `cfg::a_flattened_catch_body_ends_a_block_at_each_statement`,
@@ -73,8 +83,8 @@ tcl-compiler-it --test it_4 'cfg::' -- --test-threads=1`, with
 `cfg::for_rotation_requires_a_non_stale_constant_init`, and
 `cfg::switch_subject_a_release_may_read_as_an_option_stays_opaque`.
 Full output is in `/tmp/tcl-split-cfg-failset-on-full.log`. Fallback off and
-the span-target runs were not performed before the pause; do not infer their
-results. The isolated Cargo target was removed.
+the span-target runs were not performed before the pause. The earlier isolated
+Cargo target was removed.
 
 ## Registry baseline
 
