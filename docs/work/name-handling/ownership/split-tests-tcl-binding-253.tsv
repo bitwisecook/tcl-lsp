@@ -11,7 +11,7 @@ command_binding/literal_word_script.rs	1	exact test ledger cross-check; see comp
 command_binding/original_delegated_script.rs	1	exact test ledger cross-check; see companion	case-specific; see companion	1	read test bodies; no final classification or deletion authorised
 command_binding/shared_inventory.rs	1	exact test ledger cross-check; see companion	case-specific; see companion	1	read test bodies; no final classification or deletion authorised
 command_binding/source_execution_control.rs	1	exact test ledger cross-check; see companion	case-specific; see companion	1	read test bodies; no final classification or deletion authorised
-command_binding/original_source_projection.rs	5	exact ledger cross-check; see companion	case-specific; see companion	5	reviewed listed tests only; no final classification or deletion authorised
+command_binding/original_source_projection.rs	5	exact ledger cross-check; see companion	case-specific; see companion	5	reviewed listed tests only; no final classification or deletion authorised Complete geometry, nested-cut and plan-order assertions additionally source-checked; direct lexer subject and private memo observations block final ownership and public equivalence.
 captured_cell.rs	7	exact ledger cross-check; see companion	case-specific; see companion	7	reviewed listed tests only; no final classification or deletion authorised
 existence_query.rs	1	exact ledger cross-check; see companion	case-specific; see companion	1	reviewed listed tests only; no final classification or deletion authorised
 execution_region.rs	1	P11	tcl-compiler-it/tests/it_4/unit_p11 candidate	1	fixture is cfg(test)/test-support and calls lowering plus executable IR; public source-driven equivalent unverified
