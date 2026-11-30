@@ -62,9 +62,14 @@ Reproducing it from scratch was investigated to its end (≈12 configurations): 
 via `restcurl`, bound to the virtual through each known mechanism — an `asm enable` LTM policy, the policy's
 `virtualServers` (which auto-creates and attaches `asm_auto_l7_policy__<vs>`, giving a virtual structurally identical to
 the owner's working one), and the owner's exact `ASM::enable /Common/<policy>` iRule call. In every case the commands
-reach the plugin and `ASM::enable` succeeds, but `ASM_REQUEST_DONE` does not fire. The remaining difference is an ASM
-policy internal / `bd`-compilation state that the owner's fully-provisioned (GUI-built, applied-and-learned) policy has
-and a freshly-created one does not; determining it would require reverse-engineering `bd`, outside this task.
+reach the plugin and `ASM::enable` succeeds, but `ASM_REQUEST_DONE` does not fire. **Root cause:** the lab's ASM
+configuration subsystem is degraded — `tsconfd` cannot reach mcpd/asm over Thrift (`connect() failed: Connection
+refused`), so an `apply-policy` task for a new policy never leaves `NEW` and the policy is never compiled into `bd`;
+`bd` therefore does not inspect traffic for it and the request-done events never fire. A `bigstart restart asm` did not
+restore new-policy compilation. The owner's policy was applied earlier, while the subsystem was healthy, and is already
+compiled in `bd` — which is why it still fires (confirmed again after the restart). This is a lab infrastructure fault,
+not a VE architectural limitation and not a gap in the test method; repairing the ASM config pipeline is out of scope
+for parameter verification.
 
 This does not leave ASM argument processing unverified: the getters take **no context-dependent arguments** (they are
 zero-argument reads, or a fixed subcommand keyword such as `ASM::violation names`, validated at the loader layer), so
