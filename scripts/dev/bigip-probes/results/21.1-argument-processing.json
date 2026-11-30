@@ -2583,7 +2583,7 @@
 "DOSL7::is_ip_slowdown": {
 "runtime_usage": [],
 "outcomes": {
-"ok/crash": 1,
+"ok/ok": 1,
 "error/crash": 1
 }
 },
@@ -2599,7 +2599,7 @@
 "DOSL7::profile "
 ],
 "outcomes": {
-"ok/object": 1,
+"ok/ok": 1,
 "error/arity": 1
 }
 },
@@ -6372,8 +6372,8 @@
 "TAP::score": {
 "runtime_usage": [],
 "outcomes": {
-"warning/crash": 2,
-"error/crash": 2
+"warning/other": 2,
+"error/other": 2
 }
 },
 "TCP::abc": {
@@ -8716,23 +8716,23 @@
 "cases": 6629,
 "loader_by_runtime": {
 "error/arity": 1108,
-"ok/ok": 950,
+"ok/ok": 952,
 "error/type": 706,
 "warning/state": 611,
 "ok/state": 501,
 "error/state": 369,
 "ok/other": 342,
-"error/other": 293,
+"error/other": 295,
 "warning/type": 253,
 "error/ok": 216,
-"warning/other": 196,
+"warning/other": 198,
 "ok/value": 152,
 "warning/ok": 147,
 "ok/arity": 127,
 "ok/type": 99,
 "error/absent at run time": 88,
 "error/value": 85,
-"ok/object": 69,
+"ok/object": 68,
 "warning/arity": 64,
 "error/object": 56,
 "ok/no result": 48,
@@ -8741,14 +8741,14 @@
 "error/no result": 18,
 "warning/absent at run time": 17,
 "ok/code 24": 15,
-"warning/crash": 12,
+"warning/crash": 10,
 "warning/no result": 9,
 "warning/object": 8,
-"error/crash": 7,
 "warning/code 4": 5,
 "ok/code 4": 5,
-"ok/crash": 3,
+"error/crash": 5,
 "error/code 24": 3,
+"ok/crash": 2,
 "warning/code 18": 1,
 "ok/code 32": 1
 },
@@ -12960,10 +12960,6 @@
 "crashes": [
 {
 "command": "DOSL7::is_ip_slowdown",
-"call": "DOSL7::is_ip_slowdown"
-},
-{
-"command": "DOSL7::is_ip_slowdown",
 "call": "DOSL7::is_ip_slowdown bqextra"
 },
 {
@@ -13025,22 +13021,6 @@
 {
 "command": "MR::store",
 "call": "MR::store"
-},
-{
-"command": "TAP::score",
-"call": "TAP::score"
-},
-{
-"command": "TAP::score",
-"call": "TAP::score 5"
-},
-{
-"command": "TAP::score",
-"call": "TAP::score x"
-},
-{
-"command": "TAP::score",
-"call": "TAP::score bqextra"
 },
 {
 "command": "TCP::congestion",
