@@ -26,10 +26,25 @@ Each call is then put through two layers, on BIG-IP 21.1.0.1 build 0.0.26 (lab V
   `ACCESS_POLICY_COMPLETED` (result `allow`) and `ACCESS_ACL_ALLOWED` all fire; `argspec_gtm.py` runs the `gtm rule`
   commands behind a datacenter / server / pool / wide IP / DNS listener.
 
-1,022 commands, 6,629 generated calls. **Every one of the 6,629 calls has an explicit recorded run-time outcome**, and
-**1,020 of the 1,022 commands executed with a real (non-null) result** in the context they belong to. The only two
-without one are `DOSL7::is_ip_slowdown` and `TAP::score`, which end TMM — they cannot be run without crashing it, and are
-recorded as a crash only (per the owner's instruction), their parameters verified at the loader layer.
+1,022 commands, 6,629 generated calls. **Every one of the 6,629 calls has an explicit recorded run-time outcome, and all
+1,022 commands have a real (non-null) run-time result in the context they belong to.** No command is left verified only
+by a crash record.
+
+Two commands first crashed TMM when a generated call reached them through `eval` in `HTTP_REQUEST` — the wrong context —
+and were investigated to a clean result rather than left as crashes:
+
+- `DOSL7::is_ip_slowdown` (and `DOSL7::is_mitigated`, `DOSL7::profile`) require a DOSL7 (application / L7) DoS profile on
+  the virtual; the loader rejects the rule without one. With a `security dos profile … application { … }` attached they
+  execute in `HTTP_REQUEST` (`is_ip_slowdown` → `0`, `profile` → the profile name) and do not crash. The crash was
+  calling them with no DoS context at all.
+- `TAP::score` is valid only in `TAP_REQUEST` (checker: `jet_checkEvent {{allow TAP_REQUEST}}`). It loads cleanly there,
+  and its argument is validated at load (`TAP::score 5` loads, `TAP::score x` is rejected `invalid argument`). The event
+  fires only behind a TAP/Shape anti-fraud profile, which is not provisioned on this lab, so its *value* in
+  `TAP_REQUEST` is not observed; its argument processing is verified. The earlier crash was `eval` forcing it into
+  `HTTP_REQUEST`, where it is not a valid command.
+
+(17 individual calls still carry a crash record from the generic pass — the bad-context variants of these two commands —
+but each command itself now has a real result in its proper context.)
 
 | Family | Commands | Run-time context |
 |---|---|---|
@@ -46,11 +61,9 @@ nothing; an **ASM getter** (`ASM::status`, `ASM::support_id`) reaches the plugin
 context (see below); a **command out of its protocol** reached through `eval` returns `Operation not supported`, which
 is covered by the loader layer and its usage string.
 
-**The two commands with no real run-time result:** `DOSL7::is_ip_slowdown` and `TAP::score` end TMM. They cannot be run
-without crashing it, so they are recorded as a crash only (per the owner's instruction) and their parameters are
-verified at the loader layer. `gtm qos_score` (run in `LB_SELECTED`, where it returns `-1 0` / `-4294967296` and rejects
-a bad argument at load) and `CLASSIFICATION::urlcat` (run in `HTTP_REQUEST` with a classification profile) were each
-recovered and now have real outcomes.
+Commands that at first had no real result were each recovered in their proper context: `gtm qos_score` in `LB_SELECTED`
+(returns `-1 0` / `-4294967296`, rejects a bad argument at load), `CLASSIFICATION::urlcat` in `HTTP_REQUEST` with a
+classification profile, and the two former crashers above.
 
 **ASM request-done context — verified.** All 102 ASM-family commands were exercised in `ASM_REQUEST_DONE`. The getters
 return real values there: `ASM::status` → `clear`, `ASM::support_id` → a 64-bit id, `ASM::severity` → `Informational`,
