@@ -301,8 +301,62 @@ def main() -> int:
     return 0
 
 
-if __name__ == "__main__" and not (len(sys.argv) > 1 and sys.argv[1] in ("all", "runtime", "refine", "refine2", "module")):
+if __name__ == "__main__" and not (len(sys.argv) > 1 and sys.argv[1] in ("all", "runtime", "refine", "refine2", "module", "force")):
     raise SystemExit(main())
+
+
+# ---------------------------------------------------------------- forced-event runtime (record an outcome for every command)
+
+FORCE_SETUPS = {
+    "HTTP_REQUEST": ("tcp {} http {}", "curl -sS -m8 -o /dev/null 'http://192.168.9.24:19912/a?q=1'", True, ""),
+    "STREAM": ("tcp {} http {} /Common/bnc_stream {}", "curl -sS -m8 -o /dev/null 'http://192.168.9.24:19912/a?q=1'", True, ""),
+}
+
+
+def main_force() -> int:
+    """argspec.py force IN_JSON --event EV --commands C [C ...] [--profiles P] [--extra-conf FILE] [--extra-obj type path]...
+    Runs every case of the named commands in EV through eval, recording runtime_module={event,result}. Bypasses the
+    loader event check, so a command out of its protocol records TMM's actual response."""
+    ap = argparse.ArgumentParser()
+    ap.add_argument("mode"); ap.add_argument("in_json")
+    ap.add_argument("--event", default="HTTP_REQUEST"); ap.add_argument("--commands", nargs="+", required=True)
+    ap.add_argument("--profiles"); ap.add_argument("--traffic"); ap.add_argument("--vs-extra", default="")
+    ap.add_argument("--setup-conf"); ap.add_argument("--extra-obj", nargs=2, action="append", default=[])
+    ap.add_argument("--chunk", type=int, default=10); ap.add_argument("--label", default="forced")
+    a = ap.parse_args()
+    prof, traf, pool, vsx = FORCE_SETUPS.get(a.event, ("tcp {} http {}", "curl -sS -m8 -o /dev/null 'http://192.168.9.24:19912/a?q=1'", True, ""))
+    prof = a.profiles or prof; traf = a.traffic or traf; vsx = a.vs_extra or vsx
+    d = json.load(open(a.in_json)); cases = d["cases"]
+    idx = [i for i, c in enumerate(cases) if c["command"] in set(a.commands)]
+    extra = [tuple(x) for x in a.extra_obj]
+    lab.require_absent(*extra)
+    lab.ensure_backend()
+    if a.setup_conf:
+        rc, out = lab.load(open(a.setup_conf).read()); assert rc == 0, out
+    done = 0
+    try:
+        for k in range(0, len(idx), a.chunk):
+            chunk = idx[k:k + a.chunk]
+            lines = [f"when {a.event} {{"]
+            for i in chunk:
+                lines.append(f"  set c {{{cases[i]['call']}}}; set rc [catch {{eval $c}} r]; regsub -all {{[\r\n|]+}} $r {{ / }} r")
+                lines.append(f'  log local0. "BNCfo|{i}|$rc|[string range $r 0 160]|end"')
+            lines.append("}")
+            r = lab.run_case({"/Common/bnc_rfo": "\n".join(lines)}, [traf], "BNCfo", profiles=prof, pool=pool, wait=4, vs_extra=vsx)
+            for l in r.get("log", []):
+                l = l[l.find("BNCfo|"):]; p = l.split("|")
+                if len(p) >= 4 and p[-1] == "end" and p[1].isdigit():
+                    cases[int(p[1])]["runtime_module"] = {"rc": int(p[2]), "result": "|".join(p[3:-1]), "event": a.event, "module": a.label}
+            done = min(k + a.chunk, len(idx))
+            print(f"{a.label} {a.event}: {done}/{len(idx)} load={[x['rc'] for x in r.get('load',[])]}", file=sys.stderr, flush=True)
+    finally:
+        lab.delete(*extra)
+    json.dump(d, sys.stdout)
+    return 0
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "force":
+    raise SystemExit(main_force())
 
 
 # ---------------------------------------------------------------- all commands, loader layer only
