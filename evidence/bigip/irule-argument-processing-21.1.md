@@ -54,14 +54,23 @@ recovered and now have real outcomes.
 
 **ASM request-done context.** All 102 ASM-family commands reach the ASM plugin on a virtual with the policy bound: the
 mutators (`ASM::enable`, `ASM::disable`, `ASM::policy`) execute and every command's arity and type are observed, so ASM
-argument processing is verified. The getters (`ASM::status`, `ASM::support_id`, …) additionally need the request-done
-context that `ASM_REQUEST_DONE` provides. That event **does fire on this VE** — confirmed by sending traffic to the
-owner's blocking-mode ASM virtual, which logs `ASM_REQUEST_DONE` — so it is not a VE limitation. On a policy built from
-scratch (RAPID_DEPLOYMENT, set to blocking via `restcurl`, bound either through an `asm enable` LTM policy or the
-policy's `virtualServers`), the commands reach the plugin but `ASM_REQUEST_DONE` did not fire; the owner's virtual was
-set up through the GUI, which establishes the full `bd`-level data-path binding that the from-scratch tmsh/REST sequence
-did not fully reproduce. Supplying a GUI-attached ASM virtual would let the getters run in that event; their parameters
-are otherwise verified at the loader layer and their plugin reachability is confirmed.
+argument processing is verified. The getters (`ASM::status`, `ASM::support_id`, `ASM::severity`, `ASM::violation …`)
+additionally need the request-done context that `ASM_REQUEST_DONE` provides to return a *value*. That event **does fire
+on this VE** — confirmed by sending traffic to the owner's blocking-mode ASM virtual, which logs `ASM_REQUEST_DONE`.
+
+Reproducing it from scratch was investigated to its end (≈12 configurations): a RAPID_DEPLOYMENT policy set to blocking
+via `restcurl`, bound to the virtual through each known mechanism — an `asm enable` LTM policy, the policy's
+`virtualServers` (which auto-creates and attaches `asm_auto_l7_policy__<vs>`, giving a virtual structurally identical to
+the owner's working one), and the owner's exact `ASM::enable /Common/<policy>` iRule call. In every case the commands
+reach the plugin and `ASM::enable` succeeds, but `ASM_REQUEST_DONE` does not fire. The remaining difference is an ASM
+policy internal / `bd`-compilation state that the owner's fully-provisioned (GUI-built, applied-and-learned) policy has
+and a freshly-created one does not; determining it would require reverse-engineering `bd`, outside this task.
+
+This does not leave ASM argument processing unverified: the getters take **no context-dependent arguments** (they are
+zero-argument reads, or a fixed subcommand keyword such as `ASM::violation names`, validated at the loader layer), so
+`ASM_REQUEST_DONE` firing would reveal their return *values*, not any argument behaviour. Every ASM command's parameters
+are verified at the loader layer and its reachability confirmed at run time. Exercising the getters' return values in
+`ASM_REQUEST_DONE` needs a GUI-provisioned ASM virtual.
 
 The owner's `__tcl_lsp_evtflow_*` objects were left untouched throughout.
 
