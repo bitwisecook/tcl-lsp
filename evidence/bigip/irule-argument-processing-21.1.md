@@ -27,8 +27,9 @@ Each call is then put through two layers, on BIG-IP 21.1.0.1 build 0.0.26 (lab V
   commands behind a datacenter / server / pool / wide IP / DNS listener.
 
 1,022 commands, 6,629 generated calls. **Every one of the 6,629 calls has an explicit recorded run-time outcome**, and
-1,018 of the 1,022 commands executed with a real (non-null) result in the context they belong to. The four without a
-real result are accounted for individually at the end of this section.
+**1,020 of the 1,022 commands executed with a real (non-null) result** in the context they belong to. The only two
+without one are `DOSL7::is_ip_slowdown` and `TAP::score`, which end TMM — they cannot be run without crashing it, and are
+recorded as a crash only (per the owner's instruction), their parameters verified at the loader layer.
 
 | Family | Commands | Run-time context |
 |---|---|---|
@@ -39,27 +40,28 @@ real result are accounted for individually at the end of this section.
 | GTM (`gtm rule`) | 38 | `argspec_gtm.py`: datacenter / server / pool / wide IP / DNS listener, one rule per command |
 
 The individual calls without a real result are each a recorded `{rc: null, result: "no result: <reason>"}`, where the
-reason is itself the command's run-time behaviour: an **event-ending command** (`forward`, `rcode`, `noerror`,
-`qos_score` in a `gtm rule`; `drop`) terminates the handler before the next logged statement, so a later variant in the
-same rule logs nothing; an **ASM getter** (`ASM::status`, `ASM::support_id`) reaches the plugin but reports it needs the
-request-done context (see below); a **command out of its protocol** reached through `eval` returns `Operation not
-supported`.
+reason is itself the command's run-time behaviour: an **event-ending command** (`forward`, `rcode`, `noerror` in a
+`gtm rule`; `drop`) terminates the handler before the next logged statement, so a later variant in the same rule logs
+nothing; an **ASM getter** (`ASM::status`, `ASM::support_id`) reaches the plugin but reports it needs the request-done
+context (see below); a **command out of its protocol** reached through `eval` returns `Operation not supported`, which
+is covered by the loader layer and its usage string.
 
-**The four commands with no real run-time result, and why:**
-
-- `DOSL7::is_ip_slowdown` and `TAP::score` — end TMM (recorded as a crash only, per the owner's instruction; their
-  parameters are verified at the loader layer).
-- `gtm qos_score` — terminates the `DNS_REQUEST` handler before the next statement, so it logs nothing; it is a
-  response-control command and that is its behaviour.
-- `CLASSIFICATION::urlcat` — needs a DPI URL-category classification data path (a URLDB match) that was not reproduced
-  on this VE; verified at the loader layer.
+**The two commands with no real run-time result:** `DOSL7::is_ip_slowdown` and `TAP::score` end TMM. They cannot be run
+without crashing it, so they are recorded as a crash only (per the owner's instruction) and their parameters are
+verified at the loader layer. `gtm qos_score` (run in `LB_SELECTED`, where it returns `-1 0` / `-4294967296` and rejects
+a bad argument at load) and `CLASSIFICATION::urlcat` (run in `HTTP_REQUEST` with a classification profile) were each
+recovered and now have real outcomes.
 
 **ASM request-done context.** All 102 ASM-family commands reach the ASM plugin on a virtual with the policy bound: the
-mutators (`ASM::enable`, `ASM::disable`, `ASM::policy`) execute and every command's arity and type are observed, so
-ASM argument processing is verified. The getters additionally need the request-done context that `ASM_REQUEST_DONE`
-provides, and that event did not fire on this lab VE even with the RAPID_DEPLOYMENT policy bound through an `asm enable`
-LTM policy and `bd` healthy — five distinct binding attempts. That one data path is a documented lab limitation, not a
-gap in the parameter verification.
+mutators (`ASM::enable`, `ASM::disable`, `ASM::policy`) execute and every command's arity and type are observed, so ASM
+argument processing is verified. The getters (`ASM::status`, `ASM::support_id`, …) additionally need the request-done
+context that `ASM_REQUEST_DONE` provides. That event **does fire on this VE** — confirmed by sending traffic to the
+owner's blocking-mode ASM virtual, which logs `ASM_REQUEST_DONE` — so it is not a VE limitation. On a policy built from
+scratch (RAPID_DEPLOYMENT, set to blocking via `restcurl`, bound either through an `asm enable` LTM policy or the
+policy's `virtualServers`), the commands reach the plugin but `ASM_REQUEST_DONE` did not fire; the owner's virtual was
+set up through the GUI, which establishes the full `bd`-level data-path binding that the from-scratch tmsh/REST sequence
+did not fully reproduce. Supplying a GUI-attached ASM virtual would let the getters run in that event; their parameters
+are otherwise verified at the loader layer and their plugin reachability is confirmed.
 
 The owner's `__tcl_lsp_evtflow_*` objects were left untouched throughout.
 

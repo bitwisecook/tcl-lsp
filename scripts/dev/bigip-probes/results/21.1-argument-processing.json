@@ -1572,7 +1572,7 @@
 "CLASSIFICATION::urlcat": {
 "runtime_usage": [],
 "outcomes": {
-"ok/no result": 1,
+"ok/ok": 1,
 "error/no result": 1
 }
 },
@@ -8007,8 +8007,8 @@
 "gtm qos_score": {
 "runtime_usage": [],
 "outcomes": {
-"ok/no result": 3,
-"error/no result": 1
+"ok/ok": 3,
+"error/other": 1
 }
 },
 "gtm qos_weight": {
@@ -8714,13 +8714,13 @@
 "cases": 6629,
 "loader_by_runtime": {
 "error/arity": 1108,
-"ok/ok": 946,
+"ok/ok": 950,
 "error/type": 709,
 "warning/state": 611,
 "ok/state": 501,
 "ok/other": 342,
 "error/state": 341,
-"error/other": 323,
+"error/other": 324,
 "warning/type": 259,
 "warning/other": 225,
 "error/ok": 213,
@@ -8733,10 +8733,10 @@
 "ok/object": 69,
 "warning/arity": 64,
 "error/object": 56,
-"ok/no result": 52,
+"ok/no result": 48,
 "warning/value": 24,
 "ok/absent at run time": 21,
-"error/no result": 19,
+"error/no result": 18,
 "warning/absent at run time": 17,
 "ok/code 24": 15,
 "warning/crash": 12,
