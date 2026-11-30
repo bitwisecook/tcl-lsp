@@ -9,7 +9,7 @@ isolated failures and recovery of the registry draft.
 
 | Extraction | Draft count and package | Open boundary |
 |---|---|---|
-| Registry 264 | 2,354 tests (source census verified): 1,824 a, 469 b, 39 candidate b, 4 c and 18 unknown; provisional cohorts of 696, 430, 460 and 481 tests plus 287 owner-pending rows | Per-test surface, install choice and remaining package assignments need review. |
+| Registry 264 | 2,354 tests (source census verified): 1,824 a, 469 b, 35 candidate b, 4 c and 22 unknown; provisional cohorts of 696, 430, 460 and 481 tests plus 287 owner-pending rows | Per-test surface, install choice and remaining package assignments need review. |
 | Values 280 | 186 inventory rows: 105 a, 77 b and 4 candidate b; one 75-test candidate package, with two lattice units and 73 integration tests | 100 source tests overlap paused P12; 11 client-subject tests stay with their owners. The proposed package is below 400 tests. |
 | Model 249/275–277 | 254 source candidates, 51 located in integration harnesses and two historical names unlocated; 109 a, 1 b, 113 candidate b and 31 unknown among the 254 original source candidates | Eleven nonpaused model unit candidates are confirmed; model, binding and analysis share other subjects, and no model-it package is established yet. |
 | IR 252 | 86 rows: 49 a, 30 b and 7 unknown, including one already-moved P13 cross-reference; 24 nonpaused tcl-ir-it candidates need a generic fixture rewrite | P11 module overlaps retain both candidate targets; five cfg-layout tests belong to lowering, and private and BPF boundaries remain open. The nonpaused cohort needs a size exception. |
