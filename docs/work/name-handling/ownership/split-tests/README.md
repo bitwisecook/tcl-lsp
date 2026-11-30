@@ -10,7 +10,7 @@ isolated failures and recovery of the registry draft.
 | Extraction | Draft count and package | Open boundary |
 |---|---|---|
 | Registry 264 | 2,354 tests (source census verified): 1,822 a, 467 b, 47 candidate b, 4 c and 14 unknown; provisional cohorts of 696, 430, 460 and 481 tests plus 287 owner-pending rows | Per-test surface, install choice and remaining package assignments need review. |
-| Values 280 | 186 inventory rows: 105 a, 76 b and 5 candidate b; one 75-test candidate package, with two lattice units and 73 integration tests | 100 source tests overlap paused P12; 11 client-subject tests stay with their owners. The proposed package is below 400 tests. |
+| Values 280 | 186 inventory rows: 105 a, 77 b and 4 candidate b; one 75-test candidate package, with two lattice units and 73 integration tests | 100 source tests overlap paused P12; 11 client-subject tests stay with their owners. The proposed package is below 400 tests. |
 | Model 249/275–277 | 254 source candidates, 51 located in integration harnesses and two historical names unlocated; 109 a, 1 b, 113 candidate b and 31 unknown among the 254 original source candidates | Eleven nonpaused model unit candidates are confirmed; model, binding and analysis share other subjects, and no model-it package is established yet. |
 | IR 252 | 86 rows: 49 a, 30 b and 7 unknown, including one already-moved P13 cross-reference; 24 nonpaused tcl-ir-it candidates need a generic fixture rewrite | P11 module overlaps retain both candidate targets; five cfg-layout tests belong to lowering, and private and BPF boundaries remain open. The nonpaused cohort needs a size exception. |
 | Native model 117a | 396 cross-inventory candidates, including 324 in 55 pending modules | Registry selectors and moving runtime protocol must be separated test by test. These rows duplicate registry inventory, not its count. |
@@ -62,8 +62,12 @@ still need a verified public report observation.
 Possible baseline bugs or stale expectations include the registry fallback-on
 failures listed in the evidence file, the compiler BPF scalar-tree and lattice
 rebase failures, and the native-plan intrinsic guard-domain expectation for
-`InfoCommandsResolve`. Five fallback-on CFG integration failures, four dialect-threading integration failures, two Jim optimiser failures and the compiler depth-guard stack overflow also
-need investigation. Separately, a Tk test's W120 absence assertion is vacuous
+`InfoCommandsResolve`. Five CFG integration failures in both fallback modes,
+four dialect-threading integration failures, two Jim optimiser failures and
+the compiler depth-guard stack overflow also need investigation. The resumed
+span-boundary suite has three assertion failures in both modes, including two
+lowering candidates and an iRules diagnostic test; their names are in the
+baseline evidence. Separately, a Tk test's W120 absence assertion is vacuous
 because its helper filters W120 out before the assertion. These are findings,
 not diagnoses.
 
