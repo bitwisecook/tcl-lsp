@@ -6372,7 +6372,7 @@
 "TAP::score": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 2,
+"warning/crash": 2,
 "error/other": 2
 }
 },
@@ -8725,7 +8725,7 @@
 "error/other": 295,
 "warning/type": 253,
 "error/ok": 216,
-"warning/other": 198,
+"warning/other": 196,
 "ok/value": 152,
 "warning/ok": 147,
 "ok/arity": 127,
@@ -8741,7 +8741,7 @@
 "error/no result": 18,
 "warning/absent at run time": 17,
 "ok/code 24": 15,
-"warning/crash": 10,
+"warning/crash": 12,
 "warning/no result": 9,
 "warning/object": 8,
 "warning/code 4": 5,
@@ -13021,6 +13021,14 @@
 {
 "command": "MR::store",
 "call": "MR::store"
+},
+{
+"command": "TAP::score",
+"call": "TAP::score"
+},
+{
+"command": "TAP::score",
+"call": "TAP::score 5"
 },
 {
 "command": "TCP::congestion",
