@@ -660,85 +660,86 @@
 "ASM::captcha": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/other": 1,
+"error/other": 1
 }
 },
 "ASM::captcha_age": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/other": 1,
+"error/other": 1
 }
 },
 "ASM::captcha_status": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/other": 1,
+"error/other": 1
 }
 },
 "ASM::client_ip": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/other": 1,
+"error/other": 1
 }
 },
 "ASM::conviction": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/other": 1,
+"error/other": 1
 }
 },
 "ASM::deception": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/other": 1,
+"error/other": 1
 }
 },
 "ASM::disable": {
 "runtime_usage": [],
 "outcomes": {
-"ok/other": 1,
+"ok/ok": 1,
 "error/other": 1
 }
 },
 "ASM::enable": {
 "runtime_usage": [],
 "outcomes": {
-"ok/other": 1,
-"error/other": 3
+"ok/ok": 1,
+"error/ok": 2,
+"error/other": 1
 }
 },
 "ASM::fingerprint": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/other": 1,
+"error/other": 1
 }
 },
 "ASM::is_authenticated": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/other": 1,
+"error/other": 1
 }
 },
 "ASM::login_status": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/other": 1,
+"error/other": 1
 }
 },
 "ASM::microservice": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/other": 1,
+"error/other": 1
 }
 },
 "ASM::payload": {
@@ -753,85 +754,88 @@
 "ASM::policy "
 ],
 "outcomes": {
-"ok/object": 1,
+"ok/ok": 1,
 "error/arity": 1
 }
 },
 "ASM::raise": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 3,
-"error/state": 1
+"warning/other": 3,
+"error/other": 1
 }
 },
 "ASM::severity": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/other": 1,
+"error/other": 1
 }
 },
 "ASM::signature": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 6,
-"error/state": 12
+"warning/other": 6,
+"error/state": 5,
+"error/other": 7
 }
 },
 "ASM::status": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/other": 1,
+"error/other": 1
 }
 },
 "ASM::support_id": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/other": 1,
+"error/other": 1
 }
 },
 "ASM::threat_campaign": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 2,
-"error/state": 4
+"warning/other": 2,
+"error/state": 1,
+"error/other": 3
 }
 },
 "ASM::unblock": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/other": 1,
+"error/other": 1
 }
 },
 "ASM::uncaptcha": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/other": 1,
+"error/other": 1
 }
 },
 "ASM::username": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/other": 1,
+"error/other": 1
 }
 },
 "ASM::violation": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 5,
-"error/state": 10
+"warning/other": 5,
+"error/state": 4,
+"error/other": 6
 }
 },
 "ASM::violation_data": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/other": 1,
+"error/other": 1
 }
 },
 "ASN1::decode": {
@@ -7713,106 +7717,111 @@
 "gtm DNS::rrname": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/ok": 1,
+"error/arity": 1
 }
 },
 "gtm DNS::rrtype": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/ok": 1,
+"error/arity": 1
 }
 },
 "gtm IP::addr": {
 "runtime_usage": [],
 "outcomes": {
-"error/not run": 2,
-"ok/not run": 3
+"error/arity": 1,
+"ok/ok": 3,
+"error/other": 1
 }
 },
 "gtm IP::client_addr": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/ok": 1,
+"error/arity": 1
 }
 },
 "gtm IP::local_addr": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/ok": 1,
+"error/arity": 1
 }
 },
 "gtm IP::protocol": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/ok": 1,
+"error/arity": 1
 }
 },
 "gtm IP::remote_addr": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/ok": 1,
+"error/arity": 1
 }
 },
 "gtm IP::server_addr": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/other": 1,
+"error/arity": 1
 }
 },
 "gtm LB::server": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 5,
-"error/not run": 2
+"ok/ok": 5,
+"error/type": 1,
+"error/arity": 1
 }
 },
 "gtm LB::status": {
 "runtime_usage": [],
 "outcomes": {
-"error/not run": 4,
-"ok/not run": 2
+"error/ok": 1,
+"ok/ok": 1,
+"error/arity": 2,
+"ok/object": 1,
+"error/type": 1
 }
 },
 "gtm LINK::vlan_id": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/ok": 1,
+"error/arity": 1
 }
 },
 "gtm TCP::client_port": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/ok": 1,
+"error/arity": 1
 }
 },
 "gtm TCP::server_port": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/other": 1,
+"error/arity": 1
 }
 },
 "gtm UDP::client_port": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/ok": 1,
+"error/arity": 1
 }
 },
 "gtm UDP::server_port": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/other": 1,
+"error/arity": 1
 }
 },
 "gtm active_members": {
@@ -7947,50 +7956,54 @@
 "gtm rcode": {
 "runtime_usage": [],
 "outcomes": {
-"error/not run": 3,
-"ok/not run": 3
+"error/not run": 1,
+"ok/not run": 3,
+"error/type": 2
 }
 },
 "gtm substr": {
 "runtime_usage": [],
 "outcomes": {
-"error/not run": 3,
-"ok/not run": 2
+"error/arity": 2,
+"ok/ok": 2,
+"error/type": 1
 }
 },
 "gtm ttl": {
 "runtime_usage": [],
 "outcomes": {
-"error/not run": 2,
-"ok/not run": 2
+"error/arity": 2,
+"ok/ok": 1,
+"ok/type": 1
 }
 },
 "gtm uptime": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/ok": 1,
+"error/arity": 1
 }
 },
 "gtm whereami": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/other": 1,
+"error/arity": 1
 }
 },
 "gtm whoami": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/other": 1,
+"error/arity": 1
 }
 },
 "gtm wideip": {
 "runtime_usage": [],
 "outcomes": {
-"error/not run": 3,
-"ok/not run": 3
+"error/arity": 2,
+"ok/ok": 3,
+"error/type": 1
 }
 },
 "htonl": {
@@ -8636,24 +8649,24 @@
 "commands": 1022,
 "cases": 6629,
 "loader_by_runtime": {
-"error/arity": 1055,
-"ok/ok": 836,
-"error/type": 691,
-"warning/state": 638,
+"error/arity": 1080,
+"ok/ok": 864,
+"error/type": 697,
+"warning/state": 605,
 "ok/state": 415,
-"error/state": 354,
-"ok/not run": 341,
-"ok/other": 307,
-"error/other": 258,
-"error/ok": 190,
+"error/state": 320,
+"ok/other": 310,
+"ok/not run": 309,
+"error/other": 291,
+"warning/other": 207,
+"error/ok": 193,
 "warning/type": 187,
-"error/not run": 182,
-"warning/other": 174,
+"error/not run": 149,
 "ok/arity": 126,
 "warning/not run": 118,
 "ok/value": 110,
 "warning/ok": 109,
-"ok/type": 97,
+"ok/type": 98,
 "error/absent at run time": 88,
 "error/value": 62,
 "warning/arity": 60,
@@ -8707,6 +8720,18 @@
 "call": "ACCESS::session sid bqextra",
 "loader": [
 "error: \"unexpected token(s): ' bqextra'\""
+]
+},
+{
+"command": "ASM::enable",
+"call": "ASM::enable /Common/bnc_none",
+"loader": []
+},
+{
+"command": "ASM::enable",
+"call": "ASM::enable",
+"loader": [
+"error: \"unexpected end of arguments;expected argument spec:ASM_POLICY\""
 ]
 },
 {
@@ -9739,6 +9764,13 @@
 ]
 },
 {
+"command": "gtm LB::status",
+"call": "LB::status",
+"loader": [
+"01070151:3: Rule [/Common/bnc_gr] error: /Common/bnc_gr:3: error: [wrong # args][LB::status]"
+]
+},
+{
 "command": "gtm active_members",
 "call": "active_members /Common/bnc_gpool extra",
 "loader": [
@@ -10143,37 +10175,37 @@
 {
 "command": "ASM::payload",
 "call": "ASM::payload 4",
-"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload 4\" /     (\"eval\" body line 1) /     invoked from within / \"eval $bq_c\""
+"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload 4\" /     (\"eval\" body line 1) /     invoked from within / \"eval $c\""
 },
 {
 "command": "ASM::payload",
 "call": "ASM::payload 0 4",
-"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload 0 4\" /     (\"eval\" body line 1) /     invoked from within / \"eval $bq_c\""
+"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload 0 4\" /     (\"eval\" body line 1) /     invoked from within / \"eval $c\""
 },
 {
 "command": "ASM::payload",
 "call": "ASM::payload length",
-"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload length\" /     (\"eval\" body line 1) /     invoked from within / \"eval $bq_c\""
+"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload length\" /     (\"eval\" body line 1) /     invoked from within / \"eval $c\""
 },
 {
 "command": "ASM::payload",
 "call": "ASM::payload",
-"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload\" /     (\"eval\" body line 1) /     invoked from within / \"eval $bq_c\""
+"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload\" /     (\"eval\" body line 1) /     invoked from within / \"eval $c\""
 },
 {
 "command": "ASM::payload",
 "call": "ASM::payload replace 0 4 abc",
-"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload replace 0 4 abc\" /     (\"eval\" body line 1) /     invoked from within / \"eval $bq"
+"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload replace 0 4 abc\" /     (\"eval\" body line 1) /     invoked from within / \"eval $c\""
 },
 {
 "command": "ASM::payload",
 "call": "ASM::payload replace x 4 abc",
-"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload replace x 4 abc\" /     (\"eval\" body line 1) /     invoked from within / \"eval $bq"
+"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload replace x 4 abc\" /     (\"eval\" body line 1) /     invoked from within / \"eval $c\""
 },
 {
 "command": "ASM::payload",
 "call": "ASM::payload replace 0 x abc",
-"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload replace 0 x abc\" /     (\"eval\" body line 1) /     invoked from within / \"eval $bq"
+"runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"ASM::payload replace 0 x abc\" /     (\"eval\" body line 1) /     invoked from within / \"eval $c\""
 },
 {
 "command": "ASN1::element",
@@ -12119,6 +12151,11 @@
 "command": "connect",
 "call": "connect -status abc abc",
 "runtime": "invalid destination: abc (line 1) /     invoked from within / \"connect -status abc abc\" /     (\"eval\" body line 1) /     invoked from within / \"eval $bq_c\""
+},
+{
+"command": "gtm ttl",
+"call": "ttl x",
+"runtime": "expected integer but got \"x\""
 },
 {
 "command": "lasthop",
