@@ -72,7 +72,15 @@ tcl-compiler-it --test it_4 'cfg::' -- --test-threads=1`; fallback off used
 avoiding failset's environment-blind cache key. Each run reported 18 passing
 and the same five failures named below. The failures were assertions, not
 `NOT_INSTALLED` or poisoned-mutex panics. Logs are
-`/tmp/tcl-split-cfg-resume-{on,off}.log`. The span-target runs remain unrun.
+`/tmp/tcl-split-cfg-resume-{on,off}.log`.
+
+The `span_char_boundaries::` filter in the same integration binary was also
+run in both modes with the same thread-count distinction. Each run reported
+11 passing and three assertion failures: `a_compound_body_lowers_at_the_offsets_it_is_written_at`,
+`a_substituted_try_finally_or_handler_body_is_not_lowered_at_its_written_offsets`,
+and `the_zero_width_irule_still_reports_its_security_finding` (the latter is
+outside the seven lowering candidates). These are possible bugs or stale
+expectations. Logs are `/tmp/tcl-split-span-resume-{on,off}.log`.
 
 An earlier targeted fallback-on run of `python3 scripts/dev/failset.py run -- -p
 tcl-compiler-it --test it_4 'cfg::' -- --test-threads=1`, with
