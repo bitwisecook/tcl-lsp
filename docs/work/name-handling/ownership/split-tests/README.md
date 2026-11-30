@@ -65,6 +65,14 @@ F5 source-event helper test reads the registry through its fixture; the two
 flow-helper tests do not show that dependency in the focused runs. All three
 still need a verified public report observation.
 
+For registry 264, the 28 unknowns include private cache and attachment
+invariants, historical parity gates, fixture-only evidence and shipped-list
+ownership. The 18 candidate rewrites need public-equivalence or destination
+decisions, including compiler predicates, resolver sweeps and executable
+doctests. The 289 rows outside the four provisional cohorts span catalogue,
+dialect and library owners, native-model candidates and test-support owners;
+they do not form one crate-specific integration package.
+
 Possible baseline bugs or stale expectations include the registry fallback-on
 failures listed in the evidence file, the compiler BPF scalar-tree and lattice
 rebase failures, and the native-plan intrinsic guard-domain expectation for
