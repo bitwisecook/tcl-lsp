@@ -96,8 +96,9 @@ Cargo target was removed.
 
 ## Compiler integration binary it_4 baseline
 
-At `67e415f0032f0cb8749ac74dc859ce1ed44471ee`, the complete `it_4`
-test list contained 2,183 names. With `CARGO_INCREMENTAL=0`, an isolated
+Using the Rust sources at `67e415f0032f0cb8749ac74dc859ce1ed44471ee`
+(unchanged by the subsequent survey documentation commits), the complete
+`it_4` test list contained 2,183 names. With `CARGO_INCREMENTAL=0`, an isolated
 `CARGO_TARGET_DIR`, and `TCL_REGISTRY_TEST_INSTALL=1`,
 `python3 scripts/dev/failset.py run -- -p tcl-compiler-it --test it_4 --
 --test-threads=4 --skip deeply_nested_collection_loops_do_not_blow_the_static_walk_stack`
