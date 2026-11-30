@@ -41,8 +41,6 @@ mod original_variables;
 mod original_workspace;
 
 use crate::definition::utf16_col_to_char_col;
-#[cfg(test)]
-use tcl_dialect::model::SpecSurface;
 
 mod argument_values;
 mod commands;
@@ -1058,19 +1056,10 @@ fn fill_empty_completion_items(
 mod tests;
 
 #[cfg(test)]
-mod original_proc_completion_tests;
-
-#[cfg(test)]
 mod original_oo_completion_tests;
 
 #[cfg(test)]
-mod original_inherited_completion_tests;
-
-#[cfg(test)]
 mod original_property_completion_tests;
-
-#[cfg(test)]
-mod original_own_object_completion_tests;
 
 #[cfg(test)]
 mod original_expression_completion_tests;
@@ -1079,16 +1068,7 @@ mod original_expression_completion_tests;
 mod original_document_grammar_tests;
 
 #[cfg(test)]
-mod original_scoped_completion_tests;
-
-#[cfg(test)]
-mod original_snippet_context_tests;
-
-#[cfg(test)]
 mod original_package_completion_tests;
-
-#[cfg(test)]
-mod original_receiver_domain_tests;
 
 #[cfg(test)]
 mod original_source_instance_completion_tests;
@@ -1097,16 +1077,7 @@ mod original_source_instance_completion_tests;
 mod configured_receiver_completion_tests;
 
 #[cfg(test)]
-mod selected_catalogue_provider_tests;
-
-#[cfg(test)]
 mod inherited_registry_completion_provider_tests;
-
-#[cfg(test)]
-mod inherited_registry_roster_completion_tests;
-
-#[cfg(test)]
-mod logical_scoped_environment_tests;
 
 #[cfg(test)]
 mod property_producer_completion_tests;

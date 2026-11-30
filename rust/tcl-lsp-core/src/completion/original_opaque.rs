@@ -64,25 +64,3 @@ pub(super) fn items(
         source, line, &prefix, items,
     ))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use tcl_compiler::analyser::Analyser;
-
-    fn complete(marked: &str) -> Vec<CompletionItem> {
-        let cursor = u32::try_from(marked.find("<|>").unwrap()).unwrap();
-        let source = marked.replacen("<|>", "", 1);
-        let analysis = Analyser::new().analyse(&source, "sslictcl");
-        let position = tcl_lexer::LineIndex::new(&source).position_at_utf16(cursor, &source);
-        super::super::completions(
-            &source,
-            position.line,
-            position.character.get(),
-            &analysis,
-            analysis.resolved_registry(),
-            None,
-            analysis.resolved_profile().unwrap(),
-        )
-    }
-}

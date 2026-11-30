@@ -18,10 +18,6 @@
 
 use super::*;
 
-fn analyse(source: &str, dialect: &str) -> AnalysisResult {
-    Analyser::new().analyse(source, dialect)
-}
-
 fn lexical_profile() -> &'static tcl_dialect::DialectProfile {
     let mut profile = crate::profile_for_dialect("f5-irules").clone();
     profile.name = "explicit-lexical-authoring";
@@ -99,24 +95,4 @@ fn lexical_head_value_keeps_expansion_and_opaque_units_unavailable() {
             .as_deref(),
         Some("*")
     );
-}
-
-fn with_lexical_metadata<T>(
-    source: &str,
-    project: impl FnOnce(super::super::MinifyEnv<'_>) -> T,
-) -> T {
-    let registry = CommandRegistry::build_default();
-    let analysis = analysis_for_profile(source, lexical_profile(), &registry);
-    let input = analysis.resolved_input.as_ref().unwrap();
-    let context = input.context_registry();
-    project(super::super::MinifyEnv {
-        original_source: source,
-        analysis: &analysis,
-        input,
-        dialect: input.unit_profile(),
-        config: input.lexer_config(),
-        registry: context.commands(),
-        context: &context,
-        identities: analysis.retained_command_realm().unwrap(),
-    })
 }

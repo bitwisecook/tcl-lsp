@@ -35,23 +35,4 @@ fn tcl() -> &'static tcl_dialect::DialectProfile {
     tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()
 }
 
-/// Decode a `SemanticTokens` value directly into
-/// `(line, col, len, kind, mods)` tuples.
-pub(super) fn decode_semantic(st: &SemanticTokens) -> Vec<(u32, u32, u32, u32, u32)> {
-    let mut line = 0u32;
-    let mut col = 0u32;
-    let mut out = Vec::new();
-    for c in st.data.chunks(5) {
-        let (dl, dc, len, kind, mods) = (c[0], c[1], c[2], c[3], c[4]);
-        if dl > 0 {
-            line += dl;
-            col = dc;
-        } else {
-            col += dc;
-        }
-        out.push((line, col, len, kind, mods));
-    }
-    out
-}
-
 // range variant

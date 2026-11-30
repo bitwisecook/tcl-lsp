@@ -342,26 +342,3 @@ fn select_vendor_context(
         active,
     })
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use tcl_compiler::analyser::Analyser;
-
-    fn logical_analysis(
-        source: &str,
-        environment: &str,
-        store: std::sync::Arc<tcl_registry::CommandRegistry>,
-    ) -> AnalysisResult {
-        let profile = tcl_dialect::DialectProfile::plain_tcl();
-        let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
-        let context = std::sync::Arc::new(
-            tcl_registry::model::ingress::static_context_for(environment).with_command_store(store),
-        );
-        Analyser::new()
-            .with_resolved_input(tcl_compiler::analyser::ResolvedAnalysisInput::new(
-                profile, profile, context, config,
-            ))
-            .analyse(source, profile.name)
-    }
-}

@@ -72,6 +72,9 @@ fn aggressive_min(source: &str, profile: &'static DialectProfile) -> String {
     minify_tcl_aggressive(source, profile, false, &CommandRegistry::build_default()).source
 }
 
+/// tclsh oracle (8.6.16 and 9.0.4, byte-identical): `interp alias {} maybe
+/// {} if` makes `maybe` run `if`; `rename if maybe` moves it and leaves
+/// `if` gone; a top-level `proc if …` takes the name over.
 fn body_was_minified(source: &str) -> bool {
     !min(source).contains("# c")
 }
@@ -114,16 +117,6 @@ fn analysis_with_input(
     Analyser::new()
         .with_resolved_input(input.clone())
         .analyse(source, input.unit_profile().name)
-}
-
-fn input() -> tcl_compiler::analyser::ResolvedAnalysisInput {
-    let profile = DialectProfile::plain_tcl();
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(
-        profile,
-        profile,
-        tcl_registry::model::ingress::context_for_profile(profile),
-        tcl_lexer::LexerConfig::for_profile(Some(profile)),
-    )
 }
 
 fn lexical_profile() -> &'static DialectProfile {

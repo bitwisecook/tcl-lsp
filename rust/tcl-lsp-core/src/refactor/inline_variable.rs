@@ -19,8 +19,6 @@
 //! Inline variable — replace a single-use variable with its value.
 
 use tcl_compiler::analyser::AnalysisResult;
-#[cfg(test)]
-use tcl_compiler::analyser::types::{Scope, VarDef};
 use tcl_lexer::{LexerConfig, LineIndex, Span};
 use tcl_registry::CommandRegistry;
 use tcl_source::segment::SegmentedCommand;
@@ -788,24 +786,6 @@ fn coalesced_source_parts<'a>(
         }
     }
     Some(result)
-}
-
-/// Yield every `VarDef` in `scope` and its descendants.
-#[cfg(test)]
-fn walk_scopes(scope: &Scope) -> Vec<&VarDef> {
-    walk_scopes_at_depth(scope, 0)
-}
-
-#[cfg(test)]
-fn walk_scopes_at_depth(scope: &Scope, depth: u32) -> Vec<&VarDef> {
-    if crate::MAX_SCOPE_WALK_DEPTH.exceeded(depth) {
-        return Vec::new();
-    }
-    let mut out: Vec<&VarDef> = scope.variables.values().collect();
-    for child in &scope.children {
-        out.extend(walk_scopes_at_depth(child, depth + 1));
-    }
-    out
 }
 
 fn require_supported_inline_source_history(

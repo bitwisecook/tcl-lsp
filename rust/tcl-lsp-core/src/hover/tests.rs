@@ -67,20 +67,6 @@ fn standalone_reference_cursor_uses_explicit_selected_grammar_and_utf16_geometry
     }
 }
 
-fn position_of(source: &str, needle: &str) -> (u32, u32) {
-    let offset = source.find(needle).expect("test cursor text");
-    let before = &source[..offset];
-    let line = u32::try_from(before.bytes().filter(|b| *b == b'\n').count()).unwrap();
-    let column = u32::try_from(
-        before
-            .rsplit_once('\n')
-            .map_or(before, |(_, tail)| tail)
-            .len(),
-    )
-    .unwrap();
-    (line, column)
-}
-
 #[test]
 fn find_word_span_returns_none_at_eol() {
     // Position one past the line's last char yields None.
@@ -165,20 +151,6 @@ fn find_var_at_position_recognises_braced_form() {
     // still resolvable as long as the cursor sits inside the
     // braces inclusive of the close brace.
     assert_eq!(find_var_at_position(src, 0, 11), Some("var".to_owned()));
-}
-
-/// `pos_of` — (line, character) of the `occurrence`-th `needle`.
-fn pos_of(src: &str, needle: &str, occurrence: usize) -> (u32, u32) {
-    let mut start = 0;
-    for _ in 0..occurrence {
-        let idx = src[start..].find(needle).expect("needle not found") + start;
-        start = idx + 1;
-    }
-    let idx = start - 1;
-    let prefix = &src[..idx];
-    let line = u32::try_from(prefix.matches('\n').count()).unwrap();
-    let col = u32::try_from(idx - prefix.rfind('\n').map_or(0, |n| n + 1)).unwrap();
-    (line, col)
 }
 
 // IP address hover

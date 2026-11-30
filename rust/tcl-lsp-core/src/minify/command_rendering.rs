@@ -238,40 +238,6 @@ pub(super) fn minify_lambda_literal(
     tcl_syntax::word_rules::lexical_unicode_source_word(&value, env.config).unwrap_or_else(fallback)
 }
 
-/// Readonly source roles and case shape from the actual retained generation.
-#[cfg(test)]
-pub(super) fn lexical_source_schema<'r: 'w, 'w, T>(
-    env: MinifyEnv<'r>,
-    name: &'w str,
-    arguments: &'w [tcl_registry::InvocationWord<'w>],
-    project: impl FnOnce(&tcl_registry::ResolvedInvocation<'r, 'w>) -> T,
-) -> Option<T> {
-    // naming.minifier.retained-lexical-context
-    // docs/design/analysis/name-resolution-proofs/minifier-retained-lexical-context.md
-    if name.is_empty()
-        || env.context.commands().snapshot().semantic_key()
-            != env.registry.snapshot().semantic_key()
-    {
-        return None;
-    }
-    let mut dialect = tcl_native_model::InvocationDialect::of_profile(env.dialect);
-    dialect.lexer_grammar = env.config.grammar_over(dialect.lexer_grammar);
-    let words = tcl_registry::InvocationWords::structured(
-        tcl_registry::InvocationWord::Literal(name),
-        arguments,
-    )
-    .with_dialect(dialect);
-    tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-        env.registry,
-        Some(env.context.context()),
-        words,
-        tcl_dialect::model::InvocationRealm::RuleLoader,
-    )
-    .resolved()
-    .as_ref()
-    .map(project)
-}
-
 /// One original reference, preserving arrays and checking scalar proposals against
 /// the next rendered component under the complete selected source grammar.
 pub(super) fn reconstruct_variable_reference(

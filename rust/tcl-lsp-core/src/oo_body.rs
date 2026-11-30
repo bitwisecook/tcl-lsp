@@ -486,15 +486,9 @@ fn member_role_indices(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tcl_dialect::model::Family;
     use tcl_dialect::model::SurfaceQuery;
-    use tcl_dialect::model::{Family, SurfaceLayer};
     use tcl_registry::definer::{SNIT_GRAMMAR, TCLOO_GRAMMAR};
-
-    fn registry() -> CommandRegistry {
-        let mut r = CommandRegistry::build_default();
-        r.load_surface(SurfaceLayer::Core(Family::F5Irules, ""));
-        r
-    }
 
     #[test]
     fn tcloo_member_body_indices_cover_every_shape() {

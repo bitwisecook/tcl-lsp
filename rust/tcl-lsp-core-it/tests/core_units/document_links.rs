@@ -40,22 +40,6 @@ fn file_uri_for_path(path: &str) -> String {
     .unwrap()
 }
 
-fn path_analysis(
-    source: &str,
-    profile: &'static tcl_dialect::DialectProfile,
-    config: tcl_lexer::LexerConfig,
-) -> tcl_compiler::analyser::AnalysisResult {
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-        profile,
-        profile,
-        tcl_registry::model::ingress::context_for_profile(profile),
-        config,
-    );
-    tcl_compiler::analyser::Analyser::new()
-        .with_resolved_input(input)
-        .analyse(source, profile.name)
-}
-
 mod original_document_link_tests;
 mod original_hosted_document_link_tests;
 mod original_link_parse_purpose_tests;

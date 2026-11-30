@@ -35,10 +35,6 @@ fn analyser(code: DiagCode, start: u32, end: u32) -> Finding {
     finding(code, Span::new(start, end), Producer::Analyser)
 }
 
-fn outcomes(report: &Report) -> Vec<(DiagCode, Outcome)> {
-    report.iter().map(|(f, o)| (f.code, *o)).collect()
-}
-
 fn shown_codes(report: &Report) -> Vec<DiagCode> {
     report.shown().map(|s| s.finding.code).collect()
 }

@@ -17,36 +17,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_compiler::analyser::Analyser;
-use tcl_dialect::model::{Family, SurfaceLayer};
 
 mod argument_values;
 mod commands;
 mod methods;
-mod variables;
-
-fn analyse(source: &str) -> AnalysisResult {
-    let mut a = Analyser::new();
-    a.analyse(source, "tcl8.6").clone()
-}
-
-fn analyse_for(source: &str, environment: &str) -> AnalysisResult {
-    let mut analyser = Analyser::new();
-    let input = analyser
-        .prepare_analysis_input(environment)
-        .expect("test environment has a complete analysis input");
-    analyser = analyser.with_resolved_input(input);
-    analyser.analyse(source, environment).clone()
-}
-
-/// [`analyse`] under Tcl 9.0 — for sources using 9.0-only class
-/// machinery (`oo::configurable`, `property`), which the 8.6 analysis
-/// the rest of this module uses does not model.
-fn analyse9(source: &str) -> AnalysisResult {
-    let mut a = Analyser::new();
-    a.analyse(source, "tcl9.0").clone()
-}
-
 #[test]
 fn dollar_trigger_at_eol_returns_partial() {
     let (trigger, partial) = variable_trigger("set x $", 0, 7).unwrap();
@@ -73,43 +47,6 @@ fn space_resets_trigger_context() {
     // The `$` is followed by a space + new identifier — no
     // variable trigger active at the cursor.
     assert!(variable_trigger("set $ ab", 0, 8).is_none());
-}
-
-// iRules event-name completion
-//
-// When the cursor sits at word-index 1 of an event-handler
-// command (the `when` iRules keyword carries
-// `Traits::IS_EVENT_HANDLER`), the completion surface lists
-// event names from the shared `EventRegistry`.
-
-fn irules_registry() -> CommandRegistry {
-    let mut r = CommandRegistry::build_default();
-    r.load_surface(SurfaceLayer::Core(Family::F5Irules, ""));
-    r
-}
-
-/// iRule event snippet labels surfaced at a cursor.
-fn irule_snippet_labels(
-    src: &str,
-    line: u32,
-    character: u32,
-    dialect: &'static tcl_dialect::DialectProfile,
-) -> Vec<String> {
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(src, dialect.name);
-    let registry = irules_registry();
-    completions(
-        src,
-        line,
-        character,
-        &analysis,
-        Some(&registry),
-        None,
-        dialect,
-    )
-    .into_iter()
-    .filter(|i| i.label.starts_with("iRule"))
-    .map(|i| i.label)
-    .collect()
 }
 
 // The shared candidate filter (prefix path + fuzzy fallback).

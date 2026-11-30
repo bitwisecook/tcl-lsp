@@ -18,15 +18,6 @@
 
 use super::*;
 
-fn min(src: &str) -> String {
-    let registry = CommandRegistry::build_default();
-    minify_tcl(
-        src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        &registry,
-    )
-}
-
 /// A `${…}` whose name is not a bare `$name` word may never shed its
 /// braces, whatever follows it: `${a{b}c}` reads the variable `a{b}c`,
 /// while `$a{b}c` reads `a` and appends the literal `{b}c`.
@@ -103,41 +94,6 @@ fn parse_var_ref_reads_braced_names_by_the_documents_release() {
 /// minifies normally — the safety net must not fire on realistic
 /// nesting depths.
 
-fn check(input: &str, expected: &str) {
-    let got = min(input);
-    assert_eq!(
-        got, expected,
-        "\ninput:    {input:?}\ngot:      {got:?}\nexpected: {expected:?}"
-    );
-}
-
-fn min_dialect(src: &str, dialect: &'static tcl_dialect::DialectProfile) -> String {
-    let registry = CommandRegistry::build_default();
-    minify_tcl(src, dialect, &registry)
-}
-
-fn min_compact(src: &str) -> String {
-    let registry = CommandRegistry::build_default();
-    minify_tcl_compact(
-        src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        false,
-        &registry,
-    )
-    .0
-}
-
-fn min_compact_isolated(src: &str) -> String {
-    let registry = CommandRegistry::build_default();
-    minify_tcl_compact(
-        src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        true,
-        &registry,
-    )
-    .0
-}
-
 #[test]
 fn unminify_error_round_trips_via_symbol_map() {
     // The compact tier renames nothing until a shared rename planner exists,
@@ -192,17 +148,6 @@ fn unminify_error_parse_round_trip() {
         unminify_error("calling $a now", &parsed),
         "calling $greet now"
     );
-}
-
-fn agg(src: &str) -> String {
-    let registry = CommandRegistry::build_default();
-    minify_tcl_aggressive(
-        src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        false,
-        &registry,
-    )
-    .source
 }
 
 /// The quoted word embeds a command substitution whose own
@@ -298,51 +243,11 @@ fn string_alias_reference_rejects_escaped_insertion_and_split_unicode() {
 // `lsearch -noc {A b} a` → `0`; `string l abc` → `unknown or ambiguous
 // subcommand "l"`, so an ambiguous prefix must never be emitted.
 mod abbreviations {
-    use super::*;
-
-    fn aggressive(src: &str) -> String {
-        let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-        minify_tcl_aggressive(
-            src,
-            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-            false,
-            registry,
-        )
-        .source
-    }
-
-    fn aggressive_no_abbrev(src: &str) -> String {
-        let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-        minify_tcl_aggressive_with(
-            src,
-            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-            false,
-            registry,
-            false,
-        )
-        .source
-    }
 
     // tclsh-proof (8.6.16): `string equal -n ABC abc` -> 1 -- `-n` is the
     // minimal unique prefix in `string equal`'s two-option table
     // (`-nocase`, `-length`).
 }
-
-/// Minification must resolve a command head's *effective
-/// identity*, not its written spelling.
-///
-/// A body-role argument is re-minified as the script it is (comments
-/// stripped, whitespace collapsed); an unrecognised command's braced word
-/// is emitted verbatim.  That difference is the witness.
-///
-/// tclsh oracle (8.6.16 and 9.0.4, byte-identical): `interp alias {} maybe
-/// {} if` makes `maybe` run `if`; `rename if maybe` moves it and leaves
-/// `if` gone; a top-level `proc if …` takes the name over.
-fn body_was_minified(src: &str) -> bool {
-    !min(src).contains("# c")
-}
-
-const BODY_CALL: &str = " {$x} {\n    # c\n    puts a\n}\n";
 
 /// The aggressive tier's keyword-abbreviation phase reads the resolved
 /// head too: the subcommand table it shortens against belongs to the

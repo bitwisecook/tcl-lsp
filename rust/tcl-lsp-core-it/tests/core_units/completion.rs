@@ -3977,22 +3977,6 @@ mod tests {
     }
     mod methods {
         use super::*;
-        fn labels(source: &str, dialect: &'static str, line: u32) -> Vec<String> {
-            let analysis = analyse_for(source, dialect);
-            let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-            completions(
-                source,
-                line,
-                5,
-                &analysis,
-                Some(registry),
-                None,
-                tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
-            )
-            .into_iter()
-            .map(|item| item.label)
-            .collect()
-        }
         #[test]
         fn bareword_completion_does_not_leak_unrelated_variable_class() {
             crate::install_surfaces();
@@ -4835,6 +4819,9 @@ mod tests {
             assert!(labels.contains(&"$inside_var".to_owned()), "{labels:?}");
             assert!(!labels.contains(&"$local_var".to_owned()), "{labels:?}");
         }
+        // tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0: `proc q {} {set local 1;
+        // uplevel 1 {set local}}; q` raises `can't read "local"` (the body runs in
+        // the caller's frame), while `uplevel 0 {set local}` reads the proc's own.
         #[test]
         fn uplevel_one_body_offers_its_own_variables_not_the_procs_locals() {
             crate::install_surfaces();

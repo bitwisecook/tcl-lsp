@@ -22,8 +22,6 @@
 //! callability and applies the registry's command-context requirements.
 
 use tcl_compiler::analyser::AnalysisResult;
-#[cfg(test)]
-use tcl_registry::CommandRegistry;
 
 /// What kind of `TclOO` frame a cursor sits in — the LSP-side half of the
 /// `oo::Helpers` scoping rule, and the one place the question is asked.
@@ -81,24 +79,6 @@ impl OoFrame {
                 byte_offset,
             ),
         }
-    }
-
-    /// Whether a consumer that offers commands to the user (completion,
-    /// hover) may offer `name` in this frame.
-    ///
-    /// `true` for everything the registry does not scope at all. A scoped
-    /// word needs the frame to resolve it, plus — when the registry says the
-    /// word needs a real method invocation — a method frame. `my` is the one
-    /// family member that does not, because it is the object's own dispatch
-    /// command rather than an `::oo::Helpers` member and a class is an
-    /// object, so `my new` in an `initialize` body genuinely works.
-    #[cfg(test)]
-    #[must_use]
-    pub(crate) fn admits(self, registry: &CommandRegistry, name: &str) -> bool {
-        self.admits_requirements(
-            registry.resolves_only_in_method_context(name),
-            registry.requires_oo_method_frame(name),
-        )
     }
 
     /// Apply the same frame rule to the already selected source descriptor.

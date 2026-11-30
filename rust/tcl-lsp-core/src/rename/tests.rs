@@ -17,7 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_compiler::analyser::Analyser;
 mod commands;
 mod variables;
 
@@ -52,46 +51,6 @@ fn rename_edit_plan_refuses_conflicts_before_utf16_publication() {
             .len(),
         2
     );
-}
-
-fn analyse(source: &str) -> AnalysisResult {
-    let mut a = Analyser::new();
-    a.analyse(source, "tcl8.6").clone()
-}
-
-/// Apply every edit's `(range, new_text)` back onto `source` — the
-/// same thing an editor does — sorted back-to-front so earlier byte
-/// offsets stay valid as later edits are spliced in. Some tests below
-/// use this to check the *result*, not just that `new_text` looks
-/// right in isolation: a rename edit range short by one byte is
-/// invisible to a test that only asserts `new_text` and never applies
-/// it.
-fn apply_edits(source: &str, edits: &[TextEdit]) -> String {
-    let line_index = LineIndex::new(source);
-    let mut spans: Vec<(usize, usize, &str)> = edits
-        .iter()
-        .map(|e| {
-            let start = crate::definition::byte_offset_at(
-                &line_index,
-                source,
-                e.range.start_line,
-                e.range.start_character,
-            ) as usize;
-            let end = crate::definition::byte_offset_at(
-                &line_index,
-                source,
-                e.range.end_line,
-                e.range.end_character,
-            ) as usize;
-            (start, end, e.new_text.as_str())
-        })
-        .collect();
-    spans.sort_by_key(|s| std::cmp::Reverse(s.0));
-    let mut result = source.to_string();
-    for (start, end, new_text) in spans {
-        result.replace_range(start..end, new_text);
-    }
-    result
 }
 
 // safety gating

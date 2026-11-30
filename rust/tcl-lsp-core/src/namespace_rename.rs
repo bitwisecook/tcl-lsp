@@ -690,12 +690,6 @@ fn embedded_rooted_name_under(text: &str, cell: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
-
-    fn analyse(source: &str) -> AnalysisResult {
-        let mut a = Analyser::new();
-        a.analyse(source, "tcl8.6").clone()
-    }
 
     #[test]
     fn constructed_colon_namespace_membership_keeps_the_root_separate() {
@@ -703,46 +697,6 @@ mod tests {
         assert!(!names_at_or_under(":::", "::"));
         assert!(names_at_or_under(":::", "::::::"));
         assert!(!names_at_or_under(":::", "::other"));
-    }
-
-    /// The document rewritten by applying the tier's edits, or the refusal
-    /// reason.
-    fn renamed(source: &str, cell: &str, new_tail: &str) -> Result<String, String> {
-        let analysis = analyse(source);
-        let edits = namespace_rename_edits(
-            source,
-            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-            &analysis,
-            cell,
-            new_tail,
-        )
-        .map_err(|r| r.reason)?;
-        // Apply back-to-front so earlier spans keep their offsets.
-        let line_index = LineIndex::new(source);
-        let mut offsets: Vec<(usize, usize, String)> = edits
-            .iter()
-            .map(|e| {
-                let start = crate::definition::byte_offset_at(
-                    &line_index,
-                    source,
-                    e.range.start_line,
-                    e.range.start_character,
-                ) as usize;
-                let end = crate::definition::byte_offset_at(
-                    &line_index,
-                    source,
-                    e.range.end_line,
-                    e.range.end_character,
-                ) as usize;
-                (start, end, e.new_text.clone())
-            })
-            .collect();
-        offsets.sort_by_key(|(start, _, _)| *start);
-        let mut out = source.to_owned();
-        for (start, end, text) in offsets.into_iter().rev() {
-            out.replace_range(start..end, &text);
-        }
-        Ok(out)
     }
 
     /// TP — the tier's core claim: every written spelling of the namespace

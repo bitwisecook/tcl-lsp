@@ -41,30 +41,6 @@ fn qualified_var_name(name: &str, qualify_globals: Option<&FxHashSet<String>>) -
     }
 }
 
-#[cfg(test)]
-pub(super) fn variable_completions(
-    source: &str,
-    line: u32,
-    character: u32,
-    analysis: &AnalysisResult,
-    partial: &str,
-    trigger: char,
-) -> Vec<CompletionItem> {
-    let index = tcl_lexer::LineIndex::new(source);
-    let cursor = crate::definition::byte_offset_at(&index, source, line, character);
-    let Ok(Some(prefix)) =
-        crate::source_structure::original_variable_cursor_prefix(source, analysis, cursor)
-    else {
-        return Vec::new();
-    };
-    if source.get(prefix.partial_span().as_range()) != Some(partial)
-        || prefix.is_braced() != (trigger == '{')
-    {
-        return Vec::new();
-    }
-    variable_completions_in_source(source, line, character, analysis, &prefix)
-}
-
 pub(super) fn variable_completions_in_source(
     source: &str,
     line: u32,

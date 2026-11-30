@@ -181,19 +181,6 @@ struct ParsedArms {
     default_value: Option<String>,
 }
 
-/// Parse every arm, requiring a single uniform `set VAR …` / `return …`
-/// shape.  Returns `None` on a fallthrough marker, a body that is neither
-/// form, or a mixed shape.
-#[cfg(test)]
-fn parse_arms(pairs: &[(String, String)], config: LexerConfig) -> Option<ParsedArms> {
-    assemble_arms(
-        pairs
-            .iter()
-            .map(|(pattern, body)| Some((pattern.clone(), parse_branch_assignment(body, config)?)))
-            .collect::<Option<Vec<_>>>()?,
-    )
-}
-
 fn assemble_arms(pairs: Vec<(String, BranchBody)>) -> Option<ParsedArms> {
     let mut target_var: Option<String> = None;
     let mut use_return = false;

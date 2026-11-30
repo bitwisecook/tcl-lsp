@@ -294,11 +294,6 @@ impl SourceDefinitionGrammar {
         let command = found.next()?;
         found.next().is_none().then_some((environment, command))
     }
-
-    #[cfg(test)]
-    pub(crate) fn is_none(&self) -> bool {
-        matches!(self, Self::OrdinaryScript | Self::Unavailable(_))
-    }
 }
 
 impl SourceStructure {

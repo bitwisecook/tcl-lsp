@@ -238,34 +238,6 @@ pub(super) fn current_proc_call_sites(
         .collect()
 }
 
-/// Constructed presentation rows retained independently from source rewriting.
-#[cfg(test)]
-pub(super) fn find_proc_call_sites(
-    name: &str,
-    qualified_name: &str,
-    analysis: &AnalysisResult,
-) -> Vec<Span> {
-    let qn_no_prefix =
-        tcl_syntax::naming::unroot_rooted_key(qualified_name).unwrap_or(qualified_name);
-    let mut out = Vec::new();
-    let mut seen: FxHashSet<(u32, u32)> = FxHashSet::default();
-    for inv in &analysis.command_invocations {
-        // An indirect site (a constant `$cmd` head) carries no written name
-        // at its span — the minifier must not rewrite it.
-        if inv.indirect {
-            continue;
-        }
-        let matches = match &inv.resolved_qualified_name {
-            Some(resolved) => resolved == qualified_name,
-            None => inv.name == name || inv.name == qualified_name || inv.name == qn_no_prefix,
-        };
-        if matches && seen.insert((inv.range.start(), inv.range.end())) {
-            out.push(inv.range);
-        }
-    }
-    out
-}
-
 /// Compact proc-local (and, when `isolated`, global) variable and
 /// parameter names — plus, under `isolated` only, proc names —
 /// returning `(renamed_source, symbol_map)`.

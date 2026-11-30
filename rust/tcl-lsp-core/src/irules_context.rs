@@ -252,9 +252,6 @@ fn build_event_handlers(
     source: &str,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Vec<(String, tcl_lexer::Span)> {
-    #[cfg(test)]
-    EXPENSIVE_BUILD_COUNT.with(|count| count.set(count.get() + 1));
-
     let generation = tcl_registry::model::ingress::context_for_profile(profile);
     let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
         profile,
@@ -267,16 +264,6 @@ fn build_event_handlers(
         .analyse(source, profile.name);
     EventHandlerFacts::from_analysis(source, &analysis)
         .map_or_else(Vec::new, |facts| facts.handlers)
-}
-
-#[cfg(test)]
-thread_local! {
-    static EXPENSIVE_BUILD_COUNT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-}
-
-#[cfg(test)]
-pub(crate) fn expensive_build_count() -> usize {
-    EXPENSIVE_BUILD_COUNT.with(std::cell::Cell::get)
 }
 
 /// Find the enclosing `when EVENT { … }` event at `line` (0-based), or

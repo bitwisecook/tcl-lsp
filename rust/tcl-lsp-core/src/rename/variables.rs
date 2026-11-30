@@ -216,40 +216,6 @@ pub(super) fn build_var_ref_replacement(
     tcl_syntax::naming::variable_source_reference_with_tail(text, new_tail, config)
 }
 
-#[cfg(test)]
-pub(super) fn build_var_replacement_in_analysis(
-    source: &str,
-    analysis: &AnalysisResult,
-    span: tcl_lexer::Span,
-    new_tail: &str,
-) -> Option<(tcl_lexer::Span, String)> {
-    let config = analysis.body_lexer_config?;
-    if !analysis.matches_original_source_image(&tcl_lexer::SourceImage::document(source), config) {
-        return None;
-    }
-    if let Some(reference) =
-        crate::source_structure::original_variable_reference_at(source, analysis, span.start())
-    {
-        if reference.token_span != span && reference.whole_span != span {
-            return None;
-        }
-        return Some((
-            reference.whole_span,
-            build_var_ref_replacement(source, span, new_tail, config)?,
-        ));
-    }
-    let text = source.get(span.as_range())?;
-    // A sigil in non-data source must have a genuine selected variable
-    // component. A literal name word can itself contain dollar bytes.
-    if text.starts_with('$') && !crate::definition::offset_is_inert(source, analysis, span.start())?
-    {
-        return None;
-    }
-    let (name, suffix) = split_array_suffix(text);
-    let qualifier = source_name_qualifier(name);
-    Some((span, format!("{qualifier}{new_tail}{suffix}")))
-}
-
 pub(super) fn source_name_qualifier(name: &str) -> &str {
     // Original written bytes, not a constructed holder or native identity.
     // The shared tail consumes every colon in its final separator run.

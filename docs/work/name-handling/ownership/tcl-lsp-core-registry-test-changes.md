@@ -687,3 +687,5 @@ The public completion API returns a vector, so the migrated negative controls in
 ## Subsequent verification
 
 The fallback-disabled generic core run again reported 500 passes and three existing library failures, and 117 passes and 808 conformance failures because Tcl 8.4 is unavailable. It reported no missing-surface panic. The core and core-it all-target check passed. Proof-page links and descriptions were checked against migrated assertions and updated to their public coverage or to explicit coverage gaps.
+
+Orphaned test-only helpers and counters left by the move were removed without deleting test cases or widening visibility. The core/core-it all-target check and formatting passed without the previous unused-helper warnings. A fallback-disabled core rerun had the same 811 failing names as the preceding run (three library failures and 808 missing-Tcl-8.4 conformance failures), with no missing-surface panic.

@@ -112,7 +112,7 @@
 //! `tcl-lsp.minifyDocument` and `tcl-lsp.unminifyError`
 //! `workspace/executeCommand` handlers are wired in the server.
 //!
-//! SCCP static-substring folding ([`fold_static_substrings`]) runs
+//! SCCP static-substring folding ([`fold_original_static_substrings`]) runs
 //! between the optimiser rewrites and name compaction, and replaces
 //! `$var` interpolations inside
 //! quoted strings with the literal the compiler's SCCP pass proves
@@ -136,12 +136,6 @@ mod original;
 pub use original::{MinifyOptions, MinifyRefusal, MinifyTier, minify_with_analysis};
 
 use tcl_compiler::analyser::AnalysisResult;
-#[cfg(test)]
-use tcl_compiler::ir::Statement;
-#[cfg(test)]
-use tcl_compiler::ssa::Version;
-#[cfg(test)]
-use tcl_compiler::taint::TaintLattice;
 use tcl_lexer::{Lexer, LexerConfig, SourceEdit, SourceMap, Span, Token, apply_edits};
 use tcl_registry::CommandRegistry;
 
@@ -589,9 +583,6 @@ mod tests;
 
 #[cfg(test)]
 mod symbol_report_tests;
-
-#[cfg(test)]
-mod original_formal_name_geometry_tests;
 
 #[cfg(test)]
 mod authored_compact_candidate_tests;

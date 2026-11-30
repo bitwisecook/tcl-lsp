@@ -83,8 +83,6 @@ pub(super) struct IncrementalSettledState {
     /// holds exactly the document slots whose own invocation rows changed.
     rebuild_all: bool,
     dirty_slots: BTreeSet<usize>,
-    /// Test-visible accounting for the incremental firewall.
-    settled_documents: usize,
 }
 
 impl Clone for IncrementalSettledTargets {
@@ -113,14 +111,6 @@ impl IncrementalSettledTargets {
         if !state.rebuild_all {
             state.dirty_slots.insert(slot);
         }
-    }
-
-    #[cfg(test)]
-    pub(super) fn settled_documents(&self) -> usize {
-        self.state
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .settled_documents
     }
 }
 
@@ -561,7 +551,6 @@ impl WorkspaceIndex {
                     }
                 }
                 state.by_document[slot] = Some(contribution);
-                state.settled_documents = state.settled_documents.saturating_add(1);
             }
         }
         targets

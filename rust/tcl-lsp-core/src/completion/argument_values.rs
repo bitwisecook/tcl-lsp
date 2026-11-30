@@ -18,8 +18,6 @@
 
 //! Candidates the registry gives an argument position: switches, event names, subcommands and enumerated values.
 
-#[cfg(test)]
-use super::package_version_floor;
 use super::{
     CompletionEdit, CompletionItem, CompletionKind, FilteredCandidates, decorate_fuzzy_items,
     filter_candidates, word_prefix_at_position,
@@ -157,30 +155,6 @@ pub(super) fn event_name_completions(
         decorate_fuzzy_items(&mut items, partial);
     }
     items
-}
-
-#[cfg(test)]
-pub(super) fn subcommand_completions(
-    spec: &tcl_registry::CommandSpec,
-    analysis: &AnalysisResult,
-    profile: &'static tcl_dialect::DialectProfile,
-    partial: &str,
-) -> Vec<CompletionItem> {
-    // Only subcommands available under the active profile are offered —
-    // the §5.1 `available_subcommands` gap: `dict getwithdefault` (9.0+)
-    // must not be offered in an 8.6 buffer, and an iRules-only subcommand
-    // must not surface in plain Tcl.
-    let floor = package_version_floor(analysis, spec, profile);
-    let subs: Vec<&tcl_registry::SubCommand> = crate::document_context_for_profile(profile)
-        .available_subcommands(spec)
-        .into_iter()
-        .filter(|sub| sub.available_for_version(floor))
-        .collect();
-    arg_value_completions_from_subcommands(
-        subs,
-        partial,
-        tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-    )
 }
 
 pub(super) fn arg_value_completions_from_subcommands(
