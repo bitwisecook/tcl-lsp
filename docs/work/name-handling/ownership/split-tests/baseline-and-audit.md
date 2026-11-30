@@ -120,6 +120,16 @@ or poisoned-mutex marker. Their names and assertion details are in
 Inter-test ordering is therefore not necessary for these failures; their
 semantic causes and any intra-test cache effects remain unestablished.
 
+Eleven failing P07 identities matched to the unit ledger were likewise run
+individually in both install modes. All 22 runs failed with assertion or panic
+output, with no missing-install or poisoned-mutex marker. The first run used
+`cargo test -p tcl-compiler-it --test it_4 <exact-name> -- --exact --nocapture`;
+the remaining runs used the resulting `it_4` binary with the same exact-name
+arguments, `CARGO_INCREMENTAL=0`, and explicit install mode. Names, panic
+locations and assertion details are recorded in
+[compiler-it4-p07-unit-isolated.tsv](compiler-it4-p07-unit-isolated.tsv).
+These are possible baseline bugs or stale expectations, not diagnoses.
+
 An initial serial fallback-on run was stopped while the excluded analyser
 depth-stress test had been running for several minutes; it did not reach a
 summary. Full failset summaries are in `/tmp/tcl-split-it4-skip-{on,off}.log`.
