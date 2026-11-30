@@ -168,9 +168,11 @@ def vs_conf(rules: list[str], profiles: str = "tcp {} http {}", pool: bool = Tru
     rl = " ".join(rules)
     pool_line = "pool /Common/bnc_pool\n" if pool else ""
     return (
-        f"ltm virtual {name} {{\n destination {VIP}:{port or PORT}\n mask 255.255.255.255\n ip-protocol tcp\n"
-        f" profiles {{ {profiles} }}\n {pool_line} source-address-translation {{ type automap }}\n"
-        f" rules {{ {rl} }}\n{extra}}}\n"
+        f"ltm virtual {name} {{\n destination {VIP}:{port or PORT}\n mask 255.255.255.255\n"
+        f" ip-protocol {'udp' if profiles.lstrip().startswith('udp') else 'tcp'}\n"
+        f" profiles {{ {profiles} }}\n {pool_line}"
+        + ("" if "source-address-translation" in extra else " source-address-translation { type automap }\n")
+        + f" rules {{ {rl} }}\n{extra}}}\n"
     )
 
 
