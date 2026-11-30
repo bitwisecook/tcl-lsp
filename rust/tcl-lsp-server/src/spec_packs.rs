@@ -33,10 +33,6 @@ mod reports;
 pub(super) use notices::pack_notice_diagnostic;
 #[cfg(test)]
 pub(super) use notices::whole_line_range;
-#[cfg(test)]
-pub(super) use reload::install_pack_overlays;
-#[cfg(test)]
-pub(super) use reload::sync_overlay_epoch;
 
 /// Which event asked for a `SpecTcl` pack reload.
 ///

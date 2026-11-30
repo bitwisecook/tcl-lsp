@@ -175,20 +175,6 @@ impl Backend {
         (files, resolver.revision())
     }
 
-    #[cfg(test)]
-    pub(in super::super) async fn ensure_autoload_indexed(
-        &self,
-        word: &str,
-        namespace: &str,
-    ) -> DocumentSourceResult<Option<String>> {
-        drop(self.workspace_scan_gate.lock().await);
-        let files = {
-            let resolver = self.package_resolver.read().await;
-            resolver.resolve_auto_command(word, namespace)
-        };
-        self.merge_library_files(word, namespace, files).await
-    }
-
     pub(in super::super) async fn required_library_files(
         &self,
         uri: &Uri,
@@ -286,57 +272,6 @@ impl Backend {
             }
             (files, resolver.revision())
         }
-    }
-
-    /// Merge `files` (library / package implementation files) into the shared
-    /// workspace index and report which auto-qualified candidate of
-    /// `word` in `namespace` they define, if any. Used by the autoload
-    /// parser fixtures through [`Self::ensure_autoload_indexed`].
-    #[cfg(test)]
-    async fn merge_library_files(
-        &self,
-        word: &str,
-        namespace: &str,
-        files: Vec<PathBuf>,
-    ) -> DocumentSourceResult<Option<String>> {
-        if files.is_empty() {
-            return Ok(None);
-        }
-        let candidates = tcl_lsp_core::package_resolver::auto_qualify(word, namespace);
-        // The index and `all_procs` key absolute (`::`-prefixed) names, while
-        // `auto_qualify` yields a bare name for a global command.
-        let absolute: Vec<String> = candidates
-            .iter()
-            .map(|cand| {
-                if tcl_syntax::naming::unroot_rooted_key(cand).is_some() {
-                    cand.clone()
-                } else {
-                    tcl_syntax::naming::root_unrooted_key(cand)
-                }
-            })
-            .collect();
-        {
-            let index = self.workspace_index.read().await;
-            if let Some(existing) = absolute
-                .iter()
-                .find(|cand| index.workspace_command_exists(cand))
-            {
-                return Ok(Some(existing.clone()));
-            }
-        }
-        let Some(analysed) = self.capture_and_publish_library_files(&files).await? else {
-            return Ok(None);
-        };
-        Ok(analysed.iter().find_map(|(_, _, receipt)| {
-            let file_analysis = receipt.analysis();
-            absolute
-                .iter()
-                .find(|cand| {
-                    file_analysis.all_procs.contains_key(*cand)
-                        || file_analysis.all_classes.contains_key(*cand)
-                })
-                .cloned()
-        }))
     }
 
     pub(in super::super) async fn library_publication_source(

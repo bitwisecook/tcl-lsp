@@ -302,30 +302,6 @@ impl Backend {
             })
     }
 
-    /// Resolve against the current index, then populate the autoload/package
-    /// tier on a genuine miss. This function deliberately takes no source-site
-    /// transaction guard: [`Self::ensure_source_queried_library_indexed`] may wait for
-    /// `workspace_scan_gate`, and a workspace scan takes `rehoming_gate` while
-    /// merging its results. Nesting those gates in the opposite order would
-    /// deadlock a navigation request against an in-flight scan.
-    #[cfg(test)]
-    pub(in super::super) async fn resolve_workspace_symbols(
-        &self,
-        uri: &Uri,
-        source: &str,
-        analysis: &AnalysisResult,
-        pos: Position,
-    ) -> DocumentSourceResult<Vec<String>> {
-        self.resolve_workspace_symbols_for_purpose(
-            uri,
-            source,
-            analysis,
-            pos,
-            WorkspaceSymbolPurpose::ReadonlySourceAdvice,
-        )
-        .await
-    }
-
     pub(in super::super) async fn resolve_workspace_symbols_for_binding(
         &self,
         uri: &Uri,

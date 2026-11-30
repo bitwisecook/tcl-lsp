@@ -1,56 +1,31 @@
 {
-  "executor_sha256": "88125bd5267ac897dda4b5f665872c5ae0ab9984b0f42a41edeadf718873d811",
-  "schema": 1,
-  "scope": "Separate exact new public pending-index navigation unit only, no original startup or host acceptance. Separately labelled three bounded scan-window lifetime controls on the same fresh server libtest; no new build or budget. Separately labelled four positive-reference dependency/publication/lease controls use the same fresh server libtest after old navigation and scan controls, unchanged shared limits. Separately labelled one actual coarse producer-generation control follows all old eight controls on the same fresh server libtest with unchanged shared limits. Diagnostic-only existing COARSE build overlay and same-invocation fresh smoke integration ELF; exact maintained lens smoke follows unchanged old nine controls, same shared limits. No normal shipping/performance admission.",
-  "selectors": [
-    "tests::public_navigation_waits_for_live_index_before_source_view_routing"
-  ],
-  "source_pins": {
-    ".cargo/config.toml": "113008ac8e2a706dcf0c7c1f399e07077dd04175415f53415678756cd0123169",
-    ".github/workflows/ci.yml": "9d333b7584493e31c9aa4a58cea420318ae4dd48958edd31a4c935b08f830273",
-    "Cargo.lock": "8f32332e549cbee4df91041a9242b00bfb254c12dcfc2e165ab275724b4d3f9e",
-    "Cargo.toml": "4378b17fd41d5e33bbcf029930001a80a8863cb9e4f18d0ce6caffa90a61ddcc",
-    "Makefile": "765c0058bf12741924fad89480c1acfcde55c70912474a20c5c7801e7ab46991",
-    "docs/work/name-handling/validation-tools/runtime-diagnostics-exec.py": "88125bd5267ac897dda4b5f665872c5ae0ab9984b0f42a41edeadf718873d811",
-    "rust-toolchain.toml": "8564dd1e7a16b6c544b227d925a5e6d5b6580cc24ae9624c0e1b8617de4ed975",
-    "rust/tcl-lsp-core/src/original_source_views.rs": "fef876c2faf2288a7e6c804b16c400b59cecfe5211f0a357d4fff2527020dab0",
-    "rust/tcl-lsp-server/Cargo.toml": "612e4f1e263b52fcbfd927bfdec99fde4dc0142ddf9939deabdbde80a6d8f913",
-    "rust/tcl-lsp-server/src/lib.rs": "241a2bc14139c9a59de39483ec89233241abdc9835f9761feedfb3a0b3dda84b",
-    "rust/tcl-lsp-server/src/readonly_reference_reports/source_views.rs": "b631df8e34385799e895b6007223397e4281dd570c2ac3490433b924de8f1300",
-    "rust/tcl-lsp-server/src/diagnostic_read_cancellation.rs": "4a81c894ac32d186fe3ff72a3846e61e36739e09ddf00b5f6d58d418d3f09214",
-    "rust/tcl-lsp-server/src/readonly_reference_reports.rs": "8ee714bd17cf7e9911bb2254dbd5858387dfc0d98e98546f790f80aa20644f2c",
-    "rust/tcl-lsp-server/tests/smoke/diagnostics_delivery_smoke.rs": "ed8058b0b6efa54fed36dabc66dad6ce6cc058d8185cec62f3849c361d840d07",
-    "rust/tcl-lsp-server/tests/smoke.rs": "b5ef8d69520283ccc3f7c89eafc959920f51ff84a417dfdbd8d568b6d8de78e4"
-  },
-  "target": "tcl_lsp_server",
-  "scan_retention_controls": [
-    "workspace_scan_task_window_controls::completed_scan_outputs_are_drained_before_refilling_the_window",
-    "workspace_scan_task_window_controls::dropped_scan_window_releases_pending_and_completed_outputs",
-    "workspace_scan_task_window_controls::scan_window_preserves_worker_failure_and_other_outputs"
-  ],
-  "positive_reference_controls": [
-    "readonly_reference_reports::source_views::completed_world_owner_controls::positive_references_keep_all_live_views_without_unrelated_completion",
-    "readonly_reference_reports::source_views::completed_world_owner_controls::positive_references_refuse_selected_and_dependent_unknown_mutation",
-    "readonly_reference_reports::source_views::completed_world_owner_controls::positive_references_refuse_foreign_publication_and_changed_input",
-    "readonly_reference_reports::source_views::completed_world_owner_controls::positive_references_keep_unrelated_child_physical_lease"
-  ],
-  "coarse_producer_controls": [
-    "readonly_reference_reports::coarse_semantic_source_tests::coarse_receipt_uses_actual_producer_generations_without_renewal"
-  ],
-  "maintained_lens_smoke": {
-    "schema": "maintained-native-lens-smoke1-v1",
-    "target": "smoke",
-    "kind": [
-      "test"
-    ],
-    "selector": "diagnostics_delivery_smoke::code_lens_resolve_returns_show_references_command",
-    "expected_selected": 1,
-    "existing_trace_build_overlay": {
-      "TCL_LSP_TRACE_COARSE_SOURCE": "1"
+  "schema": "public-lsp-navigation-v1",
+  "scope": "Public LSP integration checks of navigation readiness, cross-document reference discovery with direct calls and namespace imports, semantic token delivery and CodeLens resolution.",
+  "cases": [
+    {
+      "id": "live-navigation-after-open",
+      "target": "documents_public",
+      "selector": "navigation_resolves_live_source_after_did_open"
     },
-    "source_pins": {
-      "rust/tcl-lsp-server/tests/smoke/diagnostics_delivery_smoke.rs": "ed8058b0b6efa54fed36dabc66dad6ce6cc058d8185cec62f3849c361d840d07",
-      "rust/tcl-lsp-server/tests/smoke.rs": "b5ef8d69520283ccc3f7c89eafc959920f51ff84a417dfdbd8d568b6d8de78e4"
+    {
+      "id": "cross-document-references",
+      "target": "navigation_public",
+      "selector": "cross_document_references_finds_sibling_call_sites"
+    },
+    {
+      "id": "imported-command-references",
+      "target": "navigation_public",
+      "selector": "cross_document_references_from_imported_call_reach_source"
+    },
+    {
+      "id": "current-semantic-tokens",
+      "target": "readonly_reports",
+      "selector": "coarse_semantic_tokens_are_returned_for_current_source"
+    },
+    {
+      "id": "resolve-reference-code-lens",
+      "target": "smoke",
+      "selector": "diagnostics_delivery_smoke::code_lens_resolve_returns_show_references_command"
     }
-  }
+  ]
 }

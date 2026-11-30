@@ -61,49 +61,6 @@ pub(in super::super) struct AdmittedDiskBatch {
 }
 
 impl Backend {
-    /// Atomically publish disk-backed analyses to salsa and the workspace
-    /// index without letting background work become a foreground lock holder.
-    ///
-    /// The expensive file reads and analyses happen before this function. It
-    /// then waits for the rehoming transaction gate while holding nothing, and
-    /// repeatedly *tries* the entire downstream write set. Any contention
-    /// drops the partial set before yielding, so document sync always gets
-    /// priority. Once all downstream stores are available, `documents` is only
-    /// try-locked for the closed-file currency check and is released before
-    /// any salsa or index mutation.
-    ///
-    /// The final commit contains no `await`. It also begins only while the
-    /// tracked salsa snapshot census is empty. Because the db mutex is already
-    /// held at that check, no new snapshot can start between it and the salsa
-    /// setters; `cancel_others` therefore cannot turn this bounded commit into
-    /// a synchronous multi-second wait.
-    #[cfg(test)]
-    pub(in super::super) async fn publish_disk_results(
-        &self,
-        replacements: &[(Uri, String, String, AnalysisResult)],
-        removals: &[Uri],
-        removal_policy: DiskRemovalPolicy<'_>,
-        site: &'static str,
-    ) -> DocumentSourceResult<Vec<Uri>> {
-        if replacements.is_empty() && removals.is_empty() {
-            return Ok(Vec::new());
-        }
-
-        let disk_publication = self.disk_publication_gate.lock().await;
-        let rehoming_guard = self.rehoming_gate.lock().await;
-        let (changed, _, _) = self
-            .publish_disk_results_while_rehoming_locked(
-                &disk_publication,
-                rehoming_guard,
-                replacements,
-                removals,
-                removal_policy,
-                site,
-            )
-            .await?;
-        Ok(changed)
-    }
-
     pub(in super::super) async fn publish_scanned_disk_results(
         &self,
         batch: &AdmittedDiskBatch,
@@ -141,50 +98,6 @@ impl Backend {
             )
             .await?;
         Ok((changed, currentness))
-    }
-
-    /// [`Self::publish_disk_results`] with the rehoming gate already held.
-    ///
-    /// The disk-only guard serialises captured inputs; the owned rehoming guard
-    /// preserves the caller's transaction and can be released around a fair
-    /// dependency wait, then returned for folder-removal cache cleanup.
-    #[cfg(test)]
-    async fn publish_disk_results_while_rehoming_locked<'a>(
-        &'a self,
-        disk_publication: &tokio::sync::MutexGuard<'_, ()>,
-        rehoming_guard: tokio::sync::MutexGuard<'a, ()>,
-        replacements: &[(Uri, String, String, AnalysisResult)],
-        removals: &[Uri],
-        removal_policy: DiskRemovalPolicy<'_>,
-        site: &'static str,
-    ) -> DocumentSourceResult<(
-        Vec<Uri>,
-        tokio::sync::MutexGuard<'a, ()>,
-        DiskPublicationOutcome,
-    )> {
-        let admissions = replacements
-            .iter()
-            .map(|row| DocumentPathAdmission::capture(&row.0, self.store.as_ref()).map(Arc::new))
-            .collect::<DocumentSourceResult<Vec<_>>>()?;
-        let removal_admissions = removals
-            .iter()
-            .map(|uri| DocumentPathAdmission::capture(uri, self.store.as_ref()).map(Arc::new))
-            .collect::<DocumentSourceResult<Vec<_>>>()?;
-        self.publish_admitted_disk_results_while_rehoming_locked(
-            disk_publication,
-            rehoming_guard,
-            DiskPublicationInputs {
-                replacements,
-                admissions: &admissions,
-                removals,
-                removal_admissions: &removal_admissions,
-                expected_analyser_inputs_epoch: None,
-                expected_class_factory_generation: None,
-            },
-            removal_policy,
-            site,
-        )
-        .await
     }
 
     pub(in super::super) async fn publish_admitted_disk_results_while_rehoming_locked<'a>(

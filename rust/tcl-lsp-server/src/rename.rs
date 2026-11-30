@@ -43,10 +43,6 @@ pub(super) use conditional_variables::{
     annotated_conditional_variable_edit, coalesce_conditional_variable_edits,
 };
 #[cfg(test)]
-pub(super) use file_rename::{
-    FileRenameInputSnapshot, FileRenameSourcePublication, FileRenameSources, HeldFileRename,
-};
-#[cfg(test)]
 pub(super) use namespace_cells::describe_variable_collision;
 pub(super) use original_commands::OriginalDocumentSnapshot;
 

@@ -23,11 +23,7 @@ use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lsp_core::{call_hierarchy as core_call_hierarchy, definition as core_definition};
 use tower_lsp_server::ls_types::{CallHierarchyItem, Position, SymbolKind, Uri};
-#[cfg(test)]
-use tower_lsp_server::ls_types::{Location, Range};
 
-#[cfg(test)]
-use super::dedup_span_targets;
 use crate::diagnostics::is_apl_source;
 use crate::documents::DocumentSourceResult;
 use crate::protocol::lift_lsp_range;
@@ -200,89 +196,6 @@ impl Backend {
             selection_range: lift_lsp_range(item.selection_range),
             data: Some(data),
         }))
-    }
-
-    #[cfg(test)]
-    pub(in super::super) async fn original_declaration_reference_locations(
-        &self,
-        identity: &tcl_lsp_core::original_declaration::OriginalDeclarationIdentity,
-        selected: &Uri,
-        include_declaration: bool,
-    ) -> DocumentSourceResult<Vec<Location>> {
-        let inputs_epoch = self.diag_inputs_epoch();
-        let documents = self.original_declaration_documents(selected).await?;
-        let inventory = documents
-            .iter()
-            .map(|(uri, source, analysis)| {
-                tcl_lsp_core::original_call_hierarchy::OriginalCallDocument {
-                    uri,
-                    source,
-                    analysis,
-                }
-            })
-            .collect::<Vec<_>>();
-        let mut targets = {
-            let workspace = self.workspace_index.read().await;
-            tcl_lsp_core::original_call_hierarchy::references(
-                identity,
-                &inventory,
-                Some(&workspace),
-            )
-        };
-        if include_declaration
-            && documents
-                .iter()
-                .any(|(owner, source, analysis)| identity.is_current(owner, source, analysis))
-        {
-            targets.push((identity.uri().to_owned(), identity.span()));
-        }
-        dedup_span_targets(&mut targets);
-        // Every span belongs to its independently current source. An await
-        // can change an owner; no old extent is lifted against new text.
-        for (owner, source, analysis) in &documents {
-            let Ok(uri) = owner.parse::<Uri>() else {
-                return Ok(Vec::new());
-            };
-            let Some(current) = self.read_document(&uri).await? else {
-                return Ok(Vec::new());
-            };
-            if current.text != *source
-                || !analysis.body_lexer_config.is_some_and(|config| {
-                    analysis.matches_original_source_image(
-                        &tcl_lexer::SourceImage::document(&current.text),
-                        config,
-                    )
-                })
-            {
-                return Ok(Vec::new());
-            }
-        }
-        if self.diag_inputs_epoch() != inputs_epoch {
-            return Ok(Vec::new());
-        }
-        Ok(targets
-            .into_iter()
-            .filter_map(|(owner, span)| {
-                let document = documents.iter().find(|(uri, _, _)| uri == &owner)?;
-                let uri = owner.parse::<Uri>().ok()?;
-                let index = tcl_lexer::LineIndex::new_lsp(&document.1);
-                let start = index.position_at_utf16(span.start(), &document.1);
-                let end = index.position_at_utf16(span.end(), &document.1);
-                Some(Location {
-                    uri,
-                    range: Range {
-                        start: Position {
-                            line: start.line,
-                            character: start.character.get(),
-                        },
-                        end: Position {
-                            line: end.line,
-                            character: end.character.get(),
-                        },
-                    },
-                })
-            })
-            .collect())
     }
 
     /// Select the same independently owned source identity used by call

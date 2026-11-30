@@ -53,31 +53,6 @@ pub(in super::super) type DiagnosticProviderResult = (
     Option<WorkspaceCommandQueries>,
 );
 
-#[cfg(test)]
-pub(in super::super) async fn publish_diagnostics_result(
-    delivery: &DeliveryCtx<'_>,
-    workspace_index: &Arc<TrackedRwLock<core_workspace_index::WorkspaceIndex>>,
-    rehomed_source_seeds: &Arc<Mutex<HashMap<String, Vec<String>>>>,
-    rehoming_gate: &Arc<tokio::sync::Mutex<()>>,
-    analysis: &Arc<AnalysisResult>,
-    result: DiagnosticProviderResult,
-    timing: PublishTiming<'_>,
-) -> bool {
-    publish_diagnostics_result_with_sources(
-        delivery,
-        workspace_index,
-        rehomed_source_seeds,
-        rehoming_gate,
-        analysis,
-        DiagnosticPublicationSources {
-            result,
-            workspace_sources: None,
-        },
-        timing,
-    )
-    .await
-}
-
 fn update_diagnostic_index(
     index: &mut core_workspace_index::WorkspaceIndex,
     docs: &HashMap<Uri, DocumentState>,

@@ -55,19 +55,13 @@ mod environment_notice;
 #[cfg(not(target_family = "wasm"))]
 pub mod exit_watchdog;
 #[cfg(test)]
-use tcl_lsp_core::profile_for_dialect;
-#[cfg(test)]
 mod original_document_metadata_tests;
 #[cfg(test)]
 mod original_document_path_admission_tests;
-#[cfg(test)]
-mod original_workspace_diagnostics_tests;
 pub mod path_glob;
 mod provider_source;
 mod readonly_reference_reports;
 mod recovery_source;
-#[cfg(test)]
-use recovery_source::widen_recovery_extra_commands;
 use recovery_source::{RecoveryNameCache, RecoveryWidenCtx};
 pub mod rt;
 pub mod service;
@@ -83,6 +77,7 @@ pub mod vfs;
 #[cfg(test)]
 mod policy_truth_table;
 
+use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::future::Future;
 use std::ops::ControlFlow;
@@ -91,18 +86,11 @@ use std::pin::Pin;
 use std::str::FromStr;
 use std::sync::Arc;
 use std::task::Poll;
-// `FutureExt::shared` lets the progressive diagnostics path compute the base
-// per-file analysis once and await it from both the deep pass and the fast tier.
-#[cfg(test)]
-use futures_util::future::FutureExt;
-use sha2::{Digest, Sha256};
 #[cfg(test)]
 use tcl_compiler::compiler_checks::DiagCode;
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
 use tcl_lsp_core::bigip as core_bigip;
-#[cfg(test)]
-use tcl_lsp_core::call_hierarchy as core_call_hierarchy;
 use tcl_lsp_core::code_actions as core_code_actions;
 use tcl_lsp_core::code_lens as core_code_lens;
 use tcl_lsp_core::completion as core_completion;
@@ -119,8 +107,6 @@ use tcl_lsp_core::file_ops as core_file_ops;
 use tcl_lsp_core::folding::FoldKind;
 use tcl_lsp_core::formatting as core_formatting;
 use tcl_lsp_core::hover as core_hover;
-#[cfg(test)]
-use tcl_lsp_core::hover::Hover as CoreHover;
 use tcl_lsp_core::implementation as core_implementation;
 use tcl_lsp_core::inlay_hints as core_inlay_hints;
 use tcl_lsp_core::linked_editing_range as core_linked_editing_range;
@@ -132,15 +118,11 @@ use tcl_lsp_core::references as core_references;
 use tcl_lsp_core::rename as core_rename;
 use tcl_lsp_core::rename_safety as core_rename_safety;
 use tcl_lsp_core::selection_range as core_selection_range;
-#[cfg(test)]
-use tcl_lsp_core::semantic_tokens as core_semantic_tokens;
 use tcl_lsp_core::signature_help as core_sig;
 use tcl_lsp_core::tcl_install as core_tcl_install;
 use tcl_lsp_core::type_definition as core_type_definition;
 use tcl_lsp_core::type_hierarchy as core_type_hierarchy;
 use tcl_lsp_core::workspace_index as core_workspace_index;
-#[cfg(test)]
-use tcl_lsp_core::workspace_symbols as core_workspace_symbols;
 use tcl_registry::CommandRegistry;
 use tokio::sync::{Mutex, RwLock};
 use tower_lsp_server::jsonrpc;
@@ -338,9 +320,9 @@ mod tracked_locks;
 mod workspace;
 
 use analysis::{FreshAnalysisDriver, FreshAnalysisSeed, default_analyser_config};
-use code_actions::lift_versioned_code_actions;
 #[cfg(test)]
-use code_actions::{CodeActionReportInputs, action_command_to_lsp, code_action_report};
+use code_actions::action_command_to_lsp;
+use code_actions::lift_versioned_code_actions;
 use commands::sha256_digest_hex;
 #[cfg(test)]
 use commands::{
@@ -351,9 +333,8 @@ use commands::{
 use configuration::resolve_ilx_specs;
 #[cfg(test)]
 use configuration::{
-    BigipVersionSetting, CONFIG_RELOAD_DEBOUNCE, FolderGenericPatterns, IlxPluginSpec,
-    collapse_inlay_alias, parse_bigip_version, parse_folder_config, parse_non_ascii_mode,
-    read_ini_layer,
+    BigipVersionSetting, FolderGenericPatterns, IlxPluginSpec, collapse_inlay_alias,
+    parse_bigip_version, parse_folder_config, parse_non_ascii_mode, read_ini_layer,
 };
 use configuration::{
     ConfigReloadSlot, FeatureToggles, FolderConfig, PolicyLayers, ResourceAnalyserInputs,
@@ -373,37 +354,19 @@ use diagnostics::{
 };
 #[cfg(test)]
 use diagnostics::{
-    CLOSED_DIAG_BADGE_CAP, DIAGNOSTICS_DEBOUNCE, DiagnosticPublicationSources,
-    DiagnosticPublishOutcome, PublishTiming, W120Availability, deep_provider_completion,
-    original_document_is_complete, prepare_base_completeness_input,
-    publish_diagnostics_result_with_sources, published_findings, published_report,
-    refine_original_w123_diagnostics, run_diagnostics_core,
+    CLOSED_DIAG_BADGE_CAP, DIAGNOSTICS_DEBOUNCE, DiagnosticPublishOutcome, deep_provider_completion,
 };
 #[cfg(test)]
 use diagnostics::{
-    CrossFileCalls, F5ModelDocument, FastTierGate, IndexedDiagnosticChange, IndexedDiagnosticFacts,
-    ReplacedSources, apl_presentation_findings, bigip_config_findings,
-    command_diagnostic_consumers, compiler_findings, compute_compiler_diags,
-    compute_compiler_diags_after_base, compute_inherited_requires, compute_source_inheritance,
-    cross_file_arity_diagnostics, defined_original_commands, f5_model_report, is_fast_tier,
-    lift_report, model_findings, original_diagnostic_consumers, orphaned_fact_consumers,
-    overlay_miss_message, publish_diagnostics_result, refine_w120_diagnostics,
-    refine_workspace_index_w123, settle_cross_file_calls, source_diagnostic_consumers,
-    source_diagnostic_consumers_with_sources, stable_diagnostics_generation,
-    unindexed_open_documents, xc_findings,
-};
-#[cfg(test)]
-use diagnostics::{PackNoticeEntry, PackNoticeSourceOwner};
-#[cfg(test)]
-use diagnostics::{
-    settle_call_against_workspace, sync_evaluator_epoch, workspace_reporting_context,
+    FastTierGate, is_fast_tier, lift_report, overlay_miss_message, refine_w120_diagnostics,
+    stable_diagnostics_generation,
 };
 use dialects::{
     DEFAULT_SESSION_DIALECT, change_could_affect_dialect_hint, merged_folder_dialect_overrides,
     session_dialect_from,
 };
 #[cfg(test)]
-use dialects::{IRULES_DIALECT, LanguageDialect, folder_dialect_for, unknown_dialect_error};
+use dialects::{LanguageDialect, folder_dialect_for, unknown_dialect_error};
 #[cfg(test)]
 use documents::apply_content_change_indexed;
 pub use documents::canonical_file_uri;
@@ -412,8 +375,8 @@ use documents::constructed_file_uri;
 #[cfg(test)]
 use documents::{
     DOCUMENTS_CONTENTION_SAMPLE_GAP, DocumentReadiness, DocumentsContention, HeldFor,
-    TURN_PHASE_GRANTED, WaiterSnapshot, WaiterTelemetry, apply_content_change,
-    describe_documents_contention, describe_documents_waiters, edit_introduces_bare_cr,
+    WaiterSnapshot, WaiterTelemetry, apply_content_change, describe_documents_contention,
+    describe_documents_waiters, edit_introduces_bare_cr,
 };
 use documents::{
     DocumentPathAdmission, DocumentPublication, DocumentSourceResult, DocumentSourceUnavailable,
@@ -425,8 +388,6 @@ use documents::{NUDGE_WAITER_THRESHOLD, NudgeTarget, nudge_reason, unpark_watchd
 #[cfg(not(target_family = "wasm"))]
 pub use documents::{UNPARK_NUDGES, spawn_unpark_watchdog};
 use method_families::WorkspaceClassAnalysis;
-#[cfg(test)]
-use method_families::{ConsumerCoverage, ConsumerTarget, workspace_class_analysis_fingerprint};
 use navigation::{
     WorkspaceSymbolDiagnostic, dedup_locations, dedup_span_targets, implementation_inventory,
     position_is_command_head, type_definition_locations,
@@ -444,13 +405,12 @@ use protocol::{
 };
 #[cfg(test)]
 use protocol::{bounded_client_request_with_timeout, lift_symbol_kind, semantic_tokens_capability};
+use rename::{OriginalDocumentSnapshot, client_supports_conditional_rename};
 #[cfg(test)]
 use rename::{
-    FileRenameInputSnapshot, FileRenameSourcePublication, FileRenameSources, HeldFileRename,
     annotated_conditional_variable_edit, coalesce_conditional_variable_edits,
     describe_variable_collision,
 };
-use rename::{OriginalDocumentSnapshot, client_supports_conditional_rename};
 use semantic_tokens::{
     ConvergenceGuard, ConvergenceInFlight, EnrichedRefreshAsked, RangeConvergenceInputs,
     RangeSettleOutcome, SemanticTokensCache, coarse_semantic_source_changed, core_semantic_range,
@@ -459,28 +419,25 @@ use semantic_tokens::{
 #[cfg(test)]
 use semantic_tokens::{
     EnrichedDelivery, FullSettleOutcome, SEMANTIC_TOKENS_REFRESH_DEBOUNCE,
-    configured_coarse_semantic_tokens, describe_refresh_reasons, refresh_if_coalesced,
-    unindexed_semantic_tokens, unindexed_semantic_tokens_for_range,
+    describe_refresh_reasons, refresh_if_coalesced,
 };
 #[cfg(test)]
 use semantic_tokens::{SemanticTokensRefreshCtx, SemanticTokensRefreshReason};
-#[cfg(test)]
-use source_publication::DiskPublicationOutcome;
 use source_publication::{
     AdmittedDiskBatch, DiskRemovalPolicy, PublishedSourcePath, PublishedSourcePaths,
 };
 #[cfg(test)]
 use source_publication::{LivePublicationRetry, LivePublicationWait, LiveSourceContents};
 #[cfg(test)]
-use spec_packs::sync_overlay_epoch;
+use spec_packs::whole_line_range;
 use spec_packs::{PackConfigurationPublication, PublishedPackSet, ReloadTrigger};
 #[cfg(test)]
-use spec_packs::{install_pack_overlays, whole_line_range};
+use tracked_locks::cancellable_catch;
 #[cfg(test)]
-use tracked_locks::{RwLockAccess, SnapshotCancellation, SnapshotCensus};
+use tracked_locks::{SnapshotCancellation, SnapshotCensus};
 use tracked_locks::{TrackedMutex, TrackedRwLock};
 #[cfg(test)]
-use tracked_locks::{TrackedMutexGuard, cancellable_catch};
+use workspace::tcl_source_glob;
 use workspace::{
     CLASS_FACTORY_SYNC_ROUNDS, CrossFileEvidenceSnapshot, EvidenceHandles,
     LibraryPublicationSource, RehomingDocumentSnapshot, WORKSPACE_SCAN_FILE_CAP,
@@ -489,21 +446,12 @@ use workspace::{
 };
 #[cfg(test)]
 use workspace::{
-    ClassFactoryRound, DiskScanOutcome, PACKAGE_LOCKFILE_GLOB, PROJECT_CONFIG_GLOB,
-    ScanAnalysisInputs, ScannedDocument, WORKSPACE_SCAN_DIR_CAP,
-    apply_cross_file_evidence_if_current, apply_workspace_class_factories_if_current,
-    build_package_resolver, collect_tcl_files, document_auto_path_dirs,
-    files_with_covered_load_targets, is_config_file, is_package_metadata_file, is_skipped_scan_dir,
-    is_spec_pack_file, reindex_unopened_factory_consumers, resolve_source_uri,
-    sync_cross_file_evidence, sync_workspace_class_factories_round, tcl_source_watch_glob,
+    PACKAGE_LOCKFILE_GLOB, PROJECT_CONFIG_GLOB, ScanAnalysisInputs, collect_tcl_files,
+    is_config_file, is_package_metadata_file, is_skipped_scan_dir, is_spec_pack_file,
+    resolve_source_uri, tcl_source_watch_glob,
 };
 #[cfg(test)]
-use workspace::{
-    effective_auto_path, entry_point_uri, is_tcl_source, refresh_cross_file_evidence,
-    resolve_source_edge, uri_under_folder,
-};
-#[cfg(test)]
-use workspace::{sync_workspace_class_factories, tcl_source_glob};
+use workspace::{effective_auto_path, entry_point_uri, is_tcl_source, uri_under_folder};
 
 /// LSP server backend.
 ///

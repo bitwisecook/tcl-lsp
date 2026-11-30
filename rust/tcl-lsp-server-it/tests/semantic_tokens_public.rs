@@ -18,13 +18,15 @@
 
 #![recursion_limit = "256"]
 
-#[path = "readonly_reports/support.rs"]
-mod support;
+use tcl_lsp_server_it::readonly_reports_support as support;
 
 use std::{fs, path::Path, path::PathBuf, time::SystemTime};
 
 use serde_json::{Value, json};
 use support::Session;
+
+// In-process sessions share registry caches and compete for token worker time.
+static TEST_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 fn scratch_dir() -> PathBuf {
     let stamp = SystemTime::now()
@@ -65,6 +67,7 @@ fn assert_token_stream(tokens: &Value) {
 
 #[tokio::test]
 async fn full_semantic_tokens_returns_a_well_formed_stream_for_an_open_document() {
+    let _guard = TEST_LOCK.lock().await;
     let mut session = Session::start().await;
     let uri = "file:///semantic-tokens-public/full.tcl";
     session
@@ -86,6 +89,7 @@ async fn full_semantic_tokens_returns_a_well_formed_stream_for_an_open_document(
 
 #[tokio::test]
 async fn range_semantic_tokens_match_full_tokens_with_a_workspace_pack_loaded() {
+    let _guard = TEST_LOCK.lock().await;
     let root = scratch_dir();
     fs::create_dir_all(root.join(".tcl-lsp")).unwrap();
     fs::write(
@@ -102,9 +106,6 @@ async fn range_semantic_tokens_match_full_tokens_with_a_workspace_pack_loaded() 
             json!({"event": {"added": [{"uri": root_uri, "name": "semantic-tokens"}], "removed": []}}),
         )
         .await;
-    let source = "set pat {^a+$}\nmylib::peek pat\nregexp $pat $s\n";
-    session.open(&uri, source, "tcl9.0").await;
-
     let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         let response = session
@@ -113,18 +114,23 @@ async fn range_semantic_tokens_match_full_tokens_with_a_workspace_pack_loaded() 
                 json!({"command": "tcl-lsp.getEffectiveConfig", "arguments": [uri]}),
             )
             .await;
-        let loaded = response["result"]["spec_packs_loaded"]
+        let config = &response["result"];
+        let loaded = config["spec_packs_loaded"]
             .as_array()
             .is_some_and(|packs| packs.iter().any(|pack| pack["name"] == "mylib"));
-        if loaded {
+        if loaded && config["spec_pack_publication"]["status"] == "complete" {
             break;
         }
         assert!(
             tokio::time::Instant::now() < deadline,
-            "workspace pack did not load: {response}"
+            "workspace pack publication did not complete: {response}"
         );
         tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     }
+
+    // Wait for the document's first diagnostics with the published registry.
+    let source = "set pat {^a+$}\nmylib::peek pat\nregexp $pat $s\n";
+    session.open(&uri, source, "tcl9.0").await;
 
     let full = request_tokens(
         &mut session,
@@ -149,6 +155,7 @@ async fn range_semantic_tokens_match_full_tokens_with_a_workspace_pack_loaded() 
 
 #[tokio::test]
 async fn semantic_tokens_are_unavailable_after_the_document_closes() {
+    let _guard = TEST_LOCK.lock().await;
     let mut session = Session::start().await;
     let uri = "file:///semantic-tokens-public/closed.tcl";
     session.open(uri, "set value 1\n", "tcl8.6").await;

@@ -21,8 +21,6 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-#[cfg(test)]
-use tcl_compiler::analyser::Analyser;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_lsp_core::package_resolver::PackageResolver;
@@ -34,17 +32,6 @@ use crate::provider_source;
 
 use super::consumers::WorkspaceCommandQueries;
 use super::{CrossFileCalls, SourceInheritance};
-
-/// Original declaration slots for package availability, independent of the
-/// reporting maps used for completion labels.
-#[cfg(test)]
-pub(in super::super) fn defined_original_commands(
-    text: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
-) -> Vec<tcl_compiler::signature_scan::scope::SignatureSourceCommand> {
-    let result = Analyser::new().structure_only().analyse(text, dialect.name);
-    defined_original_commands_from_analysis(text, &result)
-}
 
 pub(in super::super) fn defined_original_commands_from_analysis(
     text: &str,

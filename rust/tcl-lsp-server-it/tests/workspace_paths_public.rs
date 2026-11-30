@@ -18,8 +18,7 @@
 
 #![recursion_limit = "256"]
 
-#[path = "readonly_reports/support.rs"]
-mod support;
+use tcl_lsp_server_it::readonly_reports_support as support;
 
 use std::{
     fs,
@@ -179,18 +178,14 @@ async fn workspace_scan_keeps_the_open_buffer_instead_of_disk_contents() {
 async fn watched_delete_withdraws_workspace_symbols_but_keeps_local_buffer_providers() {
     let root = scratch_dir();
     let path = root.join("deleted.tcl");
-    fs::write(&path, "proc original_command {} {}\n").unwrap();
+    fs::write(&path, "proc saved_command {} {}\n").unwrap();
     let uri = file_uri(&path);
     let mut session = Session::start().await;
     add_folder(&mut session, &root).await;
     session
         .open(&uri, "proc original_command {} {}\n", "tcl")
         .await;
-    let indexed = workspace_symbols(&mut session, "original_command").await;
-    assert!(
-        has_symbol(&indexed, "original_command", &uri),
-        "{indexed:?}"
-    );
+    wait_for_workspace_symbol(&mut session, "original_command", &uri, true).await;
 
     fs::remove_file(&path).unwrap();
     session

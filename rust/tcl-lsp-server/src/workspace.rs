@@ -51,33 +51,12 @@ mod warm;
 mod watched_files;
 
 pub(super) use class_factories::CLASS_FACTORY_SYNC_ROUNDS;
-#[cfg(test)]
-pub(super) use class_factories::reindex_unopened_factory_consumers;
-#[cfg(test)]
-pub(super) use class_factories::sync_workspace_class_factories;
-#[cfg(test)]
-pub(super) use class_factories::{
-    ClassFactoryRound, apply_workspace_class_factories_if_current,
-    sync_workspace_class_factories_round,
-};
-#[cfg(test)]
-pub(super) use disk_reindex::DiskScanOutcome;
 pub(super) use folder_scan::{WorkspaceScanReadiness, WorkspaceStartupGuard};
 pub(super) use library_indexing::LibraryPublicationSource;
-#[cfg(test)]
-pub(super) use package_database::build_package_resolver;
-#[cfg(test)]
-pub(super) use package_database::document_auto_path_dirs;
 pub(super) use package_database::effective_auto_path;
 pub(super) use project_inputs::{
     CrossFileEvidenceSnapshot, capture_cross_file_evidence_snapshot, refresh_cross_file_evidence,
 };
-#[cfg(test)]
-pub(super) use project_inputs::{
-    apply_cross_file_evidence_if_current, files_with_covered_load_targets, sync_cross_file_evidence,
-};
-#[cfg(test)]
-pub(super) use source_files::WORKSPACE_SCAN_DIR_CAP;
 #[cfg(test)]
 pub(super) use source_files::collect_tcl_files;
 #[cfg(test)]

@@ -30,16 +30,14 @@ mod range;
 mod refresh;
 mod requests;
 
-use full::log_full_convergence_settled;
 #[cfg(test)]
-pub(super) use full::{EnrichedDelivery, configured_coarse_semantic_tokens};
+pub(super) use full::EnrichedDelivery;
+use full::log_full_convergence_settled;
 pub(super) use full::{FullSettleOutcome, coarse_semantic_source_changed};
 pub(super) use range::{
     RangeConvergenceInputs, RangeSettleOutcome, core_semantic_range, log_range_convergence_settled,
     range_token_data,
 };
-#[cfg(test)]
-pub(super) use range::{unindexed_semantic_tokens, unindexed_semantic_tokens_for_range};
 pub(super) use refresh::{ConvergenceGuard, ConvergenceInFlight, SemanticTokensRefreshReason};
 #[cfg(test)]
 pub(super) use refresh::{

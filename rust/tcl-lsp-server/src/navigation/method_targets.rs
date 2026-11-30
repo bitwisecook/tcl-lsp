@@ -19,22 +19,16 @@
 //! Object-method targets for readonly navigation and hover.
 
 use std::ops::ControlFlow;
-#[cfg(test)]
-use std::str::FromStr;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lsp_core::hover::Hover as CoreHover;
 use tcl_lsp_core::original_indexed_location::OriginalIndexedSourceLocation;
 use tcl_lsp_core::{hover as core_hover, workspace_index as core_workspace_index};
-#[cfg(test)]
-use tower_lsp_server::ls_types::Range;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::documents::{DocumentPathAdmission, DocumentSourceResult};
 use crate::{Backend, DocumentState};
 
-#[cfg(test)]
-use super::dedup_locations;
 use super::{ReadonlyDeclarationLocation, ReadonlyDeclarationTarget};
 
 impl Backend {
@@ -277,118 +271,5 @@ impl Backend {
             )
             .await?;
         Ok(ControlFlow::Break(rendered.pop()))
-    }
-
-    #[cfg(test)]
-    pub(in super::super) async fn original_method_locations_at(
-        &self,
-        uri: &Uri,
-        source: &str,
-        analysis: &AnalysisResult,
-        position: Position,
-        navigation: tcl_lsp_core::method_symbol::OriginalMethodNavigation,
-    ) -> DocumentSourceResult<std::ops::ControlFlow<Vec<Location>>> {
-        if navigation == tcl_lsp_core::method_symbol::OriginalMethodNavigation::Declaration {
-            let epoch = self.diag_inputs_epoch();
-            let generation = self.live_publication_uri_generation(uri);
-            let Some(document) = self.read_document(uri).await? else {
-                return Ok(std::ops::ControlFlow::Break(Vec::new()));
-            };
-            if document.text.as_ref() != source {
-                return Ok(std::ops::ControlFlow::Break(Vec::new()));
-            }
-            return Box::pin(self.original_method_locations_for_snapshot(
-                (uri.clone(), document, generation),
-                analysis,
-                position,
-                epoch,
-            ))
-            .await;
-        }
-        let target = match self
-            .original_method_candidate_at(uri, source, analysis, position)
-            .await?
-        {
-            ControlFlow::Continue(()) => return Ok(ControlFlow::Continue(())),
-            ControlFlow::Break(None) => return Ok(ControlFlow::Break(Vec::new())),
-            ControlFlow::Break(Some(target)) => target,
-        };
-        let rows = match navigation {
-            tcl_lsp_core::method_symbol::OriginalMethodNavigation::References {
-                include_declaration,
-            } => {
-                let _rehoming = self.rehomed_index_guard().await?;
-                self.workspace_index
-                    .read()
-                    .await
-                    .original_method_reference_rows(&target, include_declaration)
-            }
-            tcl_lsp_core::method_symbol::OriginalMethodNavigation::Declaration => {
-                vec![(
-                    target.uri().to_owned(),
-                    target.declaration_span(),
-                    target.declaration_image().clone(),
-                    target.declaration_config(),
-                )]
-            }
-        };
-        let mut locations = Vec::new();
-        for (owner, span, image, config) in rows {
-            let Ok(uri) = Uri::from_str(&owner) else {
-                continue;
-            };
-            let Some(document) = self.read_document(&uri).await? else {
-                continue;
-            };
-            if image != tcl_lexer::SourceImage::document(&document.text) {
-                continue;
-            }
-            let owner_analysis = self
-                .analysis_for(&uri, document.text.clone(), document.dialect.clone())
-                .await?;
-            if !owner_analysis.matches_original_source_image(&image, config) {
-                continue;
-            }
-            let start = document
-                .line_index
-                .position_at_utf16(span.start(), &document.text);
-            let end = document
-                .line_index
-                .position_at_utf16(span.end(), &document.text);
-            locations.push(Location {
-                uri,
-                range: Range {
-                    start: Position::new(start.line, start.character.get()),
-                    end: Position::new(end.line, end.character.get()),
-                },
-            });
-        }
-        dedup_locations(&mut locations);
-        Ok(ControlFlow::Break(locations))
-    }
-
-    #[cfg(test)]
-    pub(in super::super) async fn original_method_hover_at(
-        &self,
-        uri: &Uri,
-        source: &str,
-        analysis: &AnalysisResult,
-        position: Position,
-    ) -> DocumentSourceResult<std::ops::ControlFlow<Option<CoreHover>>> {
-        let epoch = self.diag_inputs_epoch();
-        let generation = self.live_publication_uri_generation(uri);
-        let Some(document) = self.read_document(uri).await? else {
-            return Ok(std::ops::ControlFlow::Break(None));
-        };
-        if document.text.as_ref() != source {
-            return Ok(std::ops::ControlFlow::Break(None));
-        }
-        Box::pin(self.original_method_hover_for_snapshot(
-            (uri.clone(), document, generation),
-            analysis,
-            position,
-            epoch,
-        ))
-        .await
     }
 }

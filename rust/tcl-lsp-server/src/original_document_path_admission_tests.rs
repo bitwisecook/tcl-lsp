@@ -19,8 +19,7 @@
 use super::tests::test_backend;
 use super::*;
 use tower_lsp_server::ls_types::{
-    TextDocumentContentChangeEvent, TextDocumentIdentifier, TextDocumentItem,
-    VersionedTextDocumentIdentifier,
+    TextDocumentContentChangeEvent, TextDocumentItem, VersionedTextDocumentIdentifier,
 };
 
 fn uri(raw: &str) -> Uri {

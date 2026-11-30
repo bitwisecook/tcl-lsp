@@ -30,8 +30,6 @@ mod f5_models;
 mod package_refinement;
 #[path = "diagnostics/publisher.rs"]
 mod publisher;
-#[path = "diagnostics/pull.rs"]
-mod pull;
 #[path = "diagnostics/report.rs"]
 mod report;
 #[path = "diagnostics/run.rs"]
@@ -39,48 +37,6 @@ mod run;
 #[path = "diagnostics/scheduling.rs"]
 mod scheduling;
 
-fn ws_index(docs: &[(&Uri, &str)]) -> core_workspace_index::WorkspaceIndex {
-    let mut index = crate::workspace::new_workspace_index();
-    for (uri, src) in docs {
-        let mut a = tcl_compiler::analyser::Analyser::new();
-        index.replace_document(uri.as_str(), &a.analyse(src, "tcl8.6").clone());
-    }
-    index
-}
-
 fn has_code(diags: &[tower_lsp_server::ls_types::Diagnostic], code: &str) -> bool {
     diags.iter().any(|d| matches!(&d.code, Some(tower_lsp_server::ls_types::NumberOrString::String(c)) if c == code))
-}
-
-fn unassociated_delivery<'a>(
-    backend: &'a Backend,
-    uri: &'a Uri,
-    currency: DiagCurrency,
-    version: Option<i32>,
-) -> DeliveryCtx<'a> {
-    let sidecar_revision = backend.fresh_analysis_cache.lock().unwrap().revision();
-    DeliveryCtx {
-        sidecar_revision,
-        inputs_epoch: Some(backend.diag_inputs_epoch()),
-        configuration_epoch: backend.diag_inputs_epoch(),
-        source_inputs_epoch: Arc::clone(&backend.diag_inputs_epoch),
-        source_inputs_gate: Arc::clone(&backend.analyser_inputs_gate),
-        diagnostic_pass: None,
-        client: &backend.client,
-        diagnostic_publisher: &backend.diagnostic_publisher,
-        documents: &backend.documents,
-        store: &backend.store,
-        diag_slots: &backend.diag_slots,
-        pull_diag_cache: &backend.pull_diag_cache,
-        closed_diag_gen: &backend.closed_diag_gen,
-        source: "",
-        pack_seq: 0,
-        pack_set: None,
-        registry: None,
-        spec_packs: None,
-        uri,
-        currency,
-        version,
-        client_supports_pull: false,
-    }
 }

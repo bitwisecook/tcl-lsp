@@ -35,10 +35,7 @@ mod spec_packs;
 mod tracked_locks;
 mod workspace;
 
-use tower_lsp_server::ls_types::{
-    Diagnostic, NumberOrString, PartialResultParams, Range, ReferenceContext,
-    TextDocumentIdentifier, WorkDoneProgressParams,
-};
+use tower_lsp_server::ls_types::Range;
 
 /// A throwaway directory under the system temp dir, removed on drop.
 struct TmpWs(PathBuf);
@@ -74,72 +71,6 @@ fn pos(line: u32, character: u32) -> Position {
 }
 
 // F5 dialect diagnostics
-
-/// Collect the string codes from a lifted diagnostic set.
-fn diag_codes(diags: &[tower_lsp_server::ls_types::Diagnostic]) -> Vec<String> {
-    diags
-        .iter()
-        .filter_map(|d| match &d.code {
-            Some(tower_lsp_server::ls_types::NumberOrString::String(c)) => Some(c.clone()),
-            _ => None,
-        })
-        .collect()
-}
-
-fn callback_source_wire_diagnostics(diags: &[Diagnostic]) -> Vec<Diagnostic> {
-    diags
-        .iter()
-        .filter(|diagnostic| {
-            let Some(NumberOrString::String(code)) = &diagnostic.code else {
-                return false;
-            };
-            let Some(data) = &diagnostic.data else {
-                return false;
-            };
-            tcl_lsp_core::diagnostic_subject::DiagnosticSubjectData::from_value(data, code)
-                .is_some()
-                && data
-                    .pointer("/subject/kind")
-                    .and_then(serde_json::Value::as_str)
-                    == Some("callbackSourceArity")
-        })
-        .cloned()
-        .collect()
-}
-
-async fn register_callback_source(
-    backend: &Backend,
-    uri: &Uri,
-    source: &str,
-) -> DocumentSourceResult<()> {
-    register(backend, uri, source).await;
-    backend
-        .db_set_source(uri, source, "tcl8.6".to_owned())
-        .await?;
-
-    Ok(())
-}
-
-async fn callback_pull_report(
-    backend: &Backend,
-    uri: &Uri,
-    source: &str,
-) -> DocumentSourceResult<Vec<Diagnostic>> {
-    Ok(callback_source_wire_diagnostics(
-        &backend
-            .full_diagnostics_for(uri, Arc::from(source), "tcl8.6".to_owned(), "tcl")
-            .await?,
-    ))
-}
-
-async fn set_callback_project_advice(backend: &Backend, enabled: bool) {
-    backend.feature_toggles.lock().await.apply(
-        serde_json::json!({"crossFileResolution": enabled})
-            .as_object()
-            .unwrap(),
-    );
-    backend.invalidate_diag_inputs();
-}
 
 /// Build a fresh `Backend` for unit tests that only
 /// exercise the dialect-resolution helpers.  `Client`
@@ -279,33 +210,6 @@ fn test_backend_state_over(
     }
 }
 
-fn doc_diag_params(uri: &Uri, previous: Option<&str>) -> DocumentDiagnosticParams {
-    DocumentDiagnosticParams {
-        text_document: tower_lsp_server::ls_types::TextDocumentIdentifier { uri: uri.clone() },
-        identifier: None,
-        previous_result_id: previous.map(str::to_owned),
-        work_done_progress_params: tower_lsp_server::ls_types::WorkDoneProgressParams::default(),
-        partial_result_params: tower_lsp_server::ls_types::PartialResultParams::default(),
-    }
-}
-
-/// Poll `cond` until it holds or ~2s elapse, reporting whether it held.
-/// For assertions on state a detached background task settles (a debounced
-/// diagnostics worker retiring, say) rather than the awaited call itself.
-async fn wait_for<F, Fut>(mut cond: F) -> bool
-where
-    F: FnMut() -> Fut,
-    Fut: std::future::Future<Output = bool>,
-{
-    for _ in 0..200 {
-        if cond().await {
-            return true;
-        }
-        crate::rt::sleep(std::time::Duration::from_millis(10)).await;
-    }
-    false
-}
-
 /// A scratch directory removed when dropped, including when the test panics.
 pub(crate) struct ScratchDir(PathBuf);
 
@@ -355,87 +259,6 @@ fn unique_scratch_dir(tag: &str) -> ScratchDir {
             ),
         }
     }
-}
-
-/// Wait for the single document-sync handler under test to draw its
-/// `EditOrder` ticket **and** hand it on, or give up.
-///
-/// `edits_settled` alone cannot express this: called before the handler has
-/// drawn its ticket it returns immediately and proves nothing, so the wait
-/// is on the counters directly.
-async fn one_edit_turn_released(backend: &Backend) -> bool {
-    use std::sync::atomic::Ordering;
-    crate::rt::timeout(std::time::Duration::from_secs(5), async {
-        loop {
-            let order = &backend.edit_order;
-            if order.next_ticket.load(Ordering::Acquire) == 1
-                && order.now_serving.load(Ordering::Acquire) == 1
-            {
-                return;
-            }
-            crate::rt::sleep(std::time::Duration::from_millis(5)).await;
-        }
-    })
-    .await
-    .is_ok()
-}
-
-async fn register(backend: &Backend, uri: &Uri, src: &str) {
-    register_in_dialect(backend, uri, src, "tcl8.6").await;
-}
-
-/// [`register`] under a named dialect, for a fixture whose caller and
-/// provider must share one recipe (the lenient `tcl` environment).
-async fn register_in_dialect(backend: &Backend, uri: &Uri, src: &str, dialect: &str) {
-    backend.documents.lock("test").await.insert(
-        uri.clone(),
-        DocumentState::new(src.to_owned(), dialect.to_owned()),
-    );
-    backend
-        .db_set_source(uri, src, dialect.to_owned())
-        .await
-        .expect("the fixture retains its actual checked SourceFile owner");
-    let analysis = backend
-        .analysis_for(uri, Arc::from(src), dialect.to_owned())
-        .await
-        .expect("the fixture analyses its actual current source and full input");
-    backend
-        .workspace_index
-        .write()
-        .await
-        .add_document(uri.as_str(), &analysis);
-}
-
-/// Build an on-disk autoload library (`tclIndex` + defining file, like a
-/// `TCLLIBPATH` entry) whose `Rbc_Wire` also calls `Rbc_ActiveLegend`
-/// internally, and point the backend's package database at it.  Returns
-/// the scratch directory owner and the library file's URI.
-async fn seed_autoload_library(backend: &Backend, tag: &str) -> (ScratchDir, Uri) {
-    let libdir = unique_scratch_dir(tag);
-    std::fs::write(
-        libdir.join("graph.tcl"),
-        "proc Rbc_ActiveLegend {graph} {}\nproc Rbc_Wire {} { Rbc_ActiveLegend .g }\n",
-    )
-    .unwrap();
-    std::fs::write(
-        libdir.join("tclIndex"),
-        "# Tcl autoload index file, version 2.0\n\
-             set auto_index(Rbc_ActiveLegend) [list source [file join $dir graph.tcl]]\n\
-             set auto_index(Rbc_Wire) [list source [file join $dir graph.tcl]]\n",
-    )
-    .unwrap();
-    *backend.package_resolver.write().await = build_package_resolver(
-        &vfs::NativeStore,
-        &[],
-        &[libdir
-            .to_str()
-            .expect("library path configuration requires UTF-8")
-            .to_owned()],
-        &[],
-        WORKSPACE_SCAN_DIR_CAP,
-    );
-    let uri = crate::canonical_file_uri(libdir.join("graph.tcl")).expect("library uri");
-    (libdir, uri)
 }
 
 /// Put an entry for `uri` in every cache [`Backend::forget_uri_states`]
@@ -499,21 +322,4 @@ async fn per_uri_cache_hits(backend: &Backend, uri: &Uri) -> [bool; 5] {
             .await
             .contains_key(uri),
     ]
-}
-
-async fn register_logical_hierarchy(backend: &Backend, uri: &Uri, source: &str) {
-    backend
-        .documents
-        .lock("test logical hierarchy")
-        .await
-        .insert(
-            uri.clone(),
-            DocumentState::new(source.to_owned(), "tcl".to_owned()),
-        );
-    let analysis = Analyser::new().analyse(source, "tcl");
-    backend
-        .workspace_index
-        .write()
-        .await
-        .add_document(uri.as_str(), &analysis);
 }

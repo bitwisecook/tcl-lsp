@@ -48,8 +48,6 @@ mod consumers;
 mod deep_pass;
 mod delivery;
 mod f5_models;
-#[cfg(test)]
-pub(super) use f5_models::refine_signed_data_group_diagnostics;
 mod inputs;
 mod package_refinement;
 mod publication;
@@ -69,28 +67,10 @@ pub(super) use analysis_passes::{
     sync_evaluator_epoch,
 };
 #[cfg(test)]
-pub(super) use analysis_passes::{compute_compiler_diags, compute_compiler_diags_after_base};
-#[cfg(test)]
-pub(super) use analysis_passes::{original_document_is_complete, prepare_base_completeness_input};
-#[cfg(test)]
 pub(super) use closed_files::CLOSED_DIAG_BADGE_CAP;
-#[cfg(test)]
-pub(super) use command_refinement::defined_original_commands;
-#[cfg(test)]
-pub(super) use command_refinement::refine_original_w123_diagnostics;
 pub(super) use command_refinement::{
     ProcArityUnion, defined_original_commands_from_analysis, settle_call_against_workspace,
     workspace_reporting_context,
-};
-#[cfg(test)]
-pub(super) use command_refinement::{
-    cross_file_arity_diagnostics, refine_workspace_index_w123, settle_cross_file_calls,
-};
-#[cfg(test)]
-pub(super) use consumers::{
-    IndexedDiagnosticFacts, ReplacedSources, command_diagnostic_consumers,
-    original_diagnostic_consumers, orphaned_fact_consumers, source_diagnostic_consumers,
-    source_diagnostic_consumers_with_sources, unindexed_open_documents,
 };
 pub(super) use consumers::{OrphanCommandDependencies, WorkspaceCommandQueries};
 #[cfg(test)]
@@ -102,20 +82,8 @@ pub(super) use deep_pass::{
 pub(super) use delivery::DeliveryCtx;
 pub(super) use f5_models::{F5ReportInputs, f5_model_document_report, is_apl_source};
 #[cfg(test)]
-pub(super) use f5_models::{
-    apl_presentation_findings, bigip_config_findings, f5_model_report, model_findings,
-};
-#[cfg(test)]
-pub(super) use package_refinement::W120Availability;
-#[cfg(test)]
 pub(super) use package_refinement::refine_w120_diagnostics;
-#[cfg(test)]
-pub(super) use package_refinement::{compute_inherited_requires, compute_source_inheritance};
 pub(super) use publication::DiagnosticProviderResult;
-#[cfg(test)]
-pub(super) use publication::publish_diagnostics_result;
-#[cfg(test)]
-pub(super) use publication::publish_diagnostics_result_with_sources;
 pub(super) use publisher::{
     DiagnosticPublishOutcome, DiagnosticPublisher, PackNoticeContext, PackNoticeEntry,
     PackNoticeSourceOwner, PreparedPackNotice,
@@ -124,10 +92,6 @@ pub(super) use pull::next_pull_diag_result_id;
 #[cfg(test)]
 pub(super) use report::lift_report;
 pub(super) use report::{analyser_findings, document_policy, published_findings, published_report};
-#[cfg(test)]
-pub(super) use report::{compiler_findings, xc_findings};
-#[cfg(test)]
-pub(super) use run::run_diagnostics_core;
 #[cfg(test)]
 pub(super) use run::{FastTierGate, is_fast_tier};
 #[cfg(test)]
@@ -418,7 +382,7 @@ pub(super) struct IssuedDiagnosticPublication {
 }
 
 /// The salsa handles + per-edit identity shared by the two cancellable analysis
-/// passes ([`compute_base_analysis`], [`compute_compiler_diags`]).  Borrows for
+/// passes ([`compute_base_analysis`], [`compute_deep_diagnostic_report`]).  Borrows for
 /// the duration of one `run_diagnostics_core` call.
 pub(super) struct SalsaAnalysisCtx<'a> {
     pub(super) db: &'a Arc<TrackedMutex<tcl_lsp_db::TclDatabase>>,
@@ -490,16 +454,6 @@ struct RefinementInputs<'a> {
     /// conditional source arity projections.
     settled_calls: CrossFileCalls,
     workspace_sources: &'a Arc<crate::workspace_diagnostic_sources::WorkspaceDiagnosticSources>,
-}
-
-/// The resolved per-document settings an F5 model dialect's pull report reads
-/// — everything [`Backend::f5_pull_report`] needs beyond the buffers and the
-/// URI.
-#[cfg(test)]
-struct F5PullInputs<'a> {
-    pub(super) profile: &'static tcl_dialect::DialectProfile,
-    pub(super) policy_layers: &'a PolicyLayers,
-    pub(super) decode_report: Option<tcl_lsp_core::source_decode::DecodeReport>,
 }
 
 /// The buffers and facts of a non-Tcl F5 model document, for

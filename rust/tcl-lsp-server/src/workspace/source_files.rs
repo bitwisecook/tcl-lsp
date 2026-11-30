@@ -28,7 +28,7 @@ use crate::vfs;
 /// Default upper bound on the number of files the on-disk workspace scan
 /// will analyse, so a pathologically large tree can't stall
 /// start-up.  Open documents are always indexed regardless of
-/// this cap (they flow through `publish_analyser_diagnostics`).
+/// this cap.
 ///
 /// Only the **default**: the effective bound is
 /// `tclLsp.workspaceScan.maxFiles` (INI `[workspaceScan] max_files`), held in

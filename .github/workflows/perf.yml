@@ -2037,8 +2037,8 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # WORK-only one new server-unit control, separate from both original hosts.
-  lsp-navigation-unit-diagnostics:
+  # WORK-only public LSP integration diagnostics on the native host.
+  lsp-public-navigation-diagnostics:
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'lsp-host-navigation-diagnostics' && github.ref == 'refs/heads/work'
     runs-on: ubuntu-26.04
     timeout-minutes: 90
@@ -2052,7 +2052,7 @@ jobs:
       RUSTFLAGS: "-Dwarnings"
       RUST_BACKTRACE: short
     steps:
-      - name: Reserve bounded exact navigation unit and upload time
+      - name: Reserve bounded public navigation diagnostic and upload time
         run: echo "DIAGNOSTIC_DEADLINE_EPOCH=$(($(date +%s) + 4500))" >> "$GITHUB_ENV"
       - name: Checkout exact work revision
         timeout-minutes: 10
@@ -2068,7 +2068,7 @@ jobs:
           toolchain: stable
           build-warnings: deny
           cache: false
-      - name: Fetch unchanged full TomMath provider for the separate unit
+      - name: Fetch full TomMath provider for native integration tests
         timeout-minutes: 10
         env:
           EXPECTED_WORK_SHA: ${{ inputs.runtime_sha }}
@@ -2079,25 +2079,25 @@ jobs:
           test "$GITHUB_SHA" = "$EXPECTED_WORK_SHA"
           .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
           test -f tmp/tcl9.0.4/libtommath/tommath.h
-      - name: Run exact new pending-index public navigation unit
+      - name: Run exact public LSP navigation cases
         env:
-          CARGO_TARGET_DIR: ${{ runner.temp }}/lsp-navigation-unit-target
-          OUT: ${{ runner.temp }}/lsp-navigation-unit-output
+          CARGO_TARGET_DIR: ${{ runner.temp }}/lsp-public-navigation-target
+          OUT: ${{ runner.temp }}/lsp-public-navigation-output
           EXPECTED_WORK_SHA: ${{ inputs.runtime_sha }}
         run: |
           set -euo pipefail
           unset TCL_RUNTIME_EXPECT_NO_TOMMATH
           export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.4/libtommath"
           python3 -B docs/work/name-handling/validation-tools/lsp-navigation-unit-diagnostics.py --sha "$EXPECTED_WORK_SHA" --out "$OUT"
-      - name: Upload separate public navigation unit evidence
+      - name: Upload public LSP navigation diagnostics
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: lsp-navigation-unit-diagnostics-${{ inputs.runtime_sha }}-${{ github.run_attempt }}
+          name: lsp-public-navigation-diagnostics-${{ inputs.runtime_sha }}-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/lsp-navigation-unit-output/*.json
-            ${{ runner.temp }}/lsp-navigation-unit-output/*.stdout
-            ${{ runner.temp }}/lsp-navigation-unit-output/*.stderr
+            ${{ runner.temp }}/lsp-public-navigation-output/*.json
+            ${{ runner.temp }}/lsp-public-navigation-output/*.stdout
+            ${{ runner.temp }}/lsp-public-navigation-output/*.stderr
           if-no-files-found: error
           retention-days: 30
 

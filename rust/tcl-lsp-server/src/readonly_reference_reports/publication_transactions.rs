@@ -286,22 +286,6 @@ impl Backend {
         ))
     }
 
-    #[cfg(test)]
-    pub(in super::super) async fn publish_checked_library_analyses(
-        &self,
-        analysed: &[(
-            Uri,
-            super::super::DocumentState,
-            WorkspaceSymbolSourceAnalysis,
-        )],
-        inputs_epoch: u64,
-        factory_generation: u64,
-    ) -> DocumentSourceResult<bool> {
-        self.library_analyses_transaction(analysed, inputs_epoch, factory_generation)
-            .await
-            .map(|transaction| transaction.published().is_some())
-    }
-
     /// Capture each library file and publish the whole set, recapturing only
     /// after a currency refusal. `None` withholds every captured analysis.
     pub(in super::super) async fn capture_and_publish_library_files(

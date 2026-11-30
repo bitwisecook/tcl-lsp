@@ -10,10 +10,9 @@
 
 #![recursion_limit = "256"]
 
-#[path = "readonly_reports/support.rs"]
-mod support;
 use serde_json::{Value, json};
 use support::Session;
+use tcl_lsp_server_it::readonly_reports_support as support;
 
 async fn execute(session: &mut Session, name: &str, arguments: Value) -> Value {
     session

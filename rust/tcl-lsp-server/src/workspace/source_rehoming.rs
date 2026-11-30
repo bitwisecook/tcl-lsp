@@ -37,25 +37,6 @@ pub(in super::super) enum RehomingDocumentSnapshot {
 }
 
 impl Backend {
-    /// On-disk workspace-folder scan: analyse `.tcl` / `.tm`
-    /// files in the workspace folders that the editor hasn't
-    /// opened, merging their definitions / invocation sites into
-    /// the cross-document workspace index.
-    ///
-    /// Editor-opened documents already feed the index through
-    /// `publish_analyser_diagnostics`; this fills the gap for
-    /// project files the user hasn't opened yet so cross-document
-    /// features (references / rename / call-hierarchy /
-    /// completion) see the whole project, not just open tabs.
-    ///
-    /// The directory walk, file reads and per-file analysis run on
-    /// a `spawn_blocking` worker so the LSP event loop stays
-    /// responsive.  URIs already present in `self.documents` are
-    /// skipped so the on-disk copy never clobbers a live (and
-    /// possibly unsaved) editor buffer.  The walk is capped at
-    /// `tclLsp.workspaceScan.maxFiles` files (default
-    /// [`WORKSPACE_SCAN_FILE_CAP`]) so a large tree can't
-    /// stall start-up.
     /// Reconcile exact source views and require their current indexed settlement.
     pub(in super::super) async fn refresh_source_rehoming(&self) -> DocumentSourceResult<()> {
         let _guard = self.rehomed_index_guard().await?;

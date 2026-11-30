@@ -10,10 +10,9 @@
 
 #![recursion_limit = "256"]
 
-#[path = "readonly_reports/support.rs"]
-mod support;
 use serde_json::json;
 use support::Session;
+use tcl_lsp_server_it::readonly_reports_support as support;
 
 async fn wait_for_startup(session: &mut Session) {
     // The pack reload can request a folding refresh of its own. The refresh

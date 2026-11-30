@@ -27,8 +27,6 @@ mod navigation;
 mod rename;
 
 pub(super) use class_analysis::WorkspaceClassAnalysis;
-#[cfg(test)]
-pub(super) use class_analysis::workspace_class_analysis_fingerprint;
 pub(super) use consumer_scans::ConsumerCoverage;
 
 /// What one pure-consumer method scan is about: the member, and how wide a

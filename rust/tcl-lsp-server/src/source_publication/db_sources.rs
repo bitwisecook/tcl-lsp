@@ -389,32 +389,6 @@ impl Backend {
         file
     }
 
-    /// Re-set the salsa [`tcl_lsp_db::Project`] input to the admitted member
-    /// set, sorted by URI for stable iteration. `db_files` may additionally
-    /// contain an edited open orphan whose local providers still need a Salsa
-    /// handle; only `members` defines its cross-document identity.
-    #[cfg(test)]
-    pub(in super::super) fn sync_db_project(
-        db: &mut tcl_lsp_db::TclDatabase,
-        files: &HashMap<Uri, tcl_lsp_db::SourceFile>,
-        members: &HashSet<Uri>,
-        project: &mut Option<tcl_lsp_db::Project>,
-    ) {
-        use salsa::Setter as _;
-        let mut entries: Vec<(&Uri, &tcl_lsp_db::SourceFile)> = files
-            .iter()
-            .filter(|(uri, _)| members.contains(*uri))
-            .collect();
-        entries.sort_by(|a, b| a.0.cmp(b.0));
-        let sources: Vec<tcl_lsp_db::SourceFile> = entries.into_iter().map(|(_, &f)| f).collect();
-        match *project {
-            Some(p) => {
-                p.set_files(db).to(sources);
-            }
-            None => *project = Some(tcl_lsp_db::Project::new(&*db, sources)),
-        }
-    }
-
     /// Publish each admitted member's resolved configuration alongside its
     /// source handle. The caller owns the source publication or configuration
     /// transaction; semantic-token readers never mutate this input.

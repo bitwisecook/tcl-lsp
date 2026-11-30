@@ -214,30 +214,6 @@ impl Backend {
         }
     }
 
-    /// Batched counterpart of [`Self::reindex_index_from_disk`] for the
-    /// `did_change_watched_files` CREATED/CHANGED set: reads and
-    /// analyses every URI in `uris` across the bounded worker pool
-    /// [`run_bounded`] drives (shared with `scan_workspace_folders`),
-    /// then applies one atomic salsa/workspace-index publication instead of
-    /// `uris.len()` sequential full analyses.
-    ///
-    /// Currency: `documents` is re-checked once, right before the batched
-    /// apply — the same guard [`Self::reindex_index_from_disk`] uses (closed
-    /// re-check under the lock) — so a `did_open` racing in
-    /// for one of the URIs mid-batch still wins for that URI: its scanned
-    /// copy is dropped rather than clobbering the live buffer, exactly as the
-    /// single-file path behaves for that same race. An entry that reads as
-    /// genuinely missing / no-longer-a-file (named by the event but gone by
-    /// its read) is folded into the same batched retire call a
-    /// `DELETED` entry uses, rather than a separate per-file `db_remove_source`.
-    #[cfg(test)]
-    pub(in super::super) async fn batch_reindex_from_disk(
-        &self,
-        uris: &[Uri],
-    ) -> DocumentSourceResult<()> {
-        self.batch_reindex_from_disk_using(uris, None).await
-    }
-
     async fn closed_disk_scan_inputs(&self) -> ScanAnalysisInputs {
         let _inputs = self.analyser_inputs_gate.read().await;
         let class_factory_generation = *self.class_factory_generation.read().await;

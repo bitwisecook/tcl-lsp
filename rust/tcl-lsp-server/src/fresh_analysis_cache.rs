@@ -244,9 +244,4 @@ impl FreshAnalysisCache {
             self.order.push_back(queued);
         }
     }
-
-    #[cfg(test)]
-    pub(super) fn len(&self) -> usize {
-        self.entries.len()
-    }
 }

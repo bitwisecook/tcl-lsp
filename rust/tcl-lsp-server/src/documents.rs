@@ -37,8 +37,6 @@ pub(super) use content_changes::apply_content_change;
 pub(super) use content_changes::apply_content_change_indexed;
 #[cfg(test)]
 pub(super) use content_changes::edit_introduces_bare_cr;
-#[cfg(test)]
-pub(super) use edit_order::TURN_PHASE_GRANTED;
 pub(super) use edit_order::{EDIT_BARRIER_STALL_WARN, EditOrder};
 pub use path_admission::canonical_file_uri;
 pub(super) use path_admission::{DocumentPathAdmission, SavedSourceBytes, constructed_file_uri};

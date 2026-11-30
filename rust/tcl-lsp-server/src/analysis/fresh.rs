@@ -411,14 +411,4 @@ impl Backend {
         self.diag_inputs_epoch() == seed.analyser_inputs_epoch
             && *generation == seed.class_factory_generation
     }
-
-    #[cfg(test)]
-    pub(in super::super) async fn fresh_index_seed_is_current(
-        &self,
-        source: &str,
-        seed: &FreshAnalysisSeed,
-    ) -> bool {
-        self.fresh_index_generation_is_current(seed).await
-            && tcl_compiler::source_graph::current_analysis(source, &seed.analysis).is_some()
-    }
 }

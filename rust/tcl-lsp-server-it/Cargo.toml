@@ -27,14 +27,16 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 
-[dev-dependencies]
-tcl-core-types = { path = "../tcl-core-types" }
-tcl-lsp-core = { path = "../tcl-lsp-core", features = ["truth-table"] }
+[dependencies]
 tcl-lsp-server = { path = "../tcl-lsp-server" }
 tcl-registry = { path = "../tcl-registry" }
 tokio = { version = "1", features = ["io-util", "macros", "rt-multi-thread", "time", "sync"] }
 tower-lsp-server = "0.23"
 serde_json = "1"
+
+[dev-dependencies]
+tcl-core-types = { path = "../tcl-core-types" }
+tcl-lsp-core = { path = "../tcl-lsp-core", features = ["truth-table"] }
 
 [lints]
 workspace = true

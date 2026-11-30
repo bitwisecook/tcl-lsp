@@ -374,31 +374,6 @@ pub(super) fn unavailable_compiler_diagnostics() -> Arc<tcl_lsp_db::CompilerDiag
     })
 }
 
-/// Optimiser / compiler-checks diagnostics, also off the event loop via the
-/// cancellable salsa `compiler_check_diagnostics` query: the unit's
-/// per-procedure lattices are memoised by `function_lattice` and shared with
-/// the analyser tail.  `file` is `None` only if the salsa input is absent; then
-/// build directly (uncached).
-///
-/// `Break(false)` on cancellation (retry), `Break(true)` on a deterministic
-/// worker panic (settle) — matching [`compute_base_analysis`].
-#[cfg(test)]
-pub(in super::super) async fn compute_compiler_diags(
-    ctx: &SalsaAnalysisCtx<'_>,
-    registry: &Arc<CommandRegistry>,
-    generic_variable_patterns: Option<&[String]>,
-    analysis: Option<&Arc<AnalysisResult>>,
-) -> ControlFlow<bool, Option<Arc<tcl_lsp_db::CompilerDiagnostics>>> {
-    compute_compiler_diags_with_read_cancellations(
-        ctx,
-        registry,
-        generic_variable_patterns,
-        analysis,
-        None,
-    )
-    .await
-}
-
 async fn compute_compiler_diags_with_read_cancellations(
     ctx: &SalsaAnalysisCtx<'_>,
     registry: &Arc<CommandRegistry>,
@@ -473,26 +448,6 @@ async fn compute_compiler_diags_with_read_cancellations(
             .unwrap_or_else(|_| unavailable_compiler_diagnostics()),
         ))
     }
-}
-
-/// Indexed compiler work is independent of the base walk. An unindexed
-/// document borrows the configured base result, including terminal refusal,
-/// rather than reconstructing an input from the registry's display profile.
-#[cfg(test)]
-pub(in super::super) async fn compute_compiler_diags_after_base(
-    ctx: &SalsaAnalysisCtx<'_>,
-    registry: &Arc<CommandRegistry>,
-    generic_variable_patterns: Option<&[String]>,
-    base: impl std::future::Future<Output = ControlFlow<bool, Arc<AnalysisResult>>>,
-) -> ControlFlow<bool, Option<Arc<tcl_lsp_db::CompilerDiagnostics>>> {
-    compute_compiler_diags_after_base_with_read_cancellations(
-        ctx,
-        registry,
-        generic_variable_patterns,
-        base,
-        None,
-    )
-    .await
 }
 
 pub(super) async fn compute_compiler_diags_after_base_with_read_cancellations(

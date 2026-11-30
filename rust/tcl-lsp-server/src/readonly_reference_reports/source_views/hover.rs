@@ -23,23 +23,6 @@ use super::{OriginalSourceViewId, PublishedOriginalSourceView};
 use tower_lsp_server::ls_types::Uri;
 
 impl Backend {
-    #[cfg(test)]
-    pub(crate) async fn original_source_view_hover_route(
-        &self,
-        uri: &Uri,
-        position: tower_lsp_server::ls_types::Position,
-    ) -> DocumentSourceResult<std::ops::ControlFlow<Option<tcl_lsp_core::hover::Hover>>> {
-        self.await_original_source_navigation_readiness(uri).await?;
-        let Some(document) = self.read_document(uri).await? else {
-            return Ok(std::ops::ControlFlow::Break(None));
-        };
-        let analysis = self
-            .analysis_for(uri, Arc::clone(&document.text), document.dialect)
-            .await?;
-        self.original_source_view_hover_route_for_snapshot(uri, &document.text, &analysis, position)
-            .await
-    }
-
     /// Completed source interpretations keep their original declaration owners
     /// through rendering. Ordinary source keeps its existing provider route.
     pub(crate) async fn original_source_view_hover_route_for_snapshot(

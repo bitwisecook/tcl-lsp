@@ -23,8 +23,6 @@ use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::Arc;
 
-#[cfg(test)]
-use tcl_compiler::analyser::AnalysisResult;
 use tcl_lsp_core::package_resolver::PackageResolver;
 use tcl_lsp_core::tcl_install as core_tcl_install;
 use tokio::sync::Semaphore;
@@ -47,8 +45,6 @@ use super::{
 use crate::documents::{
     DocumentPathAdmission, DocumentSourceResult, DocumentSourceUnavailable, constructed_file_uri,
 };
-#[cfg(test)]
-use crate::source_publication::DiskRemovalPolicy;
 use crate::uri_norm::DocumentPath as _;
 use crate::{Backend, vfs};
 
@@ -637,31 +633,6 @@ impl Backend {
             scan_class_factory_generation,
         );
         Ok((resolver, files_count, inputs_current, coverage_complete))
-    }
-
-    /// Merge disk-backed workspace scan results into the shared index **and** the
-    /// salsa `Project`, so cross-file diagnostics resolve against the whole
-    /// workspace (not just open documents), matching the other cross-document
-    /// features.
-    ///
-    /// The blocking scan snapshots open documents before it starts, but
-    /// an editor can open a file while the scan is still running. Recheck
-    /// the live document map at publication time so stale on-disk
-    /// analysis cannot overwrite the open-buffer entry in either store.
-    #[cfg(test)]
-    pub(in super::super) async fn merge_workspace_scan_results(
-        &self,
-        analysed: &[(Uri, String, String, AnalysisResult)],
-    ) -> DocumentSourceResult<()> {
-        self.publish_disk_results(
-            analysed,
-            &[],
-            DiskRemovalPolicy::ClosedOnly,
-            "merge_workspace_scan_results",
-        )
-        .await?;
-
-        Ok(())
     }
 }
 

@@ -3,11 +3,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #![recursion_limit = "256"]
-#[path = "readonly_reports/support.rs"]
-mod support;
 use serde_json::json;
 use std::{fs, time::SystemTime};
 use support::Session;
+use tcl_lsp_server_it::readonly_reports_support as support;
 
 fn install_surfaces() {
     support::install_surfaces();

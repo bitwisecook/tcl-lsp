@@ -85,33 +85,6 @@ impl AnalysisAdmission {
             admission: Arc::clone(self),
         }
     }
-
-    /// Documents admitted and not yet released.
-    #[cfg(test)]
-    pub(crate) fn in_flight(&self) -> usize {
-        self.in_flight.load(Ordering::Acquire)
-    }
-
-    /// The most documents ever admitted at once.
-    #[cfg(test)]
-    pub(crate) fn peak(&self) -> usize {
-        self.peak.load(Ordering::Acquire)
-    }
-
-    /// How many admissions have been granted.
-    #[cfg(test)]
-    pub(crate) fn admitted(&self) -> usize {
-        self.admitted.load(Ordering::Acquire)
-    }
-
-    /// Test seam: an admitted analysis waits for one permit of `hold` before it
-    /// starts, so a test can keep the admitted documents in flight; closing
-    /// `hold` lets every later analysis straight through.
-    #[cfg(test)]
-    pub(crate) fn holding(mut self, hold: Arc<Semaphore>) -> Self {
-        self.hold = Some(hold);
-        self
-    }
 }
 
 /// One admitted document; dropping it lets the next one in.

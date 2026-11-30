@@ -40,8 +40,6 @@ pub(super) use feature_toggles::FeatureToggles;
 pub(super) use folder_settings::parse_folder_config;
 pub(super) use folder_settings::resolve_ilx_specs;
 pub(super) use formatter_settings::{apply_formatting_object, formatter_config_from};
-#[cfg(test)]
-pub(super) use reload::CONFIG_RELOAD_DEBOUNCE;
 pub(super) use reload::ConfigReloadSlot;
 #[cfg(test)]
 pub(super) use setting_parsers::collapse_inlay_alias;

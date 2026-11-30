@@ -10,8 +10,7 @@
 
 #![recursion_limit = "256"]
 
-#[path = "readonly_reports/support.rs"]
-mod support;
+use tcl_lsp_server_it::readonly_reports_support as support;
 
 use serde_json::{Value, json};
 use std::{fs, path::Path, time::SystemTime};

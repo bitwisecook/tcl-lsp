@@ -18,8 +18,7 @@
 
 #![recursion_limit = "256"]
 
-#[path = "readonly_reports/support.rs"]
-mod support;
+use tcl_lsp_server_it::readonly_reports_support as support;
 
 use std::{fs, path::Path, path::PathBuf, time::SystemTime};
 
@@ -70,24 +69,22 @@ async fn workspace_symbols(session: &mut Session, query: &str) -> Vec<Value> {
     response["result"].as_array().cloned().unwrap_or_default()
 }
 
-async fn wait_for_workspace_symbol(session: &mut Session, name: &str, uri: &str) {
-    let result = tokio::time::timeout(std::time::Duration::from_secs(30), async {
-        loop {
-            let symbols = workspace_symbols(session, name).await;
-            if symbols
-                .iter()
-                .any(|symbol| symbol["name"] == name && symbol["location"]["uri"] == uri)
-            {
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+async fn wait_for_workspace_symbol(session: &mut Session, name: &str, uri: &str, present: bool) {
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        let symbols = workspace_symbols(session, name).await;
+        let found = symbols
+            .iter()
+            .any(|symbol| symbol["name"] == name && symbol["location"]["uri"] == uri);
+        if found == present {
+            return;
         }
-    })
-    .await;
-    assert!(
-        result.is_ok(),
-        "workspace symbol {name} did not appear at {uri}"
-    );
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "expected {name} at {uri} to have presence {present}: {symbols:?}"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
 }
 
 async fn diagnostics(session: &mut Session, uri: &str) -> Vec<Value> {
@@ -154,13 +151,10 @@ async fn removing_a_folder_withdraws_its_closed_workspace_symbols() {
     let uri = file_uri(&root.join("provider.tcl"));
     let mut session = Session::start().await;
     folder_event(&mut session, &root, true).await;
-    let before = workspace_symbols(&mut session, "disk_helper").await;
-    assert!(
-        before.iter().any(|symbol| symbol["name"] == "disk_helper"),
-        "{before:?}"
-    );
+    wait_for_workspace_symbol(&mut session, "disk_helper", &uri, true).await;
 
     folder_event(&mut session, &root, false).await;
+    wait_for_workspace_symbol(&mut session, "disk_helper", &uri, false).await;
     let after = workspace_symbols(&mut session, "disk_helper").await;
     assert!(
         after.iter().all(|symbol| symbol["location"]["uri"] != uri),
@@ -263,11 +257,11 @@ async fn disk_change_does_not_replace_an_open_buffer_and_deleted_close_drops_it(
     let companion_uri = file_uri(&companion);
     let mut session = Session::start().await;
     folder_event(&mut session, &root, true).await;
-    wait_for_workspace_symbol(&mut session, "disk_version", &uri).await;
+    wait_for_workspace_symbol(&mut session, "disk_version", &uri, true).await;
     session
         .open(&uri, "proc buffer_version {} {}\n", "tcl8.6")
         .await;
-    wait_for_workspace_symbol(&mut session, "buffer_version", &uri).await;
+    wait_for_workspace_symbol(&mut session, "buffer_version", &uri, true).await;
 
     fs::write(&path, "proc changed_on_disk {} {}\n").unwrap();
     fs::write(&companion, "proc watched_companion {} {}\n").unwrap();
@@ -281,8 +275,8 @@ async fn disk_change_does_not_replace_an_open_buffer_and_deleted_close_drops_it(
         )
         .await;
     // The closed companion's symbol confirms that the watched batch was indexed.
-    wait_for_workspace_symbol(&mut session, "watched_companion", &companion_uri).await;
-    wait_for_workspace_symbol(&mut session, "buffer_version", &uri).await;
+    wait_for_workspace_symbol(&mut session, "watched_companion", &companion_uri, true).await;
+    wait_for_workspace_symbol(&mut session, "buffer_version", &uri, true).await;
     let disk = workspace_symbols(&mut session, "changed_on_disk").await;
     assert!(
         disk.is_empty(),

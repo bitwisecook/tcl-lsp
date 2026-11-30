@@ -638,8 +638,6 @@ impl ConfiguredProviderSources {
 
 pub(super) enum ProviderSourceAccess<'a> {
     Supplied(&'a ConfiguredProviderSources),
-    #[cfg(test)]
-    Standalone(&'a dyn vfs::SourceStore),
 }
 
 impl ProviderSourceAccess<'_> {
@@ -651,25 +649,6 @@ impl ProviderSourceAccess<'_> {
     ) -> InventoryResult {
         match self {
             Self::Supplied(sources) => sources.inventory(path, target, resolver),
-            #[cfg(test)]
-            Self::Standalone(store) => {
-                let (text, _) = store
-                    .read_source(path)
-                    .map_err(|_| ProviderSourceUnavailable::MissingSource)?;
-                let target = target.ok_or(ProviderSourceUnavailable::MissingMapping)?;
-                let analysis = Analyser::new()
-                    .structure_only()
-                    .analyse(&text, target.dialect_profile_name());
-                let input = analysis
-                    .resolved_input
-                    .clone()
-                    .ok_or(ProviderSourceUnavailable::SourceCurrency)?;
-                Ok(Arc::new(ProviderSourceInventory {
-                    text: Arc::from(text),
-                    input: Arc::new(input),
-                    analysis,
-                }))
-            }
         }
     }
 }

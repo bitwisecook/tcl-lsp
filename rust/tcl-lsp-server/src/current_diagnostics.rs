@@ -17,23 +17,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Source-associated completion of the existing push diagnostic pipeline.
 
-#[cfg(test)]
-use super::{
-    AnalysisResult, DeliveryCtx, DiagInputs, EvidenceHandles, Path, TrackedRwLock,
-    core_workspace_index, next_pull_diag_result_id,
-};
 use super::{
     Arc, Backend, DiagSlot, DocumentPathAdmission, DocumentPublication, DocumentState, HashMap,
     Mutex, PublishedSourcePath, PullDiagEntry, Uri, WorkspaceDiagnosticSources, is_apl_source,
     jsonrpc,
-};
-#[cfg(test)]
-use super::{
-    DiagnosticPublishOutcome, DocumentDiagnosticParams, DocumentDiagnosticReport,
-    DocumentDiagnosticReportResult, FromStr, FullDocumentDiagnosticReport, LanguageServer, PathBuf,
-    PublishTiming, TrackedMutexGuard, WorkspaceDiagnosticParams, WorkspaceDiagnosticReportResult,
-    WorkspaceDocumentDiagnosticReport, run_diagnostics_core, sync_evaluator_epoch,
-    sync_overlay_epoch, vfs,
 };
 use serde::{Deserialize, Serialize};
 
@@ -138,12 +125,6 @@ pub(super) struct CurrentDiagnosticInput {
     database_revision: salsa::Revision,
 }
 
-#[cfg(test)]
-struct CurrentDiagnosticRead<'a> {
-    _database: TrackedMutexGuard<'a, tcl_lsp_db::TclDatabase>,
-    _files: TrackedMutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
-}
-
 impl CurrentDiagnosticInput {
     pub(super) fn matches_locked(
         &self,
@@ -166,33 +147,6 @@ impl CurrentDiagnosticInput {
             return Err(DiagnosticUnavailable::Stale);
         }
         Ok(())
-    }
-
-    #[cfg(test)]
-    fn lock_current<'a>(
-        &self,
-        backend: &'a Backend,
-        uri: &Uri,
-        admission: &DocumentPathAdmission,
-    ) -> Result<CurrentDiagnosticRead<'a>, DiagnosticUnavailable> {
-        let db = backend
-            .db
-            .try_lock()
-            .map_err(|_| DiagnosticUnavailable::Pending)?;
-        let files = backend
-            .db_files
-            .try_lock()
-            .map_err(|_| DiagnosticUnavailable::Pending)?;
-        let published = backend
-            .source_path_admissions
-            .lock()
-            .map_err(|_| DiagnosticUnavailable::Context)?;
-        self.matches_locked(uri, admission, &db, &files, &published)?;
-        drop(published);
-        Ok(CurrentDiagnosticRead {
-            _database: db,
-            _files: files,
-        })
     }
 }
 
@@ -266,16 +220,6 @@ impl Backend {
         serde_json::to_value(answer)
             .map(Some)
             .map_err(|_| jsonrpc::Error::internal_error())
-    }
-
-    #[cfg(test)]
-    async fn current_diagnostic_input(
-        &self,
-        expected: &DiagnosticSourceExpectation,
-        admission: &DocumentPathAdmission,
-    ) -> Result<CurrentDiagnosticInput, DiagnosticUnavailable> {
-        self.current_diagnostic_input_parts(&expected.uri, &expected.source, admission)
-            .await
     }
 
     /// Retain the checked document input's actual command store across

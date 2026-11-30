@@ -10,10 +10,9 @@
 
 #![recursion_limit = "256"]
 
-#[path = "readonly_reports/support.rs"]
-mod support;
 use serde_json::json;
 use support::Session;
+use tcl_lsp_server_it::readonly_reports_support as support;
 
 #[tokio::test]
 async fn code_action_handler_bigip_conf_offers_partition_rename() {

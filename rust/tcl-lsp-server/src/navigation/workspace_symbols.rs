@@ -184,58 +184,6 @@ impl Backend {
         Ok(Some(document.normalised_for_analysis()))
     }
 
-    /// The `workspace/symbol` matches contributed by **open** documents the
-    /// workspace index does not currently hold.
-    ///
-    /// `did_open` drops the opened document's index entry — its on-disk
-    /// records stop being authoritative the moment a live buffer exists — and
-    /// the debounced diagnostics publish is what re-adds it.  Between the two
-    /// the file is invisible to the picker, which is exactly the moment a user
-    /// (or a test) searches for something they just opened.  A new
-    /// untitled buffer has the same gap until its first publish.
-    ///
-    /// Bounded by the open-document set and empty in steady state. Each
-    /// captured source retains one independently checked analysis/input owner
-    /// for this request. A publication-pending open retains its fresh seed
-    /// because Salsa may still memoise the pre-open disk source.
-    ///
-    /// A **cancelled** memo read must not be read as "this document has no
-    /// symbols".  [`Self::cached_analysis`] answers `None` for two unrelated
-    /// facts — "there is no salsa input for this URI" and "the read was
-    /// cancelled" — and acting on both by silently dropping the document is
-    /// wrong.  The second is not a fact about the document at
-    /// all, and the write that causes it is the very publish this window
-    /// exists because of: `did_open` schedules the debounced diagnostics run,
-    /// that run's `sync_workspace_call_site_evidence` writes
-    /// `SourceFile::external_call_sites` for the file just opened, and a
-    /// salsa write unwinds every in-flight read.  Lose that race and the
-    /// picker would intermittently answer *nothing* for the file the user had
-    /// just opened.  So a URI that **has** an input falls back to analysis of its
-    /// own buffer, which no concurrent write can cancel. Before live Salsa
-    /// publication it retains the actual [`FreshAnalysisSeed`]. Afterwards
-    /// the existing readonly source/input capture reissues supplied ownership;
-    /// unavailable ownership cannot be read as semantic absence.
-    ///
-    /// An orphan contributes nothing, deliberately, even after a later edit
-    /// restores the Salsa handle its local providers need. Resurrecting it
-    /// from `documents` here would re-ghost every proc in the picker under the
-    /// dead URI. A pending non-orphan is different: a brand-new or untitled
-    /// buffer may simply not have reached its first Salsa publication, so its
-    /// captured live text remains authoritative even without an input handle.
-    #[cfg(test)]
-    pub(in super::super) async fn open_but_unindexed_symbols(
-        &self,
-        query: &str,
-        limit: usize,
-    ) -> DocumentSourceResult<WorkspaceSymbolCandidates> {
-        self.open_but_unindexed_symbols_diagnostic(
-            query,
-            limit,
-            &WorkspaceSymbolDiagnostic::default(),
-        )
-        .await
-    }
-
     async fn open_but_unindexed_symbols_diagnostic(
         &self,
         query: &str,
@@ -414,19 +362,6 @@ impl Backend {
 }
 
 impl Backend {
-    #[cfg(test)]
-    pub(in super::super) async fn workspace_symbol_attempt(
-        &self,
-        query: &str,
-    ) -> DocumentSourceResult<ControlFlow<Option<WorkspaceSymbolResponse>>> {
-        self.workspace_symbol_attempt_diagnostic(
-            query,
-            &WorkspaceSymbolDiagnostic::default(),
-            readonly_reference_reports::MovedIndexRows::Omit,
-        )
-        .await
-    }
-
     pub(in super::super) async fn workspace_symbol_attempt_diagnostic(
         &self,
         query: &str,

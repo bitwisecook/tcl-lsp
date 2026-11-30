@@ -25,14 +25,6 @@ use tcl_lsp_core::config_ini;
 
 use crate::vfs;
 
-/// Lift the analyser's diagnostic records into the LSP wire
-/// shape.  Shared by both the push-based `publish_diagnostics`
-/// path (via `publish_analyser_diagnostics`) and the pull-
-/// based `textDocument/diagnostic` handler.
-/// Resolve a byte `span` to an LSP `Range` through `line_index`.
-/// Shared by every `lift_*_diagnostics` helper so the offset →
-/// (line, character) mapping is identical for analyser, compiler-
-/// check, and optimiser diagnostics.
 /// The startup optimisation profile: the `TCL_LSP_OPTIMISER_PROFILE` env
 /// override (used by the fp/ground-truth battery harness to request the
 /// `full` profile), else the editor default

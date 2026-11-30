@@ -22,9 +22,7 @@
 //! this source test checks which fixes the lightbulb offers ([`check`]).
 
 use std::str::FromStr;
-use std::sync::Arc;
 
-use serde_json::Value;
 use tcl_lsp_core::diagnostic_policy::truth_table::{
     ActionView, Observed, ObservedState, ROWS, Row, Surface, check, offered,
 };
