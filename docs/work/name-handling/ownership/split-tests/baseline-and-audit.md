@@ -94,6 +94,30 @@ Full output is in `/tmp/tcl-split-cfg-failset-on-full.log`. Fallback off and
 the span-target runs were not performed before the pause. The earlier isolated
 Cargo target was removed.
 
+## Compiler integration binary it_4 baseline
+
+At `67e415f0032f0cb8749ac74dc859ce1ed44471ee`, the complete `it_4`
+test list contained 2,183 names. With `CARGO_INCREMENTAL=0`, an isolated
+`CARGO_TARGET_DIR`, and `TCL_REGISTRY_TEST_INSTALL=1`,
+`python3 scripts/dev/failset.py run -- -p tcl-compiler-it --test it_4 --
+--test-threads=4 --skip deeply_nested_collection_loops_do_not_blow_the_static_walk_stack`
+reported 1,787 passes, 395 failures and one filtered test. The fallback-off
+run set `TCL_REGISTRY_TEST_INSTALL=` and used `--test-threads=3` to avoid
+failset's environment-blind cache key; it reported the same totals and the
+same 395 failing names. The named outcomes for all 2,183 tests are in
+[compiler-it4-baseline.tsv](compiler-it4-baseline.tsv). Suite failures have
+not all been rerun individually, so their causes remain unestablished and a
+poisoned shared state may obscure them. The integration harness installs
+surfaces itself in some cases; equal failsets alone do not prove that tests do
+not read the registry.
+
+An initial serial fallback-on run was stopped while the excluded analyser
+depth-stress test had been running for several minutes; it did not reach a
+summary. Full failset summaries are in `/tmp/tcl-split-it4-skip-{on,off}.log`.
+Some tests reported skipping reference Tcl interpreter comparisons because
+the required Tcl versions were unavailable, so their pass flags do not
+establish oracle coverage.
+
 ## Registry baseline
 
 At commit `84e054b9df117b05cbd4a51e5ac27caa41342f16`,
