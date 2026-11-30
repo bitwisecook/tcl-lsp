@@ -327,3 +327,5 @@
 4	tcl-lsp-server-it::command_refinement_workspace_public	test	tcl-lsp-server-it	command_refinement_workspace_public
 4	tcl-lsp-server-it::policy_truth_table_public	test	tcl-lsp-server-it	policy_truth_table_public
 4	tcl-lsp-server-it::library_shadow_public	test	tcl-lsp-server-it	library_shadow_public
+4	tcl-lsp-core-it	lib	tcl-lsp-core-it	tcl_lsp_core_it
+4	tcl-lsp-server-it	lib	tcl-lsp-server-it	tcl_lsp_server_it

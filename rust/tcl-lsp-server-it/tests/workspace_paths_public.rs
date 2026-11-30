@@ -21,7 +21,11 @@
 #[path = "readonly_reports/support.rs"]
 mod support;
 
-use std::{fs, path::Path, path::PathBuf, time::SystemTime};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    time::{Duration, SystemTime},
+};
 
 use serde_json::{Value, json};
 use support::Session;
@@ -69,6 +73,21 @@ async fn workspace_symbols(session: &mut Session, query: &str) -> Vec<Value> {
 fn has_symbol(rows: &[Value], name: &str, uri: &str) -> bool {
     rows.iter()
         .any(|row| row["name"] == name && row["location"]["uri"] == uri)
+}
+
+async fn wait_for_workspace_symbol(session: &mut Session, name: &str, uri: &str, present: bool) {
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
+    loop {
+        let rows = workspace_symbols(session, name).await;
+        if has_symbol(&rows, name, uri) == present {
+            return;
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "expected {name} at {uri} to have presence {present}: {rows:?}"
+        );
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
 }
 
 async fn document_symbols(session: &mut Session, uri: &str) -> Vec<Value> {
@@ -180,18 +199,7 @@ async fn watched_delete_withdraws_workspace_symbols_but_keeps_local_buffer_provi
             json!({"changes": [{"uri": uri, "type": 3}]}),
         )
         .await;
-    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(30);
-    loop {
-        let indexed = workspace_symbols(&mut session, "original_command").await;
-        if !has_symbol(&indexed, "original_command", &uri) {
-            break;
-        }
-        assert!(
-            tokio::time::Instant::now() < deadline,
-            "watched deletion did not withdraw the symbol: {indexed:?}"
-        );
-        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-    }
+    wait_for_workspace_symbol(&mut session, "original_command", &uri, false).await;
 
     session
         .notify(
@@ -237,12 +245,23 @@ async fn watched_delete_withdraws_workspace_symbols_but_keeps_local_buffer_provi
 async fn watched_create_does_not_replace_a_live_buffer_with_disk_text() {
     let root = scratch_dir();
     let path = root.join("created.tcl");
+    fs::write(&path, "proc stale_created_disk {} {}\n").unwrap();
     let uri = file_uri(&path);
     let mut session = Session::start().await;
     add_folder(&mut session, &root).await;
     session
         .open(&uri, "proc live_created_buffer {} {}\n", "tcl8.6")
         .await;
+
+    wait_for_workspace_symbol(&mut session, "live_created_buffer", &uri, true).await;
+    fs::remove_file(&path).unwrap();
+    session
+        .notify(
+            "workspace/didChangeWatchedFiles",
+            json!({"changes": [{"uri": uri, "type": 3}]}),
+        )
+        .await;
+    wait_for_workspace_symbol(&mut session, "live_created_buffer", &uri, false).await;
 
     fs::write(&path, "proc stale_created_disk {} {}\n").unwrap();
     session
@@ -251,6 +270,7 @@ async fn watched_create_does_not_replace_a_live_buffer_with_disk_text() {
             json!({"changes": [{"uri": uri, "type": 1}]}),
         )
         .await;
+    wait_for_workspace_symbol(&mut session, "live_created_buffer", &uri, true).await;
 
     let local = document_symbols(&mut session, &uri).await;
     assert!(
@@ -265,10 +285,10 @@ async fn watched_create_does_not_replace_a_live_buffer_with_disk_text() {
             .all(|symbol| symbol["name"] != "stale_created_disk"),
         "a watched create cannot replace live editor content: {local:?}"
     );
-    let workspace = workspace_symbols(&mut session, "live_created_buffer").await;
+    let workspace = workspace_symbols(&mut session, "stale_created_disk").await;
     assert!(
-        has_symbol(&workspace, "live_created_buffer", &uri),
-        "the created backing path can publish the still-live buffer: {workspace:?}"
+        !has_symbol(&workspace, "stale_created_disk", &uri),
+        "the created backing path publishes the live buffer: {workspace:?}"
     );
     session.stop().await;
     fs::remove_dir_all(root).ok();

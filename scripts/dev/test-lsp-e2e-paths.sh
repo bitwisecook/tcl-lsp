@@ -4,10 +4,9 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Contract tests for the fail-closed native lsp-e2e archive closure. This is
-# separate from root Rust tests because the archive executes only
-# tcl-lsp-server's test package, while it compiles that package's exact local
-# dependency closure with all features.
+# Contract tests for fail-closed classification of native lsp-e2e changes.
+# Classify the archive's dependency closure and selected workspace siblings
+# that now carry the dependencies' public integration tests.
 set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -44,6 +43,10 @@ expect_invalid() {
 
 expect_relevant rust/tcl-lsp-server/src/lib.rs
 expect_relevant rust/tcl-lsp-server/tests/e2e/completion.rs
+for package in tcl-bigip tcl-bigip-query tcl-diagram tcl-explorer tcl-irules \
+    tcl-lsp-core tcl-lsp-db tcl-lsp-server; do
+    expect_relevant "rust/$package-it/Cargo.toml"
+done
 expect_relevant rust/tcl-compiler/src/lib.rs
 expect_relevant rust/tcl-registry/src/spec.rs
 expect_relevant rust/tcl-vm/src/lib.rs
@@ -68,7 +71,6 @@ expect_unrelated docs/design/compiler/wasm-native-lowering.md
 expect_unrelated editors/vscode/src/test/runTest.ts
 expect_unrelated rust/tcl-lsp-server-wasm/src/lib.rs
 expect_unrelated rust/tcl-irule-test/src/lib.rs
-# The -it crates and the runtime port sit outside tcl-lsp-server's closure.
 expect_unrelated rust/tcl-spec-hooks-it/tests/it_2/main.rs
 expect_unrelated runtime/rust/src/lib.rs
 expect_invalid ""
@@ -137,21 +139,25 @@ while pending:
             seen.add(dependency_id)
             pending.append(dependency_id)
 
-actual = {
-    Path(packages[package_id]["manifest_path"]).resolve().parent.relative_to(root).as_posix()
-    for package_id in seen
-}
-expected = {
+def package_path(package_id):
+    return Path(packages[package_id]["manifest_path"]).resolve().parent.relative_to(root).as_posix()
+
+closure = {package_path(package_id) for package_id in seen}
+workspace = {package_path(package_id) for package_id in metadata["workspace_members"]}
+siblings = {f"{path}-it" for path in closure} & workspace
+classified = {
     line.strip()
     for line in manifest.read_text(encoding="utf-8").splitlines()
     if line.strip() and not line.strip().startswith("#")
 }
-if actual != expected:
+missing = closure - classified
+extra = classified - closure - siblings
+if missing or extra:
     print("lsp-e2e cargo metadata closure drift", file=sys.stderr)
-    print("missing:", sorted(actual - expected), file=sys.stderr)
-    print("extra:", sorted(expected - actual), file=sys.stderr)
+    print("missing dependencies:", sorted(missing), file=sys.stderr)
+    print("unexpected package roots:", sorted(extra), file=sys.stderr)
     raise SystemExit(1)
-print(f"lsp-e2e cargo metadata closure contract passed ({len(actual)} local packages)")
+print(f"lsp-e2e classifier covers {len(closure)} local dependencies and {len(classified - closure)} workspace test siblings")
 PY
 
 # The channel evaluates the base-commit classifier for PRs. A malformed

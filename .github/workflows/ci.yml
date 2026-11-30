@@ -154,7 +154,8 @@ jobs:
   #                    build/test inputs changed. Missing/ambiguous changed-file
   #                    data fails closed to true.
   #   lsp_e2e_changed — the committed `tcl-lsp-server --all-features`
-  #                    archive closure or a direct e2e fixture changed. The
+  #                    archive closure, an included integration-test sibling,
+  #                    or a direct e2e fixture changed. The
   #                    required aggregate still runs; only archive production,
   #                    partition execution, and proof transfer step-skip when
   #                    the closure is demonstrably unaffected.
@@ -1223,7 +1224,7 @@ jobs:
   #                     still the long pole.
   #   lsp-e2e           the native lsp_e2e suite: spawns the real tcl-lsp-server
   #                     via nextest's archived runtime path and drives LSP JSON-RPC
-  #                     over stdio (rust/tcl-lsp-server/tests/*_e2e.rs)
+  #                     over stdio (rust/tcl-lsp-server/tests/e2e.rs)
   #   cargo-deny        supply-chain audit, isolated so a denial is attributable
   #                     independently of the test surface
   #   wasm-real-link    the real whole-program WASM link, with the only CI
@@ -1268,9 +1269,8 @@ jobs:
   # against locked Cargo metadata and proves that every non-ignored testcase is
   # selected exactly once, so target drift or a bad filter fails closed.
   #
-  # `tcl-lsp-server` is excluded from rust-tests-shard because lsp-e2e runs that crate
-  # in full.  The crate declares no [features], so dropping it from the
-  # `--all-features` workspace run costs no coverage.
+  # lsp-e2e runs the full `tcl-lsp-server` suite. The workspace shards run
+  # the public integration tests in `tcl-lsp-server-it`.
   rust-tests-shard:
     name: rust-tests-shard (${{ matrix.shard }})
     # Unaffected changes retain the aggregate status without allocating five

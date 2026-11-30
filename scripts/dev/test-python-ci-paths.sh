@@ -4,7 +4,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Contract tests for the Python suite's native-engine dependency closure,
+# Contract tests for the Python suite's path classifier, native-engine
 # source-content cache identity, and fail-closed CI wiring.
 
 set -eu
@@ -47,7 +47,6 @@ local_packages=$(
 )
 [ -n "$local_packages" ] || fail "Python engine lockfile has no local packages"
 
-closure_dirs=''
 expected_roots=''
 for package in $local_packages; do
     case "$package" in
@@ -66,7 +65,6 @@ for package in $local_packages; do
     esac
     [ -f "$REPO_ROOT/$directory/Cargo.toml" ] \
         || fail "local package $package maps to missing $directory/Cargo.toml"
-    closure_dirs="$closure_dirs $directory"
     expected_roots="$expected_roots
 $package_root"
     expect_relevant "$directory/Cargo.toml"
@@ -76,19 +74,46 @@ done
 expected_roots=$(printf '%s\n' "$expected_roots" | sed '/^$/d' | LC_ALL=C sort -u)
 manifest_roots=$(sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d' \
     "$SCRIPT_DIR/python-engine-package-paths.txt" | LC_ALL=C sort -u)
-if [ "$manifest_roots" != "$expected_roots" ]; then
-    echo "Python engine package closure differs from its lockfile:" >&2
-    printf 'expected:\n%s\nactual:\n%s\n' "$expected_roots" "$manifest_roots" >&2
-    exit 1
-fi
+workspace_roots=$(
+    cargo metadata --locked --no-deps --format-version 1 --manifest-path "$REPO_ROOT/Cargo.toml" |
+        python3 -c '
+import json
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+metadata = json.load(sys.stdin)
+members = set(metadata["workspace_members"])
+for package in metadata["packages"]:
+    if package["id"] in members:
+        print(Path(package["manifest_path"]).resolve().parent.relative_to(root).as_posix())
+' "$REPO_ROOT"
+) || fail "cannot derive workspace package roots"
+
+for directory in $manifest_roots; do
+    if printf '%s\n' "$expected_roots" | grep -Fxq "$directory"; then
+        continue
+    fi
+    case "$directory" in
+        *-it)
+            if printf '%s\n' "$expected_roots" | grep -Fxq "${directory%-it}" &&
+                printf '%s\n' "$workspace_roots" | grep -Fxq "$directory"; then
+                continue
+            fi
+            ;;
+    esac
+    fail "Python engine classifier lists unexpected package root $directory"
+done
+
+for package in tcl-bigip tcl-bigip-query tcl-diagram tcl-irules; do
+    expect_relevant "rust/$package-it/Cargo.toml"
+done
 
 for manifest in "$REPO_ROOT"/rust/*/Cargo.toml; do
     directory=rust/$(basename "$(dirname "$manifest")")
-    in_closure=no
-    for known in $closure_dirs; do
-        [ "$known" = "$directory" ] && in_closure=yes
-    done
-    [ "$in_closure" = yes ] && continue
+    if printf '%s\n' "$manifest_roots" | grep -Fxq "$directory"; then
+        continue
+    fi
     expect_unrelated "$directory/src/lib.rs"
 done
 
@@ -127,6 +152,8 @@ done
 for excluded in \
     editors/vscode/src/extension.ts \
     rust/bigip-report-gen/python/tests/test_engine.py \
+    rust/tcl-bigip-it/Cargo.toml \
+    rust/tcl-bigip-it/tests/integration.rs \
     rust/tcl-codegen-it/tests/it_2/codegen.rs \
     rust/tcl-bigip/examples/dump_apl.rs; do
     if grep -Fxq "$excluded" "$listed_file"; then

@@ -1,22 +1,26 @@
 # Local package source roots in the locked bigip-report-gen-py dependency
-# closure. The report root deliberately covers its Rust/Python packages and
+# closure and selected integration-test siblings. The report root deliberately covers its Rust/Python packages and
 # the templates, generated front-end, and WASM assets embedded by the Rust
 # report library. scripts/dev/test-python-ci-paths.sh derives the package
-# closure from rust/bigip-report-gen/python/Cargo.lock and rejects drift.
+# closure from rust/bigip-report-gen/python/Cargo.lock and checks the siblings.
 rust/bigip-report-gen
 rust/tcl-bigip
+rust/tcl-bigip-it
 rust/tcl-bigip-io
 rust/tcl-bigip-query
+rust/tcl-bigip-query-it
 rust/tcl-bigip-schema
 rust/tcl-bytecode-tables
 rust/tcl-cmd-core
 rust/tcl-compiler
 rust/tcl-core-types
 rust/tcl-diagram
+rust/tcl-diagram-it
 rust/tcl-dialect
 rust/tcl-expr
 rust/tcl-f5mku
 rust/tcl-irules
+rust/tcl-irules-it
 rust/tcl-lexer
 rust/tcl-names
 rust/tcl-native-model

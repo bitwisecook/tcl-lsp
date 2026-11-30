@@ -117,13 +117,14 @@ external-default-features = "allow"
 # Analysis layers may enter through the listed wrappers. The xtask crate-layer
 # gate checks workspace edges with this same policy before the full deny audit.
 deny = [
-    { name = "tcl-source", wrappers = ["bpf-tcl-ir", "tcl-cli", "tcl-codegen", "tcl-codegen-it", "tcl-compiler", "tcl-compiler-it", "tcl-diagram", "tcl-explorer", "tcl-irule-test", "tcl-irules", "tcl-lsp-core", "tcl-lsp-db", "tcl-lsp-server", "tcl-mcp", "tcl-spec-studio", "tcl-spectcl", "tcl-sslictcl", "tcl-vm-it", "xtask"] },
-    { name = "tcl-names", wrappers = ["tcl-codegen", "tcl-codegen-it", "tcl-compiler", "tcl-compiler-it", "tcl-explorer", "tcl-lsp-core", "tcl-lsp-server", "tcl-spectcl"] },
+    { name = "tcl-source", wrappers = ["bpf-tcl-ir", "tcl-cli", "tcl-codegen", "tcl-codegen-it", "tcl-compiler", "tcl-compiler-it", "tcl-diagram", "tcl-explorer", "tcl-irule-test", "tcl-irules", "tcl-lsp-core", "tcl-lsp-core-it", "tcl-lsp-db", "tcl-lsp-server", "tcl-mcp", "tcl-spec-studio", "tcl-spectcl", "tcl-sslictcl", "tcl-vm-it", "xtask"] },
+    { name = "tcl-names", wrappers = ["tcl-codegen", "tcl-codegen-it", "tcl-compiler", "tcl-compiler-it", "tcl-explorer", "tcl-lsp-core", "tcl-lsp-core-it", "tcl-lsp-server", "tcl-spectcl"] },
     { name = "tcl-bigip-schema", wrappers = ["tcl-bigip", "tcl-bigip-query", "tcl-bigip-query-it", "xtask"] },
     { name = "tcl-lsp-db", wrappers = ["tcl-lsp-db-it", "tcl-lsp-server"] },
     { name = "tcl-lsp-core", wrappers = [
         "bigip-query-wasm", "f5-cli", "f5-xc", "f5-xc-it", "tcl-cli", "tcl-cli-support",
-        "tcl-lsp-db", "tcl-lsp-db-it", "tcl-lsp-server", "tcl-mcp", "tcl-spec-studio",
+        "tcl-lsp-core-it", "tcl-lsp-db", "tcl-lsp-db-it", "tcl-lsp-server", "tcl-lsp-server-it",
+        "tcl-mcp", "tcl-spec-studio",
         "tcl-spectcl", "tcl-spectcl-it", "xtask",
     ] },
     { name = "tcl-codegen", wrappers = [
@@ -136,7 +137,7 @@ deny = [
         "tcl-cli-support", "tcl-codegen", "tcl-codegen-it", "tcl-compiler-it", "tcl-debugger",
         "tcl-diagram", "tcl-diagram-it", "tcl-engine-tclvm", "tcl-explorer", "tcl-fuzz",
         "tcl-irule-test", "tcl-irule-test-it", "tcl-irules", "tcl-irules-it", "tcl-lsp-core",
-        "tcl-lsp-db", "tcl-lsp-db-it", "tcl-lsp-server", "tcl-mcp", "tcl-spec-hooks",
+        "tcl-lsp-core-it", "tcl-lsp-db", "tcl-lsp-db-it", "tcl-lsp-server", "tcl-mcp", "tcl-spec-hooks",
         "tcl-spec-hooks-it", "tcl-spec-studio", "tcl-spec-studio-it", "tcl-spectcl",
         "tcl-spectcl-it", "tcl-sslictcl", "tcl-vm-cli", "tcl-vm-it", "tcl-vm-wasm", "xtask",
     ] },

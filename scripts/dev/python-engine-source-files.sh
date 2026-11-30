@@ -8,11 +8,10 @@
 # wheel. This is shared by the local venv stamp and GitHub Actions cache key.
 #
 # The Python job deliberately classifies whole dependency packages as relevant:
-# a Rust test change still needs the binding tests to run. The wheel cache stays
-# broad by default, because library sources may deliberately include fixture
-# data under `tests/`. It omits only exact Cargo target roots that are solely
-# integration tests, examples, or benches, plus the Python binding's own pytest
-# tree; neither is compiled by maturin into the extension.
+# a Rust test change still needs the binding tests to run. The wheel cache
+# considers only roots that contain a native-engine dependency. Within those
+# roots it includes fixture data under `tests/` that library sources can embed,
+# while omitting exact test, example, and bench targets and the pytest tree.
 
 set -eu
 
@@ -35,8 +34,9 @@ awk '
 
 paths=$(mktemp)
 target_roots=$(mktemp)
+dependency_roots=$(mktemp)
 filtered=$(mktemp)
-trap 'rm -f "$paths" "$target_roots" "$filtered"' EXIT HUP INT TERM
+trap 'rm -f "$paths" "$target_roots" "$dependency_roots" "$filtered"' EXIT HUP INT TERM
 
 if ! cargo metadata --locked --format-version 1 \
     --manifest-path "$REPO_ROOT/rust/bigip-report-gen/python/Cargo.toml" | \
@@ -47,6 +47,22 @@ from pathlib import Path
 
 root = Path(sys.argv[1]).resolve()
 metadata = json.load(sys.stdin)
+local_directories = {
+    Path(package["manifest_path"]).resolve().parent
+    for package in metadata["packages"]
+    if package["source"] is None
+}
+manifest = Path(sys.argv[2])
+with Path(sys.argv[3]).open("w", encoding="utf-8") as dependency_roots:
+    for path in manifest.read_text(encoding="utf-8").splitlines():
+        if not path.strip() or path.lstrip().startswith("#"):
+            continue
+        directory = root / path
+        if not directory.is_dir():
+            sys.exit(f"missing Python engine package root: {path}")
+        if any(directory == local or directory in local.parents for local in local_directories):
+            print(path, file=dependency_roots)
+
 kinds_by_source = {}
 for package in metadata["packages"]:
     for target in package["targets"]:
@@ -60,22 +76,17 @@ for source, kinds in kinds_by_source.items():
         print(source.relative_to(root).as_posix())
     except ValueError:
         pass
-    ' "$REPO_ROOT" > "$target_roots"; then
-    echo "cannot derive Python engine non-compilation target roots" >&2
+    ' "$REPO_ROOT" "$PACKAGE_MANIFEST" "$dependency_roots" > "$target_roots"; then
+    echo "cannot derive Python engine dependency and non-compilation target roots" >&2
     exit 2
 fi
 
 while IFS= read -r package_root || [ -n "$package_root" ]; do
-    case "$package_root" in '' | \#*) continue ;; esac
-    if [ ! -d "$REPO_ROOT/$package_root" ]; then
-        echo "missing Python engine package root: $package_root" >&2
-        exit 2
-    fi
     git -C "$REPO_ROOT" ls-files -- "$package_root" >> "$paths"
-done < "$PACKAGE_MANIFEST"
+done < "$dependency_roots"
 
 awk '
-    NR == FNR { omit[$0] = 1; next }
+    FILENAME == ARGV[1] { omit[$0] = 1; next }
     $0 ~ /^rust\/bigip-report-gen\/python\/tests\// { next }
     !($0 in omit) { print }
 ' "$target_roots" "$paths" > "$filtered"

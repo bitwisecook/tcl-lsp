@@ -85,14 +85,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/lsp-native-diagnostics"
-          cargo nextest list -p tcl-lsp-server --all-features --message-format json > "$RUNNER_TEMP/lsp-native-diagnostics/selected.json"
+          cargo nextest list -p tcl-lsp-server -p tcl-lsp-server-it --all-features --message-format json > "$RUNNER_TEMP/lsp-native-diagnostics/selected.json"
       - name: Run native LSP tests
         run: |
           set -euo pipefail
           python3 scripts/dev/nextest-terminal-capture.py \
             --selected-json "$RUNNER_TEMP/lsp-native-diagnostics/selected.json" \
             --output-dir "$RUNNER_TEMP/lsp-native-diagnostics/capture" -- \
-            cargo nextest run -p tcl-lsp-server --all-features --no-fail-fast \
+            cargo nextest run -p tcl-lsp-server -p tcl-lsp-server-it --all-features --no-fail-fast \
             --message-format libtest-json-plus --message-format-version 0.1 \
             2>&1 | tee "$RUNNER_TEMP/lsp-native-diagnostics/test.log"
       - name: Capture synthetic native replies after failure
