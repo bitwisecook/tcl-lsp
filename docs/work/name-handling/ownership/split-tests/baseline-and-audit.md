@@ -39,6 +39,19 @@ compiler boundaries, not partitions. In particular they omit integration and
 macro-generated tests and the other named extractions. The requested
 `build_atlas.py` was absent from the checkout.
 
+## Lowering overlap census check
+
+A source-path and test-leaf join compared the static candidate census with the
+item 254 ledger. All 864 candidates in the step's retained source modules
+matched unique ledger keys; all 912 candidates tagged P08, P10 or P11 also
+matched and recorded the paused compiler integration alternative. These are
+separate checks over overlapping sets, not additive totals. The census omits
+generated and external integration tests. Apparent missing target strings
+included abbreviated `P08 compiler-it` references and tests whose supported
+split candidate belongs to binding, unit or syntax. A source review of the
+flagged SSA cases did not establish a separate lowering harness. No target
+was selected for a paused overlap.
+
 ## Dialect-threading integration baseline
 
 The four item 254 integration candidates were surveyed with
