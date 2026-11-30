@@ -112,6 +112,14 @@ poisoned shared state may obscure them. The integration harness installs
 surfaces itself in some cases; equal failsets alone do not prove that tests do
 not read the registry.
 
+Fifty failing P03 identities matched to the diagnostics ledger were rerun as
+fresh exact-test processes in each registry-install mode. All 100 isolated
+runs failed with assertion or panic output; none contained a missing-surface
+or poisoned-mutex marker. Their names and assertion details are in
+[compiler-it4-p03-diagnostics-isolated.tsv](compiler-it4-p03-diagnostics-isolated.tsv).
+Inter-test ordering is therefore not necessary for these failures; their
+semantic causes and any intra-test cache effects remain unestablished.
+
 An initial serial fallback-on run was stopped while the excluded analyser
 depth-stress test had been running for several minutes; it did not reach a
 summary. Full failset summaries are in `/tmp/tcl-split-it4-skip-{on,off}.log`.

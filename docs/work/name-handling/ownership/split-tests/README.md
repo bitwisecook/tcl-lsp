@@ -8,6 +8,8 @@ and the named [compiler failset](compiler-baseline.tsv) for commands, results,
 isolated failures and recovery of the registry draft.
 The named [compiler integration it_4 baseline](compiler-it4-baseline.tsv)
 records both fallback modes, including the one filtered depth-stress test.
+Fifty matched diagnostics failures also reproduce in
+[isolated exact-test runs](compiler-it4-p03-diagnostics-isolated.tsv).
 
 | Extraction | Draft count and package | Open boundary |
 |---|---|---|
