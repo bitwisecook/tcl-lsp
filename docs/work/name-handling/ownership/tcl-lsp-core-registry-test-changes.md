@@ -683,3 +683,7 @@ The public completion API returns a vector, so the migrated negative controls in
 
 - `original_source_tail_geometry_refuses_changed_full_config_and_escaped_components`: removed the private `original_plain_source_command_tail` assertions that a retained logical declaration exposes the literal `recur` tail and refuses a changed full lexer configuration or an escaped name component. Public linked editing additionally requires a linked self-reference and does not expose this selector; public static-value geometry does not establish source currency or the plain-word restriction.
 - `frozen_self_heads_use_the_reached_receiver_instead_of_the_lexical_class`: retained public definition and reference assertions for the reached inherited `Base::ping` receiver. Removed private `method_at_cursor` assertions that a deferred receiver and two mutation/rebinding cases abstain, plus its editable-selector check. Public definition can independently resolve conditional or lexical advice, so its result does not expose that private selector's refusal.
+
+## Subsequent verification
+
+The fallback-disabled generic core run again reported 500 passes and three existing library failures, and 117 passes and 808 conformance failures because Tcl 8.4 is unavailable. It reported no missing-surface panic. The core and core-it all-target check passed. Proof-page links and descriptions were checked against migrated assertions and updated to their public coverage or to explicit coverage gaps.

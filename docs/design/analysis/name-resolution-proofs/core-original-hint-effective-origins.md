@@ -30,8 +30,8 @@ This Rust consumer contract has no native execution receipt.
 
 - [rust/tcl-lsp-core/src/original_invocation.rs](../../../../rust/tcl-lsp-core/src/original_invocation.rs), `selected_registry_words`: Reborrow complete current original arguments and selected descriptor with independent origins.
 - [rust/tcl-lsp-core/src/inlay_hints.rs](../../../../rust/tcl-lsp-core/src/inlay_hints.rs), `emit_original_builtin_hints`: Map prototype roles through effective arguments rather than written token counts.
-- [rust/tcl-lsp-core/src/inlay_hints.rs](../../../../rust/tcl-lsp-core/src/inlay_hints.rs), `inlay_hints::original_hint_tests::original_builtin_alias_and_expansion_hints_keep_effective_slots_and_original_extents` (linked): Alias prefix and expansion children preserve exact argument positions and source anchors.
-- [rust/tcl-lsp-core/src/inlay_hints.rs](../../../../rust/tcl-lsp-core/src/inlay_hints.rs), `inlay_hints::original_hint_tests::original_builtin_hints_use_retained_descriptor_and_do_not_borrow_shadowed_prototype` (linked): Require the retained descriptor and refuse a replaced Registry implementation.
+- [rust/tcl-lsp-core-it/tests/core_units/inlay_hints/original_hint_tests.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/inlay_hints/original_hint_tests.rs#L114), `original_builtin_alias_and_expansion_hints_keep_effective_slots_and_original_extents` (linked): Alias prefix and expansion children preserve exact argument positions and source anchors.
+- [rust/tcl-lsp-core-it/tests/core_units/inlay_hints/original_hint_tests.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/inlay_hints/original_hint_tests.rs#L251), `original_builtin_hints_use_retained_descriptor_and_do_not_borrow_shadowed_prototype` (linked): Require the retained descriptor and refuse a replaced Registry implementation.
 
 ## Evidence
 

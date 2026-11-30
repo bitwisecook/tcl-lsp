@@ -41,7 +41,7 @@ No appliance capture for this exact source-handler replacement and proposed-body
 ## Consumer bindings
 
 - [rust/tcl-lsp-core/src/source_structure.rs](../../../../rust/tcl-lsp-core/src/source_structure.rs), `SourceStructure`: Keep measured body-as-data discriminator separate from source geometry and closed descendant traversal.
-- [rust/tcl-lsp-core/src/source_structure.rs](../../../../rust/tcl-lsp-core/src/source_structure.rs), `source_structure::syntax_compaction_tests::original_syntax_regions_reject_body_roles_when_arguments_replace_the_head` (linked): The matched original source remains readonly advisory body geometry, while the separate closed syntax traversal excludes that outer body and retains the authentic lexical substitution. This binding does not claim native Rust execution.
+- Implementation reference for body-alike data and closed syntax traversal. The removed private original-region assertion has no direct public replacement. [source_structure.rs](../../../../rust/tcl-lsp-core/src/source_structure.rs)
 
 ## Evidence
 

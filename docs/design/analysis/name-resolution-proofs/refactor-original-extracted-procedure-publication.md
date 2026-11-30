@@ -30,7 +30,7 @@ This Rust consumer contract has no native execution receipt.
 
 - [rust/tcl-lsp-core/src/original_declaration.rs](../../../../rust/tcl-lsp-core/src/original_declaration.rs), `literal_name_matches_slot`: Project explicit literal API input to the selected C root or Jim flat slot without minting source ownership.
 - [rust/tcl-lsp-core/src/refactor/extract_proc.rs](../../../../rust/tcl-lsp-core/src/refactor/extract_proc.rs), `unique_proc_name`: Choose a free proposed publication only through the current byte owner.
-- [rust/tcl-lsp-core/src/refactor/extract_proc.rs](../../../../rust/tcl-lsp-core/src/refactor/extract_proc.rs), `refactor::extract_proc::original_extract_tests::original_extract_name_collision_uses_publications_without_reporting_maps` (linked): Cleared reporting maps do not hide occupied opaque publication slots.
+- Coverage gap for `original_extract_name_collision_uses_publications_without_reporting_maps`. Former check: Cleared reporting maps do not hide occupied opaque publication slots. [Implementation](../../../../rust/tcl-lsp-core/src/refactor/extract_proc.rs)
 - [rust/tcl-lsp-core/src/refactor/extract_proc.rs](../../../../rust/tcl-lsp-core/src/refactor/extract_proc.rs), `refactor::extract_proc::original_extract_tests::original_extract_name_search_refuses_unknown_or_fully_occupied_slots` (linked): Unknown occupancy and exhausted generated-name search remain terminal.
 
 ## Evidence

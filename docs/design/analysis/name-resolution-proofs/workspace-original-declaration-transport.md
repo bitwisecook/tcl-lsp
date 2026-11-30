@@ -33,7 +33,7 @@ This workspace declaration/URI transport invariant is a Rust implementation cont
 - [rust/tcl-lsp-core/src/workspace_index.rs](../../../../rust/tcl-lsp-core/src/workspace_index.rs), `original_class_declarations`: Projects complete original class metadata with its document owner.
 - [rust/tcl-lsp-core/src/workspace_index.rs](../../../../rust/tcl-lsp-core/src/workspace_index.rs), `original_procedure_candidates`: Uses the shared original publication matcher and preserves URI-qualified candidates.
 - [rust/tcl-lsp-core/src/workspace_index.rs](../../../../rust/tcl-lsp-core/src/workspace_index.rs), `original_class_candidates`: Uses the same shared lookup purpose for document-owned class candidates.
-- [rust/tcl-lsp-core/src/workspace_index.rs](../../../../rust/tcl-lsp-core/src/workspace_index.rs), `tests::original_declaration_inventory_retains_bytes_and_document_ownership` (linked): Opaque original declarations and invocation bytes survive removed display maps, remain independently URI-owned for identical-source documents, and withdraw on removal/replacement.
+- `original_declaration_inventory_retains_bytes_and_document_ownership` (linked): Opaque original declarations and invocation bytes survive removed display maps, remain independently URI-owned for identical-source documents, and withdraw on removal/replacement. [rust/tcl-lsp-core-it/tests/core_units/workspace_index/declarations.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/workspace_index/declarations.rs)
 
 ## Evidence
 

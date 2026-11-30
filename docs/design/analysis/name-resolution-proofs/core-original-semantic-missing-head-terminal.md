@@ -29,7 +29,7 @@ This Rust consumer contract has no native execution receipt.
 ## Consumer bindings
 
 - [rust/tcl-lsp-core/src/semantic_tokens/original.rs](../../../../rust/tcl-lsp-core/src/semantic_tokens/original.rs), `OriginalTokenRoles::has_head`: Prevent missing Native head ownership from falling through to String OO maps.
-- [rust/tcl-lsp-core/src/semantic_tokens/original.rs](../../../../rust/tcl-lsp-core/src/semantic_tokens/original.rs), `semantic_tokens::original::original_missing_head_tests::original_native_missing_head_never_authorises_reporting_oo_overlays` (linked): Missing genuine Native Input/lookup and stale image remain terminal while lexical F5 advice stays separate.
+- [rust/tcl-lsp-core-it/tests/core_units/semantic_tokens/receiver_source_tests.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/semantic_tokens/receiver_source_tests.rs), `original_receiver_public_tokens_refuse_populated_unavailable_and_stale_source`: Public token output withdraws when retained input or current source is unavailable. This does not isolate a missing head from an independently retained dispatch receipt.
 
 ## Evidence
 

@@ -31,9 +31,9 @@ This is a current Rust implementation contract. No native provider observation o
 - [rust/tcl-compiler/src/analyser/types/original_members.rs](../../../../rust/tcl-compiler/src/analyser/types/original_members.rs), `OriginalSourceMemberDeclaration`: Separate canonical readonly name from authentic worker syntax and optional static naming occurrence.
 - [rust/tcl-lsp-core/src/original_oo.rs](../../../../rust/tcl-lsp-core/src/original_oo.rs), `method_word`: Render source candidates under the retained channel and full configuration.
 - [rust/tcl-lsp-core/src/semantic_tokens/original.rs](../../../../rust/tcl-lsp-core/src/semantic_tokens/original.rs), `OriginalTokenRoles::capture`: Require independent static occurrence for a declaration token role.
-- [rust/tcl-lsp-core/src/original_oo.rs](../../../../rust/tcl-lsp-core/src/original_oo.rs), `original_oo::tests::original_readonly_loop_method_candidates_keep_values_separate_from_worker_geometry` (linked): Require two opaque readonly values and exact emitted-word byte roundtrip, without static declaration occurrences.
-- [rust/tcl-lsp-core/src/document_symbols/original.rs](../../../../rust/tcl-lsp-core/src/document_symbols/original.rs), `document_symbols::original::tests::original_readonly_loop_names_are_outline_cards_without_static_declaration_keys` (linked): Require both source cards after class reporting maps are cleared.
-- [rust/tcl-lsp-core/src/semantic_tokens/original.rs](../../../../rust/tcl-lsp-core/src/semantic_tokens/original.rs), `semantic_tokens::original::readonly_member_tests::original_readonly_worker_value_does_not_retag_variable_syntax_as_member_declaration` (linked): Require readonly worker values to remain absent from static member declaration role overrides.
+- Implementation reference for readonly method candidates. The removed assertions on opaque values, emitted-word round trips and missing static occurrences have no direct public replacement. [original_oo.rs](../../../../rust/tcl-lsp-core/src/original_oo.rs)
+- The outline exposes both loop-derived method names. [`original_readonly_loop_names_are_outline_cards_without_static_declaration_keys`](../../../../rust/tcl-lsp-core-it/tests/core_units/document_symbols.rs#L2050)
+- The semantic token stream leaves the written variable reference without a method colour. Derived declaration records are untested here. [`original_readonly_worker_value_does_not_retag_variable_syntax_as_member_declaration`](../../../../rust/tcl-lsp-core-it/tests/core_units/semantic_tokens.rs#L266)
 
 ## Evidence
 

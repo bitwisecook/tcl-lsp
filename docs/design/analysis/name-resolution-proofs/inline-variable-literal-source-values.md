@@ -34,7 +34,7 @@ No BIG-IP appliance result is attached for this precise native source question.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/refactor/inline_variable.rs](../../../../rust/tcl-lsp-core/src/refactor/inline_variable.rs), `refactor::inline_variable::tests::original_inline_variable_requires_exact_definition_and_unobserved_read_without_ui_maps` (linked): Select the exact braced Unicode read and original literal store without reporting variables; refuse stale source. This source consumer assertion is independent of the recorded native shell outcomes.
+- The exact braced Unicode read and original store produce the checked inline edit across the selected dialects. Stale source and missing input refuse. Reporting-map erasure is untested here. [`original_inline_variable_requires_exact_definition_and_unobserved_read`](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor.rs#L3067)
 
 ## Evidence
 

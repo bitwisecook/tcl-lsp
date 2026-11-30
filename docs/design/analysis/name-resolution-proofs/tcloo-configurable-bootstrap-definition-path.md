@@ -47,7 +47,7 @@ No appliance observation for this question.
 No implementation binding is claimed by this observation record.
 
 - [rust/tcl-lsp-core/src/document_symbols.rs](../../../../rust/tcl-lsp-core/src/document_symbols.rs), `document_symbols_from_analysis`: Read genuine selected source class/member headers and withdraw unavailable member/factory roles before generating document outline labels.
-- [rust/tcl-lsp-core/src/document_symbols.rs](../../../../rust/tcl-lsp-core/src/document_symbols.rs), `document_symbols::tests::original_outline_does_not_borrow_tcl9_member_roles_under_tcl86` (linked): Actual Tcl86 source metadata may retain an ordinary class header while unavailable Tcl9 classmethod/property roles supply no member declaration; an unavailable configurable factory supplies no header or outline. This is selected source/header advice, not bootstrap publication.
+- `original_outline_does_not_borrow_tcl9_member_roles_under_tcl86` (linked): The Tcl 8.6 outline omits unsupported Tcl 9 member roles. The private member-metadata emptiness and unavailable-factory receipt are outside this assertion. [rust/tcl-lsp-core-it/tests/core_units/document_symbols.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/document_symbols.rs)
 
 No assertion outcome is attached to these source bindings; software outcomes retain their independently pinned command and image scope.
 

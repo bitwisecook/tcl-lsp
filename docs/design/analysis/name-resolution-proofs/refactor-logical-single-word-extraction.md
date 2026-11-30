@@ -30,9 +30,9 @@ This Rust consumer contract has no native execution receipt.
 
 - [rust/tcl-lsp-core/src/refactor/extract_variable.rs](../../../../rust/tcl-lsp-core/src/refactor/extract_variable.rs), `logical_value_word`: Require a complete lexical value word without operator substring inference.
 - [rust/tcl-lsp-core/src/refactor/extract_variable.rs](../../../../rust/tcl-lsp-core/src/refactor/extract_variable.rs), `unique_logical_command`: Select authored setter metadata from the actual Registry rather than hardcoding a default Registry.
-- [rust/tcl-lsp-core/src/refactor/extract_variable.rs](../../../../rust/tcl-lsp-core/src/refactor/extract_variable.rs), `refactor::extract_variable::tests::logical_complete_value_words_keep_explicit_compatibility_behaviour` (linked): Valid complete literal and substitution words preserve explicit lexical behaviour.
-- [rust/tcl-lsp-core/src/refactor/extract_variable.rs](../../../../rust/tcl-lsp-core/src/refactor/extract_variable.rs), `refactor::extract_variable::tests::logical_invalid_multiword_value_never_becomes_a_four_argument_set` (linked): Invalid multiword values, absent parser and unsafe names refuse.
-- [rust/tcl-lsp-core/src/refactor/extract_variable.rs](../../../../rust/tcl-lsp-core/src/refactor/extract_variable.rs), `refactor::extract_variable::tests::logical_one_line_body_insertion_remains_inside_the_original_body` (linked): One-line procedure insertion stays inside its actual body.
+- `logical_complete_value_words_keep_explicit_compatibility_behaviour` (linked): Valid complete literal and substitution words preserve explicit lexical behaviour. [rust/tcl-lsp-core-it/tests/core_units/refactor.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor.rs)
+- `logical_invalid_multiword_value_never_becomes_a_four_argument_set` (linked): Invalid multiword values, absent parser and unsafe names refuse. [rust/tcl-lsp-core-it/tests/core_units/refactor.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor.rs)
+- `logical_one_line_body_insertion_remains_inside_the_original_body` (linked): One-line procedure insertion stays inside its actual body. [rust/tcl-lsp-core-it/tests/core_units/refactor.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor.rs)
 
 ## Evidence
 

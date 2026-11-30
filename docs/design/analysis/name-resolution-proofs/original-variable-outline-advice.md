@@ -30,7 +30,7 @@ This is a current Rust implementation contract. No native provider observation o
 
 - [rust/tcl-compiler/src/signature_scan/variable_symbol.rs](../../../../rust/tcl-compiler/src/signature_scan/variable_symbol.rs), `OriginalVariableWriteAdvice`: Retain conditional selected write-name syntax without a storage Symbol.
 - [rust/tcl-lsp-core/src/document_symbols/original.rs](../../../../rust/tcl-lsp-core/src/document_symbols/original.rs), `source_outline`: Project current conditional source cards independently of navigation and rename receipts.
-- [rust/tcl-lsp-core/src/document_symbols/original.rs](../../../../rust/tcl-lsp-core/src/document_symbols/original.rs), `document_symbols::original::tests::original_write_advice_cards_do_not_require_or_donate_storage_symbols` (linked): Require distinct opaque source cards with storage/reporting maps absent; reject displaced source and a removed advice inventory.
+- The public outline retains distinct opaque advice cards and provenance, and refuses displaced source. [`original_write_advice_cards_do_not_require_or_donate_storage_symbols`](../../../../rust/tcl-lsp-core-it/tests/core_units/document_symbols.rs#L2028)
 
 ## Evidence
 

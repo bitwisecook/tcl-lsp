@@ -31,8 +31,8 @@ This Rust consumer contract has no native execution receipt.
 - [rust/tcl-lsp-core/src/hover.rs](../../../../rust/tcl-lsp-core/src/hover.rs), `original_math_function_hover`: Render documentation for the independently selected fixed-table, command-table or procedure implementation.
 - [rust/tcl-lsp-core/src/math_function_symbol.rs](../../../../rust/tcl-lsp-core/src/math_function_symbol.rs), `select_at_offset`: Provide current source selection and terminal unknowns to hover.
 - [rust/tcl-compiler/src/command_binding/original_math_function.rs](../../../../rust/tcl-compiler/src/command_binding/original_math_function.rs), `selected_registry_spec`: Supply selected identity metadata without reconstructing a qualified wrapper.
-- [rust/tcl-lsp-core/src/hover.rs](../../../../rust/tcl-lsp-core/src/hover.rs), `hover::original_math_hover_tests::original_math_hover_keeps_fixed_registration_without_a_fake_wrapper` (linked): C 8.4 and Jim cards omit a tcl::mathfunc wrapper or command-table claim.
-- [rust/tcl-lsp-core/src/hover.rs](../../../../rust/tcl-lsp-core/src/hover.rs), `hover::original_math_hover_tests::original_math_hover_uses_the_actual_current_source_and_override` (linked): The selected override card survives cleared reporting maps and refuses displaced source.
+- `original_math_hover_keeps_fixed_registration_without_a_fake_wrapper` (linked): Public hover distinguishes a fixed function-table entry from a command-table wrapper. The reporting-map and invocation mutations have no public counterpart. [rust/tcl-lsp-core-it/tests/core_units/hover/original_math_hover_tests.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/hover/original_math_hover_tests.rs)
+- `original_math_hover_uses_the_actual_current_source_and_override` (linked): Public hover shows the actual override signature and documentation. The private reporting-map mutation and displaced-source selector refusal have no public counterpart. [rust/tcl-lsp-core-it/tests/core_units/hover/original_math_hover_tests.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/hover/original_math_hover_tests.rs)
 
 ## Evidence
 

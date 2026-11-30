@@ -27,8 +27,8 @@ The prior builtin path resolved an available descriptor but discarded it, then a
 - [completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs), `builtin_completions`: retains actual descriptor identity across every existing admission and item projection.
 - [completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs), `grammar_member_completions`: retains separate grammar vocabulary admission and optional selected documentation.
 - [oo_dispatch.rs](../../../../rust/tcl-lsp-core/src/oo_dispatch.rs), `OoFrame::admits_selected_spec`: applies the same existing requirement predicate without another name lookup. Legacy hover keeps its original name-query adapter.
-- [completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs), `completion::selected_catalogue_provider_tests::builtin_filters_keep_the_actual_selected_provider_through_every_gate` (linked): genuine current source/context retains the admitted descriptor despite a later unavailable same-name row with competing operator/member/frame/package/version facts; original negative trait/frame gates and missing/full-config guards stay active.
-- [completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs), `completion::selected_catalogue_provider_tests::grammar_member_details_use_the_same_current_availability_context` (linked): actual grammar vocabulary preserves its own availability and grammar-only candidate while documentation comes from the admitted descriptor.
+- Implementation reference for selecting the genuine current built-in provider. The removed private descriptor and per-gate assertion matrix has no direct public replacement. [completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs)
+- Implementation reference for grammar-member detail and availability lookup. The removed private grammar-context assertion has no direct public replacement. [completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs)
 
 A named test is a coverage binding, not an execution claim. All pre-existing test source/assertions remain unchanged.
 

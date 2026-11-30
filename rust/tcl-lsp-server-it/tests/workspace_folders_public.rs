@@ -70,6 +70,26 @@ async fn workspace_symbols(session: &mut Session, query: &str) -> Vec<Value> {
     response["result"].as_array().cloned().unwrap_or_default()
 }
 
+async fn wait_for_workspace_symbol(session: &mut Session, name: &str, uri: &str) {
+    let result = tokio::time::timeout(std::time::Duration::from_secs(30), async {
+        loop {
+            let symbols = workspace_symbols(session, name).await;
+            if symbols
+                .iter()
+                .any(|symbol| symbol["name"] == name && symbol["location"]["uri"] == uri)
+            {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await;
+    assert!(
+        result.is_ok(),
+        "workspace symbol {name} did not appear at {uri}"
+    );
+}
+
 async fn diagnostics(session: &mut Session, uri: &str) -> Vec<Value> {
     let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
@@ -237,29 +257,33 @@ async fn closing_a_document_reindexes_saved_disk_contents() {
 async fn disk_change_does_not_replace_an_open_buffer_and_deleted_close_drops_it() {
     let root = scratch_dir("disk-open-delete");
     let path = root.join("provider.tcl");
+    let companion = root.join("companion.tcl");
     fs::write(&path, "proc disk_version {} {}\n").unwrap();
     let uri = file_uri(&path);
+    let companion_uri = file_uri(&companion);
     let mut session = Session::start().await;
     folder_event(&mut session, &root, true).await;
+    wait_for_workspace_symbol(&mut session, "disk_version", &uri).await;
     session
         .open(&uri, "proc buffer_version {} {}\n", "tcl8.6")
         .await;
+    wait_for_workspace_symbol(&mut session, "buffer_version", &uri).await;
 
     fs::write(&path, "proc changed_on_disk {} {}\n").unwrap();
+    fs::write(&companion, "proc watched_companion {} {}\n").unwrap();
     session
         .notify(
             "workspace/didChangeWatchedFiles",
-            json!({"changes": [{"uri": uri, "type": 2}]}),
+            json!({"changes": [
+                {"uri": uri, "type": 2},
+                {"uri": companion_uri, "type": 1}
+            ]}),
         )
         .await;
-    let buffer = workspace_symbols(&mut session, "buffer_version").await;
+    // The closed companion's symbol confirms that the watched batch was indexed.
+    wait_for_workspace_symbol(&mut session, "watched_companion", &companion_uri).await;
+    wait_for_workspace_symbol(&mut session, "buffer_version", &uri).await;
     let disk = workspace_symbols(&mut session, "changed_on_disk").await;
-    assert!(
-        buffer
-            .iter()
-            .any(|symbol| symbol["name"] == "buffer_version"),
-        "{buffer:?}"
-    );
     assert!(
         disk.is_empty(),
         "open source remains authoritative: {disk:?}"
@@ -270,6 +294,17 @@ async fn disk_change_does_not_replace_an_open_buffer_and_deleted_close_drops_it(
         .notify(
             "textDocument/didClose",
             json!({"textDocument": {"uri": uri}}),
+        )
+        .await;
+    session
+        .wait_for_message(
+            "diagnostics cleared after closing the deleted file",
+            |value| {
+                value["method"] == "textDocument/publishDiagnostics"
+                    && value["params"]["uri"] == uri
+                    && value["params"]["version"].is_null()
+                    && value["params"]["diagnostics"] == json!([])
+            },
         )
         .await;
     let removed = workspace_symbols(&mut session, "buffer_version").await;

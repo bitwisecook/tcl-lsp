@@ -46,7 +46,7 @@ No BIG-IP appliance result is attached for this precise native source question.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/refactor/inline_variable.rs](../../../../rust/tcl-lsp-core/src/refactor/inline_variable.rs), `refactor::inline_variable::tests::original_inline_variable_rejects_reassigned_cells_observers_and_value_effect_movement` (linked): Keep observer-sensitive replacement refused, independently of unsupported release registration grammar. This source consumer assertion is independent of the recorded native shell outcomes.
+- Keep observer-sensitive replacement refused, independently of unsupported release registration grammar. This source consumer assertion is independent of the recorded native shell outcomes. [`original_inline_variable_rejects_reassigned_cells_observers_and_value_effect_movement`](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor.rs#L3088)
 
 ## Evidence
 

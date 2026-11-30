@@ -30,8 +30,8 @@ This is a current Rust implementation contract. No native provider observation o
 
 - [rust/tcl-lsp-core/src/procedure_symbol.rs](../../../../rust/tcl-lsp-core/src/procedure_symbol.rs), `declarations`: Select the current complete original source declaration vector.
 - [rust/tcl-lsp-core/src/code_actions.rs](../../../../rust/tcl-lsp-core/src/code_actions.rs), `original_literal_procedure_body`: Require the authentic grouped braced body word separately from declaration metadata.
-- [rust/tcl-lsp-core/src/code_actions.rs](../../../../rust/tcl-lsp-core/src/code_actions.rs), `code_actions::original_docstring_tests::original_docstrings_keep_opaque_redefinitions_without_reporting_maps` (linked): Require all original redefinitions with their own formals after UI map removal; reject stale source and missing configuration.
-- [rust/tcl-lsp-core/src/code_actions.rs](../../../../rust/tcl-lsp-core/src/code_actions.rs), `code_actions::original_docstring_tests::original_body_docstring_requires_its_braced_word_and_rejects_computed_body` (linked): Require a literal body insertion, keep computed-body preceding advice, and reject interior computed-body edits.
+- [rust/tcl-lsp-core-it/tests/core_units/code_actions.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/code_actions.rs#L1840), `original_docstrings_keep_opaque_redefinitions_without_reporting_maps` (linked): Require all original redefinitions with their own formals after UI map removal; reject stale source and missing configuration.
+- [rust/tcl-lsp-core-it/tests/core_units/code_actions.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/code_actions.rs#L1881), `original_body_docstring_requires_its_braced_word_and_rejects_computed_body` (linked): Require a literal body insertion, keep computed-body preceding advice, and reject interior computed-body edits.
 
 ## Evidence
 

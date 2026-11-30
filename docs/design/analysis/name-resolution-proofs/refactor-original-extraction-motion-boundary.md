@@ -34,7 +34,7 @@ Status: `not-tested`.
 
 - [rust/tcl-lsp-core/src/refactor/extract_proc.rs](../../../../rust/tcl-lsp-core/src/refactor/extract_proc.rs), `reject_observable_motion`: Refuse a release extraction the interpreter can observe.
 - [rust/tcl-lsp-core/src/refactor/extract_proc.rs](../../../../rust/tcl-lsp-core/src/refactor/extract_proc.rs), `plan_extraction`: Apply the observable-motion refusal on a release profile before the shared plan.
-- [rust/tcl-lsp-core/src/refactor/extract_proc.rs](../../../../rust/tcl-lsp-core/src/refactor/extract_proc.rs), `refactor::extract_proc::tests::a_release_refuses_an_extraction_the_interpreter_can_observe` (linked): Frame introspection, a trace and a computed `eval` are refused on every release.
+- Frame introspection, a trace and a computed `eval` are refused on every release. [`a_release_refuses_an_extraction_the_interpreter_can_observe`](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor.rs#L1357)
 
 ## Evidence
 

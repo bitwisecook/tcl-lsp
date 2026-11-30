@@ -31,8 +31,8 @@ This Rust consumer contract has no native execution receipt.
 - [rust/tcl-lsp-core/src/receiver_identity.rs](../../../../rust/tcl-lsp-core/src/receiver_identity.rs), `original_own_method_metadata`: Reborrow one exact own configuration declaration without current dispatch or visibility donation.
 - [rust/tcl-lsp-core/src/original_oo.rs](../../../../rust/tcl-lsp-core/src/original_oo.rs), `own_object_completion_methods`: Consume authentic positioned head and current own-table allocation/generation.
 - [rust/tcl-lsp-core/src/completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs), `original_instance_method_candidate_items_at`: Layer exact own identities over separate class declaration candidates.
-- [rust/tcl-lsp-core/src/completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs), `completion::original_own_object_completion_tests::original_own_object_completion_keeps_allocations_and_opaque_routes_after_reporting_clear` (linked): Own and sibling allocations stay separate and two opaque insertions survive reporting collapse.
-- [rust/tcl-lsp-core/src/completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs), `completion::original_own_object_completion_tests::original_own_object_completion_requires_the_actual_generation_and_canonical_declaration` (linked): Unknown setters and absent canonical configuration metadata cannot borrow class/UI members.
+- Coverage gap. The public completion fixture does not expose the per-object candidates needed to check opaque insertions or isolation after reporting-map erasure. [rust/tcl-lsp-core/src/completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs)
+- Coverage gap. The public completion API has no equivalent check for withdrawing candidates after clearing private configuration metadata. [rust/tcl-lsp-core/src/completion.rs](../../../../rust/tcl-lsp-core/src/completion.rs)
 
 ## Evidence
 

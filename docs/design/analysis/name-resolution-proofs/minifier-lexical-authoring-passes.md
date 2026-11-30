@@ -31,7 +31,7 @@ This Rust consumer contract has no native execution receipt.
 - [rust/tcl-lsp-core/src/minify/original.rs](../../../../rust/tcl-lsp-core/src/minify/original.rs), `minify_with_analysis`: Require independently selected Logical advice, current source, supported complete configuration and actual full context before any compatibility transformation.
 - [rust/tcl-lsp-core/src/minify.rs](../../../../rust/tcl-lsp-core/src/minify.rs), `lexical_compact`: Keep reporting-map authoring behaviour inside the supported Logical branch and retain the same actual input when analysing rewritten source.
 - [rust/tcl-lsp-core/src/minify/original.rs](../../../../rust/tcl-lsp-core/src/minify/original.rs), `analysis_for_profile`: Retain the supplied profile/store as explicit driver inputs.
-- [rust/tcl-lsp-core/src/minify/original.rs](../../../../rust/tcl-lsp-core/src/minify/original.rs), `minify::original::tests::lexical_minifier_keeps_explicit_authoring_compaction_separate` (linked): An explicitly selected lexical-only profile preserves supported authoring local/procedure compaction without enabling the hosted or Native path.
+- The selected lexical-only profile allows lexical declaration advice. The current minifier reports MissingAlphaRenameContract and keeps the original variable spelling. [`lexical_minifier_keeps_explicit_authoring_compaction_separate`](../../../../rust/tcl-lsp-core-it/tests/core_units/minify.rs#L357)
 
 ## Evidence
 

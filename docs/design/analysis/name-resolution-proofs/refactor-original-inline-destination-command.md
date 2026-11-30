@@ -30,7 +30,7 @@ This Rust consumer contract has no native execution receipt.
 
 - [rust/tcl-compiler/src/command_binding/declaration_lookup.rs](../../../../rust/tcl-compiler/src/command_binding/declaration_lookup.rs), `original_proposed_registry_commands`: Validate proposed authored Registry spellings against original point snapshots and observer/operand closure.
 - [rust/tcl-lsp-core/src/refactor/inline_proc.rs](../../../../rust/tcl-lsp-core/src/refactor/inline_proc.rs), `original_inline_body`: Keep original body naming and caller proposal selection separate.
-- [rust/tcl-lsp-core/src/refactor/inline_proc.rs](../../../../rust/tcl-lsp-core/src/refactor/inline_proc.rs), `refactor::inline_proc::original_inline_destination_tests::original_inline_refuses_a_body_builtin_shadowed_at_the_call_destination` (linked): Caller namespace shadowing refuses the rewrite with no edits.
+- Caller namespace shadowing refuses the rewrite with no edits. [`inline_refuses_a_body_builtin_shadowed_at_the_call_destination`](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor.rs#L2622)
 
 ## Evidence
 
