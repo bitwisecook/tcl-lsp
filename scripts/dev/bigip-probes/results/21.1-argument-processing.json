@@ -269,8 +269,8 @@
 "ADAPT::result": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 5,
-"warning/not run": 3
+"ok/state": 5,
+"warning/state": 3
 }
 },
 "ADAPT::select": {
@@ -1355,8 +1355,8 @@
 "CACHE::age": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/state": 1,
+"error/state": 1
 }
 },
 "CACHE::disable": {
@@ -1383,8 +1383,8 @@
 "CACHE::expire": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/state": 1,
+"error/state": 1
 }
 },
 "CACHE::fresh": {
@@ -1405,22 +1405,22 @@
 "CACHE::headers": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/state": 1,
+"error/value": 1
 }
 },
 "CACHE::hits": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/state": 1,
+"error/state": 1
 }
 },
 "CACHE::payload": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/state": 1,
+"error/value": 1
 }
 },
 "CACHE::priority": {
@@ -1441,8 +1441,8 @@
 "CACHE::trace": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 2,
-"error/not run": 2
+"ok/state": 2,
+"error/type": 2
 }
 },
 "CACHE::uri": {
@@ -2068,32 +2068,44 @@
 }
 },
 "DIAMETER::avp": {
-"runtime_usage": [],
+"runtime_usage": [
+"DIAMETER::avp Incorrect Argument!"
+],
 "outcomes": {
-"ok/not run": 59,
-"warning/not run": 55,
-"error/not run": 7
+"ok/ok": 11,
+"warning/type": 27,
+"ok/other": 2,
+"error/ok": 3,
+"ok/value": 41,
+"error/value": 4,
+"warning/other": 18,
+"warning/ok": 3,
+"warning/arity": 1,
+"warning/code 4": 5,
+"ok/code 4": 5,
+"warning/value": 1
 }
 },
 "DIAMETER::command": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"warning/not run": 2
+"ok/ok": 1,
+"warning/type": 2
 }
 },
 "DIAMETER::disconnect": {
 "runtime_usage": [],
 "outcomes": {
-"warning/not run": 1,
-"error/not run": 2
+"warning/type": 1,
+"error/value": 1,
+"error/type": 1
 }
 },
 "DIAMETER::drop": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/ok": 1,
+"error/ok": 1
 }
 },
 "DIAMETER::dynamic_route_insertion": {
@@ -2116,30 +2128,30 @@
 "DIAMETER::header": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 20,
-"warning/not run": 18,
-"error/not run": 9
+"ok/ok": 20,
+"warning/type": 18,
+"error/ok": 9
 }
 },
 "DIAMETER::host": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 4,
-"error/not run": 1
+"ok/ok": 4,
+"error/ok": 1
 }
 },
 "DIAMETER::is_request": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/ok": 1,
+"error/ok": 1
 }
 },
 "DIAMETER::is_response": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/ok": 1,
+"error/ok": 1
 }
 },
 "DIAMETER::is_retransmission": {
@@ -2150,24 +2162,27 @@
 }
 },
 "DIAMETER::length": {
-"runtime_usage": [],
+"runtime_usage": [
+"DIAMETER::length length"
+],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/ok": 1,
+"error/arity": 1
 }
 },
 "DIAMETER::message": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/state": 1,
+"error/state": 1
 }
 },
 "DIAMETER::payload": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 2,
-"warning/not run": 1
+"ok/not run": 1,
+"ok/ok": 1,
+"warning/type": 1
 }
 },
 "DIAMETER::persist": {
@@ -2181,22 +2196,22 @@
 "DIAMETER::realm": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 4,
-"error/not run": 1
+"ok/ok": 4,
+"error/ok": 1
 }
 },
 "DIAMETER::respond": {
 "runtime_usage": [],
 "outcomes": {
-"warning/not run": 9,
-"error/not run": 2
+"warning/type": 9,
+"error/type": 2
 }
 },
 "DIAMETER::result": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"warning/not run": 2
+"ok/ok": 1,
+"warning/type": 2
 }
 },
 "DIAMETER::retransmission": {
@@ -2240,9 +2255,9 @@
 "DIAMETER::retry": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 2,
-"warning/not run": 2,
-"error/not run": 1
+"ok/ok": 2,
+"warning/type": 2,
+"error/value": 1
 }
 },
 "DIAMETER::route_status": {
@@ -2255,7 +2270,8 @@
 "DIAMETER::session": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 3
+"ok/other": 1,
+"ok/not run": 2
 }
 },
 "DIAMETER::skip_capabilities_exchange": {
@@ -2267,8 +2283,8 @@
 "DIAMETER::state": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/state": 1,
+"error/state": 1
 }
 },
 "DNS::additional": {
@@ -2793,9 +2809,11 @@
 "GENERICMESSAGE::message": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 30,
-"warning/not run": 17,
-"error/not run": 1
+"ok/state": 30,
+"warning/not run": 9,
+"error/state": 1,
+"warning/type": 6,
+"warning/state": 2
 }
 },
 "GENERICMESSAGE::peer": {
@@ -3351,9 +3369,12 @@
 "ICAP::header": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 17,
-"error/not run": 15,
-"warning/not run": 1
+"ok/state": 16,
+"error/not run": 2,
+"error/state": 8,
+"warning/type": 1,
+"error/value": 5,
+"ok/ok": 1
 }
 },
 "ICAP::method": {
@@ -3728,63 +3749,93 @@
 }
 },
 "JSON::array": {
-"runtime_usage": [],
+"runtime_usage": [
+"JSON::array append <tmm_json_array> <json_type> <value>",
+"JSON::array get <tmm_json_array> <index> [<json_type>]",
+"JSON::array insert <tmm_json_array> <index> <json_type> <value>",
+"JSON::array remove <tmm_json_array> <index>",
+"JSON::array set <tmm_json_array> <index> <json_type> <value>",
+"JSON::array size <tmm_json_array>",
+"JSON::array type <tmm_json_array> <index>",
+"JSON::array values <tmm_json_array>"
+],
 "outcomes": {
-"ok/not run": 5,
-"error/not run": 28
+"ok/other": 5,
+"error/arity": 12,
+"error/other": 16
 }
 },
 "JSON::create": {
-"runtime_usage": [],
+"runtime_usage": [
+"JSON::create"
+],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/ok": 1,
+"error/arity": 1
 }
 },
 "JSON::get": {
-"runtime_usage": [],
+"runtime_usage": [
+"JSON::get <json_element> [<json_type>]"
+],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 3
+"ok/other": 1,
+"error/other": 2,
+"error/arity": 1
 }
 },
 "JSON::object": {
-"runtime_usage": [],
+"runtime_usage": [
+"JSON::object add <tmm_json_object> <key> <json_type> [<value>]",
+"JSON::object get <tmm_json_object> <key> [<json_type>]",
+"JSON::object keys <tmm_json_object>",
+"JSON::object remove <tmm_json_object> <key> [<json_type> <value>]",
+"JSON::object set <tmm_json_object> <key> <json_type> [<value>]",
+"JSON::object size <tmm_json_object> [<key>]",
+"JSON::object type <tmm_json_object> <key>",
+"JSON::object values <tmm_json_object> [<key>]"
+],
 "outcomes": {
-"ok/not run": 10,
-"error/not run": 20
+"ok/other": 10,
+"error/arity": 10,
+"error/other": 10
 }
 },
 "JSON::parse": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 4,
-"error/not run": 1
+"ok/other": 4,
+"error/type": 1
 }
 },
 "JSON::render": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 3
+"ok/other": 3
 }
 },
 "JSON::root": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 3
+"ok/other": 3
 }
 },
 "JSON::set": {
-"runtime_usage": [],
+"runtime_usage": [
+"JSON::set <json_element> <json_type> [<value>]"
+],
 "outcomes": {
-"error/not run": 4
+"error/other": 3,
+"error/arity": 1
 }
 },
 "JSON::type": {
-"runtime_usage": [],
+"runtime_usage": [
+"JSON::type <json_element>"
+],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 2
+"ok/other": 1,
+"error/arity": 2
 }
 },
 "L7CHECK::protocol": {
@@ -5442,15 +5493,16 @@
 "RTSP::collect": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 2,
-"warning/not run": 2
+"ok/state": 2,
+"warning/type": 2
 }
 },
 "RTSP::header": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 6,
-"error/not run": 7
+"ok/state": 6,
+"error/state": 5,
+"error/value": 2
 }
 },
 "RTSP::method": {
@@ -5463,15 +5515,18 @@
 "RTSP::msg_source": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/state": 1,
+"error/value": 1
 }
 },
 "RTSP::payload": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 4,
-"error/not run": 6
+"ok/state": 3,
+"ok/value": 1,
+"error/value": 3,
+"error/type": 2,
+"error/state": 1
 }
 },
 "RTSP::release": {
@@ -5505,8 +5560,8 @@
 "RTSP::version": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/state": 1,
+"error/value": 1
 }
 },
 "SCTP::client_port": {
@@ -5830,22 +5885,24 @@
 "SOCKS::allowed": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 3,
-"error/not run": 1
+"ok/state": 3,
+"error/type": 1
 }
 },
 "SOCKS::destination": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 7,
-"warning/not run": 2
+"ok/not run": 1,
+"ok/state": 6,
+"warning/state": 1,
+"warning/type": 1
 }
 },
 "SOCKS::version": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/other": 1,
+"error/other": 1
 }
 },
 "SSE::field": {
@@ -6238,8 +6295,9 @@
 "STREAM::encoding": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 3,
-"error/not run": 6
+"ok/ok": 3,
+"error/type": 3,
+"error/ok": 3
 }
 },
 "STREAM::expression": {
@@ -6252,8 +6310,8 @@
 "STREAM::match": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
-"error/not run": 1
+"ok/state": 1,
+"error/state": 1
 }
 },
 "STREAM::max_matchsize": {
@@ -6268,7 +6326,7 @@
 "STREAM::replace": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 3
+"ok/state": 3
 }
 },
 "TAP::action": {
@@ -7942,8 +8000,8 @@
 "gtm qos_score": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 3,
-"error/not run": 1
+"ok/no result": 3,
+"error/no result": 1
 }
 },
 "gtm qos_weight": {
@@ -7956,8 +8014,8 @@
 "gtm rcode": {
 "runtime_usage": [],
 "outcomes": {
-"error/not run": 1,
-"ok/not run": 3,
+"error/no result": 1,
+"ok/no result": 3,
 "error/type": 2
 }
 },
@@ -8649,38 +8707,40 @@
 "commands": 1022,
 "cases": 6629,
 "loader_by_runtime": {
-"error/arity": 1080,
-"ok/ok": 864,
-"error/type": 697,
-"warning/state": 605,
-"ok/state": 415,
-"error/state": 320,
-"ok/other": 310,
-"ok/not run": 309,
-"error/other": 291,
-"warning/other": 207,
-"error/ok": 193,
-"warning/type": 187,
-"error/not run": 149,
+"error/arity": 1108,
+"ok/ok": 917,
+"error/type": 709,
+"warning/state": 611,
+"ok/state": 501,
+"ok/other": 341,
+"error/state": 341,
+"error/other": 323,
+"warning/type": 259,
+"warning/other": 225,
+"error/ok": 213,
+"ok/value": 152,
 "ok/arity": 126,
-"warning/not run": 118,
-"ok/value": 110,
-"warning/ok": 109,
+"warning/ok": 112,
 "ok/type": 98,
 "error/absent at run time": 88,
-"error/value": 62,
-"warning/arity": 60,
+"ok/not run": 86,
+"error/value": 82,
+"warning/arity": 61,
 "ok/object": 58,
 "error/object": 56,
-"warning/value": 23,
+"warning/value": 24,
 "ok/absent at run time": 18,
 "warning/absent at run time": 17,
 "ok/code 24": 15,
+"error/not run": 14,
+"ok/no result": 12,
+"warning/not run": 12,
 "warning/crash": 12,
 "warning/object": 8,
 "error/crash": 7,
-"ok/no result": 6,
-"error/no result": 3,
+"error/no result": 5,
+"warning/code 4": 5,
+"ok/code 4": 5,
 "ok/crash": 3,
 "error/code 24": 3,
 "warning/code 18": 1,
@@ -8970,6 +9030,125 @@
 "call": "DHCP::version bqextra",
 "loader": [
 "error: \"The command does not expect argument.\""
+]
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp",
+"loader": [
+"error: \"invalid argument ; expected syntax spec: ((append|insert|replace)|(flags|mflag|pflag|vendorid|vflag)|(mflag|pflag)|codes|count|create|data|delete|flags|length|read|vendorid) \""
+]
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp",
+"loader": [
+"error: \"invalid argument ; expected syntax spec: ((append|insert|replace)|(flags|mflag|pflag|vendorid|vflag)|(mflag|pflag)|codes|count|create|data|delete|flags|length|read|vendorid) \""
+]
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp vflag get",
+"loader": [
+"error: \"invalid argument ; expected syntax spec: (AVP_CODE|AVP_NAME) \""
+]
+},
+{
+"command": "DIAMETER::drop",
+"call": "DIAMETER::drop bqextra",
+"loader": [
+"error: \"The command does not expect argument.\""
+]
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header",
+"loader": [
+"error: \"invalid argument ; expected syntax spec: ((eflag|error-flag)|(pflag|proxiable-flag)|(request-flag|rflag)|(retransmitted-flag|tflag)|appid|endid|flags|hopid|version) \""
+]
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header",
+"loader": [
+"error: \"invalid argument ; expected syntax spec: ((eflag|error-flag)|(pflag|proxiable-flag)|(request-flag|rflag)|(retransmitted-flag|tflag)|appid|endid|flags|hopid|version) \""
+]
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header",
+"loader": [
+"error: \"invalid argument ; expected syntax spec: ((eflag|error-flag)|(pflag|proxiable-flag)|(request-flag|rflag)|(retransmitted-flag|tflag)|appid|endid|flags|hopid|version) \""
+]
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header",
+"loader": [
+"error: \"invalid argument ; expected syntax spec: ((eflag|error-flag)|(pflag|proxiable-flag)|(request-flag|rflag)|(retransmitted-flag|tflag)|appid|endid|flags|hopid|version) \""
+]
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header",
+"loader": [
+"error: \"invalid argument ; expected syntax spec: ((eflag|error-flag)|(pflag|proxiable-flag)|(request-flag|rflag)|(retransmitted-flag|tflag)|appid|endid|flags|hopid|version) \""
+]
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header",
+"loader": [
+"error: \"invalid argument ; expected syntax spec: ((eflag|error-flag)|(pflag|proxiable-flag)|(request-flag|rflag)|(retransmitted-flag|tflag)|appid|endid|flags|hopid|version) \""
+]
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header",
+"loader": [
+"error: \"invalid argument ; expected syntax spec: ((eflag|error-flag)|(pflag|proxiable-flag)|(request-flag|rflag)|(retransmitted-flag|tflag)|appid|endid|flags|hopid|version) \""
+]
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header",
+"loader": [
+"error: \"invalid argument ; expected syntax spec: ((eflag|error-flag)|(pflag|proxiable-flag)|(request-flag|rflag)|(retransmitted-flag|tflag)|appid|endid|flags|hopid|version) \""
+]
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header",
+"loader": [
+"error: \"invalid argument ; expected syntax spec: ((eflag|error-flag)|(pflag|proxiable-flag)|(request-flag|rflag)|(retransmitted-flag|tflag)|appid|endid|flags|hopid|version) \""
+]
+},
+{
+"command": "DIAMETER::host",
+"call": "DIAMETER::host",
+"loader": [
+"error: \"invalid argument ; expected syntax spec: (dest|origin) \""
+]
+},
+{
+"command": "DIAMETER::is_request",
+"call": "DIAMETER::is_request bqextra",
+"loader": [
+"error: \"The command does not expect argument.\""
+]
+},
+{
+"command": "DIAMETER::is_response",
+"call": "DIAMETER::is_response bqextra",
+"loader": [
+"error: \"The command does not expect argument.\""
+]
+},
+{
+"command": "DIAMETER::realm",
+"call": "DIAMETER::realm",
+"loader": [
+"error: \"invalid argument ; expected syntax spec: (dest|origin) \""
 ]
 },
 {
@@ -9637,6 +9816,27 @@
 "call": "SSL::forward_proxy verified_handshake bqextra",
 "loader": [
 "error: \"invalid argument bqextra; expected syntax spec: (disable|enable) \""
+]
+},
+{
+"command": "STREAM::encoding",
+"call": "STREAM::encoding ascii bqextra",
+"loader": [
+"error: \"unexpected token(s): ' bqextra'\""
+]
+},
+{
+"command": "STREAM::encoding",
+"call": "STREAM::encoding utf-8 bqextra",
+"loader": [
+"error: \"unexpected token(s): ' bqextra'\""
+]
+},
+{
+"command": "STREAM::encoding",
+"call": "STREAM::encoding unicode bqextra",
+"loader": [
+"error: \"unexpected token(s): ' bqextra'\""
 ]
 },
 {
@@ -10603,6 +10803,321 @@
 "runtime": "Either -ctx or -alg must be specified (line 1) /     invoked from within / \"CRYPTO::verify bqextra\" /     (\"eval\" body line 1) /     invoked from within / \"eval "
 },
 {
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp codes index x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp codes bqextra",
+"runtime": "bad option \"bqextra\": must be index, source, or vendor-id"
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp count abc bqextra",
+"runtime": "bad option \"abc\": must be index, source, or vendor-id"
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp length abc index x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp length abc bqextra",
+"runtime": "bad option \"bqextra\": must be index, source, or vendor-id"
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp create abc x 1 1 5 abc abc",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp create abc 1 x 1 5 abc abc",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp create abc 1 1 x 5 abc abc",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp create abc 1 1 1 x abc abc",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp create abc 1 1 1 5 abc abc bqextra",
+"runtime": "wrong # args: should be \"DIAMETER::avp Incorrect Argument!\""
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp read abc index x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp read abc bqextra",
+"runtime": "bad option \"bqextra\": must be index, source, or vendor-id"
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp delete abc index x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp delete abc bqextra",
+"runtime": "bad option \"bqextra\": must be index, source, or vendor-id"
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp replace abc abc index x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp replace abc abc bqextra",
+"runtime": "bad option \"bqextra\": must be index, source, or vendor-id"
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp vflag get abc index x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp vflag get abc bqextra",
+"runtime": "bad option \"bqextra\": must be index, source, or vendor-id"
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp mflag set abc 1 index x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp vendorid set abc 5 index x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp vendorid set abc 5 vendor-id x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp vendorid set abc 5 bqextra",
+"runtime": "bad option \"bqextra\": must be index, source, or vendor-id"
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp data get abc abc index x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp data get abc abc vendor-id x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp data get abc abc bqextra",
+"runtime": "bad option \"bqextra\": must be index, source, or vendor-id"
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp data set abc abc abc index x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp data set abc abc abc vendor-id x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::avp",
+"call": "DIAMETER::avp data set abc abc abc bqextra",
+"runtime": "bad option \"bqextra\": must be index, source, or vendor-id"
+},
+{
+"command": "DIAMETER::command",
+"call": "DIAMETER::command abc",
+"runtime": "expected integer but got \"abc\""
+},
+{
+"command": "DIAMETER::command",
+"call": "DIAMETER::command bqextra",
+"runtime": "expected integer but got \"bqextra\""
+},
+{
+"command": "DIAMETER::disconnect",
+"call": "DIAMETER::disconnect abc abc abc",
+"runtime": "expected integer but got \"abc\""
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header version abc",
+"runtime": "expected integer but got \"abc\""
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header version bqextra",
+"runtime": "expected integer but got \"bqextra\""
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header rflag x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header rflag bqextra",
+"runtime": "expected integer but got \"bqextra\""
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header pflag x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header pflag bqextra",
+"runtime": "expected integer but got \"bqextra\""
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header eflag x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header eflag bqextra",
+"runtime": "expected integer but got \"bqextra\""
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header tflag x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header tflag bqextra",
+"runtime": "expected integer but got \"bqextra\""
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header flags abc",
+"runtime": "expected integer but got \"abc\""
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header flags bqextra",
+"runtime": "expected integer but got \"bqextra\""
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header appid x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header appid bqextra",
+"runtime": "expected integer but got \"bqextra\""
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header hopid x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header hopid bqextra",
+"runtime": "expected integer but got \"bqextra\""
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header endid x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::header",
+"call": "DIAMETER::header endid bqextra",
+"runtime": "expected integer but got \"bqextra\""
+},
+{
+"command": "DIAMETER::payload",
+"call": "DIAMETER::payload bqextra",
+"runtime": "expected integer but got \"bqextra\""
+},
+{
+"command": "DIAMETER::respond",
+"call": "DIAMETER::respond 0 1 1 1 1 abc 5 5 5 abc",
+"runtime": "expected integer but got \"abc\""
+},
+{
+"command": "DIAMETER::respond",
+"call": "DIAMETER::respond 256 1 1 1 1 abc 5 5 5 abc",
+"runtime": "expected integer but got \"abc\""
+},
+{
+"command": "DIAMETER::respond",
+"call": "DIAMETER::respond 0 x 1 1 1 abc 5 5 5 abc",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::respond",
+"call": "DIAMETER::respond 0 1 x 1 1 abc 5 5 5 abc",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::respond",
+"call": "DIAMETER::respond 0 1 1 x 1 abc 5 5 5 abc",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::respond",
+"call": "DIAMETER::respond 0 1 1 1 x abc 5 5 5 abc",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::respond",
+"call": "DIAMETER::respond 0 1 1 1 1 abc x 5 5 abc",
+"runtime": "expected integer but got \"abc\""
+},
+{
+"command": "DIAMETER::respond",
+"call": "DIAMETER::respond 0 1 1 1 1 abc 5 x 5 abc",
+"runtime": "expected integer but got \"abc\""
+},
+{
+"command": "DIAMETER::respond",
+"call": "DIAMETER::respond 0 1 1 1 1 abc 5 5 x abc",
+"runtime": "expected integer but got \"abc\""
+},
+{
+"command": "DIAMETER::result",
+"call": "DIAMETER::result abc",
+"runtime": "expected integer but got \"abc\""
+},
+{
+"command": "DIAMETER::result",
+"call": "DIAMETER::result bqextra",
+"runtime": "expected integer but got \"bqextra\""
+},
+{
+"command": "DIAMETER::retry",
+"call": "DIAMETER::retry abc x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "DIAMETER::retry",
+"call": "DIAMETER::retry abc bqextra",
+"runtime": "expected integer but got \"bqextra\""
+},
+{
 "command": "DNS::query",
 "call": "DNS::query dnsx bqn bqbad",
 "runtime": "bad Type \"bqbad\": must be invalid, ANY, A, NS, MD, MF, CNAME, SOA, MB, MG, MR, NULL, WKS, PTR, HINFO, MINFO, MX, TXT, RP, AFSDB, X25, ISDN, RT, NSAP, NSAP-PTR, S"
@@ -10631,6 +11146,36 @@
 "command": "FLOW::priority",
 "call": "FLOW::priority abc 0",
 "runtime": "expected integer but got \"abc\""
+},
+{
+"command": "GENERICMESSAGE::message",
+"call": "GENERICMESSAGE::message is_request maybe",
+"runtime": "expected boolean value but got \"maybe\""
+},
+{
+"command": "GENERICMESSAGE::message",
+"call": "GENERICMESSAGE::message is_request bqextra",
+"runtime": "expected boolean value but got \"bqextra\""
+},
+{
+"command": "GENERICMESSAGE::message",
+"call": "GENERICMESSAGE::message no_response maybe",
+"runtime": "expected boolean value but got \"maybe\""
+},
+{
+"command": "GENERICMESSAGE::message",
+"call": "GENERICMESSAGE::message no_response bqextra",
+"runtime": "expected boolean value but got \"bqextra\""
+},
+{
+"command": "GENERICMESSAGE::message",
+"call": "GENERICMESSAGE::message reqseqnum bqbad",
+"runtime": "expected integer but got \"bqbad\""
+},
+{
+"command": "GENERICMESSAGE::message",
+"call": "GENERICMESSAGE::message reqseqnum bqextra",
+"runtime": "expected integer but got \"bqextra\""
 },
 {
 "command": "GTP::clone",
@@ -11343,6 +11888,11 @@
 "runtime": "Invalid number of arguments (line 1) /     invoked from within / \"HTTP::retry abc bqextra\" /     (\"eval\" body line 1) /     invoked from within / \"eval $bq_c\""
 },
 {
+"command": "ICAP::header",
+"call": "ICAP::header at x",
+"runtime": "expected integer but got \"x\""
+},
+{
 "command": "IP::reputation",
 "call": "IP::reputation 10.1.2.3 10.1.2.3",
 "runtime": "wrong # args: should be \"IP::reputation IP::reputation <ip>\""
@@ -11713,6 +12263,16 @@
 "runtime": "Type mismatch error (line 1) (line 1) /     invoked from within / \"REWRITE::payload replace 0 x abc\" /     (\"eval\" body line 1) /     invoked from within / \"eval"
 },
 {
+"command": "RTSP::collect",
+"call": "RTSP::collect x",
+"runtime": "expected integer but got \"x\""
+},
+{
+"command": "RTSP::collect",
+"call": "RTSP::collect bqextra",
+"runtime": "expected integer but got \"bqextra\""
+},
+{
 "command": "SCTP::respond",
 "call": "SCTP::respond abc x",
 "runtime": "expected integer but got \"x\""
@@ -11920,6 +12480,11 @@
 {
 "command": "SIP::via",
 "call": "SIP::via bqextra",
+"runtime": "expected integer but got \"bqextra\""
+},
+{
+"command": "SOCKS::destination",
+"call": "SOCKS::destination port bqextra",
 "runtime": "expected integer but got \"bqextra\""
 },
 {
