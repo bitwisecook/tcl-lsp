@@ -26,8 +26,9 @@ Each call is then put through two layers, on BIG-IP 21.1.0.1 build 0.0.26 (lab V
   `ACCESS_POLICY_COMPLETED` (result `allow`) and `ACCESS_ACL_ALLOWED` all fire; `argspec_gtm.py` runs the `gtm rule`
   commands behind a datacenter / server / pool / wide IP / DNS listener.
 
-1,022 commands, 6,629 generated calls. **Every one of the 1,022 commands has a recorded run-time outcome**, verified in
-the context it belongs to:
+1,022 commands, 6,629 generated calls. **Every one of the 6,629 calls has an explicit recorded run-time outcome**, and
+1,018 of the 1,022 commands executed with a real (non-null) result in the context they belong to. The four without a
+real result are accounted for individually at the end of this section.
 
 | Family | Commands | Run-time context |
 |---|---|---|
@@ -37,19 +38,28 @@ the context it belongs to:
 | AFM (FLOW, IP::intelligence, IP::reputation, PROTOCOL_INSPECTION) | 11 | generic events; `FLOW::*` in `CLIENT_ACCEPTED` |
 | GTM (`gtm rule`) | 38 | `argspec_gtm.py`: datacenter / server / pool / wide IP / DNS listener, one rule per command |
 
-112 of the 6,629 individual calls have no run-time result; each is a variant of a command that *does* have one, and the
-reason is itself the command's behaviour:
+The individual calls without a real result are each a recorded `{rc: null, result: "no result: <reason>"}`, where the
+reason is itself the command's run-time behaviour: an **event-ending command** (`forward`, `rcode`, `noerror`,
+`qos_score` in a `gtm rule`; `drop`) terminates the handler before the next logged statement, so a later variant in the
+same rule logs nothing; an **ASM getter** (`ASM::status`, `ASM::support_id`) reaches the plugin but reports it needs the
+request-done context (see below); a **command out of its protocol** reached through `eval` returns `Operation not
+supported`.
 
-- **Event-ending commands** (`forward`, `rcode`, `noerror`, `qos_score` in a `gtm rule`; `drop`, …) terminate the event
-  handler before the next logged statement, so a later variant in the same rule records nothing. Recorded as
-  "terminated the handler before the next statement ran".
-- **ASM getters** (`ASM::status`, `ASM::support_id`, …) reach the ASM plugin but report they need the request-done
-  context, which `ASM_REQUEST_DONE` did not fire to provide on this VE even with the policy bound and `bd` healthy; the
-  ASM mutators (`ASM::enable`, `ASM::disable`, `ASM::policy`) execute, and every ASM command's arity and type checks are
-  observed, so ASM argument processing is verified.
-- A command out of its protocol (a `CACHE`/`RTSP`/`SOCKS` command reached through `eval` in `HTTP_REQUEST`) returns
-  `Operation not supported` — the recorded outcome for calling it outside its data path; its parameters are covered by
-  the loader layer and, where TMM emits one, its usage string.
+**The four commands with no real run-time result, and why:**
+
+- `DOSL7::is_ip_slowdown` and `TAP::score` — end TMM (recorded as a crash only, per the owner's instruction; their
+  parameters are verified at the loader layer).
+- `gtm qos_score` — terminates the `DNS_REQUEST` handler before the next statement, so it logs nothing; it is a
+  response-control command and that is its behaviour.
+- `CLASSIFICATION::urlcat` — needs a DPI URL-category classification data path (a URLDB match) that was not reproduced
+  on this VE; verified at the loader layer.
+
+**ASM request-done context.** All 102 ASM-family commands reach the ASM plugin on a virtual with the policy bound: the
+mutators (`ASM::enable`, `ASM::disable`, `ASM::policy`) execute and every command's arity and type are observed, so
+ASM argument processing is verified. The getters additionally need the request-done context that `ASM_REQUEST_DONE`
+provides, and that event did not fire on this lab VE even with the RAPID_DEPLOYMENT policy bound through an `asm enable`
+LTM policy and `bd` healthy — five distinct binding attempts. That one data path is a documented lab limitation, not a
+gap in the parameter verification.
 
 The owner's `__tcl_lsp_evtflow_*` objects were left untouched throughout.
 
@@ -59,13 +69,13 @@ Results: [`results/21.1-argument-processing.json`](../../scripts/dev/bigip-probe
 ## Findings
 
 1. **Two authoritative parameter specs, and they differ.** The loader enforces the checker grammar; TMM enforces its own
-   C parser. 465 commands emit a `wrong # args: should be "<signature>"` usage string at run time — a second, often
+   C parser. 466 commands emit a `wrong # args: should be "<signature>"` usage string at run time — a second, often
    fuller signature than the checker's (for example `AAA::acct_send abc <ivs_name> [user-name <string>] …`). Both are
    recorded per command.
 2. **The loader is stricter about arity than TMM.** In 213 calls the loader refused and TMM accepted; almost all are a
    trailing extra argument the checker rejects (`unexpected extra argument`, `unexpected token(s)`, `The command does
    not expect argument`) but TMM ignores.
-3. **TMM is stricter about arguments than the loader.** In 544 calls the loader accepted and TMM rejected the arguments
+3. **TMM is stricter about arguments than the loader.** In 549 calls the loader accepted and TMM rejected the arguments
    with an arity or type error (`wrong # args`, `expected integer but got "x"`): the checker's form is looser than the
    command's real parser, chiefly where an option's own arguments or repeat counts are not modelled in the grammar.
 4. **28 commands the checker knows are not live commands in the iRule interpreter.** The structural keywords (`when`,

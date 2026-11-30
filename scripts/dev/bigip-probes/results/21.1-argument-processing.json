@@ -1311,7 +1311,7 @@
 "BWC::policy <attach / detach> <bwc policy name> [session]"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/no result": 1,
 "error/other": 4,
 "error/arity": 1
 }
@@ -1711,7 +1711,7 @@
 "CONNECTOR::remap only IP or port is allowed"
 ],
 "outcomes": {
-"ok/not run": 4,
+"ok/no result": 4,
 "error/other": 2,
 "error/arity": 8,
 "error/state": 2
@@ -2180,7 +2180,7 @@
 "DIAMETER::payload": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
+"ok/no result": 1,
 "ok/ok": 1,
 "warning/type": 1
 }
@@ -2271,7 +2271,7 @@
 "runtime_usage": [],
 "outcomes": {
 "ok/other": 1,
-"ok/not run": 2
+"ok/no result": 2
 }
 },
 "DIAMETER::skip_capabilities_exchange": {
@@ -2676,7 +2676,7 @@
 "ok/state": 2,
 "error/state": 1,
 "error/arity": 6,
-"ok/not run": 1,
+"ok/no result": 1,
 "error/type": 1
 }
 },
@@ -2810,7 +2810,7 @@
 "runtime_usage": [],
 "outcomes": {
 "ok/state": 30,
-"warning/not run": 9,
+"warning/no result": 9,
 "error/state": 1,
 "warning/type": 6,
 "warning/state": 2
@@ -3254,14 +3254,17 @@
 }
 },
 "HTTP::proxy": {
-"runtime_usage": [],
+"runtime_usage": [
+"HTTP::proxy Invalid arguments"
+],
 "outcomes": {
 "warning/state": 5,
 "error/arity": 3,
-"ok/not run": 9,
-"warning/not run": 3,
-"error/not run": 5,
-"warning/ok": 5
+"ok/ok": 8,
+"warning/arity": 3,
+"error/no result": 5,
+"warning/ok": 5,
+"ok/no result": 1
 }
 },
 "HTTP::query": {
@@ -3355,14 +3358,14 @@
 "HTTPLOG::disable": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
+"ok/absent at run time": 1,
 "error/absent at run time": 1
 }
 },
 "HTTPLOG::enable": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
+"ok/absent at run time": 1,
 "error/absent at run time": 1
 }
 },
@@ -3370,7 +3373,7 @@
 "runtime_usage": [],
 "outcomes": {
 "ok/state": 16,
-"error/not run": 2,
+"error/no result": 2,
 "error/state": 8,
 "warning/type": 1,
 "error/value": 5,
@@ -3561,7 +3564,7 @@
 "IP::ingress_drop_rate": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
+"ok/absent at run time": 1,
 "error/absent at run time": 5
 }
 },
@@ -4921,7 +4924,7 @@
 "PROFILE::antifraud <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/object": 1,
 "error/arity": 2
 }
 },
@@ -4930,7 +4933,7 @@
 "PROFILE::auth <profile name> <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/object": 1,
 "error/object": 1,
 "error/arity": 2
 }
@@ -4940,7 +4943,7 @@
 "PROFILE::avr <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/object": 1,
 "error/arity": 2
 }
 },
@@ -4949,7 +4952,7 @@
 "PROFILE::clientssl <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/no result": 1,
 "error/arity": 2
 }
 },
@@ -4958,7 +4961,7 @@
 "PROFILE::diameter <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/no result": 1,
 "error/arity": 2
 }
 },
@@ -4967,7 +4970,7 @@
 "PROFILE::exchange <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/object": 1,
 "error/arity": 2
 }
 },
@@ -4987,7 +4990,7 @@
 "PROFILE::fastL4 <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/no result": 1,
 "error/arity": 2
 }
 },
@@ -4996,7 +4999,7 @@
 "PROFILE::fasthttp <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/no result": 1,
 "error/arity": 2
 }
 },
@@ -5005,7 +5008,7 @@
 "PROFILE::ftp <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/no result": 1,
 "error/arity": 2
 }
 },
@@ -5014,7 +5017,7 @@
 "PROFILE::http <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/ok": 1,
 "error/arity": 2
 }
 },
@@ -5023,7 +5026,7 @@
 "PROFILE::httpcompression <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/ok": 1,
 "error/arity": 2
 }
 },
@@ -5041,7 +5044,7 @@
 "PROFILE::oneconnect <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/object": 1,
 "error/arity": 2
 }
 },
@@ -5050,9 +5053,10 @@
 "PROFILE::persist [ instance <profile name>  /  mode <persistence mode> ] <attribute>"
 ],
 "outcomes": {
-"ok/not run": 2,
+"ok/ok": 1,
 "error/object": 1,
 "error/arity": 4,
+"ok/object": 1,
 "error/type": 1
 }
 },
@@ -5061,7 +5065,7 @@
 "PROFILE::serverssl <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/object": 1,
 "error/arity": 2
 }
 },
@@ -5070,7 +5074,7 @@
 "PROFILE::stream <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/object": 1,
 "error/arity": 2
 }
 },
@@ -5088,7 +5092,7 @@
 "PROFILE::tftp <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/object": 1,
 "error/arity": 2
 }
 },
@@ -5097,7 +5101,7 @@
 "PROFILE::udp <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/no result": 1,
 "error/arity": 2
 }
 },
@@ -5106,7 +5110,7 @@
 "PROFILE::vdi <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/no result": 1,
 "error/arity": 2
 }
 },
@@ -5115,7 +5119,7 @@
 "PROFILE::webacceleration <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/object": 1,
 "error/arity": 2
 }
 },
@@ -5124,7 +5128,7 @@
 "PROFILE::xml <attribute>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/object": 1,
 "error/arity": 2
 }
 },
@@ -5338,7 +5342,7 @@
 "RESOLV::lookup [@{IP / virtual name}] [{inet / inet6}] [-a / -aaaa / -txt / -mx / -ptr / -srv / -naptr] <name>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/ok": 1,
 "error/other": 2,
 "error/ok": 9,
 "error/arity": 1
@@ -5367,7 +5371,7 @@
 "REST::send [-port <port>] [-method GET / POST / DELETE / PATCH / PUT] path [data]"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/ok": 1,
 "error/other": 2,
 "error/ok": 3,
 "error/type": 1,
@@ -5406,7 +5410,7 @@
 "ROUTE::age "
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/ok": 1,
 "error/type": 2,
 "error/arity": 1
 }
@@ -5416,7 +5420,7 @@
 "ROUTE::bandwidth "
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/ok": 1,
 "error/type": 2,
 "error/arity": 1
 }
@@ -5426,7 +5430,7 @@
 "ROUTE::clear "
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/ok": 1,
 "error/type": 2,
 "error/arity": 1
 }
@@ -5436,7 +5440,7 @@
 "ROUTE::cwnd "
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/ok": 1,
 "error/type": 2,
 "error/arity": 1
 }
@@ -5455,7 +5459,7 @@
 "ROUTE::expiration "
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/ok": 1,
 "error/type": 2,
 "error/arity": 1
 }
@@ -5465,7 +5469,7 @@
 "ROUTE::mtu "
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/ok": 1,
 "error/type": 2,
 "error/arity": 1
 }
@@ -5475,7 +5479,7 @@
 "ROUTE::rtt "
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/ok": 1,
 "error/type": 2,
 "error/arity": 1
 }
@@ -5485,7 +5489,7 @@
 "ROUTE::rttvar "
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/ok": 1,
 "error/type": 2,
 "error/arity": 1
 }
@@ -5892,7 +5896,7 @@
 "SOCKS::destination": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 1,
+"ok/no result": 1,
 "ok/state": 6,
 "warning/state": 1,
 "warning/type": 1
@@ -5932,8 +5936,8 @@
 "SSL::alpn "
 ],
 "outcomes": {
-"ok/not run": 4,
-"error/not run": 1,
+"ok/ok": 4,
+"error/no result": 1,
 "warning/state": 1,
 "error/arity": 1
 }
@@ -6047,15 +6051,18 @@
 },
 "SSL::forward_proxy": {
 "runtime_usage": [
-"extension "
+"extension ",
+"status Wrong number of arguments"
 ],
 "outcomes": {
-"ok/not run": 10,
-"error/not run": 5,
+"ok/no result": 7,
+"error/no result": 5,
 "error/state": 4,
 "ok/state": 1,
 "error/ok": 1,
-"error/arity": 2
+"ok/ok": 2,
+"error/arity": 2,
+"ok/arity": 1
 }
 },
 "SSL::handshake": {
@@ -6847,14 +6854,14 @@
 "TDS::msg": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 9,
+"ok/no result": 9,
 "error/absent at run time": 21
 }
 },
 "TDS::session": {
 "runtime_usage": [],
 "outcomes": {
-"ok/not run": 4,
+"ok/no result": 4,
 "error/absent at run time": 8
 }
 },
@@ -7241,7 +7248,7 @@
 "WS::payload_ivs"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/no result": 1,
 "error/state": 1,
 "error/arity": 2
 }
@@ -7472,7 +7479,7 @@
 "XLAT::src_endpoint_reservation get <translation_address> <translation_port> <pool> <ip-protocol>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/other": 1,
 "error/type": 13,
 "error/other": 9,
 "error/arity": 2
@@ -7720,8 +7727,8 @@
 "error/type": 1,
 "ok/other": 2,
 "error/other": 1,
-"ok/not run": 1,
-"error/not run": 1
+"ok/no result": 1,
+"error/no result": 1
 }
 },
 "fasthash": {
@@ -8153,7 +8160,7 @@
 "ip_addr <this_tmm  /  tmm_if  /  localhost  /  netmask  /  mgmt  /  shared  /  bcast  /  chassisnet  /  chassismask> <ipaddr>"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/type": 1,
 "error/type": 2,
 "error/arity": 1
 }
@@ -8608,7 +8615,7 @@
 "tcpdump flow  /  stop"
 ],
 "outcomes": {
-"ok/not run": 1,
+"ok/ok": 1,
 "error/ok": 5
 }
 },
@@ -8659,13 +8666,12 @@
 "ok/other": 3,
 "ok/type": 2,
 "error/type": 10,
-"ok/ok": 10,
+"ok/ok": 11,
 "error/arity": 9,
 "error/object": 7,
 "ok/object": 5,
 "error/other": 3,
 "error/ok": 1,
-"ok/not run": 1,
 "error/state": 2
 }
 },
@@ -8708,37 +8714,35 @@
 "cases": 6629,
 "loader_by_runtime": {
 "error/arity": 1108,
-"ok/ok": 917,
+"ok/ok": 946,
 "error/type": 709,
 "warning/state": 611,
 "ok/state": 501,
-"ok/other": 341,
+"ok/other": 342,
 "error/state": 341,
 "error/other": 323,
 "warning/type": 259,
 "warning/other": 225,
 "error/ok": 213,
 "ok/value": 152,
-"ok/arity": 126,
+"ok/arity": 127,
 "warning/ok": 112,
-"ok/type": 98,
+"ok/type": 99,
 "error/absent at run time": 88,
-"ok/not run": 86,
 "error/value": 82,
-"warning/arity": 61,
-"ok/object": 58,
+"ok/object": 69,
+"warning/arity": 64,
 "error/object": 56,
+"ok/no result": 52,
 "warning/value": 24,
-"ok/absent at run time": 18,
+"ok/absent at run time": 21,
+"error/no result": 19,
 "warning/absent at run time": 17,
 "ok/code 24": 15,
-"error/not run": 14,
-"ok/no result": 12,
-"warning/not run": 12,
 "warning/crash": 12,
+"warning/no result": 9,
 "warning/object": 8,
 "error/crash": 7,
-"error/no result": 5,
 "warning/code 4": 5,
 "ok/code 4": 5,
 "ok/crash": 3,
@@ -11873,6 +11877,21 @@
 "runtime": "expected integer but got \"x\""
 },
 {
+"command": "HTTP::proxy",
+"call": "HTTP::proxy uri-rewrite",
+"runtime": "wrong # args: should be \"HTTP::proxy Invalid arguments\""
+},
+{
+"command": "HTTP::proxy",
+"call": "HTTP::proxy chain",
+"runtime": "wrong # args: should be \"HTTP::proxy Invalid arguments\""
+},
+{
+"command": "HTTP::proxy",
+"call": "HTTP::proxy chain",
+"runtime": "wrong # args: should be \"HTTP::proxy Invalid arguments\""
+},
+{
 "command": "HTTP::respond",
 "call": "HTTP::respond x",
 "runtime": "expected integer but got \"x\""
@@ -12503,6 +12522,11 @@
 "runtime": "expected integer but got \"bqextra\""
 },
 {
+"command": "SSL::forward_proxy",
+"call": "SSL::forward_proxy cert status",
+"runtime": "wrong # args: should be \"status Wrong number of arguments\""
+},
+{
 "command": "SSL::release",
 "call": "SSL::release x",
 "runtime": "expected integer but got \"x\""
@@ -12721,6 +12745,11 @@
 "command": "gtm ttl",
 "call": "ttl x",
 "runtime": "expected integer but got \"x\""
+},
+{
+"command": "ip_addr",
+"call": "ip_addr abc 10.1.2.3",
+"runtime": "bad option \"abc\": must be this_tmm, this_tmm6, tmm_if, tmm, tmm_if6, tmm6, localhost, localhost6, netmask, mgmt, shared, bcast, chassisnet, or chassism"
 },
 {
 "command": "lasthop",
