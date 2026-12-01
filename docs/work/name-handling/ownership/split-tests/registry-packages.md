@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 658 are in the 39 candidate packages below and 1,696 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 668 are in the 40 candidate packages below and 1,686 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -43,3 +43,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P37 has 21 installed core invocation-facts candidates; preserve cross-surface controls and verify fixture exports and minimal closure.
 - R264-P38 has 12 installed core invocation-role candidates; preserve local helpers and verify the Tcl/Jim closure.
 - R264-P39 has 17 installed trait-query candidates; the registry-wide allow-list equality remains separate.
+- R264-P40 has 10 installed core invocation-effects candidates; retain synthetic descriptors and Tcl/Jim controls.
