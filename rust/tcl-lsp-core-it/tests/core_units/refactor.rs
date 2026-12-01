@@ -510,7 +510,7 @@ mod extract_variable {
         let valid =
             extract_variable(source, (start, start + 7), "result", &analysis, &index).unwrap();
         assert!(valid.disabled.is_some());
-        assert!(valid.edits.is_empty());
+        assert_eq!(valid.edits, [] as [tcl_lsp_core::refactor::RefactorEdit; 0]);
         for name in ["a b", "arr(k)", "ns::result", "::result", "", "a; puts x"] {
             assert!(
                 extract_variable(source, (start, start + 7), name, &analysis, &index).is_none()
@@ -519,7 +519,10 @@ mod extract_variable {
         let unicode =
             extract_variable(source, (start, start + 7), "café", &analysis, &index).unwrap();
         assert!(unicode.disabled.is_some());
-        assert!(unicode.edits.is_empty());
+        assert_eq!(
+            unicode.edits,
+            [] as [tcl_lsp_core::refactor::RefactorEdit; 0]
+        );
         assert!(
             extract_variable(source, (start, start + 6), "result", &analysis, &index).is_none()
         );
@@ -581,10 +584,7 @@ mod switch_to_dict_additional {
         }
         let source = "switch -exact -- {$x} {{a b} {return one} {$literal} {return two} {[get]} {return three}}";
         assert_eq!(
-            run(&source, 0, "tcl8.6")
-                .unwrap()
-                .try_apply(source)
-                .unwrap(),
+            run(source, 0, "tcl8.6").unwrap().try_apply(source).unwrap(),
             "set result_map [dict create {a b} one {$literal} two {[get]} three]\nreturn [dict get $result_map {$x}]"
         );
         let positional = "switch -- -nocase {a {return one} b {return two}}";
@@ -1265,7 +1265,10 @@ mod if_to_switch_source_contracts {
                 .as_deref()
                 .is_some_and(|reason| reason.contains("missing-control-flow-equivalence"))
         );
-        assert!(action.edits.is_empty());
+        assert_eq!(
+            action.edits,
+            [] as [tcl_lsp_core::refactor::RefactorEdit; 0]
+        );
     }
 
     #[test]
@@ -2624,7 +2627,10 @@ mod inline_proc_original_boundaries {
         let source = "proc p {x} {puts $x}\nnamespace eval Other {\nproc puts {x} {return SHADOW}\np VALUE\n}\n";
         let action = action(source, "p VALUE", "tcl8.6").expect("actual procedure call");
         assert!(action.disabled.is_some());
-        assert!(action.edits.is_empty());
+        assert_eq!(
+            action.edits,
+            [] as [tcl_lsp_core::refactor::RefactorEdit; 0]
+        );
     }
 
     #[test]
@@ -2645,7 +2651,10 @@ mod inline_proc_original_boundaries {
             };
             let result = action(source, needle, "tcl8.6").unwrap();
             assert!(result.disabled.is_some());
-            assert!(result.edits.is_empty());
+            assert_eq!(
+                result.edits,
+                [] as [tcl_lsp_core::refactor::RefactorEdit; 0]
+            );
         }
     }
 
@@ -2671,7 +2680,10 @@ mod inline_proc_original_boundaries {
         let arity = "proc p {x} {puts $x}\np 1 2\n";
         let result = action(arity, "p 1 2", "tcl8.6").unwrap();
         assert!(result.disabled.is_some());
-        assert!(result.edits.is_empty());
+        assert_eq!(
+            result.edits,
+            [] as [tcl_lsp_core::refactor::RefactorEdit; 0]
+        );
     }
 
     #[test]
@@ -3630,12 +3642,10 @@ mod authored_clause_plan {
     /// conversion declines rather than guessing.
     #[test]
     fn if_to_switch_reads_the_clause_plan() {
-        crate::install_surfaces();
         use tcl_registry::{
             Arity, ClauseGrammarSpec, ClauseRow, ClauseSelection, ClauseSlot, ClauseTiming,
             CommandSpec,
         };
-
         const COND_CLAUSE: &[ClauseSlot] =
             &[ClauseSlot::of(ArgRole::Expr), ClauseSlot::of(ArgRole::Body)];
         // Deliberately not the shipped grammar's shape (no `then` noise
@@ -3654,6 +3664,7 @@ mod authored_clause_plan {
             selection: ClauseSelection::FirstMatch,
             surface: None,
         };
+        crate::install_surfaces();
 
         let source = "if {$x eq \"a\"} {\n    puts \"alpha\"\n} elseif {$x eq \"b\"} {\n    puts \"beta\"\n}";
         let li = LineIndex::new(source);
@@ -3988,8 +3999,8 @@ mod deeply_nested_scopes {
 
     #[test]
     fn deeply_nested_namespaces_survive_inline_variable() {
-        crate::install_surfaces();
         const DEPTH: u32 = 80;
+        crate::install_surfaces();
         let mut source = String::new();
         for i in 0..DEPTH {
             writeln!(source, "namespace eval ns{i} {{").unwrap();

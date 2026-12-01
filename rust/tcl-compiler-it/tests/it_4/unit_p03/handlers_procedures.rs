@@ -135,8 +135,8 @@ fn handle_proc_records_proc_at_global() {
 
 #[test]
 fn handle_proc_qualifies_under_namespace() {
-    crate::install_surfaces();
     use tcl_compiler::analyser::types::{Scope, ScopeKind};
+    crate::install_surfaces();
     let mut a = Analyser::new();
     a.result
         .global_scope
@@ -159,12 +159,12 @@ fn handle_proc_qualifies_under_namespace() {
 
 #[test]
 fn handle_proc_keys_scope_procs_by_simple_name() {
-    crate::install_surfaces();
     // ``scope.procs`` is keyed by the simple name so per-scope
     // lookups and shadowing rules work locally. The
     // qualified name lives on ``ProcDef.qualified_name`` and
     // is the key for ``result.all_procs``.
     use tcl_compiler::analyser::types::{Scope, ScopeKind};
+    crate::install_surfaces();
     let mut a = Analyser::new();
     a.result
         .global_scope
@@ -200,8 +200,8 @@ fn handle_proc_keys_scope_procs_by_simple_name() {
 
 #[test]
 fn handle_proc_absolute_name_rebases() {
-    crate::install_surfaces();
     use tcl_compiler::analyser::types::{Scope, ScopeKind};
+    crate::install_surfaces();
     let mut a = Analyser::new();
     a.result
         .global_scope
@@ -796,8 +796,8 @@ fn analyse_without_stub_directive_leaves_body_untyped() {
 /// traits keep their established vocabulary.
 #[test]
 fn a_procedure_records_the_frame_it_runs_a_script_parameter_in() {
-    crate::install_surfaces();
     use tcl_compiler::analyser::{ProcArgTrait, ScriptParameterFrame};
+    crate::install_surfaces();
     let result = tcl_compiler::analyser::Analyser::new().analyse(
         "proc t {label script} {uplevel 1 $script}\nproc g {s} {uplevel #0 $s}\n",
         "tcl8.6",

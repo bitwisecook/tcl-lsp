@@ -115,9 +115,9 @@ fn for_engine(engine: &str, source: &str) -> SignatureScanResult {
 
 #[test]
 fn reported_colon_tail_preserves_selected_slot_and_body_scope() {
-    crate::install_surfaces();
     use tcl_core_types::ByteNamespacePath;
     use tcl_names::namespace::SignatureNamespaceScope;
+    crate::install_surfaces();
     let source = "namespace eval N {proc :f {} {return [namespace current]}}";
     for engine in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         let result = for_engine(engine, source);
@@ -152,9 +152,9 @@ fn reported_colon_tail_preserves_selected_slot_and_body_scope() {
 
 #[test]
 fn equal_reports_keep_distinct_original_declaration_slots() {
-    crate::install_surfaces();
     use tcl_core_types::ByteNamespacePath;
     use tcl_names::namespace::SignatureNamespaceScope;
+    crate::install_surfaces();
     let source = "namespace eval a: {namespace eval b {proc p {} {return FIRST}}}; namespace eval a {namespace eval :b {proc p {} {return SECOND}}}";
     for engine in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         let result = for_engine(engine, source);
@@ -190,8 +190,8 @@ fn equal_reports_keep_distinct_original_declaration_slots() {
 
 #[test]
 fn alias_target_report_keeps_original_slot_without_global_spelling() {
-    crate::install_surfaces();
     use types::SignatureCommandAliasTarget;
+    crate::install_surfaces();
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let result = for_engine(engine, "interp alias {} A {} :target");
         let target = &result.command_aliases["::A"].target;

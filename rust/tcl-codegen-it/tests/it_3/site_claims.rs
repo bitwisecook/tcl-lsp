@@ -128,7 +128,6 @@ fn a_pack_fold_claims_the_pack_s_facts() {
 /// however many sites and functions claim it.
 #[test]
 fn a_manifests_packs_are_the_claims_stamps_each_once() {
-    crate::install_surfaces();
     fn other_origin() -> PackOrigin {
         PackOrigin {
             pack: "another".to_owned(),
@@ -137,6 +136,7 @@ fn a_manifests_packs_are_the_claims_stamps_each_once() {
             provenance: tcl_dialect::model::Provenance::WorkspaceTrusted,
         }
     }
+    crate::install_surfaces();
     let fold = |name: &'static str| CommandSpec {
         name,
         const_fold: Some(double),
@@ -189,8 +189,8 @@ fn a_manifests_packs_are_the_claims_stamps_each_once() {
 /// the inliner appended, and the manifest lists the pack.
 #[test]
 fn a_reference_body_is_inlined_and_claims_the_pack_s_facts() {
-    crate::install_surfaces();
     use tcl_runtime_api::CompileService;
+    crate::install_surfaces();
 
     let mut registry = CommandRegistry::build_default();
     install(&mut registry, body_backed("vdouble", DOUBLE));
@@ -243,8 +243,8 @@ fn a_reference_body_is_inlined_and_claims_the_pack_s_facts() {
 /// of its own, and the definition is inlined and claimed there too.
 #[test]
 fn a_global_level_call_stays_a_call_and_a_procedure_body_compile_inlines() {
-    crate::install_surfaces();
     use tcl_runtime_api::{CompileService, ProcedureCompileTarget, ProcedureDispatch};
+    crate::install_surfaces();
 
     let mut registry = CommandRegistry::build_default();
     install(&mut registry, body_backed("vdouble", DOUBLE));
@@ -314,8 +314,8 @@ fn a_global_level_call_stays_a_call_and_a_procedure_body_compile_inlines() {
 /// command it backs.
 #[test]
 fn only_the_definition_a_pack_declared_for_the_command_is_inlined() {
-    crate::install_surfaces();
     use tcl_runtime_api::CompileService;
+    crate::install_surfaces();
     let caller = "proc caller {n} {vdouble $n}";
     let inlined = |registry: CommandRegistry, source: &str| {
         let module = service_over(registry).compile(source).unwrap();
@@ -368,8 +368,8 @@ fn only_the_definition_a_pack_declared_for_the_command_is_inlined() {
 /// a procedure of the same text is what runs.
 #[test]
 fn a_host_native_backing_supplies_no_body() {
-    crate::install_surfaces();
     use tcl_runtime_api::CompileService;
+    crate::install_surfaces();
     let mut registry = CommandRegistry::build_default();
     install(
         &mut registry,

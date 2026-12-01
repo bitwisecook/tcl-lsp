@@ -81,10 +81,10 @@ fn original_namespace_legacy_declines_non_upvar_before_emitter_admission() {
 
 #[test]
 fn captured_c85_namespace_root_retains_accepted_and_partial_upvar_preparation() {
-    crate::install_surfaces();
     use tcl_registry::native_namespace_binding_compilation::{
         NativeNamespaceBindingKind, NativeNamespaceBindingOutcome,
     };
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl8.5").unwrap();
     let entry: crate::unit_support::native_entry::CapturedNativeEntry =
         crate::unit_support::native_entry::captured_native_entry(profile);
@@ -157,8 +157,8 @@ fn captured_c85_namespace_root_retains_accepted_and_partial_upvar_preparation() 
 
 #[test]
 fn captured_namespace_no_hook_workers_retain_original_named_rewrites() {
-    crate::install_surfaces();
     use tcl_runtime_api::native_compilation::NativeCompilerHookPresence;
+    crate::install_surfaces();
     for version in [
         tcl_dialect::TclVersion::V8_6,
         tcl_dialect::TclVersion::V9_0,

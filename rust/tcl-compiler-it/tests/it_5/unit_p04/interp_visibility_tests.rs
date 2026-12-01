@@ -22,26 +22,8 @@
 use tcl_compiler::analyser::Analyser;
 
 use tcl_compiler::analyser::*;
-use tcl_lexer::Span;
 
-use std::collections::BTreeMap;
-use std::sync::Arc;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
-
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
-use tcl_core_types::ByteCommandSlot;
-use tcl_core_types::NameBytes;
-use tcl_lexer::NativeWord;
 use tcl_lexer::SourceImage;
-use tcl_names::namespace::SignatureNamespaceScope;
-use tcl_names::word::SignatureSourceNameKey;
-use tcl_syntax::naming::NamePolicyProtocol;
-use tcl_syntax::naming::NativeNameContext;
-use tcl_syntax::naming::NativeNameProtocol;
-use tcl_syntax::naming::NativeNameQualification;
-
-use tcl_compiler::command_binding::SourceCommandTransitionObligation;
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
 
 fn subjects(
     result: &tcl_compiler::analyser::AnalysisResult,

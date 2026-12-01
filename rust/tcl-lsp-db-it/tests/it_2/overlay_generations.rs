@@ -95,8 +95,8 @@ fn misses_for(overlay: u64) -> Vec<OverlayMiss> {
 /// is recorded once for the host to report, however many queries hit it.
 #[test]
 fn an_uninstalled_overlay_yields_no_unit_and_no_findings() {
-    crate::common::install_surfaces();
     const MISSING: u64 = 0x0DB0_0001;
+    crate::common::install_surfaces();
     let _serial = serial();
     let db = TclDatabase::default();
     let file = SourceFile::new(&db, SRC.to_owned(), "tcl9.0".to_owned(), None);
@@ -145,8 +145,8 @@ fn an_uninstalled_overlay_yields_no_unit_and_no_findings() {
 /// contract: a database cannot see the cache change, only its inputs.
 #[test]
 fn an_abstention_runs_again_once_the_overlay_is_installed() {
-    crate::common::install_surfaces();
     const LATER: u64 = 0x0DB0_0002;
+    crate::common::install_surfaces();
     let _serial = serial();
     let mut db = TclDatabase::default();
     let file = SourceFile::new(&db, SRC.to_owned(), "tcl9.0".to_owned(), None);
@@ -188,8 +188,8 @@ fn an_abstention_runs_again_once_the_overlay_is_installed() {
 /// plain ones, not an empty set.
 #[test]
 fn the_token_query_reads_the_plain_registry_for_a_miss() {
-    crate::common::install_surfaces();
     const MISSING: u64 = 0x0DB0_0003;
+    crate::common::install_surfaces();
     let _serial = serial();
     let db = TclDatabase::default();
     let file = SourceFile::new(&db, SRC.to_owned(), "tcl9.0".to_owned(), None);
@@ -207,8 +207,8 @@ fn the_token_query_reads_the_plain_registry_for_a_miss() {
 /// too, as the document-level one does.
 #[test]
 fn the_project_token_queries_read_the_plain_registry_for_a_miss() {
-    crate::common::install_surfaces();
     const MISSING: u64 = 0x0DB0_0006;
+    crate::common::install_surfaces();
     let _serial = serial();
     let db = TclDatabase::default();
     let file = SourceFile::new(&db, SRC.to_owned(), "tcl9.0".to_owned(), None);
@@ -232,10 +232,10 @@ fn the_project_token_queries_read_the_plain_registry_for_a_miss() {
 /// stays a miss once retired.
 #[test]
 fn a_retired_generation_still_serves_the_queries_that_resolved_it() {
-    crate::common::install_surfaces();
     const RESOLVED: u64 = 0x0DB0_0004;
     const NEVER_RESOLVED: u64 = 0x0DB0_0005;
     const FILL: u64 = 0x0DB1_0000;
+    crate::common::install_surfaces();
     let _serial = serial();
     let db = TclDatabase::default();
     let environment = resolve_environment("tcl9.0");

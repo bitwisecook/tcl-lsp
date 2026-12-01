@@ -114,10 +114,10 @@ mod package_resolution {
 
     #[test]
     fn tcl_module_paths_choose_ordered_release_specific_providers() {
-        crate::install_surfaces();
         use tcl_dialect::TclVersion;
         use tcl_registry::native_package::NativePackageNameKey;
         use tcl_syntax::naming::NamePolicyProtocol;
+        crate::install_surfaces();
 
         let scratch = TempDir::new("modules");
         let first = scratch.path().join("first");
@@ -261,8 +261,8 @@ mod package_resolution {
     /// that parsing returns at all, not what it returns.
     #[test]
     fn parse_pkg_index_survives_deeply_nested_source_wrapper() {
-        crate::install_surfaces();
         const DEPTH: usize = 2000;
+        crate::install_surfaces();
         let mut body = String::from("source $dir/x.tcl");
         for _ in 0..DEPTH {
             body = format!("[list {body}]");
@@ -768,8 +768,8 @@ mod package_resolution {
     /// `package require` that asks.
     #[test]
     fn package_prefer_state_is_ordered_against_the_require() {
-        crate::install_surfaces();
         use tcl_compiler::analyser::Analyser;
+        crate::install_surfaces();
         let analyse = |src: &str| Analyser::new().analyse(src, "tcl");
         let at = |src: &str, needle: &str| {
             u32::try_from(src.find(needle).expect("needle")).expect("offset fits")
@@ -855,8 +855,8 @@ mod package_resolution {
     /// `package prefer` is a conditional one the gate otherwise ignores.
     #[test]
     fn a_latest_default_holds_at_every_position() {
-        crate::install_surfaces();
         use tcl_compiler::analyser::Analyser;
+        crate::install_surfaces();
         let analyse = |src: &str| Analyser::new().analyse(src, "tcl");
         let at = |src: &str, needle: &str| {
             u32::try_from(src.find(needle).expect("needle")).expect("offset fits")
@@ -1374,8 +1374,9 @@ package ifneeded query 8.0
         );
 
         let malformed = "package ifneeded p 1.0 {source p.tcl";
-        assert!(
-            parse_pkg_index(malformed, directory, &index, &always_exists, &no_tcl_files).is_empty()
+        assert_eq!(
+            parse_pkg_index(malformed, directory, &index, &always_exists, &no_tcl_files),
+            [] as [tcl_lsp_core::package_resolver::PackageInfo; 0]
         );
     }
 
@@ -2709,7 +2710,7 @@ mod native_file_candidates {
 }
 
 mod native_loader_receipts {
-    use std::path::{Path, PathBuf};
+    use std::path::Path;
     use tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext;
     use tcl_lexer::{NativeWord, SourceImage, Span};
     use tcl_lsp_core::package_resolver::{
@@ -2952,7 +2953,7 @@ mod native_loader_receipts {
         let actual = plan(SourceImage::document(source), config);
         assert!(matches!(
             survey_original_index_filename(source, &context, &actual.commands[0].words[2], directory),
-            OriginalIndexFilenameSurvey::Filename(path) if path == PathBuf::from("/library/p.tcl")
+            OriginalIndexFilenameSurvey::Filename(path) if path == *"/library/p.tcl"
         ));
         let native = plan(
             SourceImage::from_bytes(source.as_bytes(), tcl_lexer::SourceChannel::NativeValue),
@@ -3084,15 +3085,15 @@ mod guarded_package_registrations {
     fn original_projection_preserves_legacy_nul_value_refusal() {
         crate::install_surfaces();
         let directory = Path::new("/library");
-        assert!(
+        assert_eq!(
             parse_pkg_index(
                 r#"package ifneeded "bad\u0000name" 1.0 {source p.tcl}"#,
                 directory,
                 &directory.join("pkgIndex.tcl"),
                 &|_| true,
                 &|_| vec![],
-            )
-            .is_empty()
+            ),
+            [] as [tcl_lsp_core::package_resolver::PackageInfo; 0]
         );
     }
 
@@ -3352,7 +3353,6 @@ mod native_autoload_resolution {
 
     #[test]
     fn original_index_filename_candidates_preserve_oracle_literal_data_and_join_components() {
-        crate::install_surfaces();
         const ORACLES: [&str; 6] = [
             include_str!("../../../tcl-lsp-core/tests/data/original_index_filenames/8.4.20.stdout"),
             include_str!("../../../tcl-lsp-core/tests/data/original_index_filenames/8.5.19.stdout"),
@@ -3361,6 +3361,7 @@ mod native_autoload_resolution {
             include_str!("../../../tcl-lsp-core/tests/data/original_index_filenames/9.1.0.stdout"),
             include_str!("../../../tcl-lsp-core/tests/data/original_index_filenames/jim.stdout"),
         ];
+        crate::install_surfaces();
         for output in ORACLES {
             for (label, result) in [
                 ("spaces", "737061636573"),
@@ -3525,7 +3526,10 @@ mod native_autoload_resolution {
             autoload(source, directory, &|_| true, "memo_probe", version),
             [directory.join("m.tcl")]
         );
-        assert!(autoload(source, directory, &|_| false, "memo_probe", version).is_empty());
+        assert_eq!(
+            autoload(source, directory, &|_| false, "memo_probe", version),
+            [] as [std::path::PathBuf; 0]
+        );
         let edited = source.replace("m.tcl", "n.tcl");
         assert_eq!(
             autoload(&edited, directory, &|_| true, "memo_probe", version),
@@ -3539,9 +3543,12 @@ mod native_autoload_resolution {
         let version = tcl_dialect::TclVersion::V9_1;
         let directory = Path::new("/library");
         let index = "proc set args {return ignored}\nset auto_index(p) [list source [file join $dir p.tcl]]";
-        assert!(autoload(index, directory, &|_| true, "p", version).is_empty());
+        assert_eq!(
+            autoload(index, directory, &|_| true, "p", version),
+            [] as [std::path::PathBuf; 0]
+        );
         let index = "proc package args {return ignored}\npackage ifneeded p 1.0 {source p.tcl}";
-        assert!(
+        assert_eq!(
             providers(
                 index,
                 directory,
@@ -3550,8 +3557,8 @@ mod native_autoload_resolution {
                 &|_| vec![],
                 b"p",
                 version
-            )
-            .is_empty()
+            ),
+            [] as [tcl_lsp_core::package_resolver::OriginalPackageInfo; 0]
         );
     }
 
@@ -3582,7 +3589,10 @@ mod native_autoload_resolution {
                 autoload(&index, directory, &|_| true, "valid", version),
                 [directory.join("valid.tcl")]
             );
-            assert!(autoload(&index, directory, &|_| true, "invalid", version).is_empty());
+            assert_eq!(
+                autoload(&index, directory, &|_| true, "invalid", version),
+                [] as [std::path::PathBuf; 0]
+            );
         }
     }
 }

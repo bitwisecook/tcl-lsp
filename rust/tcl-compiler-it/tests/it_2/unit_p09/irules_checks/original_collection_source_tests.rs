@@ -16,19 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
 use self::src_scope::*;
-#[allow(unused_imports)]
 mod src_scope {
-    pub use std::collections::HashSet;
-    pub use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+
+    pub use tcl_compiler::compilation_unit::CompilationUnit;
     pub use tcl_compiler::irules_checks::*;
     pub use tcl_core_types::DiagCode;
-    pub use tcl_dialect::model::Family;
-    pub use tcl_dialect::model::SurfaceQuery;
-    pub use tcl_lexer::Span;
-    pub use tcl_registry::CommandRegistry;
-    pub use tcl_registry::events::{CollectionReleaseRequirement, PayloadCollectionRequirement};
 }
 use std::sync::Arc;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
@@ -325,7 +318,10 @@ fn collection_query_uses_actual_function_config_and_separates_standalone() {
     let actual = function.source_lexer_config();
     let local = tcl_lexer::SourceSegmentationPurpose::NestedScript.config(actual);
     assert_eq!(local.leading_bom, tcl_lexer::LeadingBom::Content);
-    assert!(collect_codes(&unit, &context).is_empty());
+    assert_eq!(
+        collect_codes(&unit, &context),
+        [] as [tcl_core_types::DiagCode; 0]
+    );
     let (unit, context) = supplied("when HTTP_REQUEST {HTTP::release}", config);
     assert_eq!(collect_codes(&unit, &context), [DiagCode::Irule1008]);
 }
@@ -364,7 +360,10 @@ fn assigned_collection_substitution_uses_its_original_child_once() {
         "when HTTP_REQUEST {set value [HTTP::collect]; HTTP::release}",
         config,
     );
-    assert!(collect_codes(&unit, &context).is_empty());
+    assert_eq!(
+        collect_codes(&unit, &context),
+        [] as [tcl_core_types::DiagCode; 0]
+    );
     let mut removed = false;
     for function in unit.procedures.values_mut() {
         for block in function.cfg.blocks.values_mut() {
@@ -444,7 +443,10 @@ fn collection_withdrawal_is_unavailable_instead_of_an_empty_pairing_inventory() 
             }
         }
     }
-    assert!(collect_codes(&wrong, &context).is_empty());
+    assert_eq!(
+        collect_codes(&wrong, &context),
+        [] as [tcl_core_types::DiagCode; 0]
+    );
 }
 
 fn collect_codes(
@@ -460,9 +462,14 @@ fn collect_codes(
     if let Some(advice) =
         find_conditional_collection_source_pairing_advice(unit, context.commands(), surface)
     {
-        codes.extend(advice.pairings().iter().map(|pairing| pairing.code()));
+        codes.extend(
+            advice
+                .pairings()
+                .iter()
+                .map(tcl_compiler::irules_checks::ConditionalCollectionSourcePairing::code),
+        );
     }
-    codes.sort_by_key(|code| code.to_string());
+    codes.sort_by_key(std::string::ToString::to_string);
     codes.dedup();
     codes
 }

@@ -18,8 +18,6 @@
 
 //! Conditional interpreter source visibility, independently of native lookup.
 
-#[cfg(test)]
-use super::Analyser;
 use super::ResolvedAnalysisInput;
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use std::collections::BTreeMap;

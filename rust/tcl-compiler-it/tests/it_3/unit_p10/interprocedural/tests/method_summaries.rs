@@ -219,9 +219,9 @@ fn variable_decl_is_not_counted_as_instance_var_write() {
 /// method summary is built at all, not what it contains.
 #[test]
 fn deeply_nested_if_survives_collect_instance_var_writes() {
-    crate::install_surfaces();
     const DEPTH: usize = 1000;
     const STACK_SIZE: usize = 64 * 1024 * 1024;
+    crate::install_surfaces();
     let mut src = "oo::class create C {\n    variable n\n    method bump {} {\n".to_owned();
     for _ in 0..DEPTH {
         src.push_str("if {1} {\n");

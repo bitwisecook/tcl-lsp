@@ -414,7 +414,6 @@ fn w147_reports_a_cross_option_value_relation_on_an_instance_method() {
 /// P-B demands and what a regression would break loudly.
 #[test]
 fn an_option_heavy_document_is_checked_with_no_vm_entry() {
-    crate::install_surfaces();
     const CORPUS: &str = "\
 package require http\n\
 package require bibtex\n\
@@ -463,6 +462,7 @@ proc probe {chan pattern items t} {\n\
     zlib compress abc 6\n\
 }\n\
 ";
+    crate::install_surfaces();
 
     tcl_registry::spec::reset_relation_check_stats();
     let before = tcl_registry::pack_hooks::cache_stats();

@@ -20,57 +20,6 @@
 
 use super::*;
 
-/// The `-map` half. Renaming the target must rewrite the
-/// declaration and the `-map` *value* and leave the subcommand word
-/// alone.
-///
-/// Oracle (tclsh 8.6.14 / 9.0.4, identical): with `-map {show
-/// ::app::widget::Show}`, `::app::widget show` runs the proc and
-/// `::app::widget Show` is `unknown or ambiguous subcommand "Show": must
-/// be show` — the key is arbitrary, so the applied edit set must keep
-/// spelling it `show`.
-
-/// With no dispatch, nothing proves which command the `-map` value names
-/// when the ensemble runs, so the rename refuses rather than leave the
-/// map naming the old command.
-
-/// The `-subcommands` half, and the true negative for the gate above: the
-/// gate must not over-correct into never rewriting an ensemble dispatch
-/// word.
-///
-/// Oracle (tclsh 8.6.14 / 9.0.4, identical): a `-subcommands {alpha}`
-/// ensemble whose proc has been renamed to `beta` answers
-/// `invalid command name "alpha"` — the entry *is* the target's tail, so
-/// it and the dispatch word must move with the declaration.
-
-/// The gate is a *rename* gate, not a reference rule. Both
-/// dispatch sites stay in find-references (they are genuine references
-/// under either provenance); only the emitted edit sets differ. The two
-/// share `invocation_references_proc`, so this is the assertion that
-/// stops the hazard being "fixed" by weakening references.
-
-/// A dynamically built `-map` records no mapping at all, so
-/// the dispatch word is never attributed to the target and no rename can
-/// rewrite it. The abstention is inherited from the recording site rather
-/// than re-decided in rename.
-
-/// The class-rename tier carries the same gate. A `-map`
-/// target can name a class command just as easily as a proc
-/// (`-map {make ::Widget}` dispatches `widget make` to `::Widget`), and
-/// `rename_class` gathers call sites through the same invocation loop, so
-/// leaving it ungated would move the corruption one tier over.
-
-/// The cross-document half: the workspace edit path
-/// ([`cross_document_symbol_edits`], which `workspace_symbol_rename_edits`
-/// drives over *every* document) gathers the same invocation records, so
-/// it needs the same provenance gate — otherwise the corruption simply
-/// moves from the in-document tier to the workspace one.
-///
-/// The `-subcommands` half is the control: the identical shape, sharing
-/// the identical path, does rewrite its dispatch word — so the `-map`
-/// verdict below is the gate at work, not a path that never reaches the
-/// site.
-
 // namespace-aware proc renames
 
 #[test]

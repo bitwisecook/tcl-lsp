@@ -323,12 +323,12 @@ fn the_settled_call_stays_local_when_the_program_exports_nothing() {
 
 #[test]
 fn the_export_snapshot_answers_unknown_for_a_namespace_no_file_declares() {
-    super::super::install_surfaces();
     // The abstention, stated directly on the oracle: `::msgcat` is an
     // installed package, in no indexed document. Silence about its exports
     // is not evidence that it exports nothing — the same rule
     // `live_command_links` already applies to exact imports.
     use tcl_lsp_core::namespace_import::NamespaceExportOracle as _;
+    super::super::install_surfaces();
     let app = analyse(
         "package require msgcat; namespace eval app {\n    namespace import -force ::msgcat::*\n}\n",
     );

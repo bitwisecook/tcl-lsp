@@ -157,8 +157,8 @@ fn logical_receiver_word_geometry_and_write_card_keep_exact_source_currency() {
 
 #[test]
 fn logical_namespace_point_operands_use_independent_original_frame_recipes() {
-    crate::install_surfaces();
     use tcl_names::namespace::SignatureNamespaceScope;
+    crate::install_surfaces();
     for (source, home) in [
         ("namespace eval Target {}", None),
         ("namespace eval N {namespace eval Target {}}", Some("N")),

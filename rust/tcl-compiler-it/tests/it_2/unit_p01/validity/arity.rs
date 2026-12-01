@@ -384,7 +384,6 @@ fn e003_fires_on_file_link_over_arity() {
 }
 #[test]
 fn e003_namespace_which_extra_positional_fires() {
-    crate::install_surfaces();
     // `namespace which ?-command? ?-variable? name` — exactly one trailing
     // `name`, the flags declared as options. Verified vs tclsh 9.0: a second
     // positional (`foo bar`) errors, but the flag forms are fine.
@@ -395,6 +394,7 @@ fn e003_namespace_which_extra_positional_fires() {
             .iter()
             .any(|d| d.code == DiagCode::E003)
     }
+    crate::install_surfaces();
     // FN fix: a bare second positional is now flagged.
     assert!(
         e003("namespace which foo bar"),

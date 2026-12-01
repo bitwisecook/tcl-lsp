@@ -19,48 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/snapshot.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use std::collections::HashMap;
-use std::collections::HashSet;
-use tcl_compiler::analyser::snapshot::*;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::state::CmdCommandSite;
-use tcl_compiler::analyser::state::VarCommandSite;
-use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_lexer::Span;
-
-use tcl_compiler::analyser::types::{ProcDef, Scope, ScopeKind, VarDef};
-
-fn proc(name: &str) -> ProcDef {
-    ProcDef {
-        source_name: None,
-        name: name.to_string(),
-        qualified_name: format!("::{name}"),
-        params: Vec::new(),
-        params_computed: false,
-        formal_count: tcl_compiler::signature_scan::formal_count::SourceFormalCount::Authored(
-            tcl_dialect::ParameterGrammar::Tcl,
-        ),
-        name_span: Span::new(0, 0),
-        body_span: Span::new(0, 0),
-        doc: String::new(),
-        param_traits: std::collections::HashMap::new(),
-        caller_frame_params: std::collections::HashSet::new(),
-        caller_frame_literals: std::collections::HashMap::new(),
-        script_parameters: std::collections::HashMap::new(),
-    }
-}
-
-fn var(name: &str) -> VarDef {
-    VarDef {
-        name: name.to_string(),
-        definition_span: Span::new(0, 0),
-        references: Vec::new(),
-        warn_if_unused: true,
-        array_indices: std::collections::BTreeSet::new(),
-        link_target: None,
-        link_target_span: None,
-    }
-}
 
 #[test]
 fn restoring_an_empty_snapshot_withdraws_the_previous_temporal_world() {

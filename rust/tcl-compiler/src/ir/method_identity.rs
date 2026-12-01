@@ -134,16 +134,6 @@ impl MethodInventory {
             .values()
             .map(|method| (method.reporting_label(), method))
     }
-    /// Select one uniquely named authored test fixture.
-    #[cfg(test)]
-    pub(crate) fn unique_display(&self, label: &str) -> Option<(ProcedureId, &MethodDef)> {
-        let mut matches = self
-            .0
-            .iter()
-            .filter(|(_, method)| method.reporting_label() == label);
-        let (id, method) = matches.next()?;
-        matches.next().is_none().then_some((*id, method))
-    }
 }
 impl<'a> IntoIterator for &'a MethodInventory {
     type Item = (&'a ProcedureId, &'a MethodDef);

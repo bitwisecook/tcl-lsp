@@ -33,32 +33,20 @@ mod sink_classification;
 mod sinks;
 mod word_taint;
 
-#[allow(unused_imports)]
 use self::src_scope::*;
-#[allow(unused_imports)]
 mod src_scope {
-    pub use rustc_hash::FxHashSet;
-    pub use std::collections::{HashMap, HashSet};
+
+    pub use std::collections::HashSet;
     pub use std::fmt::Write as _;
-    pub use tcl_compiler::cfg::{BlockId, Function as CfgFunction, Terminator};
-    pub use tcl_compiler::expr_ast::ExprNode;
-    pub use tcl_compiler::interprocedural::InterproceduralAnalysis;
-    pub use tcl_compiler::ir::CommandTokens;
+
     pub use tcl_compiler::ir::Statement;
-    pub use tcl_compiler::irules_checks::CodeFix;
-    pub use tcl_compiler::sccp::cfg_order;
-    pub use tcl_compiler::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey, Version};
+
     pub use tcl_compiler::taint::*;
-    pub use tcl_compiler::value_shapes::{
-        parse_command_substitution_with_config, parse_command_substitution_with_spans_and_config,
-    };
-    pub use tcl_core_types::{DiagCode, DiagFamily};
-    pub use tcl_dialect::model::SurfaceQuery;
+
+    pub use tcl_core_types::DiagCode;
+
     pub use tcl_lexer::Span;
-    pub use tcl_registry::{ArgRole, CommandRegistry, Traits};
-    pub use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
-    pub use tcl_source::words::WordExpr;
-    pub use tcl_source::words::WordPart;
+    pub use tcl_registry::CommandRegistry;
 }
 use tcl_dialect::model::{Family, SurfaceLayer};
 
@@ -160,7 +148,7 @@ fn profiled(
 }
 
 /// The taint reports for `source` over `registry` under `dialect`: the
-/// public per-function find_taint_warnings over each analysable function's
+/// public per-function `find_taint_warnings` over each analysable function's
 /// solved taints, after the interprocedural pass.
 fn source_warnings(
     source: &str,
@@ -214,7 +202,7 @@ fn top_taints(source: &str, registry: &CommandRegistry, name: &str) -> Vec<Taint
         .top_taints
         .iter()
         .filter(|((held, _), _)| *held == symbol)
-        .map(|((_, version), taint)| (*version, taint.clone()))
+        .map(|((_, version), taint)| (*version, *taint))
         .collect();
     versions.sort_by_key(|(version, _)| *version);
     versions.into_iter().map(|(_, taint)| taint).collect()

@@ -50,8 +50,8 @@ use tcl_compiler::command_binding::SourceCommandBindings;
 
 #[test]
 fn native_entry_grammar_selects_original_reads_before_assistance() {
-    crate::install_surfaces();
     use tcl_compiler::command_binding::SourceAnalysisOptions;
+    crate::install_surfaces();
     for (actual, assistance, source, expected) in [
         (
             "jim",

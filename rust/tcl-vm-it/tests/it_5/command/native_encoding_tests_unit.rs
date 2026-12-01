@@ -18,11 +18,6 @@
 
 //! Original external UTF-8 object-vector observation controls.
 
-#[allow(unused_imports)]
-use crate::prelude::*;
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
-
 #[test]
 fn external_utf8_binary_result_refuses_foreign_or_jim_issuer() {
     // Authored API negative control, separate from original native availability.

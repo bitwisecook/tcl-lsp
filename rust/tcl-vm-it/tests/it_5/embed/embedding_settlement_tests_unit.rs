@@ -19,8 +19,6 @@
 //! `embed::embedding_settlement_tests`, through the VM's public API.
 
 use crate::prelude::*;
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
 
 #[test]
 fn public_completion_option_bytes_retains_opaque_empty_and_absent_members() {

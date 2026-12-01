@@ -596,7 +596,7 @@ fn semantic_value_projection_uses_actual_jim_entry_over_c_catalogue() {
     }));
     assert_eq!(
         unit.semantic_value_projection,
-        Arc::new(unit.semantic_value_projection.uncached())
+        Arc::from(unit.semantic_value_projection.uncached())
     );
     assert!(std::ptr::eq(facts, unit.semantic_values().unwrap()));
 }

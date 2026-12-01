@@ -31,7 +31,7 @@ fn native_analysis(
     let (owner, entry) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
     let analysis = Analyser::new()
-        .with_source_analysis_entry(std::sync::Arc::new(
+        .with_source_analysis_entry(std::sync::Arc::from(
             tcl_compiler::command_binding::SourceAnalysisEntry {
                 native_entry: Some(std::sync::Arc::new(entry)),
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),

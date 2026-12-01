@@ -21,7 +21,7 @@
 use super::*;
 
 /// The W313 reports for the top-level script of `source`, through the
-/// public find_destructive_file_warnings over the solved top-level taints
+/// public `find_destructive_file_warnings` over the solved top-level taints
 /// of the Tcl 8.6 unit built with its captured native entry.
 fn w313_warnings(source: &str) -> Vec<TaintWarning> {
     let context =

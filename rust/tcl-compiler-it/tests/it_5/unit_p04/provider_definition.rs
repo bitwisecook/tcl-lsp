@@ -21,14 +21,6 @@
 
 use tcl_compiler::analyser::Analyser;
 
-use tcl_compiler::analyser::types::ClassDef;
-use tcl_compiler::analyser::types::MetaclassProvenance;
-use tcl_compiler::analyser::*;
-use tcl_compiler::signature_scan::original_name::SourceOriginalNameOccurrence;
-use tcl_lexer::Token;
-use tcl_registry::ArgRole;
-use tcl_registry::definer::DefinitionBodyGrammar;
-
 use tcl_lexer::{SourceImage, Span};
 use tcl_registry::definer::DefinitionMemberNamePurpose;
 

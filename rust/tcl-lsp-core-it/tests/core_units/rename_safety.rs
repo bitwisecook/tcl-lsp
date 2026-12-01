@@ -1034,10 +1034,10 @@ mod original_hazard_context {
 
     #[test]
     fn supplied_variable_hazard_patterns_do_not_exclude_native_or_missing_targets() {
-        crate::install_surfaces();
         // naming.core.original-dynamic-name-value-purpose
         // docs/design/analysis/name-resolution-proofs/core-original-dynamic-name-value-purpose.md
         use tcl_compiler::analyser::Analyser;
+        crate::install_surfaces();
         let source = "set ::other::$n 1";
         for dialect in [
             "tcl8.4",

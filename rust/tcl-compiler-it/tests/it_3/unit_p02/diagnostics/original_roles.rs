@@ -68,7 +68,10 @@ fn original_channel_roles_keep_values_words_and_declaration_owners() {
         );
     }
     let orphan = "# tcl-lsp: stub write_channel {channel:channel value}\nwrite_channel bogus hello";
-    assert!(code_spans(orphan, "tcl8.6", DiagCode::W126).is_empty());
+    assert_eq!(
+        code_spans(orphan, "tcl8.6", DiagCode::W126),
+        [] as [&str; 0]
+    );
     let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub write_channel {channel:channel value}\n# tcl-lsp: stubs-end\nwrite_channel bogus hello";
     let result = crate::unit_support::builders::analyse(source, "tcl8.6");
     let found: Vec<_> = result

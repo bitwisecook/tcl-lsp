@@ -577,7 +577,10 @@ fn declaration_body_regions_keep_braced_command_names_and_lambda_data() {
         selected[0].start_character,
         u32::try_from(source.find("global y").unwrap() + "global ".len()).unwrap()
     );
-    assert!(declaration_at_read(&format!("{source}#changed"), &analysis, "$y").is_empty());
+    assert_eq!(
+        declaration_at_read(&format!("{source}#changed"), &analysis, "$y"),
+        [] as [tcl_lsp_core::definition::LspRange; 0]
+    );
     let source = "apply {{} {{global x}; puts $x}}";
     let analysis = logical_source_analysis(source);
     let literal = u32::try_from(source.find("global x").unwrap() + "global ".len()).unwrap();

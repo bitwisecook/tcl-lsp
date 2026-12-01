@@ -149,9 +149,9 @@ fn answers_for(unit: &CompilationUnit, qname: &str, command: &str) -> Vec<String
 /// `tcl`).
 #[test]
 fn direct_and_memoised_lattices_agree_on_the_cell_update_witnesses() {
-    crate::common::install_surfaces();
     const SRC: &str = "proc p {} {\n    set n 1\n    incr n\n    incr n 2\n    set s hello\n    append s { world}\n    set l {}\n    lappend l a b\n    lappend l {c d}\n    set z 010\n    incr z\n    set big 9223372036854775807\n    incr big\n    set r [string range abcdefghijkl 010 end]\n    set x 10\n    foreach a {1 2} { incr x $a }\n    return $n\n}\n\
                        proc q {} {\n    set acc {}\n    foreach {a b} {1 10 2 20} { incr acc [expr {$b / $a}] }\n    return $acc\n}\n";
+    crate::common::install_surfaces();
     for dialect in ["tcl8.6", "tcl9.0", "f5-irules", "tcl"] {
         let db = TclDatabase::default();
         let file = SourceFile::new(&db, SRC.to_owned(), dialect.to_owned(), None);
@@ -309,8 +309,8 @@ fn value_position_routes_agree_on_both_paths() {
 /// lattice, which drops `n`'s constant as the direct build does.
 #[test]
 fn a_trace_installation_invalidates_the_lattice() {
-    crate::common::install_surfaces();
     use salsa::Setter as _;
+    crate::common::install_surfaces();
     let body = "proc p {} {set n 1; incr n; return $n}\n";
     let mut db = TclDatabase::default();
     let file = SourceFile::new(&db, body.to_owned(), "tcl8.6".to_owned(), None);
@@ -357,11 +357,11 @@ p\uD801 ordinary"
 
 #[test]
 fn destructuring_agrees_on_both_paths() {
-    crate::common::install_surfaces();
     const SRC: &str = "proc p {} {\n    set a before\n    set b before\n    \
                        regexp {(x)(y)} zz a b\n    set c before\n    set d before\n    \
                        scan \"12\" \"%d %d\" c d\n    lassign {1 2} e f\n    \
                        array set arr {k v}\n    return $a\n}\n";
+    crate::common::install_surfaces();
     let text = |value: &str| LatticeValue::Const(ConstValue::String(value.into()));
     for dialect in ["tcl8.6", "tcl9.0"] {
         let db = TclDatabase::default();
@@ -418,12 +418,12 @@ fn destructuring_agrees_on_both_paths() {
 /// profile that spans them all.
 #[test]
 fn existence_agrees_on_both_paths() {
-    crate::common::install_surfaces();
     use tcl_registry::value_transfer::{BindingKind, Existence};
-
     const SRC: &str = "proc p {} {\n    set x 1\n    unset x\n    \
                        if {[info exists x]} {puts yes}\n    \
                        incr n\n    if {[info exists n]} {puts also}\n}\n";
+    crate::common::install_surfaces();
+
     for dialect in ["tcl8.6", "tcl9.0", "f5-irules", "tcl"] {
         let db = TclDatabase::default();
         let file = SourceFile::new(&db, SRC.to_owned(), dialect.to_owned(), None);
@@ -456,7 +456,6 @@ fn existence_agrees_on_both_paths() {
 /// held before.
 #[test]
 fn the_seven_ordered_state_witnesses() {
-    crate::common::install_surfaces();
     const EXPRESSIONS: [(&str, i64, i64); 6] = [
         ("{$x + [incr x] + $x}", 5, 2),
         ("{0 && [incr x]}", 0, 1),
@@ -466,6 +465,7 @@ fn the_seven_ordered_state_witnesses() {
         ("\"$x + [incr x]\"", 3, 2),
     ];
     const CAUGHT: &str = "catch {expr {[incr x] + [error mid]}} msg\nputs $msg\nputs $x\n";
+    crate::common::install_surfaces();
     let int = |value: i64| Some(LatticeValue::Const(ConstValue::int(value)));
     // Each program as a procedure's body and as the top level, with what its
     // `r#1` and `x#2` hold, or `None` where the expression has no value.
@@ -542,8 +542,8 @@ fn the_seven_ordered_state_witnesses() {
 /// no procedure, and `info default` of one raises).
 #[test]
 fn a_rename_invalidates_every_summary() {
-    crate::common::install_surfaces();
     use salsa::Setter as _;
+    crate::common::install_surfaces();
     let body = "proc f {a {b 5}} {}\nproc p {} {info default f b v; return $v}\n";
     let mut db = TclDatabase::default();
     let file = SourceFile::new(&db, body.to_owned(), "tcl8.6".to_owned(), None);

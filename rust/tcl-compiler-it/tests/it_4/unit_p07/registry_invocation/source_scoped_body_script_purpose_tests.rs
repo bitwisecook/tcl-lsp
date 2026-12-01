@@ -196,7 +196,6 @@ fn mixed_lambda_roles_cannot_donate_immediate_caller_source_context() {
 
 #[test]
 fn original_definition_parent_uses_actual_plain_current_immediate_body_metadata() {
-    crate::install_surfaces();
     // naming.core.original-executable-region-context
     // docs/design/analysis/name-resolution-proofs/core-original-executable-region-context.md
     fn immediate(_args: InvocationArguments<'_>) -> Vec<(u8, ScriptTiming)> {
@@ -205,6 +204,7 @@ fn original_definition_parent_uses_actual_plain_current_immediate_body_metadata(
     fn deferred(_args: InvocationArguments<'_>) -> Vec<(u8, ScriptTiming)> {
         vec![(0, ScriptTiming::Deferred)]
     }
+    crate::install_surfaces();
     let source = "oo::class create C {source-body {method café {} {puts live}}}";
     for (kind, interpreter, timing, inherits) in [
         (
@@ -374,8 +374,8 @@ fn receiver_grammar_belongs_to_the_actual_instance_callable_body() {
 
 #[test]
 fn original_callable_member_script_keeps_shifted_row_and_original_context() {
-    crate::install_surfaces();
     use tcl_registry::definer::{CallableRole, MemberEffect, MemberReceiver};
+    crate::install_surfaces();
     let source =
         "oo::class create C {method wire {value} {set x $value}; self method build {} {set x 1}}";
     let (analysis, parent) = original_definition_parent(source, "tcl8.6");
@@ -537,8 +537,8 @@ fn original_property_member_bodies_skip_option_like_values_and_quoted_options() 
 
 #[test]
 fn original_member_disposition_keeps_nonmember_unavailable_and_complete_geometry_separate() {
-    crate::install_surfaces();
     use OriginalSourceDefinitionMemberDisposition as D;
+    crate::install_surfaces();
     let source = "oo::class create C {\nmethod good {} {puts ok}\nsuperclass Base\nif $condition {puts global}\nmethod missing {}\nmethod cooked {} \"puts\\x20cooked\"\n$head body\n}\n";
     let (analysis, parent) = original_definition_parent(source, "tcl");
     let context = analysis.resolved_input.as_ref().unwrap().context_registry();
@@ -812,7 +812,10 @@ fn original_lambda_bodies_retain_actual_list_container_and_unchanged_source() {
             continue;
         };
         let body = words.original_lambda_body_geometry(&context);
-        assert!(words.source_script_bodies(&context).is_empty());
+        assert_eq!(
+            words.source_script_bodies(&context),
+            [] as [tcl_compiler::registry_invocation::OriginalSourceScriptBody; 0]
+        );
         match expected {
             Some(expected) => {
                 let body = body.expect("explicit unchanged original lambda geometry");
@@ -859,7 +862,10 @@ fn original_member_references_retain_whole_words_parent_vocabulary_and_scope() {
         let wrapped = region.references(commands[1]).unwrap();
         assert_eq!(wrapped.len(), 1);
         assert_eq!(wrapped[0].original_word(), &commands[1][2]);
-        assert!(region.references(commands[2]).unwrap().is_empty());
+        assert_eq!(
+            region.references(commands[2]).unwrap(),
+            [] as [tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberReference; 0]
+        );
         assert!(region.references(&commands[0][..2]).is_none());
         let other = source.replace("m space", "n space");
         let (_, foreign) = original_definition_parent(&other, dialect);

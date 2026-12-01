@@ -66,10 +66,10 @@ fn resolve_proc_call_absolute_qualified_name() {
 
 #[test]
 fn resolve_proc_call_bare_name_walks_namespace_chain() {
-    crate::install_surfaces();
     // ``foo`` declared inside ``ns1`` is found when resolved
     // from ``ns1``'s scope.
     use tcl_compiler::analyser::types::{Scope, ScopeKind};
+    crate::install_surfaces();
     let mut a = Analyser::new();
     a.result
         .global_scope
@@ -94,9 +94,9 @@ fn resolve_proc_call_bare_name_walks_namespace_chain() {
 
 #[test]
 fn resolve_proc_call_falls_back_to_global() {
-    crate::install_surfaces();
     // Bare ``foo`` declared at global is found from any scope.
     use tcl_compiler::analyser::types::{Scope, ScopeKind};
+    crate::install_surfaces();
     let mut a = Analyser::new();
     a.handle_proc_command(
         "proc",
@@ -122,12 +122,12 @@ fn resolve_proc_call_falls_back_to_global() {
 
 #[test]
 fn resolve_proc_call_does_not_walk_ancestor_namespaces() {
-    crate::install_surfaces();
     // Real Tcl bareword resolution is exactly two levels — current
     // namespace, then global — absent an explicit `namespace path`. A
     // proc defined in a *grandparent* namespace must not resolve for a
     // bare call from a nested `::a::b::c` scope.
     use tcl_compiler::analyser::types::{Scope, ScopeKind};
+    crate::install_surfaces();
     let mut a = Analyser::new();
     let mut ns_a = Scope::new(ScopeKind::Namespace, "a");
     let mut ns_b = Scope::new(ScopeKind::Namespace, "b");

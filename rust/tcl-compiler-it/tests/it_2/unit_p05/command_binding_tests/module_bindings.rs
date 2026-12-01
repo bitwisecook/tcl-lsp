@@ -304,7 +304,10 @@ fn a_missing_root_binding_dispatches_through_the_live_unknown_handler() {
     );
 
     let proof = probe("rename unknown {}\nmissing_command", "missing_command");
-    assert!(proof.targets.is_empty());
+    assert_eq!(
+        proof.targets,
+        [] as [tcl_compiler::command_binding::SourceCommandTarget; 0]
+    );
     assert!(!proof.unknown);
 }
 

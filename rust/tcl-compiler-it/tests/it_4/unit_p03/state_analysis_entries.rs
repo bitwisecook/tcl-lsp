@@ -212,10 +212,10 @@ fn analyse_threads_next_line_noqa_into_suppressed_lines() {
 
 #[test]
 fn analyse_chunked_threads_next_line_noqa_into_suppressed_lines() {
-    crate::install_surfaces();
     // Same wiring through ``analyse_chunked`` — the LSP's
     // primary incremental entry point.
     use tcl_source::segment::SegmentedCommand;
+    crate::install_surfaces();
     let mut a = Analyser::new();
     let cmds: Vec<Vec<SegmentedCommand>> = vec![Vec::new()];
     let (r, _) = a.analyse_chunked("# noqa: W210\nset x 1\n", cmds, "tcl");
@@ -225,10 +225,10 @@ fn analyse_chunked_threads_next_line_noqa_into_suppressed_lines() {
 
 #[test]
 fn analyse_commands_threads_next_line_noqa_into_suppressed_lines() {
-    crate::install_surfaces();
     // Same wiring through ``analyse_commands`` — the snapshot-
     // restore entry point.
     use tcl_source::segment::SegmentedCommand;
+    crate::install_surfaces();
     let mut a = Analyser::new();
     let cmds: Vec<SegmentedCommand> = Vec::new();
     let r = a.analyse_commands("# noqa: W210\nset x 1\n", &cmds, "tcl", true);
@@ -238,10 +238,10 @@ fn analyse_commands_threads_next_line_noqa_into_suppressed_lines() {
 
 #[test]
 fn analyse_file_suppression_unions_with_constructor_codes() {
-    crate::install_surfaces();
     // Constructor-provided codes must survive file-suppression
     // merging — the two sources are unioned, not replaced.
     use std::collections::HashSet;
+    crate::install_surfaces();
     let preconfigured: HashSet<String> = ["W120"].iter().map(|s| (*s).to_string()).collect();
     let mut a = Analyser::with_disabled_diagnostics(preconfigured);
     let _ = a.analyse("# tcl-lsp: disable=W210\n", "tcl");
@@ -311,11 +311,11 @@ fn analyse_records_dialect_for_w113_and_emitter_use() {
 
 #[test]
 fn analyse_commands_pre_segmented_records_proc() {
-    crate::install_surfaces();
     // ``analyse_commands`` is the incremental entry — same
     // dispatcher as ``analyse``, but without re-segmentation.
     // Smoke-test that a pre-segmented chunk records its proc.
     use tcl_source::segment::segment_commands;
+    crate::install_surfaces();
     let source = "proc foo {} {}";
     let commands = segment_commands(source);
     let mut a = Analyser::new();
@@ -325,10 +325,10 @@ fn analyse_commands_pre_segmented_records_proc() {
 
 #[test]
 fn analyse_commands_fires_stray_close_bracket() {
-    crate::install_surfaces();
     // The incremental / chunked path runs the E100 stray-`]`
     // check too, matching `analyse`.
     use tcl_source::segment::segment_commands;
+    crate::install_surfaces();
     let source = "puts foo]";
     let commands = segment_commands(source);
     let mut a = Analyser::new();
@@ -349,11 +349,11 @@ fn analyse_commands_fires_stray_close_bracket() {
 
 #[test]
 fn analyse_chunked_returns_per_chunk_snapshots() {
-    crate::install_surfaces();
     // ``analyse_chunked`` returns one snapshot per chunk.
     // Two chunks → two snapshots; the second snapshot
     // captures cumulative state.
     use tcl_source::segment::segment_commands;
+    crate::install_surfaces();
     let source = "set x 1\nproc foo {} {}";
     // Chunks carry the document's own offsets.
     let mut commands = segment_commands(source).into_iter();
@@ -373,11 +373,11 @@ fn analyse_chunked_returns_per_chunk_snapshots() {
 
 #[test]
 fn analyse_commands_finalise_false_skips_diagnostic_tail() {
-    crate::install_surfaces();
     // When ``finalise=false``, the dedupe/disabled-codes
     // filters don't run — useful for partial-snapshot paths
     // where the tail is deferred.
     use tcl_source::segment::segment_commands;
+    crate::install_surfaces();
     let source = "proc set {} {}"; // would normally trip W113
     let commands = segment_commands(source);
     let mut a = Analyser::new();
@@ -391,13 +391,13 @@ fn analyse_commands_finalise_false_skips_diagnostic_tail() {
 
 #[test]
 fn analyse_chunked_seeds_file_suppression_minus_one_sentinel() {
-    crate::install_surfaces();
     // ``analyse`` populates ``result.suppressed_lines[-1]`` with
     // the file-level ``# tcl-lsp: disable=`` set; verify
     // ``analyse_chunked`` does the same so consumers see the
     // file-wide directives via the same surface regardless of
     // which entry point dispatched.
     use tcl_source::segment::SegmentedCommand;
+    crate::install_surfaces();
     let mut a = Analyser::new();
     let cmds: Vec<Vec<SegmentedCommand>> = vec![Vec::new()];
     let (r, _) = a.analyse_chunked("# tcl-lsp: disable=W210,W211\nset x 1\n", cmds, "tcl");
@@ -408,10 +408,10 @@ fn analyse_chunked_seeds_file_suppression_minus_one_sentinel() {
 
 #[test]
 fn analyse_commands_seeds_file_suppression_minus_one_sentinel() {
-    crate::install_surfaces();
     // Same assertion through ``analyse_commands`` — the
     // snapshot-restore entry point.
     use tcl_source::segment::SegmentedCommand;
+    crate::install_surfaces();
     let mut a = Analyser::new();
     let cmds: Vec<SegmentedCommand> = Vec::new();
     let r = a.analyse_commands(

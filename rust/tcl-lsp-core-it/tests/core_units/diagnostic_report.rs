@@ -752,7 +752,7 @@ fn the_brace_expr_hint_follows_every_w100_the_analyser_finds() {
     for hint in &hints {
         assert_eq!(hint.producer, Producer::Optimiser);
         assert_eq!(hint.severity, Severity::Info);
-        assert!(!hint.message.is_empty());
+        assert_ne!(hint.message, "");
     }
     let shown = apply(
         produced.clone(),

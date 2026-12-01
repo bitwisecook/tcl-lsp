@@ -67,8 +67,8 @@ fn runtime_procedure_target_retains_its_actual_activation() {
 
 #[test]
 fn returned_module_snapshots_retain_their_actual_source_owner() {
-    crate::install_surfaces();
     use std::sync::Arc;
+    crate::install_surfaces();
 
     let generation = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let context = Arc::new(generation.with_command_store(Arc::clone(generation.commands())));

@@ -33,9 +33,9 @@ use tcl_compiler::interprocedural::command_prefix_head;
 /// `id`'s parameter as the constant `7` (#2118, found in review).
 #[test]
 fn a_declared_expression_role_reaches_the_call_site_walk() {
-    crate::install_surfaces();
     use tcl_dialect::model::Provenance;
     use tcl_registry::model::{DeclaredArgument, DeclaredCommand, DeclaredSurface};
+    crate::install_surfaces();
 
     let reg = CommandRegistry::build_default();
     let config = tcl_lexer::LexerConfig::for_profile(reg.profile());

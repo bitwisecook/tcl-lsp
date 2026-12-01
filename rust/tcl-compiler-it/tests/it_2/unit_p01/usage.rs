@@ -388,8 +388,8 @@ fn w305_analyser_skips_a_disabled_code_and_leaves_a_noqa_to_the_policy() {
 }
 #[test]
 fn w108_off_mode_disables_entirely() {
-    crate::install_surfaces();
     use tcl_compiler::analyser::NonAsciiMode::Off;
+    crate::install_surfaces();
     // Even smart quotes / NBSP are silent when W108 is off.
     assert_eq!(
         w108_mode("set x \u{201c}hi\u{201d}\u{a0}\n", "tcl8.6", Off),
@@ -403,15 +403,15 @@ fn w108_off_mode_disables_entirely() {
 }
 #[test]
 fn w108_strict_mode_explicit_flags_all_in_plain_tcl() {
-    crate::install_surfaces();
     use tcl_compiler::analyser::NonAsciiMode::Strict;
+    crate::install_surfaces();
     // Explicit strict flags `é` even in a non-F5 dialect.
     assert_eq!(w108_mode("puts caf\u{e9}\n", "tcl8.6", Strict), vec![0xe9]);
 }
 #[test]
 fn w108_common_mode_allows_intentional_unicode() {
-    crate::install_surfaces();
     use tcl_compiler::analyser::NonAsciiMode::Common;
+    crate::install_surfaces();
     // Benign letters / symbols / punctuation in any script are allowed.
     assert_eq!(
         w108_mode("set x caf\u{e9}\n", "tcl8.6", Common),
@@ -428,8 +428,8 @@ fn w108_common_mode_allows_intentional_unicode() {
 }
 #[test]
 fn w108_common_mode_flags_confusables_and_non_benign() {
-    crate::install_surfaces();
     use tcl_compiler::analyser::NonAsciiMode::Common;
+    crate::install_surfaces();
     // Confusables / auto-fix artifacts still fire in common mode.
     assert_eq!(
         w108_mode("set x \u{201c}\n", "tcl8.6", Common),
@@ -597,6 +597,14 @@ fn w216_upvar_local_name_is_indirect_array_idiom() {
     // TP control: `${arr}(x)` in a *value* position is a genuine broken read.
     assert_eq!(w216_count("proc p {arr} { puts ${arr}(x) }\n"), 1);
 }
+/// (command, arguments, name positions, value positions).
+type PositionCase = (
+    &'static str,
+    &'static [&'static str],
+    &'static [usize],
+    &'static [usize],
+);
+
 #[test]
 fn variable_name_positions_are_registry_driven() {
     crate::install_surfaces();
@@ -613,7 +621,7 @@ fn variable_name_positions_are_registry_driven() {
     // (command, arguments, name positions, value positions). Name-position
     // commands are resolved from the registry's VarWrite/VarRead roles
     // rather than a hardcoded list.
-    let cases: &[(&str, &[&str], &[usize], &[usize])] = &[
+    let cases: &[PositionCase] = &[
         ("set", &["a", "b"], &[0], &[1]),
         ("unset", &["-nocomplain", "a", "b"], &[1, 2], &[]),
         ("info", &["exists", "v"], &[1], &[]),

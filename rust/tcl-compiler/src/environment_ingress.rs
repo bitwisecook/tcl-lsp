@@ -113,7 +113,10 @@ pub(crate) fn captured_native_entry(
     profile: &'static tcl_dialect::DialectProfile,
 ) -> CapturedNativeEntry {
     let (owner, entry) = captured_native_entry_with_owner(profile);
-    CapturedNativeEntry { entry, owner }
+    CapturedNativeEntry {
+        entry,
+        _owner: owner,
+    }
 }
 
 /// The independently captured entry and its actual interpreter lifetime.
@@ -121,18 +124,7 @@ pub(crate) fn captured_native_entry(
 #[cfg(test)]
 pub(crate) struct CapturedNativeEntry {
     entry: tcl_runtime_api::NativeCompilationEntry,
-    owner: tcl_vm::Vm,
-}
-
-#[cfg(test)]
-impl CapturedNativeEntry {
-    pub(crate) fn as_entry(&self) -> &tcl_runtime_api::NativeCompilationEntry {
-        &self.entry
-    }
-
-    pub(crate) fn retain<T>(self, value: T) -> RetainedNativeFixture<T> {
-        RetainedNativeFixture::new(value, self.owner)
-    }
+    _owner: tcl_vm::Vm,
 }
 
 #[cfg(test)]
@@ -248,43 +240,6 @@ fn captured_native_entry_with_request(
         .expect("actual interpreter compilation entry");
     (vm, entry)
 }
-
-/// Test value retires before its actual interpreter, which stays live through
-/// every subsequent query. This does not strengthen any registration observation.
-#[cfg(test)]
-pub(crate) struct RetainedNativeFixture<T> {
-    value: T,
-    _owner: tcl_vm::Vm,
-}
-
-#[cfg(test)]
-impl<T> RetainedNativeFixture<T> {
-    pub(crate) fn new(value: T, owner: tcl_vm::Vm) -> Self {
-        Self {
-            value,
-            _owner: owner,
-        }
-    }
-}
-
-#[cfg(test)]
-impl<T> std::ops::Deref for RetainedNativeFixture<T> {
-    type Target = T;
-    fn deref(&self) -> &Self::Target {
-        &self.value
-    }
-}
-
-#[cfg(test)]
-impl<T> std::ops::DerefMut for RetainedNativeFixture<T> {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.value
-    }
-}
-
-#[cfg(test)]
-pub(crate) type RetainedNativeUnit =
-    RetainedNativeFixture<crate::compilation_unit::CompilationUnit>;
 
 #[cfg(test)]
 mod tests {

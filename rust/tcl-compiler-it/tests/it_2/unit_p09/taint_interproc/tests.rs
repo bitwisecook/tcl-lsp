@@ -16,18 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
 use self::src_scope::*;
-#[allow(unused_imports)]
 mod src_scope {
-    pub use std::collections::{HashMap, HashSet, VecDeque};
+    pub use std::collections::{HashMap, HashSet};
     pub use tcl_compiler::cfg::Terminator;
-    pub use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+
     pub use tcl_compiler::ir::ProcedureId;
-    pub use tcl_compiler::ssa::ValueKey;
-    pub use tcl_compiler::taint::{TaintColour, TaintLattice};
+
+    pub use tcl_compiler::taint::TaintLattice;
     pub use tcl_compiler::taint_interproc::*;
-    pub use tcl_registry::{Arity, CommandRegistry};
 }
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
@@ -478,7 +475,7 @@ fn unread_parameter_scenarios_equal_the_base_return() {
         .find(|(p, _)| p == "b")
         .expect("parameter b recorded");
     assert_eq!(name, "b");
-    assert!(!values.is_empty());
+    assert_ne!(values.as_slice(), []);
     assert!(
         values.iter().all(|v| *v == s.return_base),
         "unread parameter must reproduce the base return, got {values:?}"

@@ -26,8 +26,8 @@ use tcl_runtime_api::native_compilation::NativeCompilerHookPresence;
 
 #[test]
 fn original_generic_selection_precedes_inline_emitter_availability() {
-    crate::install_surfaces();
     use tcl_runtime_api::native_compilation::NativeCommandCompiler;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let context = NativeCompilationContext {
         mode: NativeCompilationMode::BytecodeObject,

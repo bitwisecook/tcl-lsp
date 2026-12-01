@@ -167,17 +167,6 @@ impl Analyser {
         self.analyse(source, dialect)
     }
 
-    /// Test fixtures with private post-analysis queries retain the genuine result.
-    #[cfg(test)]
-    pub(crate) fn analyse_and_retain_result_for_test(
-        &mut self,
-        source: &str,
-        dialect: &str,
-    ) -> &AnalysisResult {
-        self.result = self.analyse(source, dialect);
-        &self.result
-    }
-
     /// Own all provisional analysis until its interruption boundary has closed.
     /// A stopped job is consumed, so its partial realm/scope cannot be reused.
     pub fn try_analyse_owned(

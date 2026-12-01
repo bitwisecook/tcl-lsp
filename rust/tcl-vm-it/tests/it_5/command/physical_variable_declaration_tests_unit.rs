@@ -16,10 +16,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use crate::prelude::*;
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
 use tcl_runtime_api::Code;
 use tcl_syntax::value::ValueOps;
 use tcl_vm::Value;

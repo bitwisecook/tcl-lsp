@@ -17,12 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 mod controls {
-    #[allow(unused_imports)]
     use self::src_scope::*;
-    #[allow(unused_imports)]
     mod src_scope {
         pub use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-        pub use tcl_compiler::ir::CommandTokens;
 
         pub use tcl_registry::CommandRegistry;
     }

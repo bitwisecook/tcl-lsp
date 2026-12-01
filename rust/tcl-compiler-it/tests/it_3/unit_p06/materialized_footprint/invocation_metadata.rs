@@ -22,8 +22,8 @@ use super::*;
 
 #[test]
 fn original_module_metadata_preserves_explicit_standalone_without_supplied_fallback() {
-    crate::install_surfaces();
     use tcl_compiler::registry_invocation::OwnedInvocationMetadataContext;
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
     // A profiled default build is a fresh-interpreter document (user

@@ -19,8 +19,6 @@
 //! Moved from `tcl-compiler/src/analyser/input.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use std::sync::Arc;
-
 use tcl_compiler::analyser::*;
 
 use tcl_compiler::analyser::Analyser;

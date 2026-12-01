@@ -93,8 +93,8 @@ fn rename_of_the_plain_name_never_rewrites_a_brace_literal_word() {
 
 #[test]
 fn rename_of_a_brace_literal_name_is_refused_with_a_reason() {
-    crate::common::install_surfaces();
     use tcl_lsp_core::rename::rename_with_diagnosis;
+    crate::common::install_surfaces();
     let analysis = analyse(BRACE_LITERAL_MIX);
     // Cursor inside the `{$n}` word on line 1.
     let refusal = rename_with_diagnosis(
@@ -119,10 +119,10 @@ fn rename_of_a_brace_literal_name_is_refused_with_a_reason() {
 
 #[test]
 fn rename_of_an_ordinary_name_is_still_allowed() {
-    crate::common::install_surfaces();
     // TN control for the refusal gate: it must key on the *target's* spelling,
     // not merely on a brace-quoted word being present in the document.
     use tcl_lsp_core::rename::rename_with_diagnosis;
+    crate::common::install_surfaces();
     let analysis = analyse(BRACE_LITERAL_MIX);
     let edits = rename_with_diagnosis(
         BRACE_LITERAL_MIX,
@@ -333,10 +333,10 @@ fn a_plain_cursor_is_unaffected_by_the_shared_gate() {
 
 #[test]
 fn rename_still_refuses_from_every_column_of_the_brace_literal_word() {
-    crate::common::install_surfaces();
     // The refusal gate resolves the same cell the other providers now do, so
     // it fires from all three columns and names `$n` — not `n`.
     use tcl_lsp_core::rename::rename_with_diagnosis;
+    crate::common::install_surfaces();
     let src = BRACE_LITERAL_PLAIN_FIRST;
     let analysis = analyse(src);
     for col in [8u32, 9, 10] {

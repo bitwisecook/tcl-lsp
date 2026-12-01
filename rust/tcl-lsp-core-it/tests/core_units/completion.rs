@@ -861,7 +861,8 @@ mod original_context {
                 )
                 .is_none()
             );
-            for source in ["interp alias {} classify {} string is\nclassify al"] {
+            {
+                let source = "interp alias {} classify {} string is\nclassify al";
                 let analysis = Analyser::new().analyse(source, "tcl8.6");
                 let cursor = u32::try_from(source.rfind("al").unwrap() + 2).unwrap();
                 let (line, character) = if source.contains('\n') {
@@ -1470,7 +1471,7 @@ mod original_properties {
                 let with_value = format!("{source}ordinary-value");
                 let value_analysis = Analyser::new().analyse(&with_value, "tcl9.0");
                 let value_cursor = u32::try_from(with_value.len()).unwrap();
-                assert!(
+                assert_eq!(
                     items(
                         &with_value,
                         value_cursor,
@@ -1478,8 +1479,8 @@ mod original_properties {
                         &value_analysis,
                         "ordinary-value"
                     )
-                    .unwrap_or_default()
-                    .is_empty()
+                    .unwrap_or_default(),
+                    [] as [tcl_lsp_core::completion::CompletionItem; 0]
                 );
             }
         }
@@ -2315,8 +2316,8 @@ mod source_catalogue_word_tests {
 
     #[test]
     fn event_candidates_use_the_actual_configured_placement() {
-        crate::install_surfaces();
         use tcl_compiler::analyser::Analyser;
+        crate::install_surfaces();
         let source = "when ";
         let old = Analyser::new()
             .with_bigip_version(Some("9.4.0".to_owned()))
@@ -3919,8 +3920,8 @@ mod tests {
         }
         #[test]
         fn workspace_procs_do_not_duplicate_local_procs() {
-            crate::install_surfaces();
             use tcl_lsp_core::workspace_index::WorkspaceIndex;
+            crate::install_surfaces();
             // Both the current doc and the index contain `greet`.
             // The result must list `greet` once (the local entry).
             let cur_src = "proc greet {} {}\ngr\n";
@@ -3940,8 +3941,8 @@ mod tests {
         }
         #[test]
         fn workspace_procs_surface_in_completion() {
-            crate::install_surfaces();
             use tcl_lsp_core::workspace_index::WorkspaceIndex;
+            crate::install_surfaces();
             // Current doc defines `local_proc`; a sibling doc
             // defines `shared_helper`.  Completing `s` should
             // surface the cross-document proc.
@@ -4564,7 +4565,6 @@ mod tests {
         }
         #[test]
         fn widget_method_completion_follows_the_document_tk_floor() {
-            crate::install_surfaces();
             fn labels(source: &str, dialect: &'static str, line: u32) -> Vec<String> {
                 let analysis = analyse_for(source, dialect);
                 let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
@@ -4581,6 +4581,7 @@ mod tests {
                 .map(|item| item.label)
                 .collect()
             }
+            crate::install_surfaces();
 
             let plain = "package require Tk\nttk::treeview .t\n.t c\n";
             assert!(

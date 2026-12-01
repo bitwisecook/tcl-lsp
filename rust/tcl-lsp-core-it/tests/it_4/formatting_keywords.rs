@@ -179,12 +179,12 @@ fn preserve_leaves_every_boolean_word_alone() {
 
 #[test]
 fn formatting_never_changes_a_range_it_was_not_asked_about() {
-    crate::common::install_surfaces();
     // Range formatting only rewrites words wholly inside the range: the
     // engine formats the extracted slice, so a keyword outside it is never
     // seen. Proven by formatting a one-line slice of a two-line document.
     use tcl_lsp_core::definition::LspRange;
     use tcl_lsp_core::formatting::range_formatting;
+    crate::common::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let src = "string le $a\nstring le $b\n";
     let edits = range_formatting(
