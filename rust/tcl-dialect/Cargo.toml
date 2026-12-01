@@ -27,9 +27,8 @@
 # Dependency DAG (no cycles):
 #   tcl-dialect  <-  tcl-lexer  <-  tcl-syntax  <-  { tcl-registry, … }
 #
-# It depends only on `bitflags` (which tcl-syntax already carries) so it stays
-# `wasm32`-clean — the runtime (a workspace-excluded wasm32 crate) reaches it
-# through its tcl-lexer / tcl-syntax path-deps.
+# It has no dependencies, so it stays `wasm32`-clean — the runtime (a
+# workspace-excluded wasm32 crate) reaches it through tcl-lexer and tcl-syntax.
 #
 # See `docs/design/registry/dialect-profile-model.md` (§3, the tcl-dialect
 # foundational crate).
@@ -43,9 +42,6 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 description = "Foundational dialect vocabulary: DialectSet, TclVersion, grammar structs, and the DialectProfile catalog"
-
-[dependencies]
-bitflags = "2"
 
 [lints]
 workspace = true
