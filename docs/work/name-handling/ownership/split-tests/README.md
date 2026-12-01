@@ -107,9 +107,9 @@ per-surface authored-fact checks and the unmatched-evidence check without
 widening visibility. The debug install fallback currently calls the shipped installer from
 registry core, but the split moves it to catalogue and forbids the reverse
 dependency. An owner must choose how that automatic fallback is supplied or
-replaced; pre-installing in the test would not verify the same contract. The 76 candidate rewrites need public-equivalence or destination
+replaced; pre-installing in the test would not verify the same contract. The 92 candidate rewrites need public-equivalence or destination
 decisions, including compiler predicates, resolver sweeps and executable
-doctests. The 328 rows outside the four provisional cohorts span catalogue,
+doctests. The 337 rows outside the four provisional cohorts span catalogue,
 dialect and library owners, native-model candidates and test-support owners;
 they do not form one crate-specific integration package.
 
@@ -124,21 +124,25 @@ crate-specific packages without forbidden dependency edges.
 The registry cohort counts are useful for splitting work, but are not approved
 crate packages:
 
-- P1: 809 registry-integration candidates (779 a, 19 b, 11 b?). This includes
+- P1: 810 registry-integration candidates (779 a, 19 b, 12 b?). This includes
   65 installed taint, trait, timing and stamp fixture candidates. The
   uninstalled-read contract test requires process isolation from
-  catalogue installation; 11 public rewrites and generic destination paths
+  catalogue installation; 12 public rewrites and generic destination paths
   remain unproved.
-- P2: 414 rows by primary target string: 199 Tcl surface candidates and 215
+- P2: 432 rows by primary target string: 215 Tcl surface candidates and 217
   integration-harness candidates. The surface
   group includes 37 TclOO grammar and 27 `if` tests;
   some TclOO fixtures read the compiled environment registry even without a
-  command-surface install. The combined 414 is a sizing cohort, not one harness.
-- P3: 364 mixed-owner rows (302 a, 22 b, 17 b?, 23 unknown). Cross-inventory
+  command-surface install. The combined 432 is a sizing cohort, not one harness.
+  The 16 clause-grammar tests are a smaller coherent candidate for
+  `tcl-dialect-tcl-it/tests/clause_grammar.rs`: they share the public
+  descriptor rewrite and shipped-install fixture. The harness, exact minimum
+  closure and release-gated Tcl 9 `array for` coverage remain unverified.
+- P3: 337 mixed-owner rows (287 a, 12 b, 15 b?, 23 unknown). Cross-inventory
   native-model ownership remains unresolved for some rows. Registry unit,
   installed integration and native-model
-  candidates must not be combined solely to meet the package-size target; this 364-row sizing cohort is below the target range.
-- P4: 439 registry-core-target candidates (406 a, 23 b, 7 b?, 3 unknown).
+  candidates must not be combined solely to meet the package-size target; this 337-row sizing cohort is below the target range.
+- P4: 438 registry-core-target candidates (406 a, 23 b, 6 b?, 3 unknown).
   Registry-free contracts, installed readers, compiled-environment readers and
   native-model alternatives need distinct fixture and owner decisions. The
   recorded fallback-off failure count is not an installation count.
