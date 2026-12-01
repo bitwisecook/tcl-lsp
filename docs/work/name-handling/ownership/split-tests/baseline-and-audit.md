@@ -159,9 +159,9 @@ reported 1,978 passing and eight failing tests. With
 the poisoned-cache failures were rerun individually as described below.
 The eight fallback-on failures were:
 
-- `commands::tcl::string_::tests::string_value_folds_match_tcl`
+- `commands::tcl::string_::tests::string_value_folds_match_tcl` — fallback-on log records an explicit NUL trim-set case: `["\0hi\0", "\0"]` returned `None`, while the test expected `Some("hi")`. Whether this is conservative refusal or a regression is unverified.
 - `normal_source_case::tests::normal_case_source_layout_keeps_native_compiler_decline_and_error_residuals`
-- `registry::tests::argument_roles::format_and_pattern_arguments::source_aware_pattern_layouts_accept_proven_options_and_terminators`
+- `registry::tests::argument_roles::format_and_pattern_arguments::source_aware_pattern_layouts_accept_proven_options_and_terminators` — fallback-on log records `FilesystemGlob` where the `glob --` case expected `Glob`; a semantic change versus stale expectation has not been resolved.
 - `registry::tests::argument_roles::role_capabilities::clause_grammar_roles_are_declared_capabilities`
 - `registry::tests::invocation_resolution::resolve_invocation_exposes_subcommand_effects_through_one_semantic_view`
 - `resolved_invocation::tests::argument_roles::original_logical_case_role_projection_keeps_selected_options_and_body_residuals`
