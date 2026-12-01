@@ -2,6 +2,8 @@
 
 Of 2,354 inventoried tests, 1,812 are in the 306 candidate packages below and 542 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
+Proposed execution grouping R264-G1 combines 33 registry-core no-install unit candidates (31 a, 2 b) from P100, P127, P132, P133, P175, P272, P273 and P305. Each retains its source target; verify fixture parity, exports and overlaps. Remaining cohorts are ungrouped.
+
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
 - R264-P1 has 16 Tcl clause-resolver tests.
