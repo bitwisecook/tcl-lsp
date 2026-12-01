@@ -135,6 +135,12 @@ crate packages:
   downstream helper reads. The 72 public installed-reader cases described
   in the module rollup are a smaller candidate, not proof of a common
   minimal install closure or a 400-test package.
+  A separate 62-test argument-role candidate shares
+  `tcl-registry-it/tests/registry_argument_roles.rs` and uses public registry
+  observations with a shipped-catalogue fixture. Its narrower closure is
+  unproved, it is below 400 tests, and the canvas binding case combines Tk,
+  tcltest and bibtex data and needs cross-surface review. It is not yet an
+  approved package.
 - P2: 432 rows by primary target string: 216 Tcl surface candidates and 216
   integration-harness candidates. The surface
   group includes 37 TclOO grammar and 27 `if` tests;
