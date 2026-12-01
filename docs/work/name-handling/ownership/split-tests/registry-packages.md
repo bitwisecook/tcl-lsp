@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,138 are in the 100 candidate packages below and 1,216 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,148 are in the 103 candidate packages below and 1,206 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -104,3 +104,6 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P98 has 9 no-install Tcl interp transition candidates (8 b, 1 b?); preserve the private Tcl9 spec alternative and the documented Tcl 8.4–9.1 option-scan oracle.
 - R264-P99 has 5 installed native list-object method candidates; preserve Tcl/Jim profiles and verify item 117a ownership, public fixture and dependency direction.
 - R264-P100 has 6 no-install core stamp-window API candidates using local queries and window metadata.
+- R264-P101 has 4 installed cross-surface provider relation candidates; preserve Tcl, Jim, Expect, Tk and F5 contexts.
+- R264-P102 has 1 no-install package-hosting relation candidate using compiled environment definitions.
+- R264-P103 has 5 no-install binding and package-state API candidates; the proposed integration file does not yet exist.
