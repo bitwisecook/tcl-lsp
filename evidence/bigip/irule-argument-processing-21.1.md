@@ -26,9 +26,43 @@ Each call is then put through two layers, on BIG-IP 21.1.0.1 build 0.0.26 (lab V
   `ACCESS_POLICY_COMPLETED` (result `allow`) and `ACCESS_ACL_ALLOWED` all fire; `argspec_gtm.py` runs the `gtm rule`
   commands behind a datacenter / server / pool / wide IP / DNS listener.
 
-1,022 commands, 6,629 generated calls. **Every call has an explicit recorded run-time outcome; 1,021 of the 1,022
-commands executed at run time in the context they belong to.** The single exception is `TAP::score`, whose run-time
-value cannot be observed on this lab; it is detailed below. No command is left verified only by a crash record.
+1,022 commands, 6,629 generated calls. Coverage has three tiers:
+
+- **All 1,022** — parameters verified at the loader layer (the authoritative checker grammar), and every call carries an
+  explicit recorded run-time outcome. No command is left verified only by a crash record.
+- **898 / 1,022** — *genuinely exercised* at run time in their real protocol context: the command's own parser ran
+  (a value returned, or an argument/type error from the command itself). This followed a per-family campaign that
+  built each protocol's context — HTTP/SSL, DIAMETER (CER), APM access policy, ASM (owner's compiled policy),
+  GTM `gtm rule`, AFM FLOW/IP-intelligence, DOSL7 (L7 DoS profile), classification, MQTT (message-routing),
+  SIP, HTTP/2 (TLS+ALPN, renegotiation disabled), BOTDEFENSE (`BOTDEFENSE_REQUEST`), etc.
+- **124 / 1,022** — not genuinely exercised; each has a recorded outcome and loader-verified parameters, in four groups
+  (below).
+
+**The 124 not genuinely exercised:**
+
+1. **~10 are not run-time iRule commands** and are fully characterised by returning `invalid command name`: the
+   structural keywords (`when`, `timing`, `priority`, `check`) and config/GTM-only tokens (`local_addr`, `remote_addr`,
+   `imid`, `md4`, `radius_authenticate`, `radius_avp`). Nothing further to do.
+2. **Licensed features not available on this VE** — their events cannot fire here: `ANTIFRAUD::*` (20; the Websafe/FPS
+   anti-fraud profile cannot be created via any CLI path) and `TAP::score`/`TAP::insight` (the F5 TAP/Shape
+   Account-Protection integration, unlicensed and egress-dependent). Parameters loader-verified.
+3. **Sub-events needing a specific trigger** — the family's main event was exercised but these commands belong to a
+   sub-event that needs an action/attack/response: `BOTDEFENSE::*` getters that need `BOTDEFENSE_ACTION` (a blocked
+   bot), `DIAMETER::route_status`/`retransmission_reason` (need `DIAMETER_EGRESS` with a responding peer),
+   `AM::*` (web-acceleration, absent on the data plane).
+4. **Protocol contexts not yet built** — reachable with more setup, not yet done: `CACHE` (web-acceleration +
+   `CACHE_RESPONSE`), `PSC` (PEM subscriber session), `DHCPv6` (DHCPv6 virtual), `UDP` data events, `ECA` (Kerberos
+   front-end), `SSL::payload`/data events, `STREAM::match`/`replace` (`STREAM_MATCHED`), `ICAP`, `TDS` (MSSQL),
+   `RTSP`, `QOE`, `DEMANGLE`, `LINE`, `HTML::comment`, `GENERICMESSAGE::peer`, `MR`, `REWRITE`, `XLAT::src_*`.
+
+Two commands first crashed TMM when a generated call reached them through `eval` in `HTTP_REQUEST` — the wrong context —
+and were investigated rather than left as crashes:
+
+- `DOSL7::is_ip_slowdown` (and `DOSL7::is_mitigated`, `DOSL7::profile`) require a DOSL7 (application / L7) DoS profile on
+  the virtual; the loader rejects the rule without one. With a `security dos profile … application { … }` attached they
+  execute in `HTTP_REQUEST` (`is_ip_slowdown` → `0`, `profile` → the profile name) and do not crash. The crash was
+  calling them with no DoS context at all. **Resolved — executes.**
+- `TAP::score` is valid only in `TAP_REQUEST` (checker: `jet_checkEvent {{allow TAP_REQUEST}}`). It loads cleanly there
 
 Two commands first crashed TMM when a generated call reached them through `eval` in `HTTP_REQUEST` — the wrong context —
 and were investigated rather than left as crashes:

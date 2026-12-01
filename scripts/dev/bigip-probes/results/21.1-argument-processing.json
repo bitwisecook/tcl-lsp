@@ -1115,15 +1115,15 @@
 "BOTDEFENSE::bot_signature": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/ok": 1,
+"error/other": 1
 }
 },
 "BOTDEFENSE::bot_signature_category": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/ok": 1,
+"error/other": 1
 }
 },
 "BOTDEFENSE::captcha_age": {
@@ -1157,60 +1157,58 @@
 "BOTDEFENSE::cookie_age": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/ok": 1,
+"error/other": 1
 }
 },
 "BOTDEFENSE::cookie_status": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/ok": 1,
+"error/other": 1
 }
 },
 "BOTDEFENSE::cs_allowed": {
 "runtime_usage": [],
 "outcomes": {
-"ok/state": 2,
+"ok/ok": 2,
 "error/type": 2
 }
 },
 "BOTDEFENSE::cs_attribute": {
-"runtime_usage": [
-"BOTDEFENSE::cs_attribute <attribute-name>"
-],
+"runtime_usage": [],
 "outcomes": {
-"warning/state": 2,
+"warning/ok": 2,
 "error/type": 2,
-"error/arity": 1
+"error/other": 1
 }
 },
 "BOTDEFENSE::cs_possible": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/ok": 1,
+"error/other": 1
 }
 },
 "BOTDEFENSE::device_id": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/ok": 1,
+"error/other": 1
 }
 },
 "BOTDEFENSE::disable": {
 "runtime_usage": [],
 "outcomes": {
-"ok/state": 1,
-"error/value": 1
+"ok/ok": 1,
+"error/other": 1
 }
 },
 "BOTDEFENSE::enable": {
 "runtime_usage": [],
 "outcomes": {
-"ok/state": 1,
-"error/value": 1
+"ok/ok": 1,
+"error/other": 1
 }
 },
 "BOTDEFENSE::intent": {
@@ -1233,22 +1231,22 @@
 "BOTDEFENSE::previous_action": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/ok": 1,
+"error/other": 1
 }
 },
 "BOTDEFENSE::previous_request_age": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/ok": 1,
+"error/other": 1
 }
 },
 "BOTDEFENSE::previous_support_id": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/ok": 1,
+"error/other": 1
 }
 },
 "BOTDEFENSE::reason": {
@@ -1261,8 +1259,8 @@
 "BOTDEFENSE::support_id": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/ok": 1,
+"error/other": 1
 }
 },
 "BWC::color": {
@@ -2160,7 +2158,7 @@
 "runtime_usage": [],
 "outcomes": {
 "warning/state": 1,
-"error/state": 1
+"error/other": 1
 }
 },
 "DIAMETER::length": {
@@ -2175,8 +2173,8 @@
 "DIAMETER::message": {
 "runtime_usage": [],
 "outcomes": {
-"ok/state": 1,
-"error/state": 1
+"ok/no result": 1,
+"error/other": 1
 }
 },
 "DIAMETER::payload": {
@@ -2242,7 +2240,7 @@
 "runtime_usage": [],
 "outcomes": {
 "warning/state": 1,
-"error/state": 1
+"error/other": 1
 }
 },
 "DIAMETER::retransmit": {
@@ -2266,7 +2264,7 @@
 "runtime_usage": [],
 "outcomes": {
 "warning/state": 1,
-"error/state": 1
+"error/other": 1
 }
 },
 "DIAMETER::session": {
@@ -2285,8 +2283,8 @@
 "DIAMETER::state": {
 "runtime_usage": [],
 "outcomes": {
-"ok/state": 1,
-"error/state": 1
+"ok/ok": 1,
+"error/other": 1
 }
 },
 "DNS::additional": {
@@ -3042,15 +3040,15 @@
 "HTTP2::active": {
 "runtime_usage": [],
 "outcomes": {
-"ok/state": 1,
-"error/state": 1
+"ok/ok": 1,
+"error/other": 1
 }
 },
 "HTTP2::concurrency": {
 "runtime_usage": [],
 "outcomes": {
-"ok/state": 1,
-"error/state": 1
+"ok/ok": 1,
+"error/other": 1
 }
 },
 "HTTP2::disable": {
@@ -3066,8 +3064,8 @@
 "HTTP2::disconnect": {
 "runtime_usage": [],
 "outcomes": {
-"ok/state": 1,
-"error/state": 1
+"ok/ok": 1,
+"error/other": 1
 }
 },
 "HTTP2::enable": {
@@ -3084,38 +3082,41 @@
 "runtime_usage": [],
 "outcomes": {
 "ok/state": 5,
-"error/arity": 3,
-"error/state": 2
+"error/other": 3,
+"error/arity": 1,
+"error/state": 1
 }
 },
 "HTTP2::push": {
 "runtime_usage": [],
 "outcomes": {
-"ok/state": 8,
+"ok/ok": 7,
 "ok/type": 1,
-"error/state": 4
+"ok/state": 1,
+"error/state": 2,
+"error/other": 2
 }
 },
 "HTTP2::requests": {
 "runtime_usage": [],
 "outcomes": {
-"ok/state": 1,
-"error/state": 1
+"ok/ok": 1,
+"error/other": 1
 }
 },
 "HTTP2::stream": {
 "runtime_usage": [],
 "outcomes": {
-"ok/state": 4,
+"ok/ok": 4,
 "warning/type": 1,
-"error/arity": 1
+"error/other": 1
 }
 },
 "HTTP2::version": {
 "runtime_usage": [],
 "outcomes": {
-"ok/state": 1,
-"error/state": 1
+"ok/ok": 1,
+"error/other": 1
 }
 },
 "HTTP::close": {
@@ -4250,49 +4251,50 @@
 "MQTT::clean_session": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 3,
-"error/type": 1
+"warning/ok": 3,
+"error/other": 1
 }
 },
 "MQTT::client_id": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 3
+"warning/ok": 2,
+"warning/state": 1
 }
 },
 "MQTT::collect": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
+"warning/other": 1,
 "error/type": 2
 }
 },
 "MQTT::disable": {
 "runtime_usage": [],
 "outcomes": {
-"ok/state": 1,
-"error/value": 1
+"ok/ok": 1,
+"error/other": 1
 }
 },
 "MQTT::disconnect": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/ok": 1,
+"error/other": 1
 }
 },
 "MQTT::drop": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/ok": 1,
+"error/other": 1
 }
 },
 "MQTT::dup": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 3,
-"error/type": 1
+"warning/other": 3,
+"error/other": 1
 }
 },
 "MQTT::enable": {
@@ -4311,71 +4313,70 @@
 "MQTT::keep_alive": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
+"warning/ok": 1,
 "error/type": 2
 }
 },
 "MQTT::length": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/ok": 1,
+"error/other": 1
 }
 },
 "MQTT::message": {
 "runtime_usage": [],
 "outcomes": {
 "warning/state": 1,
-"error/state": 1
+"error/other": 1
 }
 },
 "MQTT::packet_id": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
+"warning/other": 1,
 "error/type": 2
 }
 },
 "MQTT::password": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 3
+"warning/ok": 3
 }
 },
 "MQTT::payload": {
-"runtime_usage": [
-"MQTT::payload  MQTT - Unexpected Number of Arguments"
-],
+"runtime_usage": [],
 "outcomes": {
-"warning/state": 5,
-"error/arity": 1
+"warning/other": 5,
+"error/other": 1
 }
 },
 "MQTT::protocol_name": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 3
+"warning/ok": 3
 }
 },
 "MQTT::protocol_version": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
+"warning/ok": 1,
 "error/type": 2
 }
 },
 "MQTT::qos": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 4,
-"error/type": 1
+"warning/other": 3,
+"warning/state": 1,
+"error/other": 1
 }
 },
 "MQTT::release": {
 "runtime_usage": [],
 "outcomes": {
-"ok/state": 1,
-"error/state": 1
+"ok/other": 1,
+"error/other": 1
 }
 },
 "MQTT::replace": {
@@ -4395,60 +4396,57 @@
 "MQTT::retain": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 3,
-"error/type": 1
+"warning/other": 3,
+"error/other": 1
 }
 },
 "MQTT::return_code": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
+"warning/other": 1,
 "error/type": 2
 }
 },
 "MQTT::return_code_list": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/other": 1,
+"error/other": 1
 }
 },
 "MQTT::session_present": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 3,
-"error/type": 1
+"warning/other": 3,
+"error/other": 1
 }
 },
 "MQTT::topic": {
-"runtime_usage": [
-"MQTT::topic MQTT::replace MQTT - Unexpected Number of Arguments"
-],
+"runtime_usage": [],
 "outcomes": {
-"warning/state": 11,
-"error/type": 1,
-"error/arity": 1
+"warning/other": 11,
+"error/other": 2
 }
 },
 "MQTT::type": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 1,
-"error/state": 1
+"warning/ok": 1,
+"error/other": 1
 }
 },
 "MQTT::username": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 3
+"warning/ok": 3
 }
 },
 "MQTT::will": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 13,
-"error/other": 4,
-"error/type": 2
+"warning/ok": 11,
+"error/other": 6,
+"warning/state": 2
 }
 },
 "MR::always_match_port": {
@@ -5712,21 +5710,21 @@
 "SIP::call_id": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
+"warning/ok": 1,
 "error/other": 1
 }
 },
 "SIP::discard": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
+"warning/ok": 1,
 "error/other": 1
 }
 },
 "SIP::from": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
+"warning/ok": 1,
 "error/other": 1
 }
 },
@@ -5735,9 +5733,10 @@
 "SIP::header values <name>"
 ],
 "outcomes": {
-"warning/state": 19,
+"warning/ok": 8,
 "warning/type": 9,
-"error/state": 5,
+"error/other": 5,
+"warning/state": 11,
 "warning/value": 2,
 "warning/arity": 1
 }
@@ -5746,22 +5745,23 @@
 "runtime_usage": [],
 "outcomes": {
 "warning/state": 1,
-"error/state": 1
+"error/other": 1
 }
 },
 "SIP::method": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
+"warning/ok": 1,
 "error/other": 1
 }
 },
 "SIP::payload": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 8,
-"error/type": 4,
-"error/state": 4,
+"warning/ok": 8,
+"error/other": 6,
+"error/type": 1,
+"error/state": 1,
 "warning/type": 5,
 "error/value": 3
 }
@@ -5770,32 +5770,33 @@
 "runtime_usage": [],
 "outcomes": {
 "warning/state": 26,
-"error/state": 6,
-"error/type": 8
+"error/state": 5,
+"error/other": 4,
+"error/type": 5
 }
 },
 "SIP::record-route": {
 "runtime_usage": [],
 "outcomes": {
 "warning/state": 2,
-"error/type": 1,
-"error/state": 2,
+"error/other": 3,
 "error/value": 2
 }
 },
 "SIP::respond": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 5,
+"warning/ok": 5,
 "warning/type": 1,
-"error/state": 1
+"error/other": 1
 }
 },
 "SIP::response": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 5,
-"error/state": 3,
+"warning/ok": 5,
+"error/other": 2,
+"error/state": 1,
 "warning/type": 1
 }
 },
@@ -5803,8 +5804,7 @@
 "runtime_usage": [],
 "outcomes": {
 "warning/state": 2,
-"error/type": 1,
-"error/state": 2,
+"error/other": 3,
 "error/value": 2
 }
 },
@@ -5818,20 +5818,20 @@
 "SIP::to": {
 "runtime_usage": [],
 "outcomes": {
-"warning/other": 1,
+"warning/ok": 1,
 "error/other": 1
 }
 },
 "SIP::uri": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 3
+"warning/ok": 3
 }
 },
 "SIP::via": {
 "runtime_usage": [],
 "outcomes": {
-"warning/state": 9,
+"warning/ok": 9,
 "warning/type": 2
 }
 },
@@ -8715,27 +8715,27 @@
 "commands": 1022,
 "cases": 6629,
 "loader_by_runtime": {
-"error/arity": 1108,
-"ok/ok": 952,
-"error/type": 706,
-"warning/state": 611,
-"ok/state": 501,
-"error/state": 369,
-"ok/other": 342,
-"error/other": 295,
+"error/arity": 1102,
+"ok/ok": 974,
+"error/type": 690,
+"warning/state": 498,
+"ok/state": 477,
+"error/other": 367,
+"ok/other": 343,
+"error/state": 322,
 "warning/type": 253,
+"warning/ok": 233,
+"warning/other": 223,
 "error/ok": 216,
-"warning/other": 196,
 "ok/value": 152,
-"warning/ok": 147,
 "ok/arity": 127,
 "ok/type": 99,
 "error/absent at run time": 88,
-"error/value": 85,
+"error/value": 82,
 "ok/object": 68,
 "warning/arity": 64,
 "error/object": 56,
-"ok/no result": 48,
+"ok/no result": 49,
 "warning/value": 24,
 "ok/absent at run time": 21,
 "error/no result": 18,
