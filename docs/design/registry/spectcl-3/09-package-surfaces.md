@@ -367,7 +367,7 @@ The analyser reports line 7 at analysis time; today it is a run-time error.
 
 Taint is one fact family read by the static analyser and by an optional
 run-time mode in `tclvm` and the runtime. Its full design is
-[393](../model/393-taint.md); plan items 465–479 and 535–538 carry its steps (chapter 12).
+[393](../model/393-taint.md); plan items 465–479 and 535–547 carry its steps (chapter 12).
 This section fixes its place in the specification.
 
 **Today.** The registry spells taint field by field: 15 `CommandSpec` fields
@@ -397,15 +397,20 @@ the colours (393, *Value shape, advisory twins and trust*).
 
 | Concern | Form | Replaces |
 |---|---|---|
-| colours | `colour NAME { core? ; concat all\|lead\|any\|none ; implies … }`; core colours bare, pack colours `LIBRARY.NAME` | `TaintColour` bitflags and its five copies |
+| colours | `colour NAME { core? ; concat all\|lead\|any\|list\|none ; implies … }`; core colours bare, pack colours `LIBRARY.NAME` | `TaintColour` bitflags and its five copies |
 | origins | `origin NAME { discloses? }`; attached by `result -origin`, `arg … -writes -origin`, `-callback-origin {%P user}`, `variable env -kind Array -access ReadWrite -provider Environment -origin env`, connection fields (360), and a channel handle's type (391) | `taint_source`, `TAINTS_VAR_WRITES`, `callback_taint_inputs`, `IRULES_TAINT_SOURCE_PREFIXES`, `TAINTED_REFS` |
 | sinks | a `sink KIND { -origins -safe -code -severity -discloses -advisory }` catalogue, named per word by `arg … -sink KIND ?-safe+ C? ?-advisory CODE?` (`-sink` may repeat) | `taint_*_sink*` fields, `Traits::TAINT_SINK`, the per-code masks; the origin-free W103, W300 and W304 checks |
-| sanitisers and transforms | `result -adds C ?-when {native ID}?`, `result -keeps C -from WORDS`, `arg … -double-encodes C`, `result -clean` | `taint_transform`, `taint_transform_when`, `is_sanitiser`'s numeric rule |
+| sanitisers and transforms | `result -adds C ?-when {native ID}?`, `result -keeps C -from WORDS`, `arg … -double-encodes C`; numeric results `-adds numeric` and keep their origins (393p); `arg VAR -writes` carries all of these to the variable (393r) | `taint_transform`, `taint_transform_when`, `is_sanitiser`'s numeric rule |
 | validators | `refines WORDREF -adds C -on true\|false`, `-adds-from-pattern`; sound per switch and per condition shape (393) | none today |
-| propagation | built-in identity and `concat` rules; `result -from`, `-element-of`, `-elements-from`; `errors -message-from` | `shape_unproven` and ad hoc rules |
+| propagation | built-in identity and `concat` rules; `result -from`, `-element-of`, `-elements-from` (an element of unknown fact keeps origins only); `errors -message-from`; a `list-canonical` value at a code sink is re-dispatched element by element (393t) | `shape_unproven` and ad hoc rules |
 | summaries | a gen/kill `ProcTaintSummary` per parameter: `passes_origins`, `keeps`, `adds`, `param_sinks`, `validates` | 17 runs per parameter per `TaintBasis` |
 | gates | `-sink … -when PRED` under `SinkWhen`: suppressed only when proved false | `taint_sink_gate` (`HookFamily::TaintSinkGate`) |
 | secrets | `option … -secret`, `header-class sensitive {…}`, `-secret-header-of` | `credential_options`, `sensitive_headers` |
+
+**Callbacks and heads.** Every row of the callback-surface inventory is a
+`code` or `command-prefix` sink, and the inventory's gate refuses a surface
+without one; word 0 of every invocation is a `command` sink whose only safe
+colour is `enumerated` (393o).
 
 **Trust.** The set of hostile origins is a setting, a CLI flag and a file
 pragma, with the presets `default`, `trusted-local` and `strict` (393n, D33);
@@ -413,7 +418,8 @@ the per-code settings keep the last word.
 
 `channel` is not a colour: it is "has a handle type under `channel`" (391),
 and a channel read's origin comes from the handle (`socket` is `client`,
-`stdin` is `user`). The security floor holds: a pack may widen a core sink's
+`stdin` is `channel`, since under inetd or CGI it carries the network; 393).
+The security floor holds: a pack may widen a core sink's
 `-safe` only by a colour that implies one already there.
 
 ### The run-time mode

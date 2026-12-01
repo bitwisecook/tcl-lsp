@@ -16,6 +16,14 @@ python3 scripts/dev/extract-tcl-evidence.py evidence/tcl/<file>.md -o script.tcl
 
 [Thread script and result-variable worlds](thread-script-and-reply-worlds.md) records source-built Thread 3.0.4 on C Tcl 9.0.4.
 
+[Taint callback positions](taint-callback-positions-run-scripts.md) shows that `after`, `namespace eval`, `trace`, `lsort -command`, `proc` bodies, `interp alias`, `switch -regexp` arms, command words and `exec {*}` run their words on Tcl 8.4–9.1.
+
+[Taint code-sink heads and numeric results](taint-code-sink-heads-and-numeric-results.md) records `list`-built scripts choosing their command, list round-trips, and `-1` from `int`, `scan`, `string first` and `lsearch` read as an option.
+
+[Taint design review: shape claims](taint-design-review-shape-claims.md) records the list, container, path, `format`, `regexp` and 9.1 `subst` facts behind design 393's review.
+
+[Glob brackets have no negation](glob-bracket-has-no-negation.md) shows `string match {[!…]}` and `{[^…]}` match `!` and `^` rather than negating.
+
 [Leading `|` in path-command results](path-result-lead-and-pipeline-open.md) records `file normalize`, `file join`, `file tail` and `list` against `open`'s pipeline selection on Tcl 8.4–9.1 and Jim.
 
 [Channel callback protocols](channel-callback-protocols.md) records reflected-handler word counts, the `truncate` release boundary and a transform write-and-pop sequence.

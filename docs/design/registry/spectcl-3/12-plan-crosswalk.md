@@ -3,7 +3,7 @@
 The source designs proposed plan numbers that collide with each other and
 with existing items: 331a–d, 332a–e, 333's 336–344, 334's 340–346, 335's
 345–355, 350's 356–365, 360a–f, 361a–d, 365a–f, 370's 370–378, 380's
-380–386 and 393's 393a–j and 393x1–x5 (393k–n, added 1 December 2026, became 535–538). Only 301–330 and 390–392 were plan
+380–386 and 393's 393a–j and 393x1–x5 (393k–w, added 1 December 2026, became 535–547). Only 301–330 and 390–392 were plan
 items. This chapter allocates fresh, contiguous plan numbers from 400, in
 dependency order, merges duplicate work, and records the crosswalk. The items
 are in [the plan](../../../work/name-handling/plan.md) after item 392, and each
@@ -155,6 +155,14 @@ flowchart LR
 | 393l | [393](../model/393-taint.md) | 536 | Lead colours and result transfers |
 | 393m | [393](../model/393-taint.md) | 537 | The `pipeline` sink and advisory twins |
 | 393n | [393](../model/393-taint.md) | 538 | Trust sets |
+| 393o | [393](../model/393-taint.md) | 539 | Callback and command sinks |
+| 393p | [393](../model/393-taint.md) | 540 | Numeric results |
+| 393q | [393](../model/393-taint.md) | 541 | Refinement over SSA values |
+| 393r | [393](../model/393-taint.md) | 542 | Stored origins and variable-writing forms |
+| 393s | [393](../model/393-taint.md) | 543 | The 21.1 getter answers |
+| 393t | [393](../model/393-taint.md) | 545 | Lists and containers |
+| 393u | [393](../model/393-taint.md) | 546 | Formatting rules |
+| 393v, 393w | [393](../model/393-taint.md) | 547 | `exec` positions and sound validators |
 | 393x1 | [393](../model/393-taint.md) | 475 | Run-time taint tag |
 | 393x2 | [393](../model/393-taint.md) | 476 | Run-time taint sinks at dispatch |
 | 393x3 | [393](../model/393-taint.md) | 477 | Run-time taint propagation |

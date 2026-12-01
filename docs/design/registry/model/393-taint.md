@@ -1,6 +1,6 @@
 # Taint as SpecTcl 3 content: colours, origins, sinks and sanitisers
 
-**Status:** designed 26 November 2026; revised 1 December 2026 for [issue 2555](https://github.com/bitwisecook/tcl-lsp/issues/2555) (*Value shape, advisory twins and trust*, steps 393k–393n). Design 393; its steps are plan items 465–479 and 535–538 (spec chapter 12).
+**Status:** designed 26 November 2026; revised 1 December 2026 for [issue 2555](https://github.com/bitwisecook/tcl-lsp/issues/2555) (*Value shape, advisory twins and trust*, steps 393k–393n) and after a probe of the analyser and a design review (*Code sinks, callbacks and command heads* and *Review of 1 December 2026: unsound rules*, steps 393o–393w). Design 393; its steps are plan items 465–479 and 535–547 (spec chapter 12).
 See Plan numbers.
 
 **Plan numbers** (26 November 2026): 393a → 465, 393b → 466, 393c → 467, 393d → 468, 393e → 469, 393f → 470, 393g → 471, 393h → 472, 393i → 473, 393j → 474, 393x1 → 475, 393x2 → 476, 393x3 → 477, 393x4 → 478, 393x5 → 479. The [consolidated SpecTcl 3 specification](../spectcl-3/README.md) supersedes this design in detail, and its [crosswalk](../spectcl-3/12-plan-crosswalk.md) maps every proposed number.
@@ -68,7 +68,7 @@ colour non-empty        { core ; concat any   ; hover { summary {At least one ch
 colour path-prefixed    { core ; concat lead  ; implies {non-empty non-dash-prefixed non-pipe-prefixed} }
 colour non-pipe-prefixed { core ; concat lead ; hover { summary {Does not begin with |; may be empty.} } }
 colour path-normalised  { core ; concat none  ; implies non-pipe-prefixed }   ;# not non-empty: file normalize "" is 
-colour ip-address       { core ; concat none  ; implies {non-dash-prefixed crlf-free shell-atom} }
+colour ip-address       { core ; concat none  ; implies {non-dash-prefixed crlf-free shell-atom} }   ;# admits a %ID route-domain suffix (21.1)
 colour shell-atom       { core ; concat none }
 colour sql.bound        { concat none ; hover { summary {Reaches SQL only as a bound parameter.} } }
 colour xpath.escaped    { concat all }
@@ -77,7 +77,7 @@ colour irules.header-safe { concat all ; implies crlf-free ; available iRules 11
 ```
 
 - **`implies`** edges replace `augment_source_colours` (`taint.rs:509-518`). The loader takes the closure, and a cycle is a load error.
-- **`concat`** says what concatenation does to the colour: `all` (kept when every tainted part has it), `lead` (kept when every part up to and including the first `non-empty` one has it, or every part has it, so `/$x` stays path-prefixed; it replaced `first`, which is unsound for a colour the empty string has: *Value shape, advisory twins and trust*), `any` (kept when any part has it; `non-empty` only) or `none` (dropped). `strcat`, `format`, `append`, `string cat`, `subst` and the VM's opcodes all read it, so one row serves the analyser and the run-time mode.
+- **`concat`** says what concatenation does to the colour: `all` (kept when every tainted part has it), `lead` (kept when every part up to and including the first `non-empty` one has it, or every part has it, so `/$x` stays path-prefixed; it replaced `first`, which is unsound for a colour the empty string has: *Value shape, advisory twins and trust*), `any` (kept when any part has it; `non-empty` only) or `none` (dropped). `strcat`, `append`, `string cat`, `subst` and the VM's opcodes read it, so one row serves the analyser and the run-time mode. `format`, the `concat` command and `string map` are not plain concatenation and have their own rules (*Review of 1 December 2026: unsound rules*, *Formatting is not concatenation*).
 - **Meet and join.** Colour sets form a powerset lattice under the implication closure. The join at a merge is closed intersection. The meet, used when a validator adds a fact to an already coloured value, is closed union.
 - **Names.** Core colours are bare (`crlf-free`). Pack colours carry a dotted library prefix (`sql.bound`), checked against the declaring library's name, so two packs can't collide.
 - **`core`** is legal only in the trusted tier, like `dialect` rows (`305-spectcl-3.md:126`).
@@ -118,7 +118,7 @@ origin client  { hover { summary {Sent by the network peer.} } }
 origin channel { hover { summary {Read from a channel.} } }
 origin env     { }
 origin argv    { }
-origin user    { hover { summary {Typed by the local user: stdin, Tk entry callbacks.} } }
+origin user    { hover { summary {Typed into Tk by the local user: entry callbacks, dialogs.} } }   ;# not stdin (1 December review)
 origin secret  { discloses }          ;# sinks marked -discloses fire on it
 ```
 
@@ -127,7 +127,7 @@ Where origins attach:
 | Place | Spelling | Replaces |
 |---|---|---|
 | command result | `result -origin channel` | `taint_source`, `Traits::TAINT_SOURCE` |
-| result of the zero-argument form | `form get { result -origin client -colour path-prefixed }` | `TAINT_SOURCE_ZERO_ARGS`, the `only_flags` rule (`taint.rs:436-445`) |
+| result of the zero-argument form | `form get { result -origin client }` (no `-colour path-prefixed`: *The appliance answers for iRules getters*) | `TAINT_SOURCE_ZERO_ARGS`, the `only_flags` rule (`taint.rs:436-445`) |
 | a variable a command writes | `arg varName -writes -origin channel` | `TAINTS_VAR_WRITES` |
 | a callback substitution | `option -validatecommand -callback-origin {%P user}` | `callback_taint_inputs` (`spec.rs:483`) |
 | special variable | `variable env -kind Array -access ReadWrite -provider Environment -origin env` (and `argv` the same with `-kind Scalar -provider Interpreter -origin argv`) | `read_taint` (`special_vars.rs:348`) |
@@ -136,13 +136,17 @@ Where origins attach:
 | secret | `option -password -secret`, `header-class sensitive {authorization …}` | `credential_options`, `sensitive_headers`, `SENSITIVE_HTTP_HEADERS` (`taint.rs:593`) |
 
 A channel read's origin comes from the handle: a `file` opened from a literal
-path is `channel`, a `socket` is `client`, and `stdin` is `user`.
+path is `channel`, a `socket` is `client`, and `stdin` is `channel`: under
+inetd it is the socket and under CGI the request body (*Origins: `stdin` and
+`env` are not local input*).
 That ties origins to 391's lattice instead of a per-command list.
 
 ### Sink kinds
 
 ```spectcl
-sink code     { -origins any     -safe list-canonical -code T100 -severity warning }
+sink code     { -origins any     -safe list-canonical -code T100 -severity warning }   ;# and a head safe at the command sink (393o)
+sink command  { -origins any     -safe enumerated     -code T100 -severity warning -advisory W307 }
+sink command-prefix { -origins any -safe list-canonical -code T100 -severity warning }   ;# head checked at the command sink
 sink pipeline { -origins any     -safe non-pipe-prefixed -code T100 -severity warning -advisory W103 }
 sink shell    { -origins any     -safe shell-atom     -code T100 -severity warning }
 sink path     { -origins any     -safe path-bounded   -code W313 -severity warning }   ;# path-normalised is not containment (393k)
@@ -155,7 +159,7 @@ sink output   { -origins any     -safe crlf-free      -code T101 -severity warni
 sink log      { -origins any     -safe crlf-free      -code {T101 f5-tcl IRULE3003} -discloses }
 sink header   { -origins any     -safe crlf-free      -code IRULE3002 -discloses }
 sink html     { -origins any     -safe html-escaped   -code IRULE3001 -discloses }
-sink redirect { -origins any     -safe {path-prefixed path-normalised} -code IRULE3004 }
+sink redirect { -origins any     -safe origin-relative -code IRULE3004 }   ;# not path-prefixed: //host is another origin (21.1)
 sink sql      { -origins any     -safe sql.bound      -code T107 -severity warning }   ;# library sqlite3
 ```
 
@@ -166,7 +170,7 @@ sink sql      { -origins any     -safe sql.bound      -code T107 -severity warni
 A command names the kind on the word that reaches it:
 
 ```spectcl
-command exec   { arg * -sink shell }
+command exec   { arg * -sink shell }                            ;# positional: argv0 and post-pipe words -sink command, redirection targets -sink path (393v)
 command eval   { arg * -sink code }
 command apply  { arg func -sink code }                         ;# taint_code_sink_args {0}
 command open   { arg fileName -sink pipeline -sink path }       ;# not -sink code: list-canonical does not stop a pipeline (393m)
@@ -195,7 +199,7 @@ command {string length} { result -clean }                       ;# replaces is_s
 ```
 
 - **`-adds`** is `taint_transform`; `-when {native ID}` is `taint_transform_when`. `native` is a new `check` atom that names a member of a closed Rust catalogue (`TaintTransformCondition::ALL`, `taint.rs:825`), so the two conditions keep their proofs and need no Tcl body.
-- **`refines … -on true|false`** is new: a validator adds colours to the named word's variable on the branch where the call returned true (or false). The analyser applies it at the `Terminator::Branch` that reads the call (`sink_warnings/branch_conditions.rs:45`), so `if {![regexp {^[a-z]+$} $x]} { error bad }` colours `$x` on the fall-through. A validator is sound in three ways, each checked by worked example 7:
+- **`refines … -on true|false`** is new: a validator adds colours to the named word's variable (a plain, unlinked, untraced scalar only: *Review of 1 December 2026: unsound rules*) on the branch where the call returned true (or false). The analyser applies it at the `Terminator::Branch` that reads the call (`sink_warnings/branch_conditions.rs:45`), so `if {![regexp {^[a-z]+$} $x]} { error bad }` colours `$x` on the fall-through. A validator is sound in three ways, each checked by worked example 7:
   - **per class.** `string is integer -strict` is true for `-5`, ` 5`, `"5\n"` and `"\n5\n"` (and `1_000` on 9.1), so `integer` adds no colour. `digit` and `alnum` with `-strict` accept only letters or digits, so they add the three colours; without `-strict` the empty string passes, so the `-when` requires `-strict`.
   - **per switch.** `-switches LIST` lists the switches with which the refinement holds; at a call with any other switch the refinement does not apply. `regexp -line {^[a-z]+$} "abc\nrm -rf"` returns 1 (and `-lineanchor` on Tcl), so `regexp` allows only `-nocase` and `--`. A row with no `-switches` applies only to calls with no switch.
   - **per condition shape.** `Terminator::Branch` carries the whole condition. The refinement applies only when the condition is the call or `![call]`, or decomposes: the true arm of `A && B` refines by both A's and B's true results, and the false arm of `A || B` by both false results. Any other shape refines nothing, so `if {[string is digit -strict $x] || $force} {exec sleep $x}` keeps its T100, as Tcl runs that arm with `x="1; touch …"`.
@@ -226,10 +230,10 @@ its arguments' origins and keeps no colour (`shape_unproven`,
 | `set`, `return`, `upvar` targets | identity; a callee's writes through `upvar`, `global`, `uplevel` or `namespace upvar` reach the caller as summary frame effects (integration C24), and an unknown callee may write any variable it can reach | built in |
 | `strcat`, `append`, `string cat`, `format` | per-colour `concat` | built in, reads `concat` |
 | `list`, `lappend`, `dict create` | element facts kept; the whole gains `list-canonical` | `result -elements-from {arg *} -adds list-canonical` |
-| `lindex`, `dict get`, `lassign` | the element's facts, or the container's when the key is unknown | `result -element-of {arg 0}` |
-| `foreach` and `lmap` variables, any stride and any number of lists | each variable gets the join (origins union, colours intersect) over every element of the lists it iterates, or the container's fact when element facts are unknown; `lmap`'s result is a list of the body's results and gains `list-canonical` | built in |
-| `dict for {k v}` | `k` gets the join over the dict's keys and `v` over its values, or the container's fact | built in |
-| arrays | per literal key, else the array's join (391's bounded rule) | built in |
+| `lindex`, `dict get`, `lassign` | the element's facts, or the container's origins and no colours when the key or the element facts are unknown (*Review of 1 December 2026: unsound rules*) | `result -element-of {arg 0}` |
+| `foreach` and `lmap` variables, any stride and any number of lists | each variable gets the join (origins union, colours intersect) over every element of the lists it iterates, or the container's origins and no colours when element facts are unknown; `lmap`'s result is a list of the body's results and gains `list-canonical` | built in |
+| `dict for {k v}` | `k` gets the join over the dict's keys and `v` over its values, or the container's origins and no colours | built in |
+| arrays | per literal key, else the array's join (391's bounded rule); a write with a non-literal key joins into every literal-key slot | built in |
 | `subst` of a literal template | origins of every variable and command it reads; colours by `concat`, then drop `crlf-free` if backslashes are on | `result -from {arg end} -unescapes` |
 | `subst` of a non-literal template | origins of the template and of every variable in the frame; **no colour**, whatever the switches: the template can name any variable, whose value can hold a newline (worked example 7) | built in |
 | handle reads | origin from the handle type (391) | `arg channelId -reads` |
@@ -290,9 +294,10 @@ wired at `:347`). It becomes a `-when` predicate on the sink row:
 ```spectcl
 command subst {
     arg string -sink code -when {not {all {present -nocommands} {present -novariables}}}
-    versions {core tcl 9.1-} {
-        arg string -sink code -when {any {present -commands} {present -variables}
-                                         {not {any {present -backslashes} {present -nocommands}}}}
+    versions {core tcl 9.1-} {   ;# replaces the base row (corrected 1 December 2026)
+        arg string -sink code -when {not {any {all {present -nocommands} {present -novariables}}
+                                              {all {present -backslashes} {not {present -commands}}
+                                                   {not {present -variables}}}}}
     }
 }
 ```
@@ -643,8 +648,8 @@ and `rust/tcl-vm` has no taint code. The only hits are Jim's `tainted`
    - Each object gets a feature-gated `taint: Cell<TaintTag>` (a `u32`, 0 meaning clean). The runtime puts it in `ObjectAuxiliary` (`runtime/rust/src/obj.rs:251`), outside the ABI `TclObj` header (`obj.rs:240`); the VM puts it on `Obj` (`tcl-vm/src/value.rs:319`).
    - The tag indexes an interned, append-only `TaintFact` table per interpreter. Distinct facts are few, so the table stays small.
    - The tag is not a reference: no retain and no release. The refcount contract and MM-B are unchanged, with one added note: duplicating an object copies its tag.
-   - **Shared and literal values.** Literals are always clean. A source never colours an object in place when it is shared: it duplicates first, the same rule as Tcl's copy-on-write `Tcl_IsShared`. So one literal `stdin`, or an interned empty string, never picks up a colour from another use.
-3. **One table.** The VM reads the same `TaintTable` and `TaintRow`s from the image that the analyser reads. Sources and `-adds` rows run after a successful invoke. Sinks are checked before the invoke, against the selected form. Propagation is conservative: an unrowed command's result takes the union of its arguments' origins and no colours, and `strcat`, `concat`, `list`, `lappend`, `append`, `dict set`, `format`, `string map` and `subst` follow each colour's `concat` rule. Refinement (`refines`) does not run at run time: the VM sees the validator's result value, not the branch, so it only checks sinks.
+   - **Shared and literal values.** Literals are always clean. No tag write (a source, an `-adds` row or propagation) colours an object in place when it is shared: it duplicates first, the same rule as Tcl's copy-on-write `Tcl_IsShared`. So one literal `stdin`, or an interned empty string, never picks up a colour from another use.
+3. **One table.** The VM reads the same `TaintTable` and `TaintRow`s from the image that the analyser reads. Sources and `-adds` rows run after a successful invoke. Sinks are checked before the invoke, against the selected form. Propagation is conservative: an unrowed command's result takes the union of its arguments' origins and no colours, and `strcat`, `concat`, `list`, `lappend`, `append`, `dict set`, `format`, `string map` and `subst` follow each colour's `concat` rule. Refinement (`refines`) does not run at run time: the VM sees the validator's result value, not the branch, so at a sink it tests the decidable `-safe` colours on the actual string before reporting (*Review of 1 December 2026: unsound rules*, *Run-time taint*).
 4. **A violation is a typed error.** `enforce` raises `TAINT SINK <kind> <origin>` with the message `tainted value (client) reaches header sink without crlf-free`. This is a 392 `errorclass TAINT`, so `catch` and `try … trap {TAINT SINK}` see it. `warn` writes the same line through `::tcl::taint::report`, which by default goes to stderr, and the call goes ahead.
 5. **Conformance stays green.** With `off` the code path is unchanged. With `warn`, results must be byte-identical to C Tcl. The conformance harness (`tcl-conformance-harness.md`) gains a warn-mode lane over the same corpus, which compares stdout and results with C and sends reports to a side file. Only `enforce` may change a result, and only where a sink fires.
 6. **Compiled code.**
@@ -701,8 +706,10 @@ rt1.tcl:4:22: warning W101     eval with substituted arguments risks code inject
 ```
 
 `$safe` is `list-canonical`, so `eval` runs it. `$cmd` is not, so `enforce`
-raises. The analyser reports only W101: the T100 is lost through `foreach`
-(*Bugs*), which is exactly the false negative the fuzzer lane would confirm.
+raises. The analyser reports only W101, which is exactly the false negative
+the fuzzer lane would confirm. Re-run on `960bb90f`, the loss is not
+`foreach` (bug 9 is fixed) but the `eval` inside `catch` inside the `if`
+condition (*Bugs* 34).
 
 ## Value shape, advisory twins and trust
 
@@ -732,7 +739,8 @@ dataflow: taintWarnings=0 taintedVars=0 pure=0 impure=0
 No value reaching `open` can begin with `|`: `file normalize` never returns a
 `|`-led value, and `file join` keeps a leading `|` only from an argument that
 has one ([evidence](../../../../evidence/tcl/path-result-lead-and-pipeline-open.md),
-Tcl 8.4–9.1 and Jim). The design as written would not fix this, and would
+Tcl 8.4–9.1 and Jim, with two exceptions found later: Tcl 8.4's `~` expansion
+and Jim's `./` handling, *The path rows have exceptions*). The design as written would not fix this, and would
 move the finding to T100. Five changes follow, and the issue's suggestion of
 profiles fits the origin model as trust sets.
 
@@ -762,11 +770,11 @@ pub struct TaintFact {
 - **Invariant:** origins non-empty implies `shape ⊆ colours`, since `colours` intersects over a subset of the same inputs. Tests assert it at every program point of the taint corpus.
 
 Why two sets and not one: in
-`if {$verbose} {set f -v} else {set f [HTTP::uri]}`, `colours` keeps
-`non-dash-prefixed` from `HTTP::uri`'s `path-prefixed`, so T102 stays silent,
-which is right because the client cannot inject an option. `shape` loses it
-to the literal `-v`, so W304 fires, which is also right because `$f` may be
-read as an option.
+`if {$verbose} {set f -v} else {set f [TCP::client_port]}`, `colours` keeps
+`non-dash-prefixed` from the port's `port` colour (digits only, measured on
+21.1), so T102 stays silent, which is right because the client cannot inject
+an option. `shape` loses it to the literal `-v`, so W304 fires, which is also
+right because `$f` may be read as an option.
 
 ### Lead colours and the empty string
 
@@ -779,7 +787,7 @@ under `all`, `"/tmp/[pid]"` loses `non-pipe-prefixed` to the unrowed `[pid]`.
 - **`non-empty`** is a core colour with `concat any`: a concatenation is non-empty when any part is. A literal's classifier decides it from its text.
 - **`concat lead`** replaces `first`: the concatenation has `C` when every part up to and including the first `non-empty` part has `C`, or when every part has `C`. It is sound for any colour about the first character: the first non-empty part decides that character, and the parts before it are empty. `"/tmp/[pid]"` keeps `non-pipe-prefixed` from the non-empty literal `/tmp/`.
 - **A clean part counts by its shape.** The clean-is-identity rule is for joining alternatives at a merge, not for the parts of one value. In `concat lead`, a clean part has `C` when its `shape` has it, and a tainted part when its `colours` have it, for both sets. So `open "/tmp/$x"` with a tainted `x` keeps `non-pipe-prefixed` in `colours` and draws no T100 (*Bugs* 13): the author's `/tmp/` decides the first character, whatever `x` holds. `concat all` keeps today's reading for `colours` (tainted parts only), because a CR or LF the author wrote is not an injection.
-- **`path-prefixed`** (`HTTP::uri`, `HTTP::path`) implies `non-empty`, so `"/$x"` and `"$uri$x"` keep it as `first` did.
+- **`path-prefixed`** implies `non-empty`, so `"/$x"` keeps it as `first` did. No iRules getter earns it: `HTTP::uri` and `HTTP::path` can be `http://h/x`, `*` or `//evil.example/x` (*The appliance answers for iRules getters*).
 - **`path-normalised` does not imply `non-empty`.** `file normalize ""` is `""` on Tcl 8.4–9.1 (Jim raises instead), so `"[file normalize $a]$b"` has `non-pipe-prefixed` only if `$b` has it too.
 - **`non-dash-prefixed`** is spelt today as "starts with a non-`-` literal", which makes it imply `non-empty`, so `path-normalised` cannot imply it and `file delete [file normalize $x]` keeps its T102 and W304. Whether an empty word can be read as an option is decision D34.
 
@@ -858,20 +866,232 @@ is discharged:
 The issue asks for presets for scripts that only ever run in a trusted
 context. Origins make that a fact about inputs, not a list of codes to mute:
 
-- **The trust set** is the set of origins treated as hostile. A sink's `-origins any` means any hostile origin. A trusted origin still flows, still shows in hover, and still makes a value non-literal for the advisory tier.
+- **The trust set** is the set of origins treated as hostile. (Revised by *Origins: `stdin` and `env` are not local input*: `trusted-local` trusts only `argv` and `user`.) A sink's `-origins any` means any hostile origin. A trusted origin still flows, still shows in hover, and still makes a value non-literal for the advisory tier.
 - **Presets**:
   - `default`: every origin hostile, advisories on.
-  - `trusted-local`: `argv`, `env` and `user` trusted, advisories off. For scripts run by their own author.
+  - `trusted-local`: `argv` and `user` trusted, advisories off. For scripts run by their own author. `env` and `channel` (stdin included) stay hostile: under CGI and inetd they carry the network.
   - `strict`: every origin hostile, advisories at warning severity.
 
   `client`, `channel` and `secret` are never trusted by a preset; only an explicit setting can trust them.
 - **Where they are set:** an LSP setting and a CLI flag over the existing per-code `tclLsp.diagnostics.*` and `tclLsp.diagnosticSeverity.*` settings, which keep the last word, and a file pragma (`# tcl-lsp: trust argv env`) for a script whose context the file itself knows.
 - **Naming:** "profile" is taken by SpecTcl 3's iRules `profile` form (chapter 8), hence "trust set". The names and the defaults are decision D33.
 
-Under `trusted-local`, the issue's script draws no W103 and no W313 at
+Under `trusted-local`, the issue's script (whose only input is `argv`) draws no W103 and no W313 at
 `file mkdir`. Under `default` it draws no W103 once `shape` lands, and W313 at
 `file mkdir $targetdir` stays, because `argv` is hostile there and normalising
 is not containment.
+
+## Code sinks, callbacks and command heads
+
+Added 1 December 2026 from a probe of this tree (`tcl diag` on `960bb90f`)
+against real interpreters. Every finding below is either a
+[Tcl run](../../../../evidence/tcl/taint-callback-positions-run-scripts.md)
+([and this one](../../../../evidence/tcl/taint-code-sink-heads-and-numeric-results.md))
+or an appliance answer already on file; *Bugs* 19–34 list the analyser's
+current behaviour.
+
+### Callback positions are sinks
+
+A tainted script draws nothing at any of these positions (*Bugs* 19–21):
+`after` (timed and `idle`), `namespace eval`, `namespace inscope`,
+`trace add variable` callbacks, `lsort -command`, `regsub -command` (9.1),
+`bind`, a widget `-command`, `fileevent`, `chan event`, `socket -server`,
+`interp alias` targets, `tailcall`, a child interpreter's own `$i eval`, a
+`proc` body, and the arms of `switch -glob` and `switch -regexp`. The evidence
+runs eight of them on 8.6–9.1 and sees each run its script: `after`,
+`after idle`, `namespace eval`, a `trace` callback, `lsort -command`, a `proc`
+body, an `interp alias` target and a `switch -regexp` arm; the rest are
+callback positions by their manual pages. 393's sink catalogue names commands one
+at a time, so a position it does not name stays silent.
+
+- **The inventory is the list.** The registry already has an authored inventory of every script and command-prefix position ([callback-surface-inventory.md](../../contracts/callback-surface-inventory.md), gated by `cargo xtask callback-inventory`). Every row of it is a sink: a script position is `-sink code`, a command-prefix position is `-sink command-prefix` (below), and a `proc`/`method` body is `-sink code` at definition.
+- **The gate closes the gap.** `callback-inventory --check` also fails a projected surface with no sink row, unless a waiver in the inventory says why the interpreter never runs it. A callback cannot then arrive without a sink.
+
+### Command heads
+
+Calling a command whose name came from input is code execution, and the
+analyser reports only W307 (dynamic command) for `$c arg`, `{*}$c` and
+`[gets stdin] arg`, and nothing for `$o $method` (*Bugs* 22).
+
+- **A new core sink, `command`,** applies to word 0 of every invocation, to an expanded word that can reach word 0, to the head element of a value at a `code` or `interp` sink, and to the head element of a command prefix. Its advisory twin is W307.
+- **`-safe enumerated`.** No colour about a string's characters makes a command name safe. The value must be one of a literal set, a colour only validators earn: `expr {$c in {start stop}}`, a `switch -exact` arm with a literal pattern (on that arm), `dict exists LITERAL $c` and `lsearch -exact LITERAL $c >= 0`, each `-on true`.
+
+### `list-canonical` is positional
+
+`sink code -safe list-canonical` passes `eval [list $c evil.tcl]`, which with
+`c` set to `source` sources the file on every release (evidence
+`LIST_HEAD_CHOSEN`). Today's analyser special-cases the head
+(`list_wrapped_arg_command_is_literal`, `sink_emission.rs`); the design row
+does not. The `code`, `interp` and `command-prefix` sinks are safe only when
+the value is `list-canonical` and its head element is safe at the `command`
+sink, read from the element facts `-elements-from` keeps.
+
+Concatenation needs its own rule. The safe idioms `eval puts [list $x]` and
+`eval "puts [list $x]"` draw T100 today (*Bugs* 23), because neither `all`
+nor `lead` says what joining lists does:
+
+- **`concat list`** keeps `list-canonical` when every piece is a canonical list and each boundary between pieces is list whitespace. `eval`, `uplevel`, `namespace eval` and `concat` join their arguments that way, and an interpolation qualifies when each literal piece is itself a canonical list that ends (or begins) with whitespace at each boundary with a substituted piece. On 8.4–9.1 and Jim, `concat puts [list $x]` and `"puts [list $x]"` are the same string, and `list` round-trips `#c`, `a;b`, a newline, `{`, `}`, `\`, `$y`, `[exit 3]`, the empty string and a space (evidence `EVAL_ARGS_CONCAT`, `EVAL_STRING_LIST`, `LIST_ROUNDTRIP`).
+- The head element of the joined value is the head of its first non-empty piece, so `eval puts [list $x]` has the literal head `puts`.
+
+### Expansion
+
+`{*}$x` at a sink makes each element a word at that position. Today
+`exec {*}$x`, `interp alias {} q {} {*}$x` and `tailcall {*}$x` draw nothing
+(*Bugs* 24). An expanded value's element facts apply to every position it can
+reach, including word 0 when nothing precedes it, so `exec {*}$x` is a `shell`
+sink for every element and `{*}$c` alone is a `command` sink.
+
+### Numeric results are not clean
+
+393 keeps `is_sanitiser`'s rule that a numeric result is clean (`result -clean`
+for `string length`; the default for a numeric `returns`). Dropping the
+origins is unsound for the `option` sink: `expr {int($x)}`, `scan $x %d n`,
+`string first` and `lsearch` all return `-1`, and `exec tail [expr {int($x)}] f`
+runs `tail -1` on every release (evidence `INT_NEGATIVE`,
+`TAIL_NEGATIVE_OPTION`, `SCAN_D_NEGATIVE`). It is also too blunt the other
+way: today `incr x`, `int()`, `scan %d` and `format %d` keep the full taint, so
+`exec sleep $n` draws T100 (*Bugs* 25).
+
+- **A `numeric` core colour** replaces `-clean`: the text of a Tcl number (sign, digits, `.`, `e`, `Inf`, `NaN`), which implies `non-empty`, `crlf-free`, `shell-atom`, `non-pipe-prefixed` and `list-canonical`, but not `non-dash-prefixed`. The origins stay, so a sink that cares about the number's value can still fire. `exec sleep $n` is then safe at the `shell` sink, and `exec tail $n f` still draws T102.
+- **`non-negative`** implies `numeric` and `non-dash-prefixed`, for results that cannot be negative, such as `string length` and `llength`.
+- **`expr` results follow the root operator.** Arithmetic, comparison and logical operators and `int()`, `double()`, `round()`, `abs()`, `min()` and `max()` add `numeric`. `expr {$x}` returns its operand unchanged (`EXPR_IDENTITY_VAR` gives `1;rm`), so a bare operand, `?:` and string-valued functions pass the operand's fact.
+
+### Refinement follows values, not names
+
+393 refines "the named word's variable". Three probes show that is too narrow,
+and one shows a refinement it misses (*Bugs* 26):
+
+- **Copies.** `set y $x; if {[string is digit -strict $x]} { exec sleep $y }` draws T100. A refinement applies to the SSA value, so every name bound to the same version on that path is refined. It is sound because the names hold one value until either is written, which gives a new version.
+- **`?:`.** `expr {[string is digit -strict $x] ? $x : 0}` draws T100; the arms of `?:` refine like the arms of `if`.
+- **`switch`.** A `switch -exact` arm with a literal pattern earns `enumerated` and the pattern's character colours on that arm. A `switch -regexp` arm refines by `-adds-from-pattern` only when the pattern anchors both ends: `{^[0-9]+}` matches `1;rm` (evidence `SWITCH_REGEXP_BODY`).
+- **`catch`.** After `if {[catch {expr {int($x)}} n]} return`, `n` holds the body's result on the fall-through, so it has `numeric`. The result variable of `catch` gets the body's result fact on the `-on false` arm.
+
+### Stored origins
+
+`table lookup` and `session lookup` return what another connection stored,
+and `table lookup` draws nothing today (*Bugs* 27). A new core origin,
+`stored`, attaches by `result -origin stored`. `static::` variables written in
+an event and read in another already carry their origins (IRULE3002 fires);
+`stored` covers the stores the analyser cannot see written.
+
+### The appliance answers for iRules getters
+
+[taint-getter-colours](../../../../evidence/bigip/questions/taint-getter-colours.md),
+answered on 21.1 on 28 November 2026, contradicts four of 393's rows, and the
+analyser has not applied it (*Bugs* 28):
+
+- **`HTTP::uri` and `HTTP::path` are not `path-prefixed`.** `HTTP::uri` is `http://h/x` for an absolute-form request and `*` for `OPTIONS *`, and `//evil.example/x` and `/\evil.example/x` pass through both getters. `HTTP::redirect [HTTP::uri]` then sends `Location: //evil.example/x`, a redirect to another host. The getters keep `client` and gain no colour. `HTTP::redirect $u` with `u` from `HTTP::uri` draws nothing today.
+- **The `redirect` sink's `-safe` is `origin-relative`,** a new colour: begins with `/` and its second character, if any, is neither `/` nor `\`. It is earned by an anchored validator, `regexp {^/(?:[^/\\]|$)} $u`, or by a getter proved to give it. Not by `string match`: Tcl's glob brackets have no negation, so `string match {/[!/\\]*} $u` is true for `//evil` and `/\evil` and false for `/a`, on 8.4–9.1 and Jim ([evidence](../../../../evidence/tcl/glob-bracket-has-no-negation.md)). `-adds-from-pattern` must never read a glob class as negated. `-normalized` gave `/evil.example/x` for both hostile requests, which is two samples, not a proof, so `HTTP::path -normalized` earns nothing until a probe covers it.
+- **`ip-address` admits a route-domain suffix.** `IP::client_addr` is `10.99.0.80%99` in route domain 99. The colour's classifier allows `%` and digits after the address. It still implies `crlf-free`, `shell-atom` and `non-dash-prefixed`.
+- **`SSL::sni name` reports configuration, not client input,** and `SSL::extensions` carries the client's bytes unchanged, control bytes included. Neither earns `fqdn`.
+
+The same answer says `HTML::encode` does not exist on 21.1. The virtual server
+in that run had only `tcp` and `http` profiles, while the registry says the
+command needs an HTML profile (`IRULE1001`), so the absence is not shown.
+Until a run with an HTML profile settles it (D36), `HTML::encode` keeps its
+`html-escaped` row and the analyser keeps trusting it.
+
+## Review of 1 December 2026: unsound rules
+
+A cold read of this design against tclsh 8.4–9.1 and Jim found rules that
+would hide a real injection. Each is checked in
+[taint-design-review-shape-claims](../../../../evidence/tcl/taint-design-review-shape-claims.md)
+unless marked as reasoning, and today's analyser behaviour is in *Bugs* 35–38.
+
+### Lists run their elements
+
+A canonical list guarantees one command with the given words. It does not stop
+an element from being a script for the command the list names:
+`eval [list if 1 $x]` runs `$x` (`LIST_IF_BODY`), and so do
+`uplevel #0 [list eval $x]` and `after 0 [list uplevel #0 $x]`. Today's
+analyser is silent on the first two (*Bugs* 35).
+
+- **Re-dispatch.** At a `code`, `interp` or `command-prefix` sink, a `list-canonical` value with known element facts is checked as an invocation: element 0 at the `command` sink, and every other element at the sinks the named command's own row gives that position, recursively, so `if`, `eval`, `uplevel` and `apply` bodies are code sinks again. Without element facts, nothing is safe.
+- **Tcl 8.4's `#`.** `list #x "\nscript\n"` is `#x {…}` on 8.4 and `{#x} {…}` on 8.5+ and Jim (`LIST_LEADING_HASH`). Evaluated as a list object it is harmless, but through its string form the `#` makes a comment and the script on the next line runs on 8.4 only (`LIST_LEADING_HASH_STRING_RUNS`). So on the 8.4 facet, which iRules share, `list-canonical` also requires that element 0 does not begin with `#`.
+
+### Elements do not inherit the container's colours
+
+The *Propagation* rows give `lindex`, `dict get`, `lassign`, `foreach`,
+`lmap` and `dict for` "the container's fact when the key is unknown". A list
+string with no LF and no leading `|` can hold `a⏎b` and `|echo pwned` as
+elements, because list parsing undoes backslash escapes (`CONTAINER_LF`,
+`ELEMENT_LF`, `ELEMENT_PIPE_LEAD`). Today `lassign` and `foreach` over a
+value cleaned with `string map {"\r" "" "\n" ""}` draw no T101, where
+`lindex` does (*Bugs* 36).
+
+- An element whose own facts are unknown gets the container's **origins and no colours**. `list-canonical` containers are no exception until a proof shows list parsing of a canonical string cannot create CR or LF.
+- **Weak updates for dynamic keys.** `dict create cmd /tmp/safe $k $evil` with `k` = `cmd` gives `cmd {|echo pwned}` (`DICT_KEY_OVERWRITE`). A write with a non-literal key (`dict create`, `dict set`, `set a($k)`, `array set`) joins its fact into every literal-key slot, and `dict create`'s positional element facts hold only when every key is a distinct literal.
+
+### Formatting is not concatenation
+
+393 says `format`, `concat`, `string map` and `subst` read the `concat` rule.
+They are not plain concatenation (`FORMAT_C_PIPE`, `FORMAT_PRECISION`,
+`CONCAT_TRIM`, `STRING_MAP_LEAD`):
+
+- **`format`.** Only literal text and plain `%s` (no precision or width) are concat parts. `%c` yields any character, `|` and LF included; `%.0s` drops its argument, so `format {%.0s%s} /safe/ |x` is `|x`; a numeric conversion yields `numeric` (`%d` may begin with `-`).
+- **The `concat` command** trims each argument, so `concat " " |x` is `|x`: `lead` skips whitespace-only parts, which are not `non-empty` for this purpose.
+- **`string map`** keeps no lead colour unless its mapping is a literal whose replacement strings are known: `string map [list / |x] /tmp` is `|xtmp`.
+- **`expr`** with `?:` returns its string operand (`EXPR_TERNARY`), consistent with 393p.
+
+### `exec` words are not alike
+
+`shell-atom` does not make `exec` safe: with `x` = `id`, which is alphanumeric,
+`exec $x`, `exec sh -c $x` and `exec sh << $x` all run `id` on 8.4, 9.1 and
+Jim (reviewer's run, not in the evidence file; reasoning beyond it is that
+`sh -c` evaluates its argument). Today `if {[regexp {^[a-z]+$} $x]} { exec sh -c $x }`
+and `if {[string is alnum -strict $x]} { exec $x }` draw no taint finding
+(*Bugs* 37).
+
+- **Positional sinks for `exec`.** argv0 and the word after `|` or `|&` are `command` sinks; the word after `<<` is data; the words after `<`, `>`, `>>`, `2>`, `>&`, `>@`, `<@` and their kin are `path` sinks; the rest are `shell` sinks, where `shell-atom` still applies.
+- **Program-specific code arguments** (`sh -c`, `bash -c`, `python -c`, `ssh HOST CMD`, `su -c`) are declared by pack rows keyed on argv0, and are `code` sinks with no safe colour.
+
+### Validators must not be fooled
+
+- **Pattern syntax.** `-adds-from-pattern` reads `^…$` and maps its class. `(?n)^[a-z]+$` matches `abc⏎rm -rf` (Jim refuses to compile it), `^[a-z]+$|;` matches `abc;rm -rf /`, a class with `-` matches `-rf`, and `\x7c` in a class matches `|` (`REGEXP_*`). Accept only the exact form `^[CLASS]+$` with a class from a closed table of class texts; refuse any `(?…)`, `***` director, alternation, escape, collating or equivalence element. A class containing `-` never adds `non-dash-prefixed`. Glob brackets never negate (*The appliance answers for iRules getters*).
+- **`regex-literal` is not `non-dash-prefixed`.** A `regsub`-quoted `-about` is still read as a switch by `regexp $q x m` (8.4–9.1 return `0 {}`; Jim refuses the option; `REGEX_LITERAL_DASH`). A pattern word is also an `option` sink unless `--` precedes it.
+- **The value must not change between check and use.** The reviewer ran `upvar 0 x alias` writing through the alias after the check, and a read trace rewriting `x` on its second read; both ran the injected command (8.4–9.1 and Jim for the alias, 8.5–9.1 for the trace). A refinement applies only to a plain scalar `$name` operand (not `[string range $x 0 2]`, not a dynamic-key element), only when the variable has no link in the frame (`upvar`, `global`, `variable`, `namespace upvar`) and no `trace add variable` in reach, and an unseen call clobbers it as it clobbers `shape`. This tightens 393q: refining a version's copies is sound only under the same conditions.
+- **Allow-lists.** `if {$x eq "ls"}` and `if {$x in {ls pwd}}` draw T100 and T102 today while the equivalent `switch -- $x {ls - pwd {…}}` is quiet (*Bugs* 37). `eq`, `==` and `in` against literals refine to `enumerated` and to the literal's shape.
+
+### `subst` on 9.1
+
+393's 9.1 gate is
+`-when {any {present -commands} {present -variables} {not {any {present -backslashes} {present -nocommands}}}}`.
+For `-nocommands` alone it is false, so the sink is suppressed, yet 9.1 runs
+the command in `$a([…])` under `-nocommands`, `-commands` and `-variables`
+(`SUBST_RAN`). Only `-nocommands -novariables` and `-backslashes` alone run
+nothing. The 9.1 row is
+`-when {not {any {all {present -nocommands} {present -novariables}} {all {present -backslashes} {not {present -commands}} {not {present -variables}}}}}`,
+and a `versions` block's sink row replaces the base row rather than combining
+with it, which also keeps `subst -backslashes $x` quiet on 9.1. A non-literal
+template's origins are those of everything it can reach, globals, `env` and
+commands included, not only "every variable in the frame".
+
+### The path rows have exceptions
+
+*Value shape, advisory twins and trust* cited Tcl 8.4–9.1 and Jim for
+`file normalize` and `file join`. Two inputs break that:
+
+- **Tcl 8.4 expands `~` from `HOME`.** With `HOME` set to `|echo pwned`, `file normalize ~/x` and `file join [file normalize ~] y` begin with `|` on 8.4, and with `/` on 8.5–9.1 (`TILDE_*`). `path-normalised ⇒ non-pipe-prefixed` holds on the 8.4 facet only for an input proved not to begin with `~`.
+- **Jim's `file join` drops `./`.** `file join ./|x` is `|x` on Jim and `./|x` on Tcl (`DOTSLASH_*`). Jim's facet has no `-keeps non-pipe-prefixed` on `file join`.
+- **`file normalize` does not give `origin-relative`.** `file normalize /./evil.com` is `//evil.com` on 8.5–9.1 (`/evil.com` on 8.4), so a normalised path is no redirect target.
+
+### Origins: `stdin` and `env` are not local input
+
+*Origins* makes `stdin` `user`, while the *Sanitisers* diagram and 393b treat
+`gets stdin` as `channel`. Under inetd, stdin is the socket; under CGI, the
+request body is on stdin and the query and headers are in `env` (reasoning).
+`trusted-local` as first drafted, trusting `env` and a `user` origin that included stdin, would silence exactly those scripts.
+
+- `stdin` is a `channel` origin, and `user` is kept for input typed into Tk (`-validatecommand`, `entry`, `tk_getOpenFile`).
+- `trusted-local` trusts only `argv` and `user`; `env` and `channel` stay hostile in every preset (D33).
+- Reading `env(X)` or `argv` gives `env`/`argv` plus the origins of whatever the script wrote there, so a write cannot launder a value.
+- `-errorinfo` and `::errorInfo` carry the origins of the words the raising command saw, as `catch`'s message does (today's analyser already draws T101 for both).
+
+### Run-time taint
+
+- **Duplicate before every tag write,** not only at sources: `lindex $l $i` returns the very object `lindex $l 0` and a `[list $lit]` literal hold, so tagging it in place taints a shared literal (reviewer's run via `tcl::unsupported::representation` on 8.6 and 9.1).
+- **Tags cross interpreters by interning.** A `u32` index into one interpreter's fact table means something else in a child's; a value crossing `interp alias` or `interp eval` is re-interned (reasoning).
+- **`enforce` decides decidable colours at the sink.** The VM does not refine on branches, so `if {[string is digit -strict $x]} {exec sleep $x}` would raise under `enforce` while the analyser is quiet. At a sink the VM tests the decidable `-safe` colours (`crlf-free`, the lead colours, `shell-atom`, `numeric`) on the actual string before reporting, which is also the oracle of *Following the proof* item 5; the fuzzer lane counts a report as a false negative only after that test.
 
 ## Proposed steps
 
@@ -889,6 +1109,15 @@ is not containment.
 - **393l. Lead colours and transfers.** The `non-empty` colour and `concat any`; `concat lead` in place of `first`; `non-pipe-prefixed`; `result -keeps C -from WORDS`; `file join`'s and `file normalize`'s rows, each citing its evidence. Done when `open "/tmp/[pid]"` draws no W103, `"[file normalize $a]$b"` with an unknown `b` still draws it, and `set x [gets stdin]; open [file join [file normalize $x] y]` draws neither T100 nor W103.
 - **393m. Pipeline sink and advisory twins.** `sink pipeline`; `open`'s `fileName` as `-sink pipeline -sink path`; `path` without `path-normalised` in `-safe`; `-advisory CODE` and the once-per-word emitter for W103, W300 and W304. Done when `open [list $x]` with a tainted `x` draws T100, and every tainted `open`, `source` and option word draws exactly one finding per sink.
 - **393n. Trust sets.** The hostile-origin set, the `default`, `trusted-local` and `strict` presets, the setting, CLI flag and file pragma (D33). Done when the issue-2555 script under `trusted-local` draws nothing, and under `default` draws only W313 at `file mkdir`.
+- **393o. Callback and command sinks.** Sinks derived from the callback-surface inventory, with `callback-inventory --check` refusing a surface with no sink row; the `command` and `command-prefix` sinks and the `enumerated` colour with its validators; `list-canonical` checked with its head; `concat list`; expanded words at sinks. Done when *Bugs* 19–24 report as this design says, `eval [list $c evil.tcl]` draws T100, and `eval puts [list $x]` and `eval "puts [list $x]"` draw nothing.
+- **393p. Numeric results.** The `numeric` and `non-negative` colours in place of `result -clean`, `is_sanitiser`'s default as `-adds numeric`, and the `expr` root-operator rule. Done when *Bugs* 25 draw nothing at the `shell` sink and `exec tail [expr {int($x)}] f` draws T102.
+- **393q. Refinement over values.** Refinement on SSA versions and their copies, `?:` arms, `switch -exact` and anchored `switch -regexp` arms, and `catch`'s result variable on the `-on false` arm. Done when *Bugs* 26 draw nothing and the unanchored `switch -regexp` arm of bug 21 draws T100.
+- **393r. Stored origins and variable-writing forms.** `origin stored` on `table lookup` and `session lookup`; `arg VAR -writes` carries the command's `-adds`, `-keeps` and origins to the written variable (`regsub`, `scan`, `binary scan`, `gets CHAN VAR`, `regexp` match variables). Done when *Bugs* 27 and 31 report as this design says.
+- **393s. The 21.1 getter answers.** `HTTP::uri` and `HTTP::path` without `path-prefixed`, the `origin-relative` colour and the anchored validator, `ip-address` with `%ID`, no `fqdn` from `SSL::sni` or `SSL::extensions`, and an HTML-profile re-run for `HTML::encode` (D36). Done when *Bugs* 28 draws IRULE3004, `HTTP::redirect $u` after `regexp {^/(?:[^/\\]|$)} $u` draws nothing, and `string match {/[!/\\]*} $u` earns nothing.
+- **393t. Lists and containers.** Re-dispatch of a `list-canonical` value's elements to the named command's sinks; element 0 not `#`-led on the 8.4 facet; elements of unknown fact get origins only; weak updates for non-literal keys. Done when *Bugs* 35 and 36 report as this design says and `DICT_KEY_OVERWRITE`'s shape draws T100.
+- **393u. Formatting rules.** `format` parts by conversion, `concat`'s trimming in `lead`, `string map` lead only for literal maps, `expr` `?:`. Done when each `FORMAT_*`, `CONCAT_TRIM` and `STRING_MAP_LEAD` value, built from a tainted part, keeps no `non-pipe-prefixed`.
+- **393v. `exec` positions.** argv0 and post-pipe words at the `command` sink, redirection targets at `path`, `<<` as data, and pack rows for `sh -c` and kin. Done when *Bugs* 37's `exec sh -c $x` and `exec $x` draw T100 after any character-class validator.
+- **393w. Sound validators.** The closed `^[CLASS]+$` grammar, pattern words as `option` sinks without `--`, refinement only of unlinked, untraced plain scalars, and `eq`/`==`/`in` literal allow-lists. Done when every `REGEXP_*` and `REGEX_LITERAL_DASH` shape refines nothing, the reviewer's alias case draws T100, and *Bugs* 37's `eq` and `in` guards draw nothing.
 - **393x1. Run-time tag.** The `taint` feature, `TaintTag` on `Obj` and `ObjectAuxiliary`, copy-on-colour, and the refcount note. Done when a feature-off build is byte-identical in size to today's and the leak counters (MM-C) stay at zero with the feature on.
 - **393x2. Sinks at dispatch.** `has_sink`, the `TAINT` errorclass, and `off`, `warn` and `enforce`. Done when the worked example prints as sketched.
 - **393x3. Propagation.** Concat rules in the string, list and dict opcodes and in the built-in commands. Done when a test table of 40 constructs matches the analyser's facts.
@@ -910,6 +1139,8 @@ is not containment.
 - **`compiler/taint-analysis.md`**: the `TaintColour flags` section describes the table, not 17 bits.
 - **[SpecTcl 3 chapter 2](../spectcl-3/02-grammar.md#taint)**: `colour-row` gains `lead`, `sink-flag` and `taint-flag` gain `-advisory`, `-sink` may repeat on a word, and `result` gains `-keeps LIST -from WORDREF` (393k–393m). (Applied 1 December 2026.)
 - **[SpecTcl 3 chapter 9](../spectcl-3/09-package-surfaces.md#taint)**: the fact is a triple with `shape`, and the sink row has an advisory code. (Applied 1 December 2026.)
+- **[callback-surface-inventory.md](../../contracts/callback-surface-inventory.md)**: every inventory row names its sink kind, and `callback-inventory --check` refuses a projected surface with no sink row (393o).
+- **The 21.1 answer** ([taint-getter-colours](../../../../evidence/bigip/questions/taint-getter-colours.md)): "`HTML::encode` does not exist" is not shown, because the virtual server had no HTML profile (D36).
 - **`compiler/taint-analysis.md`**: the clean-identity join is right for `colours` only; origin-free checks (W103, W300, W304) read `shape`.
 - **`tcl-registry/src/taint.rs:89-94`**: the exhaustiveness promise is wrong today (four copies are not matches); 393a makes it true for `CoreColour`.
 
@@ -944,6 +1175,40 @@ Found 1 December 2026 for *Value shape, advisory twins and trust*. Each is a `tc
 17. **Option checks ignore the normalised lead.** `set x [gets stdin]; file delete [file normalize $x]` draws T102 and W304; the result begins with `/` or is empty (D34).
 18. **The issue's script.** W103 at `open`, as quoted in *Value shape, advisory twins and trust*.
 
+Re-run 1 December 2026 on `960bb90f`: bugs 1–11 no longer reproduce. Each
+command above now reports what its bug says it should (bug 2 draws T100 and
+T101; bug 5 draws T100 for `subst -nocommands`; bug 6 draws T101 after an
+unresolved `package require`; bug 7's inline `string map` and bug 8's proc
+sanitiser clear IRULE3002 and T101; bug 9 draws T100 through `foreach`; bug 10's
+`string is digit -strict` and anchored `regexp` guards clear T100; bug 11's
+`HTTP::uri` outside iRules is no longer a source). They stay listed as
+regression rows for 465–470.
+
+Found 1 December 2026 for *Code sinks, callbacks and command heads*, each a
+`tcl diag` run on `960bb90f` (`--dialect tcl8.6` unless an iRules handler is
+shown, which ran under `f5-irules`):
+
+19. **Callback positions are silent.** With `set x [gets stdin]`, each of `after 100 $x`, `after idle $x`, `namespace eval ::n $x`, `namespace inscope :: $x`, `trace add variable v write $x`, `lsort -command $x {b a}`, `fileevent stdin readable $x`, `chan event stdin readable $x`, `socket -server $x 8080`, `interp create i; i eval $x`, and under `tk8.6` `bind . <Key> $x` and `button .b -command $x`, reports nothing; so does `regsub -command a abc $x` under `tcl9.1`.
+20. **Definitions and transfers are silent.** `set x [gets stdin]; proc q {} $x; q`, `interp alias {} q {} {*}$x` and `proc f {x} { tailcall {*}$x }; f [gets stdin]` report nothing.
+21. **`switch -glob` and `-regexp` arms lose the sink.** `set x [gets stdin]; switch -regexp -- $x {.* { eval $x }}` draws only W101, and the `-glob` form the same, where `switch -- $x {a { exec sleep $x }}` draws T100. `switch -regexp -- $x {{^[0-9]+} { exec sleep $x }}` draws nothing, though the pattern does not anchor the end.
+22. **Command heads draw no taint finding.** `set c [gets stdin]; $c arg`, `{*}$c` and `[gets stdin] arg` draw only W307; `$o $m` with `m` from `gets` and `::${n}::cmd` draw nothing.
+23. **The safe list idioms warn.** `set x [gets stdin]; eval puts [list $x]` draws T100 and W101, and `eval "puts [list $x]"` draws T100, W101 and W105.
+24. **Expansion is silent at sinks.** `set x [gets stdin]; exec {*}$x` reports nothing.
+25. **Numeric results keep full taint.** With `set x [gets stdin]`: `incr x; eval $x` draws T100; `set n [expr {int($x)}]; exec sleep $n` draws two T100s; `scan $x %d n; exec sleep $n` and `exec sleep [format %d $x]` draw T100.
+26. **Refinement misses copies, `?:`, `catch` and some classes.** `set y $x; if {[string is digit -strict $x]} { exec sleep $y }` draws T100; `set y [expr {[string is digit -strict $x] ? $x : 0}]; exec sleep $y` draws two T100s; `if {[catch {expr {int($x)}} n]} {return}; exec sleep $n` draws T100; `if {[regexp {^[0-9.]+$} $x]} { exec ping $x }` draws T100 where `{^[0-9]+$}` clears it.
+27. **Stored values are clean.** `when HTTP_REQUEST { set v [table lookup k]; HTTP::header insert X $v }` reports nothing.
+28. **The appliance answers are not applied.** `when HTTP_REQUEST { set u [HTTP::uri]; HTTP::redirect $u }` reports only IRULE3102, though 21.1 sends `Location: //evil.example/x` for it; `HTTP::uri` keeps `PATH_PREFIXED` (`irules/http__uri.rs:108`).
+29. **An inline sink operand loses the sink.** Bug 3's class is wider than nesting in `list`: `eval [HTTP::payload]` and `eval [TCP::payload]` in their data events, `HTTP::respond 200 content [HTTP::header value X]`, `HTTP::redirect "http://[HTTP::host][HTTP::uri]"`, `proc rd {} { return [gets stdin] }; eval [rd]` and a coroutine's `eval [c]` report no taint finding, while the same values through a variable draw T100, IRULE3001 or IRULE3004.
+30. **Sources are missed.** `foreach {k v} [array get env] { eval $v }`, `set d [http::data $t]; eval $d` after `http::geturl`, and `proc acc {ch addr port} { eval $addr }; socket -server acc 8080` draw only W101.
+31. **Variable-writing forms lose both facts.** `regsub a [gets stdin] b x; eval $x` draws only W101 (the taint is lost), and `regsub -all {[][{}()*+?.\\^$|]} $x {\\&} q; regexp -- $q abc` draws T103 (the transform is lost), where the value-returning `set q [regsub -all … $x {\\&}]` clears it. `scan` and `binary scan` keep the taint through their variables.
+32. **The `while`-condition read loop loses taint.** `while {[gets stdin l] >= 0} { eval $l }` draws only W101, where `if {[gets stdin l] >= 0} { eval $l }` and a copy made in the loop and read after it draw T100. This is the idiomatic way to read a channel.
+33. **TclOO flows are missed.** `oo::class create C { method m {s} { eval $s } }; set o [C new]; $o m [gets stdin]` and an instance variable set from `gets` in the constructor and `eval`ed in a method draw only W101.
+34. **A sink inside a branch condition is unchecked.** `set cmd [lindex $argv 0]; if {[eval $cmd]} { puts x }`, the same in a `while` condition, and `if {[catch {eval $cmd} m]} {…}` draw only W101, where `catch {eval $cmd} m` as a statement draws T100. `set x [gets stdin]; if {[exec ls $x] eq ""} { puts y }` reports nothing at all. Every command substituted into an `if`, `elseif`, `while` or `for` condition is outside the sink walk, which is also why bug 32's loop and run-time worked example's `catch` lose their findings.
+35. **List elements that are scripts are not checked.** `set x [gets stdin]; eval [list if 1 $x]` and `uplevel #0 [list eval $x]` report nothing.
+36. **Elements inherit the container's colours.** `set x [string map {"\r" "" "\n" ""} [gets stdin]]; lassign $x a; puts $a` and `foreach e $x { puts $e }` draw no T101, where `puts [lindex $x 0]` draws it.
+37. **`exec` validators are too generous and allow-lists too strict.** `if {[regexp {^[a-z]+$} $x]} { exec sh -c $x }` reports nothing and `if {[string is alnum -strict $x]} { exec $x }` draws only W304, though `sh -c` runs any alphanumeric command name; `if {$x eq "ls"} { exec $x }` and `if {$x in {ls pwd}} { exec $x }` draw T100 and T102, where `switch -- $x {ls - pwd { exec $x }}` draws only W304.
+38. **A coroutine's resume value is clean.** `proc w {} { set x [yield]; exec sh -c $x }; coroutine c w; c [gets stdin]` reports nothing.
+
 ## Review fixes (26 November 2026)
 
 - **A7, G16.** `integer` adds no colour; `digit` and `alnum` need `-strict`; `-switches` makes validators sound per switch; refinement only for the call, `!call` and decomposed `&&`/`||`; a non-literal `subst` template drops every colour; `foreach`, `lmap` and `dict for` take the join over elements; worked example 7 is a real run.
@@ -964,3 +1229,15 @@ Found 1 December 2026 for *Value shape, advisory twins and trust*. Each is a `tc
 - **Empty strings.** `concat lead` (the first non-empty part decides) replaces `concat first`, with a core `non-empty` colour; `file normalize ""` is `""`, so `path-normalised` does not imply `non-empty`.
 - **`open`.** It is a `pipeline` and a `path` sink, not `code`: `list` does not brace `|true`, and normalising is not containment.
 - **One finding per word and sink.** Advisory codes are the origin-free twins of sink codes; trust sets replace code-muting profiles.
+
+## Review fixes (1 December 2026, probe and design review)
+
+- **Callbacks and heads.** Sinks come from the callback-surface inventory, word 0 is a `command` sink, and `list-canonical` is safe only with a safe head (`eval [list $c evil.tcl]` sources the file).
+- **Numbers keep their origins.** `-clean` is gone: `int`, `scan %d`, `string first` and `lsearch` return `-1`, an option to `tail`.
+- **Refinement follows values,** through copies, `?:`, `switch` arms and `catch`.
+- **The 21.1 answers apply.** `HTTP::uri` is not `path-prefixed`; the redirect sink needs `origin-relative`, earned by an anchored `regexp`, never by `string match`, whose brackets have no negation.
+- **Lists, containers and formatting.** A list's elements are re-dispatched to the named command's sinks; elements of unknown fact keep origins only; `format`, `concat` and `string map` are not plain concatenation.
+- **`exec` has positional sinks,** and validators accept only a closed pattern grammar, refine only unlinked untraced scalars, and include literal allow-lists.
+- **Corrections to earlier sections.** The 9.1 `subst` gate was unsound for `-nocommands`; the path rows fail on 8.4's `~` and Jim's `./`; `stdin` is `channel`, and `trusted-local` trusts only `argv` and `user`.
+- **Bugs 1–11 are fixed on `960bb90f`;** bugs 19–38 are new.
+

@@ -748,7 +748,7 @@ a pair: **origins**, a "may" set (where it may have come from), and
 
 ```text
 colour      := 'colour' COLOUR '{' colour-row* '}'
-colour-row  := 'core' | 'concat' ('all'|'lead'|'any'|'none')
+colour-row  := 'core' | 'concat' ('all'|'lead'|'any'|'list'|'none')
              | 'implies' (COLOUR | '{' COLOUR+ '}') | avail-row | hover
 origin      := 'origin' ORIGIN '{' ( 'discloses' | hover )* '}'
 sink        := 'sink' SINK-KIND '{' sink-flag+ '}'     ; one list word; -origins, -safe and -code required
@@ -785,6 +785,14 @@ code is the default.
   origins, and only where the tainted code does not (393k, 393m).
 - **`result -keeps C -from WORDS`** gives the result `C` when every named
   word has it (`file join` keeps `non-pipe-prefixed`).
+- **`concat list`** keeps a colour when every piece has it and each boundary
+  is list whitespace, as `eval`, `uplevel` and `concat` join their arguments;
+  `list-canonical` uses it (393o).
+- **Sinks that run a list** (`code`, `interp`, `command-prefix`) also check
+  the list's head element at the `command` sink, so `-safe list-canonical`
+  never passes an attacker-chosen command name (393o).
+- **`-writes`** carries the command's `-adds`, `-keeps` and origins to the
+  variable it writes, as for a result (393r).
 - **`-safe`** lists colours any one of which makes a value safe at the sink. A
   pack may widen a core sink's `-safe` only by a colour that implies one
   already there, so the security floor holds.
