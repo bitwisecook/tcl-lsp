@@ -133,40 +133,6 @@ pub fn taint_warning_report_for_cu(
     out
 }
 
-/// The ordinary whole-unit taint pass, without a second pass through stored
-/// callback text. Kept separate so callback replay can analyse a synthetic
-/// invocation without recursively replaying every registration in its source
-/// module.
-#[cfg(test)]
-pub(super) fn find_taint_warnings_for_cu_base(
-    cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
-) -> Vec<TaintWarning> {
-    find_taint_warnings_for_cu_base_with_external_variable_seeds(cu, registry, dialect, None)
-}
-
-/// The ordinary warning pass with explicitly seeded top-level external values.
-///
-/// Synthetic callback replays use this rather than spelling a source command
-/// such as `[gets stdin]`: a registration's user input is independent of
-/// source-level command shadowing and aliases.
-#[cfg(test)]
-fn find_taint_warnings_for_cu_base_with_external_variable_seeds(
-    cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
-    external_variable_seeds: Option<&HashMap<String, TaintLattice>>,
-) -> Vec<TaintWarning> {
-    taint_warning_report_for_cu_base_with_external_variable_seeds(
-        cu,
-        registry,
-        dialect,
-        external_variable_seeds,
-    )
-    .warnings
-}
-
 fn setter_constraint_warnings_for_unit_function(
     fu: &crate::compilation_unit::FunctionUnit,
     module: &crate::ir::Module,

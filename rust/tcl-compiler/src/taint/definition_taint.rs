@@ -157,19 +157,6 @@ pub(super) fn var_taint<S: std::hash::BuildHasher>(
         .unwrap_or(TaintLattice::clean())
 }
 
-/// Determine the taint produced by a statement's definition(s).
-#[cfg(test)]
-pub(super) fn evaluate_taint_def<S: std::hash::BuildHasher>(
-    stmt: &Statement,
-    defined_var: Symbol,
-    uses: &HashMap<Symbol, u32>,
-    taints: &HashMap<ValueKey, TaintLattice, S>,
-    ctx: TaintCtx<'_>,
-    ssa: &SsaFunction,
-) -> TaintLattice {
-    evaluate_taint_def_at(stmt, defined_var, uses, taints, ctx, ssa, None)
-}
-
 pub(super) fn evaluate_taint_def_at<S: std::hash::BuildHasher>(
     stmt: &Statement,
     defined_var: Symbol,

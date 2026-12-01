@@ -22,6 +22,7 @@ mod boolean_result_controls;
 mod original_script_contents_coverage_tests;
 mod source_context;
 mod source_warnings;
+mod tests;
 
 /// Taint report codes `find_taint_warnings_for_cu` gives for `unit`.
 pub(crate) fn taint_codes(

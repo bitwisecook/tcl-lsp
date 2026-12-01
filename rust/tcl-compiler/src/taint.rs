@@ -591,19 +591,6 @@ pub(crate) struct LocalInstanceClasses {
     at: HashMap<u32, InstanceClassState>,
 }
 
-#[cfg(test)]
-pub(crate) fn local_instance_classes(
-    cfg: &CfgFunction,
-    registry: &CommandRegistry,
-) -> LocalInstanceClasses {
-    local_instance_classes_with_source(
-        cfg,
-        registry,
-        &InstanceClassState::new(),
-        TaintSourceContext::standalone(registry, registry.profile()),
-    )
-}
-
 mod instance_classes;
 pub(crate) use instance_classes::transfer_instance_command;
 use instance_classes::transfer_instance_statement;
@@ -926,14 +913,6 @@ fn arg_var_names(arg: &str, braced_var: tcl_dialect::BracedVarStyle) -> HashSet<
         .collect()
 }
 
-#[cfg(test)]
-std::thread_local! {
-    /// Number of synthetic compilation units built by one warning pass.
-    static CALLBACK_REPLAY_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-    /// Number of source scans used to reserve synthetic replay identifiers.
-    static CALLBACK_REPLAY_NAME_SEARCHES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-}
-
 mod callback_replay;
 mod callback_replay_source;
 mod definition_taint;
@@ -947,86 +926,35 @@ mod unit_report;
 mod word_taint;
 
 #[cfg(test)]
-use callback_replay::{
-    CALLBACK_REPLAY_INPUT_VAR_BASE, CALLBACK_REPLAY_PROC_BASE, CallbackReplayInsertions,
-    MAX_CALLBACK_TAINT_REPLAYS, callback_replay_unit, collect_callback_replay_candidates,
-    find_callback_substitution_warnings, insert_callback_replays,
-    original_callback_replay_residuals,
-};
-#[cfg(test)]
-use callback_replay_source::callback_replay_source;
+use callback_replay::CallbackReplayInsertions;
 use callback_replay_source::{callback_static_word_value, decoded_text_fragment};
-use definition_taint::var_taint;
 #[cfg(test)]
-use definition_taint::{evaluate_taint_def, join_uses};
+use definition_taint::join_uses;
+use definition_taint::var_taint;
 pub use destructive_files::find_destructive_file_warnings;
 #[cfg(test)]
 use destructive_files::{extract_guard_var, extract_var_name, guard_var_from_string_command};
-#[cfg(test)]
-use propagation::propagate_statement_taints;
 pub(crate) use propagation::{TaintGraph, propagate_taints};
 #[cfg(test)]
-use propagation::{is_actual_formal_entry, seed_entry_taints};
-#[cfg(test)]
 use registry_colours::compiler_colour;
-#[cfg(test)]
-pub(crate) use registry_colours::unique_instance_class;
 use registry_colours::{double_encode_label, reg_colour, transform_colour};
 pub use setter_constraints::find_setter_constraint_warnings;
 use sink_warnings::SourceWarningMetadata;
 #[cfg(test)]
-use sink_warnings::{
-    ScaffoldConstructors, collect_coercion_operands, command_substitutions_in_word,
-    emit_dynamic_command_head_warning, emit_isolated_script_warnings, emit_regexp_pattern_warnings,
-    global_heads_name_one_command, holds_one_whole_var_ref, list_wrapped_arg_command_is_literal,
-    operand_read_taint, option_injection_arguments, reference_root_with_config,
-    resolve_taint_command_heads, selected_sink_schema, shadowed_builtin_names,
-    sink_var_position_safe, standalone_list_wrapper_head, var_consumed_by_sanitiser,
-    var_wrapper_colours,
-};
+use sink_warnings::sink_colour_mitigated;
 #[cfg(test)]
-use sink_warnings::{
-    classify_network_interp_sinks, classify_sink, irule3002_name_position_safe,
-    original_scalar_reference_name, sink_arg_span, sink_colour_mitigated,
-};
+use sink_warnings::{collect_coercion_operands, global_heads_name_one_command};
 pub use sink_warnings::{
     find_taint_warnings, find_taint_warnings_for_function, find_taint_warnings_for_module_function,
     shadowed_builtin_names_for_module_function, taint_warning_report_for_module_function,
 };
-#[cfg(test)]
-use substitution_taint::expr_command_taint;
-#[cfg(test)]
-use unit_report::find_taint_warnings_for_cu_base;
 use unit_report::taint_warning_report_for_cu_base_with_external_variable_seeds;
 pub use unit_report::{
     apply_module_variable_traces, find_taint_warnings_for_cu, taint_warning_report_for_cu,
 };
 pub(crate) use word_taint::word_taint;
 #[cfg(test)]
-use word_taint::{
-    interpolation_carve_out, leading_literal_prefix_char, literal_contains_crlf,
-    original_component_read_taint, retained_word_source,
-};
-
-#[cfg(test)]
-fn reset_callback_replay_build_count() {
-    CALLBACK_REPLAY_BUILDS.with(|count| count.set(0));
-}
-
-#[cfg(test)]
-fn callback_replay_build_count() -> usize {
-    CALLBACK_REPLAY_BUILDS.with(std::cell::Cell::get)
-}
-
-#[cfg(test)]
-fn reset_callback_replay_name_search_count() {
-    CALLBACK_REPLAY_NAME_SEARCHES.with(|count| count.set(0));
-}
-
-#[cfg(test)]
-fn callback_replay_name_search_count() -> usize {
-    CALLBACK_REPLAY_NAME_SEARCHES.with(std::cell::Cell::get)
-}
+use word_taint::{interpolation_carve_out, leading_literal_prefix_char, literal_contains_crlf};
 
 /// Statically recoverable callback registration, collected before allocating
 /// replay identifiers. Keeping the registry query separate from rendering

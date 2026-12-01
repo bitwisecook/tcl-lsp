@@ -40,81 +40,16 @@ mod statement_warnings;
 mod validators;
 
 pub(super) use branch_conditions::emit_branch_condition_warnings;
-#[cfg(test)]
-pub(super) use classification::selected_sink_schema;
-#[cfg(test)]
-pub(super) use classification::{classify_network_interp_sinks, classify_sink};
 pub(super) use command_heads::static_word_expr_value;
 #[cfg(test)]
-pub(super) use command_heads::{
-    command_substitutions_in_word, emit_dynamic_command_head_warning, resolve_taint_command_heads,
-};
+pub(super) use isolated_scripts::global_heads_name_one_command;
 #[cfg(test)]
-pub(super) use isolated_scripts::{
-    ScaffoldConstructors, emit_isolated_script_warnings, global_heads_name_one_command,
-};
-#[cfg(test)]
-pub(super) use numeric_coercion::{collect_coercion_operands, holds_one_whole_var_ref};
+pub(super) use numeric_coercion::collect_coercion_operands;
 pub(super) use option_injection::arg_index_span;
 #[cfg(test)]
-pub(super) use option_injection::option_injection_arguments;
-#[cfg(test)]
-pub(super) use pattern_operands::emit_regexp_pattern_warnings;
-#[cfg(test)]
-pub(super) use sink_emission::sink_var_position_safe;
-#[cfg(test)]
-pub(super) use sink_emission::{
-    irule3002_name_position_safe, sink_arg_span, sink_colour_mitigated,
-};
-#[cfg(test)]
-pub(super) use sink_wrappers::{
-    list_wrapped_arg_command_is_literal, standalone_list_wrapper_head, var_consumed_by_sanitiser,
-    var_wrapper_colours,
-};
+pub(super) use sink_emission::sink_colour_mitigated;
 pub(super) use source_reads::{SourceWarningMetadata, original_scalar_reference_name};
-#[cfg(test)]
-pub(super) use source_reads::{operand_read_taint, reference_root_with_config};
 pub(super) use statement_warnings::emit_statement_warnings;
-
-/// Constructed publication labels used by the isolated lookup fixtures.
-#[cfg(test)]
-#[must_use]
-pub(super) fn shadowed_builtin_names<'a>(
-    namespace: &str,
-    proc_qnames: impl Iterator<Item = &'a str>,
-    registry: &CommandRegistry,
-) -> HashSet<String> {
-    /// `qname`'s bare tail when it sits directly under `ns_prefix` (e.g.
-    /// `"::foo::"` or the global `"::"`) — `None` for a name that's either
-    /// outside `ns_prefix` or in one of ITS OWN nested children.
-    fn direct_member<'a>(qname: &'a str, ns_prefix: &str) -> Option<&'a str> {
-        let bare = qname.strip_prefix(ns_prefix)?;
-        (!bare.is_empty() && !bare.contains("::")).then_some(bare)
-    }
-
-    let ns_norm = crate::naming::normalise_qualified_name(namespace);
-    let own_prefix = if ns_norm == "::" {
-        "::".to_owned()
-    } else {
-        format!("{ns_norm}::")
-    };
-    let is_global = own_prefix == "::";
-
-    let mut out = HashSet::new();
-    for q in proc_qnames {
-        let bare = match direct_member(q, &own_prefix) {
-            Some(bare) => Some(bare),
-            None if is_global => None,
-            None => direct_member(q, "::"),
-        };
-        if let Some(bare) = bare
-            && registry.get(bare).is_some()
-        {
-            out.insert(bare.to_owned());
-        }
-    }
-    out
-}
 
 /// Source shadowing from a body retained by this actual compilation unit.
 /// Unknown namespace, publication or issuer ownership refuses the projection.

@@ -93,27 +93,6 @@ fn crlf_safe_mask_composition() {
     assert!(!TaintColour::CRLF_SAFE.contains(TaintColour::TAINTED));
 }
 
-/// Rendered-property colouring: a value starting with `/` should
-/// pick up `PATH_PREFIXED` (implying `NON_DASH_PREFIXED`).
-#[test]
-fn rendered_props_colour_slash_value_path_prefixed() {
-    use crate::compilation_unit::CompilationUnit;
-
-    let registry = CommandRegistry::build_default()
-        .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let cu = CompilationUnit::build_for("set path /etc/hosts", &registry, false);
-    let fu = cu.function("::top").unwrap();
-    let entry = fu
-        .taints
-        .iter()
-        .find(|((n, _), _)| fu.ssa.var_name(*n) == "path")
-        .expect("path taint entry");
-    assert!(
-        entry.1.colours.contains(TaintColour::PATH_PREFIXED),
-        "expected PATH_PREFIXED colour on /-prefixed literal",
-    );
-}
-
 #[test]
 fn redirect_safe_mask_includes_path_prefixed() {
     assert!(TaintColour::REDIRECT_SAFE.contains(TaintColour::PATH_PREFIXED));

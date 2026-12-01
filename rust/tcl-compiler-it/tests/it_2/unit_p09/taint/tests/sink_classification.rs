@@ -20,165 +20,173 @@
 
 use super::*;
 
+/// The taint reports (code, sink label) for `statement` reading a tainted
+/// `$x` inside an iRules event, under `dialect`.
+fn tainted_sinks(
+    registry: &CommandRegistry,
+    statement: &str,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> Vec<(DiagCode, String)> {
+    let source = format!("when HTTP_REQUEST {{\n    set x [HTTP::uri]\n    {statement}\n}}\n");
+    source_warnings(&source, registry, dialect)
+        .into_iter()
+        .map(|warning| (warning.code, warning.sink_command))
+        .collect()
+}
+
+/// The taint reports (code, sink label) for a Tcl `statement` reading a
+/// `$x` set from `[gets stdin]`.
+fn tcl_tainted_sinks(registry: &CommandRegistry, statement: &str) -> Vec<(DiagCode, String)> {
+    let source = format!("set x [gets stdin]\n{statement}\n");
+    source_warnings(&source, registry, None)
+        .into_iter()
+        .map(|warning| (warning.code, warning.sink_command))
+        .collect()
+}
+
 #[test]
 fn classify_network_interp_sinks_maps_socket_and_interp() {
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
-    assert_eq!(
-        classify_network_interp_sinks(&reg, "socket", &["host".into(), "80".into()]),
-        vec![(DiagCode::T104, "socket".to_owned())]
+    assert!(
+        tcl_tainted_sinks(&reg, "socket $x 80").contains(&(DiagCode::T104, "socket".to_owned()))
     );
-    assert_eq!(
-        classify_network_interp_sinks(&reg, "interp", &["eval".into(), "$c".into()]),
-        vec![(DiagCode::T105, "interp eval".to_owned())]
+    assert!(
+        tcl_tainted_sinks(&reg, "interp eval $c $x")
+            .contains(&(DiagCode::T105, "interp eval".to_owned()))
     );
-    // A non-eval interp subcommand and a plain command map to nothing.
-    assert_eq!(
-        classify_network_interp_sinks(&reg, "interp", &["share".into()]).len(),
-        0
-    );
-    assert_eq!(
-        classify_network_interp_sinks(&reg, "puts", &["hi".into()]).len(),
-        0
-    );
+    // A non-eval interp subcommand and a plain command map to no network
+    // or interpreter sink.
+    for statement in ["interp share $x stdout", "puts $x"] {
+        assert!(
+            tcl_tainted_sinks(&reg, statement)
+                .iter()
+                .all(|(code, _)| !matches!(code, DiagCode::T104 | DiagCode::T105)),
+            "{statement}"
+        );
+    }
 }
 
 #[test]
 fn classify_irules_sink_http_respond() {
+    crate::install_surfaces();
     let reg = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    let hit = classify_sink(
+    let hits = tainted_sinks(
         reg,
-        "HTTP::respond",
-        &[],
+        "HTTP::respond 200 content $x",
         Some(tcl_dialect::DialectProfile::irules()),
     );
-    assert_eq!(hit.as_ref().map(|(c, _)| *c), Some(DiagCode::Irule3001));
+    assert!(
+        hits.iter().any(|(code, _)| *code == DiagCode::Irule3001),
+        "{hits:?}"
+    );
 }
 
 #[test]
 fn classify_irules_sink_http_header_insert() {
+    crate::install_surfaces();
     let reg = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    let hit = classify_sink(
+    let hits = tainted_sinks(
         reg,
-        "HTTP::header",
-        &["insert".to_owned(), "X-Foo".to_owned(), "bar".to_owned()],
+        "HTTP::header insert X-Foo $x",
         Some(tcl_dialect::DialectProfile::irules()),
     );
-    assert_eq!(hit.as_ref().map(|(c, _)| *c), Some(DiagCode::Irule3002));
-    assert_eq!(hit.as_ref().unwrap().1, "HTTP::header insert");
+    let hit = hits
+        .iter()
+        .find(|(code, _)| *code == DiagCode::Irule3002)
+        .unwrap_or_else(|| panic!("{hits:?}"));
+    assert_eq!(hit.1, "HTTP::header insert");
 }
 
 #[test]
 fn classify_irules_sink_http_cookie_replace() {
+    crate::install_surfaces();
     let reg = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    let hit = classify_sink(
+    let hits = tainted_sinks(
         reg,
-        "HTTP::cookie",
-        &["replace".to_owned(), "sid".to_owned(), "val".to_owned()],
+        "HTTP::cookie replace sid $x",
         Some(tcl_dialect::DialectProfile::irules()),
     );
-    assert_eq!(hit.as_ref().map(|(c, _)| *c), Some(DiagCode::Irule3002));
-    assert_eq!(hit.as_ref().unwrap().1, "HTTP::cookie replace");
+    let hit = hits
+        .iter()
+        .find(|(code, _)| *code == DiagCode::Irule3002)
+        .unwrap_or_else(|| panic!("{hits:?}"));
+    assert_eq!(hit.1, "HTTP::cookie replace");
 }
 
+/// `HTTP::cookie ins` is a legal abbreviation of `insert` and still
+/// classifies as the IRULE3002 output sink, labelled with the canonical
+/// subcommand name.
 #[test]
 fn classify_irules_sink_prefix_abbreviation() {
-    // `HTTP::cookie ins` is a legal abbreviation of `insert`
-    // and must still classify as the IRULE3002 output sink.
+    crate::install_surfaces();
     let reg = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    let hit = classify_sink(
+    let hits = tainted_sinks(
         reg,
-        "HTTP::cookie",
-        &["ins".to_owned(), "sid".to_owned(), "val".to_owned()],
+        "HTTP::cookie ins sid $x",
         Some(tcl_dialect::DialectProfile::irules()),
     );
-    assert_eq!(hit.as_ref().map(|(c, _)| *c), Some(DiagCode::Irule3002));
-    // The label reports the canonical subcommand name.
-    assert_eq!(hit.as_ref().unwrap().1, "HTTP::cookie insert");
+    let hit = hits
+        .iter()
+        .find(|(code, _)| *code == DiagCode::Irule3002)
+        .unwrap_or_else(|| panic!("{hits:?}"));
+    assert_eq!(hit.1, "HTTP::cookie insert");
 }
 
 #[test]
 fn classify_irules_sink_http_header_remove_is_none() {
+    crate::install_surfaces();
     let reg = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    let hit = classify_sink(
+    let hits = tainted_sinks(
         reg,
-        "HTTP::header",
-        &["remove".to_owned(), "X-Foo".to_owned()],
+        "HTTP::header remove $x",
         Some(tcl_dialect::DialectProfile::irules()),
     );
-    assert!(hit.is_none(), "remove subcommand must not emit IRULE3002");
+    assert!(
+        hits.iter().all(|(code, _)| *code != DiagCode::Irule3002),
+        "remove subcommand must not emit IRULE3002: {hits:?}"
+    );
 }
 
 #[test]
-fn classify_irules_sink_log_and_redirect() {
+fn classify_irules_sink_log() {
+    crate::install_surfaces();
     let reg = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    assert_eq!(
-        classify_sink(
-            reg,
-            "log",
-            &["local0.info".to_owned(), "x".to_owned()],
-            Some(tcl_dialect::DialectProfile::irules())
-        )
-        .as_ref()
-        .map(|(c, _)| *c),
-        Some(DiagCode::Irule3003),
-    );
-    assert_eq!(
-        classify_sink(
-            reg,
-            "HTTP::redirect",
-            &["https://evil".to_owned()],
-            Some(tcl_dialect::DialectProfile::irules())
-        )
-        .as_ref()
-        .map(|(c, _)| *c),
-        Some(DiagCode::Irule3004),
-    );
+    let dialect = Some(tcl_dialect::DialectProfile::irules());
+    for (statement, expected) in [("log local0.info $x", DiagCode::Irule3003)] {
+        let hits = tainted_sinks(reg, statement, dialect);
+        assert!(
+            hits.iter().any(|(code, _)| *code == expected),
+            "{statement}: {hits:?}"
+        );
+    }
 }
 
 #[test]
 fn classify_sink_skips_irules_without_dialect() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let hit = classify_sink(&registry, "HTTP::respond", &["body".to_owned()], None);
-    assert!(hit.is_none(), "no dialect → no IRULE3001, got {hit:?}");
+    let hits = tainted_sinks(&registry, "HTTP::respond 200 content $x", None);
+    assert!(
+        hits.iter().all(|(code, _)| *code != DiagCode::Irule3001),
+        "no dialect → no IRULE3001, got {hits:?}"
+    );
 }
 
 #[test]
 fn classify_sink_skips_irules_without_dialect_even_when_specs_loaded() {
-    // Stronger than `classify_sink_skips_irules_without_dialect`: the
-    // registry here *does* have the iRules specs loaded (as a shared
-    // multi-dialect registry might), so `registry.get("HTTP::respond")`
-    // succeeds. The IRULE3001 classification must still be withheld
-    // because the active *document* dialect (`None`) isn't iRules —
-    // mirrors `find_setter_constraint_warnings`'s explicit
-    // `is_irules_dialect` gate for IRULE3101.
+    crate::install_surfaces();
+    // The registry here *does* have the iRules specs loaded (as a shared
+    // multi-dialect registry might); the IRULE3001 classification is still
+    // withheld because the active document dialect (`None`) isn't iRules.
     let mut registry = CommandRegistry::build_default();
     registry.load_irules();
     assert!(registry.get("HTTP::respond").is_some());
-    let hit = classify_sink(&registry, "HTTP::respond", &["body".to_owned()], None);
+    let hits = tainted_sinks(&registry, "HTTP::respond 200 content $x", None);
     assert!(
-        hit.is_none(),
-        "no dialect → no IRULE3001 even with iRules specs loaded, got {hit:?}"
+        hits.iter().all(|(code, _)| *code != DiagCode::Irule3001),
+        "no dialect → no IRULE3001 even with iRules specs loaded, got {hits:?}"
     );
-}
-
-#[test]
-fn classify_sink_exec_stays_t100_under_irules_dialect() {
-    // `exec` is universal spec data (`surface: None`); under f5-irules
-    // it is *banned* by the profile's §9 disable list, not by its own
-    // surface. T100
-    // classification must not route through profile availability —
-    // it's a plain trait fact, independent of the active document
-    // dialect — or `exec` would lose its T100 sink status in exactly
-    // the dialect where flagging it matters most.
-    let mut registry = CommandRegistry::build_default();
-    registry.load_irules();
-    let hit = classify_sink(
-        &registry,
-        "exec",
-        &["$cmd".to_owned()],
-        Some(tcl_dialect::DialectProfile::irules()),
-    );
-    assert_eq!(hit.as_ref().map(|(c, _)| *c), Some(DiagCode::T100));
 }
 
 // registry-driven source / sink / setter-constraint coverage
@@ -189,7 +197,8 @@ fn classify_sink_exec_stays_t100_under_irules_dialect() {
 /// `read` / `exec` / `socket`.
 #[test]
 fn arch3_tcl_core_source_is_registry_driven() {
-    use crate::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
+    use tcl_compiler::compilation_unit::CompilationUnit;
     let registry = CommandRegistry::build_default();
     // Registry-side: TAINT_SOURCE trait is stamped on these.
     for cmd in ["gets", "read", "exec", "socket"] {

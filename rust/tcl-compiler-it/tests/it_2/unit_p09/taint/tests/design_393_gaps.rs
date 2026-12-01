@@ -20,8 +20,8 @@
 //! § *Bugs found with today's analyser*, run end to end through
 //! `run_all_checks` as `tcl diag` does.
 
-use crate::compilation_unit::CompilationUnit;
-use crate::compiler_checks::run_all_checks;
+use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_compiler::compiler_checks::run_all_checks;
 use tcl_core_types::DiagCode;
 
 const TCL_RELEASES: [&str; 5] = ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"];
@@ -68,6 +68,7 @@ fn assert_lacks(dialects: &[&str], source: &str, code: DiagCode) {
 /// and no such channel exists while the stock channel proof holds.
 #[test]
 fn command_sources_reach_sinks_under_every_release() {
+    crate::install_surfaces();
     for source in [
         "set x [gets stdin]; eval $x",
         "set x [read stdin]; eval $x",
@@ -87,6 +88,7 @@ fn command_sources_reach_sinks_under_every_release() {
 /// Item 2: an implicit-stdout `puts` withdraws nothing later sinks need.
 #[test]
 fn sinks_after_a_one_argument_puts_still_fire() {
+    crate::install_surfaces();
     let same = "set x [gets stdin]\nputs $x\nexec sh -c $x";
     let other = "set x [gets stdin]\nputs $x\nset z [gets stdin]; exec sh -c $z";
     for source in [same, other] {
@@ -98,6 +100,7 @@ fn sinks_after_a_one_argument_puts_still_fire() {
 /// Item 3: a sink in a command substitution anywhere in an argument word.
 #[test]
 fn nested_substitution_sinks_fire() {
+    crate::install_surfaces();
     for source in [
         "set n [gets stdin]; list [exec sh -c $n]",
         "set n [gets stdin]; list a [list [eval $n]]",
@@ -116,6 +119,7 @@ fn nested_substitution_sinks_fire() {
 /// Item 4: what `subst` and `eval` return keeps the template's taint.
 #[test]
 fn subst_and_eval_results_stay_tainted() {
+    crate::install_surfaces();
     for source in [
         "set x [gets stdin]; set y [subst $x]; puts $y",
         "set x [gets stdin]; set y [eval $x]; puts $y",
@@ -144,6 +148,7 @@ fn subst_and_eval_results_stay_tainted() {
 /// Item 5: `$a([cmd])` runs `cmd` whenever variables are substituted.
 #[test]
 fn subst_nocommands_is_still_a_code_sink() {
+    crate::install_surfaces();
     assert_has(
         &TCL_AND_JIM,
         "set x [gets stdin]\nsubst -nocommands $x",
@@ -169,6 +174,7 @@ fn subst_nocommands_is_still_a_code_sink() {
 /// Item 6: an unresolved package leaves later taint in force.
 #[test]
 fn unresolved_package_require_keeps_taint() {
+    crate::install_surfaces();
     assert_has(
         &TCL_AND_JIM,
         "package require foo\nset x [gets stdin]\nputs $x",
@@ -179,6 +185,7 @@ fn unresolved_package_require_keeps_taint() {
 /// Item 7: the inline CRLF sanitiser clears iRules header and log sinks.
 #[test]
 fn irules_inline_crlf_sanitiser_is_recognised() {
+    crate::install_surfaces();
     let map = "[string map {\"\\r\" \"\" \"\\n\" \"\"} $l]";
     let header =
         format!("when HTTP_REQUEST {{ set l [HTTP::host]; HTTP::header insert X-L {map} }}");
@@ -195,6 +202,7 @@ fn irules_inline_crlf_sanitiser_is_recognised() {
 /// Item 8: a sanitising procedure's summary carries what its body adds.
 #[test]
 fn procedure_sanitiser_is_carried_through_its_summary() {
+    crate::install_surfaces();
     let oneline = "proc oneline {s} {\n    return [string map {\"\\r\" \"\" \"\\n\" \"\"} $s]\n}\n\
                    set x [gets stdin]\n";
     // Under Jim and Tcl 8.4 this body's summary carries no transform yet, so
@@ -219,6 +227,7 @@ fn procedure_sanitiser_is_carried_through_its_summary() {
 /// in a loop body survives the loop's back edge.
 #[test]
 fn foreach_keeps_taint() {
+    crate::install_surfaces();
     for source in [
         "set c [lindex $argv 0]; foreach s [list $c] { eval $s }",
         "set c [lindex $argv 0]; foreach s [list $c] { exec sh -c $s }",
@@ -243,6 +252,7 @@ fn foreach_keeps_taint() {
 /// validate; `integer`, a missing `-strict`, `||`, `-line` and `!` do not.
 #[test]
 fn validators_refine_the_guarded_branch() {
+    crate::install_surfaces();
     let guarded = |condition: &str, body: &str| {
         format!("set x [gets stdin]; set force 1\nif {{{condition}}} {{ {body} }}")
     };
@@ -293,6 +303,7 @@ fn validators_refine_the_guarded_branch() {
 /// Item 11: an iRules getter is a source only where its spec is visible.
 #[test]
 fn irules_getters_are_sources_only_in_irules() {
+    crate::install_surfaces();
     let mut registry = tcl_registry::CommandRegistry::build_default();
     registry.load_irules();
     let irules = tcl_dialect::DialectProfile::irules();
@@ -301,12 +312,12 @@ fn irules_getters_are_sources_only_in_irules() {
         &f5,
         "HTTP::host",
         &[],
-        super::super::dialect_to_point(Some(irules)),
+        Some(irules.surface_query()),
     ));
     for release in TCL_RELEASES {
         let profile = tcl_dialect::DialectProfile::find(release).unwrap();
         let tcl = registry.project_for_profile(profile);
-        let point = super::super::dialect_to_point(Some(profile));
+        let point = Some(profile.surface_query());
         assert!(
             !tcl_registry::taint::is_taint_source(&tcl, "HTTP::host", &[], point),
             "{release}"

@@ -33,10 +33,6 @@ use super::{
 };
 use crate::ir::CommandTokens;
 use crate::ir::Statement;
-#[cfg(test)]
-use crate::taint::CALLBACK_REPLAY_BUILDS;
-#[cfg(test)]
-use crate::taint::CALLBACK_REPLAY_NAME_SEARCHES;
 use std::collections::{HashMap, HashSet};
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;
@@ -65,9 +61,6 @@ pub(super) const CALLBACK_REPLAY_PROC_BASE: &str = "__tcl_lsp_callback_replay";
 /// Procedure candidates reserve one unique wrapper per bounded replay.
 /// Deterministic suffixes keep diagnostics/replays reproducible.
 fn fresh_callback_replay_names(source: &str) -> (String, String) {
-    #[cfg(test)]
-    CALLBACK_REPLAY_NAME_SEARCHES.with(|count| count.set(count.get() + 1));
-
     // Collecting identifier-shaped matches is linear in the source. Unlike a
     // repeated `contains` loop, it does not turn a deliberately collision-rich
     // document into dozens of full scans before callback analysis even starts.
@@ -197,27 +190,6 @@ fn callback_taint_inputs_at_call(
         return &[];
     };
     registry.instance_callback_taint_inputs(class, command, args, index, dialect)
-}
-
-/// Replay statically materialised stored callbacks with their registry-declared
-/// external substitutions replaced by a directly seeded synthetic source.
-///
-/// The substitution descriptor is the only Tk knowledge here. The callback
-/// body is then lowered and checked by the same generic CFG/SSA/interproc
-/// taint pipeline as ordinary source, which covers both `set x %P; eval $x`
-/// and a `[list helper %P]` prefix flowing into `proc helper {x} { eval $x }`.
-/// Dynamic callback construction deliberately abstains.
-// Candidate discovery, bounded materialisation, and source-span remapping are
-// one safety transaction; keeping them adjacent makes the replay cap auditable.
-#[allow(clippy::too_many_lines)]
-#[cfg(test)]
-pub(super) fn find_callback_substitution_warnings(
-    cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
-    baseline: &[TaintWarning],
-) -> Vec<TaintWarning> {
-    taint_callback_substitution_report(cu, registry, dialect, baseline).warnings
 }
 
 fn materialise_callback_replay_candidate(
@@ -683,8 +655,6 @@ pub(super) fn taint_callback_substitution_report(
         let (injected, replay_spans, insertions) =
             insert_callback_replays(&cu.source, &cu.ir_module.top_level.statements, &replays);
 
-        #[cfg(test)]
-        CALLBACK_REPLAY_BUILDS.with(|count| count.set(count.get() + 1));
         let Some(replay_cu) = callback_replay_unit(cu, registry, dialect, &injected) else {
             let residuals = replay_spans
                 .iter()

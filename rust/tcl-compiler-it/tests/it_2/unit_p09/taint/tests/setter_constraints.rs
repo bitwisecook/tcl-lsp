@@ -32,7 +32,7 @@ fn setter_warnings_for_dialect(
     source: &str,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<TaintWarning> {
-    use crate::compilation_unit::CompilationUnit;
+    use tcl_compiler::compilation_unit::CompilationUnit;
     let mut registry = CommandRegistry::build_default();
     // The IRULE3101 setter constraints live on the iRules specs, so the
     // registry must have them loaded for the dialect-gated check to see
@@ -59,6 +59,7 @@ fn setter_warnings_for_dialect(
 
 #[test]
 fn irule3101_literal_missing_slash_warns() {
+    crate::install_surfaces();
     let w = setter_warnings_for("HTTP::uri foo");
     assert_eq!(w.len(), 1);
     assert_eq!(w[0].code, DiagCode::Irule3101);
@@ -67,12 +68,14 @@ fn irule3101_literal_missing_slash_warns() {
 
 #[test]
 fn irule3101_literal_with_slash_clean() {
+    crate::install_surfaces();
     let w = setter_warnings_for("HTTP::uri /foo");
     assert_eq!(w.len(), 0, "literal /foo must be clean, got {w:?}");
 }
 
 #[test]
 fn irule3101_http_path_literal_variants() {
+    crate::install_surfaces();
     let bad = setter_warnings_for("HTTP::path bar");
     assert_eq!(bad.len(), 1);
     assert_eq!(bad[0].code, DiagCode::Irule3101);
@@ -82,6 +85,7 @@ fn irule3101_http_path_literal_variants() {
 
 #[test]
 fn irule3101_generic_taint_warns() {
+    crate::install_surfaces();
     // `HTTP::header X-Foo` is a tainted source; reusing it as a path
     // has generic taint (no PATH_PREFIXED / _NORMALISED / _BOUNDED).
     let w = setter_warnings_for("set v [HTTP::header X-Foo]\nHTTP::uri $v");
@@ -93,7 +97,8 @@ fn irule3101_generic_taint_warns() {
 
 #[test]
 fn irule3101_pure_var_ref_always_warns_without_safe_colour() {
-    use crate::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
+    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::model::ingress::resolve_environment;
 
     let environment = resolve_environment("f5-irules");
@@ -128,6 +133,7 @@ fn irule3101_pure_var_ref_always_warns_without_safe_colour() {
 
 #[test]
 fn irule3101_dynamic_command_sub_warns() {
+    crate::install_surfaces();
     // RHS is a command sub `[foo]` → hits the dynamic branch, which
     // always warns. The literal-check also bails on `[`.
     let w = setter_warnings_for("HTTP::uri [something]");
@@ -139,6 +145,7 @@ fn irule3101_dynamic_command_sub_warns() {
 
 #[test]
 fn irule3101_internally_gated_on_dialect() {
+    crate::install_surfaces();
     // Defence-in-depth: even if a caller invokes
     // `find_setter_constraint_warnings` directly (bypassing
     // `run_all_checks`), IRULE3101 must not fire under a non-iRules
@@ -173,6 +180,7 @@ fn irule3101_internally_gated_on_dialect() {
 /// from the iRules-only registry entry.
 #[test]
 fn arch3_setter_constraint_is_dialect_driven() {
+    crate::install_surfaces();
     // `HTTP::uri foo` (no leading slash) under iRules produces
     // an IRULE3101 setter-constraint violation.
     let irules =

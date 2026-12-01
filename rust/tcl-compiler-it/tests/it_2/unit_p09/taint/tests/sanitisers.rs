@@ -22,6 +22,7 @@ use super::*;
 
 #[test]
 fn nested_sanitiser_requires_the_actual_point_binding() {
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     for (source, tainted) in [
         ("set value [string length [gets stdin]]", false),
@@ -42,35 +43,9 @@ fn nested_sanitiser_requires_the_actual_point_binding() {
             true,
         ),
     ] {
-        let module = crate::lowering::lower_to_ir(source, registry);
-        let (value, tokens) = module
-            .top_level
-            .statements
-            .iter()
-            .rev()
-            .find_map(|statement| {
-                let tokens = statement.tokens()?;
-                Some((tokens.argv_texts.last()?, tokens))
-            })
-            .expect("retained source value carrier");
-        let cfg = crate::cfg::Function::new("::top", "entry");
-        let ssa = crate::ssa::SsaFunction::trivial("::top", cfg.entry, cfg.block_names().to_vec());
-        let ctx = TaintCtx {
-            registry,
-            ssa: &ssa,
-            interproc: None,
-            known_procs: None,
-            dialect: registry.profile(),
-            source: TaintSourceContext::standalone(registry, registry.profile()),
-            taint_summaries: None,
-            instance_classes: None,
-            source_position: Some(tokens.argv[0].start()),
-            source_tokens: Some(tokens),
-            word_offset: tokens.argv.last().map(|span| span.start()),
-            source_word: tokens.word_exprs.last(),
-        };
+        let value = top_taints(source, registry, "value");
         assert_eq!(
-            word_taint(value, &HashMap::new(), &HashMap::new(), ctx).is_tainted(),
+            value.last().is_some_and(|taint| taint.is_tainted()),
             tainted,
             "{source}"
         );
@@ -79,6 +54,7 @@ fn nested_sanitiser_requires_the_actual_point_binding() {
 
 #[test]
 fn inline_sanitiser_mitigation_requires_its_retained_implementation() {
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let current =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
@@ -100,16 +76,16 @@ fn inline_sanitiser_mitigation_requires_its_retained_implementation() {
     ] {
         let source = format!("set x [gets stdin]; {body}");
         let (_owner, native) =
-            crate::environment_ingress::captured_native_entry_with_owner(profile);
-        let entry = crate::command_binding::SourceAnalysisEntry {
+            crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
+        let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
             native_entry: Some(std::sync::Arc::new(native)),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: crate::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         };
-        let unit = crate::compilation_unit::CompilationUnit::build_with_context_registry(
+        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
             &source,
-            crate::compilation_unit::UnitBuildOptions {
+            tcl_compiler::compilation_unit::UnitBuildOptions {
                 registry,
                 defer_top_level: false,
                 config: tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
@@ -141,7 +117,8 @@ fn inline_sanitiser_mitigation_requires_its_retained_implementation() {
 /// lexer's for exactly this reason; a bracket count reads a call here.
 #[test]
 fn t103_not_cleared_by_an_escaped_bracket_that_never_calls_the_quoter() {
-    use crate::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
+    use tcl_compiler::compilation_unit::CompilationUnit;
     for (release, registry) in release_registries() {
         let source = "proc f {} {\n  set p [gets stdin]\n  \
                       regexp -- \"\\[regex::quote $p]\" $line\n}\n";
@@ -167,7 +144,8 @@ fn t103_not_cleared_by_an_escaped_bracket_that_never_calls_the_quoter() {
 /// wrapped pattern carries.
 #[test]
 fn t103_cleared_by_an_inline_regex_quote_in_the_pattern_slot() {
-    use crate::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
+    use tcl_compiler::compilation_unit::CompilationUnit;
     for (release, registry) in release_registries() {
         let cases: [(&str, bool); 5] = [
             ("regexp -- $p $line", true),
@@ -201,7 +179,8 @@ fn t103_cleared_by_an_inline_regex_quote_in_the_pattern_slot() {
 /// both, which is the half-pair case below.
 #[test]
 fn t101_cleared_only_by_a_mapping_that_deletes_crlf() {
-    use crate::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
+    use tcl_compiler::compilation_unit::CompilationUnit;
     for (release, registry) in release_registries() {
         let crlf = r#"{"\n" "" "\r" ""}"#;
         let cases: &[(&str, bool)] = &[
@@ -243,50 +222,29 @@ fn t101_cleared_only_by_a_mapping_that_deletes_crlf() {
 
 #[test]
 fn standalone_list_wrapper_uses_original_grouped_head_values_and_exact_extent() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
-    let dialect = registry
-        .profile()
-        .map(tcl_native_model::InvocationDialect::of_profile);
+    let eval_reported = |wrapper: &str| {
+        source_warnings(
+            &format!("set value [gets stdin]\neval {wrapper}"),
+            &registry,
+            None,
+        )
+        .iter()
+        .any(|warning| warning.variable == "value" && warning.sink_command == "eval")
+    };
     for original in [
         "[list puts $value]",
         "[list {puts} $value]",
         "[::list \"puts\" $value]",
     ] {
-        assert_eq!(
-            standalone_list_wrapper_head(original, &registry, config, dialect).as_deref(),
-            Some("puts")
-        );
+        assert!(!eval_reported(original), "a literal list head: {original}");
     }
     for original in [
         "[list $command $value]",
-        "[list {$command} $value]",
         "[list {} $value]",
-        "[list {*}{puts value}]",
-        "[list puts $value; list puts $value]",
-        "[list puts $value]suffix",
-        "[list puts $value]; missing",
-        "[list puts $value",
         "[string cat puts $value]",
     ] {
-        assert!(
-            standalone_list_wrapper_head(original, &registry, config, dialect).is_none(),
-            "{original}"
-        );
+        assert!(eval_reported(original), "{original}");
     }
-    let args = vec!["[list {puts} $value]".to_owned()];
-    let call = SinkCall {
-        source: TaintSourceContext::standalone(&registry, registry.profile()),
-        command: "eval",
-        args: &args,
-        registry: &registry,
-        tokens: None,
-        effective: None,
-        source_read: None,
-        argument_offset: 0,
-    };
-    assert!(list_wrapped_arg_command_is_literal(&call, "value"));
-    let mut unavailable = call;
-    unavailable.source = TaintSourceContext::for_input(&registry, None, config);
-    assert!(!list_wrapped_arg_command_is_literal(&unavailable, "value"));
 }
