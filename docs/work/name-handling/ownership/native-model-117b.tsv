@@ -1,0 +1,9 @@
+# Partial seed of item 117b classification, from owner decisions at 140dc92b80. Remaining value_transfer and resolved_invocation items are not classified here.
+module	item	kind	destination	reason
+value_transfer	const_ops and ConstValue closure	vocabulary	tcl-registry core	per-command surface semantics call the shared operations
+value_transfer	context and AnalysisContext	vocabulary	tcl-registry core	ConstOps closure used by surface semantics
+value_transfer	decline reasons and axes	vocabulary	tcl-registry core	ConstOps closure used by surface semantics
+value_transfer	partial FactView projections	vocabulary	tcl-registry core	registry builtins and compiler callers share projections
+value_transfer	IterationSemantics type and operations	vocabulary	tcl-registry core	surface descriptors use the operations
+value_transfer	FOR FOREACH LMAP WHILE statics	per-command	tcl-dialect-tcl	Tcl command specs name the statics
+value_transfer	reference_body derivation and whitelist	vocabulary	tcl-registry core	SpecTcl loader calls derivation at pack load; future caller supplies lookup
