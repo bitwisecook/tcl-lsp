@@ -107,6 +107,11 @@ also fails in both baseline modes. Its synthetic calls have no retained tokens,
 and source inspection shows an early return for that condition before registry
 selection; whether that explains the failure needs investigation.
 
+The recorded P01 baseline also fails `e003_shadow_is_namespace_scoped`. Its
+source starts with `namespace eval`, so `src.find("namespace eval")` is zero;
+the subsequent assertion that an unsigned diagnostic offset is less than that
+value cannot pass. The test does not establish which call was flagged.
+
 `make prep-pr` failed on missing LSP smoke paths and a missing manifest row
 at the surveyed base. The push was explicitly authorised with that gate bypassed; details are in the
 [baseline evidence](baseline-and-audit.md#pre-push-gate-at-the-surveyed-base).
