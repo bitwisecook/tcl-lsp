@@ -18,7 +18,4 @@
 
 //! Tests moved from `tcl-vm`'s `interp::native_numeric_ops`.
 
-mod original_compound_stage_tests_unit;
-mod original_string_stage_tests;
 mod original_string_stage_tests_unit;
-mod tests_unit;

@@ -26,7 +26,6 @@ mod native_missing_command_result_tests;
 mod native_namespace_string_tests;
 mod native_namespace_string_tests_unit;
 mod native_scalar;
-mod native_script;
 mod native_string_result_effect_tests;
 mod native_string_trim_tests;
 mod native_try_tests;

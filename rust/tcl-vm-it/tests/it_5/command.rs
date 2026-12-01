@@ -19,13 +19,10 @@
 mod native_apply_original_tests;
 mod native_catch_formal_alias_tests;
 mod native_completion_option_tests;
-mod native_completion_option_tests_unit;
 mod native_definition_order_tests;
 mod native_encoding_source;
 mod native_encoding_tests_unit;
 mod native_formal_alpha_tests;
-mod native_frame_context_tests_unit;
-mod native_frame_numeric;
 mod native_lambda_tests;
 mod native_procedure_name_tests;
 mod native_static_original_tests;

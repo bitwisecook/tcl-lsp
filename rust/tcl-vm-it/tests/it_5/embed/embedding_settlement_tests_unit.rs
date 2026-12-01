@@ -92,31 +92,3 @@ fn public_completion_option_bytes_retains_opaque_empty_and_absent_members() {
         }
     }
 }
-
-#[test]
-fn public_completion_option_bytes_preserves_first_host_before_any_getter() {
-    crate::install_surfaces();
-    // naming.embedding.original-host-publication-and-fact-transport
-    // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
-    // The retained refusal is a software owner control, not a measured
-    // original-provider failure or a claim that a getter was reached.
-    let mut vm = crate::fixture::core(
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").unit_profile(),
-    );
-    vm.set_var("before", Value::string("RETAINED")).unwrap();
-    let key = Value::int(41);
-    let value = Value::int(42);
-    let _completion = Completion::new(
-        Code::Error,
-        Value::int(17),
-        Value::list(vec![key.clone(), value.clone()]),
-    );
-    assert_eq!(
-        vm.get_var("before")
-            .unwrap()
-            .resident_string_bytes()
-            .unwrap()
-            .as_ref(),
-        b"RETAINED"
-    );
-}

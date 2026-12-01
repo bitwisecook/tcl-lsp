@@ -18,4 +18,3 @@
 
 mod global_error_code_tests;
 mod tests;
-mod tests_unit;

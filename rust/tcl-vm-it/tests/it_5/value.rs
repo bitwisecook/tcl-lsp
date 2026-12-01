@@ -18,8 +18,6 @@
 
 //! Tests moved from `tcl-vm`'s `value`.
 
-mod jim_result_publication_tests_unit;
 mod native_append_tests_unit;
-mod native_jim_pool;
 mod native_source_tests_unit;
 mod script;

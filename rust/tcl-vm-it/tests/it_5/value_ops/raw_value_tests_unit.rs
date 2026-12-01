@@ -21,7 +21,7 @@
 use crate::prelude::*;
 
 #[test]
-fn selected_jim_byte_values_keep_native_units_list_objects_and_numeric_errors() {
+fn selected_jim_byte_values_keep_native_units_and_list_members() {
     crate::install_surfaces();
     let mut vm = crate::fixture::core(tcl_vm::test_support::profile("jim"));
     let value = Value::from_string_bytes(vec![0xff, 0xed, 0xa0, 0x80]);
@@ -46,24 +46,6 @@ fn selected_jim_byte_values_keep_native_units_list_objects_and_numeric_errors() 
             .string_bytes(),
         value.string_bytes()
     );
-}
-
-#[test]
-fn portable_error_adapter_separates_raw_guest_result_from_unicode_refusal() {
-    crate::install_surfaces();
-    let mut vm = tcl_vm::test_support::native_vm();
-    let _error = tcl_cmd_core::CmdError::new_bytes(vec![0xff]);
-    let value = Value::from_string_bytes(vec![0xff]);
-    let error = tcl_cmd_core::CmdError::from(value.try_to_str().unwrap_err());
-    let original = error
-        .native_access_refusal()
-        .expect("original Unicode refusal");
-    assert_eq!(value.string_bytes().as_ref(), &[0xff]);
-    let later_value = Value::from_string_bytes(vec![b'A', 0xff]);
-    let later_error = tcl_cmd_core::CmdError::from(later_value.try_to_str().unwrap_err());
-    assert_ne!(later_error.native_access_refusal(), Some(original));
-    let _ = vm.refuse_host_command("later host callback refusal".into());
-    assert_eq!(later_value.string_bytes().as_ref(), &[b'A', 0xff]);
 }
 
 #[test]

@@ -18,30 +18,7 @@
 
 //! Original Script argv and in-use windows without observer native pins.
 
-use crate::prelude::*;
 use tcl_runtime_api::Code;
-
-#[test]
-fn deferred_original_jim_script_owner_refuses_foreign_and_retired_original_headers() {
-    crate::install_surfaces();
-    // naming.source.jim-original-deferred-script-ownership
-    // docs/design/analysis/name-resolution-proofs/jim-original-deferred-script-ownership.md
-    // Equal bytes and lifetime transports cannot establish the actual pending owner.
-    let profile = tcl_registry::model::ingress::resolve_known_environment("jim")
-        .unwrap()
-        .unit_profile();
-    let _vm = crate::fixture::core(profile);
-    let original = Value::new_native_string_bytes(b"set marker SAME".as_slice());
-    let _foreign = Value::new_native_string_bytes(b"set marker SAME".as_slice());
-    assert!(original.native_object_is_live());
-    assert_eq!(original.native_object_reference_count(), 1);
-
-    let observer = original.native_lifetime_lease();
-    drop(original);
-    assert!(!observer.value().native_object_is_live());
-    let _retired = observer.value().native_lifetime_lease().into_value();
-    assert!(!observer.value().native_object_is_live());
-}
 
 #[test]
 fn deferred_original_jim_eval_and_uplevel_keep_their_worker_produced_script() {

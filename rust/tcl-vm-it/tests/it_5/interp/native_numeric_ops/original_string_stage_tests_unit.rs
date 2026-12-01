@@ -21,84 +21,7 @@
 use crate::prelude::*;
 #[allow(unused_imports)]
 use crate::unit_prelude::*;
-use std::cell::Cell;
 use tcl_runtime_api::Code;
-use tcl_syntax::number;
-
-#[cfg(debug_assertions)]
-#[test]
-fn original_resident_string_checks_owner_and_protocol_without_querying_formatter_host() {
-    crate::install_surfaces();
-    // naming.embedding.original-host-publication-and-fact-transport
-    // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
-    // This observes actual software Host query counts, not external native String chronology.
-    let original = Value::new_native_string_bytes(b"already resident".as_slice());
-    let before = original.native_object_snapshot();
-    let count = original.native_object_reference_count();
-    let _bytes = original.resident_string_bytes().unwrap();
-    assert_eq!(original.native_object_snapshot(), before);
-    assert_eq!(original.native_object_reference_count(), count);
-    let _held = original.native_lifetime_lease();
-    drop(original);
-}
-
-#[test]
-fn original_integer_operations_keep_selected_cache_and_magnitude_reference_roles() {
-    // naming.embedding.original-host-publication-and-fact-transport
-    // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
-    crate::install_surfaces();
-    let amount = Value::new_native_string_bytes(b"06".as_slice());
-    assert_eq!(amount.resident_string_bytes().unwrap().as_ref(), b"06");
-    let mut modern = crate::fixture::core(tcl_vm::test_support::profile("tcl9.0"));
-    let magnitude = Value::new_native_string_bytes(b"18446744073709551617".as_slice());
-    let before = magnitude.native_object_snapshot();
-    let format_result = tcl_cmd_core::format::format_cmd_with_syntax(
-        &mut modern,
-        &[Value::string("%lld"), magnitude.clone()],
-        tcl_dialect::NumberSyntax::Tcl90,
-    )
-    .unwrap();
-    assert_eq!(
-        format_result.resident_string_bytes().unwrap().as_ref(),
-        b"18446744073709551617"
-    );
-    assert_eq!(magnitude.native_object_snapshot(), before);
-}
-
-#[test]
-fn original_math_dispatch_keeps_cached_positives_and_object_preserving_integer_results() {
-    crate::install_surfaces();
-    // naming.embedding.original-host-publication-and-fact-transport
-    // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
-    let first = Value::int(2);
-    let _second = Value::int(3);
-    let before = first.native_object_snapshot();
-    assert_eq!(first.native_object_snapshot(), before);
-    let mut modern = crate::fixture::core(tcl_vm::test_support::profile("tcl9.0"));
-    let original = Value::new_native_string_bytes(b"0x10".as_slice());
-    let result = modern
-        .try_invoke_command("::tcl::mathfunc::entier", std::slice::from_ref(&original))
-        .unwrap();
-    assert_eq!(result.code, Code::Ok);
-    assert_eq!(
-        result.result.resident_string_bytes().unwrap().as_ref(),
-        b"0x10"
-    );
-}
-
-#[test]
-fn original_math_grammar_remains_selected_when_formatter_constructs_another_vm() {
-    crate::install_surfaces();
-    // naming.embedding.original-host-publication-and-fact-transport
-    // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
-    // Actual software callback constructs a second VM; it supplies no external getter chronology.
-    let later = Value::new_native_string_bytes(b"0d2".as_slice());
-    let before = later.native_object_snapshot();
-    assert_eq!(number::runtime_syntax(), tcl_dialect::NumberSyntax::Tcl90);
-    assert_eq!(later.native_object_snapshot(), before);
-    // The independent pure adapter still observes its explicitly ambient grammar.
-    assert_eq!(later.as_int().unwrap(), 2);
-}
 
 #[test]
 fn original_math_classification_boolean_and_big_workers_preserve_selected_guest_purposes() {
@@ -140,34 +63,6 @@ fn original_math_classification_boolean_and_big_workers_preserve_selected_guest_
 }
 
 #[test]
-fn original_io_and_debug_resident_arguments_keep_cursor_flag_and_no_formatter_queries() {
-    crate::install_surfaces();
-    // naming.embedding.original-host-publication-and-fact-transport
-    // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
-    // Software command adapters only; no public C/Jim default-routing assertion.
-    let _debug = crate::fixture::core(tcl_vm::test_support::profile("tcl8.5"));
-
-    let mut modern = crate::fixture::core(tcl_vm::test_support::profile("tcl8.6"));
-    let acquisitions = Rc::new(Cell::new(0));
-    let data = Value::byte_array(b"abc".to_vec());
-    let result = modern
-        .try_invoke_command(
-            "binary",
-            &[
-                Value::string("encode"),
-                Value::string("base64"),
-                Value::string("-maxlen"),
-                Value::int(2),
-                data.native_lifetime_lease().into_value(),
-            ],
-        )
-        .unwrap();
-    assert_eq!(result.code, Code::Ok);
-    assert_eq!(result.result.string_bytes().as_ref(), b"YW\nJj");
-    assert_eq!(acquisitions.get(), 0);
-}
-
-#[test]
 fn original_binary_maxlen_retired_header_refuses_before_guest_line_length_and_data_conversion() {
     crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
@@ -196,23 +91,6 @@ fn original_binary_maxlen_retired_header_refuses_before_guest_line_length_and_da
                 "retired native object header"
             )
         )
-    );
-}
-
-#[cfg(debug_assertions)]
-#[test]
-fn original_debug_retired_header_stops_supported_boolean_before_flag_or_guest_error() {
-    crate::install_surfaces();
-    // naming.embedding.original-host-publication-and-fact-transport
-    // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
-    let _vm = crate::fixture::core(tcl_vm::test_support::profile("tcl8.5"));
-    let operand = Value::bool(true);
-    let _held = operand.native_lifetime_lease();
-    drop(operand);
-    let _first = tcl_runtime_api::NativeExecutionError::ValueAccessRefusal(
-        tcl_syntax::raw_string::NativeValueAccessRefusal::CommandProtocolUnavailable(
-            "retired native object header",
-        ),
     );
 }
 

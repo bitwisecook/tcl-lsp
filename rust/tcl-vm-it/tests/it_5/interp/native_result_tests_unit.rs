@@ -27,11 +27,6 @@ use crate::unit_prelude::ok;
 use tcl_vm::Value;
 use tcl_vm::Vm;
 
-#[test]
-fn modern_trace_state_restores_return_and_error_metadata_without_child_copies() {
-    crate::install_surfaces();
-}
-
 fn vector_failure(_vm: &mut Vm, arguments: &[Value]) -> tcl_runtime_api::Completion<Value> {
     assert_eq!(arguments[0].native_object_reference_count(), 2);
     crate::unit_prelude::err("VECTOR FAILURE")

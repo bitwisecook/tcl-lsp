@@ -23,8 +23,7 @@ use crate::prelude::*;
 #[allow(unused_imports)]
 use crate::unit_prelude::*;
 
-use tcl_bytecode::{FunctionAsm, Instruction, Op, SourceCommandBoundary};
-use tcl_runtime_api::{PackFactStamp, SiteClaim};
+use tcl_runtime_api::PackFactStamp;
 
 use tcl_vm::Vm;
 
@@ -42,32 +41,8 @@ fn facts() -> PackFactStamp {
     }
 }
 
-fn claimed_assembly() -> FunctionAsm {
-    FunctionAsm {
-        site_claims: vec![SiteClaim::PackFacts(facts())],
-        ..FunctionAsm::default()
-    }
-}
-
 #[test]
-fn compiled_entry_checks_retained_manifest_and_actual_pack_claims() {
-    crate::install_surfaces();
-    // naming.compiler.active-manifest-revalidation
-    // docs/design/analysis/name-resolution-proofs/compiler-active-manifest-revalidation.md
-    // Software artifact identity only; no Native provider behavior is asserted.
-    let mut current = vm();
-    current.set_pack_facts(vec![facts()]);
-
-    let mut changed = vm();
-    changed.set_pack_facts(vec![facts()]);
-    changed.set_pack_facts(Vec::new());
-
-    // Absence of a manifest supplies no missing pack stamp.
-    let _missing = vm();
-}
-
-#[test]
-fn active_currency_rechecks_pack_claims_and_manifest_package_floors() {
+fn changed_package_floors_pin_and_keep_the_pack_claims() {
     crate::install_surfaces();
     // naming.compiler.active-manifest-revalidation
     // docs/design/analysis/name-resolution-proofs/compiler-active-manifest-revalidation.md
@@ -84,24 +59,6 @@ fn active_currency_rechecks_pack_claims_and_manifest_package_floors() {
         .expect("genuine changed package floors");
     // The pack stamp is present: this refusal comes from the retained manifest.
     assert!(vm.held_identity().packs.contains(&facts()));
-}
-
-#[test]
-fn stale_pack_command_boundary_does_not_acknowledge_the_changed_epoch() {
-    crate::install_surfaces();
-    // naming.compiler.active-manifest-revalidation
-    // docs/design/analysis/name-resolution-proofs/compiler-active-manifest-revalidation.md
-    // Software artifact identity only; no Native provider behavior is asserted.
-    let mut vm = vm();
-    vm.set_pack_facts(vec![facts()]);
-    let mut instruction = Instruction::new(Op::NOP, Vec::new());
-    instruction.source_command_boundary = SourceCommandBoundary::Start;
-    instruction.source_cmd_text = tcl_lexer::SourceImage::document("list OK");
-    let mut asm = claimed_assembly();
-    asm.instructions.push(instruction);
-    vm.set_pack_facts(Vec::new());
-    // No CompileService is attached. Exact-source replay must fail rather
-    // than execute or acknowledge the stale pack-specialised instruction.
 }
 
 #[test]

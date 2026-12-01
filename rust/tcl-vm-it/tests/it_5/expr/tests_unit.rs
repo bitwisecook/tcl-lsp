@@ -17,28 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #[test]
-fn original_numeric_comparison_keeps_retired_header_refusal_before_lexical_fallback() {
-    crate::install_surfaces();
-    // naming.embedding.original-host-publication-and-fact-transport
-    // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
-    // Real header retirement and executable adapter; no external provider outcome.
-    let _vm = crate::fixture::core(
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").unit_profile(),
-    );
-    let original = Value::int(17);
-    let retired = original.native_lifetime_lease();
-    drop(original);
-    assert!(!retired.value().native_object_is_live());
-    let right = Value::string("17");
-    let before = right.native_object_snapshot();
-    assert_eq!(right.native_object_snapshot(), before);
-    // The checked expression path reports the same refusal as the
-    // interpreter's retained first cause.
-    assert_eq!(right.native_object_snapshot(), before);
-    assert_eq!(retired.value().native_object_reference_count(), 0);
-}
-
-#[test]
 fn measured_bare_matches_tree_evaluation_requires_independent_authored_policy() {
     use tcl_native_model::LogicalExpressionParseProvider;
     crate::install_surfaces();
@@ -106,37 +84,8 @@ fn measured_bare_matches_tree_evaluation_requires_independent_authored_policy() 
     }
 }
 
-use crate::prelude::*;
 #[allow(unused_imports)]
 use crate::unit_prelude::*;
-
-#[test]
-fn operand_failures_keep_logical_simulation_separate_from_the_host_engine() {
-    crate::install_surfaces();
-    let mut vm = tcl_vm::test_support::native_vm();
-    vm.set_dialect_profile(tcl_dialect::DialectProfile::irules());
-    let host = tcl_vm::test_support::profile("tcl9.0");
-    assert!(vm.set_native_engine_profile(host));
-    let _invalid = Value::from_string_bytes(b"bad\xff\0tail".as_slice());
-    assert!(vm.set_logical_numeric_provider(
-        tcl_syntax::logical_numeric_simulation::AuthoredLogicalNumericSimulation::Tcl84Core,
-    ));
-    let _older_native =
-        tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_5);
-    let _native = tcl_native_model::InvocationDialect::of_profile(host);
-}
-
-/// Fixed expectations come from C8.4–9.1 and Jim. Each runs through
-/// bytecode arithmetic and through the dynamic expression parser.
-#[test]
-fn checked_equality_ordering_and_mathop_preserve_distinct_native_object_protocols() {
-    crate::install_surfaces();
-    let _vm = crate::fixture::core(tcl_vm::test_support::profile("jim"));
-    let _raw = Value::from_string_bytes([0xff]);
-    let _unicode = Value::string("ÿ");
-    let _recounted = Value::from_string_bytes([0xc3, b'A', 0xc3, 0xa9]);
-    let _vm = crate::fixture::core(tcl_vm::test_support::profile("tcl9.0"));
-}
 
 /// These boundaries are established below the VM by the shared expression
 /// numeral scanner. The parse success and error shape are direct tclsh

@@ -28,7 +28,7 @@ fn host() -> &'static tcl_dialect::DialectProfile {
 }
 
 #[test]
-fn complete_installed_core_input_survives_vendor_repins() {
+fn an_unknown_build_cannot_be_pinned_over_an_installed_core() {
     crate::install_surfaces();
     let mut vm = crate::fixture::core(host());
     let mut context = vm.runtime_context().clone();

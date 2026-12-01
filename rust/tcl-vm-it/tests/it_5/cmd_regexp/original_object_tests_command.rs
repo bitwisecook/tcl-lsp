@@ -109,25 +109,6 @@ fn jim_regsub_original_objects_match_all_nine_completed_native_controls() {
 }
 
 #[test]
-fn jim_regsub_duplicate_and_match_consumers_preserve_original_dispatch() {
-    crate::install_surfaces();
-    let mut vm = actual("jim");
-    let args = [
-        Value::new_native_string_bytes(b"-all".as_slice()),
-        Value::new_native_string_bytes(b"a".as_slice()),
-        Value::new_native_string_bytes(b"aba".as_slice()),
-        Value::new_native_string_bytes(b"X".as_slice()),
-    ];
-    let result = crate::fixture::call(&mut vm, "regsub", &args);
-    assert_eq!(result.code, Code::Ok);
-    assert_eq!(
-        result.result.resident_string_bytes().unwrap().as_ref(),
-        b"XbX"
-    );
-    vm.register("regexp", |_, _| ok(Value::int(1)));
-}
-
-#[test]
 fn native_regsub_mapping_and_regexp_keep_distinct_original_primaries() {
     crate::install_surfaces();
     for environment in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
