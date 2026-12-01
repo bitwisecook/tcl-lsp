@@ -28,8 +28,6 @@ use std::collections::HashMap;
 use std::collections::HashSet;
 
 use tcl_lexer::{SourceMap, Span, Token};
-#[cfg(test)]
-use tcl_registry::ArgRole;
 use tcl_registry::{CommandRegistry, Traits};
 
 use crate::ir::Statement;

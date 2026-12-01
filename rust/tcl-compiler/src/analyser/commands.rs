@@ -174,9 +174,6 @@ mod nested_diagnostics;
 mod nested_invocations;
 mod original_source;
 mod site_diagnostics;
-
-#[cfg(test)]
-use body_walk::MAX_BODY_DEPTH;
 #[cfg(test)]
 pub(in crate::analyser) use instance_classes::class_var_head_constructor_subst;
 #[cfg(test)]

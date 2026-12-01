@@ -13,7 +13,7 @@
 #   P01: analyser/diagnostics/tests; 891 in scope, a 769, b 116, c 6; tests/it_2/unit_p01/; sonnet; DONE 28 November 2026 (797 moved, 94 rewritten, 0 deleted, recorded under plan item 499)
 #   P02: 15 modules (rows below); 839 in scope, a 731, b 103, c 5; tests/it_3/unit_p02/; sonnet; DONE 28 November 2026 (759 moved, 66 rewritten, 14 deleted, recorded under plan item 499)
 #   P03: analyser/handlers analyser/oo analyser/param_traits analyser/state; 730 in scope, a 512, b 201, c 17; tests/it_4/unit_p03/; sonnet; DONE 28 November 2026 (613 moved, 49 rewritten, 68 deleted, recorded under plan item 499)
-#   P04: 28 modules (rows below); 807 in scope, a 587, b 194, c 26; tests/it_5/unit_p04/; sonnet; PAUSED: 159 left (648 of 807 moved or rewritten, 2 deleted; resume kit in 264a-wip/p04-tools)
+#   P04: 28 modules (rows below); 807 in scope, a 587, b 194, c 26; tests/it_5/unit_p04/; sonnet; PAUSED: 136 left (671 of 807 moved, rewritten or deleted; resume kit in 264a-wip/p04-tools)
 #   P05: 73 modules (rows below); 747 in scope, a 333, b 250, c 164; tests/it_2/unit_p05/; opus; DONE 28 November 2026 (379 moved, 136 rewritten, 232 deleted, recorded under plan item 499)
 #   P06: 73 modules (rows below); 533 in scope, a 171, b 222, c 140; tests/it_3/unit_p06/; opus; PAUSED: 366 left (167 moved 28 November 2026; see ownership/264a-wip/p06-notes.txt)
 #   P07: optimiser registry_invocation; 746 in scope, a 375, b 297, c 74; tests/it_4/unit_p07/; opus; PAUSED: 251 left (495 moved 28 November 2026; WIP in ownership/264a-wip/p07.patch and p07-notes.txt)

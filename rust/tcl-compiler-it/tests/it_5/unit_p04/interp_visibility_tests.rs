@@ -204,8 +204,9 @@ fn logical_lambda_formal_fields_keep_actual_defaults_names_and_current_source() 
             .logical_formals_for_body_token(source, &input, elements[1].0, foreign)
             .is_none()
     );
-    let mut changed = input.clone();
-    changed.config.strict_quoting = !changed.config.strict_quoting;
+    let changed = crate::unit_support::p04_input::with_config(&input, |c| {
+        c.strict_quoting = !c.strict_quoting;
+    });
     assert!(
         receipt
             .logical_formals_for_body_token(source, &changed, elements[1].0, elements[0].0)
@@ -367,8 +368,9 @@ fn logical_lambda_namespace_retains_original_fields_and_scope_applicability() {
                 .source_words()
                 .matches_source(&SourceImage::document(source), input.lexer_config(),)
         );
-        let mut changed = input.clone();
-        changed.config.strict_quoting = !changed.config.strict_quoting;
+        let changed = crate::unit_support::p04_input::with_config(&input, |c| {
+            c.strict_quoting = !c.strict_quoting;
+        });
         assert!(receipt.for_body_token(source, &changed, token).is_none());
         assert!(
             receipt
@@ -432,9 +434,10 @@ fn original_child_visibility_keeps_default_and_supplied_whole_parent_config() {
             .all(|word| word.config() == input.lexer_config())
     );
     for bom in [tcl_lexer::LeadingBom::Skip, tcl_lexer::LeadingBom::Content] {
-        let mut supplied = input.clone();
-        supplied.config.leading_bom = bom;
-        supplied.config.braced_var = tcl_lexer::BracedVarStyle::FirstClose;
+        let supplied = crate::unit_support::p04_input::with_config(&input, |c| {
+            c.leading_bom = bom;
+            c.braced_var = tcl_lexer::BracedVarStyle::FirstClose;
+        });
         let result = Analyser::new()
             .with_resolved_input(supplied.clone())
             .analyse(body, "display-only");
@@ -454,18 +457,17 @@ fn original_child_visibility_keeps_default_and_supplied_whole_parent_config() {
         );
         assert!(!original.matches_source(&SourceImage::native(body.as_bytes()), &supplied));
         let mut foreign = supplied.clone();
-        foreign.context = std::sync::Arc::new(
-            supplied
-                .context
-                .with_command_store(std::sync::Arc::clone(supplied.context.commands())),
-        );
+        foreign.context = std::sync::Arc::new(supplied.context.with_command_store(
+            std::sync::Arc::clone(supplied.context_registry().commands()),
+        ));
         assert!(!original.matches_source(&image, &foreign));
-        let mut stale = supplied.clone();
-        stale.config.leading_bom = if bom == tcl_lexer::LeadingBom::Skip {
-            tcl_lexer::LeadingBom::Content
-        } else {
-            tcl_lexer::LeadingBom::Skip
-        };
+        let stale = crate::unit_support::p04_input::with_config(&supplied, |c| {
+            c.leading_bom = if bom == tcl_lexer::LeadingBom::Skip {
+                tcl_lexer::LeadingBom::Content
+            } else {
+                tcl_lexer::LeadingBom::Skip
+            };
+        });
         assert!(!original.matches_source(&image, &stale));
     }
 }
@@ -831,12 +833,13 @@ fn original_child_visibility_rejects_foreign_source_configuration_and_generation
             .with_command_store(Arc::clone(input.context_registry().commands())),
     );
     assert!(!original.matches_source(&image, &foreign));
-    let mut config = input.clone();
-    config.config.leading_bom = if config.config.leading_bom == tcl_lexer::LeadingBom::Skip {
-        tcl_lexer::LeadingBom::Content
-    } else {
-        tcl_lexer::LeadingBom::Skip
-    };
+    let config = crate::unit_support::p04_input::with_config(&input, |c| {
+        c.leading_bom = if c.leading_bom == tcl_lexer::LeadingBom::Skip {
+            tcl_lexer::LeadingBom::Content
+        } else {
+            tcl_lexer::LeadingBom::Skip
+        };
+    });
     assert!(!original.matches_source(&image, &config));
     let native_image = SourceImage::native(source.as_bytes());
     assert!(!original.matches_source(&native_image, input));
