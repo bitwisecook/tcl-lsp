@@ -86,6 +86,11 @@ baseline evidence. Separately, a Tk test's W120 absence assertion is vacuous
 because its helper filters W120 out before the assertion. These are findings,
 not diagnoses.
 
+The unit test `var_escape::slot_resolution::tests::slot_metadata_uses_registry_rooted_selection_and_refuses_unknown_heads`
+also fails in both baseline modes. Its synthetic calls have no retained tokens,
+and source inspection shows an early return for that condition before registry
+selection; whether that explains the failure needs investigation.
+
 `make prep-pr` failed on missing LSP smoke paths and a missing manifest row
 at the surveyed base. The push was explicitly authorised with that gate bypassed; details are in the
 [baseline evidence](baseline-and-audit.md#pre-push-gate-at-the-surveyed-base).
