@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,095 are in the 92 candidate packages below and 1,259 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,102 are in the 94 candidate packages below and 1,252 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -96,3 +96,5 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P90 has 6 installed document-surface rewrite candidates; verify public context fixture equivalence, security-floor and argparse coverage.
 - R264-P91 has 10 no-install math-function metadata candidates; compiled environments need no surface installation, while item 117a ownership remains unresolved.
 - R264-P92 has 8 no-install F5 profile and namespace-table candidates; verify the registry-builder boundary and public table exports before selecting a final harness.
+- R264-P93 has 6 installed registry snapshot candidates; preserve Tcl and F5 serialization controls and verify harness exports.
+- R264-P94 has 1 installed profile/event graph snapshot candidate; its cold-cache event graph reads the installed F5 command catalogue.
