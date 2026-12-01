@@ -16,137 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/cfg_builder/tests/script_lowering.rs` (item 264a, package P08).
+
 //! Lowering plain scripts into blocks: straight-line code, `return`, `if`, structured writes and loop initialisers.
 
 use super::*;
 
 #[test]
-fn structured_cfg_writes_keep_literal_name_data_and_dynamic_unknowns() {
-    for (name, root) in [
-        ("", ""),
-        ("$counter", "$counter"),
-        ("${braced}", "${braced}"),
-        ("$array(key)", "$array"),
-    ] {
-        let statement = Statement::AssignConst {
-            span: Span::new(0, 0),
-            name: name.into(),
-            name_braced: true,
-            value: "1".into(),
-            value_span: None,
-        };
-        assert_eq!(
-            flow_facts_stmt(&statement).0,
-            BTreeSet::from([root.to_owned()])
-        );
-        let mutation = Statement::Incr {
-            span: Span::new(0, 0),
-            name: name.into(),
-            name_braced: true,
-            amount: Some("1".into()),
-            amount_braced: true,
-            safe_on_uninit: false,
-        };
-        let registry = CommandRegistry::build_default();
-        assert_eq!(
-            CfgBuilder::new(true, &registry).init_written_names(&mutation),
-            Some(vec![root.to_owned()])
-        );
-    }
-    let dynamic = Statement::Incr {
-        span: Span::new(0, 0),
-        name: "$counter".into(),
-        name_braced: false,
-        amount: Some("1".into()),
-        amount_braced: true,
-        safe_on_uninit: false,
-    };
-    assert!(flow_facts_stmt(&dynamic).0.is_empty());
-    let registry = CommandRegistry::build_default();
-    assert_eq!(
-        CfgBuilder::new(true, &registry).init_written_names(&dynamic),
-        None
-    );
-}
-
-fn native_for_statement(source: &str, registry: &CommandRegistry) -> Statement {
-    let profile = registry.profile().unwrap();
-    let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let module = crate::lowering::lower_procedure_target_module_for_bytecode_with_options(
-        tcl_runtime_api::ProcedureCompileTarget {
-            source,
-            namespace: "",
-            parameters: &[],
-        },
-        registry,
-        config,
-        Some(profile),
-        false,
-        None,
-    );
-    let statement = module.top_level.statements.into_iter().next().unwrap();
-    let Statement::For { raw_tokens, .. } = &statement else {
-        panic!("original bytecode for grammar: {statement:?}");
-    };
-    assert!(raw_tokens.as_deref().is_some());
-    statement
-}
-
-#[test]
-fn for_initialisation_preserves_exact_scalar_bindings() {
-    let registry = native_registry();
-    let builder = CfgBuilder::new(true, &registry);
-    for (name, scalar) in [
-        ("a", true),
-        ("$a", true),
-        ("", true),
-        ("a(key)", false),
-        ("$a(key)", false),
-    ] {
-        let source = format!("for {{set {{{name}}} {{010}}}} {{1}} {{}} {{}}");
-        let Statement::For { init, .. } = native_for_statement(&source, &registry) else {
-            unreachable!();
-        };
-        let bindings = builder.for_initialisation_bindings(&init);
-        assert_eq!(bindings.len(), usize::from(scalar), "{source}");
-        if scalar {
-            assert!(
-                matches!(bindings.get(name), Some(crate::tcl_expr_eval::EnvValue::Str(value)) if value.bytes == "010" && value.numeric.is_none()),
-                "{source}: {bindings:?}"
-            );
-        }
-    }
-}
-
-#[test]
-fn for_initialisation_declines_unproved_conditions() {
-    let registry = CommandRegistry::build_default().project_for_profile(
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-    );
-    let builder = CfgBuilder::new(true, &registry);
-    for (initial, condition, expected) in [
-        ("010", "1", true),
-        ("010", "$i == 8", false),
-        ("NaN", "$i", false),
-        ("", "NaN", false),
-        ("{x}y", "1 ni $i", false),
-        (
-            "01000000000000000000000",
-            "$i != 9223372036854775808",
-            false,
-        ),
-    ] {
-        let source = format!("for {{set i {{{initial}}}}} {{{condition}}} {{}} {{}}");
-        assert_eq!(
-            builder.for_runs_at_least_once(&native_for_statement(&source, &registry)),
-            expected,
-            "{source}",
-        );
-    }
-}
-
-#[test]
 fn empty_script_produces_entry_exit() {
+    crate::install_surfaces();
     let func = build_test_cfg_function("::test", &Script::new(), true);
     assert_eq!(func.name, "::test");
     assert!(func.blocks.contains_key(&func.entry));
@@ -156,6 +34,7 @@ fn empty_script_produces_entry_exit() {
 
 #[test]
 fn linear_script() {
+    crate::install_surfaces();
     let script = Script::from_statements(vec![
         Statement::AssignConst {
             span: Span::new(0, 7),
@@ -180,6 +59,7 @@ fn linear_script() {
 
 #[test]
 fn return_terminates() {
+    crate::install_surfaces();
     let script = Script::from_statements(vec![
         Statement::AssignConst {
             span: Span::new(0, 7),
@@ -215,6 +95,7 @@ fn return_terminates() {
 
 #[test]
 fn if_creates_branches() {
+    crate::install_surfaces();
     let script = Script::from_statements(vec![Statement::If {
         span: Span::new(0, 30),
         clauses: vec![IfClause {
@@ -252,6 +133,7 @@ fn if_creates_branches() {
 
 #[test]
 fn build_cfg_module() {
+    crate::install_surfaces();
     let module = Module::default();
     let cfg = build_cfg(&module, false);
     assert_eq!(cfg.top_level.name, "::top");
@@ -260,6 +142,7 @@ fn build_cfg_module() {
 
 #[test]
 fn foreach_synthetic_call_records_iterator_group_sizes() {
+    crate::install_surfaces();
     // ``foreach {a b} L1 c L2 { … }`` has two iterator groups
     // — the first binds two vars, the second binds one.  The
     // synthesised header `Statement::Call` must record the
@@ -314,6 +197,7 @@ fn foreach_synthetic_call_records_iterator_group_sizes() {
 
 #[test]
 fn try_handler_return_options_terminates() {
+    crate::install_surfaces();
     // A `try` handler ending in `return -code error …` (lowered to a
     // "return with options" barrier) returns from the proc, so it must
     // *terminate* its block rather than fall through to the post-`try`

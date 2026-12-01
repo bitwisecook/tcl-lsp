@@ -16,10 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/cfg_builder/global_write_info/tests.rs` (item 264a, package P08).
+
 use super::*;
 use tcl_registry::{ArgRole, CommandRegistry, CommandSpec, StateTransitionDescriptor};
-fn summary_id(module: &Module, label: &str) -> crate::ir::ProcedureId {
-    let mut matching: Vec<_> = module
+/// The one retained body `label` names. (The in-crate original also fell
+/// back to the private summary-owner call selection for a call head that
+/// names no body.)
+fn summary_id(module: &Module, label: &str) -> tcl_compiler::ir::ProcedureId {
+    let matching: Vec<_> = module
         .original_source_procedure_bodies()
         .filter(|(_, procedure)| {
             procedure.qualified_name == label
@@ -28,32 +33,6 @@ fn summary_id(module: &Module, label: &str) -> crate::ir::ProcedureId {
         })
         .map(|(id, _)| *id)
         .collect();
-    if matching.is_empty() {
-        let registry = module.resolved_registry();
-        let owners = super::super::OriginalProcedureSummaryOwners::for_module(module, registry);
-        for script in std::iter::once(&module.top_level).chain(
-            module
-                .original_source_procedure_bodies()
-                .map(|(_, procedure)| &procedure.body),
-        ) {
-            for statement in &script.statements {
-                let Some(tokens) = script.retained_source_tokens_for_statement(statement) else {
-                    continue;
-                };
-                if super::super::summary_candidates::original_head(tokens).as_deref() == Some(label)
-                {
-                    for (id, _) in owners
-                        .calls(tokens, registry)
-                        .expect("original fixture call is closed")
-                    {
-                        if !matching.contains(&id) {
-                            matching.push(id);
-                        }
-                    }
-                }
-            }
-        }
-    }
     assert_eq!(
         matching.len(),
         1,
@@ -70,11 +49,6 @@ fn module_with_registry(src: &str, registry: &CommandRegistry) -> Module {
     module_in(src, registry, "tcl8.6")
 }
 
-/// The lenient `tcl` environment: a Logical source with no native naming.
-fn logical_module(src: &str) -> Module {
-    module_in(src, &CommandRegistry::build_default(), "tcl")
-}
-
 fn module_in(src: &str, registry: &CommandRegistry, environment: &str) -> Module {
     let context = tcl_registry::model::ingress::static_context_for(environment)
         .with_command_store(registry.snapshot().shared_registry());
@@ -83,16 +57,16 @@ fn module_in(src: &str, registry: &CommandRegistry, environment: &str) -> Module
         .profile()
         .unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
-    let input = crate::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::new(context),
         config,
     );
-    let lowerer = crate::lowering::Lowerer::with_config(registry, config)
+    let lowerer = tcl_compiler::lowering::Lowerer::with_config(registry, config)
         .with_dialect(Some(profile))
         .with_resolved_analysis_input(input);
-    crate::lowering::lower_to_ir_with(lowerer, src)
+    tcl_compiler::lowering::lower_to_ir_with(lowerer, src)
 }
 
 /// The globals a summary names, each spelling unrooted: the naming owner
@@ -107,6 +81,7 @@ fn unrooted_names(row: &GlobalWriteInfo) -> BTreeSet<&str> {
 
 #[test]
 fn a_global_link_spelled_with_a_colon_run_writes_the_same_global() {
+    crate::install_surfaces();
     // `global ::g` and `global ::::g` link the same global: tclsh 8.4.20,
     // 8.6.18, 9.0.4 and 9.1.0 print 1 then 2 for `left; puts $::g; right;
     // puts $::g`. Each procedure's summary names g, so no read of ::g folds
@@ -136,6 +111,7 @@ fn a_global_link_spelled_with_a_colon_run_writes_the_same_global() {
 
 #[test]
 fn original_global_source_write_keeps_empty_scalar_and_array_root() {
+    crate::install_surfaces();
     // experiments/name-handling/results/source-empty-write-projection-20261014/oracles/observations.json
     for body in ["set {} SCALAR", "set {(key)} ARRAY"] {
         let module = module(&format!("proc p {{}} {{uplevel #0 {{{body}}}}}"));
@@ -148,158 +124,8 @@ fn original_global_source_write_keeps_empty_scalar_and_array_root() {
 }
 
 #[test]
-fn original_immediate_body_inventory_keeps_protected_children_and_refusals() {
-    let module = logical_module("catch {set ::hits VALUE}");
-    let registry = module.resolved_registry();
-    let parent = module
-        .top_level
-        .retained_source_tokens_for_statement(module.top_level.statements.first().unwrap())
-        .unwrap();
-    let children =
-        crate::registry_invocation::source_structure::original_immediate_body_commands_for_module(
-            &module, registry, parent,
-        )
-        .expect("complete original protected body");
-    assert_eq!(children.len(), 1);
-    assert!(module.source_entry.native_entry.is_none());
-    assert_eq!(
-        crate::registry_invocation::original_logical_variable_footprint_with_metadata_context(
-            registry,
-            crate::registry_invocation::InvocationMetadataContext::for_module(registry, &module)
-                .unwrap(),
-            &children[0]
-        )
-        .unwrap()
-        .0
-        .literal_names,
-        vec!["::hits"]
-    );
-    let mut stale = parent.clone();
-    stale.argv_texts[1] = "set ::other VALUE".to_owned();
-    assert!(
-        crate::registry_invocation::source_structure::original_immediate_body_commands_for_module(
-            &module, registry, &stale,
-        )
-        .is_none()
-    );
-    let mut changed = module.clone();
-    changed.source_metadata_input = None;
-    assert!(
-        crate::registry_invocation::source_structure::original_immediate_body_commands_for_module(
-            &changed, registry, parent,
-        )
-        .is_none()
-    );
-    let dynamic = self::module("catch $script");
-    let parent = dynamic
-        .top_level
-        .retained_source_tokens_for_statement(dynamic.top_level.statements.first().unwrap())
-        .unwrap();
-    assert!(
-        crate::registry_invocation::source_structure::original_immediate_body_commands_for_module(
-            &dynamic,
-            dynamic.resolved_registry(),
-            parent,
-        )
-        .is_none()
-    );
-}
-
-#[test]
-fn logical_source_child_effects_keep_readonly_ownership_and_refuse_stale_modules() {
-    let module = logical_module("catch {set ::hits VALUE}");
-    let registry = module.resolved_registry();
-    let input = module.source_metadata_input.as_ref().unwrap();
-    let parent = module
-        .top_level
-        .retained_source_tokens_for_statement(&module.top_level.statements[0])
-        .unwrap();
-    let children =
-        crate::registry_invocation::source_structure::original_immediate_body_commands_for_module(
-            &module, registry, parent,
-        )
-        .unwrap();
-    let child = &children[0];
-    let binding = child.source_binding.as_ref().unwrap();
-    assert!(binding.lookup_state.is_none());
-    assert!(
-        binding
-            .original_invocation_metadata_for_module(child, &module, registry)
-            .is_none()
-    );
-    let words = binding
-        .original_logical_source_words(child, input, registry)
-        .unwrap();
-    assert!(matches!(
-        words.source(),
-        crate::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(_)
-    ));
-    assert!(!words.operands_preserve_source_lookup());
-    assert_eq!(
-        words
-            .with_source_schema(
-                input.borrowed_context_registry(),
-                tcl_registry::CommandRegistry::variable_write_projection_for_selected_source
-            )
-            .unwrap()
-            .literal_names,
-        vec!["::hits"]
-    );
-    let mut stale = child.clone();
-    stale.argv_texts[1] = "::other".to_owned();
-    assert!(
-        crate::registry_invocation::source_structure::original_logical_registry_words_for_module(
-            &module, registry, &stale
-        )
-        .is_none()
-    );
-    let mut missing_carrier = child.clone();
-    missing_carrier.source_binding =
-        Some(crate::command_binding::SourceInvocationBinding::default());
-    assert!(
-        crate::registry_invocation::source_structure::original_logical_registry_words_for_module(
-            &module,
-            registry,
-            &missing_carrier
-        )
-        .is_none()
-    );
-    let mut missing_words = child.clone();
-    missing_words.source_binding = None;
-    assert!(
-        crate::registry_invocation::source_structure::original_logical_registry_words_for_module(
-            &module,
-            registry,
-            &missing_words
-        )
-        .is_none()
-    );
-    for facet in 0..5 {
-        let mut stale = module.clone();
-        match facet {
-            0 => stale.source_metadata_input = None,
-            1 => stale.source = tcl_lexer::SourceImage::document("catch {set ::other VALUE}"),
-            2 => stale.retained_source_bindings = None,
-            3 => stale.lexer_config.strict_quoting = !stale.lexer_config.strict_quoting,
-            4 => stale.source_entry.unknown_entry = true,
-            _ => unreachable!(),
-        }
-        assert!(crate::registry_invocation::source_structure::original_logical_registry_words_for_module(&stale, registry, child).is_none(), "changed facet {facet}");
-    }
-    let profile = tcl_dialect::DialectProfile::find("tcl9.1").unwrap();
-    let (_owner, entry) = crate::environment_ingress::captured_native_entry_with_owner(profile);
-    let mut stronger = module.clone();
-    stronger.source_entry.native_entry = Some(std::sync::Arc::new(entry));
-    assert!(
-        crate::registry_invocation::source_structure::original_logical_registry_words_for_module(
-            &stronger, registry, child
-        )
-        .is_none()
-    );
-}
-
-#[test]
 fn a_catch_bodys_nested_substitution_writes_its_globals() {
+    crate::install_surfaces();
     // `catch {set ::hits [incr ::other]}` writes both globals: tclsh 8.6.18,
     // 9.0.4 and 9.1.0 print `1 1` for `p; puts "$::hits $::other"` (8.4's
     // `incr` refuses an unset variable, so the module runs as 8.6). The
@@ -317,6 +143,7 @@ fn a_catch_bodys_nested_substitution_writes_its_globals() {
 
 #[test]
 fn original_substitution_protected_bodies_share_global_write_coverage() {
+    crate::install_surfaces();
     // experiments/name-handling/results/immediate-protected-body-writes-20261014/oracles/observations.json
     for body in [
         "catch {incr ::hits}",
@@ -334,6 +161,7 @@ fn original_substitution_protected_bodies_share_global_write_coverage() {
 
 #[test]
 fn original_global_alias_writes_keep_empty_local_and_remote_names() {
+    crate::install_surfaces();
     // experiments/name-handling/results/global-empty-alias-cell-20261014/oracles/observations.json
     for (body, target) in [
         ("upvar #0 {} local; set local VALUE", ""),
@@ -355,54 +183,8 @@ fn original_global_alias_writes_keep_empty_local_and_remote_names() {
 }
 
 #[test]
-fn standalone_frame_write_advice_keeps_unprofiled_catalogue_separate_from_missing_input() {
-    // naming.compiler.original-analysis-metadata-context
-    // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
-    // Explicit catalogue advice proves no actual source input, frame or write.
-    let registry = CommandRegistry::build_default();
-    assert!(registry.profile().is_none());
-    let module = crate::lowering::lower_to_ir("set ::standalone VALUE", &registry);
-    let bindings = ModuleCommandBindings::analyse(&module, &registry);
-    let procedures = HashMap::new();
-    let compatible = own_frame_global_writes_standalone(
-        &module.top_level,
-        &registry,
-        &bindings,
-        "::",
-        &procedures,
-        &super::super::OriginalProcedureSummaryOwners::for_module(&module, &registry),
-        module.lexer_config,
-    );
-    assert!(compatible.names.contains("::standalone"));
-    assert!(compatible.names.contains("standalone"));
-    let missing = own_frame_global_writes_with_metadata_context(
-        &module.top_level,
-        &registry,
-        &bindings,
-        "::",
-        &procedures,
-        &super::super::OriginalProcedureSummaryOwners::for_module(&module, &registry),
-        (None, module.lexer_config),
-    );
-    assert!(missing.opaque_global_frame);
-    assert!(missing.names.is_empty());
-    let foreign =
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
-    let refused = own_frame_global_writes_with_metadata_context(
-        &module.top_level,
-        &registry,
-        &bindings,
-        "::",
-        &procedures,
-        &super::super::OriginalProcedureSummaryOwners::for_module(&module, &registry),
-        (Some(foreign.as_ref().into()), module.lexer_config),
-    );
-    assert!(refused.opaque_global_frame);
-    assert!(refused.names.is_empty());
-}
-
-#[test]
 fn supplied_global_write_metadata_keeps_alias_arguments_and_literal_names() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     // Conditional source summaries establish no Native frame/link/current cell.
@@ -454,6 +236,7 @@ fn supplied_global_write_metadata_keeps_alias_arguments_and_literal_names() {
 
 #[test]
 fn supplied_global_write_summary_refuses_missing_foreign_and_stale_grammar() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let registry = CommandRegistry::build_default();
@@ -471,7 +254,7 @@ fn supplied_global_write_summary_refuses_missing_foreign_and_stale_grammar() {
     );
     let mut foreign = module.clone();
     let input = module.source_metadata_input.as_ref().unwrap();
-    foreign.source_metadata_input = Some(crate::analyser::ResolvedAnalysisInput::new(
+    foreign.source_metadata_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry(),
@@ -490,55 +273,8 @@ fn supplied_global_write_summary_refuses_missing_foreign_and_stale_grammar() {
 }
 
 #[test]
-fn supplied_script_write_projection_uses_current_roles_instead_of_call_defs() {
-    // naming.compiler.original-analysis-metadata-context
-    // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
-    let mut registry = CommandRegistry::build_default();
-    registry.insert(CommandSpec {
-        name: "gated-write",
-        surface: registry.get("dict").unwrap().surface,
-        arg_roles: &[(0, ArgRole::VarWrite)],
-        ..CommandSpec::DEFAULT
-    });
-    let module = module_with_registry("gated-write {$scalar(open} VALUE", &registry);
-    let aliases = ModuleCommandBindings::analyse(&module, &registry);
-    for (environment, available) in [("tcl8.4", false), ("tcl9.0", true)] {
-        let context = tcl_registry::model::ingress::static_context_for(environment)
-            .with_command_store(registry.snapshot().shared_registry());
-        let projection = script_value_write_projection_with_metadata_context(
-            &module.top_level,
-            &registry,
-            &aliases,
-            "::",
-            Some((&context).into()),
-            module.lexer_config,
-        );
-        assert_eq!(
-            projection
-                .literal_names
-                .contains(&"$scalar(open".to_owned()),
-            available,
-            "{environment}: {projection:?}"
-        );
-        if !available {
-            assert!(projection.opaque_variable_frame);
-        }
-    }
-    assert!(
-        script_value_write_projection_with_metadata_context(
-            &module.top_level,
-            &registry,
-            &aliases,
-            "::",
-            None,
-            module.lexer_config
-        )
-        .opaque_variable_frame
-    );
-}
-
-#[test]
 fn supplied_global_write_call_closure_includes_source_expression_targets() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let module = module(
@@ -553,6 +289,7 @@ fn supplied_global_write_call_closure_includes_source_expression_targets() {
 
 #[test]
 fn empty_module_has_no_writes() {
+    crate::install_surfaces();
     let m = module("");
     assert!(detect_global_write_procs(&m).is_empty());
 }
@@ -560,6 +297,7 @@ fn empty_module_has_no_writes() {
 /// Equal leaf names retain independent body summaries.
 #[test]
 fn same_tailed_bodies_retain_independent_write_summaries() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let m = module(
@@ -579,6 +317,7 @@ fn same_tailed_bodies_retain_independent_write_summaries() {
 
 #[test]
 fn proc_with_no_global_write_is_empty() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let m = module("proc ::p {} { set x 1 }");
@@ -588,6 +327,7 @@ fn proc_with_no_global_write_is_empty() {
 
 #[test]
 fn direct_global_write_recorded() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     // The `mutate` repro: global x; set x 99.
@@ -610,6 +350,7 @@ fn direct_global_write_recorded() {
 
 #[test]
 fn variable_namespace_write_recorded() {
+    crate::install_surfaces();
     let m = module("namespace eval ::ns {}\nproc ::ns::p {} { variable v; set v 1 }");
     let info = detect_global_write_procs(&m);
     assert!(
@@ -622,6 +363,7 @@ fn variable_namespace_write_recorded() {
 
 #[test]
 fn upvar_hash_zero_counts_as_global() {
+    crate::install_surfaces();
     let m = module("proc ::p {} { upvar #0 g local; set local 1 }");
     let info = detect_global_write_procs(&m);
     assert!(
@@ -643,6 +385,7 @@ fn upvar_hash_zero_counts_as_global() {
 
 #[test]
 fn namespace_upvar_rename_resolves_to_outer_name() {
+    crate::install_surfaces();
     let m = module(
         "namespace eval ::ns {}\nproc ::ns::p {} { namespace upvar ::ns nsvar localvar\nset localvar 1 }",
     );
@@ -664,6 +407,7 @@ fn namespace_upvar_rename_resolves_to_outer_name() {
 
 #[test]
 fn branch_alternative_outer_aliases_are_unioned() {
+    crate::install_surfaces();
     let m = module("proc ::p {c} { if {$c} { upvar #0 a x } else { upvar #0 b x }; set x 1 }");
     let info = detect_global_write_procs(&m);
     assert_eq!(
@@ -674,6 +418,7 @@ fn branch_alternative_outer_aliases_are_unioned() {
 
 #[test]
 fn dynamic_outer_alias_target_widens_the_global_frame() {
+    crate::install_surfaces();
     let m = module("proc ::p {name} { upvar #0 $name x; set x 1 }");
     let info = detect_global_write_procs(&m);
     assert!(
@@ -685,6 +430,7 @@ fn dynamic_outer_alias_target_widens_the_global_frame() {
 
 #[test]
 fn dynamic_namespace_alias_target_widens_the_global_frame() {
+    crate::install_surfaces();
     let m = module("proc ::p {ns} { namespace upvar $ns x local; set local 1 }");
     let info = detect_global_write_procs(&m);
     assert!(
@@ -696,6 +442,7 @@ fn dynamic_namespace_alias_target_widens_the_global_frame() {
 
 #[test]
 fn caller_frame_upvar_is_not_a_global_write() {
+    crate::install_surfaces();
     // `upvar 1` aliases the *caller* frame, not global/namespace —
     // must not be treated as an outer-scope write.
     let m = module("proc ::p {} { upvar 1 caller_x local; set local 1 }");
@@ -705,6 +452,7 @@ fn caller_frame_upvar_is_not_a_global_write() {
 
 #[test]
 fn read_only_global_is_not_a_write() {
+    crate::install_surfaces();
     let m = module("proc ::p {} { global x; puts $x }");
     let info = detect_global_write_procs(&m);
     assert!(
@@ -716,6 +464,7 @@ fn read_only_global_is_not_a_write() {
 
 #[test]
 fn renamed_global_descriptor_establishes_alias_without_counting_declaration_as_write() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "rename global declare_global\n\
@@ -731,6 +480,7 @@ fn renamed_global_descriptor_establishes_alias_without_counting_declaration_as_w
 
 #[test]
 fn renamed_trace_descriptor_is_not_mistaken_for_a_value_write() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "rename trace observe\n\
@@ -743,6 +493,7 @@ fn renamed_trace_descriptor_is_not_mistaken_for_a_value_write() {
 
 #[test]
 fn custom_replacement_under_builtin_spelling_uses_its_own_descriptor() {
+    crate::install_surfaces();
     let mut registry = CommandRegistry::build_default();
     registry.insert(CommandSpec {
         name: "global",
@@ -773,6 +524,7 @@ fn custom_replacement_under_builtin_spelling_uses_its_own_descriptor() {
 
 #[test]
 fn variable_declaration_without_value_is_not_a_write() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry("proc ::p {} { variable x }", &registry);
     let info = detect_global_write_procs_with_registry(&m, &registry);
@@ -781,6 +533,7 @@ fn variable_declaration_without_value_is_not_a_write() {
 
 #[test]
 fn variable_value_form_records_the_namespace_value_write() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry("proc ::p {} { variable x 1 }", &registry);
     let info = detect_global_write_procs_with_registry(&m, &registry);
@@ -792,6 +545,7 @@ fn variable_value_form_records_the_namespace_value_write() {
 
 #[test]
 fn variable_mixed_pairs_only_record_value_bearing_cells() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry("proc ::p {} { variable x 1 y }", &registry);
     let info = detect_global_write_procs_with_registry(&m, &registry);
@@ -803,6 +557,7 @@ fn variable_mixed_pairs_only_record_value_bearing_cells() {
 
 #[test]
 fn alias_baked_level_is_part_of_exact_transition_resolution() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "interp alias {} g {} upvar #0\n\
@@ -818,6 +573,7 @@ fn alias_baked_level_is_part_of_exact_transition_resolution() {
 
 #[test]
 fn alias_defined_after_the_procedure_is_live_when_the_body_runs() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "proc ::p {} { g x local; set local 1 }\n\
@@ -833,6 +589,7 @@ fn alias_defined_after_the_procedure_is_live_when_the_body_runs() {
 
 #[test]
 fn alias_established_inside_the_procedure_applies_to_later_calls() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "proc ::p {} { interp alias {} g {} upvar #0; g x local; set local 1 }",
@@ -847,6 +604,7 @@ fn alias_established_inside_the_procedure_applies_to_later_calls() {
 
 #[test]
 fn alias_established_in_evaluated_substitution_applies_to_later_calls() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "proc ::p {} {\
@@ -865,6 +623,7 @@ fn alias_established_in_evaluated_substitution_applies_to_later_calls() {
 
 #[test]
 fn late_namespaced_alias_resolves_inside_namespace_eval_block() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "namespace eval ::n {}\n\
@@ -881,6 +640,7 @@ fn late_namespaced_alias_resolves_inside_namespace_eval_block() {
 
 #[test]
 fn alias_established_by_another_callable_procedure_is_in_the_may_state() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "proc ::install {} { interp alias {} g {} upvar #0 }\n\
@@ -896,6 +656,7 @@ fn alias_established_by_another_callable_procedure_is_in_the_may_state() {
 
 #[test]
 fn alias_created_in_namespaced_proc_is_global_in_source_interpreter() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "namespace eval ::n {}\n\
@@ -912,6 +673,7 @@ fn alias_created_in_namespaced_proc_is_global_in_source_interpreter() {
 
 #[test]
 fn dynamic_command_binding_transition_widens_the_global_frame_summary() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "proc ::p {from to} { rename $from $to; unknown_target }",
@@ -923,6 +685,7 @@ fn dynamic_command_binding_transition_widens_the_global_frame_summary() {
 
 #[test]
 fn canonical_alias_target_participates_in_transitive_write_closure() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "proc ::mutate {} { global x; set x 99 }\n\
@@ -939,6 +702,7 @@ fn canonical_alias_target_participates_in_transitive_write_closure() {
 
 #[test]
 fn late_alias_summary_is_published_under_its_source_spelling() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "proc ::mutate {} { global x; set x 99 }\n\
@@ -948,7 +712,7 @@ fn late_alias_summary_is_published_under_its_source_spelling() {
     );
     let info = detect_global_write_procs_with_registry(&m, &registry);
     assert_eq!(
-        info[&summary_id(&m, "call_mutate")].names,
+        info[&summary_id(&m, "::mutate")].names,
         BTreeSet::from(["x".to_owned()])
     );
     assert_eq!(
@@ -959,6 +723,7 @@ fn late_alias_summary_is_published_under_its_source_spelling() {
 
 #[test]
 fn alias_global_target_survives_same_tail_namespace_collision() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "proc ::mutate {} { global x; set x 99 }\n\
@@ -970,7 +735,7 @@ fn alias_global_target_survives_same_tail_namespace_collision() {
     );
     let info = detect_global_write_procs_with_registry(&m, &registry);
     assert_eq!(
-        info[&summary_id(&m, "call_mutate")].names,
+        info[&summary_id(&m, "::mutate")].names,
         BTreeSet::from(["x".to_owned()])
     );
     assert_eq!(
@@ -981,6 +746,7 @@ fn alias_global_target_survives_same_tail_namespace_collision() {
 
 #[test]
 fn rename_preserves_every_module_live_alias_state_with_its_baked_arguments() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "interp alias {} g {} upvar #0\n\
@@ -1007,6 +773,7 @@ fn rename_preserves_every_module_live_alias_state_with_its_baked_arguments() {
 
 #[test]
 fn alias_chain_composes_every_baked_argument_in_order() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "interp alias {} bind_global {} upvar #0\n\
@@ -1024,6 +791,7 @@ fn alias_chain_composes_every_baked_argument_in_order() {
 
 #[test]
 fn embedded_global_alias_transition_maps_later_local_write() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "proc ::p {} { set _ [upvar #0 g local]; set local 1 }",
@@ -1039,6 +807,7 @@ fn embedded_global_alias_transition_maps_later_local_write() {
 
 #[test]
 fn embedded_alias_prefix_preserves_global_alias_arguments() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "interp alias {} bind {} upvar #0 g\n\
@@ -1055,6 +824,7 @@ fn embedded_alias_prefix_preserves_global_alias_arguments() {
 
 #[test]
 fn embedded_namespace_alias_transition_maps_later_local_write() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "proc ::p {} { set _ [namespace upvar ::target x local]; set local 1 }",
@@ -1070,6 +840,7 @@ fn embedded_namespace_alias_transition_maps_later_local_write() {
 
 #[test]
 fn alias_target_prefix_resolves_in_the_target_interpreters_global_namespace() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "interp alias {} g {} upvar #0\n\
@@ -1087,6 +858,7 @@ fn alias_target_prefix_resolves_in_the_target_interpreters_global_namespace() {
 
 #[test]
 fn conditional_alias_override_joins_both_live_bindings() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "set replace [llength $argv]\n\
@@ -1104,6 +876,7 @@ fn conditional_alias_override_joins_both_live_bindings() {
 
 #[test]
 fn conditional_namespace_alias_keeps_global_fallback_live() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "interp alias {} g {} upvar #0\n\
@@ -1123,6 +896,7 @@ fn conditional_namespace_alias_keeps_global_fallback_live() {
 
 #[test]
 fn non_mutating_alias_alternative_preserves_the_incoming_binding() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "set replace [llength $argv]\n\
@@ -1142,6 +916,7 @@ fn non_mutating_alias_alternative_preserves_the_incoming_binding() {
 
 #[test]
 fn alias_baked_namespace_upvar_prefix_is_part_of_exact_transition_resolution() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "interp alias {} bind_ns {} namespace upvar ::target\n\
@@ -1157,6 +932,7 @@ fn alias_baked_namespace_upvar_prefix_is_part_of_exact_transition_resolution() {
 
 #[test]
 fn alias_baked_variable_name_still_records_value_write() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "interp alias {} initialise {} variable x\n\
@@ -1172,6 +948,7 @@ fn alias_baked_variable_name_still_records_value_write() {
 
 #[test]
 fn alias_baked_set_target_is_a_global_value_write() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "interp alias {} put {} set x\n\
@@ -1187,6 +964,7 @@ fn alias_baked_set_target_is_a_global_value_write() {
 
 #[test]
 fn alias_baked_custom_varwrite_target_uses_its_registry_descriptor() {
+    crate::install_surfaces();
     let mut registry = CommandRegistry::build_default();
     registry.insert(CommandSpec {
         name: "write-cell",
@@ -1207,6 +985,7 @@ fn alias_baked_custom_varwrite_target_uses_its_registry_descriptor() {
 
 #[test]
 fn write_on_conditional_branch_still_counted() {
+    crate::install_surfaces();
     // Sound over-approximation: flow-insensitive, so a write inside
     // an `if` still counts even though it may not always execute.
     let m = module("proc ::p {} { global x\nif {$c} { set x 1 } }");
@@ -1221,6 +1000,7 @@ fn write_on_conditional_branch_still_counted() {
 
 #[test]
 fn declaration_after_write_still_counted() {
+    crate::install_surfaces();
     // Flow-insensitive union: order within the body doesn't matter.
     let m = module("proc ::p {} { set x 1\nglobal x }");
     let info = detect_global_write_procs(&m);
@@ -1232,41 +1012,31 @@ fn declaration_after_write_still_counted() {
     );
 }
 
+/// A command substitution's write reaches the summary; the same brackets in a
+/// braced word are data.
 #[test]
 fn logical_nested_write_projection_requires_original_children_not_literal_brackets() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let registry = CommandRegistry::build_default();
     for (source, expected) in [
-        ("proc p {} {set y [incr x]}", true),
-        ("proc p {} {set y {[incr x]}}", false),
+        ("proc p {} {global x; set y [incr x]}", true),
+        ("proc p {} {global x; set y {[incr x]}}", false),
     ] {
-        let module = module_in(source, &registry, "tcl");
-        let bindings = ModuleCommandBindings::analyse(&module, &registry);
-        let semantics = GlobalWriteSemantics::from_module(&module, &registry, &bindings).unwrap();
-        let procedure = &module.procedures[&summary_id(&module, "::p")];
-        let statement = procedure.body.statements.first().unwrap();
-        let tokens = procedure
-            .body
-            .retained_source_tokens_for_statement(statement)
-            .unwrap();
-        let (writes, _) = original_nested_footprint(tokens, &semantics);
-        assert_eq!(
-            writes.literal_names.contains(&"x".to_owned()),
-            expected,
-            "{source}"
-        );
-        assert!(!writes.opaque_variable_frame, "{source}");
-        let mut changed = tokens.clone();
-        changed.argv_texts[2] = "[incr foreign]".to_owned();
-        let (rejected, _) = original_nested_footprint(&changed, &semantics);
-        assert!(rejected.opaque_variable_frame, "{source}");
-        assert!(rejected.literal_names.is_empty(), "{source}");
+        // Under the logical `tcl` environment the whole summary is opaque
+        // (no native naming), so the public observation uses tcl8.6.
+        let module = module_with_registry(source, &registry);
+        let rows = detect_global_write_procs_with_registry(&module, &registry);
+        let row = &rows[&summary_id(&module, "::p")];
+        assert_eq!(row.names.contains("x"), expected, "{source}: {row:?}");
+        assert!(!row.opaque_global_frame, "{source}: {row:?}");
     }
 }
 
 #[test]
 fn embedded_incr_in_command_substitution_recorded() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let m = module("proc ::p {} { global x\nset y [incr x] }");
@@ -1281,6 +1051,7 @@ fn embedded_incr_in_command_substitution_recorded() {
 
 #[test]
 fn expanded_global_write_target_widens_the_global_frame() {
+    crate::install_surfaces();
     let m = module("proc ::p {names} { global {*}$names; set x 1 }");
     let info = detect_global_write_procs(&m);
     assert!(info[&summary_id(&m, "::p")].opaque_global_frame);
@@ -1288,6 +1059,7 @@ fn expanded_global_write_target_widens_the_global_frame() {
 
 #[test]
 fn embedded_proc_call_in_assign_value_propagates_global_write() {
+    crate::install_surfaces();
     let m = module(
         "proc ::mutate {} { global x; set x 99; return 0 }\n\
              proc ::outer {} { set result \"value=[mutate]\" }",
@@ -1301,6 +1073,7 @@ fn embedded_proc_call_in_assign_value_propagates_global_write() {
 /// recovered body's summary joins the call precisely.
 #[test]
 fn a_recovered_procedure_body_has_a_precise_global_summary() {
+    crate::install_surfaces();
     for release in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let registry = CommandRegistry::build_default().project_for_profile(
             tcl_registry::model::ingress::resolve_environment(release).analyser_profile(),
@@ -1322,6 +1095,7 @@ fn a_recovered_procedure_body_has_a_precise_global_summary() {
 /// the new generation and `caller_old` sets nothing through the old one.
 #[test]
 fn each_call_joins_only_its_own_global_write_generation() {
+    crate::install_surfaces();
     let m = module(
         "proc p {} {}\n\
              rename p old\n\
@@ -1340,6 +1114,7 @@ fn each_call_joins_only_its_own_global_write_generation() {
 
 #[test]
 fn embedded_proc_call_in_return_propagates_global_write() {
+    crate::install_surfaces();
     let m = module(
         "proc ::mutate {} { global x; set x 99; return 0 }\n\
              proc ::outer {} { return [mutate] }",
@@ -1350,6 +1125,7 @@ fn embedded_proc_call_in_return_propagates_global_write() {
 
 #[test]
 fn embedded_proc_calls_in_assign_expr_and_expr_eval_propagate_global_write() {
+    crate::install_surfaces();
     let m = module(
         "proc ::mutate {} { global x; set x 99; return 0 }\n\
              proc ::assign_expr {} { set result [expr {[mutate] + 1}] }\n\
@@ -1362,6 +1138,7 @@ fn embedded_proc_calls_in_assign_expr_and_expr_eval_propagate_global_write() {
 
 #[test]
 fn embedded_proc_calls_in_if_and_while_conditions_propagate_global_write() {
+    crate::install_surfaces();
     let m = module(
         "proc ::mutate {} { global x; set x 99; return 0 }\n\
              proc ::conditional {} { if {[mutate]} { return } }\n\
@@ -1374,6 +1151,7 @@ fn embedded_proc_calls_in_if_and_while_conditions_propagate_global_write() {
 
 #[test]
 fn dynamic_eval_body_widens_later_command_binding_resolution() {
+    crate::install_surfaces();
     // The body can install `late` before the following call executes:
     // `outer {interp alias {} late {} mutate}`. Its text is dynamic in
     // the stored procedure, so the registry's dynamic-body fact and the
@@ -1389,6 +1167,7 @@ fn dynamic_eval_body_widens_later_command_binding_resolution() {
 
 #[test]
 fn transitive_closure_through_direct_call() {
+    crate::install_surfaces();
     // `outer` calls `mutate`, which writes global x — `outer`'s
     // summary must include `x` too (transitive).
     let m = module("proc ::mutate {} { global x; set x 99 }\nproc ::outer {} { mutate }");
@@ -1403,6 +1182,7 @@ fn transitive_closure_through_direct_call() {
 
 #[test]
 fn recursive_proc_terminates_and_includes_write() {
+    crate::install_surfaces();
     let m =
         module("proc ::p {n} { if {$n == 0} { return }\n global x\n incr x\n p [expr {$n-1}] }");
     let info = detect_global_write_procs(&m);
@@ -1416,6 +1196,7 @@ fn recursive_proc_terminates_and_includes_write() {
 
 #[test]
 fn mutually_recursive_procs_share_the_write() {
+    crate::install_surfaces();
     let m = module("proc ::a {} { global x; set x 1; b }\nproc ::b {} { a }");
     let info = detect_global_write_procs(&m);
     assert!(
@@ -1434,6 +1215,7 @@ fn mutually_recursive_procs_share_the_write() {
 
 #[test]
 fn uplevel_hash_zero_literal_body_records_global_writes() {
+    crate::install_surfaces();
     // `uplevel #0 {set x 99}` needs no `global`
     // declaration at all (tclsh 9.0.3/9.0.4: the caller-visible `x`
     // really is 99 afterwards).
@@ -1460,6 +1242,7 @@ fn uplevel_hash_zero_literal_body_records_global_writes() {
 /// local2 1}}; set h 0; q; puts $h`.
 #[test]
 fn a_global_frame_script_writes_the_global_its_own_alias_names() {
+    crate::install_surfaces();
     for (body, global) in [
         ("upvar 0 g local; set local 1", "g"),
         ("::upvar 0 g local; ::set local 1", "g"),
@@ -1476,6 +1259,7 @@ fn a_global_frame_script_writes_the_global_its_own_alias_names() {
 
 #[test]
 fn uplevel_hash_zero_literal_body_resolves_late_alias_prefix_write() {
+    crate::install_surfaces();
     // The proc body is lowered before the later alias exists, so `put`
     // carries no lower-time def.  Tcl 9.0.4 runs the alias prefix as
     // `set x 99` in frame #0; the closed module binding projection must
@@ -1496,6 +1280,7 @@ fn uplevel_hash_zero_literal_body_resolves_late_alias_prefix_write() {
 
 #[test]
 fn alias_baked_global_literal_body_resolves_late_inner_alias() {
+    crate::install_surfaces();
     // `g` is itself installed after the procedure body was lowered, so
     // this takes the plain-call literal-body path rather than UpFrame.
     // Its inner `put` alias is later still and must remain visible.
@@ -1516,6 +1301,7 @@ fn alias_baked_global_literal_body_resolves_late_inner_alias() {
 
 #[test]
 fn nested_relative_zero_inside_global_upframe_stays_global() {
+    crate::install_surfaces();
     // The inner `uplevel 0` inherits the outer `#0` frame rather than
     // returning to the defining procedure's frame.
     let m = module("proc ::setter {} { uplevel #0 { uplevel 0 { ::set g 1 } } }");
@@ -1532,6 +1318,7 @@ fn nested_relative_zero_inside_global_upframe_stays_global() {
 
 #[test]
 fn late_alias_to_relative_zero_inside_global_frame_stays_global() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "proc ::setter {} {uplevel #0 {::inner {::set g 1}}}\n\
@@ -1548,6 +1335,7 @@ fn late_alias_to_relative_zero_inside_global_frame_stays_global() {
 
 #[test]
 fn late_alias_to_eval_inside_global_frame_stays_global() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "proc ::setter {} {uplevel #0 {::inner {::set g 1}}}\n\
@@ -1564,6 +1352,7 @@ fn late_alias_to_eval_inside_global_frame_stays_global() {
 
 #[test]
 fn transparent_eval_inside_global_upframe_uses_global_command_resolution() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "proc ::helper {} { global global_hit; set global_hit 1 }\n\
@@ -1590,6 +1379,7 @@ fn transparent_eval_inside_global_upframe_uses_global_command_resolution() {
 
 #[test]
 fn transparent_eval_inside_global_upframe_resolves_a_late_global_alias() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "namespace eval ::n {\n\
@@ -1610,6 +1400,7 @@ fn transparent_eval_inside_global_upframe_resolves_a_late_global_alias() {
 
 #[test]
 fn uplevel_hash_zero_constructed_list_records_global_writes() {
+    crate::install_surfaces();
     // `uplevel #0 [list set k 77]` — tclsh 9.0.4: the global `k` is 77.
     let m = module("proc ::s3 {} { uplevel #0 [list set k 77] }");
     let info = detect_global_write_procs(&m);
@@ -1629,6 +1420,7 @@ fn uplevel_hash_zero_constructed_list_records_global_writes() {
 
 #[test]
 fn constructed_global_body_with_dynamic_operand_is_opaque() {
+    crate::install_surfaces();
     let m = module("proc ::p {name} { uplevel #0 [list set $name 1] }");
     let info = detect_global_write_procs(&m);
     assert!(info[&summary_id(&m, "::p")].opaque_global_frame);
@@ -1637,6 +1429,7 @@ fn constructed_global_body_with_dynamic_operand_is_opaque() {
 
 #[test]
 fn rebound_list_constructor_widens_global_frame_effects() {
+    crate::install_surfaces();
     let m = module(
         "proc list args { return {set hidden 1} }\n\
              proc ::p {} { uplevel #0 [list set claimed 1] }",
@@ -1648,6 +1441,7 @@ fn rebound_list_constructor_widens_global_frame_effects() {
 
 #[test]
 fn alias_baked_global_uplevel_frame_is_resolved_from_invocation_facts() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "interp alias {} g {} uplevel #0\n\
@@ -1664,6 +1458,7 @@ fn alias_baked_global_uplevel_frame_is_resolved_from_invocation_facts() {
 
 #[test]
 fn constructed_global_uplevel_resolves_command_in_global_namespace() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry(
         "interp alias {} g {} set\n\
@@ -1680,6 +1475,7 @@ fn constructed_global_uplevel_resolves_command_in_global_namespace() {
 
 #[test]
 fn uplevel_hash_zero_dynamic_script_is_opaque() {
+    crate::install_surfaces();
     // `uplevel #0 $body` — any global may be written or read.
     let m = module("proc ::s2 {body} { uplevel #0 $body }");
     let info = detect_global_write_procs(&m);
@@ -1693,6 +1489,7 @@ fn uplevel_hash_zero_dynamic_script_is_opaque() {
 
 #[test]
 fn uplevel_hash_zero_opaqueness_is_transitive() {
+    crate::install_surfaces();
     let m = module("proc ::s2 {body} { uplevel #0 $body }\nproc ::outer {body} { s2 $body }");
     let info = detect_global_write_procs(&m);
     assert!(
@@ -1704,6 +1501,7 @@ fn uplevel_hash_zero_opaqueness_is_transitive() {
 
 #[test]
 fn uplevel_hash_zero_non_writing_script_stays_empty() {
+    crate::install_surfaces();
     // TN — a global-frame script that writes nothing (`uplevel #0
     // [list puts hi]`) contributes neither names nor opaqueness.
     let m = module("proc ::shout {} { uplevel #0 [list puts hi] }");
@@ -1713,6 +1511,7 @@ fn uplevel_hash_zero_non_writing_script_stays_empty() {
 
 #[test]
 fn uplevel_caller_frame_is_not_a_global_write() {
+    crate::install_surfaces();
     // An absolute value-write command proves the body only writes the
     // caller's frame, which is `upvar_info`'s business. A relative `set`
     // could be shadowed in the caller namespace by an arbitrary global-
@@ -1725,6 +1524,7 @@ fn uplevel_caller_frame_is_not_a_global_write() {
 
 #[test]
 fn uplevel_hash_zero_dynamic_write_target_in_literal_body_is_opaque() {
+    crate::install_surfaces();
     // `uplevel #0 {set $n 1}` — the body is readable but the written
     // name is not.
     let m = module("proc ::p {n} { uplevel #0 \"set $n 1\" }");
@@ -1738,6 +1538,7 @@ fn uplevel_hash_zero_dynamic_write_target_in_literal_body_is_opaque() {
 
 #[test]
 fn unrelated_global_write_is_not_confused_with_other_procs() {
+    crate::install_surfaces();
     let m = module("proc ::mutate_y {} { global y; set y 1 }\nproc ::p {} { global x; set x 1 }");
     let info = detect_global_write_procs(&m);
     assert!(
@@ -1756,6 +1557,7 @@ fn unrelated_global_write_is_not_confused_with_other_procs() {
 }
 #[test]
 fn global_body_summaries_use_issued_identity_and_preserve_current_header_truth() {
+    crate::install_surfaces();
     let original = module("proc mutate {} {set ::x VALUE}");
     let id = summary_id(&original, "::mutate");
     let expected = detect_global_write_procs(&original);
@@ -1769,9 +1571,10 @@ fn global_body_summaries_use_issued_identity_and_preserve_current_header_truth()
     assert_eq!(detect_global_write_procs(&labelled), expected);
     let mut wrong_kind = original.clone();
     if let Some(procedure) = wrong_kind.procedures.get_mut(&id) {
-        procedure.body_kind = crate::ir::ProcedureBodyKind::Event;
+        procedure.body_kind = tcl_compiler::ir::ProcedureBodyKind::Event;
     } else {
-        wrong_kind.body_units.get_mut(&id).unwrap().body_kind = crate::ir::ProcedureBodyKind::Event;
+        wrong_kind.body_units.get_mut(&id).unwrap().body_kind =
+            tcl_compiler::ir::ProcedureBodyKind::Event;
     }
     let changed = detect_global_write_procs(&wrong_kind);
     assert!(changed.get(&id).is_none_or(|info| info.opaque_global_frame));

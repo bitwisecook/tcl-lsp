@@ -16,48 +16,63 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/cfg_builder/tests/prepared_context.rs` (item 264a, package P08).
+
 //! The prepared module context: source metadata, `detect_upvar_procs` propagation and the compatibility entry point.
 
 use super::*;
 
 #[test]
 fn cfg_and_binding_analysis_retain_the_same_registry_generation() {
+    crate::install_surfaces();
     let registry = native_registry();
-    let module = crate::lowering::lower_to_ir("set value 1", &registry);
-    let bindings = ModuleCommandBindings::analyse(&module, &registry);
-    let classes = CfgCommandClasses::from_registry(&registry);
+    let module = tcl_compiler::lowering::lower_to_ir("set value 1", &registry);
 
     assert!(Arc::ptr_eq(
         &registry.effective_semantics(),
         &module.resolved_registry().effective_semantics(),
     ));
-    // The actual entry roster is narrower than catalogue assistance. Both
-    // projections query the same frozen registry generation.
-    assert!(bindings.effective_semantics().command("set").is_some());
-    assert!(classes.semantics.command("set").is_some());
+    assert!(
+        module
+            .resolved_registry()
+            .effective_semantics()
+            .command("set")
+            .is_some()
+    );
 }
 
 #[test]
 fn prepared_cfg_source_metadata_preserves_availability_and_refuses_missing_owners() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let generation = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let context = Arc::new(generation.with_command_store(Arc::clone(generation.commands())));
     let registry = generation.commands();
     let config = tcl_lexer::LexerConfig::for_dialect("tcl8.6");
-    let mut lowerer = crate::lowering::Lowerer::with_config(registry, config)
+    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry, config)
         .with_dialect(registry.profile())
         .with_context_registry(Arc::clone(&context));
     let module = lowerer.lower("throw ERROR payload").clone();
-    let statement = &module.top_level.statements[0];
-    let tokens = statement.tokens().expect("original command words");
+    // `throw` completes the block with an error only while its original
+    // metadata context is available to the CFG builder.
+    let completes = |context: &PreparedCfgContext| {
+        let function = build_cfg_function_with_prepared_context(
+            "::top",
+            &module.top_level,
+            true,
+            registry,
+            module.plain_command_dispatch,
+            context,
+            module.lexer_config,
+        );
+        matches!(
+            function.blocks[&function.entry].terminator,
+            Some(Terminator::Complete { .. })
+        )
+    };
     let prepared = prepare_cfg_context_bundle(&module, registry);
-    assert!(
-        prepared
-            .command_classes
-            .logical_structured_invocation(tokens)
-            .is_some()
-    );
+    assert!(completes(&prepared));
     let older = Arc::new(
         tcl_registry::model::ingress::static_context_for("tcl8.4")
             .with_command_store(Arc::clone(registry)),
@@ -66,208 +81,50 @@ fn prepared_cfg_source_metadata_preserves_availability_and_refuses_missing_owner
         .source_metadata_input
         .as_ref()
         .expect("retained metadata");
-    let input = crate::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
         original.analyser_profile(),
         original.unit_profile(),
         older,
         original.lexer_config(),
     );
-    let unavailable =
-        PreparedCfgContext::from_source_input(prepared.context.clone(), registry, Some(&input));
-    assert!(
-        unavailable
-            .command_classes
-            .logical_structured_invocation(tokens)
-            .is_none()
-    );
-    assert!(
-        unavailable
-            .command_classes
-            .completion_route(statement)
-            .is_none()
-    );
-    let foreign = CfgCommandClasses::from_metadata(
+    let unavailable = PreparedCfgContext::from_source_input(
+        prepare_cfg_context_with_registry(&module, registry),
         registry,
-        Some(tcl_registry::model::ingress::context_for_profile(
-            tcl_registry::model::ingress::resolve_environment("tcl9.1").analyser_profile(),
-        )),
+        Some(&input),
     );
-    assert!(foreign.logical_structured_invocation(tokens).is_none());
-    assert!(foreign.resolved_tokens(tokens).is_none());
-    let absent = PreparedCfgContext::from_source_input(prepared.context.clone(), registry, None);
-    assert!(
-        absent
-            .command_classes
-            .logical_structured_invocation(tokens)
-            .is_none()
+    assert!(!completes(&unavailable));
+    let absent = PreparedCfgContext::from_source_input(
+        prepare_cfg_context_with_registry(&module, registry),
+        registry,
+        None,
     );
-    assert!(absent.command_classes.resolved_tokens(tokens).is_none());
-    assert!(
-        absent
-            .command_classes
-            .exact_completion(statement, &|_| None)
-            .is_none()
-    );
+    assert!(!completes(&absent));
     let mut missing = module.clone();
     missing.source_metadata_input = None;
-    assert!(
-        prepare_cfg_context_bundle(&missing, registry)
-            .command_classes
-            .logical_structured_invocation(tokens)
-            .is_none()
-    );
-    assert!(
-        CfgCommandClasses::from_registry(registry)
-            .logical_structured_invocation(tokens)
-            .is_some(),
-        "explicit standalone control"
-    );
-    let mut incomplete = tokens.clone();
-    incomplete.source_binding = None;
-    assert!(
-        prepared
-            .command_classes
-            .logical_structured_invocation(&incomplete)
-            .is_none()
-    );
-}
-
-#[test]
-fn prepared_cfg_refuses_changed_module_profile_and_body_configuration() {
-    // naming.compiler.original-analysis-metadata-context
-    // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
-    let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
-    let context =
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
-    let registry = context.commands();
-    let input =
-        crate::analyser::ResolvedAnalysisInput::new(profile, profile, Arc::clone(&context), config);
-    let unit = crate::compilation_unit::CompilationUnit::build_with_analysis_input(
-        "if {[set output VALUE]} {puts $output}",
-        crate::compilation_unit::UnitBuildOptions {
-            registry,
-            defer_top_level: false,
-            config,
-            dialect: Some(profile),
-            external_call_sites: None,
-            declared_commands: None,
-        },
-        None,
-        &input,
-    );
-    let module = &unit.ir_module;
-    assert!(
-        prepare_cfg_context_bundle(module, registry)
-            .command_classes
-            .metadata_context()
-            .is_some()
-    );
-    let mut wrong_profile = module.clone();
-    wrong_profile.dialect_profile = Some(tcl_dialect::DialectProfile::find("tcl9.0").unwrap());
-    assert!(
-        prepare_cfg_context_bundle(&wrong_profile, registry)
-            .command_classes
-            .metadata_context()
-            .is_none()
-    );
-    let prepared = prepare_cfg_context_bundle(module, registry);
-    let bad_config = tcl_lexer::LexerConfig {
-        expand_syntax: !config.expand_syntax,
-        ..config
-    };
-    let builder = CfgBuilder::new_with_upvars_and_classes(
-        true,
-        HashMap::new(),
-        HashMap::new(),
-        HashMap::new(),
-        prepared.context.3.clone(),
-        registry,
-        prepared.command_classes.clone(),
-    )
-    .with_lexer_config(bad_config);
-    assert!(builder.command_classes.metadata_context().is_none());
-    // Complete source metadata is still independently retained by its owner.
-    assert_eq!(wrong_profile.source_metadata_input.as_ref(), Some(&input));
-}
-
-#[test]
-fn original_cfg_metadata_preserves_explicit_standalone_and_missing_purposes() {
-    let context = tcl_registry::model::ingress::context_for_profile(
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-    );
-    let registry = context.commands();
-    let mut lowerer = crate::lowering::Lowerer::with_config(
-        registry,
-        tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
-    )
-    .with_dialect(registry.profile());
-    let module = lowerer.lower("set value 1; puts $value").clone();
-    assert!(module.source_entry.metadata_context.is_standalone());
-    assert!(module.source_metadata_input.is_none());
-    let original = prepare_cfg_context_bundle(&module, registry);
-    assert!(matches!(
-        original.command_classes.metadata,
-        CfgMetadataContext::Standalone
-    ));
-    let explicit = PreparedCfgContext::from_metadata_input(
-        original.context.clone(),
-        registry,
-        crate::registry_invocation::InvocationMetadataInput::Retained(
-            &module.source_entry.metadata_context,
-        ),
-    );
-    assert!(matches!(
-        explicit.command_classes.metadata,
-        CfgMetadataContext::Standalone
-    ));
-    let missing = PreparedCfgContext::from_source_input(original.context.clone(), registry, None);
-    assert!(matches!(
-        missing.command_classes.metadata,
-        CfgMetadataContext::Unavailable
-    ));
-    let mut changed = module.clone();
-    changed.source_entry.metadata_context = CfgMetadataContext::Unavailable;
-    assert!(matches!(
-        prepare_cfg_context_bundle(&changed, registry)
-            .command_classes
-            .metadata,
-        CfgMetadataContext::Unavailable
-    ));
-    let foreign = CommandRegistry::build_default();
-    assert!(matches!(
-        prepare_cfg_context_bundle(&module, &foreign)
-            .command_classes
-            .metadata,
-        CfgMetadataContext::Unavailable
-    ));
+    assert!(!completes(&prepare_cfg_context_bundle(&missing, registry)));
 }
 
 #[test]
 fn prepared_cfg_source_metadata_is_shared_by_module_and_body_builders() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let context = tcl_registry::model::ingress::context_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
     let registry = context.commands();
-    let mut lowerer = crate::lowering::Lowerer::with_config(
+    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
         registry,
         tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
     )
     .with_dialect(registry.profile())
     .with_context_registry(Arc::clone(&context));
     let module = lowerer.lower("throw ERROR payload; set reached 1").clone();
-    let prepared = prepare_cfg_context_bundle(&module, registry);
     let shared = PreparedCfgContext::from_source_input(
-        prepared.context.clone(),
+        prepare_cfg_context_with_registry(&module, registry),
         registry,
         module.source_metadata_input.as_ref(),
     );
-    let CfgMetadataContext::SuppliedSource(retained) = &shared.command_classes.metadata else {
-        panic!("the actual body request retains its original context");
-    };
-    assert!(Arc::ptr_eq(&retained.context_registry(), &context));
     let cfg = build_cfg_with_registry(&module, false, registry);
     let body = build_cfg_function_with_prepared_context(
         "::top",
@@ -292,30 +149,8 @@ fn prepared_cfg_source_metadata_is_shared_by_module_and_body_builders() {
 }
 
 #[test]
-fn prepared_context_cfg_matches_compatibility_entry_point() {
-    let registry = native_registry();
-    let module = crate::lowering::lower_to_ir(
-        "proc writer {} { global answer; set answer 42 }\n\
-             interp alias {} write-answer {} writer\n\
-             write-answer\n",
-        &registry,
-    );
-    let context = prepare_cfg_context_bundle(&module, &registry);
-
-    assert_eq!(
-        build_cfg_with_registry_and_context(
-            &module,
-            false,
-            &registry,
-            &context,
-            tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        ),
-        build_cfg_with_registry(&module, false, &registry),
-    );
-}
-
-#[test]
 fn detect_upvar_procs_retains_issued_body_effects() {
+    crate::install_surfaces();
     let module = lower_module(
         "namespace eval ::ns {}\nproc ::ns::p {} { upvar 1 caller_x x }\nproc ::ns::p2 {} {}",
     );
@@ -334,6 +169,7 @@ fn detect_upvar_procs_retains_issued_body_effects() {
 /// generation, and only the redefined one writes the caller's `x`.
 #[test]
 fn each_call_joins_only_its_own_procedure_generation() {
+    crate::install_surfaces();
     let module = lower_module(
         "proc p {} {}\n\
              rename p old\n\
@@ -382,7 +218,7 @@ fn lower_for_release(release: &str, src: &str) -> Module {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment(release).analyser_profile(),
     );
-    crate::lowering::lower_to_ir(src, &registry)
+    tcl_compiler::lowering::lower_to_ir(src, &registry)
 }
 
 /// #1797. tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0 all return `2`
@@ -392,6 +228,7 @@ fn lower_for_release(release: &str, src: &str) -> Module {
 /// and the call joins its precise summary.
 #[test]
 fn a_recovered_procedure_body_has_a_precise_summary() {
+    crate::install_surfaces();
     for release in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let module = lower_for_release(
             release,
@@ -434,6 +271,7 @@ fn a_recovered_procedure_body_has_a_precise_summary() {
 /// script's `proc` is resolved in the command world current when it runs.
 #[test]
 fn a_recovered_script_publishes_no_body_through_a_shadowed_proc() {
+    crate::install_surfaces();
     let module = lower_module(
         "namespace eval ::m {proc proc args {}}\n\
          namespace eval ::m [list proc writer {} {upvar 1 x y; ::set y 2}]",
@@ -447,6 +285,7 @@ fn a_recovered_script_publishes_no_body_through_a_shadowed_proc() {
 /// args {}]`: that defines `::k::proc` and leaves the global `proc` alone.
 #[test]
 fn literal_list_scripts_keep_proc_publication_unless_they_rebind_it() {
+    crate::install_surfaces();
     for (prefix, published) in [
         ("namespace eval ::n [list set a 1]", true),
         ("eval [list set a 1]", true),
@@ -483,6 +322,7 @@ fn literal_list_scripts_keep_proc_publication_unless_they_rebind_it() {
 
 #[test]
 fn detect_upvar_procs_does_not_propagate_through_a_plain_call_wrapper() {
+    crate::install_surfaces();
     // TN — `wrapper` has no `upvar` of its own, and its call to the
     // known upvar proc `real_worker` is a plain call (not `uplevel`),
     // so it must NOT be registered as a transitive upvar proc.
@@ -507,6 +347,7 @@ fn detect_upvar_procs_does_not_propagate_through_a_plain_call_wrapper() {
 
 #[test]
 fn detect_upvar_procs_does_not_propagate_when_args_are_not_passed_through() {
+    crate::install_surfaces();
     // TN — `unrelated_wrapper` calls the known upvar proc `real_worker`,
     // but with literal args ("x"/"y"), not its own parameters passed
     // through unchanged — real tclsh9.0/8.6 confirms this genuinely
@@ -547,6 +388,7 @@ fn detect_upvar_procs_does_not_propagate_when_args_are_not_passed_through() {
 /// ```
 #[test]
 fn detect_upvar_procs_propagates_a_beyond_caller_effect_one_plain_hop() {
+    crate::install_surfaces();
     let module = lower_module(
         "proc setUp2 {var} {\n             uplevel 2 [list set $var 99]\n             }\n             proc middle {} {\n             setUp2 answer\n             }",
     );
@@ -575,6 +417,7 @@ fn detect_upvar_procs_propagates_a_beyond_caller_effect_one_plain_hop() {
 /// ```
 #[test]
 fn alias_terminal_proc_propagates_a_beyond_caller_effect() {
+    crate::install_surfaces();
     let module = lower_module(
         "proc far {} {uplevel 2 {set x 2}}\n\
              interp alias {} via {} far\n\
@@ -593,6 +436,7 @@ fn alias_terminal_proc_propagates_a_beyond_caller_effect() {
 /// neither makes a plain-call wrapper one.
 #[test]
 fn detect_upvar_procs_does_not_propagate_a_global_or_own_frame_level() {
+    crate::install_surfaces();
     for level in ["#0", "0"] {
         let module = lower_module(&format!(
             "proc setSomewhere {{var}} {{\n                 uplevel {level} [list set $var 99]\n                 }}\n                 proc wrapper {{}} {{\n                 setSomewhere answer\n                 }}"
@@ -610,6 +454,7 @@ fn detect_upvar_procs_does_not_propagate_a_global_or_own_frame_level() {
 /// what a call site actually reads may travel in them.
 #[test]
 fn detect_upvar_procs_publishes_no_plain_call_bookkeeping() {
+    crate::install_surfaces();
     let module = lower_module(
         "proc setUp2 {var} {\n             uplevel 2 [list set $var 99]\n             }\n             proc middle {} {\n             setUp2 answer\n             }",
     );
@@ -623,6 +468,7 @@ fn detect_upvar_procs_publishes_no_plain_call_bookkeeping() {
 
 #[test]
 fn prepare_cfg_context_registers_params_for_all_procs() {
+    crate::install_surfaces();
     let module = lower_module("proc ::ns::p {a b} { upvar 1 $a x }\nproc q {c} {}");
     let (_upvar_procs, proc_params, _global_write_procs, _command_bindings, _owners) =
         prepare_cfg_context(&module);

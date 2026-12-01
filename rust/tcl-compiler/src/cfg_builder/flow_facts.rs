@@ -249,13 +249,6 @@ pub(super) fn flow_facts_stmt_with_classes(
     }
 }
 
-/// Profile-less compatibility entry point. Module CFG construction uses the
-/// release-aware `*_with_classes` path owned by its [`CfgBuilder`].
-#[cfg(test)]
-pub(crate) fn flow_facts_stmt(stmt: &Statement) -> (BTreeSet<String>, Completion) {
-    flow_facts_stmt_with_classes(stmt, &CfgCommandClasses::default())
-}
-
 /// `(vars definitely assigned, completion)` for an un-lowered IR script.
 ///
 /// Walk statements in order accumulating must-defines; the first statement that
@@ -457,13 +450,6 @@ fn escaping_loop_jumps_with_classes(
         }
     }
     (can_break, can_continue)
-}
-
-/// Profile-less compatibility entry point. Module CFG construction uses the
-/// release-aware `*_with_classes` path owned by its [`CfgBuilder`].
-#[cfg(test)]
-pub(crate) fn escaping_loop_jumps(script: &Script, depth: u32) -> (bool, bool) {
-    escaping_loop_jumps_with_classes(script, depth, &CfgCommandClasses::default())
 }
 
 /// `(can_break, can_continue)` over all bodies of an opaque `switch`.

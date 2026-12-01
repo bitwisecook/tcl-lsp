@@ -533,17 +533,6 @@ pub(crate) fn method_reaches_caller_frame(
     !info.is_empty() || !info.unnameable_local_aliases.is_empty()
 }
 
-/// Collect the per-proc frame-effect summary from a proc body.
-///
-/// `params` is the proc's parameter list (used to gate
-/// `param_targets`).  `body` is the lowered IR body.  Walks every
-/// statement for a registry-declared frame-crossing command
-/// ([`FrameEffectSpec`]) and accumulates the result in [`UpvarInfo`].
-#[cfg(test)]
-fn collect_upvar_targets(body: &Script, params: &[String]) -> UpvarInfo {
-    collect_upvar_targets_with_registry(body, params, tcl_registry::default_registry())
-}
-
 /// Explicit standalone structural summary under the supplied Registry.
 /// Supplied whole-source analysis uses the retained Module counterpart.
 #[must_use]

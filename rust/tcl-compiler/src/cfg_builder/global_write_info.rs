@@ -1742,6 +1742,3 @@ pub(super) fn direct_call_targets(
     }
     (calls, opaque)
 }
-
-#[cfg(test)]
-mod tests;

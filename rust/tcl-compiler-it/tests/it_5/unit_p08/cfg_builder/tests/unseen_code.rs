@@ -16,6 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/cfg_builder/tests/unseen_code.rs` (item 264a, package P08).
+
 //! Calls and substitutions that reach code the module cannot see, and the markers and barriers they leave.
 
 use super::*;
@@ -28,16 +30,17 @@ use super::*;
 /// declares stays unseen. Tcl 8.6 (#2324).
 #[test]
 fn a_top_level_replay_loads_a_supplied_package_from_the_entry_state() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let unit = |source: &str| {
         let context = std::sync::Arc::new(
-            crate::environment_ingress::context_for_profile(registry.profile().unwrap())
+            tcl_compiler::environment_ingress::context_for_profile(registry.profile().unwrap())
                 .with_command_store(registry.snapshot().shared_registry()),
         );
-        crate::compilation_unit::CompilationUnit::build_with_context_registry(
+        tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
             source,
-            crate::compilation_unit::UnitBuildOptions {
+            tcl_compiler::compilation_unit::UnitBuildOptions {
                 registry: &registry,
                 defer_top_level: false,
                 config: tcl_lexer::LexerConfig::for_profile(registry.profile()),
@@ -45,14 +48,14 @@ fn a_top_level_replay_loads_a_supplied_package_from_the_entry_state() {
                 external_call_sites: None,
                 declared_commands: None,
             },
-            Some(&crate::provider_fixtures::entry(
+            Some(&crate::unit_support::provider_fixtures::entry(
                 &registry,
-                &[crate::provider_fixtures::Provider::Tk],
+                &[crate::unit_support::provider_fixtures::Provider::Tk],
             )),
             context,
         )
     };
-    let unseen = |unit: &crate::compilation_unit::CompilationUnit| {
+    let unseen = |unit: &tcl_compiler::compilation_unit::CompilationUnit| {
         unit.top_level
             .cfg
             .blocks
@@ -60,7 +63,7 @@ fn a_top_level_replay_loads_a_supplied_package_from_the_entry_state() {
             .flat_map(|block| &block.statements)
             .filter(|stmt| {
                 stmt.tokens().is_some_and(|tokens| {
-                    tokens.synthetic == Some(crate::ir::SyntheticMarker::UnseenCall)
+                    tokens.synthetic == Some(tcl_compiler::ir::SyntheticMarker::UnseenCall)
                 })
             })
             .count()
@@ -86,7 +89,8 @@ fn a_top_level_replay_loads_a_supplied_package_from_the_entry_state() {
 /// call.
 #[test]
 fn an_opaque_catch_marks_the_unseen_code_and_the_barrier_its_body_runs() {
-    let has_marker = |func: &Function, marker: crate::ir::SyntheticMarker| {
+    crate::install_surfaces();
+    let has_marker = |func: &Function, marker: tcl_compiler::ir::SyntheticMarker| {
         func.blocks
             .values()
             .flat_map(|block| &block.statements)
@@ -122,7 +126,7 @@ fn an_opaque_catch_marks_the_unseen_code_and_the_barrier_its_body_runs() {
     ] {
         let func = top(src);
         assert!(
-            has_marker(&func, crate::ir::SyntheticMarker::UnseenCall),
+            has_marker(&func, tcl_compiler::ir::SyntheticMarker::UnseenCall),
             "{src}"
         );
     }
@@ -135,17 +139,17 @@ fn an_opaque_catch_marks_the_unseen_code_and_the_barrier_its_body_runs() {
         "puts [catch { puts [foo] }]",
     ] {
         assert!(
-            has_marker(&in_proc(src), crate::ir::SyntheticMarker::UnseenCall),
+            has_marker(&in_proc(src), tcl_compiler::ir::SyntheticMarker::UnseenCall),
             "proc: {src}"
         );
     }
     assert!(has_marker(
         &in_proc("if {[catch {source other.tcl}]} { puts bad }"),
-        crate::ir::SyntheticMarker::UnseenCall
+        tcl_compiler::ir::SyntheticMarker::UnseenCall
     ));
     assert!(has_marker(
         &in_proc("catch { if {1} { source other.tcl } }"),
-        crate::ir::SyntheticMarker::UnseenCall
+        tcl_compiler::ir::SyntheticMarker::UnseenCall
     ));
     for (func, src) in [
         (top("catch { namespace eval :: {set go 0} }"), "top"),
@@ -159,17 +163,20 @@ fn an_opaque_catch_marks_the_unseen_code_and_the_barrier_its_body_runs() {
         ),
     ] {
         assert!(
-            has_marker(&func, crate::ir::SyntheticMarker::CallerFrameOpaque),
+            has_marker(&func, tcl_compiler::ir::SyntheticMarker::CallerFrameOpaque),
             "{src}"
         );
     }
     // A body that writes another name and runs only commands the module
     // knows states no marker.
     let func = top("catch { if {1} { set other 1 } }");
-    assert!(!has_marker(&func, crate::ir::SyntheticMarker::UnseenCall));
     assert!(!has_marker(
         &func,
-        crate::ir::SyntheticMarker::CallerFrameOpaque
+        tcl_compiler::ir::SyntheticMarker::UnseenCall
+    ));
+    assert!(!has_marker(
+        &func,
+        tcl_compiler::ir::SyntheticMarker::CallerFrameOpaque
     ));
 }
 
@@ -178,6 +185,7 @@ fn an_opaque_catch_marks_the_unseen_code_and_the_barrier_its_body_runs() {
 /// (#2523, #2531).
 #[test]
 fn a_loop_that_writes_only_variables_keeps_the_commands_after_it_named() {
+    crate::install_surfaces();
     let markers = |src: &str| -> Vec<Statement> {
         build_cfg(&lower_module(src), false)
             .top_level
@@ -189,8 +197,8 @@ fn a_loop_that_writes_only_variables_keeps_the_commands_after_it_named() {
                     matches!(
                         tokens.synthetic,
                         Some(
-                            crate::ir::SyntheticMarker::UnseenCall
-                                | crate::ir::SyntheticMarker::CallerFrameOpaque
+                            tcl_compiler::ir::SyntheticMarker::UnseenCall
+                                | tcl_compiler::ir::SyntheticMarker::CallerFrameOpaque
                         )
                     )
                 })
@@ -220,6 +228,7 @@ fn a_loop_that_writes_only_variables_keeps_the_commands_after_it_named() {
 /// the call unseen.
 #[test]
 fn a_forward_call_in_a_body_nothing_runs_early_is_named() {
+    crate::install_surfaces();
     let unseen_in = |src: &str, name: &str| {
         let cfg = build_cfg(&lower_module(src), false);
         calls_in_order(
@@ -250,6 +259,7 @@ fn a_forward_call_in_a_body_nothing_runs_early_is_named() {
 /// which may be rewritten as it runs, are the SSA's to state.
 #[test]
 fn the_marker_for_a_call_follows_it_and_states_no_name() {
+    crate::install_surfaces();
     for (src, host) in [
         ("set cmd puts\n$cmd hi", "${cmd}"),
         ("set suffix _hi\nfoo$suffix", "foo${suffix}"),
@@ -271,6 +281,7 @@ fn the_marker_for_a_call_follows_it_and_states_no_name() {
 /// and in a procedure body alike.
 #[test]
 fn a_computed_head_is_an_unseen_call() {
+    crate::install_surfaces();
     let unseen = |func: &Function| {
         calls_in_order(func)
             .iter()
@@ -312,6 +323,7 @@ fn a_computed_head_is_an_unseen_call() {
 /// `time {…}` lowers to, whatever its frame effect.
 #[test]
 fn a_declared_plain_call_brings_the_frame_effect_it_states() {
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
     let build = |stub: &str, body: &str| {
@@ -319,9 +331,10 @@ fn a_declared_plain_call_brings_the_frame_effect_it_states() {
             "# tcl-lsp: stubs-begin\n# tcl-lsp: stub {stub}\n# tcl-lsp: stubs-end\n\
                  proc p {{}} {{\n    set g 5\n    {body}\n    puts $g\n}}\n"
         );
-        let declared = crate::analyser::utils::document_declared_surface(&src, None, "tcl8.6");
-        let module = crate::lowering::lower_to_ir_with(
-            crate::lowering::Lowerer::with_config(registry, config)
+        let declared =
+            tcl_compiler::analyser::utils::document_declared_surface(&src, None, "tcl8.6");
+        let module = tcl_compiler::lowering::lower_to_ir_with(
+            tcl_compiler::lowering::Lowerer::with_config(registry, config)
                 .with_dialect(registry.profile())
                 .with_declared_commands(Some(&declared)),
             &src,
@@ -337,8 +350,9 @@ fn a_declared_plain_call_brings_the_frame_effect_it_states() {
             .iter()
             .any(|(command, _)| *command == "<unseen-call>")
     };
-    let writes =
-        |func: &Function| crate::dynamic_names::dynamic_name_barrier(func, registry, config).writes;
+    let writes = |func: &Function| {
+        tcl_compiler::dynamic_names::dynamic_name_barrier(func, registry, config).writes
+    };
     for stub in [
         "db_query {sql} -frame own",
         "db_query {sql:pattern} -pure -frame none",
@@ -412,6 +426,7 @@ fn a_declared_plain_call_brings_the_frame_effect_it_states() {
 /// nothing.
 #[test]
 fn a_substitution_marks_the_unseen_code_in_every_word_its_command_runs() {
+    crate::install_surfaces();
     let unseen = |func: &Function| {
         calls_in_order(func)
             .iter()

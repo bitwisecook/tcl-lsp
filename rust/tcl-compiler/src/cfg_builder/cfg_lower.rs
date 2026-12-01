@@ -23,13 +23,9 @@
 //! with terminators, returning the name of the "continuation" block
 //! (or `None` if control doesn't fall through).
 
-#[cfg(test)]
-use tcl_lexer::LexerConfig;
 use tcl_lexer::Span;
 
 use crate::cfg::Terminator;
-#[cfg(test)]
-use crate::expr_ast::{BinOp, ExprNode};
 use crate::ir::Statement;
 use crate::ir_helpers::expr_has_command;
 
@@ -153,6 +149,3 @@ impl CfgBuilder<'_> {
         );
     }
 }
-
-#[cfg(test)]
-mod tests;

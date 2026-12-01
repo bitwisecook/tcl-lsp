@@ -26,8 +26,6 @@
 //! - [`build_cfg`] — build CFGs for a whole module (top-level + procs).
 //! - [`build_cfg_function`] — build a CFG for a single script body.
 
-#[cfg(test)]
-use std::collections::BTreeSet;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -35,16 +33,10 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::Span;
 #[cfg(test)]
 use tcl_lexer::TokenType;
-#[cfg(test)]
-use tcl_registry::EffectiveRegistrySemantics;
-#[cfg(test)]
-use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::{CommandRegistry, Traits};
 
 use crate::cfg::{Block, BlockId, CfgModule, Function, LoopNode, Terminator};
 use crate::command_binding::ModuleCommandBindings;
-#[cfg(test)]
-use crate::expr_ast::ExprNode;
 use crate::ir::{CommandBindingSite, CommandTokens, Module, Script, Statement};
 
 use self::global_write_info::GlobalWriteInfo;
@@ -68,13 +60,7 @@ mod upvar_invalidation;
 pub(crate) use flow_facts::{
     Completion, switch_must_defines, switch_must_defines_with_source_input,
 };
-#[cfg(test)]
-pub(crate) use flow_facts::{escaping_loop_jumps, flow_facts_stmt};
 use flow_facts::{flow_facts_stmt_with_classes, switch_escaping_jumps_with_classes};
-#[cfg(test)]
-use function_entry_points::build_cfg_method_function_with_upvars;
-#[cfg(test)]
-use function_entry_points::command_namespace;
 pub(crate) use function_entry_points::{
     build_analysis_body, build_analysis_body_for_input,
     build_cfg_method_function_with_prepared_context,
@@ -1171,11 +1157,6 @@ struct CfgCommandClasses {
     /// Actual immutable command surface used by the shared invocation owner.
     registry: tcl_registry::RegistrySnapshot,
     metadata: CfgMetadataContext,
-    /// The registry's one effective-spec index, shared with command-binding
-    /// analysis. Classification stays trait-driven without rebuilding five
-    /// complete name sets for every compilation unit.
-    #[cfg(test)]
-    semantics: Arc<EffectiveRegistrySemantics>,
 }
 
 #[cfg(test)]

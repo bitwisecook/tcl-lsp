@@ -16,36 +16,32 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/cfg_builder/tests/upvar_invalidation.rs` (item 264a, package P08).
+
 //! Call statements widened with the caller-side names an `upvar` or `uplevel` callee writes.
 
 use super::*;
 
 #[test]
 fn rooted_regexp_value_form_does_not_widen_runtime_selected_method_frame() {
-    let registry = native_registry();
-    let module = crate::lowering::lower_to_ir(
+    crate::install_surfaces();
+    let unit = crate::unit_support::builders::unit(
         "oo::class create C {\n\
                  method value {re s} {::regexp $re $s}\n\
                  method capture {re s target} {::regexp $re $s $target}\n\
              }",
-        &registry,
+        "tcl9.1",
     );
-    let context = prepare_cfg_context_with_registry(&module, &registry);
     let build = |name: &str| {
-        let method = &module
-            .methods
-            .get(&fixture_id(&module.methods, name))
+        let (id, _) = (&unit.ir_module.methods)
+            .into_iter()
+            .find(|(_, method)| method.reporting_label() == name)
             .expect("authored fixture body");
-        build_cfg_method_function_with_upvars(
-            name,
-            &method.body,
-            method.execution_namespace.clone(),
-            true,
-            &registry,
-            module.plain_command_dispatch,
-            context.clone(),
-            false,
-        )
+        unit.methods
+            .get(id)
+            .unwrap_or_else(|| panic!("{name}: no method unit"))
+            .cfg
+            .clone()
     };
     let has_opaque_variable_barrier = |function: &Function| {
         function.blocks.values().any(|block| {
@@ -74,6 +70,7 @@ fn rooted_regexp_value_form_does_not_widen_runtime_selected_method_frame() {
 
 #[test]
 fn literal_upvar_proc_call_augments_defs() {
+    crate::install_surfaces();
     // Caller invokes a proc whose body has `upvar 1 caller_x x`.
     // The call should land with `caller_x` in its defs.
     let module = lower_module(
@@ -91,6 +88,7 @@ fn literal_upvar_proc_call_augments_defs() {
 
 #[test]
 fn alias_to_upvar_uses_its_prepended_frame_level() {
+    crate::install_surfaces();
     // Tcl 9.0.4: `bind` executes `upvar 1 target local`; assigning
     // `local` in `setter` therefore assigns `target` in its caller.
     // The frame descriptor and argv are both supplied by the closed
@@ -111,6 +109,7 @@ fn alias_to_upvar_uses_its_prepended_frame_level() {
 
 #[test]
 fn param_upvar_proc_call_resolves_call_site_arg() {
+    crate::install_surfaces();
     // `proc setter {name} { upvar 1 $name x }` aliased to whatever
     // the caller passes for `name`.  Call `setter my_var` should
     // augment the call with `my_var` in defs.
@@ -129,6 +128,7 @@ fn param_upvar_proc_call_resolves_call_site_arg() {
 
 #[test]
 fn early_and_late_aliases_to_upvar_proc_prepend_the_caller_target() {
+    crate::install_surfaces();
     for source in [
         "interp alias {} assign {} setter target\n\
              proc setter {name} { upvar 1 $name x; set x 1 }\n\
@@ -152,6 +152,7 @@ fn early_and_late_aliases_to_upvar_proc_prepend_the_caller_target() {
 
 #[test]
 fn alias_chain_preserves_prefix_order_for_upvar_proc_arguments() {
+    crate::install_surfaces();
     let module = lower_module(
         "proc setter {first name} { upvar 1 $name x; set x 1 }\n\
              interp alias {} inner {} setter first\n\
@@ -173,6 +174,7 @@ fn alias_chain_preserves_prefix_order_for_upvar_proc_arguments() {
 
 #[test]
 fn substituted_upvar_actual_is_opaque_not_a_literal_def() {
+    crate::install_surfaces();
     // The source spelling `$caller_var` is not the variable name passed
     // at runtime. No precise def may be manufactured from that spelling.
     let module = lower_module(
@@ -188,7 +190,7 @@ fn substituted_upvar_actual_is_opaque_not_a_literal_def() {
     );
     assert_eq!(
         cfg.top_level.caller_frame_barrier,
-        crate::dynamic_names::DynamicNameBarrier {
+        tcl_compiler::dynamic_names::DynamicNameBarrier {
             writes: true,
             destroys: false,
             reads: false,
@@ -198,6 +200,7 @@ fn substituted_upvar_actual_is_opaque_not_a_literal_def() {
 
 #[test]
 fn trailing_expansion_preserves_a_known_upvar_actual_prefix() {
+    crate::install_surfaces();
     let module = lower_module(
         "proc setter {name args} { upvar 1 $name x; set x 1 }\n\
              setter my_var {*}$rest",
@@ -210,6 +213,7 @@ fn trailing_expansion_preserves_a_known_upvar_actual_prefix() {
 
 #[test]
 fn expanded_upvar_actual_is_opaque_not_a_literal_def() {
+    crate::install_surfaces();
     let module = lower_module(
         "proc setter {name} { upvar 1 $name x; set x 1 }\n\
              setter {*}$actual",
@@ -223,7 +227,7 @@ fn expanded_upvar_actual_is_opaque_not_a_literal_def() {
     );
     assert_eq!(
         cfg.top_level.caller_frame_barrier,
-        crate::dynamic_names::DynamicNameBarrier {
+        tcl_compiler::dynamic_names::DynamicNameBarrier {
             writes: true,
             destroys: false,
             reads: false,
@@ -237,6 +241,7 @@ fn expanded_upvar_actual_is_opaque_not_a_literal_def() {
 /// substituted argument does.
 #[test]
 fn an_omitted_upvar_parameter_defines_its_default() {
+    crate::install_surfaces();
     let module = lower_module(
         "proc setter {{name n}} { upvar 1 $name x; set x 1 }\n\
              setter",
@@ -247,7 +252,7 @@ fn an_omitted_upvar_parameter_defines_its_default() {
     assert_eq!(defs, vec!["n".to_owned()]);
     assert_eq!(
         cfg.top_level.caller_frame_barrier,
-        crate::dynamic_names::DynamicNameBarrier::default()
+        tcl_compiler::dynamic_names::DynamicNameBarrier::default()
     );
     let module = lower_module(
         "proc setter {{name a(1)}} { upvar 1 $name x; set x 1 }\n\
@@ -256,7 +261,7 @@ fn an_omitted_upvar_parameter_defines_its_default() {
     let cfg = build_cfg(&module, false);
     assert_eq!(
         cfg.top_level.caller_frame_barrier,
-        crate::dynamic_names::DynamicNameBarrier {
+        tcl_compiler::dynamic_names::DynamicNameBarrier {
             writes: true,
             destroys: false,
             reads: false,
@@ -266,6 +271,7 @@ fn an_omitted_upvar_parameter_defines_its_default() {
 
 #[test]
 fn computed_or_expanded_direct_head_is_not_misidentified_as_a_static_callee() {
+    crate::install_surfaces();
     for call in ["$command target", "{*}$invocation"] {
         let module = lower_module(&format!(
             "proc setter {{name}} {{ upvar 1 $name x; set x 1 }}\n{call}"
@@ -273,7 +279,7 @@ fn computed_or_expanded_direct_head_is_not_misidentified_as_a_static_callee() {
         let cfg = build_cfg(&module, false);
         assert_eq!(
             cfg.top_level.caller_frame_barrier,
-            crate::dynamic_names::DynamicNameBarrier::default(),
+            tcl_compiler::dynamic_names::DynamicNameBarrier::default(),
             "call={call}"
         );
     }
@@ -281,6 +287,7 @@ fn computed_or_expanded_direct_head_is_not_misidentified_as_a_static_callee() {
 
 #[test]
 fn non_upvar_proc_call_unchanged() {
+    crate::install_surfaces();
     // No upvar in the callee — the call's defs should be empty.
     let module = lower_module("proc no_upvar {} { set x 1 }\nno_upvar");
     let cfg = build_cfg(&module, false);
@@ -291,6 +298,7 @@ fn non_upvar_proc_call_unchanged() {
 
 #[test]
 fn qualified_call_resolves_via_qualified_key() {
+    crate::install_surfaces();
     // `proc ::ns::setter` is registered under both `::ns::setter`
     // and `setter`.  A qualified call site `::ns::setter` should
     // resolve via the qualified key.
@@ -310,6 +318,7 @@ fn qualified_call_resolves_via_qualified_key() {
 
 #[test]
 fn cross_proc_call_inside_proc_body_augments_defs() {
+    crate::install_surfaces();
     // Outer proc calls an inner upvar-using proc.  The outer
     // proc's CFG should reflect the augmented defs.
     let module = lower_module(
@@ -329,6 +338,7 @@ fn cross_proc_call_inside_proc_body_augments_defs() {
 
 #[test]
 fn late_alias_call_inside_proc_uses_projected_global_write_summary() {
+    crate::install_surfaces();
     let module = lower_module(
         "proc ::mutate {} { global x; set x 99 }\n\
              namespace eval ::z {}\n\
@@ -350,6 +360,7 @@ fn late_alias_call_inside_proc_uses_projected_global_write_summary() {
 
 #[test]
 fn upvar_call_inside_if_branch_augments_defs() {
+    crate::install_surfaces();
     // Calls inside structured constructs (if branches, while
     // bodies, ...) must also be augmented — the wiring runs in
     // `lower_script`, which is invoked recursively for every
@@ -369,6 +380,7 @@ fn upvar_call_inside_if_branch_augments_defs() {
 
 #[test]
 fn empty_module_no_upvar_context_no_panic() {
+    crate::install_surfaces();
     // Empty module → empty upvar_procs and proc_params.  Building
     // a CFG should still succeed.
     let module = Module::default();
@@ -379,6 +391,7 @@ fn empty_module_no_upvar_context_no_panic() {
 
 #[test]
 fn build_cfg_function_does_not_apply_upvar_wiring() {
+    crate::install_surfaces();
     // `build_cfg_function` is the no-context variant used by
     // tests and one-off CFG construction.  It MUST NOT augment
     // defs even when the script calls a known upvar proc —

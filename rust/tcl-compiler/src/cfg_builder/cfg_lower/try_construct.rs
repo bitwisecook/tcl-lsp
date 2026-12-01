@@ -355,20 +355,6 @@ impl CfgBuilder<'_> {
         }
     }
 
-    /// The completion code named by the handler under its retained source
-    /// numeral grammar. Catalogue availability does not choose this grammar;
-    /// unavailable input permits only selectors on which all grammars agree.
-    #[cfg(test)]
-    pub(super) fn handler_code(
-        &self,
-        handler: &crate::ir::TryHandler,
-    ) -> Option<tcl_core_types::Code> {
-        crate::executable_ir::try_handler_code_in(
-            handler,
-            self.command_classes.source_numbers(self.config),
-        )
-    }
-
     /// The handlers of a `try` as the registry reads them
     /// ([`HandlerChain`]): each selector decoded with the target's own numeral
     /// grammar, so `on 010` is code 8 in Tcl 8.x and 10 in 9.0 (decoding it as

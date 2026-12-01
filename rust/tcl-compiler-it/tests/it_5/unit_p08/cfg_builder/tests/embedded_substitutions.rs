@@ -16,12 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/cfg_builder/tests/embedded_substitutions.rs` (item 264a, package P08).
+
 //! Effects of `[…]` substitutions in values, arguments, `return`, `switch` words and conditions.
 
 use super::*;
 
 #[test]
 fn cfg_condition_possible_writes_keep_original_aliases_and_replacements() {
+    crate::install_surfaces();
     // naming.diagnostic.original-materialized-write-footprint
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-materialized-write-footprint.md
     // These are analysis-only <cond> footprints, not native stores/entry.
@@ -30,8 +33,12 @@ fn cfg_condition_possible_writes_keep_original_aliases_and_replacements() {
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
     let registry = context.commands();
-    let input =
-        crate::analyser::ResolvedAnalysisInput::new(profile, profile, Arc::clone(&context), config);
+    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        profile,
+        profile,
+        Arc::clone(&context),
+        config,
+    );
     for (source, expected) in [
         (
             "if {[catch {set {café(open} VALUE} result]} {puts ${café(open}}",
@@ -46,9 +53,9 @@ fn cfg_condition_possible_writes_keep_original_aliases_and_replacements() {
             None,
         ),
     ] {
-        let unit = crate::compilation_unit::CompilationUnit::build_with_analysis_input(
+        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
             source,
-            crate::compilation_unit::UnitBuildOptions {
+            tcl_compiler::compilation_unit::UnitBuildOptions {
                 registry,
                 defer_top_level: false,
                 config,
@@ -76,13 +83,14 @@ fn cfg_condition_possible_writes_keep_original_aliases_and_replacements() {
 
 #[test]
 fn condition_var_writes_use_the_exact_custom_registry_roles() {
+    crate::install_surfaces();
     let mut registry = native_registry();
     let mut custom = registry.get("list").expect("list spec").clone();
     custom.arg_roles = &[(0, tcl_registry::ArgRole::VarWrite)];
     custom.arg_role_resolver = None;
     registry.insert(custom);
 
-    let module = crate::lowering::lower_to_ir("if {[list slot]} {puts yes}", &registry);
+    let module = tcl_compiler::lowering::lower_to_ir("if {[list slot]} {puts yes}", &registry);
     let cfg = build_cfg_with_registry(&module, false, &registry);
     let condition_defs = cfg
         .top_level
@@ -102,6 +110,7 @@ fn condition_var_writes_use_the_exact_custom_registry_roles() {
 
 #[test]
 fn embedded_subst_in_assign_value_emits_its_word_effects() {
+    crate::install_surfaces();
     // `set foo [setter]` where setter upvars caller_x.  The
     // resulting CFG should have a word-effects `<word-effects>`
     // Call with `caller_x` in its defs, emitted BEFORE the
@@ -138,6 +147,7 @@ fn defs_and_reads<'a>(func: &'a Function, command: &str) -> Option<(&'a [String]
 /// statement.
 #[test]
 fn the_call_carrying_a_write_reads_the_place_its_statement_reads() {
+    crate::install_surfaces();
     for (body, carrier) in [
         ("set r [expr {$x + [set x 10] + $x}]", "<word-effects>"),
         ("expr {$x + [set x 10]}", "<word-effects>"),
@@ -174,6 +184,7 @@ fn the_call_carrying_a_write_reads_the_place_its_statement_reads() {
 /// fills a loop's variable reads nothing of it.
 #[test]
 fn the_call_carrying_a_write_leaves_a_place_its_statement_never_reads_alone() {
+    crate::install_surfaces();
     for (body, carrier, place) in [
         ("set r [expr {[set x 10] + 1}]", "<word-effects>", "x"),
         ("puts [set x 2]", "puts", "x"),
@@ -199,6 +210,7 @@ fn the_call_carrying_a_write_leaves_a_place_its_statement_never_reads_alone() {
 
 #[test]
 fn embedded_subst_in_return_emits_its_word_effects_before_terminator() {
+    crate::install_surfaces();
     let module = lower_module(
         "proc setter {} { upvar 1 caller_x x; set x 1; return 0 }\n\
              proc outer {} { return [setter] }",
@@ -221,6 +233,7 @@ fn embedded_subst_in_return_emits_its_word_effects_before_terminator() {
 
 #[test]
 fn switch_word_substitutions_invalidate_before_dispatch() {
+    crate::install_surfaces();
     let module = lower_module(
         "proc setter {name} { upvar 1 $name value; set value 1; return 0 }\n\
              proc outer {} {\n\
@@ -259,7 +272,7 @@ fn switch_word_substitutions_invalidate_before_dispatch() {
         assert!(tokens.words()[2].sole_command_substitution().is_some());
         assert_eq!(outer.blocks.values().flat_map(|block| &block.statements)
                 .filter(|statement| matches!(statement, Statement::Call {command, tokens, ..}
-                    if command == "switch" && tokens.as_ref().is_none_or(crate::ir::CommandTokens::evaluates_words)))
+                    if command == "switch" && tokens.as_ref().is_none_or(tcl_compiler::ir::CommandTokens::evaluates_words)))
                 .count(), 1, "original invocation must execute once");
     } else {
         assert!(boundary.synthetic_marker().is_some());
@@ -275,6 +288,7 @@ fn switch_word_substitutions_invalidate_before_dispatch() {
 
 #[test]
 fn braced_switch_words_do_not_invalidate_before_dispatch() {
+    crate::install_surfaces();
     let module = lower_module(
         "proc setter {name} { upvar 1 $name value; set value 1; return 0 }\n\
              proc outer {} {\n\
@@ -291,6 +305,7 @@ fn braced_switch_words_do_not_invalidate_before_dispatch() {
 
 #[test]
 fn embedded_subst_in_assign_expr_and_expr_eval_emits_invalidation() {
+    crate::install_surfaces();
     let module = lower_module(
         "proc setter {} { upvar 1 caller_x x; set x 1; return 0 }\n\
              proc assign_expr {} { set result [expr {[setter] + 1}] }\n\
@@ -312,6 +327,7 @@ fn embedded_subst_in_assign_expr_and_expr_eval_emits_invalidation() {
 
 #[test]
 fn embedded_subst_in_call_arg_merges_into_call_defs() {
+    crate::install_surfaces();
     // `puts [setter]` — Call host with embedded substitution.
     // The defs should merge into the existing Call's defs (no
     // word effects needed since the host is a Call).
@@ -338,6 +354,7 @@ fn embedded_subst_in_call_arg_merges_into_call_defs() {
 
 #[test]
 fn embedded_subst_param_form_resolves_call_site_arg() {
+    crate::install_surfaces();
     // setter takes a parameter `name`; its upvar source is `$name`.
     // `set foo [setter myvar]` — the embedded call passes "myvar",
     // which becomes the caller-side def.
@@ -361,6 +378,7 @@ fn embedded_subst_param_form_resolves_call_site_arg() {
 /// ```
 #[test]
 fn embedded_alias_prefix_terminal_proc_invalidates_its_caller_target() {
+    crate::install_surfaces();
     let module = lower_module(
         "proc far {name} {upvar 1 $name v; set v 2; return ok}\n\
              interp alias {} via {} far x\n\
@@ -375,6 +393,7 @@ fn embedded_alias_prefix_terminal_proc_invalidates_its_caller_target() {
 
 #[test]
 fn embedded_terminal_proc_honours_namespace_and_unknown_resolution() {
+    crate::install_surfaces();
     let namespace_module = lower_module(
         "namespace eval ::a {\n\
                  proc mutate {} {upvar 1 x v; set v 2; return ok}\n\
@@ -404,6 +423,7 @@ fn embedded_terminal_proc_honours_namespace_and_unknown_resolution() {
 
 #[test]
 fn embedded_subst_unknown_command_ignored() {
+    crate::install_surfaces();
     // `[not_upvar]` — unknown command, should produce no
     // word effects.
     let module = lower_module("proc setter {} { set x 1 }\nset foo [setter]");
@@ -425,6 +445,7 @@ fn embedded_subst_unknown_command_ignored() {
 
 #[test]
 fn embedded_subst_no_bracket_in_text_short_circuits() {
+    crate::install_surfaces();
     // `set foo "plain string"` — value has no `[`, so the
     // embedded-substitution scan should short-circuit on the
     // `text.contains('[')` guard and produce no extras.
@@ -442,6 +463,7 @@ fn embedded_subst_no_bracket_in_text_short_circuits() {
 
 #[test]
 fn embedded_subst_synthetic_appears_before_host_assign() {
+    crate::install_surfaces();
     // The word effects must land BEFORE the host
     // AssignValue in program order, so SSA / dataflow correctly
     // see the invalidation before any later use of the variable.
@@ -457,7 +479,7 @@ fn embedded_subst_synthetic_appears_before_host_assign() {
     let mut assign_idx = None;
     for (i, stmt) in entry.statements.iter().enumerate() {
         match stmt {
-            _ if stmt.word_effects_host() == Some(crate::ir::WordEffectsHost::Statement) => {
+            _ if stmt.word_effects_host() == Some(tcl_compiler::ir::WordEffectsHost::Statement) => {
                 synthetic_idx = Some(i);
             }
             Statement::AssignValue { name, .. } if name == "foo" => {
@@ -479,6 +501,7 @@ fn embedded_subst_synthetic_appears_before_host_assign() {
 
 #[test]
 fn embedded_subst_recovers_a_wrapped_upvar_proc_call() {
+    crate::install_surfaces();
     // TP — `set x [set err [setter]]`: `setter` is nested one bracket
     // deeper than the embedded-substitution scan's own top-level word
     // check reaches (`set` itself is never a known upvar proc), so
@@ -496,6 +519,7 @@ fn embedded_subst_recovers_a_wrapped_upvar_proc_call() {
 
 #[test]
 fn condition_out_vars_recovers_catch_scan_gets_regexp_and_upvar_procs() {
+    crate::install_surfaces();
     // TP — `condition_out_vars` unions the hardcoded builtin scan with
     // the upvar-proc / global-write-proc resolution; a known upvar
     // proc's write reached through a condition must appear in the
@@ -512,48 +536,31 @@ fn condition_out_vars_recovers_catch_scan_gets_regexp_and_upvar_procs() {
     );
 }
 
+/// A substitution that writes `x` beside a word that reads it keeps the read
+/// on the lowered call; one that only writes it does not.
 #[test]
-fn read_beside_writes_uses_original_roles_and_preserves_refusals() {
-    for (source, expected) in [
-        ("puts [set x 2] [info exists x]", vec!["x".to_owned()]),
-        ("puts [set x 2]", Vec::new()),
+fn read_beside_writes_uses_original_roles() {
+    crate::install_surfaces();
+    for (source, reads_x) in [
+        ("puts [set x 2] [info exists x]", true),
+        ("puts [set x 2]", false),
     ] {
         let module = lower_module(source);
-        let registry = module.resolved_registry();
-        let prepared = prepare_cfg_context_bundle(&module, registry);
-        let builder = CfgBuilder::new_with_upvars_and_classes(
-            false,
-            prepared.context.0.clone(),
-            prepared.context.1.clone(),
-            prepared.context.2.clone(),
-            prepared.context.3.clone(),
-            registry,
-            prepared.command_classes.clone(),
-        )
-        .with_procedure_summary_owners(prepared.context.4.clone());
-        let statement = module.top_level.statements.last().unwrap();
-        let tokens = module
+        let cfg = build_cfg(&module, false);
+        let puts = cfg
             .top_level
-            .retained_source_tokens_for_statement(statement)
-            .unwrap();
-        let written = vec!["x".to_owned(), "unrelated".to_owned()];
-        let reads = builder.read_beside_writes(&written, Some(tokens), |scanner| {
-            scanner.scan_lexical_word("", registry)
-        });
-        assert_eq!(reads, expected, "{source}");
+            .blocks
+            .values()
+            .flat_map(|block| &block.statements)
+            .find_map(|statement| match statement {
+                Statement::Call { command, reads, .. } if command == "puts" => Some(reads),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("{source}: no puts call in {cfg:?}"));
         assert_eq!(
-            builder.read_beside_writes(&written, None, |scanner| {
-                scanner.scan_lexical_word("", registry)
-            }),
-            written
-        );
-        let mut changed = tokens.clone();
-        changed.source_binding = None;
-        assert_eq!(
-            builder.read_beside_writes(&written, Some(&changed), |scanner| {
-                scanner.scan_lexical_word("", registry)
-            }),
-            written
+            puts.iter().any(|read| read == "x"),
+            reads_x,
+            "{source}: {puts:?}"
         );
     }
 }

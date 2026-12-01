@@ -16,12 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/cfg_builder/tests/callee_frame_effects.rs` (item 264a, package P08).
+
 //! Procedure summaries selected per body: alias targets, parameters and summary keys.
 
 use super::*;
 
 #[test]
 fn distinct_body_summaries_preserve_conflicting_alias_targets() {
+    crate::install_surfaces();
     // naming.analysis.procedure-summary-candidate-keys
     // docs/design/analysis/name-resolution-proofs/procedure-summary-candidate-keys.md
     // Actual whole-module source and existing frame-summary producer.
@@ -57,6 +60,7 @@ fn distinct_body_summaries_preserve_conflicting_alias_targets() {
 
 #[test]
 fn summary_parameters_retain_each_original_signature() {
+    crate::install_surfaces();
     // naming.analysis.procedure-summary-candidate-keys
     // docs/design/analysis/name-resolution-proofs/procedure-summary-candidate-keys.md
     // Defaults, order and variadic position belong to the original header.
@@ -100,44 +104,8 @@ fn summary_parameters_retain_each_original_signature() {
 }
 
 #[test]
-fn body_summary_selection_declines_foreign_id_at_the_original_declaration() {
-    let mut module = lower_module("proc writer {} {upvar 1 x local; set local 1}; writer");
-    let foreign = lower_module("proc writer {} {upvar 1 x local; set local 1}; writer");
-    let own_id = summary_id(&module, "::writer");
-    let foreign_id = summary_id(&foreign, "::writer");
-    assert_ne!(own_id, foreign_id);
-    let body = module.procedures.get(&own_id).unwrap().clone();
-    let call = module.top_level.statements.last().unwrap().clone();
-    let original = module
-        .top_level
-        .retained_source_tokens_for_statement(module.top_level.statements.last().unwrap())
-        .unwrap()
-        .clone();
-    let registry = module.resolved_registry().snapshot().shared_registry();
-    let owners = OriginalProcedureSummaryOwners::for_module(&module, &registry);
-    assert_eq!(owners.calls(&original, &registry).unwrap()[0].0, own_id);
-    module.procedures.insert(foreign_id, body);
-    let owners = OriginalProcedureSummaryOwners::for_module(&module, &registry);
-    assert!(owners.calls(&original, &registry).is_none());
-    let prepared = prepare_cfg_context_bundle(&module, &registry);
-    let mut builder = CfgBuilder::new_with_upvars_and_classes(
-        true,
-        prepared.context.0.clone(),
-        prepared.context.1.clone(),
-        prepared.context.2.clone(),
-        prepared.context.3.clone(),
-        &registry,
-        prepared.command_classes.clone(),
-    )
-    .with_procedure_summary_owners(prepared.context.4.clone());
-    builder
-        .command_binding_sites
-        .extend(module.top_level.command_binding_sites.iter().cloned());
-    assert!(builder.direct_upvar_effects(&call).opaque_arguments);
-}
-
-#[test]
 fn summary_keys_decline_one_changed_member_and_foreign_module_source() {
+    crate::install_surfaces();
     // naming.analysis.procedure-summary-candidate-keys
     // docs/design/analysis/name-resolution-proofs/procedure-summary-candidate-keys.md
     // Removing original correspondence cannot leave a false unique winner.

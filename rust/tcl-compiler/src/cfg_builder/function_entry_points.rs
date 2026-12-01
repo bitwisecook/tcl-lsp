@@ -232,33 +232,6 @@ pub fn build_cfg_function_with_prepared_context(
     )
 }
 
-/// Test seam for building one method with an explicitly supplied context.
-#[cfg(test)]
-#[allow(clippy::too_many_arguments)]
-pub(super) fn build_cfg_method_function_with_upvars(
-    name: &str,
-    script: &Script,
-    execution_namespace: crate::ir::ExecutionNamespace,
-    inline_loops: bool,
-    registry: &CommandRegistry,
-    plain_command_dispatch: bool,
-    context: CfgContext,
-    widen_oo_dispatch: bool,
-) -> Function {
-    build_cfg_function_with_upvars_inner(
-        name,
-        script,
-        execution_namespace,
-        inline_loops,
-        registry,
-        plain_command_dispatch,
-        context,
-        widen_oo_dispatch,
-        None,
-        tcl_lexer::LexerConfig::for_profile(registry.profile()),
-    )
-}
-
 /// Build a method CFG using the module's already-prepared facts.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn build_cfg_method_function_with_prepared_context(

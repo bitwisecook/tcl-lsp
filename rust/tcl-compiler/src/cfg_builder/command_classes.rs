@@ -24,10 +24,6 @@ use crate::ir::{CommandTokens, Statement};
 use crate::registry_invocation::OwnedInvocationMetadataContext as CfgMetadataContext;
 use std::sync::Arc;
 use tcl_registry::CommandRegistry;
-#[cfg(test)]
-use tcl_registry::Traits;
-#[cfg(test)]
-use tcl_registry::hooks::LoweringHookId;
 
 impl CfgCommandClasses {
     fn proved_statement_command(stmt: &Statement) -> Option<&str> {
@@ -42,15 +38,6 @@ impl CfgCommandClasses {
         Self {
             registry: registry.snapshot(),
             metadata: CfgMetadataContext::Standalone,
-            #[cfg(test)]
-            semantics: registry.effective_semantics_for_dialect(
-                crate::environment_ingress::authoring_invocation_dialect(
-                    registry,
-                    None,
-                    // dialect-drift-ok: a #[cfg(test)] field of a standalone (no document) context
-                    tcl_lexer::LexerConfig::default(),
-                ),
-            ),
         }
     }
 
@@ -252,44 +239,6 @@ impl CfgCommandClasses {
                 };
                 joined.join(&codes)
             })
-    }
-
-    #[cfg(test)]
-    pub(super) fn for_dialect(dialect: Option<&str>) -> Self {
-        Self::from_registry(
-            tcl_registry::model::ingress::static_context_for(dialect.unwrap_or("tcl")).commands(),
-        )
-    }
-
-    #[cfg(test)]
-    pub(super) fn is_block_terminating_command(&self, command: &str) -> bool {
-        self.semantics
-            .command(command.trim_start_matches(':'))
-            .is_some_and(|facts| {
-                facts.has_traits(Traits::TERMINATES_BLOCK)
-                    && facts.lowering_hook() != Some(LoweringHookId::Return)
-            })
-    }
-
-    #[cfg(test)]
-    pub(super) fn is_tailcall_command(&self, command: &str) -> bool {
-        self.semantics
-            .command(command.trim_start_matches(':'))
-            .is_some_and(|facts| facts.has_traits(Traits::REPLACES_FRAME))
-    }
-
-    #[cfg(test)]
-    pub(super) fn is_loop_break_command(&self, name: &str) -> bool {
-        self.semantics
-            .command(name)
-            .is_some_and(|facts| facts.has_traits(Traits::BREAKS_LOOP))
-    }
-
-    #[cfg(test)]
-    pub(super) fn is_loop_continue_command(&self, name: &str) -> bool {
-        self.semantics
-            .command(name)
-            .is_some_and(|facts| facts.has_traits(Traits::CONTINUES_LOOP))
     }
 }
 

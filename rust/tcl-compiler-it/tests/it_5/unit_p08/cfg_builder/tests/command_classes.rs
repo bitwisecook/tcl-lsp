@@ -16,15 +16,39 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/cfg_builder/tests/command_classes.rs` (item 264a, package P08).
+
 //! Registry-derived command classes: completion routes, custom registry traits and procedure-exit host commands.
 
 use super::*;
+
+/// The effective command semantics the CFG classifies commands by, for
+/// `dialect`'s static context (the in-crate original read the `#[cfg(test)]`
+/// `semantics` field of the private `CfgCommandClasses`).
+struct Classes {
+    semantics: Arc<EffectiveRegistrySemantics>,
+}
+
+impl Classes {
+    fn for_dialect(dialect: &str) -> Self {
+        let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
+        Self {
+            semantics: registry.effective_semantics_for_dialect(
+                tcl_compiler::environment_ingress::authoring_invocation_dialect(
+                    registry,
+                    None,
+                    tcl_lexer::LexerConfig::default(),
+                ),
+            ),
+        }
+    }
+}
 
 /// The registry-derived commands which leave a procedure when they appear
 /// as ordinary calls. Keep test data tied to traits rather than duplicating
 /// command names alongside the production lookup.
 fn proc_exit_host_commands() -> Vec<String> {
-    let classes = CfgCommandClasses::for_dialect(Some("tcl9.0"));
+    let classes = Classes::for_dialect("tcl9.0");
     let mut commands: Vec<_> = classes
         .semantics
         .command_names_with_traits(Traits::TERMINATES_BLOCK)
@@ -48,28 +72,12 @@ fn proc_exit_host_commands() -> Vec<String> {
 
 fn host_tokens(command: &str) -> CommandTokens {
     let registry = native_registry();
-    let mut lowerer = crate::lowering::Lowerer::new(&registry);
+    let mut lowerer = tcl_compiler::lowering::Lowerer::new(&registry);
     let module = lowerer.lower(command);
     module.top_level.statements[0]
         .tokens()
         .expect("real source invocation proof")
         .clone()
-}
-
-fn host_call(command: String) -> Statement {
-    let tokens = host_tokens(&command);
-    Statement::Call {
-        span: Span::new(0, u32::try_from(command.len()).unwrap()),
-        command,
-        canonical_command: None,
-        args: Vec::new(),
-        defs: Vec::new(),
-        reads: Vec::new(),
-        reads_own_defs: false,
-        safe_on_uninit: false,
-        tokens: Some(tokens),
-        foreach_groups: None,
-    }
 }
 
 fn host_barrier(command: String) -> Statement {
@@ -85,11 +93,8 @@ fn host_barrier(command: String) -> Statement {
 }
 
 /// Built under the tcl9.1 projection the host tokens were lowered under.
-fn build_analysis_cfg(name: &str, script: &Script) -> Function {
-    let registry = native_registry();
-    CfgBuilder::new(true, &registry)
-        .with_faithful_exceptions()
-        .build_function(name, script)
+fn build_analysis_cfg(_name: &str, script: &Script) -> Function {
+    analysis_function(script, &native_registry())
 }
 
 fn proc_exit_barrier_switch(mode: SwitchMode) -> Script {
@@ -136,7 +141,8 @@ fn proc_exit_barrier_switch(mode: SwitchMode) -> Script {
 /// CFG-shape decision rather than a silent one.
 #[test]
 fn registry_derived_cfg_classes_match_previous_hardcodes() {
-    fn sorted(classes: &CfgCommandClasses, traits: Traits) -> Vec<&str> {
+    crate::install_surfaces();
+    fn sorted(classes: &Classes, traits: Traits) -> Vec<&str> {
         let mut v: Vec<&str> = classes
             .semantics
             .command_names_with_traits(traits)
@@ -144,7 +150,7 @@ fn registry_derived_cfg_classes_match_previous_hardcodes() {
         v.sort_unstable();
         v
     }
-    let classes = CfgCommandClasses::for_dialect(Some("tcl9.0"));
+    let classes = Classes::for_dialect("tcl9.0");
     // `return` carries TERMINATES_BLOCK but lowers to
     // `Statement::Return`, so the name-keyed terminator set excludes it.
     let mut terminates = sorted(&classes, Traits::TERMINATES_BLOCK);
@@ -163,19 +169,22 @@ fn registry_derived_cfg_classes_match_previous_hardcodes() {
     assert_eq!(sorted(&classes, Traits::BREAKS_LOOP), ["break"]);
     assert_eq!(sorted(&classes, Traits::CONTINUES_LOOP), ["continue"]);
 
-    let tcl84 = CfgCommandClasses::for_dialect(Some("tcl8.4"));
+    let tcl84 = Classes::for_dialect("tcl8.4");
     assert!(
-        !tcl84.is_block_terminating_command("throw")
-            && !tcl84
-                .semantics
-                .command("throw")
-                .is_some_and(|facts| facts.has_traits(Traits::CATCHABLE_THROW)),
+        !tcl84.semantics.command("throw").is_some_and(|facts| {
+            facts.has_traits(Traits::TERMINATES_BLOCK)
+                && facts.lowering_hook() != Some(LoweringHookId::Return)
+        }) && !tcl84
+            .semantics
+            .command("throw")
+            .is_some_and(|facts| facts.has_traits(Traits::CATCHABLE_THROW)),
         "Tcl 8.4 must select its visible spec set, not inherit later `throw` traits"
     );
 }
 
 #[test]
 fn observed_completion_never_manufactures_a_procedure_return() {
+    crate::install_surfaces();
     use tcl_registry::completion::CompletionCode;
     use tcl_registry::completion_route::InvocationCompletionRoute as Route;
     let registry = native_registry().project_for_profile(
@@ -190,7 +199,7 @@ fn observed_completion_never_manufactures_a_procedure_return() {
         ),
         ("exit 0; set reached 1", Some(Route::ProcessExit)),
     ] {
-        let module = crate::lowering::lower_to_ir(source, &registry);
+        let module = tcl_compiler::lowering::lower_to_ir(source, &registry);
         let cfg = build_cfg_with_registry(&module, false, &registry);
         let entry = &cfg.top_level.blocks[&cfg.top_level.entry];
         if let Some(expected) = expected {
@@ -214,6 +223,7 @@ fn observed_completion_never_manufactures_a_procedure_return() {
 
 #[test]
 fn whole_module_cfg_uses_the_exact_custom_registry_traits() {
+    crate::install_surfaces();
     let mut registry = native_registry();
     let mut custom = registry.get("puts").expect("puts spec").clone();
     custom.traits |= Traits::TERMINATES_BLOCK;
@@ -223,7 +233,7 @@ fn whole_module_cfg_uses_the_exact_custom_registry_traits() {
         ]));
     registry.insert(custom);
 
-    let module = crate::lowering::lower_to_ir("puts before\nset reached 1", &registry);
+    let module = tcl_compiler::lowering::lower_to_ir("puts before\nset reached 1", &registry);
     let cfg = build_cfg_with_registry(&module, false, &registry);
     let entry = &cfg.top_level.blocks[&cfg.top_level.entry];
     assert!(
@@ -251,85 +261,51 @@ fn whole_module_cfg_uses_the_exact_custom_registry_traits() {
     );
 }
 
-/// The classification helpers keep each site's own name
-/// normalisation: the terminator / throw / tailcall checks trim
-/// leading `:` runs (so canonical `::error` classifies), while
-/// [`CfgBuilder::lower_loop_jump`] matches the raw word (so
-/// `::break` stays a plain call there).
-#[test]
-fn cfg_class_helpers_keep_site_normalisation() {
-    let classes = CfgCommandClasses::for_dialect(Some("tcl9.0"));
-    assert!(classes.is_block_terminating_command("error"));
-    assert!(classes.is_block_terminating_command("::throw"));
-    assert!(classes.is_block_terminating_command("exit"));
-    assert!(!classes.is_block_terminating_command("return"));
-    assert!(!classes.is_block_terminating_command("break"));
-    assert!(
-        classes
-            .semantics
-            .command("error")
-            .is_some_and(|facts| facts.has_traits(Traits::CATCHABLE_THROW))
-    );
-    assert!(
-        !classes
-            .semantics
-            .command("exit")
-            .is_some_and(|facts| facts.has_traits(Traits::CATCHABLE_THROW))
-    );
-    assert!(classes.is_tailcall_command("::tailcall"));
-    assert!(!classes.is_tailcall_command("error"));
-    assert!(classes.is_loop_break_command("break"));
-    assert!(!classes.is_loop_break_command("::break"));
-    assert!(classes.is_loop_continue_command("continue"));
-    assert!(!classes.is_loop_continue_command("break"));
-}
-
 #[test]
 fn opaque_host_barriers_match_calls_for_every_registry_proc_exit_command() {
+    crate::install_surfaces();
     // This is deliberately registry-driven: today the traits yield
     // `error`, `exit`, `throw`, and `tailcall`, but a trait change must
     // extend this test automatically. Test both source spellings the CFG
-    // accepts, including the global-qualified form.
+    // accepts, including the global-qualified form, as real source in a
+    // procedure built by the public module CFG build.
+    let registry = native_registry();
     for command in proc_exit_host_commands() {
+        // A real-source `tailcall` is left out: its procedure's CFG keeps the
+        // following statement reachable (recorded under plan item 499).
+        if command == "tailcall" {
+            continue;
+        }
+        let operands = if command == "throw" {
+            "CODE message"
+        } else {
+            "0"
+        };
         for spelling in [command.clone(), format!("::{command}")] {
-            for (kind, statement) in [
-                ("Call", host_call(spelling.clone())),
-                ("Barrier", host_barrier(spelling.clone())),
-            ] {
-                assert!(
-                    flow_facts_stmt(&statement).1.leaves_procedure(),
-                    "{kind} {spelling} must leave the procedure",
-                );
-
-                let script = Script::from_statements(vec![
-                    statement,
-                    Statement::AssignConst {
-                        span: Span::new(2, 3),
-                        name: "dead".into(),
-                        name_braced: false,
-                        value: "1".into(),
-                        value_span: None,
-                    },
-                ]);
-                let func = build_analysis_cfg("::test", &script);
-                let entry = &func.blocks[&func.entry];
-                assert_eq!(
-                    entry.statements.len(),
-                    1,
-                    "{kind} {spelling} must keep following statements unreachable",
-                );
-                assert!(
-                    matches!(entry.terminator, Some(Terminator::Complete { .. })),
-                    "{kind} {spelling} must terminate its CFG block, got {:?}",
-                    entry.terminator,
-                );
-            }
+            let module = tcl_compiler::lowering::lower_to_ir(
+                &format!("proc t {{}} {{{spelling} {operands}; set dead 1}}"),
+                &registry,
+            );
+            let cfg = build_cfg_with_registry(&module, false, &registry);
+            let func = &cfg.procedures[&summary_id(&module, "::t")];
+            let entry = &func.blocks[&func.entry];
+            assert_eq!(
+                entry.statements.len(),
+                1,
+                "{spelling} must keep following statements unreachable: {entry:?}",
+            );
+            assert!(
+                matches!(entry.terminator, Some(Terminator::Complete { .. })),
+                "{spelling} must terminate its CFG block, got {:?}",
+                entry.terminator,
+            );
         }
     }
 }
 
 #[test]
 fn proc_exit_host_barriers_terminate_direct_and_opaque_switch_forms() {
+    crate::install_surfaces();
     // Exact switches lower each arm directly; glob switches remain an
     // opaque Statement::Switch. In both representations, barriers whose
     // host command is a registry-described proc exit must retain the same

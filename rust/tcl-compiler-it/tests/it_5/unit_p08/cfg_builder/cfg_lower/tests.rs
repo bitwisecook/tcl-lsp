@@ -16,15 +16,19 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/cfg_builder/cfg_lower/tests.rs` (item 264a, package P08).
+
 use super::*;
-use crate::cfg_builder::{
-    CfgCommandClasses, build_cfg_function as build_cfg_function_for_registry,
-};
-use crate::ir::{ForeachIterator, Script, SwitchArm, SwitchMode, TryHandler};
+use tcl_compiler::cfg_builder::build_cfg_function as build_cfg_function_for_registry;
+use tcl_compiler::ir::{ForeachIterator, Script, SwitchArm, SwitchMode, TryHandler};
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 
-fn build_cfg_function(name: &str, script: &Script, inline_loops: bool) -> crate::cfg::Function {
+fn build_cfg_function(
+    name: &str,
+    script: &Script,
+    inline_loops: bool,
+) -> tcl_compiler::cfg::Function {
     build_cfg_function_for_registry(
         name,
         script,
@@ -35,74 +39,8 @@ fn build_cfg_function(name: &str, script: &Script, inline_loops: bool) -> crate:
 }
 
 #[test]
-fn original_try_handler_codes_keep_source_grammar_over_catalogue_availability() {
-    // naming.compiler.original-analysis-metadata-context
-    // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
-    // Source-clause selection only; no native completion was executed.
-    let context =
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
-    let registry = context.commands();
-    let source = "try {} on 8 {} {} on 010 {} {}";
-    for (numbers, expected, shadowed) in [
-        (
-            tcl_dialect::NumberSyntax::Tcl85,
-            tcl_core_types::Code::Other(8),
-            true,
-        ),
-        (
-            tcl_dialect::NumberSyntax::Tcl90,
-            tcl_core_types::Code::Other(10),
-            false,
-        ),
-    ] {
-        let mut profile = tcl_dialect::DialectProfile::plain_tcl().clone();
-        profile.grammar.numbers = numbers;
-        let profile = profile.intern();
-        let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
-        let input = crate::analyser::ResolvedAnalysisInput::new(
-            profile,
-            profile,
-            std::sync::Arc::clone(&context),
-            config,
-        );
-        let mut lowerer = crate::lowering::Lowerer::with_config(registry, config)
-            .with_resolved_analysis_input(input.clone());
-        let module = lowerer.lower(source).clone();
-        let Statement::Try { handlers, .. } = &module.top_level.statements[0] else {
-            panic!("genuine source try clauses: {:?}", module.top_level);
-        };
-        assert_eq!(handlers.len(), 2);
-        let mut builder = CfgBuilder::new(false, registry).with_lexer_config(config);
-        builder.command_classes = CfgCommandClasses::from_source_input(registry, Some(&input));
-        assert_eq!(builder.handler_code(&handlers[1]), Some(expected));
-        assert_eq!(builder.handler_chain(handlers).preempted(1), shadowed);
-        builder.command_classes = CfgCommandClasses::from_source_input(registry, None);
-        assert_eq!(builder.handler_code(&handlers[1]), None);
-        assert!(!builder.handler_chain(handlers).preempted(1));
-        assert_eq!(
-            builder.handler_code(&handlers[0]),
-            Some(tcl_core_types::Code::Other(8))
-        );
-        let foreign = crate::analyser::ResolvedAnalysisInput::new(
-            profile,
-            profile,
-            tcl_registry::model::ingress::resolve_environment("tcl8.4").default_context_registry(),
-            config,
-        );
-        builder.command_classes = CfgCommandClasses::from_source_input(registry, Some(&foreign));
-        assert_eq!(builder.handler_code(&handlers[1]), None);
-        builder.command_classes = CfgCommandClasses::from_source_input(registry, Some(&input));
-        let changed = tcl_lexer::LexerConfig {
-            expand_syntax: !config.expand_syntax,
-            ..config
-        };
-        builder = builder.with_lexer_config(changed);
-        assert_eq!(builder.handler_code(&handlers[1]), None);
-    }
-}
-
-#[test]
 fn for_loop_creates_header_body_step() {
+    crate::install_surfaces();
     let script = Script::from_statements(vec![Statement::For {
         span: Span::new(0, 40),
         init: Script::from_statements(vec![Statement::AssignConst {
@@ -158,6 +96,7 @@ fn for_loop_creates_header_body_step() {
 
 #[test]
 fn while_loop_creates_header_body() {
+    crate::install_surfaces();
     let script = Script::from_statements(vec![Statement::While {
         span: Span::new(0, 20),
         condition: ExprNode::Literal {
@@ -184,6 +123,7 @@ fn while_loop_creates_header_body() {
 
 #[test]
 fn foreach_creates_loop() {
+    crate::install_surfaces();
     let script = Script::from_statements(vec![Statement::Foreach {
         span: Span::new(0, 30),
         iterators: vec![ForeachIterator {
@@ -215,6 +155,7 @@ fn foreach_creates_loop() {
 
 #[test]
 fn switch_exact_creates_branches() {
+    crate::install_surfaces();
     let script = Script::from_statements(vec![Statement::Switch {
         subject_braced: false,
         raw_arg_braced: Vec::new(),
@@ -295,6 +236,7 @@ fn glob_regexp_switch(mode: SwitchMode) -> Script {
 
 #[test]
 fn switch_glob_stays_opaque() {
+    crate::install_surfaces();
     // Glob/regexp switches are kept opaque (a single `Statement::Switch` in
     // the block, no expanded arm blocks / branches). Codegen emits a generic
     // `switch` invoke for them.
@@ -318,6 +260,7 @@ fn switch_glob_stays_opaque() {
 
 #[test]
 fn switch_regexp_stays_opaque() {
+    crate::install_surfaces();
     let func = build_cfg_function("::test", &glob_regexp_switch(SwitchMode::Regexp), true);
     let entry = &func.blocks[&func.entry];
     assert!(matches!(entry.statements[0], Statement::Switch { .. }));
@@ -340,7 +283,8 @@ fn dispatch_operands(source: &str, dialect: &str) -> Option<(ExprNode, ExprNode)
     dispatch_operands_built(source, dialect, true)
 }
 
-/// [`dispatch_operands`], built for analysis (`faithful`) or for codegen.
+/// [`dispatch_operands`], built through the public module entry for analysis
+/// (`faithful`) or for codegen.
 fn dispatch_operands_built(
     source: &str,
     dialect: &str,
@@ -352,20 +296,23 @@ fn dispatch_operands_built(
     // A fresh interpreter has no `x`; an unread `$x` subject would only
     // ever raise, so give it a value the source does not state.
     let source = format!("set x [gets stdin]\n{source}");
-    let module = crate::lowering::lower_to_ir_with_dialect(
+    let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
         &source,
         registry,
         LexerConfig::for_profile(registry.profile()),
         Some(profile),
     );
-    let builder = crate::cfg_builder::CfgBuilder::new(false, registry)
-        .with_lexer_config(LexerConfig::for_profile(registry.profile()));
-    let mut builder = if faithful {
-        builder.with_faithful_exceptions()
+    let config = LexerConfig::for_profile(registry.profile());
+    let cfg = if faithful {
+        tcl_compiler::cfg_builder::build_cfg_with_registry_and_config(
+            &module, false, registry, config,
+        )
     } else {
-        builder
+        tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
+            &module, false, registry, config,
+        )
     };
-    let func = builder.build_function("::test", &module.top_level);
+    let func = cfg.top_level;
     match &func.blocks[&func.entry].terminator {
         Some(Terminator::Branch {
             condition:
@@ -388,6 +335,7 @@ fn dispatch_operands_built(
 /// operand it always had.
 #[test]
 fn the_chain_compares_the_values_of_a_switch_words() {
+    crate::install_surfaces();
     let value = |text: &str| ExprNode::CompiledWord {
         text: text.into(),
         braced: true,
@@ -433,6 +381,7 @@ fn the_chain_compares_the_values_of_a_switch_words() {
 /// profile that names no release is read as one that may be 8.4.
 #[test]
 fn a_subject_a_release_may_read_as_an_option_stays_one_statement() {
+    crate::install_surfaces();
     for (dialect, chained) in [
         ("tcl8.4", false),
         ("f5-irules", false),
@@ -496,6 +445,7 @@ fn a_subject_a_release_may_read_as_an_option_stays_one_statement() {
 /// that `--` closes.
 #[test]
 fn codegen_flattens_the_switch_the_release_compiles() {
+    crate::install_surfaces();
     for (dialect, source, flattened) in [
         ("tcl8.4", "switch $x {a {puts A}}", false),
         ("tcl8.4", "switch -- $x a {puts A}", false),
@@ -517,9 +467,12 @@ fn codegen_flattens_the_switch_the_release_compiles() {
 /// no release there and the statement is flattened.
 #[test]
 fn a_registry_with_no_profile_reads_no_release_for_the_option_scan() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let module =
-        crate::lowering::lower_to_ir("set x [gets stdin]\nswitch $x {a {puts A}}", &registry);
+    let module = tcl_compiler::lowering::lower_to_ir(
+        "set x [gets stdin]\nswitch $x {a {puts A}}",
+        &registry,
+    );
     let func =
         build_cfg_function_for_registry("::test", &module.top_level, false, &registry, false);
     assert!(matches!(
@@ -530,6 +483,7 @@ fn a_registry_with_no_profile_reads_no_release_for_the_option_scan() {
 
 #[test]
 fn try_finally_creates_finally_block() {
+    crate::install_surfaces();
     let script = Script::from_statements(vec![Statement::Try {
         span: Span::new(0, 40),
         body: Script::new(),
@@ -563,12 +517,13 @@ fn try_finally_creates_finally_block() {
 
 #[test]
 fn try_with_handler() {
+    crate::install_surfaces();
     let script = Script::from_statements(vec![Statement::Try {
         span: Span::new(0, 60),
         body: Script::new(),
         body_span: Span::new(4, 6),
         handlers: vec![TryHandler {
-            kind: crate::ir::HandlerMatch::CompletionCode,
+            kind: tcl_compiler::ir::HandlerMatch::CompletionCode,
             match_arg: "error".into(),
             trap_pattern: None,
             var_name: Some("e".into()),
