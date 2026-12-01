@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,395 are in the 174 candidate packages below and 959 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,402 are in the 176 candidate packages below and 952 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -170,3 +170,5 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P170 has 5 installed iteration-entry candidates; preserve Tcl/Jim/F5 controls and verify item 117a/117b boundaries.
 - R264-P171 has 3 no-install core purity-domain candidates using local descriptors.
 - R264-P172 has 4 installed event scanner candidates; R264-P173 has 1 cross-surface definition-body candidate; R264-P174 has 1 iRules event-flow candidate.
+- R264-P175 has 3 no-install CommandSpec synopsis candidates using local forms.
+- R264-P176 has 4 no-install documentation-example rewrite candidates; carry or recreate the test-local validator without widening visibility.
