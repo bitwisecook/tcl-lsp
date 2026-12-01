@@ -4495,10 +4495,10 @@ name = "tcl-bigip-query"
 version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
- "chrono",
  "dns-lookup",
  "indexmap",
  "ipnet",
+ "jiff",
  "libm",
  "regex",
  "rustls",
