@@ -27,7 +27,7 @@
 
 use std::path::{Path, PathBuf};
 
-use chrono::Utc;
+use jiff::Timestamp;
 
 use crate::errors::TclPkgError;
 
@@ -205,7 +205,10 @@ pub fn create_venv(venv_path: &Path, opts: &CreateOptions) -> Result<PathBuf, Tc
         format!("tcl_version = {version_str}"),
         format!("tcl_executable = {tclsh_display}"),
         "venv_tool = tcl-lsp".to_string(),
-        format!("created = {}", Utc::now().format("%Y-%m-%dT%H:%M:%SZ")),
+        format!(
+            "created = {}",
+            Timestamp::now().strftime("%Y-%m-%dT%H:%M:%SZ")
+        ),
         format!("prompt = {prompt_label}"),
         format!(
             "include-system-site-packages = {}",
