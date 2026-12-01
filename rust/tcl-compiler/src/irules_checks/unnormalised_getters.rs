@@ -20,29 +20,11 @@
 
 use super::{IrulesCheckPayload, IrulesCheckWarning, IrulesSourceQuery, is_irules};
 use crate::compilation_unit::CompilationUnit;
-#[cfg(test)]
-use crate::irules_checks::FunctionUnit;
-#[cfg(test)]
-use crate::irules_checks::irules_function_source_config;
 use crate::sccp::cfg_order;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
-
-/// Whether `cmd` is a registered iRules getter that carries the
-/// `-normalized` option in its [`tcl_registry::CommandSpec`].
-///
-/// Replaces the previous hardcoded `NORMALISED_FLAG_COMMANDS` table:
-/// the registry's own option list is the single source of truth, so
-/// adding `-normalized` to a new command's spec automatically
-/// extends the IRULE3102 surface.
-#[cfg(test)]
-pub(super) fn supports_normalized_flag(registry: &CommandRegistry, cmd: &str) -> bool {
-    registry
-        .get(cmd)
-        .is_some_and(|spec| spec.options.iter().any(|opt| opt.name == "-normalized"))
-}
 
 /// Return `true` when `args` suggests a *getter* invocation — no args,
 /// or every arg starts with `-` (all flags, no positional value).
@@ -188,14 +170,4 @@ fn original_getter_source_warnings(
         }
     }
     Some(warnings)
-}
-
-#[cfg(test)]
-pub(super) fn unnormalised_getter_source_config(
-    module: &crate::ir::Module,
-    function: &FunctionUnit,
-    registry: &CommandRegistry,
-    standalone_module: bool,
-) -> Option<tcl_lexer::LexerConfig> {
-    irules_function_source_config(module, function, registry, standalone_module)
 }

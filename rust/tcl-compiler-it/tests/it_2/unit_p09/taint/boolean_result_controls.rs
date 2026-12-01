@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::compilation_unit::CompilationUnit;
+use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_registry::CommandRegistry;
 
@@ -26,7 +26,7 @@ fn t100_operands(src: &str) -> Vec<String> {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry: &CommandRegistry = context.commands();
     let cu = CompilationUnit::build_for_profile(src, registry, false, profile);
-    super::find_taint_warnings_for_cu(&cu, registry, Some(profile))
+    tcl_compiler::taint::find_taint_warnings_for_cu(&cu, registry, Some(profile))
         .into_iter()
         .filter(|warning| warning.code == DiagCode::T100)
         .map(|warning| warning.variable)
@@ -35,6 +35,7 @@ fn t100_operands(src: &str) -> Vec<String> {
 
 #[test]
 fn a_comparison_result_is_not_tainted_2506() {
+    crate::install_surfaces();
     let operands = t100_operands(
         "set line [gets stdin]\nset trimmed [string trimleft $line]\n\
              set is_empty [expr {$trimmed eq \"\"}]\n\

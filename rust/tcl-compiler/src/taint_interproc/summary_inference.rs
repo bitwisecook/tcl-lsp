@@ -183,16 +183,6 @@ pub(super) fn return_word_uses_from_versions(
     out
 }
 
-#[cfg(test)]
-pub(super) fn word_uses_from_versions(
-    text: &str,
-    versions: &HashMap<Symbol, u32>,
-    ssa: &SsaFunction,
-    config: tcl_lexer::LexerConfig,
-) -> HashMap<Symbol, u32> {
-    return_word_uses_from_versions(text, versions, ssa, config).uses
-}
-
 /// Whether `fu`'s return taint is a **constant** — the same value whatever
 /// taint map [`collect_return_taint`] is handed — so the whole summary can be
 /// produced without running the dataflow at all.

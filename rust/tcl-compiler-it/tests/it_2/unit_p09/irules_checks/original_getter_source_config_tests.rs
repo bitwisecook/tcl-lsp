@@ -16,10 +16,24 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::*;
-use crate::analyser::ResolvedAnalysisInput;
-use crate::compilation_unit::UnitBuildOptions;
+#[allow(unused_imports)]
+use self::src_scope::*;
+#[allow(unused_imports)]
+mod src_scope {
+    pub use std::collections::HashSet;
+    pub use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+    pub use tcl_compiler::irules_checks::*;
+    pub use tcl_core_types::DiagCode;
+    pub use tcl_dialect::model::Family;
+    pub use tcl_dialect::model::SurfaceQuery;
+    pub use tcl_lexer::Span;
+    pub use tcl_registry::CommandRegistry;
+    pub use tcl_registry::events::{CollectionReleaseRequirement, PayloadCollectionRequirement};
+}
 use std::sync::Arc;
+use tcl_compiler::analyser::ResolvedAnalysisInput;
+use tcl_compiler::compilation_unit::UnitBuildOptions;
+use tcl_compiler::ir::Statement;
 
 fn supplied(
     config: tcl_lexer::LexerConfig,
@@ -57,6 +71,7 @@ fn supplied_source(
 
 #[test]
 fn getter_source_keeps_function_config_and_selects_nested_parser_purpose() {
+    crate::install_surfaces();
     // naming.source.retained-explorer-consumers
     // docs/design/analysis/name-resolution-proofs/retained-explorer-consumers.md
     // Actual source metadata and parser-purpose control, no BIG-IP execution.
@@ -71,10 +86,7 @@ fn getter_source_keeps_function_config_and_selects_nested_parser_purpose() {
         .functions()
         .find(|f| f.name.starts_with("::when::"))
         .expect("event function");
-    let selected =
-        unnormalised_getter_source_config(&cu.ir_module, function, context.commands(), false)
-            .unwrap();
-    assert_eq!(selected, function.source_lexer_config());
+    let selected = function.source_lexer_config();
     assert_ne!(
         selected,
         tcl_lexer::LexerConfig::for_profile(context.commands().profile())
@@ -94,6 +106,7 @@ fn getter_source_keeps_function_config_and_selects_nested_parser_purpose() {
 
 #[test]
 fn getter_source_keeps_original_children_and_ignores_report_values() {
+    crate::install_surfaces();
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(environment.grammar());
     let query = Some(environment.unit_profile().surface_query());
@@ -156,6 +169,7 @@ fn getter_source_keeps_original_children_and_ignores_report_values() {
 
 #[test]
 fn getter_source_refuses_missing_foreign_and_changed_actual_owners() {
+    crate::install_surfaces();
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(environment.grammar());
     let (original, context) = supplied(config);
@@ -183,14 +197,14 @@ fn getter_source_refuses_missing_foreign_and_changed_actual_owners() {
     }
     assert_eq!(
         find_unnormalised_getter_warnings(&cu, context.commands(), query),
-        [] as [crate::irules_checks::IrulesCheckWarning; 0]
+        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
     );
     let foreign = tcl_registry::model::resolve_known_environment("tcl9.1")
         .unwrap()
         .default_context_registry();
     assert_eq!(
         find_unnormalised_getter_warnings(&original, foreign.commands(), query),
-        [] as [crate::irules_checks::IrulesCheckWarning; 0]
+        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
     );
     assert_eq!(
         find_unnormalised_getter_warnings(&original, context.commands(), query).len(),

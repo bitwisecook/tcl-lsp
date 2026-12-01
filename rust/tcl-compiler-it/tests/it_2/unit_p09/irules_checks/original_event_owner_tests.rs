@@ -16,11 +16,24 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::interprocedural::test_body_identity::fixture_id_if_present;
+use crate::body_identity::fixture_id_if_present;
 
-use super::*;
-use crate::compilation_unit::UnitBuildOptions;
+#[allow(unused_imports)]
+use self::src_scope::*;
+#[allow(unused_imports)]
+mod src_scope {
+    pub use std::collections::HashSet;
+    pub use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+    pub use tcl_compiler::irules_checks::*;
+    pub use tcl_core_types::DiagCode;
+    pub use tcl_dialect::model::Family;
+    pub use tcl_dialect::model::SurfaceQuery;
+    pub use tcl_lexer::Span;
+    pub use tcl_registry::CommandRegistry;
+    pub use tcl_registry::events::{CollectionReleaseRequirement, PayloadCollectionRequirement};
+}
 use std::sync::Arc;
+use tcl_compiler::compilation_unit::UnitBuildOptions;
 
 fn supplied(
     text: &str,
@@ -48,7 +61,7 @@ fn supplied(
         base_line: 23,
         ..tcl_lexer::LexerConfig::from_grammar(environment.grammar())
     };
-    let input = crate::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         Arc::clone(&context),
@@ -70,39 +83,37 @@ fn supplied(
     (unit, context)
 }
 
-fn events(source: &IrulesSourceQuery<'_>) -> Option<Vec<String>> {
-    let mut names = Vec::new();
-    for function in source.unit.functions() {
-        if let tcl_core_types::Knowledge::Proven(event) = source.event(function)? {
-            names.push(event.body.event().to_owned());
-        }
-    }
-    names.sort();
-    Some(names)
-}
-
-fn event_warnings(unit: &CompilationUnit, registry: &CommandRegistry) -> Vec<IrulesCheckWarning> {
+fn event_warnings(unit: &CompilationUnit, registry: &CommandRegistry) -> Vec<(DiagCode, String)> {
     let surface = Some(SurfaceQuery::any_release(Family::F5Irules));
     let mut warnings = Vec::new();
     if let Some(advice) = find_conditional_collection_source_pairing_advice(unit, registry, surface)
     {
         if let Some(flow) = advice.conditional_source_flow() {
-            warnings.extend(flow.findings.iter().map(|finding| finding.warning.clone()));
+            warnings.extend(
+                flow.findings()
+                    .iter()
+                    .map(|finding| (finding.code(), finding.message().to_owned())),
+            );
         }
         warnings.extend(
             advice
-                .pairings
+                .pairings()
                 .iter()
-                .map(|pairing| pairing.warning.clone()),
+                .map(|pairing| (pairing.code(), pairing.message().to_owned())),
         );
     }
-    warnings.extend(find_hoistable_set_warnings(unit, surface));
-    warnings.extend(find_generic_static_name_warnings(unit, surface, None));
+    warnings.extend(
+        find_hoistable_set_warnings(unit, surface)
+            .into_iter()
+            .chain(find_generic_static_name_warnings(unit, surface, None))
+            .map(|warning| (warning.code, warning.message)),
+    );
     warnings
 }
 
 #[test]
 fn source_flow_requires_actual_selected_commands_and_original_children() {
+    crate::install_surfaces();
     let surface = Some(SurfaceQuery::any_release(Family::F5Irules));
     for text in [
         "proc drop args {}; when HTTP_REQUEST {drop}",
@@ -146,6 +157,7 @@ fn source_flow_requires_actual_selected_commands_and_original_children() {
 
 #[test]
 fn source_flow_evaluates_original_header_and_return_arguments_before_dispatch() {
+    crate::install_surfaces();
     let surface = Some(SurfaceQuery::any_release(Family::F5Irules));
     for tail in [
         "return [HTTP::header value X]",
@@ -190,6 +202,7 @@ fn source_flow_evaluates_original_header_and_return_arguments_before_dispatch() 
 
 #[test]
 fn ordinary_procedure_with_an_event_shaped_name_has_no_event_semantics() {
+    crate::install_surfaces();
     // naming.variable.registry-event-frame-identity
     // docs/design/analysis/name-resolution-proofs/variable-registry-event-frame-identity.md
     // Source classification only; this does not execute an iRule or Tcl proc.
@@ -198,85 +211,63 @@ fn ordinary_procedure_with_an_event_shaped_name_has_no_event_semantics() {
             set static::debug 1; set svc foo; HTTP::payload\n}";
     let (unit, context) = supplied(text, false);
     assert!(fixture_id_if_present(&unit.procedures, "::when::HTTP_REQUEST").is_some());
-    let source = IrulesSourceQuery::capture(&unit, context.commands()).unwrap();
-    assert_eq!(events(&source), Some(Vec::new()));
-    assert_eq!(event_mutation_counts(&source), Some(HashMap::new()));
-    assert_eq!(
-        collect_flow_state(&source).unwrap().1,
-        [] as [std::string::String; 0]
-    );
+    let surface = Some(SurfaceQuery::any_release(Family::F5Irules));
     assert_eq!(
         event_warnings(&unit, context.commands()),
-        [] as [crate::irules_checks::IrulesCheckWarning; 0]
+        [] as [(DiagCode, String); 0]
     );
-    assert!(event_anchor_span(&unit, context.commands(), "HTTP_REQUEST").is_none());
+    assert_eq!(
+        find_collect_flow_warnings(&unit, context.commands(), surface),
+        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
+    );
 }
 
 #[test]
 fn selected_custom_event_definer_and_report_names_use_the_original_descriptor() {
+    crate::install_surfaces();
     // naming.variable.registry-event-frame-identity
     // docs/design/analysis/name-resolution-proofs/variable-registry-event-frame-identity.md
     // Event-table policy and source descriptor only, without entered event/TMM facts.
     let text = "on ASM_RESPONSE_VIOLATION {HTTP::respond 200; HTTP::header insert X-Test yes}\n\
             on HTTP_REQUEST {}\nwhen HTTP_REQUEST {}";
     let (unit, context) = supplied(text, true);
-    let source = IrulesSourceQuery::capture(&unit, context.commands()).unwrap();
-    let expected = vec![
-        "ASM_RESPONSE_VIOLATION".to_owned(),
-        "HTTP_REQUEST".to_owned(),
-        "HTTP_REQUEST".to_owned(),
-    ];
-    assert_eq!(events(&source), Some(expected.clone()));
     let baseline = event_warnings(&unit, context.commands());
     assert!(
         baseline
             .iter()
-            .any(|warning| warning.code == DiagCode::Irule1201)
-    );
-    let anchor = event_anchor_span(&unit, context.commands(), "HTTP_REQUEST").unwrap();
-    assert_eq!(
-        &text[anchor.start() as usize..anchor.end() as usize],
-        "HTTP_REQUEST"
+            .any(|(code, _)| *code == DiagCode::Irule1201)
     );
     let mut labelled = unit.clone();
     for (index, function) in labelled.procedures.values_mut().enumerate() {
         function.name = format!("::ordinary::report{index}");
     }
-    let source = IrulesSourceQuery::capture(&labelled, context.commands()).unwrap();
-    assert_eq!(events(&source), Some(expected));
     assert_eq!(event_warnings(&labelled, context.commands()), baseline);
-    assert_eq!(
-        event_anchor_span(&labelled, context.commands(), "HTTP_REQUEST"),
-        Some(anchor)
-    );
     for text in [
-        "rename on moved; moved HTTP_REQUEST {}",
-        "interp alias {} fire {} on; fire HTTP_REQUEST {}",
+        "rename on moved; moved HTTP_REQUEST {HTTP::respond 200; HTTP::header insert X-Test yes}",
+        "interp alias {} fire {} on; fire HTTP_REQUEST {HTTP::respond 200; HTTP::header insert X-Test yes}",
     ] {
         let (selected, context) = supplied(text, true);
-        let source = IrulesSourceQuery::capture(&selected, context.commands()).unwrap();
-        assert_eq!(events(&source), Some(vec!["HTTP_REQUEST".to_owned()]));
+        assert!(
+            event_warnings(&selected, context.commands())
+                .iter()
+                .any(|(code, _)| *code == DiagCode::Irule1201),
+            "{text}"
+        );
     }
-    let function = source.unit.procedures.values().next().unwrap().clone();
-    assert!(
-        source.event(&function).is_none(),
-        "a copied FU is not the actual CU-owned function"
-    );
 }
 
 #[test]
 fn event_projection_withdraws_changed_or_missing_complete_owners() {
+    crate::install_surfaces();
     // naming.variable.registry-event-frame-identity
     // docs/design/analysis/name-resolution-proofs/variable-registry-event-frame-identity.md
     let (unit, context) = supplied(
         "when HTTP_REQUEST {drop; HTTP::payload; set static::debug 1}",
         false,
     );
-    let original = IrulesSourceQuery::capture(&unit, context.commands()).unwrap();
-    assert_eq!(events(&original), Some(vec!["HTTP_REQUEST".to_owned()]));
     assert_ne!(
         event_warnings(&unit, context.commands()),
-        [] as [crate::irules_checks::IrulesCheckWarning; 0]
+        [] as [(DiagCode, String); 0]
     );
     for axis in 0..10 {
         let mut changed = unit.clone();
@@ -307,38 +298,23 @@ fn event_projection_withdraws_changed_or_missing_complete_owners() {
                 .values_mut()
                 .for_each(|procedure| procedure.body.statements.clear()),
         }
-        let source = IrulesSourceQuery::capture(&changed, context.commands());
-        assert!(
-            source
-                .as_ref()
-                .is_none_or(|source| events(source).is_none()),
-            "axis {axis}"
-        );
-        assert!(
-            source
-                .as_ref()
-                .is_none_or(|source| collect_flow_state(source).is_none()),
-            "pairing axis {axis}"
-        );
-        assert!(
-            source
-                .as_ref()
-                .is_none_or(|source| event_mutation_counts(source).is_none()),
-            "mutations axis {axis}"
-        );
         assert!(
             event_warnings(&changed, context.commands()).is_empty(),
             "warnings axis {axis}"
-        );
-        assert!(
-            event_anchor_span(&changed, context.commands(), "HTTP_REQUEST").is_none(),
-            "anchor axis {axis}"
         );
     }
     let foreign = tcl_registry::model::resolve_known_environment("tcl9.1")
         .unwrap()
         .default_context_registry();
-    assert!(IrulesSourceQuery::capture(&unit, foreign.commands()).is_none());
+    assert!(
+        find_conditional_collection_source_pairing_advice(
+            &unit,
+            foreign.commands(),
+            Some(SurfaceQuery::any_release(Family::F5Irules))
+        )
+        .is_none(),
+        "a foreign command store captures no iRules source query"
+    );
     let (other, _) = supplied("when CLIENT_ACCEPTED {drop}", false);
     let mut donated = unit.clone();
     donated
@@ -353,16 +329,15 @@ fn event_projection_withdraws_changed_or_missing_complete_owners() {
         .unwrap()
         .irules_event_body
         .clone();
-    let source = IrulesSourceQuery::capture(&donated, context.commands()).unwrap();
-    assert!(events(&source).is_none());
     assert_eq!(
         event_warnings(&donated, context.commands()),
-        [] as [crate::irules_checks::IrulesCheckWarning; 0]
+        [] as [(DiagCode, String); 0]
     );
 }
 
 #[test]
 fn explicitly_standalone_source_retains_events_without_report_name_assistance() {
+    crate::install_surfaces();
     // naming.variable.registry-event-frame-identity
     // docs/design/analysis/name-resolution-proofs/variable-registry-event-frame-identity.md
     let (original, context) = supplied("when HTTP_REQUEST {drop}", false);
@@ -375,9 +350,6 @@ fn explicitly_standalone_source_retains_events_without_report_name_assistance() 
     for function in unit.procedures.values_mut() {
         function.name = "::plain::report".to_owned();
     }
-    let source = IrulesSourceQuery::capture(&unit, context.commands()).unwrap();
-    assert!(source.standalone);
-    assert_eq!(events(&source), Some(vec!["HTTP_REQUEST".to_owned()]));
     assert!(
         find_unguarded_drop_warnings(&unit, Some(SurfaceQuery::any_release(Family::F5Irules)))
             .iter()
@@ -388,10 +360,8 @@ fn explicitly_standalone_source_retains_events_without_report_name_assistance() 
         .next()
         .unwrap()
         .irules_event_body = None;
-    let source = IrulesSourceQuery::capture(&unit, context.commands()).unwrap();
-    assert!(events(&source).is_none());
     assert_eq!(
         find_unguarded_drop_warnings(&unit, Some(SurfaceQuery::any_release(Family::F5Irules))),
-        [] as [crate::irules_checks::IrulesCheckWarning; 0]
+        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
     );
 }

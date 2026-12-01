@@ -25,3 +25,8 @@
 //! - `shimmer`
 //! - `taint`
 //! - `taint_interproc`
+
+mod irules_checks;
+mod shimmer;
+mod taint;
+mod taint_interproc;

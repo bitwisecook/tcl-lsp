@@ -966,19 +966,3 @@ fn check_incr_read(
         related,
     });
 }
-
-#[cfg(test)]
-pub(crate) fn find_use_site_shimmers(
-    cfg: &CfgFunction,
-    commit_ctx: &super::commit::CommitCtx<'_>,
-    (executable_blocks, in_force): (
-        &HashSet<BlockId>,
-        &HashMap<(BlockId, ValueKey), TypeLattice>,
-    ),
-    facts: &super::ShimmerFacts,
-) -> Vec<ShimmerWarning> {
-    find_use_site_shimmers_with_context(cfg, commit_ctx, (executable_blocks, in_force), facts)
-}
-
-#[cfg(test)]
-mod tests;

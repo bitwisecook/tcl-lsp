@@ -75,8 +75,6 @@ pub(super) use source_reads::{SourceWarningMetadata, original_scalar_reference_n
 #[cfg(test)]
 pub(super) use source_reads::{operand_read_taint, reference_root_with_config};
 pub(super) use statement_warnings::emit_statement_warnings;
-#[cfg(test)]
-pub(super) use statement_warnings::parse_taint_command_substitution;
 
 /// Constructed publication labels used by the isolated lookup fixtures.
 #[cfg(test)]

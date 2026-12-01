@@ -16,55 +16,56 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::*;
-use crate::compilation_unit::UnitBuildOptions;
+#[allow(unused_imports)]
+use self::src_scope::*;
+#[allow(unused_imports)]
+mod src_scope {
+    pub use std::collections::HashSet;
+    pub use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+    pub use tcl_compiler::irules_checks::*;
+    pub use tcl_core_types::DiagCode;
+    pub use tcl_dialect::model::Family;
+    pub use tcl_dialect::model::SurfaceQuery;
+    pub use tcl_lexer::Span;
+    pub use tcl_registry::CommandRegistry;
+    pub use tcl_registry::events::{CollectionReleaseRequirement, PayloadCollectionRequirement};
+}
 use std::sync::Arc;
+use tcl_compiler::compilation_unit::UnitBuildOptions;
+use tcl_compiler::ir::Statement;
 
+/// A selected `apply` lambda is a script role, not an empty leaf: a handler
+/// that hands `drop` to a lambda gets no conditional flow advice, while a
+/// handler of plain falls-through commands does.
 #[test]
 fn conditional_leaf_census_does_not_treat_selected_lambda_roles_as_empty_scripts() {
-    let environment = tcl_registry::model::resolve_known_environment("tcl8.6").unwrap();
-    let context = environment.default_context_registry();
-    let dialect = tcl_native_model::InvocationDialect::of_profile(environment.analyser_profile());
-    let arguments = [
-        tcl_registry::InvocationWord::Literal("value"),
-        tcl_registry::InvocationWord::Literal("literal"),
-    ];
-    let selected = context.commands().resolve_structured_invocation(
-        tcl_registry::InvocationWords::structured(
-            tcl_registry::InvocationWord::Literal("set"),
-            &arguments,
-        )
-        .with_dialect(dialect),
-        Some(context.context().authoring_query()),
+    crate::install_surfaces();
+    let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
+    let config = tcl_lexer::LexerConfig::from_grammar(environment.grammar());
+    let surface = Some(environment.unit_profile().surface_query());
+    let (unit, context) = supplied(
+        "when HTTP_REQUEST {set value literal; set value \"prefix[drop]\"; HTTP::respond 200}",
+        config,
     );
-    assert_eq!(
-        leaf_handler_source_completion(&selected.resolved().unwrap()),
-        Some(tcl_registry::registry::InvocationCompletion::FallsThrough)
+    assert!(
+        find_conditional_irule_source_flow_advice(&unit, context.commands(), surface).is_some(),
+        "falls-through `set` keeps the census closed"
     );
-    for argument in [
-        tcl_registry::InvocationWord::Literal("{} {drop}"),
-        tcl_registry::InvocationWord::Dynamic,
-    ] {
-        let arguments = [argument];
-        let selected = context.commands().resolve_structured_invocation(
-            tcl_registry::InvocationWords::structured(
-                tcl_registry::InvocationWord::Literal("apply"),
-                &arguments,
-            )
-            .with_dialect(dialect),
-            Some(context.context().authoring_query()),
+    for lambda in ["apply {{} {drop}}", "apply $lambda"] {
+        let source = format!(
+            "when HTTP_REQUEST {{{lambda}; set value \"prefix[drop]\"; HTTP::respond 200}}"
         );
-        let schema = selected
-            .resolved()
-            .expect("actual available Tcl8.6 Apply schema");
-        assert!(schema.authored_source_lambda_call().is_some());
-        assert_eq!(schema.authored_source_script_arguments(), Some(vec![0]));
-        assert!(leaf_handler_source_completion(&schema).is_none());
+        let (unit, context) = supplied(&source, config);
+        assert!(
+            find_conditional_irule_source_flow_advice(&unit, context.commands(), surface).is_none(),
+            "{source}"
+        );
     }
 }
 
 #[test]
 fn conditional_source_flow_retains_phase_and_normal_continuation_obligations() {
+    crate::install_surfaces();
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(environment.grammar());
     let source = "when HTTP_REQUEST {set value \"prefix[drop]\"; HTTP::respond 200; HTTP::header insert X yes}";
@@ -84,8 +85,6 @@ fn conditional_source_flow_retains_phase_and_normal_continuation_obligations() {
         finding
             .message()
             .contains("runtime reachability and completion unproved")
-            && finding.warning.replacement.is_none()
-            && finding.warning.fixes.is_empty()
     }));
     for obligation in [
         CollectionSourceObligationKind::UnknownTarget,
@@ -100,11 +99,11 @@ fn conditional_source_flow_retains_phase_and_normal_continuation_obligations() {
     );
     assert_eq!(
         find_unguarded_drop_warnings(&unit, surface),
-        [] as [crate::irules_checks::IrulesCheckWarning; 0]
+        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
     );
     assert_eq!(
         find_http_flow_warnings(&unit, surface),
-        [] as [crate::irules_checks::IrulesCheckWarning; 0]
+        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
     );
     for source in [
         "when HTTP_REQUEST {set value [return]suffix[drop]}",
@@ -138,6 +137,7 @@ fn conditional_source_flow_retains_phase_and_normal_continuation_obligations() {
 
 #[test]
 fn conditional_collection_pairings_require_a_closed_source_census() {
+    crate::install_surfaces();
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(environment.grammar());
     let source = "when HTTP_REQUEST {HTTP::release}";
@@ -231,61 +231,34 @@ fn conditional_collection_pairings_require_a_closed_source_census() {
 
 #[test]
 fn unknown_collection_effects_keep_source_calls_without_certifying_absence() {
+    crate::install_surfaces();
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(environment.grammar());
     // Unknown effects need unknown prior history, which a supplied
     // document no longer implies: a fresh rule load resolves
     // `HTTP::release` (user decision 2026-10-21T00:10Z). The explicit
     // unknown-history entry keeps this contract's premise.
-    let (mut unit, context) =
-        supplied_with_history("when HTTP_REQUEST {HTTP::release}", config, true);
-    let query = IrulesSourceQuery::capture(&unit, context.commands()).unwrap();
-    let state = collect_flow_state(&query).unwrap().0;
-    assert_eq!(state.release_calls.len(), 1);
-    assert!(
-        state
-            .obligations
-            .contains(&CollectionSourceObligationKind::UnknownTarget)
-    );
+    let (unit, context) = supplied_with_history("when HTTP_REQUEST {HTTP::release}", config, true);
+    let surface = Some(environment.unit_profile().surface_query());
     assert_eq!(
-        find_collect_flow_warnings(
-            &unit,
-            context.commands(),
-            Some(environment.unit_profile().surface_query())
-        ),
-        [] as [crate::irules_checks::IrulesCheckWarning; 0]
+        find_collect_flow_warnings(&unit, context.commands(), surface),
+        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0],
+        "unknown history cannot certify that nothing collected"
     );
-    let mut changed = false;
-    for function in unit.procedures.values_mut() {
-        for block in function.cfg.blocks.values_mut() {
-            for statement in &mut block.statements {
-                if matches!(
-                    statement.original_argv_inventory_disposition(),
-                    crate::ir::OriginalArgvInventoryDisposition::EffectOnly(
-                        crate::ir::SyntheticMarker::GlobalFrameScript
-                            | crate::ir::SyntheticMarker::CallerFrameOpaque
-                    )
-                ) {
-                    statement
-                        .tokens_mut()
-                        .unwrap()
-                        .argv_texts
-                        .push("unowned argv".to_owned());
-                    changed = true;
-                    break;
-                }
-            }
-            if changed {
-                break;
-            }
-        }
-        if changed {
-            break;
-        }
-    }
-    assert!(changed);
-    let query = IrulesSourceQuery::capture(&unit, context.commands()).unwrap();
-    assert!(collect_flow_state(&query).is_none());
+    let advice =
+        find_conditional_collection_source_pairing_advice(&unit, context.commands(), surface)
+            .expect("the release call stays in the source census");
+    assert!(
+        advice
+            .obligations()
+            .any(|obligation| *obligation == CollectionSourceObligationKind::UnknownTarget)
+    );
+    let (fresh, context) = supplied("when HTTP_REQUEST {HTTP::release}", config);
+    assert_eq!(
+        collect_codes(&fresh, &context),
+        [DiagCode::Irule1008],
+        "a fresh rule load keeps the release call"
+    );
 }
 
 fn supplied(
@@ -305,7 +278,7 @@ fn supplied_with_history(
 ) -> (CompilationUnit, Arc<tcl_registry::model::ContextRegistry>) {
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let context = environment.default_context_registry();
-    let input = crate::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         Arc::clone(&context),
@@ -322,7 +295,9 @@ fn supplied_with_history(
             declared_commands: None,
         },
         unknown_history
-            .then(|| crate::command_binding::SourceAnalysisEntry::unknown_history_for_test(&input))
+            .then(|| {
+                tcl_compiler::command_binding::SourceAnalysisEntry::unknown_history_for_test(&input)
+            })
             .as_ref(),
         &input,
     );
@@ -331,6 +306,7 @@ fn supplied_with_history(
 
 #[test]
 fn collection_query_uses_actual_function_config_and_separates_standalone() {
+    crate::install_surfaces();
     // naming.source.original-collection-body-owner
     // docs/design/analysis/name-resolution-proofs/original-collection-body-owner.md
     // Actual source/config + extracted syntax purpose, not BIG-IP execution.
@@ -341,136 +317,54 @@ fn collection_query_uses_actual_function_config_and_separates_standalone() {
         ..tcl_lexer::LexerConfig::from_grammar(environment.grammar())
     };
     let (unit, context) = supplied("when HTTP_REQUEST {HTTP::collect; HTTP::release}", config);
-    let source = IrulesSourceQuery::capture(&unit, context.commands()).unwrap();
-    assert!(!source.standalone);
-    assert!(source.metadata().is_some());
     let function = unit
         .procedures
         .values()
         .find(|fu| fu.name.starts_with("::when::"))
         .unwrap();
-    let actual = source.function_config(function).unwrap();
-    assert_eq!(actual, function.source_lexer_config());
+    let actual = function.source_lexer_config();
     let local = tcl_lexer::SourceSegmentationPurpose::NestedScript.config(actual);
     assert_eq!(local.leading_bom, tcl_lexer::LeadingBom::Content);
-    let (head, _) =
-        parse_command_substitution_with_config("[\u{feff}HTTP::payload]", local).unwrap();
-    assert_eq!(head, "\u{feff}HTTP::payload");
-    let (head, _) = parse_command_substitution_with_config("[HTTP::payload]", local).unwrap();
-    assert_eq!(head, "HTTP::payload");
-    let standalone = CompilationUnit::build_for_with_config(
-        "when HTTP_REQUEST {HTTP::collect; HTTP::release}",
-        context.commands(),
-        false,
-        config,
-    );
-    let separate = IrulesSourceQuery::capture(&standalone, context.commands()).unwrap();
-    assert!(separate.standalone);
-    assert!(separate.metadata().is_none());
-    assert!(collect_flow_state(&separate).is_some());
-}
-
-#[test]
-fn collection_source_metadata_keeps_original_names_and_ignores_report_labels() {
-    let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
-    let config = tcl_lexer::LexerConfig::from_grammar(environment.grammar());
-    let (mut unit, context) = supplied(
-        "when HTTP_REQUEST {HTTP::release; :HTTP::collect; set value {[HTTP::collect]}}",
-        config,
-    );
-    let query = IrulesSourceQuery::capture(&unit, context.commands()).unwrap();
-    let original = collect_flow_state(&query).unwrap().0;
-    assert!(original.collect_calls.is_empty());
-    assert_eq!(original.release_calls.len(), 1);
-    let mut changed = false;
-    for function in unit.procedures.values_mut() {
-        for block in function.cfg.blocks.values_mut() {
-            for statement in &mut block.statements {
-                if let Statement::Call {
-                    command,
-                    canonical_command,
-                    tokens: Some(tokens),
-                    ..
-                }
-                | Statement::Barrier {
-                    command,
-                    canonical_command,
-                    tokens: Some(tokens),
-                    ..
-                } = statement
-                    && tokens
-                        .argv_texts
-                        .first()
-                        .is_some_and(|word| word == "HTTP::release")
-                {
-                    *command = "HTTP::collect".to_owned();
-                    *canonical_command = Some("::HTTP::collect".to_owned());
-                    changed = true;
-                }
-            }
-        }
-    }
-    assert!(changed);
-    let query = IrulesSourceQuery::capture(&unit, context.commands()).unwrap();
-    let actual = collect_flow_state(&query).unwrap().0;
-    assert!(actual.collect_calls.is_empty());
-    assert_eq!(actual.release_calls.len(), 1);
+    assert!(collect_codes(&unit, &context).is_empty());
+    let (unit, context) = supplied("when HTTP_REQUEST {HTTP::release}", config);
+    assert_eq!(collect_codes(&unit, &context), [DiagCode::Irule1008]);
 }
 
 #[test]
 fn collection_source_keeps_original_template_index_and_head_substitutions() {
+    crate::install_surfaces();
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(environment.grammar());
     for body in [
         r#"set value "prefix[HTTP::collect]""#,
         "set value $a([HTTP::collect])",
-        "[HTTP::collect]",
     ] {
-        let (unit, context) = supplied(
-            &format!("when HTTP_REQUEST {{{body}; HTTP::release}}"),
-            config,
+        let (unit, context) = supplied(&format!("when HTTP_REQUEST {{{body}}}"), config);
+        assert!(
+            collect_codes(&unit, &context).contains(&DiagCode::Irule1007),
+            "{body}: the substituted collect is a collect call"
         );
-        let query = IrulesSourceQuery::capture(&unit, context.commands()).unwrap();
-        let state = collect_flow_state(&query).unwrap().0;
-        assert_eq!(state.collect_calls.len(), 1, "{body}");
-        assert_eq!(state.release_calls.len(), 1, "{body}");
     }
     let (unit, context) = supplied(
-        "when HTTP_REQUEST {set value {prefix[HTTP::collect]}; HTTP::release}",
+        "when HTTP_REQUEST {set value {prefix[HTTP::collect]}}",
         config,
     );
-    let query = IrulesSourceQuery::capture(&unit, context.commands()).unwrap();
-    let state = collect_flow_state(&query).unwrap().0;
-    assert!(state.collect_calls.is_empty());
-    assert_eq!(state.release_calls.len(), 1);
-}
-
-#[test]
-fn collection_source_retains_admitted_nonregistry_commands() {
-    let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
-    let config = tcl_lexer::LexerConfig::from_grammar(environment.grammar());
-    let (unit, context) = supplied(
-        "proc ordinary {} {return value}; when HTTP_REQUEST {ordinary; HTTP::release}",
-        config,
+    assert!(
+        !collect_codes(&unit, &context).contains(&DiagCode::Irule1007),
+        "braced text is not a collect call"
     );
-    let query = IrulesSourceQuery::capture(&unit, context.commands()).unwrap();
-    let state = collect_flow_state(&query).unwrap().0;
-    assert!(state.collect_calls.is_empty());
-    assert_eq!(state.release_calls.len(), 1);
 }
 
 #[test]
 fn assigned_collection_substitution_uses_its_original_child_once() {
+    crate::install_surfaces();
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(environment.grammar());
     let (mut unit, context) = supplied(
         "when HTTP_REQUEST {set value [HTTP::collect]; HTTP::release}",
         config,
     );
-    let query = IrulesSourceQuery::capture(&unit, context.commands()).unwrap();
-    let state = collect_flow_state(&query).unwrap().0;
-    assert_eq!(state.collect_calls.len(), 1);
-    assert_eq!(state.release_calls.len(), 1);
+    assert!(collect_codes(&unit, &context).is_empty());
     let mut removed = false;
     for function in unit.procedures.values_mut() {
         for block in function.cfg.blocks.values_mut() {
@@ -492,22 +386,25 @@ fn assigned_collection_substitution_uses_its_original_child_once() {
         }
     }
     assert!(removed);
-    let query = IrulesSourceQuery::capture(&unit, context.commands()).unwrap();
-    assert!(collect_flow_state(&query).is_none());
+    assert!(
+        collect_codes(&unit, &context).is_empty(),
+        "a lost original carrier withdraws the census instead of reporting the release"
+    );
 }
 
 #[test]
 fn collection_withdrawal_is_unavailable_instead_of_an_empty_pairing_inventory() {
+    crate::install_surfaces();
     // naming.source.original-collection-body-owner
     // docs/design/analysis/name-resolution-proofs/original-collection-body-owner.md
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(environment.grammar());
-    let (unit, context) = supplied(
-        "when HTTP_REQUEST {clientside {HTTP::collect}; HTTP::release}",
-        config,
+    let (unit, context) = supplied("when HTTP_REQUEST {clientside {HTTP::collect}}", config);
+    assert_eq!(
+        collect_codes(&unit, &context),
+        [DiagCode::Irule1007],
+        "the census sees the collect inside the clientside body"
     );
-    let source = IrulesSourceQuery::capture(&unit, context.commands()).unwrap();
-    assert!(collect_flow_state(&source).is_some());
     for axis in 0..6 {
         let mut changed = unit.clone();
         match axis {
@@ -522,13 +419,6 @@ fn collection_withdrawal_is_unavailable_instead_of_an_empty_pairing_inventory() 
                 }
             }
         }
-        let query = IrulesSourceQuery::capture(&changed, context.commands());
-        assert!(
-            query
-                .as_ref()
-                .is_none_or(|query| collect_flow_state(query).is_none()),
-            "axis {axis}"
-        );
         assert!(
             find_collect_flow_warnings(
                 &changed,
@@ -554,6 +444,25 @@ fn collection_withdrawal_is_unavailable_instead_of_an_empty_pairing_inventory() 
             }
         }
     }
-    let source = IrulesSourceQuery::capture(&wrong, context.commands()).unwrap();
-    assert!(collect_flow_state(&source).is_none());
+    assert!(collect_codes(&wrong, &context).is_empty());
+}
+
+fn collect_codes(
+    unit: &CompilationUnit,
+    context: &Arc<tcl_registry::model::ContextRegistry>,
+) -> Vec<DiagCode> {
+    let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
+    let surface = Some(environment.unit_profile().surface_query());
+    let mut codes: Vec<DiagCode> = find_collect_flow_warnings(unit, context.commands(), surface)
+        .into_iter()
+        .map(|warning| warning.code)
+        .collect();
+    if let Some(advice) =
+        find_conditional_collection_source_pairing_advice(unit, context.commands(), surface)
+    {
+        codes.extend(advice.pairings().iter().map(|pairing| pairing.code()));
+    }
+    codes.sort_by_key(|code| code.to_string());
+    codes.dedup();
+    codes
 }

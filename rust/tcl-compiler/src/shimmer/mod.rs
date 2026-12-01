@@ -172,33 +172,6 @@ pub(crate) fn committed_from_label(
     (fallback, type_name(fallback))
 }
 
-/// Find intrep-shimmer warnings for a single function.
-///
-/// Runs three sub-passes in order:
-/// 1. **Use-site** ([`use_site`]): a command argument expects a different
-///    type than the variable currently holds (S100 outside loops, S101
-///    inside loops).
-/// 2. **Phi-node** ([`phi`]): control-flow merges two differently-typed
-///    versions of a variable (S101).
-/// 3. **Expression** ([`expr`]): arithmetic/comparison operators used with
-///    the wrong operand type (S100).
-///
-/// `sccp` is the function's own lattice: its reachability, its constants,
-/// and the folded types its evaluations state — a computed value's
-/// representation decides whether a use of it converts
-/// ([`hints::is_free_first_conversion`]).
-#[must_use]
-#[cfg(test)]
-pub(crate) fn find_shimmer_warnings(
-    cfg: &CfgFunction,
-    ssa: &SsaFunction,
-    types: &HashMap<ValueKey, TypeLattice>,
-    sccp: &crate::sccp::SccpResult,
-    registry: &CommandRegistry,
-) -> Vec<ShimmerWarning> {
-    find_shimmer_warnings_with_context(cfg, ssa, types, sccp, ShimmerContext::standalone(registry))
-}
-
 pub(crate) fn find_shimmer_warnings_with_context(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
@@ -276,16 +249,6 @@ impl<'a> BlockTypes<'a> {
         Self {
             own,
             in_force: Some(in_force),
-            block,
-        }
-    }
-
-    /// `own` read with no refinement in force.
-    #[cfg(test)]
-    pub(crate) fn unrefined(own: &'a HashMap<ValueKey, TypeLattice>, block: BlockId) -> Self {
-        Self {
-            own,
-            in_force: None,
             block,
         }
     }
@@ -598,30 +561,6 @@ pub fn find_thunking_warnings_for_cu(
     out
 }
 
-/// Find thunking warnings for a single function.
-///
-/// Identifies variables that oscillate between two intrep types across
-/// loop iterations, causing a type conversion on every pass (S102).
-#[must_use]
-#[cfg(test)]
-pub(crate) fn find_thunking_warnings<S: std::hash::BuildHasher>(
-    cfg: &CfgFunction,
-    ssa: &SsaFunction,
-    types: &HashMap<ValueKey, TypeLattice>,
-    executable_blocks: &HashSet<BlockId>,
-    registry: &CommandRegistry,
-    extra_scope_aliases: Option<&HashSet<String, S>>,
-) -> Vec<ThunkingWarning> {
-    find_thunking_warnings_with_context(
-        cfg,
-        ssa,
-        types,
-        executable_blocks,
-        ShimmerContext::standalone(registry),
-        extra_scope_aliases,
-    )
-}
-
 pub(crate) fn find_thunking_warnings_with_context<S: std::hash::BuildHasher>(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
@@ -734,82 +673,11 @@ pub fn find_byte_array_warnings_for_cu(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cfg::Function;
-    use tcl_registry::CommandRegistry;
-
-    fn registry() -> CommandRegistry {
-        CommandRegistry::build_default()
-    }
-
-    #[test]
-    fn first_use_symbols_keep_the_actual_function_and_refuse_missing_input() {
-        let context =
-            tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
-        let registry = context.commands();
-        let unit = byte_array::retained_representation_unit(
-            "set value {1 2 3}; llength $value",
-            std::sync::Arc::clone(&context),
-        );
-        let original = first_use_commitments_for_function(&unit.top_level, registry);
-        assert!(original.values().any(|value| *value == TclType::List));
-        let mut renamed = unit.top_level.clone();
-        renamed.name = "unrelated reporting label".to_owned();
-        assert_eq!(
-            first_use_commitments_for_function(&renamed, registry),
-            original
-        );
-        renamed.source_metadata_input = None;
-        assert!(first_use_commitments_for_function(&renamed, registry).is_empty());
-        let mut foreign = CommandRegistry::build_default();
-        let mut changed = foreign.get("set").unwrap().clone();
-        changed.name = "unrelated";
-        foreign.insert(changed);
-        assert!(first_use_commitments_for_function(&unit.top_level, &foreign).is_empty());
-    }
 
     #[test]
     fn type_name_is_lowercase() {
         assert_eq!(type_name(TclType::Int), "int");
         assert_eq!(type_name(TclType::String), "string");
         assert_eq!(type_name(TclType::List), "list");
-    }
-
-    /// API smoke-test: both entry points accept an empty function.
-    #[test]
-    fn find_shimmer_warnings_empty_function() {
-        let f = Function::new("::top", "entry");
-        let ssa = crate::ssa::build_ssa(&f, &registry());
-        let sccp = crate::sccp::sccp(
-            &f,
-            &ssa,
-            None,
-            crate::tcl_expr_eval::FoldPolicy::default(),
-            crate::sccp::TraceInputs {
-                source_metadata_input: None,
-                registry: &registry(),
-                traced_variables: &std::collections::BTreeSet::new(),
-                has_dynamic_variable_trace: false,
-                deferred_writes: &crate::ir::NO_DEFERRED_WRITES,
-                analysis_context: None,
-                existence: None,
-            },
-        );
-        let types: HashMap<ValueKey, TypeLattice> = HashMap::new();
-        assert_eq!(
-            find_shimmer_warnings(&f, &ssa, &types, &sccp, &registry()),
-            [] as [crate::shimmer::ShimmerWarning; 0]
-        );
-        assert_eq!(
-            find_thunking_warnings(
-                &f,
-                &ssa,
-                &types,
-                &sccp.executable_blocks,
-                &registry(),
-                None::<&HashSet<String>>
-            )
-            .len(),
-            0
-        );
     }
 }

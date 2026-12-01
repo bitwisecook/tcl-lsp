@@ -33,25 +33,15 @@
 //! IRULE4004 (per-request set hoistable to once-per-connection) — build
 //! on the richer cross-event analysis in `connection_scope.rs`.
 
-#[cfg(test)]
-use std::collections::HashMap;
 use std::collections::HashSet;
-#[cfg(test)]
-use std::sync::OnceLock;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::Family;
 
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 use tcl_registry::events::{CollectionReleaseRequirement, PayloadCollectionRequirement};
-#[cfg(test)]
-use tcl_registry::side_effects::SideEffectTarget;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-#[cfg(test)]
-use crate::ir::Statement;
-#[cfg(test)]
-use crate::value_shapes::parse_command_substitution_with_config;
 use tcl_dialect::model::SurfaceQuery;
 
 mod collect_flow;
@@ -65,8 +55,6 @@ mod http_flow;
 mod source_query;
 mod unnormalised_getters;
 
-#[cfg(test)]
-use collect_flow::{collect_flow_state, event_anchor_span};
 pub use collect_flow::{
     find_collect_flow_warnings, find_conditional_collection_source_pairing_advice,
 };
@@ -78,48 +66,12 @@ pub use generic_static_names::{
 };
 #[cfg(test)]
 use generic_static_names::{compile_generic_patterns, is_generic_static_name};
-#[cfg(test)]
-use hoistable_sets::event_mutation_counts;
 pub use hoistable_sets::find_hoistable_set_warnings;
 pub use http_flow::find_http_flow_warnings;
-#[cfg(test)]
-use source_query::leaf_handler_source_completion;
 pub use unnormalised_getters::find_unnormalised_getter_warnings;
+#[cfg(test)]
+use unnormalised_getters::is_getter_form;
 pub(crate) use unnormalised_getters::{format_message, is_unnormalised_getter};
-#[cfg(test)]
-use unnormalised_getters::{
-    is_getter_form, supports_normalized_flag, unnormalised_getter_source_config,
-};
-
-/// Process-wide iRules command registry, used to derive the HTTP-flow command
-/// sets below.  Built once (the data is static).
-#[cfg(test)]
-fn irules_registry() -> &'static CommandRegistry {
-    tcl_registry::model::ingress::static_context_for("f5-irules").commands()
-}
-
-/// Commands that commit an HTTP response — derived from the registry's
-/// `ResponseCommit` side-effect, so the bare iRules `redirect` is
-/// included alongside `HTTP::respond` / `HTTP::redirect` without a
-/// hardcoded list.
-#[cfg(test)]
-fn commits_response_commands() -> &'static HashSet<String> {
-    static SET: OnceLock<HashSet<String>> = OnceLock::new();
-    SET.get_or_init(|| {
-        let reg = irules_registry();
-        reg.command_names()
-            .filter(|name| {
-                reg.get(name).is_some_and(|spec| {
-                    spec.side_effects
-                        .lower_bound()
-                        .iter()
-                        .any(|h| h.target == SideEffectTarget::ResponseCommit && h.writes)
-                })
-            })
-            .map(String::from)
-            .collect()
-    })
-}
 
 /// How much a [`CodeFix`] changes the behaviour of the program it rewrites.
 ///
@@ -747,12 +699,3 @@ struct FlowDispatch<'a, L, D> {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_getter_source_config_tests;
-
-#[cfg(test)]
-mod original_collection_source_tests;
-
-#[cfg(test)]
-mod original_event_owner_tests;

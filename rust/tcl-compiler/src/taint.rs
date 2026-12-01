@@ -718,16 +718,6 @@ std::thread_local! {
     static INSTANCE_CLASS_SOLVES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-#[cfg(test)]
-pub(crate) fn reset_instance_class_solve_count() {
-    INSTANCE_CLASS_SOLVES.with(|count| count.set(0));
-}
-
-#[cfg(test)]
-pub(crate) fn instance_class_solve_count() -> usize {
-    INSTANCE_CLASS_SOLVES.with(std::cell::Cell::get)
-}
-
 /// Local conditional receiver candidates plus source setup advice from the
 /// same complete Module interpretation. The top-level function keeps only
 /// source-ordered local candidates; none proves an existing Native object.
@@ -964,8 +954,6 @@ use callback_replay::{
     original_callback_replay_residuals,
 };
 #[cfg(test)]
-use callback_replay_source::callback_replay_script;
-#[cfg(test)]
 use callback_replay_source::callback_replay_source;
 use callback_replay_source::{callback_static_word_value, decoded_text_fragment};
 use definition_taint::var_taint;
@@ -991,10 +979,10 @@ use sink_warnings::{
     ScaffoldConstructors, collect_coercion_operands, command_substitutions_in_word,
     emit_dynamic_command_head_warning, emit_isolated_script_warnings, emit_regexp_pattern_warnings,
     global_heads_name_one_command, holds_one_whole_var_ref, list_wrapped_arg_command_is_literal,
-    operand_read_taint, option_injection_arguments, parse_taint_command_substitution,
-    reference_root_with_config, resolve_taint_command_heads, selected_sink_schema,
-    shadowed_builtin_names, sink_var_position_safe, standalone_list_wrapper_head,
-    var_consumed_by_sanitiser, var_wrapper_colours,
+    operand_read_taint, option_injection_arguments, reference_root_with_config,
+    resolve_taint_command_heads, selected_sink_schema, shadowed_builtin_names,
+    sink_var_position_safe, standalone_list_wrapper_head, var_consumed_by_sanitiser,
+    var_wrapper_colours,
 };
 #[cfg(test)]
 use sink_warnings::{
@@ -1153,19 +1141,4 @@ struct SinkCall<'a> {
 mod tests;
 
 #[cfg(test)]
-mod original_taint_local_parser_purpose_tests;
-
-#[cfg(test)]
 mod original_taint_word_purpose_tests;
-
-#[cfg(test)]
-mod authored_script_read_ownership_tests;
-
-#[cfg(test)]
-mod authored_profileless_sink_owner_tests;
-
-#[cfg(test)]
-mod original_script_contents_coverage_tests;
-
-#[cfg(test)]
-mod boolean_result_controls;

@@ -42,13 +42,9 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use tcl_registry::{Arity, CommandRegistry};
 
-#[cfg(test)]
-use crate::cfg::Terminator;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ir::ProcedureId;
 use crate::ssa::ValueKey;
-#[cfg(test)]
-use crate::taint::local_instance_classes;
 use crate::taint::{
     LocalInstanceClasses, TaintColour, TaintGraph, TaintLattice, TaintSourceContext,
     instance_classes_for_function,
@@ -58,20 +54,11 @@ mod call_flows;
 mod summary_fixpoint;
 mod summary_inference;
 
-#[cfg(test)]
-use call_flows::original_head;
 use call_flows::resolve_call_flows;
 pub use call_flows::{command_subst_callees, resolved_callees};
 pub use summary_fixpoint::converge_summaries_with;
-#[cfg(test)]
-use summary_inference::return_ctx;
 use summary_inference::run_propagation;
 pub use summary_inference::{InferProcSummaryFn, infer_proc_summary};
-#[cfg(test)]
-use summary_inference::{
-    collect_return_taint, original_return_word_uses, return_word_uses_from_versions,
-    word_uses_from_versions,
-};
 
 // Basis lattices
 
@@ -914,9 +901,3 @@ fn solve_interprocedural_taints_with_context(
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_return_taint_word_purpose_tests;
-
-#[cfg(test)]
-mod consumed_source_dependency_tests;
