@@ -367,7 +367,7 @@ The analyser reports line 7 at analysis time; today it is a run-time error.
 
 Taint is one fact family read by the static analyser and by an optional
 run-time mode in `tclvm` and the runtime. Its full design is
-[393](../model/393-taint.md); plan items 465–479 carry its steps (chapter 12).
+[393](../model/393-taint.md); plan items 465–479 and 533–536 carry its steps (chapter 12).
 This section fixes its place in the specification.
 
 **Today.** The registry spells taint field by field: 15 `CommandSpec` fields
@@ -380,28 +380,36 @@ not kinds; origin and mitigation share one set (`TAINTED` is a "may" bit among
 
 ### The model
 
-A value's taint fact is a pair:
+A value's taint fact is a triple:
 
 | Part | Lattice | Join at a merge | Examples |
 |---|---|---|---|
 | **origins** | a "may" set | union | `client`, `channel`, `env`, `argv`, `user`, `secret`, a pack's own |
 | **colours** | a "must" set under `implies` closure | intersection over the tainted inputs | `crlf-free`, `shell-atom`, `sql.bound` |
+| **shape** | a "must" set under `implies` closure | intersection over every input, tainted or not; a literal contributes the colours its text satisfies | `non-pipe-prefixed`, `path-prefixed` |
 
-A sink fires when the value has an origin the sink cares about and lacks every
-colour in its `-safe` list. A `-discloses` sink also fires on the `secret`
-origin (T108), whatever the colours.
+A sink fires its code when the value has an origin the sink cares about, the
+origin is hostile under the trust set, and the value lacks every colour in the
+sink's `-safe` list. Otherwise its `-advisory` code fires on a non-literal word
+whose shape lacks every `-safe` colour, so a word gets at most one finding per
+sink. A `-discloses` sink also fires on the `secret` origin (T108), whatever
+the colours (393, *Value shape, advisory twins and trust*).
 
 | Concern | Form | Replaces |
 |---|---|---|
-| colours | `colour NAME { core? ; concat all\|first\|none ; implies … }`; core colours bare, pack colours `LIBRARY.NAME` | `TaintColour` bitflags and its five copies |
+| colours | `colour NAME { core? ; concat all\|lead\|any\|none ; implies … }`; core colours bare, pack colours `LIBRARY.NAME` | `TaintColour` bitflags and its five copies |
 | origins | `origin NAME { discloses? }`; attached by `result -origin`, `arg … -writes -origin`, `-callback-origin {%P user}`, `variable env -kind Array -access ReadWrite -provider Environment -origin env`, connection fields (360), and a channel handle's type (391) | `taint_source`, `TAINTS_VAR_WRITES`, `callback_taint_inputs`, `IRULES_TAINT_SOURCE_PREFIXES`, `TAINTED_REFS` |
-| sinks | a `sink KIND { -origins -safe -code -severity -discloses }` catalogue, named per word by `arg … -sink KIND ?-safe+ C?` | `taint_*_sink*` fields, `Traits::TAINT_SINK`, the per-code masks |
-| sanitisers and transforms | `result -adds C ?-when {native ID}?`, `arg … -double-encodes C`, `result -clean` | `taint_transform`, `taint_transform_when`, `is_sanitiser`'s numeric rule |
+| sinks | a `sink KIND { -origins -safe -code -severity -discloses -advisory }` catalogue, named per word by `arg … -sink KIND ?-safe+ C? ?-advisory CODE?` (`-sink` may repeat) | `taint_*_sink*` fields, `Traits::TAINT_SINK`, the per-code masks; the origin-free W103, W300 and W304 checks |
+| sanitisers and transforms | `result -adds C ?-when {native ID}?`, `result -keeps C -from WORDS`, `arg … -double-encodes C`, `result -clean` | `taint_transform`, `taint_transform_when`, `is_sanitiser`'s numeric rule |
 | validators | `refines WORDREF -adds C -on true\|false`, `-adds-from-pattern`; sound per switch and per condition shape (393) | none today |
 | propagation | built-in identity and `concat` rules; `result -from`, `-element-of`, `-elements-from`; `errors -message-from` | `shape_unproven` and ad hoc rules |
 | summaries | a gen/kill `ProcTaintSummary` per parameter: `passes_origins`, `keeps`, `adds`, `param_sinks`, `validates` | 17 runs per parameter per `TaintBasis` |
 | gates | `-sink … -when PRED` under `SinkWhen`: suppressed only when proved false | `taint_sink_gate` (`HookFamily::TaintSinkGate`) |
 | secrets | `option … -secret`, `header-class sensitive {…}`, `-secret-header-of` | `credential_options`, `sensitive_headers` |
+
+**Trust.** The set of hostile origins is a setting, a CLI flag and a file
+pragma, with the presets `default`, `trusted-local` and `strict` (393n, D33);
+the per-code settings keep the last word.
 
 `channel` is not a colour: it is "has a handle type under `channel`" (391),
 and a channel read's origin comes from the handle (`socket` is `client`,

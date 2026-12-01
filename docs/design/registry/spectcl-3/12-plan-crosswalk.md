@@ -3,7 +3,7 @@
 The source designs proposed plan numbers that collide with each other and
 with existing items: 331a–d, 332a–e, 333's 336–344, 334's 340–346, 335's
 345–355, 350's 356–365, 360a–f, 361a–d, 365a–f, 370's 370–378, 380's
-380–386 and 393's 393a–j and 393x1–x5. Only 301–330 and 390–392 were plan
+380–386 and 393's 393a–j and 393x1–x5 (393k–n, added 1 December 2026, became 533–536). Only 301–330 and 390–392 were plan
 items. This chapter allocates fresh, contiguous plan numbers from 400, in
 dependency order, merges duplicate work, and records the crosswalk. The items
 are in [the plan](../../../work/name-handling/plan.md) after item 392, and each
@@ -151,6 +151,10 @@ flowchart LR
 | 393h | [393](../model/393-taint.md) | 472 | The optimiser taint barrier |
 | 393i | [393](../model/393-taint.md) | 473 | Package and F5 taint |
 | 393j | [393](../model/393-taint.md) | 474 | Taint consumers |
+| 393k | [393](../model/393-taint.md) | 533 | Taint shape (issue 2555) |
+| 393l | [393](../model/393-taint.md) | 534 | Lead colours and result transfers |
+| 393m | [393](../model/393-taint.md) | 535 | The `pipeline` sink and advisory twins |
+| 393n | [393](../model/393-taint.md) | 536 | Trust sets |
 | 393x1 | [393](../model/393-taint.md) | 475 | Run-time taint tag |
 | 393x2 | [393](../model/393-taint.md) | 476 | Run-time taint sinks at dispatch |
 | 393x3 | [393](../model/393-taint.md) | 477 | Run-time taint propagation |

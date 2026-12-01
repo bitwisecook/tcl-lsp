@@ -566,6 +566,7 @@ result      := 'result' result-flag*                  ; at least one shape or ta
 result-flag := '-handle' HANDLE-TYPE | '-capability' CAPSPEC | '-child-of' 'self'
              | '-dict' '{' (NAME VALUE-TYPE)+ '}' | '-open' | '-list' VALUE-TYPE | '-pairs'
              | '-origin' ORIGIN | '-colour' COLOUR | '-adds' LIST | '-clean'     ; taint (393)
+             | '-keeps' LIST '-from' WORDREF                                    ; kept when every named word has it (393l)
              | '-from' WORDREF | '-unescapes' | '-element-of' WORDREF | '-elements-from' WORDREF
              | '-when' PRED
 CAPSPEC     := '{' CAP+ '}' | '{' 'from-mode' WORDREF '}'
@@ -747,15 +748,17 @@ a pair: **origins**, a "may" set (where it may have come from), and
 
 ```text
 colour      := 'colour' COLOUR '{' colour-row* '}'
-colour-row  := 'core' | 'concat' ('all'|'first'|'none')
+colour-row  := 'core' | 'concat' ('all'|'lead'|'any'|'none')
              | 'implies' (COLOUR | '{' COLOUR+ '}') | avail-row | hover
 origin      := 'origin' ORIGIN '{' ( 'discloses' | hover )* '}'
 sink        := 'sink' SINK-KIND '{' sink-flag+ '}'     ; one list word; -origins, -safe and -code required
 sink-flag   := '-origins' ('any' | '{' ORIGIN+ '}') | '-safe' ( COLOUR | '{' COLOUR* '}' )
              | '-code' ( CODE | '{' CODE (DFAMILY CODE)* '}' ) | '-severity' SEVERITY | '-discloses'
+             | '-advisory' CODE                     ; the origin-free twin (393m)
 header-class := 'header-class' HEADER-CLASS '{' HEADER+ '}'
 COLOUR      := a core name (crlf-free) | LIBRARY '.' ID (sql.bound)     ; 'core' is trusted tiers only
-taint-flag  := '-sink' SINK-KIND | '-safe+' LIST | '-when' PRED   ; -safe+ and -when need -sink; -when is SinkWhen
+taint-flag  := '-sink' SINK-KIND | '-safe+' LIST | '-when' PRED   ; -safe+ and -when need -sink; -when is SinkWhen; -sink may repeat
+             | '-advisory' CODE                                 ; needs -sink; overrides the sink row's
              | '-writes' | '-origin' ORIGIN                       ; -origin on an arg needs -writes
              | '-double-encodes' COLOUR | '-secret-header-of' WORDREF
              | '-callback-origin' '{' (SUBST ORIGIN)+ '}'
@@ -772,6 +775,16 @@ code is the default.
 - **`implies`** closes colours (a cycle is a load error); **`concat`** says
   what concatenation does to a colour, read by `strcat`, `format`, `append`,
   `subst`, the analyser and the run-time mode alike.
+- **`concat lead`** keeps a colour when every part up to and including the
+  first `non-empty` part has it, or every part has it; the first non-empty
+  part decides a value's first character. `any` keeps a colour when any part
+  has it, and is for the core `non-empty` colour (393l).
+- **Shape.** Besides origins and colours, a value has a **shape**: the colours
+  proved of every contributor, tainted or not. A sink's `-advisory` code fires
+  on a non-literal word whose shape has no `-safe` colour, whatever its
+  origins, and only where the tainted code does not (393k, 393m).
+- **`result -keeps C -from WORDS`** gives the result `C` when every named
+  word has it (`file join` keeps `non-pipe-prefixed`).
 - **`-safe`** lists colours any one of which makes a value safe at the sink. A
   pack may widen a core sink's `-safe` only by a colour that implies one
   already there, so the security floor holds.

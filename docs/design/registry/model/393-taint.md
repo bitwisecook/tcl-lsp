@@ -1,6 +1,6 @@
 # Taint as SpecTcl 3 content: colours, origins, sinks and sanitisers
 
-**Status:** designed 26 November 2026. Design 393; its steps are plan items 465–479 (spec chapter 12).
+**Status:** designed 26 November 2026; revised 1 December 2026 for [issue 2555](https://github.com/bitwisecook/tcl-lsp/issues/2555) (*Value shape, advisory twins and trust*, steps 393k–393n). Design 393; its steps are plan items 465–479 and 533–536 (spec chapter 12).
 See Plan numbers.
 
 **Plan numbers** (26 November 2026): 393a → 465, 393b → 466, 393c → 467, 393d → 468, 393e → 469, 393f → 470, 393g → 471, 393h → 472, 393i → 473, 393j → 474, 393x1 → 475, 393x2 → 476, 393x3 → 477, 393x4 → 478, 393x5 → 479. The [consolidated SpecTcl 3 specification](../spectcl-3/README.md) supersedes this design in detail, and its [crosswalk](../spectcl-3/12-plan-crosswalk.md) maps every proposed number.
@@ -64,7 +64,10 @@ cares about and lacks every colour the sink accepts.
 
 ```spectcl
 colour crlf-free        { core ; concat all   ; hover { summary {No CR or LF octet.} } }
-colour path-prefixed    { core ; concat first ; implies non-dash-prefixed }
+colour non-empty        { core ; concat any   ; hover { summary {At least one character.} } }
+colour path-prefixed    { core ; concat lead  ; implies {non-empty non-dash-prefixed non-pipe-prefixed} }
+colour non-pipe-prefixed { core ; concat lead ; hover { summary {Does not begin with |; may be empty.} } }
+colour path-normalised  { core ; concat none  ; implies non-pipe-prefixed }   ;# not non-empty: file normalize "" is 
 colour ip-address       { core ; concat none  ; implies {non-dash-prefixed crlf-free shell-atom} }
 colour shell-atom       { core ; concat none }
 colour sql.bound        { concat none ; hover { summary {Reaches SQL only as a bound parameter.} } }
@@ -74,7 +77,7 @@ colour irules.header-safe { concat all ; implies crlf-free ; available iRules 11
 ```
 
 - **`implies`** edges replace `augment_source_colours` (`taint.rs:509-518`). The loader takes the closure, and a cycle is a load error.
-- **`concat`** says what concatenation does to the colour: `all` (kept when every tainted part has it), `first` (kept from the first part only, so `/$x` stays path-prefixed) or `none` (dropped). `strcat`, `format`, `append`, `string cat`, `subst` and the VM's opcodes all read it, so one row serves the analyser and the run-time mode.
+- **`concat`** says what concatenation does to the colour: `all` (kept when every tainted part has it), `lead` (kept when every part up to and including the first `non-empty` one has it, or every part has it, so `/$x` stays path-prefixed; it replaced `first`, which is unsound for a colour the empty string has: *Value shape, advisory twins and trust*), `any` (kept when any part has it; `non-empty` only) or `none` (dropped). `strcat`, `format`, `append`, `string cat`, `subst` and the VM's opcodes all read it, so one row serves the analyser and the run-time mode.
 - **Meet and join.** Colour sets form a powerset lattice under the implication closure. The join at a merge is closed intersection. The meet, used when a validator adds a fact to an already coloured value, is closed union.
 - **Names.** Core colours are bare (`crlf-free`). Pack colours carry a dotted library prefix (`sql.bound`), checked against the declaring library's name, so two packs can't collide.
 - **`core`** is legal only in the trusted tier, like `dialect` rows (`305-spectcl-3.md:126`).
@@ -140,8 +143,9 @@ That ties origins to 391's lattice instead of a per-command list.
 
 ```spectcl
 sink code     { -origins any     -safe list-canonical -code T100 -severity warning }
+sink pipeline { -origins any     -safe non-pipe-prefixed -code T100 -severity warning -advisory W103 }
 sink shell    { -origins any     -safe shell-atom     -code T100 -severity warning }
-sink path     { -origins any     -safe {path-bounded path-normalised} -code W313 -severity warning }
+sink path     { -origins any     -safe path-bounded   -code W313 -severity warning }   ;# path-normalised is not containment (393k)
 sink option   { -origins any     -safe non-dash-prefixed -code T102 -severity warning }
 sink network  { -origins any     -safe {ip-address fqdn} -code T104 -severity warning }
 sink interp   { -origins any     -safe list-canonical -code T105 -severity warning }
@@ -165,6 +169,8 @@ A command names the kind on the word that reaches it:
 command exec   { arg * -sink shell }
 command eval   { arg * -sink code }
 command apply  { arg func -sink code }                         ;# taint_code_sink_args {0}
+command open   { arg fileName -sink pipeline -sink path }       ;# not -sink code: list-canonical does not stop a pipeline (393m)
+command source { arg fileName -sink code -advisory W300 }
 command socket { arg host -sink network ; arg port -sink network }
 command puts   { arg string -sink output }
 command {HTTP::header} { subcommand insert { arg name -sink header -safe+ irules.header-safe ; arg value -sink header } }
@@ -350,7 +356,7 @@ pub struct TaintTable { colours: Box<[ColourRow]>, origins: Box<[OriginRow]>, si
 | `taint_output_sink_subcommands` | `spec.rs:963` | the `-sink` row on the `subcommand` |
 | `taint_log_sink` | `spec.rs:967` | `-sink log` |
 | `taint_network_sink_args` | `spec.rs:973` | `arg N -sink network`; `Some(&[])` becomes `arg * -sink network` |
-| `taint_code_sink_args` | `spec.rs:989` | `arg N -sink code` |
+| `taint_code_sink_args` | `spec.rs:989` | `arg N -sink code`, except `open`'s `fileName`, which is `-sink pipeline -sink path` (393m) |
 | `taint_interp_eval_subcommands` | `spec.rs:994` | `-sink interp` on each subcommand |
 | `taint_source` | `spec.rs:1005` | `result -origin O ?-colour C?` |
 | `taint_transform` | `spec.rs:1010` | `result -adds C` |
@@ -698,6 +704,175 @@ rt1.tcl:4:22: warning W101     eval with substituted arguments risks code inject
 raises. The analyser reports only W101: the T100 is lost through `foreach`
 (*Bugs*), which is exactly the false negative the fuzzer lane would confirm.
 
+## Value shape, advisory twins and trust
+
+Added 1 December 2026 from [issue 2555](https://github.com/bitwisecook/tcl-lsp/issues/2555).
+The issue's script draws W103 at `open`:
+
+```tcl
+set targetdir [file normalize [if {[llength $argv] >= 1} {
+    lindex $argv 0
+} else {
+    file join [file dirname [info script]] grill
+}]]
+
+file mkdir $targetdir
+set foobar [open [file join $targetdir foo_bar.txt] w]
+puts $foobar "foo bar"
+close $foobar
+```
+
+```text
+$ tcl diag issue.tcl
+issue.tcl:8:18: warning W103     open with a dynamic argument (variable or command substitution): if the value starts with "|", it will execute a command pipeline. Validate input or use explicit I/O commands.
+$ tcl dataflow issue.tcl
+dataflow: taintWarnings=0 taintedVars=0 pure=0 impure=0
+```
+
+No value reaching `open` can begin with `|`: `file normalize` never returns a
+`|`-led value, and `file join` keeps a leading `|` only from an argument that
+has one ([evidence](../../../../evidence/tcl/path-result-lead-and-pipeline-open.md),
+Tcl 8.4–9.1 and Jim). The design as written would not fix this, and would
+move the finding to T100. Five changes follow, and the issue's suggestion of
+profiles fits the origin model as trust sets.
+
+### A second must-set: shape
+
+W103 is not a taint finding. It fires on any non-literal word, whatever its
+origin; `taintedVars=0` above. 393's colours are a must-set over the *tainted*
+contributors only, and a clean value is the join identity
+(`tcl-compiler/src/taint.rs:315-346`). That rule is right for sinks: a literal
+the author wrote on one arm must not strip a mitigation from the attacker's
+value on the other. But it means a clean value carries no proved property at
+all, so nothing can prove an origin-free check wrong.
+
+The fact gains a third component:
+
+```rust
+// design sketch
+pub struct TaintFact {
+    origins: OriginSet,   // may: where the value may have come from
+    colours: ColourSet,   // must, over tainted contributors: sinks read this
+    shape:   ColourSet,   // must, over every contributor: advisories read this
+}
+```
+
+- **Contributors.** A literal contributes the colours its cooked text satisfies, decided by each colour's classifier (a `check` predicate over a known string, or `-native ID` for the core). A rowed command contributes its `-adds` and `-keeps` (below). Everything else contributes the empty set: an unrowed command, an unseen-call clobber (`SsaFunction::value_clobbers`), a linked cell without a frame-effect summary, a dynamic-key array element, an expanded `{*}` word and a command whose target is not proved.
+- **Join** is closed intersection over every input, tainted or clean.
+- **Invariant:** origins non-empty implies `shape ⊆ colours`, since `colours` intersects over a subset of the same inputs. Tests assert it at every program point of the taint corpus.
+
+Why two sets and not one: in
+`if {$verbose} {set f -v} else {set f [HTTP::uri]}`, `colours` keeps
+`non-dash-prefixed` from `HTTP::uri`'s `path-prefixed`, so T102 stays silent,
+which is right because the client cannot inject an option. `shape` loses it
+to the literal `-v`, so W304 fires, which is also right because `$f` may be
+read as an option.
+
+### Lead colours and the empty string
+
+A colour about a value's first character is decided by the first *non-empty*
+part of a concatenation, not the first part: `"$a$b"` with `a` empty begins
+with `b`'s first character, and `file join "" "|x"` is `|x`. So `concat first`
+is unsound for any such colour the empty string has, and `all` is too weak:
+under `all`, `"/tmp/[pid]"` loses `non-pipe-prefixed` to the unrowed `[pid]`.
+
+- **`non-empty`** is a core colour with `concat any`: a concatenation is non-empty when any part is. A literal's classifier decides it from its text.
+- **`concat lead`** replaces `first`: the concatenation has `C` when every part up to and including the first `non-empty` part has `C`, or when every part has `C`. It is sound for any colour about the first character: the first non-empty part decides that character, and the parts before it are empty. `"/tmp/[pid]"` keeps `non-pipe-prefixed` from the non-empty literal `/tmp/`.
+- **A clean part counts by its shape.** The clean-is-identity rule is for joining alternatives at a merge, not for the parts of one value. In `concat lead`, a clean part has `C` when its `shape` has it, and a tainted part when its `colours` have it, for both sets. So `open "/tmp/$x"` with a tainted `x` keeps `non-pipe-prefixed` in `colours` and draws no T100 (*Bugs* 13): the author's `/tmp/` decides the first character, whatever `x` holds. `concat all` keeps today's reading for `colours` (tainted parts only), because a CR or LF the author wrote is not an injection.
+- **`path-prefixed`** (`HTTP::uri`, `HTTP::path`) implies `non-empty`, so `"/$x"` and `"$uri$x"` keep it as `first` did.
+- **`path-normalised` does not imply `non-empty`.** `file normalize ""` is `""` on Tcl 8.4–9.1 (Jim raises instead), so `"[file normalize $a]$b"` has `non-pipe-prefixed` only if `$b` has it too.
+- **`non-dash-prefixed`** is spelt today as "starts with a non-`-` literal", which makes it imply `non-empty`, so `path-normalised` cannot imply it and `file delete [file normalize $x]` keeps its T102 and W304. Whether an empty word can be read as an option is decision D34.
+
+### Result transfers for commands that are not concatenation
+
+`-adds` alone cannot express `file join`. Its result keeps a property of its
+inputs without being their concatenation: a later absolute argument replaces
+the earlier ones (`file join /safe /etc/passwd` is `/etc/passwd`). So:
+
+```spectcl
+command {file normalize} { result -adds path-normalised }        ;# implies non-pipe-prefixed
+command {file join}      { result -adds path-joined -keeps non-pipe-prefixed -from {arg *} }
+```
+
+- `-keeps C -from WORDS` says that the result has `C` when every named word has it, for both `colours` and `shape`. Without `-keeps`, a rowed result keeps nothing but its `-adds`, as `shape_unproven` does today.
+- `file join` keeps `non-pipe-prefixed` because a `|`-led argument is relative (`file pathtype "|x"`), so an absolute argument that replaces the earlier ones never begins with `|`. It does not keep `path-prefixed`: on Windows a later `C:/` argument replaces a leading `/`, and Windows is not in the evidence.
+- `file tail`, `file dirname` and `file rootname` keep nothing: `file tail "/safe/|cmd"` is `|cmd`. This is why `returns_path` cannot be the proof.
+
+### Sinks: `open` is a pipeline sink and a path sink
+
+Today `open`'s `fileName` is in `taint_code_sink_args`, and the field
+migration maps that to `-sink code`, whose `-safe` is `list-canonical`. That
+is wrong twice over:
+
+- **`list` does not stop a pipeline.** `list "|true"` is `|true`, and `open [list "|echo"] r` runs `echo` (evidence `OPEN_LIST_NOSPACE`). Only a value with a space happens to be braced.
+- **The real proof is not accepted.** `open [file join [file normalize $x] y]` draws T100 today, and would under the `code` sink.
+
+The new core sink `pipeline` has `-safe non-pipe-prefixed`, and `open`'s
+`fileName` carries two sinks: `pipeline` for the `|` hazard and `path` for
+reading or writing an arbitrary file. `-sink` may repeat on one word.
+
+The `path` sink's `-safe` drops `path-normalised`. Normalising is not
+containment: `file normalize /tmp/../etc/passwd` is `/etc/passwd`. Only
+`path-bounded`, earned by a guard over the normalised value, is safe. Today's
+softer W313 wording for a normalised path ("verify it stays within the
+intended directory") stays as wording, not as suppression.
+
+### Advisory twins
+
+Most taint sinks have an origin-free twin that fires on any non-literal word.
+Today both fire on the same word (*Bugs* 15):
+
+| Sink kind | Tainted code | Advisory code | Command words, today |
+|---|---|---|---|
+| `pipeline` | T100 | W103 | `open` `fileName` |
+| `code` | T100 | W300 | `source` `fileName` |
+| `option` | T102 | W304 | option-bearing commands without `--` |
+
+A sink row gains `-advisory CODE`, and an `arg … -sink K -advisory CODE`
+overrides it per word. The emitter reads one `SinkRow` and decides once per
+word and sink:
+
+1. Origins are non-empty, hostile under the trust set below, and `colours` holds no `-safe` colour: report the tainted code.
+2. Otherwise, if the word is not a literal and `shape` holds no `-safe` colour: report the advisory code.
+3. Otherwise report nothing.
+
+So a word gets at most one finding per sink. With `shape` computed over SSA,
+the issue's script draws neither W103 nor T100 at `open`: `targetdir` is `path-normalised` on both
+arms, and `file join` keeps `non-pipe-prefixed` from it and from the literal
+`foo_bar.txt`. `open "/tmp/[pid]"` draws nothing either, because its leading
+literal `/tmp/` is `non-empty` and gives the whole word `non-pipe-prefixed` under `concat lead`.
+
+### Following the proof
+
+Each shape claim is a proof obligation, and the design names where each one
+is discharged:
+
+1. **Every row carries evidence.** An `-adds`, `-keeps`, `implies`, `lead` row or literal classifier needs an execution-evidence file covering each release its facet claims, with Jim as its own facet. A release the evidence does not cover gets no colour from the row, so the row abstains there. The rows above cite [path-result-lead-and-pipeline-open](../../../../evidence/tcl/path-result-lead-and-pipeline-open.md). Windows is not covered, so the core rows are facet-restricted to non-Windows platforms until it is.
+2. **Facts follow SSA, not the walk.** `shape` and `colours` are evaluated at a word's reaching definitions. A phi intersects its inputs. A cycle is the greatest fixpoint seeded from its acyclic definitions, which is sound because every value on a cycle comes from one of them. The analyser's walk-order constant tracking (`set_const_string`, `analyser/scope/constant_values.rs`) is not a basis for a shape claim. In `set p [file normalize x]; while 1 { open $p; set p [gets stdin] }` the walk sees `open` before the second write.
+3. **Identity before facts.** `-adds` and `-keeps` apply only at a call whose target is proved to be the row's command, which is today's rule in `classify_substitution_taint` (`taint/substitution_taint.rs`). A `proc file` or a `rename` withdraws them.
+4. **Words decompose in source order.** A word's shape comes from its executable parts by each colour's `concat` rule, over cooked text, so a backslash-led literal is classified by its value, not its spelling.
+5. **Shape claims are checkable at run time.** Unlike `sql.bound`, a lead colour, `crlf-free` and `shell-atom` are decidable predicates of the string. In taint builds, `warn` mode (393x2) also checks every claimed `shape` colour against the actual value at a sink, and the fuzzer lane (393x5) reports any violation as an unsound row. This is the run-time oracle for every row in step 1.
+
+### Trust sets: the issue's suggestion of profiles
+
+The issue asks for presets for scripts that only ever run in a trusted
+context. Origins make that a fact about inputs, not a list of codes to mute:
+
+- **The trust set** is the set of origins treated as hostile. A sink's `-origins any` means any hostile origin. A trusted origin still flows, still shows in hover, and still makes a value non-literal for the advisory tier.
+- **Presets**:
+  - `default`: every origin hostile, advisories on.
+  - `trusted-local`: `argv`, `env` and `user` trusted, advisories off. For scripts run by their own author.
+  - `strict`: every origin hostile, advisories at warning severity.
+
+  `client`, `channel` and `secret` are never trusted by a preset; only an explicit setting can trust them.
+- **Where they are set:** an LSP setting and a CLI flag over the existing per-code `tclLsp.diagnostics.*` and `tclLsp.diagnosticSeverity.*` settings, which keep the last word, and a file pragma (`# tcl-lsp: trust argv env`) for a script whose context the file itself knows.
+- **Naming:** "profile" is taken by SpecTcl 3's iRules `profile` form (chapter 8), hence "trust set". The names and the defaults are decision D33.
+
+Under `trusted-local`, the issue's script draws no W103 and no W313 at
+`file mkdir`. Under `default` it draws no W103 once `shape` lands, and W313 at
+`file mkdir $targetdir` stays, because `argv` is hostile there and normalising
+is not containment.
+
 ## Proposed steps
 
 - **393a. Colour table.** `CoreColour`, `TaintColourId`, `ColourSet` and `TaintTable` in `tcl-registry`; the `colour` form with `implies` and `concat`. Done when `rg 'TaintBasis|TAINT_BITS|flag_labels' rust` is empty, the compiler has no `bitflags!` for colours, and `colour sql.bound` loads from a pack.
@@ -710,6 +885,10 @@ raises. The analyser reports only W101: the T100 is lost through `foreach`
 - **393h. Optimiser barrier.** A test that compares sink facts before and after every rewrite over the taint corpus. Done when it runs in `make test` and passes.
 - **393i. Package and F5 sinks.** 390d's `-sink sql`, 360's field origins, 391's channel-read origins. Done when example 2 with a real `sqlite3` spec draws T107, and `rg 'IRULES_TAINT_SOURCE_PREFIXES|TAINTED_REFS' rust` is empty.
 - **393j. Consumers.** Hover names, the sanitiser code action, MCP view and Spec Studio forms. Done when hover on example 1's `$arg` reads `tainted (argv)` and the T107 action rewrites to `:x`.
+- **393k. Shape.** The `shape` must-set beside `colours`, literal classifiers for the core colours, and evaluation over SSA reaching definitions (*Following the proof*, 2–4). Done when the issue-2555 script and `open "/tmp/[pid]"` draw no W103; `set p [file normalize x]; while 1 { open $p; set p [gets stdin] }` draws T100 (the loop's phi joins the `gets` value, and the tainted code takes precedence over W103); and the corpus asserts that origins non-empty implies `shape ⊆ colours`.
+- **393l. Lead colours and transfers.** The `non-empty` colour and `concat any`; `concat lead` in place of `first`; `non-pipe-prefixed`; `result -keeps C -from WORDS`; `file join`'s and `file normalize`'s rows, each citing its evidence. Done when `open "/tmp/[pid]"` draws no W103, `"[file normalize $a]$b"` with an unknown `b` still draws it, and `set x [gets stdin]; open [file join [file normalize $x] y]` draws neither T100 nor W103.
+- **393m. Pipeline sink and advisory twins.** `sink pipeline`; `open`'s `fileName` as `-sink pipeline -sink path`; `path` without `path-normalised` in `-safe`; `-advisory CODE` and the once-per-word emitter for W103, W300 and W304. Done when `open [list $x]` with a tainted `x` draws T100, and every tainted `open`, `source` and option word draws exactly one finding per sink.
+- **393n. Trust sets.** The hostile-origin set, the `default`, `trusted-local` and `strict` presets, the setting, CLI flag and file pragma (D33). Done when the issue-2555 script under `trusted-local` draws nothing, and under `default` draws only W313 at `file mkdir`.
 - **393x1. Run-time tag.** The `taint` feature, `TaintTag` on `Obj` and `ObjectAuxiliary`, copy-on-colour, and the refcount note. Done when a feature-off build is byte-identical in size to today's and the leak counters (MM-C) stay at zero with the feature on.
 - **393x2. Sinks at dispatch.** `has_sink`, the `TAINT` errorclass, and `off`, `warn` and `enforce`. Done when the worked example prints as sketched.
 - **393x3. Propagation.** Concat rules in the string, list and dict opcodes and in the built-in commands. Done when a test table of 40 constructs matches the analyser's facts.
@@ -729,6 +908,9 @@ raises. The analyser reports only W101: the T100 is lost through `foreach`
 - **`runtime/child-interp.md`** section 6: values keep their tags across `interp alias` and `interp eval`. (Applied, deep review E10.)
 - **`compiler/vm-tcl-9-1.md` and `compiler/bytecode-image.md`**: state that taint is not in the image and is checked at invoke in taint builds. (Applied, deep review E10.)
 - **`compiler/taint-analysis.md`**: the `TaintColour flags` section describes the table, not 17 bits.
+- **[SpecTcl 3 chapter 2](../spectcl-3/02-grammar.md#taint)**: `colour-row` gains `lead`, `sink-flag` and `taint-flag` gain `-advisory`, `-sink` may repeat on a word, and `result` gains `-keeps LIST -from WORDREF` (393k–393m). (Applied 1 December 2026.)
+- **[SpecTcl 3 chapter 9](../spectcl-3/09-package-surfaces.md#taint)**: the fact is a triple with `shape`, and the sink row has an advisory code. (Applied 1 December 2026.)
+- **`compiler/taint-analysis.md`**: the clean-identity join is right for `colours` only; origin-free checks (W103, W300, W304) read `shape`.
 - **`tcl-registry/src/taint.rs:89-94`**: the exhaustiveness promise is wrong today (four copies are not matches); 393a makes it true for `CoreColour`.
 
 ## Bugs found with today's analyser
@@ -752,6 +934,16 @@ puts $x'` reports zero tainted variables with `"complete": true`.
 if {[string is digit -strict $x]} { exec sleep $x }'` reports T100 at 2:48, and so does the guard `[regexp {^[0-9]+$} $x]`. (With `integer` the T100 is right: worked example 7.)
 11. **iRules getters are sources in every dialect.** `is_taint_source` discards its dialect (`taint.rs:381`), as its doc comment says (`:368-373`); 393i scopes field origins to the iRules library.
 
+Found 1 December 2026 for *Value shape, advisory twins and trust*. Each is a `tcl diag --source` run on this tree:
+
+12. **A literal lead does not count.** `open "/tmp/[pid]"` draws W103.
+13. **The same with a tainted tail.** `set x [gets stdin]; open "/tmp/$x"` draws T100 and W103, though the value begins with `/`.
+14. **`file normalize` is not a pipeline mitigation.** `set x [gets stdin]; open [file normalize $x]` draws T100 and W103, and so does `open [file join [file normalize $x] y]`.
+15. **Twins double-report.** Every tainted `open` draws T100 and W103 at the same word; `source $x` draws T100 and W300.
+16. **An inline normalised path loses W313.** `set x [gets stdin]; file delete -- [file normalize $x]` reports nothing, where `set p [file normalize $x]; file delete -- $p` draws W313. `file delete -- [file join /safe $x]` is silent too, and `file join /safe /etc/passwd` is `/etc/passwd`. This is bug 3's class: the sink operand is a command substitution.
+17. **Option checks ignore the normalised lead.** `set x [gets stdin]; file delete [file normalize $x]` draws T102 and W304; the result begins with `/` or is empty (D34).
+18. **The issue's script.** W103 at `open`, as quoted in *Value shape, advisory twins and trust*.
+
 ## Review fixes (26 November 2026)
 
 - **A7, G16.** `integer` adds no colour; `digit` and `alnum` need `-strict`; `-switches` makes validators sound per switch; refinement only for the call, `!call` and decomposed `&&`/`||`; a non-literal `subst` template drops every colour; `foreach`, `lmap` and `dict for` take the join over elements; worked example 7 is a real run.
@@ -765,3 +957,10 @@ if {[string is digit -strict $x]} { exec sleep $x }'` reports T100 at 2:48, and 
 - **M2 (D-D).** `ProcTaintSummary` is keyed by `BodyUnitRef`.
 - **W12.** 244a's rows (`gets`, `read`, `chan gets`, `exec` sources and `argv` under 8.6, 9.0 and 9.1; re-run today: T100 on 8.6, none on 9.0 and 9.1 except `argv`) are 465/466 conformance rows.
 - **E10 (plan pass).** Rung-4 hooks run untagged until item 475; the runtime and engine corrections under *Corrections to other designs* are marked applied.
+
+## Review fixes (1 December 2026, issue 2555)
+
+- **Shape.** Colours over tainted contributors cannot prove an origin-free check wrong; `shape` is the must-set over every contributor, with `shape ⊆ colours` whenever the value is tainted.
+- **Empty strings.** `concat lead` (the first non-empty part decides) replaces `concat first`, with a core `non-empty` colour; `file normalize ""` is `""`, so `path-normalised` does not imply `non-empty`.
+- **`open`.** It is a `pipeline` and a `path` sink, not `code`: `list` does not brace `|true`, and normalising is not containment.
+- **One finding per word and sink.** Advisory codes are the origin-free twins of sink codes; trust sets replace code-muting profiles.

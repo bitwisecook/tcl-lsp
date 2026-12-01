@@ -16,6 +16,8 @@ python3 scripts/dev/extract-tcl-evidence.py evidence/tcl/<file>.md -o script.tcl
 
 [Thread script and result-variable worlds](thread-script-and-reply-worlds.md) records source-built Thread 3.0.4 on C Tcl 9.0.4.
 
+[Leading `|` in path-command results](path-result-lead-and-pipeline-open.md) records `file normalize`, `file join`, `file tail` and `list` against `open`'s pipeline selection on Tcl 8.4–9.1 and Jim.
+
 [Channel callback protocols](channel-callback-protocols.md) records reflected-handler word counts, the `truncate` release boundary and a transform write-and-pop sequence.
 
 [Inherited stdout transforms](item-14-stdout-observer-entry.md) record how a parent's channel callback can change later lookups in a fresh child on pinned Tcl 8.6, 9.0 and 9.1.
