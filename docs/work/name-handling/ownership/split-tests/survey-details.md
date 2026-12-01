@@ -1,6 +1,6 @@
 # Detailed survey snapshot
 
-This preserves the detailed notes from the earlier README. Source locations are historical where later commits moved tests; in particular `e0cce729` subsequently moved P08 lowering tests. Consult the per-test ledgers for current overlap evidence.
+This preserves the detailed notes from the earlier README. Source locations are historical where later commits moved tests; in particular `e0cce729` subsequently moved P08 lowering tests, and `c109f597` completed the P07 remainder. Consult the per-test ledgers for current overlap evidence.
 
 # Crate split test survey — incomplete draft
 
