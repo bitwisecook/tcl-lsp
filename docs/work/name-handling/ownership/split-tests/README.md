@@ -11,6 +11,8 @@ to the named compiler lib failure baseline; unmatched outcomes remain unknown.
 A zero flag means no failure was recorded, not that a test passed.
 A separate join to saved full-lib result lines identifies both-mode outcomes
 for 631 analysis rows, including 311 passes; two rows remain unmatched.
+The same current-source join identifies outcomes for 564 diagnostics rows,
+including 315 passes in both modes and one ignored test.
 The named [compiler integration it_4 baseline](compiler-it4-baseline.tsv)
 records both fallback modes, including the one filtered depth-stress test.
 Fifty matched diagnostics failures also reproduce in
