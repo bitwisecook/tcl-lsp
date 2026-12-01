@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,600 are in the 246 candidate packages below and 754 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,610 are in the 248 candidate packages below and 744 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -242,3 +242,5 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P244 has 2 installed Tcl file descriptor candidates; preserve pinned registration fixtures and verify the 117a seam.
 - R264-P245 has 2 no-install Tcl channel black-box oracle candidates; verify witness coverage and test-support ownership.
 - R264-P246 has 3 no-install native dictionary recipe candidates; verify item 117a ownership and exports.
+- R264-P247 has 8 string-map compiler recipe candidates; public rewrites, full fixture and 117a owner remain unverified.
+- R264-P248 has 2 installed Jim info candidates; preserve native inventory fixture and verify 117a seam.
