@@ -22,19 +22,12 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
 #[cfg(test)]
-use tcl_registry::{
-    CallerFrameSelection, FrameLevel, NamespaceTransition, NamespaceTransitionTarget,
-    StateTransition, TraceTarget, TraceTransition,
-};
+use tcl_registry::FrameLevel;
 use tcl_registry::{CommandRegistry, VariableAliasTarget, VariableCellAliasTransition};
 
 use crate::cfg::{BlockId, Function};
 use crate::ir::Statement;
-#[cfg(test)]
-use crate::var_resolve::resolve_place;
 use crate::var_resolve::{ResolveContext, cell_key, resolve_literal_access};
-#[cfg(test)]
-use crate::var_resolve::{project_access, resolve_literal_place, trace_key};
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, CellOwner, Place, PlaceKind};
 
@@ -47,22 +40,14 @@ mod namespace_retirement;
 mod source_places;
 mod variable_traces;
 
-#[cfg(test)]
-use alias_binding::bind_alias_with_compiled_local;
 pub use alias_binding::{
     AliasBindingValidity, CallerReferenceBinding, alias_binding_validity, bind_caller_reference,
 };
 pub(crate) use alias_binding::{
     alias_destination_is_direct, alias_registration_is_closed, bind_entry_global_link,
 };
-#[cfg(test)]
-use alias_binding::{alias_value_binding_validity, bind_authored_alias_values};
-#[cfg(test)]
-use alias_targets::original_alias_target;
 pub(crate) use cell_lifetimes::destroy_captured_cell;
 pub use cell_lifetimes::destroy_literal_binding;
-#[cfg(test)]
-use cell_lifetimes::{destroy_root, establish_written_lifetime};
 pub use invocation_transfer::{
     SourceIterationBindingOutcome, transfer_source_iteration_bindings, transfer_statement,
 };
@@ -77,8 +62,6 @@ pub use namespace_cells::{
     fresh_namespace_cells, transfer_source_namespace_cells,
     transfer_source_namespace_cells_with_output_order,
 };
-#[cfg(test)]
-use namespace_retirement::apply_namespace;
 pub use namespace_retirement::namespace_destruction_places;
 pub(crate) use namespace_retirement::{
     complete_pending_namespace_retirements, delete_namespace_cells_in_identity,
@@ -96,16 +79,7 @@ pub use source_places::{
     source_variable_write_places_with_output_order, uncertain_variable_output_addresses,
     variable_operand_access,
 };
-#[cfg(test)]
-use source_places::{
-    source_variable_read_places_with_original_operands_impl,
-    source_variable_write_places_with_output_order_and_original_operands_impl,
-};
-#[cfg(test)]
-use variable_traces::variable_trace_registration_is_closed;
 pub(crate) use variable_traces::variable_trace_registration_is_closed_with_original_operands;
-#[cfg(test)]
-use variable_traces::{apply_trace, apply_trace_with_original};
 
 /// Exact effective post-head operands retained by the original invocation
 /// producer. A missing source facet never falls back to its logical display.

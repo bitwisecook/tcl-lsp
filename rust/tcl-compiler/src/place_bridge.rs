@@ -39,12 +39,8 @@ use crate::var_refs::{
     command_subst_texts_with_config, scan_var_ref_forms_braced_with_config, vars_in_expr,
 };
 use crate::var_resolve::ResolveContext;
-#[cfg(test)]
-use crate::var_resolve::resolve_place;
 use tcl_names::place;
 use tcl_names::place::{Place, PlaceKind, overlap, places_read_to_form};
-#[cfg(test)]
-use tcl_source::segment::segment_commands_with_offset_and_config;
 
 pub use crate::variable_bindings::{
     PointResolveContexts, build_point_resolve_contexts, build_point_resolve_contexts_with_entry,
@@ -1631,9 +1627,3 @@ fn must_replace_contents(replacement: &Place, original: &Place) -> bool {
         && crate::var_resolve::canonical_binding_value_key(replacement)
             == crate::var_resolve::canonical_binding_value_key(original)
 }
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod retained_mutation_metadata_tests;

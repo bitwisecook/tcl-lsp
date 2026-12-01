@@ -24,18 +24,6 @@ use tcl_names::place;
 use tcl_names::place::{CellGeneration, CellOwner, Place, PlaceKind};
 use tcl_registry::{CommandRegistry, StateTransition, TraceTarget, TraceTransition};
 
-/// A selected variable-trace registration never invokes its stored prefix.
-/// Valid removal is a no-op for missing or incompatible variable names; adding
-/// still requires a live physical destination with a valid namespace/root kind.
-#[cfg(test)]
-pub(super) fn variable_trace_registration_is_closed(
-    state: &ResolveContext,
-    facts: &tcl_registry::InvocationFacts,
-    registry: &CommandRegistry,
-) -> bool {
-    variable_trace_registration_is_closed_impl(state, facts, registry, None)
-}
-
 pub(crate) fn variable_trace_registration_is_closed_with_original_operands(
     state: &ResolveContext,
     facts: &tcl_registry::InvocationFacts,

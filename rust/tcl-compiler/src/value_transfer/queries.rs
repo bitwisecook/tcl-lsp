@@ -36,8 +36,6 @@ mod templates_and_selections;
 pub(crate) use dict_bodies::{
     DictBinder, dict_body_operand_with_metadata_context, dict_body_with_metadata_context,
 };
-#[cfg(test)]
-pub(crate) use dict_bodies::{dict_body, dict_body_operand};
 pub(super) use proven_values::written_before;
 pub use proven_values::{
     StatementId, SubstitutionHost, proven_return_word_value, proven_substituted_word_value,
@@ -52,8 +50,6 @@ pub(crate) use resolved_calls::{
     resolved_cell_update, resolved_iteration_plan, resolved_literal_semantics,
     selected_iteration_plan, typed_incr_creates_absent,
 };
-#[cfg(test)]
-pub(crate) use templates_and_selections::LiteralSelection;
 pub use templates_and_selections::{SourceWord, literal_template_plan};
 pub(crate) use templates_and_selections::{
     WordForm, literal_selection, source_template_plan, statement_selection,

@@ -752,6 +752,9 @@ const OWNED: &[OwnedPattern] = &[
             "rust/tcl-compiler/src/lowering/",
             "rust/tcl-compiler/src/optimiser/branch_folding.rs",
             "rust/tcl-compiler/src/unit_scope.rs",
+            // Its call-site-walk test, moved out of `src` (item 264a), hand-builds
+            // a surface as a fixture.
+            "rust/tcl-compiler-it/tests/it_5/unit_p12/unit_scope/call_recording.rs",
             "rust/tcl-lsp-db/src/",
             "rust/tcl-cli/src/commands/diag.rs",
         ],

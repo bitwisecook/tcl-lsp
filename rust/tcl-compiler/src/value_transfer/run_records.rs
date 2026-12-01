@@ -21,10 +21,6 @@
 use super::folded_type::FoldedType;
 use super::{LatticeDriver, PathCompletion, PathExplanation, RouteExplanation, RouteTally};
 use crate::ssa::{ValueKey, Version};
-#[cfg(test)]
-use crate::value_transfer::tests;
-#[cfg(test)]
-use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use tcl_lexer::Span;
 use tcl_registry::value_transfer::{
@@ -32,13 +28,8 @@ use tcl_registry::value_transfer::{
     EvaluatorOwner, ExactValue, ExistenceOutcome, InvocationOutcome, LiftedAnswer, StoreOutcome,
 };
 
-/// One solver run's request budget: [`Budget::request`], or the smaller
-/// one a test sets to watch a run exhaust it.
+/// One solver run's request budget: [`Budget::request`].
 pub(super) fn request_budget() -> Budget {
-    #[cfg(test)]
-    if let Some(work) = tests::REQUEST_WORK.with(Cell::get) {
-        return Budget::request_of(work, Budget::REQUEST_RETAINED_BYTES);
-    }
     Budget::request()
 }
 

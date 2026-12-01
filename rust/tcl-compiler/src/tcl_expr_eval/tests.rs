@@ -264,42 +264,6 @@ fn value_86_env(expr: &str, env: &Env) -> Option<TclValue> {
     )
 }
 
-#[test]
-fn string_ordering_uses_selected_native_units_and_jim_equality_uses_bytes() {
-    for (profile, ordered) in [
-        ("tcl8.4", Some(0)),
-        ("tcl8.5", Some(0)),
-        ("tcl8.6", Some(0)),
-        ("tcl9.0", Some(1)),
-        ("tcl9.1", Some(1)),
-        ("jim", None),
-    ] {
-        let supplied = tcl_registry::model::ingress::static_context_for(profile);
-        let registry = supplied.commands();
-        let selected = registry.profile().unwrap();
-        let policy = FoldPolicy::for_retained_entry(
-            registry,
-            Some(tcl_native_model::InvocationDialect::of_profile(selected)),
-            &tcl_lexer::LexerConfig::from_grammar(selected.grammar),
-        );
-        for (expression, expected) in [
-            ("\"\u{10000}\" > \"\u{e000}\"", ordered),
-            ("\"\u{10000}\" eq \"\u{10000}\"", Some(1)),
-            ("\"\u{10000}\" eq \"\u{e000}\"", Some(0)),
-        ] {
-            let tree = tcl_syntax::expr::parser::parse_expr_with_syntax_context(
-                expression,
-                &policy.preparation_context().unwrap(),
-            );
-            assert_eq!(
-                eval_tcl_expr_with_policy(&tree, &Env::new(), policy),
-                expected.map(TclValue::Int),
-                "{profile}: {expression}"
-            );
-        }
-    }
-}
-
 /// Parse + evaluate using the iRules dialect, which enables
 /// `contains`/`starts_with`/`ends_with`/`equals`/`matches_glob`/
 /// `matches_regex`/`in`/`ni` word operators. Must use the
@@ -1040,57 +1004,6 @@ fn variable_resolution_from_env() {
 fn unbound_variable_is_none() {
     let env = Env::new();
     assert_eq!(eval_str_env("$undef + 1", &env), None);
-}
-
-/// A command substitution an expression evaluates is the nested
-/// service's to run, not the evaluator's: on its own the evaluator has no
-/// service to ask and answers neither program. With the service at
-/// `LocalWrites` and `x` holding 1, `[incr x] + 1` is 3 and the state
-/// holds the write that makes `x` 2; under `EffectFreeOnly` the write is
-/// `StatefulNested`. A command that reads the wall clock has no answer
-/// under any policy, and makes no write.
-#[test]
-fn command_substitution_evaluates_through_the_nested_service() {
-    use crate::value_transfer::evaluate_over_x;
-    use tcl_registry::value_transfer::{
-        DeclineReason, ExactValueOrUnavailable, LiftedAnswer, NestedPolicy, StoreOutcome,
-    };
-    assert_eq!(eval_str("[incr x] + 1"), None);
-    assert_eq!(eval_str("[clock seconds] + 1"), None);
-
-    let LiftedAnswer::Evaluated(outcomes) =
-        evaluate_over_x("[incr x] + 1", NestedPolicy::LocalWrites)
-    else {
-        panic!("the nested service evaluates `[incr x] + 1` under `LocalWrites`");
-    };
-    let [outcome] = outcomes.as_slice() else {
-        panic!("one outcome: {outcomes:?}");
-    };
-    let ExactValueOrUnavailable::Exact(result) = &outcome.result else {
-        panic!("an exact result: {outcome:?}");
-    };
-    assert_eq!(result.bytes, b"3");
-    let [(place, StoreOutcome::Write { value, .. })] = outcome.nested_writes.as_slice() else {
-        panic!("one write: {:?}", outcome.nested_writes);
-    };
-    assert_eq!(
-        (place.name.as_str(), value.bytes.as_slice()),
-        ("x", &b"2"[..])
-    );
-
-    assert!(matches!(
-        evaluate_over_x("[incr x] + 1", NestedPolicy::EffectFreeOnly),
-        LiftedAnswer::Declined(DeclineReason::StatefulNested)
-    ));
-    for nested in [NestedPolicy::EffectFreeOnly, NestedPolicy::LocalWrites] {
-        assert!(
-            matches!(
-                evaluate_over_x("[clock seconds] + 1", nested),
-                LiftedAnswer::Declined(_)
-            ),
-            "{nested:?}"
-        );
-    }
 }
 
 #[test]

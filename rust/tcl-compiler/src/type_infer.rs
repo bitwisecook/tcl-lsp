@@ -53,7 +53,7 @@ use crate::ir::Statement;
 use crate::sccp::SccpResult;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 #[cfg(test)]
-use crate::types::{Elements, TypeShape};
+use crate::types::TypeShape;
 use crate::types::{TypeKind, TypeLattice, type_join};
 use tcl_names::variable::VariableCellKey;
 
@@ -66,13 +66,6 @@ mod literals;
 mod word_types;
 
 use caller_safe_factories::has_only_caller_safe_factories;
-#[cfg(test)]
-use caller_safe_factories::{
-    caller_safe_factory_invocation, empty_source_class,
-    substitutions_have_only_caller_safe_factories,
-};
-#[cfg(test)]
-use definition_types::elements_of_def_typing;
 use definition_types::{DefTyping, evaluate_type_def};
 #[cfg(test)]
 use expression_types::infer_expr_type;
@@ -164,19 +157,6 @@ pub(crate) fn return_type_for_command<S: std::hash::BuildHasher>(
     // provenance lives instead in `object_types::object_handle_classes` (a
     // highlight/callback-only, imprecision-tolerant map), which harvests these
     // factories syntactically without feeding the diagnostic aggregate.
-}
-
-/// True when `command` (with `args`) creates a scope alias — see
-/// [`crate::var_scoping::is_scope_alias_call`], the shared recogniser.
-///
-/// Such a statement imports an externally-determined variable whose intrep
-/// lives in another scope, so its def must widen to `Overdefined` rather
-/// than take the command's nominal (`String`) return type — otherwise a
-/// use-site / merge shimmer check fires on a nominally-`String`-typed
-/// alias.
-#[cfg(test)]
-fn is_scope_alias_call(registry: &CommandRegistry, command: &str, args: &[String]) -> bool {
-    crate::var_scoping::is_scope_alias_call(registry, command, args)
 }
 
 /// Widening advice from the same original selected invocation. Missing or

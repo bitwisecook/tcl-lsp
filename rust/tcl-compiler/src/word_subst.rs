@@ -77,8 +77,6 @@ pub(crate) use checked_inventory::{
     checked_original_lifted_calls_with_logical_source_input,
     checked_original_lifted_calls_with_metadata_context,
 };
-#[cfg(test)]
-use checked_inventory::{OriginalLiftedCallContext, original_call_context};
 pub(crate) use dependency_regions::original_source_dependency_regions;
 pub use nested_words::{NestedWordsDecline, nested_command_words, whole_word_command_tokens};
 pub use source_expressions::{LiftedSourceExpression, lifted_source_expressions};
@@ -877,9 +875,3 @@ fn push_substitution(
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod readonly_logical_substitution_tests;
-
-#[cfg(test)]
-mod native_source_lifted_inventory_owner_tests;

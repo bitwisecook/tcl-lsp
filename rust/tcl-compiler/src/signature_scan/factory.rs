@@ -344,67 +344,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn selected_source_factory_uses_registry_definer_and_inner_procedure_layouts() {
-        // Source-only selected form and body geometry; no procedure execution.
-        let profile = tcl_dialect::DialectProfile::plain_tcl();
-        let context = tcl_registry::model::ingress::context_for_profile(profile);
-        let input = crate::analyser::ResolvedAnalysisInput::new(
-            profile,
-            profile,
-            context,
-            tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
-        );
-        let registry = input.borrowed_context_registry().commands();
-        let config = input.lexer_config();
-        let source =
-            "# λ\nproc factory {name args body} {proc $name $args $body}\nfactory generated {} {}";
-        let bindings = crate::command_binding::SourceCommandBindings::analyse_with_options(
-            source,
-            config,
-            registry,
-            crate::command_binding::SourceAnalysisOptions::for_logical_source(&input).unwrap(),
-        );
-        let scan = super::super::extract_signatures_with_original_bindings(
-            source, config, registry, &bindings,
-        );
-        assert!(scan.procs.contains_key("::generated"));
-    }
-
-    #[test]
-    fn original_factory_scans_keep_body_bom_distinct_from_definer_and_call_heads() {
-        // naming.source.original-configured-script-completeness
-        // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
-        // Conditional wrapper/header shape only; no entered procedure or manufactured command.
-        let mut prepared = crate::analyser::Analyser::new();
-        let input = prepared.prepare_analysis_input("tcl9.1").unwrap();
-        let context = input.context_registry();
-        let registry = context.commands();
-        let params = vec!["name".to_owned(), "args".to_owned(), "body".to_owned()];
-        let source = "proc factory {name args body} {proc $name $args $body}\nproc badFactory {name args body} {\u{feff}proc $name $args $body}\nproc init {} {\u{feff}factory hidden {} {}; factory shown {} {}; badFactory falseHit {} {}}";
-        for bom in [tcl_lexer::LeadingBom::Skip, tcl_lexer::LeadingBom::Content] {
-            let mut config = input.lexer_config();
-            config.leading_bom = bom;
-            config.braced_var = tcl_lexer::BracedVarStyle::FirstClose;
-            assert!(is_factory_body(
-                "proc ${name} ${args} ${body}",
-                &params,
-                config
-            ));
-            assert!(!is_factory_body(
-                "\u{feff}proc $name $args $body",
-                &params,
-                config
-            ));
-            let result = super::super::extract_signatures_with_config(source, config, registry);
-            assert!(result.procs.contains_key("::factory"));
-            let shown = result.procs.get("::shown").unwrap();
-            assert_eq!(source.get(shown.name_range.as_range()), Some("shown"));
-            assert!(!result.procs.contains_key("::hidden"));
-            assert!(!result.procs.contains_key("::falseHit"));
-        }
-    }
-
-    #[test]
     fn canonical_factory_body_matches() {
         let body = "proc $name $args $body";
         let params = vec!["name".to_string(), "args".to_string(), "body".to_string()];
@@ -527,39 +466,6 @@ mod tests {
             ns_prefix: ns.to_string(),
             original_factory_body: None,
         }
-    }
-
-    #[test]
-    fn selected_factory_requires_exact_scalar_formal_roots() {
-        let profile = tcl_dialect::DialectProfile::plain_tcl();
-        let context = tcl_registry::model::ingress::context_for_profile(profile);
-        let registry = context.commands();
-        let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-        let analyse = |source: &str| {
-            let input = crate::analyser::ResolvedAnalysisInput::new(
-                profile,
-                profile,
-                context.clone(),
-                config,
-            );
-            let bindings = crate::command_binding::SourceCommandBindings::analyse_with_options(
-                source,
-                config,
-                registry,
-                crate::command_binding::SourceAnalysisOptions::for_logical_source(&input).unwrap(),
-            );
-            super::super::extract_signatures_with_original_bindings(
-                source, config, registry, &bindings,
-            )
-        };
-        let positive = analyse(
-            "proc factory {name args body} {proc $name $args $body}\nfactory generated {} {}",
-        );
-        assert!(positive.procs.contains_key("::generated"));
-        let punctuation = analyse(
-            "proc factory {name-tail args body} {proc $name-tail $args $body}\nfactory generated {} {}",
-        );
-        assert!(!punctuation.procs.contains_key("::generated"));
     }
 
     #[test]

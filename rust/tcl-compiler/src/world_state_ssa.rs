@@ -49,8 +49,6 @@ use crate::executable_ir::{
     ExecutableBlockId, ExecutableFunction, ExecutableInstruction, ExecutableIrValidationError,
     ExecutableTerminator,
 };
-#[cfg(test)]
-use crate::state_ssa::StateOp;
 use crate::state_ssa::adapters::WorldRegion;
 #[cfg(test)]
 use crate::state_ssa::adapters::{
@@ -62,14 +60,10 @@ mod instruction_intents;
 mod renaming;
 mod transition_intents;
 
-#[cfg(test)]
-use instruction_intents::word_evaluation_runs_commands;
 use instruction_intents::{
     cell_intents, conservative_region_intents, executable_expr_intents_with_source,
     lowered_footprint_intents, original_word_evaluation_runs_commands,
 };
-#[cfg(test)]
-use renaming::Symbol;
 use transition_intents::project_invocation_intents;
 pub use transition_intents::project_transition_facts;
 
