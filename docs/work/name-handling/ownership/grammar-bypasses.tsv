@@ -59,7 +59,6 @@ rust/tcl-compiler/src/analyser/bounds_checks.rs	scripts	strip_braces:trim	-	2
 rust/tcl-compiler/src/analyser/bounds_checks/source_index.rs	scripts	list_indices:trim	-	1
 rust/tcl-compiler/src/analyser/bounds_checks/source_index.rs	scripts	string_pair:trim	-	2
 rust/tcl-compiler/src/analyser/bounds_checks/source_index.rs	scripts	string_single:trim	-	1
-rust/tcl-compiler/src/analyser/class_lattice.rs	scripts	strip_dollar:trim	-	1
 rust/tcl-compiler/src/analyser/commands/body_arguments.rs	scripts	widen_irules_dynamic_eval_bindings:trim	-	1
 rust/tcl-compiler/src/analyser/commands/instance_classes.rs	scripts	settle_pending_instance_class_sites:trim	-	1
 rust/tcl-compiler/src/analyser/commands/nested_invocations.rs	scripts	expr_function_calls:trim	-	1
@@ -305,7 +304,6 @@ rust/tcl-lsp-core/src/minify/symbol_map.rs	scripts	parse_structured:trim	-	1
 rust/tcl-lsp-core/src/minify/unminify.rs	scripts	remap_line_references:trim	-	1
 rust/tcl-lsp-core/src/package_resolver.rs	scripts	parse_tcl_index:trim	-	1
 rust/tcl-lsp-core/src/package_resolver.rs	scripts	parse_tcl_index:trim_start	-	1
-rust/tcl-lsp-core/src/package_resolver.rs	scripts	source_filename_with_config:trim	-	2
 rust/tcl-lsp-core/src/package_resolver/reachability.rs	scripts	constant_guard:trim	-	2
 rust/tcl-lsp-core/src/refactor/datagroup.rs	scripts	is_integer:trim	-	1
 rust/tcl-lsp-core/src/refactor/datagroup.rs	scripts	is_ip_or_cidr:trim	-	1

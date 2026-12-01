@@ -30,7 +30,7 @@ fn check(release: &str, captured: &str) {
     let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile(release));
     let mut lines = 0;
     for (index, (case, row)) in CASES.lines().zip(captured.lines()).enumerate() {
-        let mut fields = row.splitn(3, '\t');
+        let mut fields = tcl_test_support::fixture::tsv_fields_with_tail(row, 3);
         assert_eq!(fields.next(), Some(index.to_string().as_str()), "{release}");
         let code: i64 = fields.next().unwrap().parse().unwrap();
         let wanted = fields.next().unwrap();

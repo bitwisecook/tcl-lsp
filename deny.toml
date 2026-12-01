@@ -133,7 +133,7 @@ deny = [
         "tcl-vm-cli", "tcl-vm-it", "tcl-vm-wasm",
     ] },
     { name = "tcl-compiler", wrappers = [
-        "bigip-query-wasm", "bigip-report-gen-rust", "bpf-tcl-ir", "f5-xc", "f5-xc-it", "tcl-cli",
+        "bigip-query-wasm", "bigip-report-gen-rust", "bpf-tcl-ir", "bpf-tcl-ir-it", "f5-xc", "f5-xc-it", "tcl-cli",
         "tcl-cli-support", "tcl-codegen", "tcl-codegen-it", "tcl-compiler-it", "tcl-debugger",
         "tcl-diagram", "tcl-diagram-it", "tcl-engine-tclvm", "tcl-explorer", "tcl-fuzz",
         "tcl-irule-test", "tcl-irule-test-it", "tcl-irules", "tcl-irules-it", "tcl-lsp-core",
