@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,282 are in the 138 candidate packages below and 1,072 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,293 are in the 140 candidate packages below and 1,061 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -138,3 +138,5 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P136 has 4 no-install value-transfer answer API candidates using local text and byte values.
 - R264-P137 has 4 installed invocation operation-resolution candidates; preserve synthetic completion precedence and unknown controls.
 - R264-P138 has 4 no-install native mathop candidates; item 117a ownership and exports remain unverified.
+- R264-P139 has 4 installed role-consensus candidates; preserve Tcl/Jim profiles and dynamic/overflow controls.
+- R264-P140 has 7 no-install core return-decoder candidates; preserve compiled dialect and independent numeric/grammar premises.
