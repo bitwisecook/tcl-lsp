@@ -57,6 +57,8 @@ tcl-runtime-api = { path = "../tcl-runtime-api" }
 tcl-syntax = { path = "../tcl-syntax", features = ["num-bigint"] }
 serde_json = { workspace = true }
 rayon = "1"
+# Scopes `$HOME` for the moved `auto_path_eval` tilde tests (item 264a P11).
+temp-env = "0.3"
 
 [lints]
 workspace = true

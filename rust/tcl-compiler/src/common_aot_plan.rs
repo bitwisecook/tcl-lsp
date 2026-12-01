@@ -24,14 +24,8 @@
 //! come from their shared analyses, and formal-list semantics come from the
 //! shared independently selected parameter grammar.
 
-#[cfg(test)]
-use std::collections::HashMap;
 use std::collections::{BTreeMap, BTreeSet};
 
-#[cfg(test)]
-use tcl_registry::SemanticOperationId;
-#[cfg(test)]
-use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::model::semantic::SemanticContext;
 
 use crate::cfg::BlockId;
@@ -41,12 +35,8 @@ use crate::registry_invocation::InvocationMetadataContext;
 use crate::representation_plan::{SharingState, VarStorage};
 use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use crate::ssa::Symbol;
-#[cfg(test)]
-use crate::types::TypeKind;
 use crate::types::{TypeLattice, TypeShape};
 use crate::var_escape::{EscapeTag, ProcEscapeSummary, analyse_var_escape_cu_with_registry};
-#[cfg(test)]
-use tcl_names::command::BindingKind;
 
 mod authored_source;
 pub use authored_source::{
@@ -72,14 +62,12 @@ pub use closed_program_coverage::{
 };
 use direct_calls::collect_direct_calls;
 pub(crate) use direct_calls::direct_call_argument_read;
+#[cfg(test)]
+use direct_calls::direct_formal_bindings;
 pub use direct_calls::{
     DirectActualValue, DirectProcBodyDecision, DirectProcBodyDecline, DirectProcBodyEvidence,
     DirectProcDecision, DirectProcDecline, DirectProcEvidence, direct_call_argument_value,
     original_direct_expression_body_operations,
-};
-#[cfg(test)]
-use direct_calls::{
-    actual_fact, direct_call_tokens, direct_formal_bindings, propagate_actual_types,
 };
 use materialisable_slots::collect_materialisable_slots;
 pub use materialisable_slots::{

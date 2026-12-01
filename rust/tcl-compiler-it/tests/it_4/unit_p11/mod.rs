@@ -56,3 +56,36 @@
 //! - `native_integer_proof`
 //! - `native_numeric`
 //! - `object_types`
+
+mod allocated_instance;
+mod analysis_control;
+mod auto_path_eval;
+mod backend_registry;
+mod body_analysis_capsule;
+mod captured_cell;
+mod cell_state_ssa;
+mod common_aot_plan;
+mod compilation_unit;
+mod connection_scope;
+mod const_subst;
+mod deferred_writes;
+mod depth_guard;
+mod dictionary_bindings;
+mod dispatch_proof;
+mod environment_ingress;
+mod execution_region;
+mod existence_query;
+mod gvn;
+mod ir;
+mod ir_helpers;
+mod lambda_literal;
+mod lattice_rebase;
+mod literal_contents;
+mod lowering_hooks;
+mod math_function_binding;
+mod memory_ssa;
+mod mixed_region_plan;
+mod native_byte_compilation;
+mod native_integer_proof;
+mod native_numeric;
+mod object_types;

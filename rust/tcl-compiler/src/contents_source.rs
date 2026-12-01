@@ -135,10 +135,6 @@ impl ResolveContext {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::var_resolve::resolve_literal_place;
-    use std::collections::BTreeMap;
-    use tcl_names::command::CommandAllocationSite;
-    use tcl_names::origin::ExecutedScriptSource;
 
     #[test]
     fn native_namespace_contents_sources_cannot_be_replaced_by_rendered_names() {
@@ -181,63 +177,5 @@ mod tests {
         context.record_contents_write(&forged, 1, false);
         assert!(context.contents_have_source(&native, &source));
         assert!(context.contents_have_source(&forged, &foreign));
-    }
-
-    #[test]
-    fn same_offset_foreign_store_withdraws_only_its_physical_contents_source() {
-        let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-        let mut context = ResolveContext::for_function("::p");
-        let authored = Arc::new(SourceOriginId::authored(&Arc::from("original document")));
-        context.set_contents_write_source(Some(Arc::clone(&authored)));
-        let x = resolve_literal_place("x", &context, false, registry);
-        let y = resolve_literal_place("y", &context, false, registry);
-        context.record_contents_write(&x, 0, false);
-        context.record_contents_write(&y, 0, false);
-        assert!(context.contents_have_authored_source(&x, "original document"));
-        assert!(context.contents_have_source(&x, &authored));
-        let before = context.clone();
-        let derived = ExecutedScriptSource::materialised(
-            CommandAllocationSite {
-                source: Arc::clone(&authored),
-                offset: 9,
-            },
-            vec![0],
-            "set x SAME",
-        )
-        .origin;
-        context.set_contents_write_source(Some(Arc::clone(&derived)));
-        context.record_contents_write(&x, 0, false);
-        assert_eq!(context.contents_origin(&x), before.contents_origin(&x));
-        assert!(context.contents_have_source(&x, &derived));
-        assert!(!context.contents_have_source(&x, &authored));
-        assert!(context.contents_have_source(&y, &authored));
-        assert!(!context.contents_have_authored_source(&x, "original document"));
-        assert!(context.contents_have_authored_source(&y, "original document"));
-        context.join(&before);
-        assert!(!context.contents_have_source(&x, &derived));
-        assert!(!context.contents_have_authored_source(&x, "original document"));
-        assert!(context.contents_have_authored_source(&y, "original document"));
-    }
-
-    #[test]
-    fn exact_source_attestation_relocates_and_round_trips_with_the_cell_proof() {
-        let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-        let mut context = ResolveContext::for_function("::p");
-        let actual = Arc::new(SourceOriginId::authored(&Arc::from("actual document")));
-        let template = Arc::new(SourceOriginId::authored(&Arc::from("body template")));
-        context.set_contents_write_source(Some(Arc::clone(&actual)));
-        let place = resolve_literal_place("x", &context, false, registry);
-        context.record_contents_write(&place, 10, false);
-        let relocation = VariableProofRelocation {
-            source_origins: BTreeMap::from([(actual, template)]),
-            source_offsets: BTreeMap::from([(10, 0)]),
-            ..Default::default()
-        };
-        let relocated = context.relocated(&relocation);
-        assert!(
-            relocated.contents_have_authored_source(&relocation.place(&place), "body template")
-        );
-        assert!(!relocated.contents_have_authored_source(&place, "actual document"));
-        assert_eq!(relocated.relocated(&relocation.inverse().unwrap()), context);
     }
 }

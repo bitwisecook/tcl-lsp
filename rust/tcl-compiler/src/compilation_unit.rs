@@ -34,12 +34,8 @@ use std::sync::Arc;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::value_transfer::AnalysisTier;
-#[cfg(test)]
-use tcl_registry::value_transfer::{DeclineReason, DomainFact, FactView};
 
 use crate::cfg::{CfgModule, Function as CfgFunction};
-#[cfg(test)]
-use crate::cfg_builder::PreparedCfgContext;
 use crate::def_use::DefUseFacts;
 use crate::interprocedural::InterproceduralAnalysis;
 use crate::ir::Module as IrModule;
@@ -735,17 +731,9 @@ mod source_lowering;
 mod template_instantiation;
 mod unit_queries;
 
-#[cfg(test)]
-use function_build::conditional_function_source_entry;
 pub(crate) use function_build::function_source_entry;
 pub use lattice_request::{LatticeRequest, ProcLatticeCache, decode_param_constants};
 pub use module_facts::RetainedSourceClassFacts;
-#[cfg(test)]
-use module_facts::collect_known_classes;
-#[cfg(test)]
-use source_lowering::lower_and_build_cfg;
-#[cfg(test)]
-use source_lowering::resolve_unit_scope;
 
 #[cfg(any(test, debug_assertions))]
 struct SourcePipelineTrace {
@@ -1114,24 +1102,3 @@ impl CompilationUnit {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod smoke;
-
-/// A unit built for the *string* `"jim"` is built under Jim's grammar and
-/// hands codegen the name `jim` — not the permissive fallback's grammar and
-/// the name `tcl`, which would bypass the centralised resolution entirely.
-#[cfg(test)]
-mod jim_ingress_tests;
-
-#[cfg(test)]
-mod original_receiver_method_facts_tests;
-
-#[cfg(test)]
-mod conditional_original_body_tests;
-
-#[cfg(test)]
-mod selected_class_roster_tests;
-
-#[cfg(test)]
-mod original_native_declaration_diagnostic_owner_tests;

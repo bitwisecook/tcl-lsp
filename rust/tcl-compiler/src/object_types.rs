@@ -60,22 +60,12 @@ use tcl_registry::CommandRegistry;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ir::{MethodKind, ProcedureId};
 use tcl_core_types::BodyFrameId;
-#[cfg(test)]
-use tcl_source::words::WordExpr;
 
 mod constructor_harvest;
 mod object_flow;
 mod procedure_results;
 
-#[cfg(test)]
-use constructor_harvest::original_logical_constructor_class;
-#[cfg(test)]
-use constructor_harvest::sole_substitution_tokens;
 use constructor_harvest::{harvest_script_factories, harvest_unit, may_be_constructor_word};
-#[cfg(test)]
-use object_flow::arg_classes;
-#[cfg(test)]
-use object_flow::deref_arg_var;
 use object_flow::propagate_object_flow;
 use procedure_results::{
     retain_normal_procedure_result_types, returning_proc_candidates, returning_procs,
@@ -992,6 +982,3 @@ pub fn object_collection_classes(cu: &CompilationUnit) -> HashMap<String, HashSe
     }
     out
 }
-
-#[cfg(test)]
-mod tests;

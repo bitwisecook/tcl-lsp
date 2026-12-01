@@ -66,8 +66,6 @@ use rustc_hash::FxHashMap;
 use tcl_registry::{DispatchDependencies, TraceOperation, TransitionSubject, WorldStateDomain};
 
 use crate::executable_ir::ExecutableFunction;
-#[cfg(test)]
-use crate::executable_ir::{ExecutableInstruction, ExecutableTerminator, InvocationResolution};
 use crate::state_ssa::adapters::WorldInterpreterScope;
 use crate::world_state_ssa::{EdgeCompletion, edge_completion, successors_of};
 use tcl_source::words::WordExpr;
@@ -992,16 +990,6 @@ fn analyse_source_dispatch_stability(
     analyse_dispatch_stability_using(function, entry, grammar, &|invoke, facts| {
         source_ledger_subject(invoke, facts, registry, metadata, authored_simulation)
     })
-}
-
-#[cfg(test)]
-fn original_ledger_subject(
-    invoke: &crate::executable_ir::GenericInvoke,
-    facts: &tcl_registry::InvocationFacts,
-    registry: &tcl_registry::CommandRegistry,
-    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-) -> Option<String> {
-    source_ledger_subject(invoke, facts, registry, metadata, false)
 }
 
 /// The authentic original call slot supplies this ledger key; a selected

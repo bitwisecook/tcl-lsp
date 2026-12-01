@@ -138,7 +138,7 @@ pub fn run<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::analyser::Analyser;
+
     #[test]
     fn an_unwind_point_never_marks_the_job_interrupted() {
         let probes = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
@@ -155,120 +155,5 @@ mod tests {
         );
         assert_eq!(job, Ok(false), "a `true` probe answer is ignored here");
         assert_eq!(probes.load(std::sync::atomic::Ordering::Relaxed), 1);
-    }
-
-    #[test]
-    fn ignoring_a_nested_only_interruption_cannot_complete_the_outer_job() {
-        let outer = run(AnalysisControl::new(|_| false), || {
-            let stopped = Analyser::new().try_analyse_owned(
-                "proc inner_stop {} {}",
-                "tcl8.6",
-                None,
-                AnalysisControl::new(|at| at == AnalysisCheckpoint::Command),
-            );
-            assert_eq!(stopped.unwrap_err().checkpoint, AnalysisCheckpoint::Command);
-            // Deliberately ignore the nested failure and attempt more work.
-            assert!(
-                Analyser::new()
-                    .analyse("proc ignored_error {} {}", "tcl8.6")
-                    .all_procs
-                    .is_empty()
-            );
-            "attempted outer success"
-        });
-        assert_eq!(outer.unwrap_err().checkpoint, AnalysisCheckpoint::Command);
-        assert!(!interrupted());
-    }
-
-    #[test]
-    fn nested_owned_and_default_analysis_inherit_a_sticky_outer_interruption() {
-        let outer = run(
-            AnalysisControl::new(|at| at == AnalysisCheckpoint::Command),
-            || {
-                assert!(checkpoint(AnalysisCheckpoint::Command));
-                let default = Analyser::new().analyse("proc default_hidden {} {}", "tcl8.6");
-                assert!(default.all_procs.is_empty());
-                let controlled = Analyser::new().try_analyse_owned(
-                    "proc controlled_hidden {} {}",
-                    "tcl8.6",
-                    None,
-                    AnalysisControl::new(|_| false),
-                );
-                assert_eq!(
-                    controlled.unwrap_err().checkpoint,
-                    AnalysisCheckpoint::Command
-                );
-                assert!(interrupted());
-            },
-        );
-        assert_eq!(outer.unwrap_err().checkpoint, AnalysisCheckpoint::Command);
-        assert!(!interrupted());
-        let complete = Analyser::new()
-            .try_analyse_owned(
-                "proc after_scope {} {}",
-                "tcl8.6",
-                None,
-                AnalysisControl::new(|_| false),
-            )
-            .unwrap();
-        assert!(complete.all_procs.contains_key("::after_scope"));
-    }
-
-    #[test]
-    fn noninterrupting_owned_analysis_preserves_results_and_source_currency() {
-        let source = "proc p {x} {return $x}\np 1\n";
-        let expected = Analyser::new().analyse(source, "tcl");
-        let got = Analyser::new()
-            .try_analyse_owned(source, "tcl", None, AnalysisControl::new(|_| false))
-            .unwrap();
-        assert_eq!(got.diagnostics, expected.diagnostics);
-        assert_eq!(
-            got.all_procs
-                .keys()
-                .collect::<std::collections::BTreeSet<_>>(),
-            expected
-                .all_procs
-                .keys()
-                .collect::<std::collections::BTreeSet<_>>()
-        );
-        assert_eq!(
-            got.global_scope.children.len(),
-            expected.global_scope.children.len()
-        );
-        assert!(crate::source_graph::current_analysis(source, &got).is_some());
-    }
-    #[test]
-    fn interruption_is_typed_and_a_fresh_retry_cannot_read_a_partial_source_memo() {
-        for (stop, source) in [
-            (
-                AnalysisCheckpoint::Realm,
-                "# realm\nproc p {x} {return $x}\np 1\n",
-            ),
-            (
-                AnalysisCheckpoint::Command,
-                "# command\nproc p {x} {return $x}\np 1\n",
-            ),
-            (
-                AnalysisCheckpoint::Body,
-                "# body\nproc p {x} {return $x}\np 1\n",
-            ),
-            (
-                AnalysisCheckpoint::Fixpoint,
-                "# fixpoint\nproc p {x} {if {$x} {return yes}; return no}\np 1\n",
-            ),
-        ] {
-            let result = Analyser::new().try_analyse_owned(
-                source,
-                "tcl",
-                None,
-                AnalysisControl::new(move |at| at == stop),
-            );
-            assert_eq!(result.unwrap_err().checkpoint, stop);
-            let retry = Analyser::new()
-                .try_analyse_owned(source, "tcl", None, AnalysisControl::new(|_| false))
-                .unwrap();
-            assert!(crate::source_graph::current_analysis(source, &retry).is_some());
-            assert_ne!(retry.global_scope.children, []);
-        }
     }
 }
