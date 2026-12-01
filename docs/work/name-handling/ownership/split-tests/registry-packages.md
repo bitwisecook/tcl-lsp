@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,547 are in the 223 candidate packages below and 807 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,552 are in the 225 candidate packages below and 802 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -219,3 +219,5 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P221 has 3 installed substitution template candidates; preserve Tcl/Jim profiles and verify native-model seam.
 - R264-P222 has 2 lambda selector unit candidates; verify transitive surface reads and owner.
 - R264-P223 has 3 installed core object-method candidates; verify native factory boundary and public fixture.
+- R264-P224 has 2 shipped catalogue body-role sweep candidates; preserve the full surface universe and iRules layer.
+- R264-P225 has 3 installed Tcl descriptor-query candidates; generic resolver ownership and fixture need verification.
