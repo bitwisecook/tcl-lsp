@@ -10,7 +10,8 @@ The analysis 255 inventory joins 320 unique source-module and test-name matches
 to the named compiler lib failure baseline; unmatched outcomes remain unknown.
 A zero flag means no failure was recorded, not that a test passed.
 A separate join to saved full-lib result lines identifies both-mode outcomes
-for 631 analysis rows, including 311 passes; two rows remain unmatched.
+for all 633 analysis rows, including 313 passes. Two duplicate leaf names
+were resolved using their source modules.
 The same current-source join identifies outcomes for 564 diagnostics rows,
 including 315 passes in both modes and one ignored test.
 It also identifies outcomes for all 1,230 current-source unit rows, including
