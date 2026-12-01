@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,370 are in the 166 candidate packages below and 984 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,378 are in the 168 candidate packages below and 976 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -164,3 +164,5 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P162 has 3 no-install profile-directive parser candidates using source strings.
 - R264-P163 has 1 installed struct::set witness; R264-P164 has 2 installed struct::list witnesses; R264-P165 has 1 cross-owner purity witness.
 - R264-P166 has 3 no-install native introspection candidates; compiled dialect data needs no installation and item 117a ownership remains open.
+- R264-P167 has 5 installed cross-surface script timing candidates; retain Tcl, Tk, tcltest and bibtex package pins.
+- R264-P168 has 3 no-install core version-range candidates using local release values.
