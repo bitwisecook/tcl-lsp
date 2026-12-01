@@ -94,7 +94,11 @@ still need a verified public report observation.
 
 For registry 264, the 29 unknowns include private cache and attachment
 invariants, historical parity gates, fixture-only evidence and shipped-list
-ownership. The debug install fallback currently calls the shipped installer from
+ownership. The closed-evidence invariant also spans the core
+mechanism and private tables moving to individual surfaces: an unchanged
+core unit would create forbidden reverse dependencies. Its owner must preserve
+per-surface authored-fact checks and the unmatched-evidence check without
+widening visibility. The debug install fallback currently calls the shipped installer from
 registry core, but the split moves it to catalogue and forbids the reverse
 dependency. An owner must choose how that automatic fallback is supplied or
 replaced; pre-installing in the test would not verify the same contract. The 76 candidate rewrites need public-equivalence or destination
