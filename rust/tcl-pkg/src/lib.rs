@@ -52,11 +52,29 @@ pub use tcl_pkg_model::{errors, json, lockfile, manifest, version};
 pub use errors::{Category, TclPkgError};
 pub use version::{Version, VersionError, max_version, parse_version};
 
+fn rfc3339_utc(timestamp: jiff::Timestamp) -> String {
+    let nanos = timestamp.subsec_nanosecond();
+    let precision = if nanos == 0 {
+        0
+    } else if nanos % 1_000_000 == 0 {
+        3
+    } else if nanos % 1_000 == 0 {
+        6
+    } else {
+        9
+    };
+    jiff::fmt::temporal::DateTimePrinter::new()
+        .precision(Some(precision))
+        .timestamp_with_offset_to_string(&timestamp, jiff::tz::Offset::UTC)
+}
+
 /// Set `lockfile`'s `generated` timestamp to now (UTC, ISO-8601, second
 /// precision, `Z` suffix). A lockfile is read and compared without a clock;
 /// only the installer that writes one stamps it.
 pub fn stamp_lockfile(lockfile: &mut lockfile::LockFile) {
-    lockfile.generated = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+    lockfile.generated = jiff::Timestamp::now()
+        .strftime("%Y-%m-%dT%H:%M:%SZ")
+        .to_string();
 }
 
 /// The per-user directory conventions, re-exported from the `tcl-userdirs`
@@ -67,3 +85,21 @@ pub fn stamp_lockfile(lockfile: &mut lockfile::LockFile) {
 /// on the package manager to get them. One implementation, two consumers,
 /// and `tcl_pkg::cache_dir()` still resolves for callers that expect it here.
 pub use tcl_userdirs::{cache_dir, config_dir, state_dir, system_config_dir, venv_pool_dir};
+
+#[cfg(test)]
+mod timestamp_tests {
+    #[test]
+    fn rfc3339_retains_the_existing_fractional_precision() {
+        for (nanos, expected) in [
+            (0, "1970-01-01T00:00:00+00:00"),
+            (100_000_000, "1970-01-01T00:00:00.100+00:00"),
+            (100_100_000, "1970-01-01T00:00:00.100100+00:00"),
+            (100_100_001, "1970-01-01T00:00:00.100100001+00:00"),
+        ] {
+            assert_eq!(
+                super::rfc3339_utc(jiff::Timestamp::new(0, nanos).unwrap()),
+                expected
+            );
+        }
+    }
+}

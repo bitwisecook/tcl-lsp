@@ -1497,11 +1497,11 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
- "chrono",
  "clap",
  "clap_complete",
  "flate2",
  "indexmap",
+ "jiff",
  "regex",
  "rpassword",
  "russh",
@@ -5295,8 +5295,8 @@ name = "tcl-pkg"
 version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
- "chrono",
  "flate2",
+ "jiff",
  "serde",
  "serde_json",
  "sha2 0.11.1",
@@ -6868,8 +6868,8 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "cargo-config2",
- "chrono",
  "clap",
+ "jiff",
  "jsonc-parser",
  "pulldown-cmark",
  "regex",
