@@ -30,7 +30,7 @@
 
 use std::path::{Path, PathBuf};
 
-use chrono::{SecondsFormat, Utc};
+use jiff::Timestamp;
 
 use super::remote::auth::{Credentials, ResolveOptions, resolve_credentials, xdg_cache_dir};
 use super::remote::rest::RestError;
@@ -57,7 +57,7 @@ struct FetchResult {
     host: String,
     transport: String,
     fmt: String,
-    fetched_at: chrono::DateTime<Utc>,
+    fetched_at: Timestamp,
     scf: String,
     ucs: Option<Vec<u8>>,
 }
@@ -141,10 +141,10 @@ fn fetch_scf(creds: &Credentials, args: &FetchArgs) -> Result<FetchResult, Strin
 /// process — started within the same millisecond would otherwise still
 /// derive the identical remote filename and one save/download could clobber
 /// or read the other's artefact.
-fn fetch_artefact_name(fetched_at: chrono::DateTime<Utc>) -> String {
+fn fetch_artefact_name(fetched_at: Timestamp) -> String {
     format!(
         "f5_fetch_{}_{}",
-        fetched_at.timestamp_millis(),
+        fetched_at.as_millisecond(),
         std::process::id()
     )
 }
@@ -153,7 +153,7 @@ fn fetch_artefact_name(fetched_at: chrono::DateTime<Utc>) -> String {
 /// artefact back over the SFTP subsystem, and (for a UCS-only fetch) reconstruct
 /// the SCF locally.
 fn via_ssh(creds: &Credentials, args: &FetchArgs) -> Result<FetchResult, String> {
-    let fetched_at = Utc::now();
+    let fetched_at = Timestamp::now();
     let name = fetch_artefact_name(fetched_at);
     let (scf_text, ucs_data) = ssh::fetch(creds, args.fmt, args.timeout, &name)?;
     Ok(FetchResult {
@@ -171,7 +171,7 @@ fn via_ssh(creds: &Credentials, args: &FetchArgs) -> Result<FetchResult, String>
 /// `fetch_scf` can tell a failed connection (fall back to SSH) from any other
 /// failure (propagate).
 fn via_rest(creds: &Credentials, args: &FetchArgs) -> Result<FetchResult, RestError> {
-    let fetched_at = Utc::now();
+    let fetched_at = Timestamp::now();
     let name = fetch_artefact_name(fetched_at);
     rest::save_ucs(creds, &name, args.insecure, args.timeout)?;
     let ucs_data = rest::download(
@@ -202,7 +202,7 @@ fn resolve_output_dir(explicit: Option<&str>, result: &FetchResult) -> Result<Pa
         std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
         return Ok(out);
     }
-    let timestamp = result.fetched_at.format("%Y%m%dT%H%M%SZ").to_string();
+    let timestamp = result.fetched_at.strftime("%Y%m%dT%H%M%SZ").to_string();
     let base = xdg_cache_dir().join(safe_host_dir(&result.host));
     let out = base.join(&timestamp);
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
@@ -238,6 +238,22 @@ fn update_latest_symlink(link: &Path, target: &Path) {
     let _ = name;
 }
 
+fn format_fetch_timestamp(timestamp: Timestamp) -> String {
+    let nanos = timestamp.subsec_nanosecond();
+    let precision = if nanos == 0 {
+        0
+    } else if nanos % 1_000_000 == 0 {
+        3
+    } else if nanos % 1_000 == 0 {
+        6
+    } else {
+        9
+    };
+    jiff::fmt::temporal::DateTimePrinter::new()
+        .precision(Some(precision))
+        .timestamp_to_string(&timestamp)
+}
+
 /// Write `config.scf`, optionally `config.ucs`, and `fetch.meta` into `out_dir`.
 fn write_result(result: &FetchResult, out_dir: &Path) -> Result<(), String> {
     std::fs::write(out_dir.join("config.scf"), &result.scf).map_err(|e| e.to_string())?;
@@ -249,9 +265,7 @@ fn write_result(result: &FetchResult, out_dir: &Path) -> Result<(), String> {
         result.host,
         result.transport,
         result.fmt,
-        result
-            .fetched_at
-            .to_rfc3339_opts(SecondsFormat::AutoSi, true),
+        format_fetch_timestamp(result.fetched_at),
     );
     std::fs::write(out_dir.join("fetch.meta"), meta).map_err(|e| e.to_string())?;
     Ok(())
@@ -262,10 +276,28 @@ mod tests {
     use super::*;
 
     #[test]
+    fn fetch_timestamp_keeps_rfc3339_fractional_precision() {
+        for (nanos, expected) in [
+            (0, "1970-01-01T00:00:00Z"),
+            (100_000_000, "1970-01-01T00:00:00.100Z"),
+            (100_100_000, "1970-01-01T00:00:00.100100Z"),
+            (100_100_001, "1970-01-01T00:00:00.100100001Z"),
+        ] {
+            assert_eq!(
+                format_fetch_timestamp(Timestamp::new(0, nanos).unwrap()),
+                expected
+            );
+        }
+    }
+
+    #[test]
     fn fetch_artefact_name_differs_within_the_same_second() {
-        let base = Utc::now();
+        let base = Timestamp::now();
         let a = fetch_artefact_name(base);
-        let b = fetch_artefact_name(base + chrono::Duration::milliseconds(1));
+        let b = fetch_artefact_name(
+            base.checked_add(jiff::SignedDuration::from_millis(1))
+                .unwrap(),
+        );
         assert_ne!(
             a, b,
             "two fetches within the same second must not derive the same remote artefact name"
@@ -274,7 +306,7 @@ mod tests {
 
     #[test]
     fn fetch_artefact_name_is_stable_for_the_same_instant() {
-        let at = Utc::now();
+        let at = Timestamp::now();
         assert_eq!(fetch_artefact_name(at), fetch_artefact_name(at));
     }
 
@@ -283,7 +315,7 @@ mod tests {
         // Distinguishes concurrent `f5-query` invocations (separate
         // processes) that land in the same millisecond, e.g. a fast batch
         // launch of several fetches.
-        let name = fetch_artefact_name(Utc::now());
+        let name = fetch_artefact_name(Timestamp::now());
         assert!(name.ends_with(&format!("_{}", std::process::id())));
     }
 }
