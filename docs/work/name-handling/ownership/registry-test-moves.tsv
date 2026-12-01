@@ -1,6 +1,7 @@
 # Item 264a: tests that panic with NOT_INSTALLED when TCL_REGISTRY_TEST_INSTALL is empty (cargo test -p <crate> --no-fail-fast). Shrink-only.
 # A count includes the tests that then fail on the poisoned registry cache mutex: they read the registry too. A test target with no such test has no row.
 # Surveyed 28 November 2026 with no such test: tcl-names, tcl-pkg, tcl-bigip-io, tcl-engine-wasm, runtime/rust (its interpreter construction installs the shipped list).
+# 1 December 2026: the LSP-side rows (tcl-lsp-core, tcl-lsp-db, tcl-lsp-server, tcl-explorer, tcl-diagram, tcl-irules, tcl-bigip, tcl-bigip-query) are removed at zero. Every target of each crate was run with TCL_REGISTRY_TEST_INSTALL empty (`cargo test -p <crate> --all-targets --no-fail-fast`) and none panicked with NOT_INSTALLED. Their other failures are recorded under item 264a.
 crate	target	count	note
 tcl-registry	lib	875	589 direct, 286 via the poisoned cache; the registry core: its surface tests move with the surfaces in item 264
 tcl-registry	dialect_oracle	3	3 direct, 0 via the poisoned cache; the registry core: its surface tests move with the surfaces in item 264
@@ -25,35 +26,3 @@ bpf-tcl	signed_arith	2	1 direct, 1 via the poisoned cache; entry point (binary),
 bpf-tcl	socket_filter	9	1 direct, 8 via the poisoned cache; entry point (binary), above the catalogue: not moved
 bpf-tcl	templates	8	1 direct, 7 via the poisoned cache; entry point (binary), above the catalogue: not moved
 bpf-tcl	xdp	7	1 direct, 6 via the poisoned cache; entry point (binary), above the catalogue: not moved
-tcl-bigip	lib	68	Fallback disabled; failures confirmed individually after cache poisoning.
-tcl-bigip	integration	17	Fallback disabled; failures confirmed individually.
-tcl-irules	lib	76	Fallback disabled; registry-reading unit tests.
-tcl-irules	event_emission	8	Fallback disabled; integration tests.
-tcl-irules	object_refs	2	Fallback disabled; integration tests.
-tcl-irules	resolve_args	1	Fallback disabled; integration tests.
-tcl-irules	script_bearing_args	4	Fallback disabled; integration tests.
-tcl-irules	walker	1	Fallback disabled; golden test also fails with fallback enabled.
-tcl-bigip-query	lib	0	Fallback disabled.
-tcl-bigip-query	integration	8	Fallback disabled; failures confirmed individually.
-tcl-bigip-query	x509_only	0	Fallback disabled.
-tcl-diagram	lib	34	Fallback disabled; failures confirmed individually.
-tcl-explorer	lib	113	Fallback disabled; failures confirmed individually.
-tcl-lsp-db	lib	201	Fallback disabled; failures confirmed individually.
-tcl-lsp-db	class_factory_fixpoint	13	Fallback disabled; failures confirmed individually.
-tcl-lsp-db	compiler_check_corpus	4	Fallback disabled; two other failures are independent.
-tcl-lsp-db	file_analysis_corpus	2	Fallback disabled; failures confirmed individually.
-tcl-lsp-db	interned_gc	2	Fallback disabled; failures confirmed individually.
-tcl-lsp-db	it_2	5	Fallback disabled; failures confirmed individually.
-tcl-lsp-db	it_5	10	Fallback disabled; failures confirmed individually.
-tcl-lsp-core	lib	3153	Fallback disabled; cache-poisoned failures confirmed individually.
-tcl-lsp-core	conformance	0	Fallback disabled; conformance failures need Tcl 8.4.
-tcl-lsp-core	it_2	251	Fallback disabled; failures confirmed individually.
-tcl-lsp-core	it_3	271	Fallback disabled; failures confirmed individually.
-tcl-lsp-core	it_4	321	Fallback disabled; failures confirmed individually.
-tcl-lsp-core	it_5	327	Fallback disabled; failures confirmed individually.
-tcl-lsp-server	lib	660	Full run hung; fresh-process isolation confirmed registry panics, including seven timed out after the panic.
-tcl-lsp-server	smoke	14	Fallback disabled; failures confirmed individually.
-tcl-lsp-server	preview_tickets_e2e	24	Fallback disabled; isolated tests confirmed, including two that panic then hang.
-tcl-lsp-server	installs_surfaces	0	Fallback disabled.
-tcl-lsp-server	stdio_deadlock	0	Fallback disabled.
-tcl-lsp-server	e2e	0	Fallback-disabled target completed without a NOT_INSTALLED panic; other baseline failures remain.
