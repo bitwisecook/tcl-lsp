@@ -128,7 +128,11 @@ crate packages:
   65 installed taint, trait, timing and stamp fixture candidates. The
   uninstalled-read contract test requires process isolation from
   catalogue installation; 12 public rewrites and generic destination paths
-  remain unproved.
+  remain unproved. Thirty-five dialect-detection rows explicitly need no
+  command-surface install; three package-protocol oracle rows have untraced
+  downstream helper reads. The 72 public installed-reader cases described
+  in the module rollup are a smaller candidate, not proof of a common
+  minimal install closure or a 400-test package.
 - P2: 432 rows by primary target string: 215 Tcl surface candidates and 217
   integration-harness candidates. The surface
   group includes 37 TclOO grammar and 27 `if` tests;
