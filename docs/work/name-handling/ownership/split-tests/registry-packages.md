@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,924 are in the 348 candidate packages below and 430 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,936 are in the 351 candidate packages below and 418 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 Proposed execution grouping R264-G1 combines 212 registry-core no-install unit candidates (207 a, 5 b) from P4, P5, P8, P12, P23, P55, P63, P96, P100, P127, P132, P133, P143, P152, P159, P162, P168, P171, P175, P179, P220, P231, P237, P239, P241, P254, P260, P272, P273, P280, P282, P286, P302, P305 and P344. Each retains its source target; verify fixture parity, exports and overlaps. R264-G2 groups 117 Tcl-surface no-install unit candidates (46 a, 68 b, 3 b?): 37 TclOO grammar, 27 if, 8 interp, 7 subst, 7 variable and 31 command descriptor cases. Module layouts, public descriptor rewrites, captured fixtures and Jim environment seed remain unverified. Remaining cohorts are ungrouped.
 
@@ -346,3 +346,6 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P346 has 1 no-install core deferred-body candidate; dialect owner remains unverified.
 - R264-P347 has 1 installed Tcl after candidate; minimum closure remains unverified.
 - R264-P348 has 1 no-install core array-iteration candidate.
+- R264-P349 has 1 no-install Tcl channel catalogue candidate; future lookup remains unverified.
+- R264-P350 has 1 installed channel projection candidate; pointer-identity rewrite remains unverified.
+- R264-P351 has 10 shipped-install conditional lappend candidates; owner and private-view equivalence remain unverified.
