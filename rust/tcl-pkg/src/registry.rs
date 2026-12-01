@@ -27,7 +27,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde_json::Value;
 
 use crate::errors::TclPkgError;
@@ -144,11 +144,11 @@ impl RegistryClient {
         let Ok(text) = std::fs::read_to_string(self.fetched_path()) else {
             return false;
         };
-        let Ok(ts) = DateTime::parse_from_rfc3339(text.trim()) else {
+        let Ok(ts) = text.trim().parse::<Timestamp>() else {
             return false;
         };
-        let elapsed = Utc::now().signed_duration_since(ts.with_timezone(&Utc));
-        elapsed.to_std().is_ok_and(|d| d < TTL)
+        let elapsed = Timestamp::now().duration_since(ts);
+        !elapsed.is_negative() && elapsed.unsigned_abs() < TTL
     }
 
     fn load_cached(&self) -> Result<Vec<RegistryEntry>, TclPkgError> {
@@ -170,12 +170,12 @@ impl RegistryClient {
         let _ = std::fs::create_dir_all(&self.dir);
         let _ = std::fs::write(self.cached_path(), body);
         let _ = std::fs::write(self.etag_path(), etag);
-        let _ = std::fs::write(self.fetched_path(), Utc::now().to_rfc3339());
+        let _ = std::fs::write(self.fetched_path(), crate::rfc3339_utc(Timestamp::now()));
     }
 
     fn touch_fetched(&self) {
         let _ = std::fs::create_dir_all(&self.dir);
-        let _ = std::fs::write(self.fetched_path(), Utc::now().to_rfc3339());
+        let _ = std::fs::write(self.fetched_path(), crate::rfc3339_utc(Timestamp::now()));
     }
 
     /// Return all registry entries, fetching/caching as needed.
@@ -289,6 +289,22 @@ impl RegistryClient {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn freshness_accepts_current_timestamps_and_rejects_old_or_future_ones() {
+        let dir = std::env::temp_dir().join(format!("tclpkg-fresh-{}", std::process::id()));
+        let client = RegistryClient::new(&dir, true);
+        std::fs::create_dir_all(&client.dir).unwrap();
+        client.touch_fetched();
+        assert!(client.is_fresh());
+        std::fs::write(client.fetched_path(), "2000-01-01T00:00:00+00:00").unwrap();
+        assert!(!client.is_fresh());
+        std::fs::write(client.fetched_path(), "2999-01-01T00:00:00+00:00").unwrap();
+        assert!(!client.is_fresh());
+        std::fs::write(client.fetched_path(), "invalid").unwrap();
+        assert!(!client.is_fresh());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn parses_entries() {

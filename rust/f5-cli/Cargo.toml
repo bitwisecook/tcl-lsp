@@ -54,7 +54,7 @@ indexmap = "2"
 # already present in the workspace lockfile.
 ureq = "3"
 base64 = "0.23"
-chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+jiff = { version = "1", default-features = false, features = ["std"] }
 rpassword = "7"
 # SSH fetch transport: the pure-Rust `russh` client + `russh-sftp` subsystem,
 # driven on a private current-thread Tokio runtime. Replaces shelling out to the
