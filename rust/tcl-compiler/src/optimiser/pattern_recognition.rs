@@ -341,21 +341,6 @@ fn format_incr(name: &str, amount: i64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tcl_registry::CommandRegistry;
-
-    fn registry() -> CommandRegistry {
-        CommandRegistry::build_default()
-            .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap())
-    }
-
-    fn run_pass(source: &str) -> Vec<Optimisation> {
-        let registry = registry();
-        let cu = CompilationUnit::build_for(source, &registry, false);
-        let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
-        let mut ctx = super::super::manager::build_pass_context(&cu, &registry, Some(profile));
-        run(&mut ctx, &cu);
-        ctx.optimisations
-    }
 
     // helpers
 

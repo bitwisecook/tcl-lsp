@@ -691,3 +691,21 @@ fn run_passes_dispatches_tail_call() {
         ctx.optimisations,
     );
 }
+
+#[test]
+fn o122_bracketed_word_geometry_does_not_close_changed_formal_release() {
+    crate::install_surfaces();
+    let source = "proc ::f {a b} {f [expr {$a - 1}] [expr {$b + $a}]}";
+    assert!(
+        run_pass(source)
+            .iter()
+            .all(|option| option.code != DiagCode::O122)
+    );
+}
+
+#[test]
+fn o122_grouped_word_geometry_remains_separate_from_release() {
+    crate::install_surfaces();
+    let opts = run_pass(r#"proc f {a b c} {f {x y} "q r" $c}"#);
+    assert!(opts.iter().all(|option| option.code != DiagCode::O122));
+}

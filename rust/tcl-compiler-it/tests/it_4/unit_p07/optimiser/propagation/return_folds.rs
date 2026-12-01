@@ -187,3 +187,29 @@ fn renamed_expr_return_value_not_folded() {
         ctx.optimisations,
     );
 }
+
+#[test]
+fn return_literal_replacement_keeps_original_head_and_result_word_owner() {
+    crate::install_surfaces();
+    // The constant-return fold rewrites the whole `return` command and keeps
+    // its written head.
+    for (command, expected) in [
+        ("::return $result", "::return {Hello World}"),
+        ("return $result", "return {Hello World}"),
+    ] {
+        let source = format!("proc p {{}} {{set result {{Hello World}}; {command}}}");
+        let start = u32::try_from(source.find(command).unwrap()).unwrap();
+        let end = start + u32::try_from(command.len()).unwrap();
+        let opts = crate::unit_p07::optimiser::observe::pass(
+            &source,
+            "tcl8.6",
+            tcl_compiler::optimiser::PassId::Propagation,
+        );
+        let fold = opts
+            .iter()
+            .find(|o| o.code == DiagCode::O100)
+            .unwrap_or_else(|| panic!("{source}: {opts:?}"));
+        assert_eq!((fold.span.start(), fold.span.end()), (start, end));
+        assert_eq!(fold.replacement, expected);
+    }
+}

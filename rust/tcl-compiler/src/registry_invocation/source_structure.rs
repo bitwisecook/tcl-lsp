@@ -92,8 +92,6 @@ pub use package_references::{
     OriginalSourcePackageReferenceSelection, original_package_require_insert_offset,
 };
 pub use procedure_arguments::{OriginalProcedureArguments, original_procedure_arguments};
-#[cfg(test)]
-use selected_words::conditional_native_case_source_words;
 pub(crate) use selected_words::selected_registry_words_in_original_image;
 use selected_words::{
     effective_operand_sources, original_source_argument_words, selected_registry_words_from_tokens,
@@ -101,8 +99,6 @@ use selected_words::{
 pub use selected_words::{
     selected_registry_words, selected_registry_words_in_realm, source_declared_command_words,
 };
-#[cfg(test)]
-use source_cases::original_folded_case_subject;
 pub(crate) use source_cases::{
     original_logical_source_case_for_tokens, original_native_source_case_for_statement,
 };
@@ -1127,18 +1123,3 @@ pub(crate) struct OriginalSourceCase {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod source_word_dialect_tests;
-
-#[cfg(test)]
-mod retained_image_geometry_tests;
-
-#[cfg(test)]
-mod original_selected_command_purpose_tests;
-
-#[cfg(test)]
-mod conditional_native_case_receipt_tests;
-
-#[cfg(test)]
-mod original_query_document_image_tests;

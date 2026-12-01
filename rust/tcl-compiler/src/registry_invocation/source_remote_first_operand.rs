@@ -983,10 +983,6 @@ struct SourceSummary {
 mod tests {
     use super::*;
 
-    fn analyse(source: &str) -> AnalysisResult {
-        crate::analyser::Analyser::new().analyse(source, "f5-irules")
-    }
-
     #[test]
     fn intrinsic_conditional_refuses_source_effect_and_transition_overrides() {
         use tcl_registry::state_transition::{ResolvedStateTransitions, StateTransitionDescriptor};
@@ -1062,81 +1058,6 @@ mod tests {
                 &ResolvedWorldEffects::default(),
                 transitions
             ));
-        }
-    }
-
-    #[test]
-    fn first_remote_operand_preserves_supported_true_same_frame_source_body() {
-        for source in [
-            "when HTTP_REQUEST {set h [ILX::init p e]; if {1} {ILX::call $h m}}",
-            "when HTTP_REQUEST {if {1} {set h [ILX::init p e]; ILX::notify $h m}}",
-            "proc invoke {} {set h [ILX::init p e]; ILX::call $h m}",
-        ] {
-            let analysis = analyse(source);
-            let calls = source_remote_first_operand_associations(source, &analysis).unwrap();
-            assert_eq!(calls.len(), 1);
-            assert!(calls[0].matches_source_analysis(source, &analysis));
-            if !source.starts_with("proc ") {
-                assert_ne!(
-                    calls[0].body_path,
-                    [] as [crate::registry_invocation::source_structure::OriginalRegistryWords; 0]
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn first_remote_operand_withdraws_opaque_observer_write_and_foreign_body_paths() {
-        for middle in [
-            "ILX::call $h earlier;",
-            "ILX::notify $h earlier;",
-            "unknown_command;",
-            "return;",
-            "break;",
-            "continue;",
-            "set h other;",
-            "unset h;",
-            "incr h;",
-            "set $which other;",
-            "trace add variable h read hook;",
-            "upvar 0 other h;",
-            "if {$condition} {set h other};",
-            "set other [unknown_command];",
-            "rename ILX::call other;",
-            "string length $trigger;",
-        ] {
-            let source =
-                format!("when HTTP_REQUEST {{set h [ILX::init p e]; {middle} ILX::call $h m}}");
-            let calls =
-                source_remote_first_operand_associations(&source, &analyse(&source)).unwrap();
-            if middle.starts_with("ILX::") {
-                assert_eq!(calls.len(), 1);
-                assert!(
-                    calls[0].handle_operand().span().start()
-                        < u32::try_from(source.rfind("ILX::call $h m").unwrap()).unwrap()
-                );
-            } else {
-                assert!(calls.is_empty(), "{middle}");
-            }
-        }
-        for source in [
-            "when HTTP_REQUEST {unknown_command; set h [ILX::init p e]; ILX::call $h m}",
-            "when HTTP_REQUEST {trace add variable h write hook; set h [ILX::init p e]; ILX::call $h m}",
-            "when RULE_INIT {set h [ILX::init p e]}; when HTTP_REQUEST {ILX::call $h m}",
-            "set h [ILX::init p e]; when HTTP_REQUEST {ILX::call $h m}",
-            "when HTTP_REQUEST {set h prefix[ILX::init p e]; ILX::call $h m}",
-            "when HTTP_REQUEST {set h [ILX::init p e; unknown_command]; ILX::call $h m}",
-            "when HTTP_REQUEST {set h [ILX::init {*}$labels]; ILX::call $h m}",
-            "when HTTP_REQUEST {set h [ILX::init $plugin e]; ILX::call $h m}",
-            "when HTTP_REQUEST {set h [ILX::init p e]; ILX::call $a(h) m}",
-            "when HTTP_REQUEST {set a(h) [ILX::init p e]; ILX::call $a(h) m}",
-            "when HTTP_REQUEST {set h [ILX::init p e]; ILX::call prefix$h m}",
-        ] {
-            assert_eq!(
-                source_remote_first_operand_associations(source, &analyse(source))
-                    .unwrap(),
-                [] as [crate::registry_invocation::source_remote_first_operand::OriginalSourceRemoteFirstOperandAssociation; 0]
-            );
         }
     }
 }

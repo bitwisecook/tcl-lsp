@@ -525,3 +525,94 @@ fn o103_does_not_fold_call_to_proc_renamed_over_via_namespace_relative_rename() 
         "call to a proc renamed over via a namespace-relative rename must not fold, got {opts:?}",
     );
 }
+
+/// The procedure each pure-procedure call fold (O103) in `source` resolves to.
+fn folded_procs(source: &str) -> Vec<String> {
+    crate::unit_p07::optimiser::observe::pass(
+        source,
+        "tcl8.6",
+        tcl_compiler::optimiser::PassId::Propagation,
+    )
+    .into_iter()
+    .filter(|o| o.code == DiagCode::O103)
+    .map(|o| o.message)
+    .collect()
+}
+
+#[test]
+fn resolve_proc_qname_walks_namespace_chain() {
+    crate::install_surfaces();
+    // A bare call resolves against the enclosing namespace.
+    let folds = folded_procs(
+        "namespace eval ::ns {\n proc inner {} { return 1 }\n proc outer {} { set r [inner]; return $r }\n}",
+    );
+    assert!(
+        folds.iter().any(|m| m.contains("'::ns::inner'")),
+        "{folds:?}"
+    );
+    // An absolute spelling is taken as-is.
+    let folds = folded_procs(
+        "namespace eval ::ns {proc inner {} {return 1}}\nnamespace eval ::other {proc outer {} {set r [::ns::inner]; return $r}}",
+    );
+    assert!(
+        folds.iter().any(|m| m.contains("'::ns::inner'")),
+        "{folds:?}"
+    );
+    // A bare call with no candidate in its namespace does not resolve.
+    assert_eq!(
+        folded_procs(
+            "namespace eval ::ns {proc inner {} {return 1}; proc outer {} {set r [missing]; return $r}}"
+        ),
+        Vec::<String>::new()
+    );
+    // From the root namespace a bare `inner` does not reach `::ns::inner`.
+    assert_eq!(
+        folded_procs(
+            "namespace eval ::ns {proc inner {} {return 1}}\nproc outer {} {set r [inner]; return $r}"
+        ),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn resolve_proc_qname_does_not_walk_ancestor_namespaces() {
+    crate::install_surfaces();
+    // A grandparent-namespace proc does not resolve for a bare call.
+    assert_eq!(
+        folded_procs(
+            "namespace eval ::a {\n proc foo {} { return 1 }\n namespace eval b {\n  namespace eval c {\n   proc caller {} { set r [foo]; return $r }\n  }\n }\n}"
+        ),
+        Vec::<String>::new()
+    );
+    // Control: the direct enclosing namespace still resolves.
+    let folds = folded_procs(
+        "namespace eval ::a::b::c {\n proc foo {} { return 1 }\n proc caller {} { set r [foo]; return $r }\n}",
+    );
+    assert!(
+        folds.iter().any(|m| m.contains("'::a::b::c::foo'")),
+        "{folds:?}"
+    );
+}
+
+#[test]
+fn resolve_proc_qname_relative_dotted_word_prefers_current_namespace() {
+    crate::install_surfaces();
+    // A relative dotted call prefers the current-namespace proc over the
+    // root one.
+    let folds = folded_procs(
+        "namespace eval ::ns2 {proc inner {} {return ROOT}}\nnamespace eval ::ns {namespace eval ns2 {proc inner {} {return NS}}; proc outer {} {set r [ns2::inner]; return $r}}",
+    );
+    assert!(
+        folds.iter().any(|m| m.contains("'::ns::ns2::inner'")),
+        "{folds:?}"
+    );
+    // It falls back to the root proc when there is no current-namespace
+    // candidate.
+    let folds = folded_procs(
+        "namespace eval ::ns2 {proc inner {} {return ROOT}}\nnamespace eval ::other {proc outer {} {set r [ns2::inner]; return $r}}",
+    );
+    assert!(
+        folds.iter().any(|m| m.contains("'::ns2::inner'")),
+        "{folds:?}"
+    );
+}

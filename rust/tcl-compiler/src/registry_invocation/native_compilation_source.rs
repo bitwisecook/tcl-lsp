@@ -142,23 +142,6 @@ pub(crate) fn original_native_compilation(
     Some((selection, recipe))
 }
 
-#[cfg(test)]
-fn original_namespace_binding_compilation(
-    spec: NativeCompilationSpec,
-    invocation: OriginalNativeCompilerInvocation<'_>,
-) -> Option<(
-    NativeCompilationSelection,
-    Option<NativeNamespaceBindingCompilation>,
-)> {
-    spec.namespace_binding_kind()?;
-    original_native_compilation(spec, invocation).map(|(selection, preparation)| {
-        (
-            selection,
-            preparation.and_then(|recipe| recipe.namespace_bindings().cloned()),
-        )
-    })
-}
-
 /// Capture an unchanged original command, including its delimiters and input
 /// channel. Source positions alone cannot authenticate transformed argv.
 /// Original traversal supplies a complete segmented vector; later consumers
@@ -351,7 +334,6 @@ impl OriginalSourceCommandProjection {
 mod tests {
     use super::*;
     use tcl_registry::native_compilation::{NativeCompilationFrame, NativeCompilationMode};
-    use tcl_syntax::native_string::NativeStringProtocol;
 
     fn source_words(image: &SourceImage, config: LexerConfig, offset: u32) -> Vec<WordExpr> {
         let segments =
@@ -421,96 +403,6 @@ mod tests {
                 parts.clear();
                 assert!(original_native_compiler_words(&image, &changed, 0, config).is_none());
             }
-        }
-    }
-
-    #[test]
-    fn original_switch_compiler_words_keep_exact_vector_and_native_provider() {
-        let registry = tcl_registry::CommandRegistry::build_default();
-        let spec = registry
-            .native_compilation_for_registration(
-                "switch",
-                tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V9_1),
-            )
-            .unwrap();
-        for name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-            let profile =
-                tcl_registry::model::ingress::resolve_environment(name).analyser_profile();
-            let dialect = tcl_native_model::InvocationDialect::of_profile(profile);
-            let config = LexerConfig::from_grammar(profile.grammar);
-            let image = SourceImage::document(
-                "switch -- miss {x {set kept 1} x {set masked 2} default {set done 3}}",
-            );
-            let words = source_words(&image, config, 0);
-            let invocation = OriginalNativeCompilerInvocation {
-                image: &image,
-                words: &words,
-                offset: 0,
-                config,
-                source_protocol: dialect.native_source_string_protocol(),
-                compiler_dialect: Some(dialect),
-                context: NativeCompilationContext {
-                    mode: NativeCompilationMode::BytecodeObject,
-                    frame: NativeCompilationFrame::ProcedureCode,
-                    ..Default::default()
-                },
-                operand_from: 1,
-            };
-            let (selection, preparation) = original_native_compilation(spec, invocation).unwrap();
-            if matches!(name, "tcl8.4" | "jim") {
-                assert_eq!(selection, NativeCompilationSelection::Generic, "{name}");
-                assert!(preparation.is_none());
-            } else {
-                assert!(
-                    matches!(selection, NativeCompilationSelection::Inline { .. }),
-                    "{name}"
-                );
-                let recipe = preparation.as_ref().unwrap().switch().unwrap();
-                assert_eq!(
-                    recipe
-                        .arms
-                        .iter()
-                        .map(|arm| arm.compile_body)
-                        .collect::<Vec<_>>(),
-                    vec![true, false, true]
-                );
-                for arm in &recipe.arms {
-                    let span = arm.body.unwrap();
-                    assert!(image.bytes()[span.as_range()].starts_with(b"set "));
-                }
-            }
-            for missing in [
-                OriginalNativeCompilerInvocation {
-                    source_protocol: None,
-                    ..invocation
-                },
-                OriginalNativeCompilerInvocation {
-                    compiler_dialect: None,
-                    ..invocation
-                },
-            ] {
-                assert_eq!(
-                    original_native_compilation(spec, missing).unwrap().0,
-                    NativeCompilationSelection::Unknown,
-                    "{name}"
-                );
-            }
-            let mut changed = words.clone();
-            let WordExpr::BracedLiteral { text, .. } = &mut changed[3] else {
-                panic!("original arm list")
-            };
-            *text = "x {set changed 1}".to_owned();
-            assert_eq!(
-                original_native_compilation(
-                    spec,
-                    OriginalNativeCompilerInvocation {
-                        words: &changed,
-                        ..invocation
-                    }
-                )
-                .unwrap(),
-                (NativeCompilationSelection::Unknown, None)
-            );
         }
     }
 
@@ -615,71 +507,6 @@ mod tests {
                     Some((NativeCompilationSelection::Unknown, None))
                 );
             }
-        }
-    }
-
-    #[test]
-    fn original_namespace_compiler_words_preserve_release_and_missing_issuer() {
-        let profile = tcl_dialect::DialectProfile::find("tcl9.1").unwrap();
-        let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
-        let spec = registry
-            .native_compilation_for_registration(
-                "variable",
-                tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V9_1),
-            )
-            .unwrap();
-        for name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-            let profile =
-                tcl_registry::model::ingress::resolve_environment(name).analyser_profile();
-            let dialect = tcl_native_model::InvocationDialect::of_profile(profile);
-            let config = LexerConfig::from_grammar(profile.grammar);
-            let image = SourceImage::document("variable ${ns}::v");
-            let words = source_words(&image, config, 0);
-            let invocation = OriginalNativeCompilerInvocation {
-                image: &image,
-                words: &words,
-                offset: 0,
-                config,
-                source_protocol: dialect.native_source_string_protocol(),
-                compiler_dialect: Some(dialect),
-                context: NativeCompilationContext {
-                    mode: NativeCompilationMode::BytecodeObject,
-                    frame: NativeCompilationFrame::ProcedureCode,
-                    ..Default::default()
-                },
-                operand_from: 1,
-            };
-            let (selection, recipe) =
-                original_namespace_binding_compilation(spec, invocation).unwrap();
-            assert_eq!(
-                matches!(selection, NativeCompilationSelection::Inline { .. }),
-                matches!(name, "tcl8.6" | "tcl9.0" | "tcl9.1"),
-                "{name}"
-            );
-            if name == "jim" {
-                assert_eq!(selection, NativeCompilationSelection::Generic);
-                assert!(recipe.is_none());
-            }
-            assert_eq!(
-                original_namespace_binding_compilation(
-                    spec,
-                    OriginalNativeCompilerInvocation {
-                        source_protocol: None,
-                        ..invocation
-                    }
-                )
-                .unwrap(),
-                (NativeCompilationSelection::Unknown, None)
-            );
-            let wrong_compiler = OriginalNativeCompilerInvocation {
-                source_protocol: Some(NativeStringProtocol::C(tcl_dialect::TclVersion::V9_1)),
-                compiler_dialect: None,
-                ..invocation
-            };
-            assert_eq!(
-                original_namespace_binding_compilation(spec, wrong_compiler).unwrap(),
-                (NativeCompilationSelection::Unknown, None)
-            );
         }
     }
 }

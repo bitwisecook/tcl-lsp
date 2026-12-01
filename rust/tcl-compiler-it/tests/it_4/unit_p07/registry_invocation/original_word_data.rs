@@ -22,6 +22,7 @@
 use tcl_registry::CommandRegistry; // p07-parent-use
 // p07-parent-use
 use tcl_compiler::Module;
+use tcl_compiler::Statement;
 use tcl_compiler::ir::CommandTokens;
 use tcl_compiler::registry_invocation::*;
 
@@ -187,5 +188,46 @@ fn original_name_data_refuses_foreign_or_changed_whole_source_owners() {
             usize::MAX
         )
         .is_none()
+    );
+}
+
+#[test]
+fn script_arguments_require_the_actual_statement_and_unchanged_body() {
+    crate::install_surfaces();
+    let fixture = crate::unit_support::provider_fixtures::original_native_module(
+        r#"set result "$input""#,
+        "tcl8.6",
+    );
+    let (_, module) = &*fixture;
+    let script = &module.top_level;
+    let statement = script.statements.last().unwrap();
+    let Statement::AssignValue { value, .. } = statement else {
+        panic!("actual source variable assignment");
+    };
+    assert!(original_source_argument_for_script(script, statement, 1, "OTHER").is_none());
+    let copy = statement.clone();
+    assert!(original_source_argument_for_script(script, &copy, 1, value).is_none());
+    let mut missing = script.clone();
+    missing.executed_source = None;
+    assert!(
+        original_source_argument_for_script(&missing, &missing.statements[0], 1, value).is_none()
+    );
+    let mut changed = script.clone();
+    std::sync::Arc::make_mut(changed.executed_source.as_mut().unwrap()).text =
+        tcl_lexer::SourceImage::native(b"set result CHANGED".as_slice());
+    assert!(
+        original_source_argument_for_script(&changed, &changed.statements[0], 1, value).is_none()
+    );
+    let mut changed = script.clone();
+    let Statement::AssignValue {
+        value: changed_value,
+        ..
+    } = &mut changed.statements[0]
+    else {
+        unreachable!();
+    };
+    *changed_value = "OTHER".to_owned();
+    assert!(
+        original_source_argument_for_script(&changed, &changed.statements[0], 1, "OTHER").is_none()
     );
 }

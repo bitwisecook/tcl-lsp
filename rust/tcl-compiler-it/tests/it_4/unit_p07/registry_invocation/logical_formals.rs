@@ -243,3 +243,61 @@ fn logical_formal_inventory_keeps_variadic_and_native_domains_separate() {
         );
     }
 }
+
+#[test]
+fn logical_formal_bindings_retain_general_fields_and_original_reads() {
+    crate::install_surfaces();
+    // naming.minifier.logical-formal-binding-alpha
+    // docs/design/analysis/name-resolution-proofs/logical-formal-binding-alpha.md
+    let source = "proc p {longleft {longright fixed}} {list $longleft ${longright} $longleft; return \"$longright/$longleft\"}\n";
+    let analysis = analyse(source);
+    let records = original_logical_procedure_bindings(source, &analysis).unwrap();
+    assert_eq!(records.len(), 1);
+    let record = &records[0];
+    assert!(record.matches_source(source, analysis.resolved_input.as_ref().unwrap()));
+    assert!(record.alpha_binding_lookup_closed());
+    assert_eq!(
+        record
+            .formals()
+            .iter()
+            .map(OriginalLogicalFormalBinding::name)
+            .collect::<Vec<_>>(),
+        ["longleft", "longright"]
+    );
+    assert_eq!(record.formals()[0].references().len(), 3);
+    assert_eq!(record.formals()[1].references().len(), 2);
+    for formal in record.formals() {
+        assert_eq!(
+            source.get(formal.declaration_span().as_range()),
+            Some(formal.name())
+        );
+        for reference in formal.references() {
+            assert_eq!(
+                source.get(reference.name_span().as_range()),
+                Some(formal.name())
+            );
+            assert_eq!(
+                record.formal_at(reference.name_span().start()),
+                Some(formal)
+            );
+        }
+    }
+    let changed = format!("{source}# different source\n");
+    assert!(original_logical_procedure_bindings(&changed, &analysis).is_none());
+    let input = analysis.resolved_input.as_ref().unwrap();
+    let foreign = ResolvedAnalysisInput::new(
+        input.analyser_profile(),
+        input.unit_profile(),
+        Arc::new(
+            input.context_registry().with_command_store(
+                input
+                    .context_registry()
+                    .commands()
+                    .snapshot()
+                    .shared_registry(),
+            ),
+        ),
+        input.lexer_config(),
+    );
+    assert!(!record.matches_source(source, &foreign));
+}

@@ -33,13 +33,11 @@ use tcl_source::words::SourceSite;
 use tcl_source::words::WordOpacity;
 use tcl_syntax::word_rules::WordValueRules; // p07-parent-use
 
-mod body_assistance;
 mod expression_operand_advice;
 mod invocation_assistance;
 mod metadata_context;
 mod normal_representation;
 mod normal_transfer;
-mod structured_invocation;
 mod variable_transitions;
 mod word_resolution;
 

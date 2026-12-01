@@ -293,3 +293,55 @@ fn run_passes_dispatches_code_sinking() {
         [] as [tcl_compiler::optimiser::Optimisation; 0]
     );
 }
+
+#[test]
+fn actual_condition_source_read_veto_retains_nested_word_reads_without_inert_data() {
+    crate::install_surfaces();
+    // A condition that reads `n` through a nested command word keeps the
+    // store of `n` in place; braced, inert data does not read it.
+    for (condition, reads) in [
+        ("[string length $n]", true),
+        ("[info exists n]", true),
+        ("[string length {$n}]", false),
+    ] {
+        let source = format!(
+            "proc ::f {{flag}} {{set n 5; if {{{condition}}} {{puts $n}} else {{puts no}}}}"
+        );
+        assert_eq!(
+            crate::unit_p07::optimiser::observe::sinks(&source, "n"),
+            !reads,
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn an_original_unsupported_condition_keeps_its_opaque_substitution_residual() {
+    crate::install_surfaces();
+    // A condition the expression grammar cannot read stays opaque, so it may
+    // touch any variable and no store sinks past it.
+    assert!(!crate::unit_p07::optimiser::observe::sinks(
+        "proc ::f {flag} {set n 1; if {unknown(} {puts $n} else {puts no}}",
+        "n"
+    ));
+    assert!(crate::unit_p07::optimiser::observe::sinks(
+        "proc ::f {flag} {set n 1; if {$flag} {puts $n} else {puts no}}",
+        "n"
+    ));
+}
+
+#[test]
+fn physical_condition_cell_overlap_is_only_a_positive_veto() {
+    crate::install_surfaces();
+    // A condition reading the stored cell vetoes the sink; a read trace that
+    // hides the cell relation does not turn that into permission.
+    for source in [
+        "proc ::f {flag} {set n 0; set n 5; if {$n} {puts $n} else {puts no}}",
+        "proc ::f {flag} {set n 0; set n 5; trace add variable n read callback; if {$n} {puts $n} else {puts no}}",
+    ] {
+        assert!(
+            !crate::unit_p07::optimiser::observe::sinks(source, "n"),
+            "{source}"
+        );
+    }
+}

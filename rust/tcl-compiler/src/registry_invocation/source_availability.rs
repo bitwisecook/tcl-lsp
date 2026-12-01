@@ -512,6 +512,3 @@ fn retained_report_tokens_eq(
     }
     Some(())
 }
-
-#[cfg(test)]
-mod report_tests;

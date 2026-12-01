@@ -18,22 +18,6 @@
 
 use super::*;
 
-/// A rewrite's fold inputs with no module mutations and no dialect.
-fn folds() -> BuiltinFoldInputs<'static> {
-    static TRUSTED: std::sync::LazyLock<crate::command_binding::ModuleCommandMutations> =
-        std::sync::LazyLock::new(crate::command_binding::ModuleCommandMutations::default);
-    BuiltinFoldInputs {
-        source_metadata_input: None,
-        registry: tcl_registry::default_registry(),
-        mutations: &TRUSTED,
-        dialect: None,
-        defining_class: None,
-        registry_engine: false,
-        trust: crate::sccp::FoldTrust::WholeModule,
-        proven_pure_parameters: false,
-    }
-}
-
 /// `simplify_node_once`,
 /// `collect_add_terms`, `collect_mul_terms` and `expr_has_command_subst`
 /// each recurse once per `ExprNode` level
