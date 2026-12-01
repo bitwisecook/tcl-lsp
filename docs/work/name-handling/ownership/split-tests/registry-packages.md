@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,829 are in the 314 candidate packages below and 525 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,832 are in the 315 candidate packages below and 522 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 Proposed execution grouping R264-G1 combines 210 registry-core no-install unit candidates (207 a, 3 b) from P4, P5, P8, P12, P23, P55, P63, P96, P100, P127, P132, P133, P143, P152, P159, P162, P168, P171, P175, P179, P220, P231, P237, P239, P241, P254, P260, P272, P273, P280, P282, P286, P302 and P305. Each retains its source target; verify fixture parity, exports and overlaps. R264-G2 groups 117 Tcl-surface no-install unit candidates (46 a, 68 b, 3 b?): 37 TclOO grammar, 27 if, 8 interp, 7 subst, 7 variable and 31 command descriptor cases. Module layouts, public descriptor rewrites, captured fixtures and Jim environment seed remain unverified. Remaining cohorts are ungrouped.
 
@@ -312,3 +312,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P312 has 2 no-command-install native list-replace candidates; item 117a owner and helper chain remain unverified. A private expected-value case stays outside.
 - R264-P313 has 2 no-command-install native info-exists unit candidates; item 117a owner and fixture paths remain unverified.
 - R264-P314 has 1 Tcl info-installed native info-exists integration candidate; surface roster and 117a owner remain unverified.
+- R264-P315 has 3 no-command-install BPF spec candidates; aggregate exports and constructor chain remain unverified.
