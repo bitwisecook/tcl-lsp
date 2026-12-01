@@ -228,8 +228,8 @@ fn run_wasm(engine: &Engine, src: &str) -> Result<WasmRun, String> {
     store
         .set_fuel(FUEL_BUDGET)
         .map_err(|e| format!("fuel: {e}"))?;
-    let memory =
-        Memory::new(&mut store, MemoryType::new(32, None)).map_err(|e| format!("mem: {e}"))?;
+    let memory_type = MemoryType::new(32, None).map_err(|e| format!("mem type: {e}"))?;
+    let memory = Memory::new(&mut store, memory_type).map_err(|e| format!("mem: {e}"))?;
     store.data_mut().memory = Some(memory);
 
     let mut linker = Linker::new(engine);
