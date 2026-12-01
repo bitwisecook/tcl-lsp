@@ -1,7 +1,7 @@
 # Crate split test survey — incomplete draft
 
 These inventories are **not yet mechanical move lists**; counts below are
-snapshots during review. A later P04 commit `a80d3ca1` changed or removed 51 analyser source paths after these surveys; current-source locations and counts that refer to those paths require reconciliation. Baseline results remain historical and do not establish a current test location. The later P04 commit `e5779829` changed
+snapshots during review. A later P04 commit `a80d3ca1` changed or removed 51 analyser source paths after these surveys; current-source locations and counts that refer to those paths require reconciliation. Baseline results remain historical and do not establish a current test location. P08 commit `39bbac79` subsequently changed or removed CFG-builder source tests: the lowering inventory contains 256 P08 CFG-builder rows whose current locations require exact-ID reconciliation. The other 315 P08 `lowering/*` rows are outside those changed test paths; no destination is selected here. The later P04 commit `e5779829` changed
 23 diagnostics rows that previously named current compiler-source functions;
 15 have an exact-named P04 function, but equivalence is unverified. Their
 status is now marked as a historical source snapshot in the detail ledger. They retain unknown
