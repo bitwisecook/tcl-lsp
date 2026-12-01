@@ -1,7 +1,10 @@
 # Crate split test survey — incomplete draft
 
 These inventories are **not yet mechanical move lists**; counts below are
-snapshots during review. They retain unknown
+snapshots during review. The later P04 commit `e5779829` changed
+23 diagnostics rows that previously named current compiler-source functions;
+15 have an exact-named P04 function, but equivalence is unverified. Their
+status is now marked as a historical source snapshot in the detail ledger. They retain unknown
 subjects, candidate public observations and unresolved destinations. No source
 or test files were changed. See [baseline and audit evidence](baseline-and-audit.md)
 and the named [compiler failset](compiler-baseline.tsv) for commands, results,
@@ -12,8 +15,9 @@ A zero flag means no failure was recorded, not that a test passed.
 A separate join to saved full-lib result lines identifies both-mode outcomes
 for all 633 analysis rows, including 313 passes. Two duplicate leaf names
 were resolved using their source modules.
-The same current-source join identifies outcomes for 564 diagnostics rows,
-including 315 passes in both modes and one ignored test.
+The saved source-baseline join identifies outcomes for 564 diagnostics rows,
+including 315 passes in both modes and one ignored test; 23 of those source
+locations changed in the later P04 commit.
 It also identifies outcomes for all 1,230 current-source unit rows, including
 193 passes in both modes; three `shimmer/mod.rs` rows match the compiled
 `shimmer::tests` module path.
