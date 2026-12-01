@@ -25,52 +25,11 @@ use crate::cfg::CfgModule;
 use crate::cfg_builder::{
     PreparedCfgContext, build_cfg_with_registry_and_context, prepare_cfg_context_bundle,
 };
-#[cfg(test)]
-use crate::compilation_unit::BodyLoweringCache;
 use crate::ir::Module as IrModule;
 use crate::unit_scope::{build_extra_call_site_scan_contexts, collect_call_site_constants};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_registry::CommandRegistry;
-
-/// Lower `source` to IR, run the module-level pre-CFG passes, and build the
-/// module CFG — the front half of a [`CompilationUnit`] build, shared by every
-/// entry point.
-#[cfg(test)]
-pub(super) fn lower_and_build_cfg(
-    source: &str,
-    options: UnitBuildOptions<'_>,
-    caches: (
-        Option<&BodyLoweringCache<'_>>,
-        Option<&crate::lowering::SourceBodySyntaxCache<'_>>,
-    ),
-    source_entry: Option<&crate::command_binding::SourceAnalysisEntry>,
-    context: Option<std::sync::Arc<tcl_registry::model::ContextRegistry>>,
-    input: Option<&crate::analyser::ResolvedAnalysisInput>,
-    standalone: Option<crate::lowering::StandaloneSourceInput<'_>>,
-) -> (
-    IrModule,
-    CfgModule,
-    HashMap<crate::ir::ProcedureId, HashSet<String>>,
-    PreparedCfgContext,
-) {
-    let (body_cache, source_body_cache) = caches;
-    let integrity = std::cell::Cell::new(true);
-    lower_and_build_cfg_with_original_caches(
-        source,
-        options,
-        OriginalLoweringCaches {
-            legacy: body_cache,
-            source: source_body_cache,
-            original: None,
-            integrity: &integrity,
-        },
-        source_entry,
-        context,
-        input,
-        (standalone, None),
-    )
-}
 
 pub(super) type SourceSyntaxInputs<'a, 'b, 'c, 'd, 'e> = (
     Option<&'a crate::analyser::ResolvedAnalysisInput>,

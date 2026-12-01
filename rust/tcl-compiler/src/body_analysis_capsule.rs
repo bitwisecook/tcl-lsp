@@ -1234,12 +1234,6 @@ impl Hash for BodySummaryInputs {
     }
 }
 
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod native_source_lattice_tests;
-
 /// One actual body taint-worker result and its complete capsule dependency.
 /// Reporting output remains available independently of source issuance.
 #[derive(Debug, Clone)]

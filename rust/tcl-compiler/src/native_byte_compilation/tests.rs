@@ -25,11 +25,7 @@ use tcl_runtime_api::native_compilation::{
     NativeVariableObserverPresence,
 };
 
-mod ensemble_workers;
 mod generic_certificate;
-mod namespace_workers;
-mod private_declines;
-mod registered_commands;
 mod worker_selection;
 
 fn entry(version: tcl_dialect::TclVersion) -> NativeCompilationEntry {

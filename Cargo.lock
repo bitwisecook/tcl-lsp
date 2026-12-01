@@ -4727,6 +4727,7 @@ dependencies = [
  "tcl-syntax",
  "tcl-test-support",
  "tcl-vm",
+ "temp-env",
 ]
 
 [[package]]
