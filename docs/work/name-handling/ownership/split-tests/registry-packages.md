@@ -1,0 +1,26 @@
+# Registry 264 candidate packages
+
+These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
+
+- R264-P1 has 16 Tcl clause-resolver tests.
+- R264-P2 has 62 argument-role tests.
+- R264-P3 has 10 no-install reference-scanner unit candidates.
+- R264-P4 has 12 no-install abbreviation unit candidates.
+- R264-P5 has 15 no-install arity unit candidates.
+- R264-P6 has 17 no-install native-result unit candidates.
+- R264-P7 has 12 no-install iRules event-table unit candidates; scanner tests remain separate.
+- R264-P8 has 21 no-install context unit candidates; the installed Jim inheritance case remains separate.
+- R264-P9 has 4 installed Tk option-table integration candidates; fixture paths and a narrower install remain unverified.
+- R264-P10 has 14 no-install native instruction-plan unit candidates; retain the concat expansion fixture, and revisit ownership with 117a.
+- R264-P11 has 14 no-install declaration unit candidates (13 a, 1 public rewrite).
+- R264-P12 has 22 no-install ConstOps unit candidates, retaining detached contexts and explicit budgets.
+- R264-P13 has 4 no-install HTTP descriptor unit candidates, pending a public aggregate rewrite and export verification.
+- R264-P14 has 5 no-install Tcl dict owner-unit candidates (4 public rewrites, 1 private hover-table invariant unresolved).
+- R264-P15 has 16 no-install state-transition unit candidates (14 a, 2 private-helper observations unresolved); verify the live environment fixture.
+- R264-P16 has 13 no-install intrinsic unit candidates (12 a, 1 public hash rewrite using the existing sha2 dependency); future 117a ownership remains to verify.
+- R264-P17 has 37 no-install TclOO grammar unit candidates (36 a, 1 public rewrite); fixture and module layout need verification.
+- R264-P18 has 27 no-install Tcl if clause unit candidates, all requiring the recorded public descriptor and shape rewrites.
+- R264-P19 has 39 shipped-install invocation integration candidates; three also load iRules and narrower surface closure needs verification.
+- R264-P20 has 12 no-install Tk descriptor unit candidates; the extracted module layout remains provisional.
+- R264-P21 has 15 no-install Tcl format candidates requiring public const-fold callback rewrites; aggregate export remains unverified.
+- R264-P22 has 15 installed Tcl command return-type integration candidates; a narrower Tcl-only fixture needs parity verification.
