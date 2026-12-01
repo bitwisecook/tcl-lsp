@@ -158,7 +158,7 @@ and no visibility is widened.
 | scan and declaration contracts | 9 | none (explicit definitions, local sandbox scan) | stay: `tcl-registry` unit tests |
 | abbreviation-aware callback detection (`a_callback_is_found_under_any_abbreviation_the_command_accepts`, `what_the_scan_cannot_read_to_the_end_derives_nothing`) | 2 | Tcl core surface (`dict`/`lsort` option and subcommand tables) | `tcl-registry-it`, installing `tcl-dialect-tcl` with `tcl_registry::testing::install!` and passing that registry to `derive`. The subject is the core's derivation contract (decision 3, rule 1). The survey's `tcl-dialect-tcl-it` proposal is superseded. |
 | whitelist sweep (`every_command_the_registry_knows_is_refused_unless_the_whitelist_lists_it`) | 1 | full shipped list | `tcl-catalogue`'s own `tests/` (decision 3, rule 3) |
-| `expression_references_use_the_original_lexer_grammar` (`b?`) | 1 | none installed. It reads the compiled `EnvironmentRegistry` through `LexerConfig::for_dialect`. | unchanged: a core unit test or a public hook rewrite, not chosen. See *Open for the owner*. |
+| `expression_references_use_the_original_lexer_grammar` (`b?`) | 1 | none installed. It reads the compiled `EnvironmentRegistry` through `LexerConfig::for_dialect`. | unchanged: outside 264a (a compiled-environment read is not a registry read); stays an owning-crate test. See *Owner answers*. |
 
 The explicit lookup takes away the two surface tests' dependence on the
 process-global install and on the debug install fallback that owner decision
@@ -299,8 +299,10 @@ first of these that works, tried in this order:
 3. **A production check.** The options are:
    - an install-time or load-time validation that returns an error, which
      is a real contract;
-   - a `debug_assert!` at the point where the invariant must hold, which
-     every `-it` debug run then exercises;
+   - a `debug_assert!` at the point where the invariant must hold, for
+     internal consistency that only a bug can break (not for external input,
+     which gets the error-returning validation above). A public test must
+     reach it, and the 499 record names that test (see *Owner answers*);
    - an xtask gate, for source-shape rules.
 
    Each must have a production reason. None may be a test in disguise.
@@ -479,19 +481,48 @@ Each is a short dated note, and no item's status changes:
   - item 499, the order of attempts before a private assertion is deleted
     (decision 4).
 
-## Open for the owner
+## Owner answers (1 December 2026)
 
-- **Compiled environments and 264a.** Does a read of the compiled
-  `EnvironmentRegistry` (`LexerConfig::for_dialect`, `DialectPoint::of_dialect_name`)
-  count as a registry read that must leave a generic crate, once item 307
-  moves environments into images? Today it never panics with
-  `NOT_INSTALLED`, so it is outside 264a's definition. This decides one
-  `reference_body` row and the TclOO grammar rows in P2 that read the
-  compiled environment.
-- **`ConstOps` in `tcl-cmd-core` later.** After D-G moves `ExactValue` down,
-  should `ConstOps` and its analysis-context closure follow? That would widen
-  a foundation crate's role, so it needs a design. Decision 1 does not depend
-  on it.
-- **Debug assertions on registry invariants.** Decision 4 allows a cheap
-  `debug_assert!` as a production check. The owner may prefer only
-  error-returning validation for registry install paths.
+These were open for the owner. They are now settled as follows.
+
+- **Compiled environments are not a registry read.** A *registry read* is
+  anything that needs an install: it panics with `NOT_INSTALLED` when nothing
+  is installed. The language environments and lexer grammar
+  (`EnvironmentRegistry`, `LexerConfig::for_dialect`,
+  `DialectPoint::of_dialect_name`) stay compiled-in foundation data in
+  `tcl-dialect`. Every layer reads them, the lexer included, so making them
+  installable would push an install requirement into the lowest crates.
+  Item 307 moves library command surfaces into images, not the language
+  environments. A note on item 307 says so.
+  - Effect: `expression_references_use_the_original_lexer_grammar` and the
+    TclOO grammar rows in P2 that read the compiled environment are outside
+    264a and stay where they are, as owning-crate tests.
+  - If environments ever become installable, the survey picks those tests up
+    by their `NOT_INSTALLED` panics, so nothing needs deciding ahead of time.
+- **`ConstOps` stays in the registry core; it does not move to
+  `tcl-cmd-core`.** D-G moves `ExactValue` (with `Interval`) down so that
+  `CommandSemantics` can speak values, and that is enough vocabulary.
+  `ConstOps` is analysis machinery: its closure brings `AnalysisContext`,
+  `Budget` and the decline reasons. Moving it into a crate the runtime and VM
+  link would work against the layering the split enforces, and nothing below
+  the core folds today.
+  - It is recorded as *not planned*. Revisit it only if a runtime or VM fold
+    path needs the same semantics. Then write a design first, probably
+    splitting a pure evaluation trait (`tcl-cmd-core`) from the analysis
+    wrapper (core).
+  - Decision 1 is unaffected.
+- **Debug assertions are allowed, chosen by where the invariant can break.**
+  - **Error-returning validation** for anything that comes from outside the
+    code: installed surfaces, packs, specs, user command definitions and
+    overlays. Release builds must not silently accept bad input, so it is
+    rejected with an error the public API reports, and that error is tested
+    publicly.
+  - **`debug_assert!`** for internal consistency that only a bug can break.
+    Examples: a cache hit returning the identity it was stored under, a
+    generation number that only grows, an invalidation firing before the next
+    read.
+  - **Condition:** a `debug_assert!` that replaces a deleted test must be
+    reached by a public test (fresh-versus-warm, or edit-then-reread), and
+    that test is named in the test's 499 record. Otherwise the assert never
+    runs and the coverage is lost silently.
+  - This refines step 3 of decision 4.
