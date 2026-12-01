@@ -23,7 +23,7 @@
 //! date visible in the output: operators can immediately tell when they should
 //! re-check K5903 for a newer schedule.
 
-use chrono::{DateTime, NaiveDate, Utc};
+use jiff::{Timestamp, civil::Date, tz::Offset};
 use serde_json::{Map, Value as J};
 
 pub const K5903_URL: &str = "https://my.f5.com/manage/s/article/K5903";
@@ -123,14 +123,14 @@ const BRANCHES: &[BranchLifecycle] = &[
     },
 ];
 
-fn parse_date(value: &str) -> NaiveDate {
-    NaiveDate::parse_from_str(value, "%Y-%m-%d").expect("static K5903 date is valid")
+fn parse_date(value: &str) -> Date {
+    value.parse().expect("static K5903 date is valid")
 }
 
-fn today_utc() -> NaiveDate {
-    DateTime::<Utc>::from_timestamp(crate::clock::now_epoch_seconds(), 0)
-        .expect("current time is representable")
-        .date_naive()
+fn today_utc() -> Date {
+    let timestamp = Timestamp::from_second(crate::clock::now_epoch_seconds())
+        .expect("current time is representable");
+    Offset::UTC.to_datetime(timestamp).date()
 }
 
 fn branch_for(version: &str) -> Option<&'static BranchLifecycle> {
@@ -143,12 +143,12 @@ fn branch_for(version: &str) -> Option<&'static BranchLifecycle> {
     })
 }
 
-fn lifecycle_at(version: &str, today: NaiveDate) -> Option<J> {
+fn lifecycle_at(version: &str, today: Date) -> Option<J> {
     let entry = branch_for(version)?;
     let eosd = parse_date(entry.eosd);
     let eots = parse_date(entry.eots);
-    let days_until_eosd = (eosd - today).num_days();
-    let days_until_eots = (eots - today).num_days();
+    let days_until_eosd = eosd.duration_since(today).as_secs() / 86_400;
+    let days_until_eots = eots.duration_since(today).as_secs() / 86_400;
 
     let (status, level, text) = if days_until_eots <= 0 {
         let days = -days_until_eots;
@@ -218,7 +218,7 @@ pub fn bigip_release_lifecycle(version: &str) -> J {
 mod tests {
     use super::*;
 
-    fn date(value: &str) -> NaiveDate {
+    fn date(value: &str) -> Date {
         parse_date(value)
     }
 
