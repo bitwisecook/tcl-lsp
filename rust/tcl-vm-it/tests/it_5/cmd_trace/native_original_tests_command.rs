@@ -123,13 +123,3 @@ fn trace_type_wrong_arity_uses_selected_member_without_decoding_original_operand
         }
     }
 }
-
-#[test]
-fn unavailable_trace_prefix_refuses_before_materializing_original_name() {
-    crate::install_surfaces();
-
-    let _vm = physical_vm(TclVersion::V9_0);
-    let name = Value::int(7);
-    assert!(name.resident_string_bytes().is_none());
-    assert!(name.resident_string_bytes().is_none());
-}

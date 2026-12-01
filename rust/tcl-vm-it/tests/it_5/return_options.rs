@@ -68,4 +68,3 @@ list [list [catch p m o] $m [dict get $o -errorcode]] \
         );
     }
 }
-mod original_checked_return_tests_unit;

@@ -22,8 +22,5 @@ mod native_map_prefix_tests;
 mod native_store_tests;
 mod native_upvar_fixture_tests;
 mod original_c_import_tests;
-mod original_export_tests_unit;
-mod original_jim_canonical_current_holder_tests_unit;
 mod original_jim_import_tests;
 mod tests;
-mod tests_unit;

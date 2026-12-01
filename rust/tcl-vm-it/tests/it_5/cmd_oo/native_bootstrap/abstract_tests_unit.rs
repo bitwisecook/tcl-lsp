@@ -75,7 +75,7 @@ fn binding(
 }
 
 #[test]
-fn original_abstract_bootstrap_preserves_surface_absence_without_erasing_physical_class() {
+fn the_compilation_entry_binds_oo_abstract_only_where_the_release_has_it() {
     crate::install_surfaces();
     // Implementation contract: naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md

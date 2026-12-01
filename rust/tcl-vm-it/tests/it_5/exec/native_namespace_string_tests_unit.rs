@@ -165,7 +165,7 @@ fn registered_string_index_reaches_original_storage_without_namespace_search() {
 }
 
 #[test]
-fn registered_string_index_keeps_aliased_getter_primary_and_foreign_release_refusal() {
+fn registered_string_index_refuses_a_foreign_release() {
     crate::install_surfaces();
     let mut vm = crate::fixture::core(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let subject = Value::new_native_string_bytes(b"abc".as_slice());
