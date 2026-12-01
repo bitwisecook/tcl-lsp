@@ -33,7 +33,7 @@
 //!   versioned-library axis (§7.1, D5): which packages a profile ships
 //!   ambiently and at what version floor.
 //!
-//! It deliberately depends on nothing (beyond `bitflags`) so every layer —
+//! It deliberately has no dependencies so every layer —
 //! `tcl-lexer` and `tcl-syntax` *below* the registry included — can consume
 //! the same source of truth without a dependency cycle. Dialect *detection*
 //! heuristics (which need the lexer) stay in `tcl-registry::dialects`.

@@ -54,7 +54,7 @@ indexmap = "2"
 # already present in the workspace lockfile.
 ureq = "3"
 base64 = "0.23"
-chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+jiff = { version = "1", default-features = false, features = ["std"] }
 rpassword = "7"
 # SSH fetch transport: the pure-Rust `russh` client + `russh-sftp` subsystem,
 # driven on a private current-thread Tokio runtime. Replaces shelling out to the
@@ -63,7 +63,7 @@ rpassword = "7"
 # RUSTSEC-2026-0154 (unbounded 32-bit agent-frame allocation); the floor is kept
 # at the current release so a fresh resolve cannot land behind either.
 russh = "0.65.0"
-russh-sftp = "3"
+russh-sftp = "4"
 tokio = { version = "1", features = ["rt", "net", "io-util", "time"] }
 # `encrypt-secrets` / `decrypt-secrets`: F5 master-key (`f5mku`) AES-ECB crypto,
 # now in the shared, wasm-friendly `tcl-f5mku` crate.
