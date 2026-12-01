@@ -82,6 +82,28 @@ P3 and P4 span multiple owners, including item 117a candidates, and require
 per-test owner, export and fixture decisions before they can be split into
 crate-specific packages without forbidden dependency edges.
 
+The registry cohort counts are useful for splitting work, but are not approved
+crate packages:
+
+- P1: 693 registry-integration candidates (661 a, 16 b, 16 b?). Subject roots
+  include registry (182), resolved invocation (117), existing integration (99),
+  native compilation (38), model (24), command surfaces (21), and 212 other
+  rows. The uninstalled-read contract test requires process isolation from
+  catalogue installation; 16 public rewrites and generic destination paths
+  remain unproved.
+- P2: 203 Tcl surface-unit candidates and 229 separate Tcl integration-harness
+  candidates. The surface group includes 37 TclOO grammar and 27 `if` tests;
+  some TclOO fixtures read the compiled environment registry even without a
+  command-surface install. The combined 432 is a sizing cohort, not one harness.
+- P3: 467 mixed-owner rows (404 a, 23 b, 17 b?, 23 unknown). Among 31 overlaps
+  with the native-model inventory, 18 remain unresolved and 13 are explicitly
+  registry subjects. Registry unit, installed integration and native-model
+  candidates must not be combined solely to meet the package-size target.
+- P4: 475 registry-core-target candidates (446 a, 19 b, 7 b?, 3 unknown).
+  Registry-free contracts, installed readers, compiled-environment readers and
+  native-model alternatives need distinct fixture and owner decisions. The
+  recorded fallback-off failure count is not an installation count.
+
 The diagnostics cohorts are also sizing sketches: neither is a confirmed
 package until diagnostic ownership, public fixture equivalence and
 cross-inventory deduplication are resolved. The 35 W003 expression-operator
