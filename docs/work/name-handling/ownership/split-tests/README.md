@@ -71,7 +71,10 @@ still need a verified public report observation.
 
 For registry 264, the 29 unknowns include private cache and attachment
 invariants, historical parity gates, fixture-only evidence and shipped-list
-ownership. The 76 candidate rewrites need public-equivalence or destination
+ownership. The debug install fallback currently calls the shipped installer from
+registry core, but the split moves it to catalogue and forbids the reverse
+dependency. An owner must choose how that automatic fallback is supplied or
+replaced; pre-installing in the test would not verify the same contract. The 76 candidate rewrites need public-equivalence or destination
 decisions, including compiler predicates, resolver sweeps and executable
 doctests. The 328 rows outside the four provisional cohorts span catalogue,
 dialect and library owners, native-model candidates and test-support owners;
