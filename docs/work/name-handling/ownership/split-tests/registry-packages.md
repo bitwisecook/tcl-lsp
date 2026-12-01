@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 960 are in the 75 candidate packages below and 1,394 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 978 are in the 77 candidate packages below and 1,376 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -79,3 +79,5 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P73 has 1 installed numeric conversion representation candidate; preserve the release-specific contexts, math function and item 117a review.
 - R264-P74 has 7 installed source-operand projection candidates using Tcl fixtures; preserve old-profile/new-store controls and verify public context exports and dependency direction.
 - R264-P75 has 16 no-install core value-transfer API candidates across six existing integration files; preserve compiled environment controls and verify fixture portability and the item 117b boundary.
+- R264-P76 has 7 installed logical alias and source projection candidates; preserve descriptor replacement, Jim controls and unknown layouts while verifying public fixtures.
+- R264-P77 has 11 no-install surface declaration API candidates; compiled environment inputs require no command-surface installation.
