@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,335 are in the 151 candidate packages below and 1,019 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,342 are in the 154 candidate packages below and 1,012 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -151,3 +151,6 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P149 has 3 installed Tcl package descriptor candidates; preserve per-release and callback/selection controls.
 - R264-P150 has 5 installed native handler-path candidates; preserve release and negative controls and verify item 117a ownership.
 - R264-P151 has 3 no-install object-system profile candidates using local grammar values.
+- R264-P152 has 3 no-install core dispatch-stability candidates using local descriptors.
+- R264-P153 has 2 installed cross-surface object-model candidates; preserve Tk, TclOO and tcllib controls.
+- R264-P154 has 2 no-install cross-surface object-grammar candidates; verify TclOO, snit and itcl exports.
