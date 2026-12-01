@@ -161,8 +161,6 @@ pub mod native_integer_proof;
 pub mod native_lowering;
 pub mod native_numeric;
 pub mod object_types;
-#[cfg(test)]
-pub(crate) mod provider_fixtures;
 // Name normalisation lives in the shared `tcl-syntax` crate; re-exported so
 // `crate::naming::*` resolves across the compiler.
 pub use tcl_syntax::naming;
