@@ -107,7 +107,6 @@ fn diagnostic_source_geometry_matches_uncached_capture_and_missing_origin() {
     }
 }
 
-#[cfg(any())] // P04-TODO
 #[test]
 fn original_body_heads_keep_parent_file_config_and_nested_bom_content() {
     crate::install_surfaces();
@@ -141,9 +140,10 @@ fn original_body_heads_keep_parent_file_config_and_nested_bom_content() {
         ));
     }
     for bom in [tcl_lexer::LeadingBom::Skip, tcl_lexer::LeadingBom::Content] {
-        let mut supplied = input.clone();
-        supplied.config.leading_bom = bom;
-        supplied.config.braced_var = tcl_lexer::BracedVarStyle::FirstClose;
+        let supplied = crate::unit_support::p04_input::with_config(&input, |c| {
+            c.leading_bom = bom;
+            c.braced_var = tcl_lexer::BracedVarStyle::FirstClose;
+        });
         let result = Analyser::new()
             .with_resolved_input(supplied.clone())
             .analyse(body, "display-only");
@@ -196,54 +196,49 @@ fn nested_if_source(depth: u32) -> String {
 /// thread_stack_size` (`tcl-lsp-server`/`tcl-mcp`) and `std::thread::
 /// Builder::stack_size` (the `tcl` CLI) — otherwise the test harness
 /// itself hits the bug this suite exists to catch.
-#[cfg(any())] // P04-TODO
-fn analyse_on_big_stack(
-    source: String,
-    dialect: &str,
-) -> tcl_compiler::analyser::types::AnalysisResult {
+fn analyse_on_big_stack(source: String, dialect: &str) -> Vec<DiagCode> {
     let dialect = dialect.to_owned();
     std::thread::Builder::new()
         .stack_size(64 * 1024 * 1024)
-        .spawn(move || Analyser::new().analyse(&source, &dialect))
+        .spawn(move || {
+            Analyser::new()
+                .analyse(&source, &dialect)
+                .diagnostics
+                .iter()
+                .map(|d| d.code)
+                .collect::<Vec<_>>()
+        })
         .expect("spawn big-stack test thread")
         .join()
         .expect("analyse on big-stack thread panicked")
 }
 
-#[cfg(any())] // P04-TODO
 #[test]
 fn depth_exactly_at_cap_emits_no_e207() {
     crate::install_surfaces();
     // The wrapping `proc` body is itself one level of `body_depth`, so
     // `MAX_BODY_DEPTH - 1` nested `if`s is what brings body_depth to
     // exactly `MAX_BODY_DEPTH`.
-    let source = nested_if_source(MAX_BODY_DEPTH.0 - 1);
+    let source = nested_if_source(tcl_source::limits::MAX_SOURCE_NEST_DEPTH.0 - 1);
     let res = analyse_on_big_stack(source, "tcl9.0");
     assert!(
-        !res.diagnostics.iter().any(|d| d.code == DiagCode::E207),
-        "depth == MAX_BODY_DEPTH must not trip the cap: {:?}",
-        res.diagnostics.iter().map(|d| d.code).collect::<Vec<_>>()
+        !res.contains(&DiagCode::E207),
+        "depth == MAX_BODY_DEPTH must not trip the cap: {res:?}"
     );
 }
 
-#[cfg(any())] // P04-TODO
 #[test]
 fn depth_one_past_cap_emits_e207_exactly_once() {
     crate::install_surfaces();
-    let source = nested_if_source(MAX_BODY_DEPTH.0);
+    let source = nested_if_source(tcl_source::limits::MAX_SOURCE_NEST_DEPTH.0);
     let res = analyse_on_big_stack(source, "tcl9.0");
-    let e207_count = res
-        .diagnostics
-        .iter()
-        .filter(|d| d.code == DiagCode::E207)
-        .count();
+    let e207_count = res.iter().filter(|c| **c == DiagCode::E207).count();
     assert_eq!(
         e207_count, 1,
         "depth == MAX_BODY_DEPTH + 1 must trip the cap exactly once, got {e207_count}"
     );
 }
 
-#[cfg(any())] // P04-TODO
 #[test]
 fn depth_far_past_cap_still_emits_e207_exactly_once() {
     crate::install_surfaces();
@@ -252,11 +247,7 @@ fn depth_far_past_cap_still_emits_e207_exactly_once() {
     // one diagnostic at 2000 levels, not one per level past the cap.
     let source = nested_if_source(2000);
     let res = analyse_on_big_stack(source, "tcl9.0");
-    let e207_count = res
-        .diagnostics
-        .iter()
-        .filter(|d| d.code == DiagCode::E207)
-        .count();
+    let e207_count = res.iter().filter(|c| **c == DiagCode::E207).count();
     assert_eq!(
         e207_count, 1,
         "2000 levels must still trip the cap exactly once, got {e207_count}"

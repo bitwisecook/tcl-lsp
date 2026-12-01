@@ -40,9 +40,10 @@ fn original_per_item_recovery_retains_the_whole_file_bom_boundary() {
     assert_eq!(default.result.resolved_input.as_ref(), Some(&input));
     assert_eq!(commands[0].argv[0].span.start(), 3);
     for bom in [tcl_lexer::LeadingBom::Skip, tcl_lexer::LeadingBom::Content] {
-        let mut supplied = input.clone();
-        supplied.config.leading_bom = bom;
-        supplied.config.braced_var = tcl_lexer::BracedVarStyle::FirstClose;
+        let supplied = crate::unit_support::p04_input::with_config(&input, |c| {
+            c.leading_bom = bom;
+            c.braced_var = tcl_lexer::BracedVarStyle::FirstClose;
+        });
         let mut selected = Analyser::new().with_resolved_input(supplied.clone());
         let commands = selected.per_item_setup(source, "display-only");
         assert_eq!(

@@ -603,7 +603,6 @@ fn result_methods(class: &super::types::ClassDef) -> Vec<FlatMethod> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::analyser::Analyser;
 
     #[test]
     fn enclosing_namespace_cases() {

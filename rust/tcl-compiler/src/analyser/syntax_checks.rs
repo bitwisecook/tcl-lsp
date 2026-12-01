@@ -954,8 +954,6 @@ fn stray_brace_fix(tok: &Token, brace_off: u32, source: &str) -> Option<CodeFix>
 
 #[cfg(test)]
 mod tests {
-    use crate::analyser::Analyser;
-    use tcl_core_types::DiagCode;
 
     #[test]
     fn extract_first_word_stops_at_delimiters() {

@@ -23,7 +23,6 @@ use tcl_compiler::analyser::scope::*;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::analyser::types::Scope;
 
-#[cfg(any())] // P04-TODO
 #[test]
 fn original_variable_frames_and_aliases_keep_the_whole_parent_config() {
     crate::install_surfaces();
@@ -38,9 +37,10 @@ fn original_variable_frames_and_aliases_keep_the_whole_parent_config() {
         (Some(input.clone()), format!("\u{feff}{body}")),
         (
             {
-                let mut content = input.clone();
-                content.config.leading_bom = tcl_lexer::LeadingBom::Content;
-                content.config.braced_var = tcl_lexer::BracedVarStyle::FirstClose;
+                let content = crate::unit_support::p04_input::with_config(&input, |c| {
+                    c.leading_bom = tcl_lexer::LeadingBom::Content;
+                    c.braced_var = tcl_lexer::BracedVarStyle::FirstClose;
+                });
                 Some(content)
             },
             body.to_owned(),

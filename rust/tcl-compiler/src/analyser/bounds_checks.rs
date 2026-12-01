@@ -1234,43 +1234,6 @@ fn parse_signed_decimal(word: &str) -> Option<i64> {
     parse_decimal(digits).map(|v| if word.starts_with('-') { -v } else { v })
 }
 
-/// Walk every command in `script`, descending into each word that may be a
-/// nested script, and return `true` as soon as `pred` matches.  A
-/// shallow-but-structural body scan.
-///
-/// A write counts only in command position (a `\bset\s+var\b` flat regex
-/// would also match `set var(i)` array writes and matches inside
-/// strings), which keeps W241/W242 counts accurate — full-fidelity
-/// parsing rather than text matching.
-#[cfg(test)]
-fn body_writes_var(
-    body: &str,
-    var: &str,
-    registry: BoundsMetadataContext<'_>,
-    lexer_config: tcl_lexer::LexerConfig,
-) -> bool {
-    any_command_recursive(body, registry, lexer_config, &mut |cmd| {
-        writes_first_arg(cmd.name(), registry)
-            && cmd.args().first().map(String::as_str) == Some(var)
-    })
-}
-
-/// Whether `name` writes/modifies the variable named by its first argument
-/// (`set` / `incr` / `append` / `lappend` / `lset`) — the registry's
-/// `writes_first_arg_variable` query, with the cached default registry as
-/// an independently selected standalone catalogue. Retained callers use
-/// only their actual available schema.
-#[cfg(test)]
-fn writes_first_arg(name: &str, registry: BoundsMetadataContext<'_>) -> bool {
-    registry.spec(name).is_some_and(|spec| {
-        spec.traits
-            .contains(tcl_registry::Traits::FIRST_ARG_VARNAME)
-            && !spec
-                .traits
-                .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
-    })
-}
-
 /// Walk every command in `script`, recursing into braced / quoted word
 /// arguments (which may be nested scripts), and return `true` as soon as
 /// `pred` matches.  A shallow-but-structural body scan.

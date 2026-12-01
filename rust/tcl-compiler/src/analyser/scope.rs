@@ -169,9 +169,6 @@ mod tests;
 mod original_positioned_reference_tests;
 
 #[cfg(test)]
-mod original_parent_purpose_tests;
-
-#[cfg(test)]
 mod original_reference_form_scope_tests;
 
 #[cfg(test)]
