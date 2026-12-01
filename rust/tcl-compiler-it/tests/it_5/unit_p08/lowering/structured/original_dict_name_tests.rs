@@ -16,21 +16,23 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::ir::Statement;
+//! Moved from `rust/tcl-compiler/src/lowering/structured/original_dict_name_tests.rs` (item 264a, package P08).
 
-fn module(source: &str) -> crate::ir::Module {
+use tcl_compiler::ir::Statement;
+
+fn module(source: &str) -> tcl_compiler::ir::Module {
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = crate::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         config,
     );
-    crate::lowering::lower_to_ir_with(
-        crate::lowering::Lowerer::with_config(context.commands(), config)
+    tcl_compiler::lowering::lower_to_ir_with(
+        tcl_compiler::lowering::Lowerer::with_config(context.commands(), config)
             .with_resolved_analysis_input(input),
         source,
     )
@@ -38,6 +40,7 @@ fn module(source: &str) -> crate::ir::Module {
 
 #[test]
 fn selected_dictionary_writes_keep_original_literal_variable_name_data() {
+    crate::install_surfaces();
     for (word, name) in [
         ("{}", ""),
         ("{$literal}", "$literal"),
@@ -60,6 +63,7 @@ fn selected_dictionary_writes_keep_original_literal_variable_name_data() {
 
 #[test]
 fn dictionary_prefix_and_expansion_keep_original_slot_ownership() {
+    crate::install_surfaces();
     for (source, written_operand) in [
         (
             "interp alias {} write {} dict set; write {$literal} key VALUE",
@@ -76,12 +80,13 @@ fn dictionary_prefix_and_expansion_keep_original_slot_ownership() {
             .unwrap();
         let input = module.source_metadata_input.as_ref().unwrap();
         let registry = input.borrowed_context_registry().commands();
-        let context = crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
-            registry, input,
-        )
-        .unwrap();
+        let context =
+            tcl_compiler::registry_invocation::InvocationMetadataContext::for_analysis_input(
+                registry, input,
+            )
+            .unwrap();
         assert!(
-            crate::registry_invocation::original_structured_invocation_with_metadata_context(
+            tcl_compiler::registry_invocation::original_structured_invocation_with_metadata_context(
                 registry, context, tokens
             )
             .is_none(),
@@ -118,6 +123,7 @@ fn dictionary_prefix_and_expansion_keep_original_slot_ownership() {
 
 #[test]
 fn dynamic_dictionary_targets_keep_original_dispatch_without_static_defs() {
+    crate::install_surfaces();
     let module = module("dict set $receiver key VALUE");
     let statement = &module.top_level.statements[0];
     match statement {

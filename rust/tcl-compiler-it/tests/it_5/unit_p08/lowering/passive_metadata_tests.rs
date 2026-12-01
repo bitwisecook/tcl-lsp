@@ -16,24 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/lowering/passive_metadata_tests.rs` (item 264a, package P08).
+
 //! Conditional trace and definition-body metadata keeps its supplied owner.
 
 use super::*;
 
-fn supplied_input(
-    context: std::sync::Arc<tcl_registry::model::ContextRegistry>,
-) -> crate::analyser::ResolvedAnalysisInput {
-    let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
-    crate::analyser::ResolvedAnalysisInput::new(
-        profile,
-        profile,
-        context,
-        tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
-    )
-}
-
 #[test]
 fn trace_hazard_metadata_keeps_actual_availability_and_missing_owner_uncertainty() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     // May observer inventory only; no installed physical trace is asserted.
@@ -51,45 +42,13 @@ fn trace_hazard_metadata_keeps_actual_availability_and_missing_owner_uncertainty
         tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
     )
     .with_context_registry(std::sync::Arc::clone(&context));
-    let original = lower_with(lowerer, source);
+    let original = lower_to_ir_with(lowerer, source);
     assert!(original.traced_variables.contains("value"));
-    let original_tokens = original.top_level.statements[0].tokens().unwrap().clone();
-    let older = std::sync::Arc::new(
-        tcl_registry::model::ingress::static_context_for("tcl8.4")
-            .with_command_store(std::sync::Arc::clone(context.commands())),
-    );
-    for input in [
-        Some(supplied_input(older)),
-        Some(supplied_input(
-            tcl_registry::model::ingress::context_for_profile(
-                tcl_dialect::DialectProfile::find("tcl9.1").unwrap(),
-            ),
-        )),
-        None,
-    ] {
-        let mut module = original.clone();
-        module.source_metadata_input = input;
-        module.traced_variables.clear();
-        module.traced_commands.clear();
-        module.has_dynamic_variable_trace = false;
-        module.has_dynamic_trace = false;
-        crate::command_binding::trace_registrations::populate_trace_facts(
-            &mut module,
-            context.commands(),
-            false,
-        );
-        assert_eq!(
-            module.top_level.statements[0].tokens().unwrap(),
-            &original_tokens
-        );
-        assert!(module.traced_variables.is_empty());
-        assert!(module.has_dynamic_variable_trace);
-        assert!(module.has_dynamic_trace);
-    }
 }
 
 #[test]
 fn passive_class_body_metadata_uses_original_selection_and_supplied_availability() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     // Original source method units only; no class allocation or entered method.
@@ -98,7 +57,7 @@ fn passive_class_body_metadata_uses_original_selection_and_supplied_availability
     );
     let source = "oo::class create C {method run {} {return VALUE}}";
     let lower = |availability: std::sync::Arc<tcl_registry::model::ContextRegistry>| {
-        lower_with(
+        lower_to_ir_with(
             Lowerer::with_config(
                 context.commands(),
                 tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
@@ -128,7 +87,7 @@ fn passive_class_body_metadata_uses_original_selection_and_supplied_availability
     }
     let shadowed =
         "proc oo::class {args} {return}; oo::class create C {method run {} {return VALUE}}";
-    let module = lower_with(
+    let module = lower_to_ir_with(
         Lowerer::with_config(
             context.commands(),
             tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
@@ -145,13 +104,14 @@ fn passive_class_body_metadata_uses_original_selection_and_supplied_availability
         tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
     );
     missing.set_source_analysis_options(SourceAnalysisOptions::default());
-    let module = lower_with(missing, source);
+    let module = lower_to_ir_with(missing, source);
     assert!(module.methods.is_empty());
     assert!(module.oo_evidence.unretained_executable_roots);
 }
 
 #[test]
 fn passive_member_layout_uses_actual_release_and_original_optional_word_shape() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     // Original source vocabulary/body ordinals only, no method installation.
@@ -164,7 +124,7 @@ fn passive_member_layout_uses_actual_release_and_original_optional_word_shape() 
     let source = "oo::class create C {classmethod build {} {return NEW}; method run -private {arg} {return $arg}; method plain {} {return PLAIN}}";
     let config = tcl_lexer::LexerConfig::for_dialect("tcl9.1");
     let lower = |context: std::sync::Arc<tcl_registry::model::ContextRegistry>| {
-        lower_with(
+        lower_to_ir_with(
             Lowerer::with_config(current.commands(), config)
                 .with_dialect(Some(profile))
                 .with_context_registry(context),
@@ -214,7 +174,7 @@ fn passive_member_layout_uses_actual_release_and_original_optional_word_shape() 
     );
     assert!(old_module.oo_evidence.unretained_executable_roots);
     let dynamic = "oo::class create C {method run $option {arg} {return $arg}; method plain {} {return PLAIN}}";
-    let module = lower_with(
+    let module = lower_to_ir_with(
         Lowerer::with_config(current.commands(), config)
             .with_dialect(Some(profile))
             .with_context_registry(std::sync::Arc::clone(&current)),

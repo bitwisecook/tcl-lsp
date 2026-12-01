@@ -16,12 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::compilation_unit::CompilationUnit;
-use crate::ir::Statement;
+//! Moved from `rust/tcl-compiler/src/lowering/structured/switch_span_tests.rs` (item 264a, package P08).
+
+use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_compiler::ir::Statement;
 use tcl_registry::CommandRegistry;
 
 #[test]
 fn switch_arm_and_default_spans_point_at_body_text() {
+    crate::install_surfaces();
     let src = "switch foo { foo { puts one } bar { puts two } default { puts none } }";
     let r = CommandRegistry::build_default();
     let cu = CompilationUnit::build_for(src, &r, false);
@@ -74,9 +77,10 @@ fn switch_arm_and_default_spans_point_at_body_text() {
 /// and `aAb` from 8.6.
 #[test]
 fn a_braced_case_list_decodes_its_elements_under_the_documents_escapes() {
+    crate::install_surfaces();
     let pattern_under = |dialect: &str, source: &str| -> String {
         let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-        let module = crate::lowering::lower_to_ir_with_dialect(
+        let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
             source,
             registry,
             tcl_lexer::LexerConfig::for_profile(registry.profile()),

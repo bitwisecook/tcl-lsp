@@ -16,6 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/lowering/tests/trace_facts.rs` (item 264a, package P08).
+
 //! Execution and variable trace facts recorded on the module.
 
 use super::*;
@@ -24,9 +26,10 @@ use super::*;
 
 #[test]
 fn trace_add_execution_literal_recorded() {
+    crate::install_surfaces();
     let m = lower_to_ir("trace add execution foo enter handler", &reg());
     assert!(
-        crate::command_binding::trace_registrations::command_may_be_traced(
+        tcl_compiler::command_binding::trace_registrations::command_may_be_traced(
             &m.traced_commands,
             false,
             "foo"
@@ -37,6 +40,7 @@ fn trace_add_execution_literal_recorded() {
 
 #[test]
 fn trace_add_execution_dynamic_widens() {
+    crate::install_surfaces();
     let m = lower_to_ir("trace add execution $cmd enter handler", &reg());
     assert!(m.has_dynamic_trace);
     assert_eq!(m.traced_commands.len(), 0);
@@ -44,11 +48,12 @@ fn trace_add_execution_dynamic_widens() {
 
 #[test]
 fn trace_add_execution_qualified_canonicalised() {
+    crate::install_surfaces();
     let m = lower_to_ir("trace add execution ::ns::foo enter h", &reg());
     // Stripped of leading ``::`` so the GVN gate's
     // `command.trim_start_matches("::")` lookup hits.
     assert!(
-        crate::command_binding::trace_registrations::command_may_be_traced(
+        tcl_compiler::command_binding::trace_registrations::command_may_be_traced(
             &m.traced_commands,
             false,
             "ns::foo"
@@ -58,6 +63,7 @@ fn trace_add_execution_qualified_canonicalised() {
 
 #[test]
 fn trace_add_variable_does_not_record_execution_trace() {
+    crate::install_surfaces();
     // `trace add variable` is a separate channel — should not
     // populate `traced_commands` (those are command traces only).
     let m = lower_to_ir("trace add variable x write h", &reg());
@@ -82,6 +88,7 @@ fn trace_add_variable_does_not_record_execution_trace() {
 /// `codegen::structured::tests::deeply_nested_if_survives_structured_walk`.
 #[test]
 fn deeply_nested_if_survives_the_trace_walk() {
+    crate::install_surfaces();
     const DEPTH: usize = 1000;
     const STACK_SIZE: usize = 64 * 1024 * 1024;
     let mut src = String::new();
@@ -106,6 +113,7 @@ fn deeply_nested_if_survives_the_trace_walk() {
 
 #[test]
 fn trace_target_names_keep_empty_and_literal_sigil_data() {
+    crate::install_surfaces();
     let registry = reg();
     let empty = lower_to_ir("trace add variable {} write callback", &registry);
     assert!(empty.traced_variables.contains(""));
@@ -117,6 +125,7 @@ fn trace_target_names_keep_empty_and_literal_sigil_data() {
 
 #[test]
 fn trace_add_variable_literal_recorded() {
+    crate::install_surfaces();
     let m = lower_to_ir("trace add variable x write h", &reg());
     assert!(m.traced_variables.contains("x"), "{:?}", m.traced_variables);
     assert!(!m.has_dynamic_variable_trace);
@@ -124,6 +133,7 @@ fn trace_add_variable_literal_recorded() {
 
 #[test]
 fn trace_remove_variable_literal_recorded() {
+    crate::install_surfaces();
     // A `remove` only proves a trace *might* have existed — still
     // conservative to record, mirroring `trace add`.
     let m = lower_to_ir("trace remove variable x write h", &reg());
@@ -132,6 +142,7 @@ fn trace_remove_variable_literal_recorded() {
 
 #[test]
 fn trace_add_variable_qualified_canonicalised() {
+    crate::install_surfaces();
     let m = lower_to_ir("trace add variable ::x write h", &reg());
     // `::`-stripped so a top-level `set x 5` (chain key `x`) matches.
     assert!(m.traced_variables.contains("x"), "{:?}", m.traced_variables);
@@ -139,6 +150,7 @@ fn trace_add_variable_qualified_canonicalised() {
 
 #[test]
 fn trace_add_variable_dynamic_widens() {
+    crate::install_surfaces();
     let m = lower_to_ir("trace add variable $name write h", &reg());
     assert!(m.has_dynamic_variable_trace);
     assert_eq!(m.traced_variables.len(), 0);
@@ -146,6 +158,7 @@ fn trace_add_variable_dynamic_widens() {
 
 #[test]
 fn trace_add_variable_inside_proc_recorded() {
+    crate::install_surfaces();
     let m = lower_to_ir(
         "proc setup {} { trace add variable ::x read onread }",
         &reg(),
@@ -155,6 +168,7 @@ fn trace_add_variable_inside_proc_recorded() {
 
 #[test]
 fn trace_add_variable_inside_method_recorded() {
+    crate::install_surfaces();
     // TclOO method bodies are extracted into `module.methods` (a
     // separate map from `module.procedures`) before this scan runs —
     // must not be missed just because it isn't a plain proc.
@@ -167,6 +181,7 @@ fn trace_add_variable_inside_method_recorded() {
 
 #[test]
 fn trace_legacy_variable_form_recorded() {
+    crate::install_surfaces();
     // The deprecated `trace variable name ops command` spelling must
     // populate the same fact as `trace add variable` — no
     // hardcoded-per-form gap.
@@ -177,6 +192,7 @@ fn trace_legacy_variable_form_recorded() {
 
 #[test]
 fn trace_legacy_vdelete_form_recorded() {
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let m = lower_to_ir("trace vdelete x r onread", registry);
     assert!(m.traced_variables.contains("x"), "{:?}", m.traced_variables);
@@ -184,6 +200,7 @@ fn trace_legacy_vdelete_form_recorded() {
 
 #[test]
 fn removed_legacy_trace_forms_do_not_donate_tcl9_transitions() {
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     for source in ["trace variable x r onread", "trace vdelete x r onread"] {
         let module = lower_to_ir(source, registry);
@@ -194,6 +211,7 @@ fn removed_legacy_trace_forms_do_not_donate_tcl9_transitions() {
 
 #[test]
 fn trace_info_variable_does_not_record() {
+    crate::install_surfaces();
     // `trace info`/`vinfo` only query trace state — no
     // `ESTABLISHES_VARIABLE_TRACE` trait, so they must not widen the
     // module fact.
@@ -204,6 +222,7 @@ fn trace_info_variable_does_not_record() {
 
 #[test]
 fn trace_add_variable_through_interp_alias_recorded() {
+    crate::install_surfaces();
     // `interp alias {} tracer {} trace` means `tracer add variable ...`
     // is really a `trace add variable ...` call — the whole-module scan
     // must key off the canonical (alias-resolved) command name, not the
@@ -217,6 +236,7 @@ fn trace_add_variable_through_interp_alias_recorded() {
 
 #[test]
 fn trace_add_execution_through_interp_alias_recorded() {
+    crate::install_surfaces();
     // Same alias-resolution requirement for the execution-trace channel:
     // `ModuleTraceRegistrations::walk` gates entry into both `traced_commands` and
     // the variable-trace inventory on one shared canonical-name check.
@@ -225,7 +245,7 @@ fn trace_add_execution_through_interp_alias_recorded() {
         &reg(),
     );
     assert!(
-        crate::command_binding::trace_registrations::command_may_be_traced(
+        tcl_compiler::command_binding::trace_registrations::command_may_be_traced(
             &m.traced_commands,
             false,
             "foo"
@@ -238,6 +258,7 @@ fn trace_add_execution_through_interp_alias_recorded() {
 
 #[test]
 fn trace_add_execution_does_not_record_variable_trace() {
+    crate::install_surfaces();
     // The command-execution channel is separate — should not
     // populate `traced_variables`.
     let m = lower_to_ir("trace add execution foo enter h", &reg());
@@ -247,9 +268,10 @@ fn trace_add_execution_does_not_record_variable_trace() {
 
 #[test]
 fn trace_add_execution_inside_proc_recorded() {
+    crate::install_surfaces();
     let m = lower_to_ir("proc init {} { trace add execution foo enter h }", &reg());
     assert!(
-        crate::command_binding::trace_registrations::command_may_be_traced(
+        tcl_compiler::command_binding::trace_registrations::command_may_be_traced(
             &m.traced_commands,
             false,
             "foo"
@@ -261,6 +283,7 @@ fn trace_add_execution_inside_proc_recorded() {
 
 #[test]
 fn trace_add_variable_abbreviated_type_word_recorded() {
+    crate::install_surfaces();
     // `trace add v x write h` / `trace add var x write h` install the
     // same variable trace as the full `variable` spelling — C Tcl
     // accepts any unique prefix (checked against tclsh 8.6.14).
@@ -272,18 +295,20 @@ fn trace_add_variable_abbreviated_type_word_recorded() {
 
 #[test]
 fn trace_remove_variable_abbreviated_type_word_recorded() {
+    crate::install_surfaces();
     let m = lower_to_ir("trace remove var x write h", &reg());
     assert!(m.traced_variables.contains("x"), "{:?}", m.traced_variables);
 }
 
 #[test]
 fn trace_add_execution_abbreviated_type_word_not_variable() {
+    crate::install_surfaces();
     // `e`/`exec` abbreviate `execution`, not `variable` — must not
     // widen `traced_variables`.
     let m = lower_to_ir("trace add e foo enter h", &reg());
     assert_eq!(m.traced_variables.len(), 0);
     assert!(
-        crate::command_binding::trace_registrations::command_may_be_traced(
+        tcl_compiler::command_binding::trace_registrations::command_may_be_traced(
             &m.traced_commands,
             false,
             "foo"
@@ -295,6 +320,7 @@ fn trace_add_execution_abbreviated_type_word_not_variable() {
 
 #[test]
 fn trace_add_variable_inside_namespace_eval_body_recorded() {
+    crate::install_surfaces();
     // A trace installed inside a `namespace eval` body (a synthetic
     // `Module::body_units` entry, not a named proc) must populate the
     // same whole-module fact as one inside a `proc`.
@@ -307,12 +333,14 @@ fn trace_add_variable_inside_namespace_eval_body_recorded() {
 
 #[test]
 fn trace_add_variable_inside_apply_body_recorded() {
+    crate::install_surfaces();
     let m = lower_to_ir("apply {{} { trace add variable ::x write h }}", &reg());
     assert!(m.traced_variables.contains("x"), "{:?}", m.traced_variables);
 }
 
 #[test]
 fn trace_add_variable_inside_method_body_recorded() {
+    crate::install_surfaces();
     let m = lower_to_ir(
         "oo::class create C { method m {} { trace add variable ::x write h } }",
         &reg(),

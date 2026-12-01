@@ -1704,21 +1704,3 @@ impl Lowerer<'_> {
         self.lower_retained_script(script)
     }
 }
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod switch_span_tests;
-
-#[cfg(test)]
-mod original_body_word_caller_tests;
-
-#[cfg(test)]
-mod control_receiver_data_tests;
-
-#[cfg(test)]
-mod original_dict_name_tests;
-
-#[cfg(test)]
-mod retained_expression_lexer_configuration_tests;

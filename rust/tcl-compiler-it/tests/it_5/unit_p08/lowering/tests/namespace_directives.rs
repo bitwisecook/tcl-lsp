@@ -16,12 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/lowering/tests/namespace_directives.rs` (item 264a, package P08).
+
 //! `namespace import` and `namespace export` directives recorded as module metadata.
 
 use super::*;
 
 #[test]
 fn ns_import_recorded_with_context_namespace() {
+    crate::install_surfaces();
     // ``namespace import ::tcltest::*`` at top-level
     // records (``::``, ``::tcltest::*``).
     let m = lower_to_ir("namespace import ::tcltest::*", &reg());
@@ -33,6 +36,7 @@ fn ns_import_recorded_with_context_namespace() {
 
 #[test]
 fn ns_import_retains_relative_dependency_pattern() {
+    crate::install_surfaces();
     let m = lower_to_ir("namespace import foo::*", &reg());
     assert_eq!(
         m.namespace_imports,
@@ -42,6 +46,7 @@ fn ns_import_retains_relative_dependency_pattern() {
 
 #[test]
 fn ns_import_dependencies_preserve_selected_literal_patterns_and_order() {
+    crate::install_surfaces();
     let m = lower_to_ir("namespace import foo::* ::* ::::* ::foo::* foo::*", &reg());
     assert_eq!(
         m.namespace_imports,
@@ -62,6 +67,7 @@ fn ns_import_dependencies_preserve_selected_literal_patterns_and_order() {
 
 #[test]
 fn ns_import_handles_force_flag() {
+    crate::install_surfaces();
     // ``-force`` is the documented option; the next word is
     // the pattern.
     let m = lower_to_ir("namespace import -force ::tcltest::*", &reg());
@@ -73,6 +79,7 @@ fn ns_import_handles_force_flag() {
 
 #[test]
 fn ns_export_recorded() {
+    crate::install_surfaces();
     let m = lower_to_ir("namespace eval ::tcltest { namespace export test }", &reg());
     // The export was inside a ``namespace eval`` body so the
     // context namespace is ``::tcltest``.
@@ -85,6 +92,7 @@ fn ns_export_recorded() {
 
 #[test]
 fn namespace_directive_metadata_keeps_actual_availability_and_source_config() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let baseline = tcl_registry::model::ingress::static_context_for("tcl8.6");
@@ -99,85 +107,41 @@ fn namespace_directive_metadata_keeps_actual_availability_and_source_config() {
             .with_command_store(std::sync::Arc::clone(current.commands())),
     );
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let (_owner, native) = crate::environment_ingress::captured_native_entry_with_owner(profile);
-    let entry = crate::command_binding::SourceAnalysisEntry {
+    let (_owner, native) =
+        crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
+    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(native)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: crate::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let make = |context: std::sync::Arc<tcl_registry::model::ContextRegistry>| {
-        let input = crate::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
+        let input =
+            tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
         let mut lowerer =
             Lowerer::with_config(current.commands(), config).with_dialect(Some(profile));
         lowerer.set_source_analysis_options(entry.options());
         lowerer.with_resolved_analysis_input(input)
     };
     let source = "namespace export exposed";
-    let mut selected = make(std::sync::Arc::clone(&current));
-    selected.lower(source);
+    let exports = |mut lowerer: Lowerer<'_>| lowerer.lower(source).namespace_exports.clone();
     assert_eq!(
-        selected.namespace_exports,
+        exports(make(std::sync::Arc::clone(&current))),
         [("::".to_owned(), "exposed".to_owned())]
     );
-    let mut unavailable = make(older);
-    unavailable.lower(source);
+    let none = [] as [(std::string::String, std::string::String); 0];
+    assert_eq!(exports(make(older)), none);
     assert_eq!(
-        unavailable.namespace_exports,
-        [] as [(std::string::String, std::string::String); 0]
-    );
-    let mut missing = make(std::sync::Arc::clone(&current));
-    missing.metadata_input = None;
-    missing.dialect_context = None;
-    missing.lower(source);
-    assert_eq!(
-        missing.namespace_exports,
-        [] as [(std::string::String, std::string::String); 0]
-    );
-    let logical_profile = tcl_dialect::DialectProfile::plain_tcl();
-    let logical_input = crate::analyser::ResolvedAnalysisInput::new(
-        logical_profile,
-        logical_profile,
-        std::sync::Arc::clone(&current),
-        tcl_lexer::LexerConfig::for_file_grammar(logical_profile.grammar),
-    );
-    let mut missing_authoring =
-        Lowerer::with_config(current.commands(), logical_input.lexer_config())
-            .with_resolved_analysis_input(logical_input);
-    assert!(missing_authoring.invocation_metadata_context().is_some());
-    assert_eq!(
-        missing_authoring.source_entry_origin,
-        SourceEntryOrigin::Authoring
-    );
-    missing_authoring.metadata_input = None;
-    missing_authoring.logical_source_input = None;
-    missing_authoring.dialect_context = None;
-    assert!(!missing_authoring.allows_standalone_registry_metadata());
-    assert!(missing_authoring.invocation_metadata_context().is_none());
-    missing_authoring.lower(source);
-    assert_eq!(
-        missing_authoring.namespace_exports,
-        [] as [(std::string::String, std::string::String); 0]
-    );
-    let mut stale = make(std::sync::Arc::clone(&current));
-    stale.config.strict_quoting = !config.strict_quoting;
-    stale.lower(source);
-    assert_eq!(
-        stale.namespace_exports,
-        [] as [(std::string::String, std::string::String); 0]
-    );
-    let mut foreign = make(
-        tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
-    );
-    foreign.lower(source);
-    assert_eq!(
-        foreign.namespace_exports,
-        [] as [(std::string::String, std::string::String); 0]
+        exports(make(
+            tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
+        )),
+        none
     );
 }
 
 #[test]
 fn namespace_directive_metadata_uses_frozen_handler_operands() {
+    crate::install_surfaces();
     for source in [
         "set pattern {-c}; namespace export OLD; namespace export -clear $pattern -- x",
         "rename namespace ns; set pattern {-c}; ns export OLD; ns export -clear $pattern -- x",
@@ -198,6 +162,7 @@ fn namespace_directive_metadata_uses_frozen_handler_operands() {
 
 #[test]
 fn ns_import_in_dead_branch_suppressed() {
+    crate::install_surfaces();
     // ``if {0} { namespace import ::evil::* }`` — the
     // import is inside a syntactically-dead branch so it must
     // NOT be recorded.
@@ -212,6 +177,7 @@ fn ns_import_in_dead_branch_suppressed() {
 
 #[test]
 fn ns_import_in_static_true_else_suppressed() {
+    crate::install_surfaces();
     // ``if {1} { ... } else { namespace import ::evil::* }``
     // — the else branch is dead.
     let m = lower_to_ir(

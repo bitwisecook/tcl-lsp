@@ -16,18 +16,25 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/lowering/tests/command_lowering.rs` (item 264a, package P08).
+
 //! What one command lowers to: a smoke test per statement kind, and the runtime barriers of the default call.
 
 use super::*;
 
 #[test]
 fn empty_source() {
+    crate::install_surfaces();
     let m = lower_to_ir("", &reg());
-    assert_eq!(m.top_level.statements, [] as [crate::ir::Statement; 0]);
+    assert_eq!(
+        m.top_level.statements,
+        [] as [tcl_compiler::ir::Statement; 0]
+    );
 }
 
 #[test]
 fn simple_set() {
+    crate::install_surfaces();
     let m = lower_to_ir("set x 1", &reg());
     assert_eq!(m.top_level.statements.len(), 1);
     assert!(matches!(
@@ -38,6 +45,7 @@ fn simple_set() {
 
 #[test]
 fn set_with_variable_value() {
+    crate::install_surfaces();
     let m = lower_to_ir("set x [gets stdin]\nset y $x", &reg());
     assert_eq!(m.top_level.statements.len(), 2);
     assert!(matches!(
@@ -48,6 +56,7 @@ fn set_with_variable_value() {
 
 #[test]
 fn incr_command() {
+    crate::install_surfaces();
     let m = lower_to_ir("incr i", &reg());
     assert_eq!(m.top_level.statements.len(), 1);
     assert!(matches!(
@@ -58,6 +67,7 @@ fn incr_command() {
 
 #[test]
 fn proc_definition() {
+    crate::install_surfaces();
     let m = lower_to_ir("proc greet {name} {puts $name}", &reg());
     // proc emits a Statement::Call + registers a procedure.
     assert!(fixture_id_if_present(&m.procedures, "::greet").is_some());
@@ -70,6 +80,7 @@ fn proc_definition() {
 
 #[test]
 fn if_statement() {
+    crate::install_surfaces();
     let m = lower_to_ir("if {1} {set x 1}", &reg());
     assert_eq!(m.top_level.statements.len(), 1);
     assert!(matches!(&m.top_level.statements[0], Statement::If { .. }));
@@ -77,6 +88,7 @@ fn if_statement() {
 
 #[test]
 fn for_loop() {
+    crate::install_surfaces();
     let m = lower_to_ir("for {set i 0} {$i < 10} {incr i} {puts $i}", &reg());
     assert_eq!(m.top_level.statements.len(), 1);
     assert!(matches!(&m.top_level.statements[0], Statement::For { .. }));
@@ -84,6 +96,7 @@ fn for_loop() {
 
 #[test]
 fn while_loop() {
+    crate::install_surfaces();
     let m = lower_to_ir("while {1} {puts loop}", &reg());
     assert_eq!(m.top_level.statements.len(), 1);
     assert!(matches!(
@@ -94,6 +107,7 @@ fn while_loop() {
 
 #[test]
 fn foreach_loop() {
+    crate::install_surfaces();
     let m = lower_to_ir("foreach x {a b c} {puts $x}", &reg());
     assert_eq!(m.top_level.statements.len(), 1);
     assert!(matches!(
@@ -104,6 +118,7 @@ fn foreach_loop() {
 
 #[test]
 fn catch_statement() {
+    crate::install_surfaces();
     let m = lower_to_ir("catch {error oops} result", &reg());
     assert_eq!(m.top_level.statements.len(), 1);
     assert!(matches!(
@@ -114,6 +129,7 @@ fn catch_statement() {
 
 #[test]
 fn generic_command() {
+    crate::install_surfaces();
     let m = lower_to_ir("puts hello", &reg());
     assert_eq!(m.top_level.statements.len(), 1);
     assert!(matches!(
@@ -124,12 +140,14 @@ fn generic_command() {
 
 #[test]
 fn multiple_commands() {
+    crate::install_surfaces();
     let m = lower_to_ir("set x 1\nset y 2\nputs $x", &reg());
     assert_eq!(m.top_level.statements.len(), 3);
 }
 
 #[test]
 fn return_statement() {
+    crate::install_surfaces();
     let m = lower_to_ir("return 42", &reg());
     assert_eq!(m.top_level.statements.len(), 1);
     assert!(matches!(
@@ -140,6 +158,7 @@ fn return_statement() {
 
 #[test]
 fn deferred_tk_callback_does_not_hide_constructor_variable_defs() {
+    crate::install_surfaces();
     let m = lower_to_ir(
         "entry .e -textvariable input -validatecommand {return 1}",
         &reg(),
@@ -156,6 +175,7 @@ fn deferred_tk_callback_does_not_hide_constructor_variable_defs() {
 
 #[test]
 fn immediate_tcltest_body_remains_a_runtime_barrier() {
+    crate::install_surfaces();
     let m = lower_to_ir(
         "tcltest::test sample description -body {error failure}",
         &reg(),
@@ -166,6 +186,7 @@ fn immediate_tcltest_body_remains_a_runtime_barrier() {
 
 #[test]
 fn same_invocation_command_prefix_is_a_runtime_barrier() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let m = lower_to_ir("lsort -command compare {b a}", &reg());
@@ -175,6 +196,7 @@ fn same_invocation_command_prefix_is_a_runtime_barrier() {
 
 #[test]
 fn deferred_command_prefix_does_not_create_a_runtime_barrier() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     for (source, expected_command) in [
@@ -192,6 +214,7 @@ fn deferred_command_prefix_does_not_create_a_runtime_barrier() {
 
 #[test]
 fn reference_only_command_prefix_does_not_create_a_runtime_barrier() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let m = lower_to_ir("trace remove variable v write changed", &reg());

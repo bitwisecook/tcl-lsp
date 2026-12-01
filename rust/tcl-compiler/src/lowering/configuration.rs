@@ -26,8 +26,6 @@ use super::{
 use crate::alias::CommandAliasMap;
 use crate::command_binding::SourceAnalysisOptions;
 use crate::ir::Module;
-#[cfg(test)]
-use crate::lowering::SourceBodySyntaxCacheVerification;
 use std::collections::{HashMap, HashSet};
 use tcl_registry::CommandRegistry;
 use tcl_registry::events::IrulesExecutionContext;
@@ -149,8 +147,6 @@ impl<'r> Lowerer<'r> {
             original_body_cache: None,
             optimiser_lowering_integrity: None,
             source_body_syntax_cache: None,
-            #[cfg(test)]
-            verify_source_body_syntax_cache: SourceBodySyntaxCacheVerification::Disabled,
             nest_depth: 0,
             source: String::new(),
             word_space: WordSpace::new("", 0, tcl_lexer::SourceChannel::Document),

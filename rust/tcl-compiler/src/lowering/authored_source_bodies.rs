@@ -99,37 +99,3 @@ impl Lowerer<'_> {
         Some(self.lower_default(seg, namespace))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn original_authored_reporting_labels_preserve_distinct_unpublished_body_ids() {
-        let registry = tcl_registry::CommandRegistry::build_default();
-        let module = crate::lowering::lower_to_ir(
-            "proc ::p {} {return FIRST}; proc ::p {} {return SECOND}",
-            &registry,
-        );
-        assert!(module.procedures.is_empty());
-        assert!(module.original_native_declaration_body_units.is_empty());
-        let bodies = module
-            .original_source_procedure_bodies()
-            .collect::<Vec<_>>();
-        assert_eq!(bodies.len(), 2);
-        assert_ne!(bodies[0].0, bodies[1].0);
-        for (id, procedure) in bodies {
-            assert!(module.procedure_ids.owns(*id));
-            assert_eq!(procedure.qualified_name, "::p");
-            assert_eq!(
-                module.original_procedure_report_label(*id, &registry),
-                Some("::p")
-            );
-            assert!(procedure.publication.is_none());
-            assert_eq!(
-                procedure.body_kind,
-                crate::ir::ProcedureBodyKind::OriginalDeclaration
-            );
-            assert!(procedure.body.executed_source.is_none());
-            assert!(procedure.body.native_compilation_admission.is_none());
-        }
-    }
-}

@@ -16,8 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/lowering/structured/tests.rs` (item 264a, package P08).
+
 use super::*;
-use crate::lowering::lower_to_ir;
+use tcl_compiler::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 
 fn reg() -> CommandRegistry {
@@ -28,6 +30,7 @@ fn reg() -> CommandRegistry {
 
 #[test]
 fn switch_exact() {
+    crate::install_surfaces();
     // Both forms lower to a structured Switch; the multi-arg form
     // and the single-braced form must agree on shape. The subject is a
     // known non-option word: an unknown one may be a `-` switch in C.
@@ -48,6 +51,7 @@ fn switch_exact() {
 
 #[test]
 fn switch_single_braced_body_is_lowered() {
+    crate::install_surfaces();
     // The single-braced arm form `switch $x { a {body} … }` must lower
     // each arm body into real IR statements, not an empty Script.
     let m = lower_to_ir("set x a\nswitch $x { a {puts hi} b {set y 1} }", &reg());
@@ -66,6 +70,7 @@ fn switch_single_braced_body_is_lowered() {
 
 #[test]
 fn switch_substituted_arm_body_barriers() {
+    crate::install_surfaces();
     // A multi-arg arm body that is a substitution
     // (`$handler`, `[cmd]`, a quoted word) must NOT be lowered from its
     // unsubstituted spelling — the switch defers to the runtime command so
@@ -87,6 +92,7 @@ fn switch_substituted_arm_body_barriers() {
 
 #[test]
 fn switch_static_arm_body_still_lowers() {
+    crate::install_surfaces();
     // FP-guard for: genuinely literal arm bodies (braced,
     // and the `-` fallthrough marker) still lower to a structured Switch.
     for src in [
@@ -108,6 +114,7 @@ fn switch_static_arm_body_still_lowers() {
 /// in each form, its final `default` the default body.
 #[test]
 fn case_lowers_as_an_opaque_glob_selection() {
+    crate::install_surfaces();
     for src in [
         "case abc in a* {puts A} default {puts D}",
         "case abc a* {puts A} default {puts D}",
@@ -147,6 +154,7 @@ fn case_lowers_as_an_opaque_glob_selection() {
 /// whose value may be the `in` separator.
 #[test]
 fn case_clauses_the_arm_cannot_hold_are_barriers() {
+    crate::install_surfaces();
     for src in [
         "case abc in {x a*} {puts L} default {puts D}",
         "case abc in {a\\*} {puts E}",
@@ -167,9 +175,10 @@ fn case_clauses_the_arm_cannot_hold_are_barriers() {
 /// From 9.0 there is no `case` command, so nothing lowers it.
 #[test]
 fn case_does_not_lower_under_9() {
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
-    let m = crate::lowering::lower_to_ir_with_dialect(
+    let m = tcl_compiler::lowering::lower_to_ir_with_dialect(
         "case abc in a* {puts A}",
         registry,
         tcl_lexer::LexerConfig::default(),
@@ -187,6 +196,7 @@ fn case_does_not_lower_under_9() {
 /// bare `-` body is told apart from a quoted or braced one.
 #[test]
 fn a_switch_records_how_each_word_was_delimited() {
+    crate::install_surfaces();
     let m = lower_to_ir(
         "set x a\nswitch -glob -- $x a \"-\" b - c {-} d {puts d}",
         &reg(),
@@ -217,6 +227,7 @@ fn a_switch_records_how_each_word_was_delimited() {
 
 #[test]
 fn switch_braced_block_sets_patterns_braced_true() {
+    crate::install_surfaces();
     let m = lower_to_ir("set x a\nswitch $x { a {puts hi} b {set y 1} }", &reg());
     let Statement::Switch {
         patterns_braced, ..
@@ -232,6 +243,7 @@ fn switch_braced_block_sets_patterns_braced_true() {
 
 #[test]
 fn switch_separate_words_sets_patterns_braced_false() {
+    crate::install_surfaces();
     // `switch $s a {body1} b {body2}` — patterns are separate words
     // that substitute at runtime, so patterns_braced must be false.
     let m = lower_to_ir("set x a\nswitch $x a {puts hi} b {set y 1}", &reg());
@@ -249,6 +261,7 @@ fn switch_separate_words_sets_patterns_braced_false() {
 
 #[test]
 fn try_with_finally() {
+    crate::install_surfaces();
     let m = lower_to_ir("try {error oops} finally {cleanup}", &reg());
     assert!(matches!(
         &m.top_level.statements[0],
@@ -261,6 +274,7 @@ fn try_with_finally() {
 
 #[test]
 fn try_with_handler() {
+    crate::install_surfaces();
     let m = lower_to_ir("try {error oops} on error {e opts} {puts $e}", &reg());
     if let Statement::Try { handlers, .. } = &m.top_level.statements[0] {
         assert_eq!(handlers.len(), 1);
@@ -272,6 +286,7 @@ fn try_with_handler() {
 
 #[test]
 fn try_trap_pattern_projection_preserves_tcl_word_literalness() {
+    crate::install_surfaces();
     let source = r#"try {} \
             trap {A \$B} {m o} {} \
             trap {A {$B}} {m o} {} \
@@ -310,13 +325,14 @@ fn try_trap_pattern_projection_preserves_tcl_word_literalness() {
 
 #[test]
 fn try_trap_pattern_projection_uses_the_release_escape_grammar() {
+    crate::install_surfaces();
     // Tcl 8.6 consumes the same wide-unicode escape extent as Tcl 9,
     // but its UTF-16-internal build replaces a non-BMP scalar with
     // U+FFFD. Tcl 9 retains the scalar. This is observable in trap's
     // error-code prefix and therefore must follow the lowerer's profile.
     let source = r#"try {} trap "A \U0001F600" {m o} {}"#;
     let pattern = |dialect| {
-        let module = crate::lowering::lower_to_ir_with_config(
+        let module = tcl_compiler::lowering::lower_to_ir_with_config(
             source,
             &reg(),
             tcl_lexer::LexerConfig::for_dialect(dialect),
@@ -333,6 +349,7 @@ fn try_trap_pattern_projection_uses_the_release_escape_grammar() {
 
 #[test]
 fn try_dash_handler_body_is_fallthrough() {
+    crate::install_surfaces();
     // A `-` handler body is a fallthrough marker (shares the
     // next non-`-` handler's body, like `switch`), not a zero-arg `-`
     // command. It must lower to a fallthrough handler with an empty body.
@@ -356,12 +373,19 @@ fn try_dash_handler_body_is_fallthrough() {
         ],
     );
     // The fallthrough handler carries no statements of its own.
-    assert_eq!(handlers[0].body.statements, [] as [crate::ir::Statement; 0]);
-    assert_ne!(handlers[1].body.statements, [] as [crate::ir::Statement; 0]);
+    assert_eq!(
+        handlers[0].body.statements,
+        [] as [tcl_compiler::ir::Statement; 0]
+    );
+    assert_ne!(
+        handlers[1].body.statements,
+        [] as [tcl_compiler::ir::Statement; 0]
+    );
 }
 
 #[test]
 fn try_braced_dash_handler_body_is_fallthrough() {
+    crate::install_surfaces();
     // Per Tcl's `TclNRTryObjCmd`, a body of `{-}` evaluates to the string
     // `-` and is equally a fallthrough marker.
     let m = lower_to_ir("try {set x 1} on ok a {-} trap NONE b {return $b}", &reg());
@@ -369,11 +393,15 @@ fn try_braced_dash_handler_body_is_fallthrough() {
         panic!("expected Try");
     };
     assert!(handlers[0].fallthrough);
-    assert_eq!(handlers[0].body.statements, [] as [crate::ir::Statement; 0]);
+    assert_eq!(
+        handlers[0].body.statements,
+        [] as [tcl_compiler::ir::Statement; 0]
+    );
 }
 
 #[test]
 fn try_consecutive_dash_handlers_are_fallthrough() {
+    crate::install_surfaces();
     // Several `-` handlers in a row all share the final body.
     let m = lower_to_ir(
         "try {set x 1} on ok a - on return b - trap NONE c {return $c}",
@@ -388,6 +416,7 @@ fn try_consecutive_dash_handlers_are_fallthrough() {
 
 #[test]
 fn try_empty_brace_handler_body_is_not_fallthrough() {
+    crate::install_surfaces();
     // A genuinely empty `{}` body is valid and distinct from `-`.
     let m = lower_to_ir("try {set x 1} on ok a {} on error b {return $b}", &reg());
     let Statement::Try { handlers, .. } = &m.top_level.statements[0] else {
@@ -398,6 +427,7 @@ fn try_empty_brace_handler_body_is_not_fallthrough() {
 
 #[test]
 fn try_quoted_dash_handler_body_is_fallthrough() {
+    crate::install_surfaces();
     // A quoted `"-"` evaluates to the string `-`, like the bare/braced forms.
     let m = lower_to_ir(
         "try {set x 1} on ok a \"-\" trap NONE b {return $b}",
@@ -407,11 +437,15 @@ fn try_quoted_dash_handler_body_is_fallthrough() {
         panic!("expected Try");
     };
     assert!(handlers[0].fallthrough);
-    assert_eq!(handlers[0].body.statements, [] as [crate::ir::Statement; 0]);
+    assert_eq!(
+        handlers[0].body.statements,
+        [] as [tcl_compiler::ir::Statement; 0]
+    );
 }
 
 #[test]
 fn try_backslash_escaped_dash_handler_body_is_fallthrough() {
+    crate::install_surfaces();
     // Tcl applies backslash substitution before `try` sees the word, so a
     // bare `\-` / `\x2d` body evaluates to `-` and is a fallthrough
     // marker.
@@ -435,6 +469,7 @@ fn try_backslash_escaped_dash_handler_body_is_fallthrough() {
 
 #[test]
 fn try_braced_escaped_dash_handler_body_is_not_fallthrough() {
+    crate::install_surfaces();
     // Braces suppress backslash substitution: `{\-}` is the literal
     // two-char string `\-`, which is *not* the `-` fallthrough marker.
     let m = lower_to_ir(
@@ -452,6 +487,7 @@ fn try_braced_escaped_dash_handler_body_is_not_fallthrough() {
 
 #[test]
 fn catch_with_vars() {
+    crate::install_surfaces();
     let m = lower_to_ir("catch {expr 1/0} result opts", &reg());
     if let Statement::Catch {
         result_var,
@@ -468,6 +504,7 @@ fn catch_with_vars() {
 
 #[test]
 fn catch_preserves_command_tokens() {
+    crate::install_surfaces();
     // ``Statement::Catch`` must carry the full ``CommandTokens``
     // snapshot so the CFG's ``Catch → Call`` lowering
     // (`emit_opaque_catch`) can preserve the brace-vs-bare
@@ -485,6 +522,7 @@ fn catch_preserves_command_tokens() {
 
 #[test]
 fn catch_dollar_var_body_falls_through_to_barrier() {
+    crate::install_surfaces();
     // ``catch $cmd res`` has a single VAR token body, not a
     // brace-literal `Str` token.  The lowering must treat it
     // as a dynamic body and emit a Barrier so the runtime
@@ -498,6 +536,7 @@ fn catch_dollar_var_body_falls_through_to_barrier() {
 
 #[test]
 fn catch_bracket_command_body_falls_through_to_barrier() {
+    crate::install_surfaces();
     // ``catch [build] res`` — single-token but command-subst,
     // not brace-literal.  Must hit the Barrier path.
     let m = lower_to_ir("catch [build] res", &reg());
@@ -506,6 +545,7 @@ fn catch_bracket_command_body_falls_through_to_barrier() {
 
 #[test]
 fn dict_set() {
+    crate::install_surfaces();
     let m = lower_to_ir("dict set d key value", &reg());
     assert!(matches!(
         &m.top_level.statements[0],
@@ -516,6 +556,7 @@ fn dict_set() {
 
 #[test]
 fn dict_for() {
+    crate::install_surfaces();
     let m = lower_to_ir("dict for {k v} {a 1} {puts $k}", &reg());
     assert!(matches!(
         &m.top_level.statements[0],
@@ -536,6 +577,7 @@ fn dict_for() {
 
 #[test]
 fn while_dollar_var_body_falls_through_to_barrier() {
+    crate::install_surfaces();
     let m = lower_to_ir("set body [gets stdin]\nwhile {1} $body", &reg());
     assert!(matches!(
         &m.top_level.statements[1],
@@ -545,6 +587,7 @@ fn while_dollar_var_body_falls_through_to_barrier() {
 
 #[test]
 fn for_dollar_var_body_falls_through_to_barrier() {
+    crate::install_surfaces();
     let m = lower_to_ir("set body [gets stdin]\nfor {} {1} {} $body", &reg());
     assert!(matches!(
         &m.top_level.statements[1],
@@ -554,6 +597,7 @@ fn for_dollar_var_body_falls_through_to_barrier() {
 
 #[test]
 fn foreach_dollar_var_body_falls_through_to_barrier() {
+    crate::install_surfaces();
     let m = lower_to_ir(
         "set l [gets stdin]\nset body [gets stdin]\nforeach x $l $body",
         &reg(),
@@ -566,6 +610,7 @@ fn foreach_dollar_var_body_falls_through_to_barrier() {
 
 #[test]
 fn try_dollar_var_body_falls_through_to_barrier() {
+    crate::install_surfaces();
     let m = lower_to_ir("set body [gets stdin]\ntry $body", &reg());
     assert!(matches!(
         &m.top_level.statements[1],
@@ -583,6 +628,7 @@ fn try_dollar_var_body_falls_through_to_barrier() {
 
 #[test]
 fn try_dollar_var_finally_body_falls_through_to_barrier() {
+    crate::install_surfaces();
     let m = lower_to_ir("set body [gets stdin]\ntry {} finally $body", &reg());
     assert!(
         matches!(
@@ -596,6 +642,7 @@ fn try_dollar_var_finally_body_falls_through_to_barrier() {
 
 #[test]
 fn try_dollar_var_handler_body_falls_through_to_barrier() {
+    crate::install_surfaces();
     for src in [
         "try {error x} on error {} $body",
         "try {error x} trap NONE {} $body",
@@ -616,6 +663,7 @@ fn try_dollar_var_handler_body_falls_through_to_barrier() {
 
 #[test]
 fn try_static_finally_and_handler_bodies_still_lower() {
+    crate::install_surfaces();
     // FP-guard: the gate narrows the walk, it does not switch it off.
     for src in [
         "try {error x} finally {puts bye}",
@@ -635,6 +683,7 @@ fn try_static_finally_and_handler_bodies_still_lower() {
 
 #[test]
 fn dict_for_dollar_var_body_falls_through_to_barrier() {
+    crate::install_surfaces();
     let m = lower_to_ir("set body [gets stdin]\ndict for {k v} {a 1} $body", &reg());
     assert!(matches!(
         &m.top_level.statements[1],
@@ -659,6 +708,7 @@ fn foreach_vars(src: &str) -> Vec<String> {
 
 #[test]
 fn foreach_grouped_var_element_binds_one_name() {
+    crate::install_surfaces();
     // tclsh 9.0: `proc s {} { foreach {{x y}} {1} {}; info locals }`
     // reports the single local named `x y`.
     assert_eq!(foreach_vars("foreach {{x y}} {1} {puts hi}"), vec!["x y"]);
@@ -666,6 +716,7 @@ fn foreach_grouped_var_element_binds_one_name() {
 
 #[test]
 fn foreach_escaped_space_var_binds_one_name() {
+    crate::install_surfaces();
     // Same for the escaped spelling: `foreach {a\ b} {1} {}` binds
     // the one local `a b`, not the two names `a\` and `b`.
     assert_eq!(foreach_vars("foreach {a\\ b} {1} {puts hi}"), vec!["a b"]);
@@ -673,6 +724,7 @@ fn foreach_escaped_space_var_binds_one_name() {
 
 #[test]
 fn foreach_plain_var_list_still_binds_every_name() {
+    crate::install_surfaces();
     // FP-guard: the ordinary multi-variable list is unchanged.
     assert_eq!(
         foreach_vars("foreach {m n} {1 2} {puts hi}"),
@@ -683,6 +735,7 @@ fn foreach_plain_var_list_still_binds_every_name() {
 
 #[test]
 fn dict_for_grouped_var_element_binds_one_name() {
+    crate::install_surfaces();
     assert_eq!(
         foreach_vars("dict for {{k 1} v} {a 1} {puts hi}"),
         vec!["k 1", "v"],
@@ -691,6 +744,7 @@ fn dict_for_grouped_var_element_binds_one_name() {
 
 #[test]
 fn malformed_var_list_falls_through_to_barrier() {
+    crate::install_surfaces();
     // An unbalanced varList names no binding, so each loop defers to its
     // runtime command, which raises Tcl's own list error.
     for (src, expected) in [

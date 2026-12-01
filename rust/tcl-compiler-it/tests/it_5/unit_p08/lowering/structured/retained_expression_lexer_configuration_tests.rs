@@ -16,11 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::expr_ast::ExprNode;
-use crate::ir::Statement;
+//! Moved from `rust/tcl-compiler/src/lowering/structured/retained_expression_lexer_configuration_tests.rs` (item 264a, package P08).
+
+use tcl_compiler::expr_ast::ExprNode;
+use tcl_compiler::ir::Statement;
 
 #[test]
 fn structured_conditions_preserve_the_actual_braced_variable_override() {
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
     let baseline = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
@@ -39,7 +42,7 @@ fn structured_conditions_preserve_the_actual_braced_variable_override() {
             "while {${a{b}c}} {}",
             "for {} {${a{b}c}} {} {}",
         ] {
-            let module = crate::lowering::lower_to_ir_with_dialect(
+            let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
                 source,
                 context.commands(),
                 config,

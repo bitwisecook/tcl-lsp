@@ -16,12 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/lowering/tests/irules_events.rs` (item 264a, package P08).
+
 //! iRules `when` declarations: priorities, body shapes, the file surface and dispatch with and without the dialect loaded.
 
 use super::*;
 
 #[test]
 fn irules_priority_uses_proved_native_identity_and_frozen_argument_value() {
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::irules();
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     for (source, expected) in [
@@ -52,6 +55,7 @@ fn irules_priority_uses_proved_native_identity_and_frozen_argument_value() {
 
 #[test]
 fn irules_event_priorities_follow_file_state_and_keep_repeated_handlers() {
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::irules();
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     let module = lower_to_ir_with_config(
@@ -85,6 +89,7 @@ fn irules_event_priorities_follow_file_state_and_keep_repeated_handlers() {
 
 #[test]
 fn irules_declaration_body_shape_gates_lowered_regions() {
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::irules();
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     let module = lower_to_ir_with_config(
@@ -129,6 +134,7 @@ fn irules_declaration_body_shape_gates_lowered_regions() {
 
 #[test]
 fn irules_declarations_only_lower_at_the_file_surface() {
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::irules();
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     let module = lower_to_ir_with_config(
@@ -178,6 +184,7 @@ fn irules_declarations_only_lower_at_the_file_surface() {
 
 #[test]
 fn registry_dispatch_when_lowers_via_lower_when_with_irules_loaded() {
+    crate::install_surfaces();
     // The iRules `when` spec carries `LoweringHookId::When`
     // and only enters the registry after
     // `load_dialect(IRULES)`.  Production callers (the LSP
@@ -207,6 +214,7 @@ fn registry_dispatch_when_lowers_via_lower_when_with_irules_loaded() {
 
 #[test]
 fn registry_dispatch_when_without_irules_loaded_falls_through() {
+    crate::install_surfaces();
     // Without `load_irules()`, the registry has no `when`
     // spec, so `resolve_call` returns `None` and
     // `try_dispatch_structured_hook` falls through to

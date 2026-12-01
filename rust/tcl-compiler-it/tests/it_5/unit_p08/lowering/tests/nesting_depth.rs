@@ -16,6 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/lowering/tests/nesting_depth.rs` (item 264a, package P08).
+
 //! Nesting past the lowering depth cap becomes a barrier instead of a crash.
 
 use super::*;
@@ -63,17 +65,22 @@ fn contains_barrier_reason(script: &Script, needle: &str) -> bool {
 /// silently truncating to an empty, falsely-dead-looking script.
 #[test]
 fn deeply_nested_if_past_max_lower_depth_barriers_not_crashes() {
+    crate::install_surfaces();
     let source = nested_if_source(2000);
     // `cargo test` runs each test on a small default-stack thread — see
     // the identical helper's doc comment in `analyser::commands::tests`.
-    let m = std::thread::Builder::new()
+    // The module stays on the big-stack thread; only the answer crosses.
+    let barriered = std::thread::Builder::new()
         .stack_size(64 * 1024 * 1024)
-        .spawn(move || lower_to_ir(&source, &reg()))
+        .spawn(move || {
+            let m = lower_to_ir(&source, &reg());
+            contains_barrier_reason(&m.top_level, "nesting depth exceeds analysis limit")
+        })
         .expect("spawn big-stack test thread")
         .join()
         .expect("lower_to_ir on big-stack thread panicked");
     assert!(
-        contains_barrier_reason(&m.top_level, "nesting depth exceeds analysis limit"),
+        barriered,
         "expected a depth-cap Barrier somewhere in the lowered tree"
     );
 }
@@ -95,6 +102,7 @@ fn if_chain_depth(script: &Script) -> u32 {
 
 #[test]
 fn shallow_nested_if_lowers_with_no_barrier() {
+    crate::install_surfaces();
     // False-positive guard: ordinary, hand-written nesting must lower
     // as real `If` statements all the way down, never barriered.
     let source = nested_if_source(10);

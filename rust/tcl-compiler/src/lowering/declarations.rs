@@ -24,7 +24,7 @@ mod irules_events;
 mod procedures;
 
 #[cfg(test)]
-pub(super) use class_members::{declared_member_vars, statement_words};
+pub(super) use class_members::statement_words;
 #[cfg(test)]
 pub(super) use procedures::{parse_formal_param_names, qualify_proc_name};
 #[cfg(test)]

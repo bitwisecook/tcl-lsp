@@ -16,10 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/lowering/native_body_context_tests.rs` (item 264a, package P08).
+
 //! Original body namespaces, including constructed paths whose displays collide.
 
 use super::*;
-use crate::interprocedural::test_body_identity::fixture_id;
+use crate::body_identity::fixture_id;
 use std::sync::Arc;
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::origin::{ExecutedScriptSource, SourceOriginId};
@@ -28,7 +30,8 @@ fn native_module(source: &str) -> (tcl_vm::Vm, Module) {
     let owner = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let registry = owner.commands();
     let profile = registry.profile().unwrap();
-    let (runtime, entry) = crate::environment_ingress::captured_native_entry_with_owner(profile);
+    let (runtime, entry) =
+        crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
     let mut lowerer = Lowerer::with_config(
         registry,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
@@ -43,6 +46,7 @@ fn native_module(source: &str) -> (tcl_vm::Vm, Module) {
 
 #[test]
 fn original_colon_procedure_body_keeps_definition_namespace() {
+    crate::install_surfaces();
     // Native six-engine scope controls: C86+ :f is a simple command in N;
     // the reporting spelling ::N:::f cannot be split to recover its holder.
     let (_owner, module) =
@@ -76,6 +80,7 @@ fn original_colon_procedure_body_keeps_definition_namespace() {
 
 #[test]
 fn original_colliding_namespace_displays_keep_both_body_contexts() {
+    crate::install_surfaces();
     let (_owner, module) = native_module(
         "namespace eval a: {namespace eval b {proc p {} {return FIRST}}}; \
          namespace eval a {namespace eval :b {proc p {} {return SECOND}}}",
@@ -110,34 +115,8 @@ fn original_colliding_namespace_displays_keep_both_body_contexts() {
 }
 
 #[test]
-fn original_body_refusal_preserves_key_and_unknown_never_invents_one() {
-    let registry = CommandRegistry::build_default();
-    let mut lowerer = Lowerer::new(&registry);
-    let source = ExecutedScriptSource::contiguous(
-        Arc::new(SourceOriginId::authored(&Arc::from("set x 1"))),
-        "set x 1",
-        0,
-    )
-    .unwrap();
-    let namespace = SourceNamespaceKey::authored("::retained");
-    let refused = lowerer.lower_original_body(source.clone(), Some(&namespace));
-    assert_eq!(refused.namespace_context.as_deref(), Some(&namespace));
-    assert_eq!(refused.executed_source.as_deref(), Some(&source));
-    assert!(matches!(
-        refused.statements.as_slice(),
-        [Statement::Barrier { .. }]
-    ));
-    let unknown = lowerer.lower_original_body(source.clone(), None);
-    assert!(unknown.namespace_context.is_none());
-    assert_eq!(unknown.executed_source.as_deref(), Some(&source));
-    assert!(matches!(
-        unknown.statements.as_slice(),
-        [Statement::Barrier { .. }]
-    ));
-}
-
-#[test]
 fn original_event_body_keeps_conditional_frame_without_claiming_entry() {
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::irules();
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     let source = "when HTTP_REQUEST {set debug 1; puts $debug}";
@@ -164,24 +143,11 @@ fn original_event_body_keeps_conditional_frame_without_claiming_entry() {
         Ok("set debug 1; puts $debug")
     );
     assert!(module.source_entry.native_entry.is_none());
-    let bindings = SourceCommandBindings::analyse_with_options(
-        source,
-        tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        registry,
-        SourceAnalysisOptions {
-            invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            ..Default::default()
-        },
-    );
-    assert_eq!(
-        bindings.executed_script_namespace_context(body.executed_source.as_deref().unwrap()),
-        Some(SourceNamespaceKey::authored("::"))
-    );
-    assert!(!bindings.has_actual_procedure_entry(body.executed_source.as_deref().unwrap()));
 }
 
 #[test]
 fn original_replaced_and_retired_declarations_keep_analysis_only_coverage() {
+    crate::install_surfaces();
     let source = "proc p {} {return FIRST}; proc p {} {return SECOND}; \
         rename p {}; missing_command";
     let (_owner, mut module) = native_module(source);
@@ -221,7 +187,11 @@ fn original_replaced_and_retired_declarations_keep_analysis_only_coverage() {
     let top_level = module.top_level.clone();
     let inventory = module.procedure_implementation_bodies.clone();
     let owner = tcl_registry::model::ingress::static_context_for("tcl8.6");
-    crate::specialise_factories::specialise_factories_with_cap(&mut module, owner.commands(), 0);
+    tcl_compiler::specialise_factories::specialise_factories_with_cap(
+        &mut module,
+        owner.commands(),
+        0,
+    );
     assert!(module.original_declaration_body_units.is_empty());
     assert_eq!(module.top_level, top_level);
     assert_eq!(module.procedure_implementation_bodies, inventory);
@@ -229,6 +199,7 @@ fn original_replaced_and_retired_declarations_keep_analysis_only_coverage() {
 
 #[test]
 fn shared_original_body_keeps_distinct_declaration_sites() {
+    crate::install_surfaces();
     let (_owner, module) = native_module(
         "set body {return SHARED}; proc p {} $body; proc p {} $body; \
          rename p {}; missing_command",

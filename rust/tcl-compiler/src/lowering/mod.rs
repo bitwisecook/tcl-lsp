@@ -30,10 +30,6 @@ use tcl_registry::events::IrulesExecutionContext;
 
 use crate::alias::CommandAliasMap;
 use crate::command_binding::{RetainedSourceBodyInventory, TrustedPackageLoader};
-#[cfg(test)]
-use crate::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
-#[cfg(test)]
-use crate::ir::MethodKind;
 use crate::ir::{CommandBindingSite, CommandTokens, Module, Procedure, Script, Statement};
 use tcl_source::segment::SegmentedCommand;
 #[cfg(test)]
@@ -48,16 +44,10 @@ mod hosted_source_bodies;
 mod installed_bodies;
 #[doc(hidden)]
 pub mod source_body_syntax;
+pub use execution_regions::{declared_surface_package_loader, stock_body_provider_loader};
 pub use source_body_syntax::{
     SourceBodySyntaxCache, SourceBodySyntaxRequest, SourceBodySyntaxTemplate,
 };
-#[cfg(test)]
-mod native_body_context_tests;
-#[cfg(test)]
-mod original_body_word_geometry_tests;
-#[cfg(test)]
-mod passive_metadata_tests;
-pub use execution_regions::{declared_surface_package_loader, stock_body_provider_loader};
 // `pub(crate)` for one item: `structured::parse_switch_options`, which the
 // dispatch chain's lowering asks where a `switch`'s options end, and whether
 // `--` closed them, rather than carrying a second copy of that rule.
@@ -85,15 +75,12 @@ pub use bytecode_entry::{
 };
 #[cfg(test)]
 use declarations::{
-    declared_member_vars, parse_formal_param_names, parse_var_list_names, proc_body_namespace,
-    qualify_proc_name, statement_words,
+    parse_formal_param_names, parse_var_list_names, proc_body_namespace, qualify_proc_name,
+    statement_words,
 };
 use script_bodies::over_depth_script;
 #[cfg(test)]
-use script_bodies::{
-    assigned_local_body_literal, body_has_dynamic_barrier, eval_list_literal_body,
-    invalidate_const_map_for,
-};
+use script_bodies::{assigned_local_body_literal, invalidate_const_map_for};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LoweringMetadataOrigin {
@@ -351,13 +338,6 @@ impl HostCommandTable {
     }
 }
 
-#[cfg(test)]
-#[derive(Clone, Copy)]
-enum SourceBodySyntaxCacheVerification {
-    Disabled,
-    Enabled,
-}
-
 /// The lowering engine — accumulates procedures and IR statements.
 pub struct Lowerer<'r> {
     /// Output module being built.
@@ -543,8 +523,6 @@ pub struct Lowerer<'r> {
     source_body_syntax_cache: Option<&'r SourceBodySyntaxCache<'r>>,
     original_body_cache: Option<&'r OriginalBodyLoweringCache<'r>>,
     optimiser_lowering_integrity: Option<&'r std::cell::Cell<bool>>,
-    #[cfg(test)]
-    verify_source_body_syntax_cache: SourceBodySyntaxCacheVerification,
     /// Current `lower_script` / `lower_body` recursion depth, bounded by
     /// [`MAX_LOWER_NEST_DEPTH`] so deeply-nested bodies cannot overflow the
     /// stack. Mirrors [`crate::cfg_builder::CfgBuilder`]'s `depth` field —
@@ -1089,6 +1067,3 @@ fn lower_with(mut lowerer: Lowerer<'_>, source: &str) -> Module {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_script_purpose_tests;

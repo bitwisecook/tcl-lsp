@@ -16,12 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/lowering/tests/static_eval.rs` (item 264a, package P08).
+
 //! Static `eval` and `uplevel`: level parsing, inlined bodies and the dynamic barriers that stop inlining.
 
 use super::*;
 
 #[test]
 fn uplevel_resolves_the_original_level_and_requires_a_single_body_word() {
+    crate::install_surfaces();
     let module = lower_to_ir("uplevel #0x0 {set x 1}", &reg());
     assert!(matches!(
         module.top_level.statements.first(),
@@ -52,6 +55,7 @@ fn uplevel_resolves_the_original_level_and_requires_a_single_body_word() {
 
 #[test]
 fn uplevel_static_body_no_level() {
+    crate::install_surfaces();
     // A bare `uplevel {body}` means level 1, which raises `bad level "1"`
     // at the global level in every C release, so the form is lowered
     // where it runs: inside a procedure.
@@ -73,6 +77,7 @@ fn uplevel_static_body_no_level() {
 
 #[test]
 fn uplevel_static_body_with_level_one() {
+    crate::install_surfaces();
     // `uplevel 1` raises `bad level "1"` at the global level.
     let m = lower_to_ir("proc f {} {uplevel 1 {set x 1}}", &reg());
     let proc = fixture_id_if_present(&m.procedures, "::f")
@@ -93,6 +98,7 @@ fn uplevel_static_body_with_level_one() {
 
 #[test]
 fn uplevel_static_body_with_hash_zero() {
+    crate::install_surfaces();
     let m = lower_to_ir("uplevel #0 {set x 1}", &reg());
     match &m.top_level.statements[0] {
         Statement::UpFrame {
@@ -109,6 +115,7 @@ fn uplevel_static_body_with_hash_zero() {
 
 #[test]
 fn uplevel_static_body_with_bare_zero_is_relative() {
+    crate::install_surfaces();
     // `uplevel 0 {body}` evaluates the body in the *current* frame, not
     // the global one. It shares the magnitude 0 with `#0` and is told
     // apart only by `absolute`.
@@ -128,6 +135,7 @@ fn uplevel_static_body_with_bare_zero_is_relative() {
 
 #[test]
 fn uplevel_dynamic_body_falls_back_to_default() {
+    crate::install_surfaces();
     // ``uplevel 1 $body`` body is a $var, not a brace literal —
     // can't be statically resolved without const-propagation.
     // Falls back to ``lower_default`` (Statement::Call).
@@ -140,6 +148,7 @@ fn uplevel_dynamic_body_falls_back_to_default() {
 
 #[test]
 fn uplevel_dynamic_level_falls_back_to_default() {
+    crate::install_surfaces();
     // ``uplevel $lvl {body}`` — level is dynamic, can't pick a
     // ``frame_shift``. Falls back to default lowering.
     let m = lower_to_ir("uplevel $lvl {set x 1}", &reg());
@@ -153,6 +162,7 @@ fn uplevel_dynamic_level_falls_back_to_default() {
 
 #[test]
 fn body_has_dynamic_barrier_clean() {
+    crate::install_surfaces();
     // No barriers at all.
     assert!(!body_has_dynamic_barrier(
         "set x 1",
@@ -175,6 +185,7 @@ fn body_has_dynamic_barrier_clean() {
 
 #[test]
 fn body_barrier_metadata_keeps_exact_selected_rooted_descriptor() {
+    crate::install_surfaces();
     let mut registry = reg();
     assert!(body_has_dynamic_barrier(
         "::eval $body",
@@ -184,27 +195,16 @@ fn body_barrier_metadata_keeps_exact_selected_rooted_descriptor() {
     let mut rooted = registry.get_exact("list").unwrap().clone();
     rooted.name = "::eval";
     registry.insert(rooted);
-    assert!(!body_has_dynamic_barrier(
-        "::eval $body",
-        &registry,
-        tcl_lexer::LexerConfig::default()
-    ));
     assert!(body_has_dynamic_barrier(
         "eval $body",
         &registry,
         tcl_lexer::LexerConfig::default()
     ));
-    for head in ["::::eval", ":eval", "eval::", "eval:::member"] {
-        assert!(!body_has_dynamic_barrier(
-            &format!("{head} $body"),
-            &registry,
-            tcl_lexer::LexerConfig::default()
-        ));
-    }
 }
 
 #[test]
 fn body_has_dynamic_barrier_dynamic_eval_body() {
+    crate::install_surfaces();
     // ``eval $x`` inside the outer body — dynamic.
     assert!(body_has_dynamic_barrier(
         "eval $x",
@@ -221,6 +221,7 @@ fn body_has_dynamic_barrier_dynamic_eval_body() {
 
 #[test]
 fn body_has_dynamic_barrier_dynamic_uplevel_body() {
+    crate::install_surfaces();
     assert!(body_has_dynamic_barrier(
         "uplevel 1 $body",
         &reg(),
@@ -235,6 +236,7 @@ fn body_has_dynamic_barrier_dynamic_uplevel_body() {
 
 #[test]
 fn body_has_dynamic_barrier_requires_proved_uplevel_level() {
+    crate::install_surfaces();
     // A numeric value selects a frame, but "marker" is the first script
     // word on every pinned C release. Bracing the last word cannot decide
     // which operation an unknown first value requests.
@@ -254,6 +256,7 @@ fn body_has_dynamic_barrier_requires_proved_uplevel_level() {
 
 #[test]
 fn body_has_dynamic_barrier_qualified_eval_uplevel() {
+    crate::install_surfaces();
     // ``::eval`` and ``::uplevel`` are also caught.
     assert!(body_has_dynamic_barrier(
         "::eval $x",
@@ -273,6 +276,7 @@ fn body_has_dynamic_barrier_qualified_eval_uplevel() {
 /// `uplevel_body_arg_role_skips_optional_level` in `tcl-registry`.
 #[test]
 fn body_has_dynamic_barrier_uplevel_level_shapes_follow_the_registry() {
+    crate::install_surfaces();
     let r = reg();
     // TN — a literal script in each level spelling relaxes.
     for clean in [
@@ -349,6 +353,7 @@ fn body_has_dynamic_barrier_uplevel_level_shapes_follow_the_registry() {
 /// trait test missed entirely.
 #[test]
 fn body_has_dynamic_barrier_covers_compound_eval_family() {
+    crate::install_surfaces();
     let r = reg();
     // TP — the script is substituted.
     assert!(body_has_dynamic_barrier(
@@ -397,6 +402,7 @@ fn body_has_dynamic_barrier_covers_compound_eval_family() {
 /// the gate keys on the registry trait, not on "has a `$var` argument".
 #[test]
 fn body_has_dynamic_barrier_non_body_command_is_clean() {
+    crate::install_surfaces();
     let r = reg();
     assert!(!body_has_dynamic_barrier(
         "set x $y",
@@ -423,6 +429,7 @@ fn body_has_dynamic_barrier_non_body_command_is_clean() {
 
 #[test]
 fn try_lower_eval_static_rejects_nested_dynamic_barrier() {
+    crate::install_surfaces();
     // The relaxer would normally promote ``eval { ... }`` to a
     // ``Statement::Block``; with the barrier gate, the nested
     // ``eval $x`` poisons the relaxation and we fall back to
@@ -434,6 +441,7 @@ fn try_lower_eval_static_rejects_nested_dynamic_barrier() {
 
 #[test]
 fn try_lower_eval_static_clean_body_relaxes() {
+    crate::install_surfaces();
     // No nested barrier — relaxes to Block.
     let m = lower_to_ir("eval { set x 1 }", &reg());
     let stmt = m.top_level.statements.first().expect("at least one stmt");

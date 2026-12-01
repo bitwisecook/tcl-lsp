@@ -16,10 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::ir::Statement;
+//! Moved from `rust/tcl-compiler/src/lowering/structured/control_receiver_data_tests.rs` (item 264a, package P08).
 
-fn body(source: &str) -> crate::ir::Module {
-    crate::lowering::lower_to_ir(
+use tcl_compiler::ir::Statement;
+
+fn body(source: &str) -> tcl_compiler::ir::Module {
+    tcl_compiler::lowering::lower_to_ir(
         source,
         &tcl_registry::CommandRegistry::build_default().project_for_profile(
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
@@ -29,6 +31,7 @@ fn body(source: &str) -> crate::ir::Module {
 
 #[test]
 fn catch_and_try_receivers_keep_literal_sigils_elements_and_empty_data() {
+    crate::install_surfaces();
     for (name, expected) in [
         ("{$literal}", "$literal"),
         ("{${braced}}", "${braced}"),
@@ -53,6 +56,7 @@ fn catch_and_try_receivers_keep_literal_sigils_elements_and_empty_data() {
 
 #[test]
 fn computed_control_receiver_names_keep_runtime_dispatch() {
+    crate::install_surfaces();
     for source in [
         "proc p {} {catch {} $receiver}",
         "proc p {} {try {error BOOM} on error $receivers {}}",

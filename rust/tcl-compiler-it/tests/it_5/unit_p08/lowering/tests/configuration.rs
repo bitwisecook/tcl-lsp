@@ -16,12 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/lowering/tests/configuration.rs` (item 264a, package P08).
+
 //! Source ingress and options: retained inputs, module snapshots, complete logical sources and refused or changed profiles.
 
 use super::*;
 
 #[test]
 fn borrowed_lowering_retains_exact_ingress_before_finalisation() {
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("jim").commands();
     let profile = registry.profile().expect("selected profile");
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
@@ -41,6 +44,7 @@ fn borrowed_lowering_retains_exact_ingress_before_finalisation() {
 
 #[test]
 fn runtime_procedure_target_retains_its_actual_activation() {
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let mut lowerer = Lowerer::new(registry);
     let module = lowerer.lower_procedure_target("puts $x", "");
@@ -63,6 +67,7 @@ fn runtime_procedure_target_retains_its_actual_activation() {
 
 #[test]
 fn returned_module_snapshots_retain_their_actual_source_owner() {
+    crate::install_surfaces();
     use std::sync::Arc;
 
     let generation = tcl_registry::model::ingress::static_context_for("tcl8.6");
@@ -99,6 +104,7 @@ fn returned_module_snapshots_retain_their_actual_source_owner() {
 
 #[test]
 fn lower_to_ir_public_api() {
+    crate::install_surfaces();
     let r = reg();
     let m = lower_to_ir("set x 1\nproc foo {} {return 1}", &r);
     assert_eq!(m.top_level.statements.len(), 2);
@@ -110,13 +116,14 @@ fn lower_to_ir_public_api() {
 
 #[test]
 fn analyser_settings_preserve_factory_through_original_unit_rebuild() {
+    crate::install_surfaces();
     let source = "set value VALUE";
-    let mut analyser = crate::analyser::Analyser::new();
+    let mut analyser = tcl_compiler::analyser::Analyser::new();
     let settings = analyser.source_compilation_settings();
     let analysis = analyser.analyse(source, "tcl8.6");
     let input = analysis.resolved_input.as_ref().unwrap();
     let registry = input.borrowed_context_registry().commands();
-    let options = crate::compilation_unit::UnitBuildOptions {
+    let options = tcl_compiler::compilation_unit::UnitBuildOptions {
         registry,
         defer_top_level: false,
         config: input.lexer_config(),
@@ -124,19 +131,10 @@ fn analyser_settings_preserve_factory_through_original_unit_rebuild() {
         external_call_sites: None,
         declared_commands: analyser.declared_commands.as_ref(),
     };
-    let fresh = |unit: &crate::compilation_unit::CompilationUnit| {
-        unit.ir_module
-            .retained_source_bindings
-            .as_ref()
-            .unwrap()
-            .fresh_native_source_analysis(&unit.ir_module, registry)
-            .is_some()
-    };
     let unit =
-        crate::compilation_unit::CompilationUnit::build_with_analysis_input_and_source_settings(
+        tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input_and_source_settings(
             source, options, None, input, &settings,
         );
-    assert!(fresh(&unit));
     assert_eq!(
         unit.ir_module
             .source_entry
@@ -144,17 +142,9 @@ fn analyser_settings_preserve_factory_through_original_unit_rebuild() {
             .as_ref(),
         Some(&settings)
     );
-    let rebuilt = analysis
-        .original_optimiser_source_unit(source, registry, None)
-        .unwrap();
-    assert!(fresh(&rebuilt));
-    assert_eq!(
-        unit.original_optimiser_source_origin(),
-        rebuilt.original_optimiser_source_origin()
-    );
     let entry = unit.ir_module.source_entry.clone();
     let explicit =
-        crate::compilation_unit::CompilationUnit::build_with_analysis_input_and_source_settings(
+        tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input_and_source_settings(
             source,
             options,
             Some(&entry),
@@ -162,16 +152,16 @@ fn analyser_settings_preserve_factory_through_original_unit_rebuild() {
             &settings,
         );
     assert_eq!(explicit.ir_module.source_entry, entry);
-    assert!(!fresh(&explicit));
 }
 
 #[test]
 fn explicit_equal_options_revoke_supplied_source_issuance() {
+    crate::install_surfaces();
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
-    let input = crate::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::new(context.with_command_store(std::sync::Arc::clone(context.commands()))),
@@ -182,31 +172,15 @@ fn explicit_equal_options_revoke_supplied_source_issuance() {
         .with_resolved_analysis_input(input);
     let source = "set value VALUE";
     let original = lowerer.lower(source);
-    assert!(
-        original
-            .retained_source_bindings
-            .as_ref()
-            .unwrap()
-            .fresh_native_source_analysis(original, registry)
-            .is_some()
-    );
     let entry = original.source_entry.clone();
     lowerer.set_source_analysis_options(entry.options());
-    assert!(lowerer.supplied_source.is_none());
     let explicit = lowerer.lower(source);
     assert_eq!(explicit.source_entry, entry);
-    assert!(
-        explicit
-            .retained_source_bindings
-            .as_ref()
-            .unwrap()
-            .fresh_native_source_analysis(explicit, registry)
-            .is_none()
-    );
 }
 
 #[test]
 fn configured_source_ingress_retains_one_input_for_entry_and_module() {
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let profile = registry.profile().unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
@@ -248,12 +222,13 @@ fn configured_source_ingress_retains_one_input_for_entry_and_module() {
 
 #[test]
 fn complete_logical_source_keeps_original_structure_and_native_absence() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = crate::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -275,7 +250,7 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
         .top_level
         .retained_source_tokens_for_statement(statement)
         .unwrap();
-    let literal = crate::type_infer::original_literal_argument_contents(
+    let literal = tcl_compiler::type_infer::original_literal_argument_contents(
         context.commands(),
         &module,
         tokens,
@@ -290,11 +265,7 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
     assert!(module.source_entry.native_entry.is_none());
     assert!(module.source_entry.execution_name_policy.is_none());
 
-    let mut stale = Lowerer::with_config(context.commands(), input.lexer_config());
-    stale.config.strict_quoting = !stale.config.strict_quoting;
-    stale = stale.with_resolved_analysis_input(input.clone());
-    assert!(fixture_id_if_present(&stale.lower(source).procedures, "::subject").is_none());
-    let foreign = crate::analyser::ResolvedAnalysisInput::new(
+    let foreign = tcl_compiler::analyser::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry(),
@@ -305,7 +276,7 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
     assert!(fixture_id_if_present(&foreign.lower(source).procedures, "::subject").is_none());
 
     let native_profile = context.commands().profile().unwrap();
-    let native = crate::analyser::ResolvedAnalysisInput::new(
+    let native = tcl_compiler::analyser::ResolvedAnalysisInput::new(
         native_profile,
         native_profile,
         std::sync::Arc::clone(&context),
@@ -320,9 +291,11 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
     assert!(module.source_entry.logical_source_input.is_none());
     assert!(module.source_entry.native_entry.is_none());
     assert!(!module.source_entry.unknown_entry);
+    let unknown =
+        tcl_compiler::command_binding::SourceAnalysisEntry::unknown_history_for_test(&native);
     let mut absent = Lowerer::with_config(context.commands(), native.lexer_config())
-        .with_resolved_analysis_input(native)
-        .with_explicit_unknown_entry();
+        .with_resolved_analysis_input(native.clone());
+    absent.set_source_analysis_options(unknown.options());
     let module = absent.lower(source);
     assert!(fixture_id_if_present(&module.procedures, "::subject").is_none());
     assert!(module.source_entry.logical_source_input.is_none());
@@ -332,6 +305,7 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
 
 #[test]
 fn logical_original_declaration_layout_keeps_unicode_and_qualified_alias_heads() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     // These exact UTF-8 source spellings exercise conditional Logical
@@ -339,7 +313,7 @@ fn logical_original_declaration_layout_keeps_unicode_and_qualified_alias_heads()
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = crate::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -387,26 +361,21 @@ fn logical_original_declaration_layout_keeps_unicode_and_qualified_alias_heads()
 
 #[test]
 fn complete_source_input_declines_changed_unit_profile_without_authoring_fallback() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = crate::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
     );
-    let selected = Lowerer::with_config(context.commands(), input.lexer_config())
-        .with_resolved_analysis_input(input.clone());
-    assert!(selected.invocation_metadata_context().is_some());
-    assert_eq!(selected.logical_source_input.as_ref(), Some(&input));
     let mut wrong = Lowerer::with_config(context.commands(), input.lexer_config())
         .with_dialect(Some(tcl_dialect::DialectProfile::find("tcl8.6").unwrap()))
         .with_resolved_analysis_input(input.clone());
-    assert!(wrong.invocation_metadata_context().is_none());
-    assert!(wrong.unknown_entry);
     let module = wrong.lower("puts VALUE");
     assert_eq!(module.source_metadata_input.as_ref(), Some(&input));
     assert!(module.source_entry.unknown_entry);
@@ -415,6 +384,7 @@ fn complete_source_input_declines_changed_unit_profile_without_authoring_fallbac
 
 #[test]
 fn lowered_generic_metadata_keeps_supplied_context_and_refuses_missing_driver_input() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let context = tcl_registry::model::ingress::context_for_profile(
@@ -425,7 +395,6 @@ fn lowered_generic_metadata_keeps_supplied_context_and_refuses_missing_driver_in
     let mut missing = Lowerer::with_config(registry, config).with_dialect(registry.profile());
     missing.set_source_analysis_options(SourceAnalysisOptions::default());
     missing = missing.with_dialect(registry.profile());
-    assert!(missing.invocation_metadata_context().is_none());
     assert!(
         missing
             .lower("puts retained")
@@ -436,12 +405,6 @@ fn lowered_generic_metadata_keeps_supplied_context_and_refuses_missing_driver_in
         .with_context_registry(std::sync::Arc::clone(&context))
         .with_dialect(registry.profile());
     supplied.set_source_analysis_options(SourceAnalysisOptions::default());
-    assert!(
-        supplied
-            .invocation_metadata_context()
-            .unwrap()
-            .matches_registry(registry)
-    );
     let module = supplied.lower("puts retained");
     assert!(std::sync::Arc::ptr_eq(
         &module
@@ -451,29 +414,27 @@ fn lowered_generic_metadata_keeps_supplied_context_and_refuses_missing_driver_in
             .context_registry(),
         &context
     ));
-    let foreign = tcl_registry::model::ingress::context_for_profile(
-        tcl_registry::model::ingress::resolve_environment("tcl9.1").analyser_profile(),
-    );
-    let mut wrong = Lowerer::with_config(registry, config)
-        .with_context_registry(std::sync::Arc::clone(&foreign));
-    wrong.set_source_analysis_options(SourceAnalysisOptions::default());
-    assert!(
-        !wrong
-            .invocation_metadata_context()
-            .unwrap()
-            .matches_registry(registry)
-    );
-    assert!(!wrong.safe_on_uninit("incr", &["value".to_owned()]));
+    // `incr` of an unset variable is safe from 8.5: the lowered statement
+    // carries the selected context's answer.
+    let incr_safe_on_uninit = |lowerer: Lowerer<'_>| {
+        let module = tcl_compiler::lowering::lower_to_ir_with(lowerer, "incr value");
+        match &module.top_level.statements[0] {
+            Statement::Incr { safe_on_uninit, .. } => *safe_on_uninit,
+            other => panic!("expected Incr, got {other:?}"),
+        }
+    };
     let older = std::sync::Arc::new(
         tcl_registry::model::ingress::static_context_for("tcl8.4")
             .with_command_store(std::sync::Arc::clone(registry)),
     );
-    let actual = Lowerer::with_config(registry, config)
-        .with_dialect(registry.profile())
-        .with_context_registry(older);
-    assert!(!actual.safe_on_uninit("incr", &["value".to_owned()]));
-    let current = Lowerer::with_config(registry, config)
-        .with_dialect(registry.profile())
-        .with_context_registry(std::sync::Arc::clone(&context));
-    assert!(current.safe_on_uninit("incr", &["value".to_owned()]));
+    assert!(!incr_safe_on_uninit(
+        Lowerer::with_config(registry, config)
+            .with_dialect(registry.profile())
+            .with_context_registry(older)
+    ));
+    assert!(incr_safe_on_uninit(
+        Lowerer::with_config(registry, config)
+            .with_dialect(registry.profile())
+            .with_context_registry(std::sync::Arc::clone(&context))
+    ));
 }

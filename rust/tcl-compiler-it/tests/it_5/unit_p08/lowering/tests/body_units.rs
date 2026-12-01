@@ -16,6 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Moved from `rust/tcl-compiler/src/lowering/tests/body_units.rs` (item 264a, package P08).
+
 //! `namespace eval` and `apply` bodies as their own units: written spans and the namespace a nested `proc` homes to.
 
 use super::*;
@@ -25,6 +27,7 @@ use super::*;
 /// the whole written region up to the closing brace.
 #[test]
 fn crlf_namespace_eval_body_unit_spans_its_written_region() {
+    crate::install_surfaces();
     let source = "namespace eval ::x {\r\n    set a 1\r\n    set b 2\r\n}\r\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let module = super::super::lower_to_ir_with_dialect(
@@ -38,7 +41,7 @@ fn crlf_namespace_eval_body_unit_spans_its_written_region() {
     let spans = module
         .body_units
         .values()
-        .filter(|unit| unit.body_kind == crate::ir::ProcedureBodyKind::NamespaceScript)
+        .filter(|unit| unit.body_kind == tcl_compiler::ir::ProcedureBodyKind::NamespaceScript)
         .map(|unit| unit.span)
         .collect::<Vec<_>>();
     assert_eq!(spans, vec![tcl_lexer::Span::new(open, close)]);
@@ -46,6 +49,7 @@ fn crlf_namespace_eval_body_unit_spans_its_written_region() {
 
 #[test]
 fn apply_body_proc_registers_in_lambda_namespace_not_callers() {
+    crate::install_surfaces();
     // `apply`'s body runs in the namespace named by the lambda — or the
     // *global* namespace when none is given — NOT the caller's namespace.
     // So a nested `proc` registers as `::helper`, never `::foo::helper`
@@ -68,6 +72,7 @@ fn apply_body_proc_registers_in_lambda_namespace_not_callers() {
 
 #[test]
 fn apply_body_proc_uses_explicit_lambda_namespace() {
+    crate::install_surfaces();
     // A lambda whose element 2 pins a namespace runs its body there.
     let src = "apply {{} { proc helper {} { return 1 } } ::bar}\n";
     let m = lower_to_ir(src, &reg());
@@ -85,6 +90,7 @@ fn apply_body_proc_uses_explicit_lambda_namespace() {
 /// analyser's `handle_apply_command` so IR and analysis agree.
 #[test]
 fn apply_relative_lambda_namespace_homes_globally_not_to_the_caller() {
+    crate::install_surfaces();
     let src = "proc ::caller::p {} { apply {{} { proc helper {} { return 1 } } sub} }\n";
     let m = lower_to_ir(src, &reg());
     assert!(
