@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,038 are in the 86 candidate packages below and 1,316 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,458 are in the 194 candidate packages below and 896 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -90,3 +90,103 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P84 has 5 installed registry lookup and provider projection candidates; preserve named cross-surface and synthetic controls.
 - R264-P85 has 1 installed Tk descriptor version-gate candidate; a narrower fixture is unverified.
 - R264-P86 has 7 no-install BPF event/effect candidates; the future items 458–460 owner API remains unverified.
+- R264-P87 has 7 installed registry selection candidates; 3 private-selector comparisons retain owner-local alternatives until public equivalence is proved.
+- R264-P88 has 3 installed Tcl descriptor lookup candidates; narrower fixture closure is unverified.
+- R264-P89 has 23 no-install dialect detection candidates; compiled environments do not require installation, but process-global pack routing ownership remains open.
+- R264-P90 has 6 installed document-surface rewrite candidates; verify public context fixture equivalence, security-floor and argparse coverage.
+- R264-P91 has 10 no-install math-function metadata candidates; compiled environments need no surface installation, while item 117a ownership remains unresolved.
+- R264-P92 has 8 no-install F5 profile and namespace-table candidates; verify the registry-builder boundary and public table exports before selecting a final harness.
+- R264-P93 has 6 installed registry snapshot candidates; preserve Tcl and F5 serialization controls and verify harness exports.
+- R264-P94 has 1 installed profile/event graph snapshot candidate; its cold-cache event graph reads the installed F5 command catalogue.
+- R264-P95 has 5 installed conditional-expression candidates; preserve profile/native controls and verify the item 117a boundary and public fixture.
+- R264-P96 has 5 no-install core argument-role API candidates using local metadata values.
+- R264-P97 has 6 Tcllib aggregate catalogue rewrite candidates (b?); current aggregate constructor uses static data, but exhaustive indirect-call and future public fixture checks remain open.
+- R264-P98 has 9 no-install Tcl interp transition candidates (8 b, 1 b?); preserve the private Tcl9 spec alternative and the documented Tcl 8.4–9.1 option-scan oracle.
+- R264-P99 has 5 installed native list-object method candidates; preserve Tcl/Jim profiles and verify item 117a ownership, public fixture and dependency direction.
+- R264-P100 has 6 no-install core stamp-window API candidates using local queries and window metadata.
+- R264-P101 has 4 installed cross-surface provider relation candidates; preserve Tcl, Jim, Expect, Tk and F5 contexts.
+- R264-P102 has 1 no-install package-hosting relation candidate using compiled environment definitions.
+- R264-P103 has 5 no-install binding and package-state API candidates; the proposed integration file does not yet exist.
+- R264-P104 has 5 no-install cross-surface grammar candidates; preserve TclOO, snit and itcl controls and verify catalogue fixture exports without reverse edges.
+- R264-P105 has 5 installed Tcl body-role candidates; generic-query ownership, public fixture and narrow closure remain open.
+- R264-P106 has 6 no-install synthetic option-role walker candidates; the separate installed option-value registry case remains outside.
+- R264-P107 has 6 no-install Tcl subst descriptor rewrite candidates; verify the public descriptor export and harness dependency.
+- R264-P108 has 2 installed F5 catalogue sweeps; preserve the complete corresponding profile and subcommand universes.
+- R264-P109 has 1 installed iRules descriptor version candidate; retain SSL::c3d and persist 21.0/21.1 checks.
+- R264-P110 has 4 installed cross-surface library-axis candidates; preserve synthetic rows and named Tcl, Tk and F5 controls.
+- R264-P111 has 5 no-install Tcl special-variable surface candidates; cross-dialect assertions remain separate.
+- R264-P112 has 4 installed registry loader/cache candidates; preserve unloaded base and explicit layer controls.
+- R264-P113–P117 each have 1 installed named surface membership candidate, respectively Tk, iApps, Expect, Tcl source and tcllib report; preserve cross-profile controls.
+- R264-P118 has 5 installed Tcl keyword-table candidates; preserve Tcl 8.5/8.6 contexts and verify generic resolver ownership.
+- R264-P119 has 5 no-install Tcl channel-option candidates; compiled dialect data needs no surface installation, while public table export remains open.
+- R264-P120 has 5 installed full catalogue provenance candidates; verify manifest-relative source directory paths after extraction.
+- R264-P121 has 4 installed Tcl clock registration candidates; preserve release and compiler-hook controls and verify public fixtures.
+- R264-P122 has 5 installed Tcl differential cell-update candidates; preserve Tcl 8.4–9.1 oracle paths, missing-interpreter skips and host-long controls.
+- R264-P123 has 6 no-install TclOO descriptor rewrite candidates (b?); verify the public aggregate fixture and oo::util surface boundary.
+- R264-P124 has 7 installed Tcl differential constant-fold candidates; preserve Tcl oracle selection plus F5 and Expect profile controls.
+- R264-P125 has 4 no-install TclOO define role-layout rewrite candidates; public resolver exports remain unverified.
+- R264-P126 has 1 no-install Tcl string-is oracle candidate; preserve Tcl 8.6/9.0/9.1 interpreter selection and verify helper dependency direction.
+- R264-P127 has 4 no-install core knowledge completeness candidates using local surface evidence.
+- R264-P128 has 4 installed registry stamp identity candidates; preserve synthetic alias, subcommand and release-window controls.
+- R264-P129 has 4 installed expression-surface candidates; preserve Tcl/F5 profile controls and verify item 117a ownership and exports.
+- R264-P130 has 5 Tcl regexp descriptor rewrite candidates; no current installation is evidenced, while aggregate exports and indirect fixture calls remain unverified.
+- R264-P131 has 4 installed semantic-context candidates; preserve profile identity and concurrent-generation controls.
+- R264-P132 has 4 no-install generic option availability candidates using local descriptors.
+- R264-P133 has 4 no-install core runtime-backing API candidates using local values.
+- R264-P134 has 4 installed interp effect projection candidates; retain Tcl, F5 and Jim controls and verify surface and native-model boundaries.
+- R264-P135 has 4 installed invocation argument-count candidates; preserve source/native axes and dynamic/expanded controls.
+- R264-P136 has 4 no-install value-transfer answer API candidates using local text and byte values.
+- R264-P137 has 4 installed invocation operation-resolution candidates; preserve synthetic completion precedence and unknown controls.
+- R264-P138 has 4 no-install native mathop candidates; item 117a ownership and exports remain unverified.
+- R264-P139 has 4 installed role-consensus candidates; preserve Tcl/Jim profiles and dynamic/overflow controls.
+- R264-P140 has 7 no-install core return-decoder candidates; preserve compiled dialect and independent numeric/grammar premises.
+- R264-P141 has 4 installed source-name ownership candidates; preserve Tcl, Jim and F5 controls.
+- R264-P142 has 4 no-install Tcl case descriptor rewrite candidates; aggregate fixture portability remains unverified.
+- R264-P143 has 4 no-install core taint descriptor candidates using local values.
+- R264-P144 has 4 installed taint lookup candidates; preserve Tcl, tcllib and iRules surface controls.
+- R264-P145 has 4 no-install Jim info descriptor candidates; compiled environment data requires no command-surface install and public exports remain unverified.
+- R264-P146 has 4 installed resolved-context surface candidates; preserve Tcl/Jim and synthetic insertion-order controls.
+- R264-P147 has 3 no-install Tcl package option-layout rewrites; public resolver exports remain unverified.
+- R264-P148 has 4 installed native stock-list candidates; preserve Tcl/Jim and unknown controls and verify item 117a ownership.
+- R264-P149 has 3 installed Tcl package descriptor candidates; preserve per-release and callback/selection controls.
+- R264-P150 has 5 installed native handler-path candidates; preserve release and negative controls and verify item 117a ownership.
+- R264-P151 has 3 no-install object-system profile candidates using local grammar values.
+- R264-P152 has 3 no-install core dispatch-stability candidates using local descriptors.
+- R264-P153 has 2 installed cross-surface object-model candidates; preserve Tk, TclOO and tcllib controls.
+- R264-P154 has 2 no-install cross-surface object-grammar candidates; verify TclOO, snit and itcl exports.
+- R264-P155 has 4 installed variable-receiver projection candidates; preserve Tcl/Jim, form and trace controls.
+- R264-P156 has 3 no-install Tcl list-fold candidates; adapter extraction path remains unverified.
+- R264-P157 has 3 installed catalogue hook parity candidates; preserve full sweep and cross-package controls.
+- R264-P158 has 2 installed Tcl hook/descriptor candidates; public fixture and exports need review.
+- R264-P159 has 3 no-install core capability API candidates; proposed integration file does not exist yet.
+- R264-P160 has 2 installed byte-array classification candidates; preserve named descriptor controls.
+- R264-P161 has 1 installed catalogue-wide byte-array parity candidate; preserve the full universe.
+- R264-P162 has 3 no-install profile-directive parser candidates using source strings.
+- R264-P163 has 1 installed struct::set witness; R264-P164 has 2 installed struct::list witnesses; R264-P165 has 1 cross-owner purity witness.
+- R264-P166 has 3 no-install native introspection candidates; compiled dialect data needs no installation and item 117a ownership remains open.
+- R264-P167 has 5 installed cross-surface script timing candidates; retain Tcl, Tk, tcltest and bibtex package pins.
+- R264-P168 has 3 no-install core version-range candidates using local release values.
+- R264-P169 has 3 no-install Tk pathname utility candidates using pure public functions.
+- R264-P170 has 5 installed iteration-entry candidates; preserve Tcl/Jim/F5 controls and verify item 117a/117b boundaries.
+- R264-P171 has 3 no-install core purity-domain candidates using local descriptors.
+- R264-P172 has 4 installed event scanner candidates; R264-P173 has 1 cross-surface definition-body candidate; R264-P174 has 1 iRules event-flow candidate.
+- R264-P175 has 3 no-install CommandSpec synopsis candidates using local forms.
+- R264-P176 has 4 no-install documentation-example rewrite candidates; carry or recreate the test-local validator without widening visibility.
+- R264-P177 has 7 installed SpecTcl surface candidates; preserve full pack, grammar and cross-profile controls.
+- R264-P178 has 2 no-install native lookup policy candidates; compiled dialect data requires no command-surface install.
+- R264-P179 has 4 no-install core byte-array model candidates using local values.
+- R264-P180 has 3 no-install F5 storage policy candidates; item 118 ownership and public exports remain unverified.
+- R264-P181 has 3 installed F5-context successful-handler candidates in registry-it; the 117a native-model boundary, public exports and narrower install closure are unverified.
+- R264-P182 has 5 installed math lookup candidates in registry-it; native-model ownership and a private protocol equivalent remain unverified.
+- R264-P183 has 3 report-surface integration candidates; preserve shipped setup until a narrower closure is verified.
+- R264-P184 has 6 TclOO metadata integration candidates; retain ooutil controls and verify the surface fixture.
+- R264-P185 is one cross-profile catalogue sweep, retaining the complete profile set.
+- R264-P186 has 3 Tcl literal-route differential candidates; retain installed surfaces and optional tclsh witnesses.
+- R264-P187 has 5 installed Tcl surface metadata candidates.
+- R264-P188 is a generic installed registry assembly candidate.
+- R264-P189 is a cross-profile sweep with owner and fixture unverified.
+- R264-P190 has 3 installed Tcl capture/destructuring differential candidates; retain optional oracle witnesses.
+- R264-P191 has 3 installed Tcl switch/case differential candidates; retain optional tclsh witnesses and verify the named surface closure.
+- R264-P192 is one installed textutil adjust surface candidate; generated crate spelling is unverified.
+- R264-P193 is one installed textutil umbrella surface candidate; generated crate spelling is unverified.
+- R264-P194 has 4 shipped-set textutil package comparisons for catalogue; helper portability remains unverified.
