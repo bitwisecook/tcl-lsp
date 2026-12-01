@@ -15,7 +15,7 @@ Eleven matched unit failures reproduce in
 
 | Extraction | Draft count and package | Open boundary |
 |---|---|---|
-| Registry 264 | 2,354 tests (source census verified): 1,992 a, 256 b, 75 candidate b, 2 c and 29 unknown; provisional cohorts of 809, 414, 364 and 439 tests plus 328 rows outside those cohorts | Per-test surface, install choice and remaining package assignments need review. The outside rows span multiple owners and cannot form one crate-specific package. |
+| Registry 264 | 2,354 tests (source census verified): 1,991 a, 256 b, 76 candidate b, 2 c and 29 unknown; provisional cohorts of 809, 414, 364 and 439 tests plus 328 rows outside those cohorts | Per-test surface, install choice and remaining package assignments need review. The outside rows span multiple owners and cannot form one crate-specific package. |
 | Values 280 | 191 counted inventory rows: 106 a, 81 b and 4 candidate b; one 79-test candidate package, with two lattice units and 77 integration tests, plus seven non-counting SCCP client references | 100 source tests overlap paused P12; 12 client-subject tests stay with their owners. Three additional evaluator tests include C Tcl and optional Jim oracle coverage; 264a baseline and overlap are unknown. Fresh runs under both fallback settings pass three tests and fail the C Tcl oracle test because no C Tcl reference interpreters are available; the Jim test may skip. The formatter passes its exact test under both fallback settings; its proposed installer removal and post-split fixture remain unverified. The proposed package is below 400 tests. Fifty-two integration rows also have conditional source-unit alternatives. Source tracing finds no registry data lookup in their exercised paths: four use formatting only; the other 48 use default-dialect parsing and evaluation, which bypass the selected-dialect registry lookups. Some evaluator values use registry-core types, which is a separate dependency question. All 52 currently call the shipped installer; removing it could change installer-failure behaviour, and the rewritten fixtures and extracted-crate build remain unverified. |
 | Model 249/275–277 | 254 original source census rows (excluding nine additional item-285 iRules rows), 51 located in integration harnesses and two historical names unlocated; 109 a, 1 b, 113 candidate b and 31 unknown among those original candidates. Thirteen additional integration record and FixSafety candidates and one non-counting registry enum cross-reference are inventoried. | The detail contains 263 current rows, of which 117 are outside this split under item 285. Twenty-four nonpaused model unit candidates have source-proved public observations, including thirteen FixSafety and side-effect record rewrites that omit a disconnected installer; those rewrites are not executed. Ten side-effect record candidates and one non-counting registry enum client pass both filtered fallback surveys; all three FixSafety candidates pass both recorded it_4 baseline modes. Model, binding and analysis share other subjects; no model-it package is established yet. |
 | IR 252 | 92 counted rows: 48 a, 38 b and 6 unknown, including one already-moved P13 cross-reference and six independent word-expression candidates; 24 nonpaused registry-free unit candidates and one P13 integration rewrite need generic fixtures; 25 lowering, binding, BPF and SSA cross-references are not counted | P11 module overlaps retain both candidate targets; five cfg-layout tests belong to lowering, and private and BPF boundaries remain open. The integration candidates need a size exception. The registry-free unit fixtures name tcl_lexer::Span, which is absent from the design’s explicit IR dependency list; a direct normal dependency appears directionally permitted, but needs confirmation without a test-only dev-edge. Three independent word-expression tests fail assertions in both fallback modes; the Tcllib pass may skip its corpus. |
@@ -68,7 +68,7 @@ still need a verified public report observation.
 
 For registry 264, the 29 unknowns include private cache and attachment
 invariants, historical parity gates, fixture-only evidence and shipped-list
-ownership. The 75 candidate rewrites need public-equivalence or destination
+ownership. The 76 candidate rewrites need public-equivalence or destination
 decisions, including compiler predicates, resolver sweeps and executable
 doctests. The 328 rows outside the four provisional cohorts span catalogue,
 dialect and library owners, native-model candidates and test-support owners;
@@ -85,10 +85,10 @@ crate-specific packages without forbidden dependency edges.
 The registry cohort counts are useful for splitting work, but are not approved
 crate packages:
 
-- P1: 809 registry-integration candidates (780 a, 19 b, 10 b?). This includes
+- P1: 809 registry-integration candidates (779 a, 19 b, 11 b?). This includes
   65 installed taint, trait, timing and stamp fixture candidates. The
   uninstalled-read contract test requires process isolation from
-  catalogue installation; 10 public rewrites and generic destination paths
+  catalogue installation; 11 public rewrites and generic destination paths
   remain unproved.
 - P2: 414 rows by primary target string: 199 Tcl surface candidates and 215
   integration-harness candidates. The surface
