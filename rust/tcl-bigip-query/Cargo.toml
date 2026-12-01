@@ -46,7 +46,7 @@ tcl-registry = { path = "../tcl-registry" }
 # the forensic file builtins. Pure `&str` logic, wasm-safe.
 tcl-syntax = { path = "../tcl-syntax" }
 base64 = "0.23"
-chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+jiff = { version = "1", default-features = false, features = ["std"] }
 indexmap = "2"
 ipnet = "2"
 libm = "0.2"
@@ -83,6 +83,9 @@ probes = [
 
 [dev-dependencies]
 temp-env = "0.3"
+
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+jiff = { version = "1", default-features = false, features = ["std", "js"] }
 
 [[test]]
 name = "x509_only"
