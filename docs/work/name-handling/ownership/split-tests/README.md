@@ -13,8 +13,9 @@ A separate join to saved full-lib result lines identifies both-mode outcomes
 for 631 analysis rows, including 311 passes; two rows remain unmatched.
 The same current-source join identifies outcomes for 564 diagnostics rows,
 including 315 passes in both modes and one ignored test.
-It also identifies outcomes for 1,227 current-source unit rows, including
-192 passes in both modes; three current-source rows remain unmatched.
+It also identifies outcomes for all 1,230 current-source unit rows, including
+193 passes in both modes; three `shimmer/mod.rs` rows match the compiled
+`shimmer::tests` module path.
 The named [compiler integration it_4 baseline](compiler-it4-baseline.tsv)
 records both fallback modes, including the one filtered depth-stress test.
 Fifty matched diagnostics failures also reproduce in
