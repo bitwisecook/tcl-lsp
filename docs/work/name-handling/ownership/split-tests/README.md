@@ -91,8 +91,11 @@ crate packages:
   rows. The uninstalled-read contract test requires process isolation from
   catalogue installation; 16 public rewrites and generic destination paths
   remain unproved.
-- P2: 203 Tcl surface-unit candidates and 229 separate Tcl integration-harness
-  candidates. The surface group includes 37 TclOO grammar and 27 `if` tests;
+- P2: an earlier 432-row sizing snapshot had 203 Tcl surface-unit candidates
+  and 229 integration-harness candidates. Subsequent string fixture review moved
+  three environment readers to integration candidates and identified one
+  command-core alternative; the sizing group needs a fresh target recount.
+  The surface group includes 37 TclOO grammar and 27 `if` tests;
   some TclOO fixtures read the compiled environment registry even without a
   command-surface install. The combined 432 is a sizing cohort, not one harness.
 - P3: 467 mixed-owner rows (404 a, 23 b, 17 b?, 23 unknown). Among 31 overlaps
