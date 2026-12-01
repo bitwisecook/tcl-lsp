@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,529 are in the 216 candidate packages below and 825 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,537 are in the 219 candidate packages below and 817 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -212,3 +212,6 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P214 has 2 installed mathop registration candidates; retain release and rename controls, verify native-model seam.
 - R264-P215 has 3 no-install Tcl source descriptor rewrite candidates; public fixture needs verification.
 - R264-P216 has 3 no-install native lowering descriptor candidates; later 117a owner and exports remain unverified.
+- R264-P217 has 5 no-install generated mathfunc candidates; public equivalence and pointer-identity coverage remain unverified.
+- R264-P218 is an installed generated math-handler candidate with native-model seam.
+- R264-P219 has 2 no-install TclOO helper candidates; oo::util ownership and public fixture remain unverified.
