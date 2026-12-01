@@ -2,7 +2,7 @@
 
 Of 2,354 inventoried tests, 1,812 are in the 306 candidate packages below and 542 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
-Proposed execution grouping R264-G1 combines 106 registry-core no-install unit candidates (104 a, 2 b) from P4, P5, P12, P96, P100, P127, P132, P133, P152, P175, P254, P272, P273, P280, P286, P302 and P305. Each retains its source target; verify fixture parity, exports and overlaps. Remaining cohorts are ungrouped.
+Proposed execution grouping R264-G1 combines 106 registry-core no-install unit candidates (104 a, 2 b) from P4, P5, P12, P96, P100, P127, P132, P133, P152, P175, P254, P272, P273, P280, P286, P302 and P305. Each retains its source target; verify fixture parity, exports and overlaps. R264-G2 groups 37 TclOO grammar no-install unit candidates (36 a, 1 b) from P17; module layout and captured fixtures remain unverified. Remaining cohorts are ungrouped.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
