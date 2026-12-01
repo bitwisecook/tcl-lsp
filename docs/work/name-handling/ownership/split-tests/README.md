@@ -74,6 +74,22 @@ doctests. The 287 rows outside the four provisional cohorts span catalogue,
 dialect and library owners, native-model candidates and test-support owners;
 they do not form one crate-specific integration package.
 
+The four registry cohorts are sizing groups, not confirmed crate packages.
+P1 needs a separate registry integration harness that owns installation and
+environment seeding. P2 needs both Tcl surface-unit and separate integration
+homes; compiled-environment readers still need an allowed owner or harness.
+P3 and P4 span multiple owners, including item 117a candidates, and require
+per-test owner, export and fixture decisions before they can be split into
+crate-specific packages without forbidden dependency edges.
+
+The diagnostics cohorts are also sizing sketches: neither is a confirmed
+package until diagnostic ownership, public fixture equivalence and
+cross-inventory deduplication are resolved. The 35 W003 expression-operator
+tests are a possible file-level starting group, not a confirmed package.
+For unit 258, even the raw a/b subsets of the whole-module sketches are below
+400 before excluding registry-free or cross-owner cases; the paused targets
+and fixture gaps prevent selecting single-crate packages now.
+
 Possible baseline bugs or stale expectations include the registry fallback-on
 failures listed in the evidence file, the compiler BPF scalar-tree and lattice
 rebase failures, and the native-plan intrinsic guard-domain expectation for
