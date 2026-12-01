@@ -77,7 +77,7 @@ base64 = "0.23"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 # Parse the x509 ISO validity strings to an epoch (for the live countdown) and a
 # human date. `default-features = false` — no clock; a report is time-free.
-chrono = { version = "0.4", default-features = false }
+jiff = { version = "1", default-features = false, features = ["std"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 minijinja = { version = "3", default-features = false, features = ["builtins", "macros", "loop_controls", "serde", "json"] }
@@ -91,9 +91,8 @@ tcl-bigip-io = { path = "../../tcl-bigip-io", optional = true }
 [features]
 # The native command-line generator (`bigip-report-gen`). Off by default so the
 # default `cargo build` (and the wasm / PyO3 consumers, which render in-process
-# and are time-free) stay lean: `chrono/clock` — needed only to stamp the CLI's
-# generation timestamp — is confined here, keeping the wasm build clockless.
-cli = ["dep:tcl-bigip-io", "chrono/clock"]
+# and are time-free) stay lean; the CLI alone reads the system clock.
+cli = ["dep:tcl-bigip-io"]
 
 [dev-dependencies]
 # Load the shared UCS fixtures the Python f5report tests use, so the port is

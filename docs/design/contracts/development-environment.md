@@ -85,9 +85,13 @@ release when refreshing all twelve Cargo roots.
 
 Audit every Rust root with `bash scripts/dev/cargo-deny-all.sh` and each
 application lockfile with `npm audit`. An existing green test run does not
-replace a fresh advisory check. Open VSX uses the same `@vscode/vsce` release
-as VS Code packaging through an override: its older nested packager pulled
-in the vulnerable `braces` chain (GHSA-vfj7-8cjw-p6xm).
+replace a fresh advisory check. The root workspace audit checks each target
+separately. The native-only `f5-cli` and `tcl-mcp` roots are excluded only for
+WebAssembly; their complete dependency graphs remain audited on every native
+target. Standalone WebAssembly lockfiles are audited in full. Open VSX uses
+the same `@vscode/vsce` release as VS Code packaging through an override: its
+older nested packager pulled in the vulnerable `braces` chain
+(GHSA-vfj7-8cjw-p6xm).
 
 Changing a minimum version touches all of: `rust-toolchain.toml`, `ci.yml`,
 the Makefile's Prerequisites comment block, `README.md` § *Building and
