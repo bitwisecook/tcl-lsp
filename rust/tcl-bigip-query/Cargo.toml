@@ -45,7 +45,7 @@ tcl-registry = { path = "../tcl-registry" }
 # the forensic file builtins. Pure `&str` logic, wasm-safe.
 tcl-syntax = { path = "../tcl-syntax" }
 base64 = "0.23"
-chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+jiff = { version = "1", default-features = false, features = ["std"] }
 indexmap = "2"
 ipnet = "2"
 libm = "0.2"
@@ -53,14 +53,13 @@ regex = "1"
 serde_json = { version = "1", features = ["preserve_order"] }
 # Network-probe layer, gated behind the `probes` cargo feature (on by default)
 # *and* the runtime `--enable-probes` flag. x509-parser + sha2 back the
-# deterministic, byte-parity `x509_parse`; ureq / rustls / dns-lookup back the
+# deterministic, byte-parity `x509_parse`; rustls / dns-lookup back the
 # live probes. All are optional so the crate can be built for targets without a
 # socket / TLS stack (e.g. the wasm32 query console), which just omits the
 # probe builtins.
 x509-parser = { version = "0.18", optional = true }
 sha2 = { version = "0.11", optional = true }
 dns-lookup = { version = "4", optional = true }
-ureq = { version = "3", optional = true }
 rustls = { version = "0.23", optional = true }
 rustls-native-certs = { version = "0.8", optional = true }
 
@@ -77,13 +76,15 @@ x509 = ["dep:x509-parser", "dep:sha2"]
 probes = [
     "x509",
     "dep:dns-lookup",
-    "dep:ureq",
     "dep:rustls",
     "dep:rustls-native-certs",
 ]
 
 [dev-dependencies]
 temp-env = "0.3"
+
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+jiff = { version = "1", default-features = false, features = ["std", "js"] }
 
 [[test]]
 name = "x509_only"

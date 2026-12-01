@@ -182,9 +182,8 @@ fn hex_upper(bytes: &[u8]) -> String {
 /// Format a UTC unix timestamp as ISO-8601 for a tz-aware UTC datetime:
 /// `YYYY-MM-DDTHH:MM:SS+00:00`.
 fn iso_utc(timestamp: i64) -> String {
-    use chrono::{TimeZone as _, Utc};
-    let dt = Utc.timestamp_opt(timestamp, 0).single().unwrap_or_default();
-    dt.format("%Y-%m-%dT%H:%M:%S+00:00").to_string()
+    let dt = jiff::Timestamp::from_second(timestamp).unwrap_or_default();
+    dt.strftime("%Y-%m-%dT%H:%M:%S+00:00").to_string()
 }
 
 /// Serial as uppercase hex with no leading zeros (e.g. `12345678`, `3E8`).
@@ -601,12 +600,12 @@ fn scalar_str(v: &Value) -> String {
 /// Parse a TMSH `expiration-string` → ISO-8601 UTC.
 #[cfg(any(feature = "x509", feature = "probes"))]
 fn parse_x509_date(text: &str) -> Option<String> {
-    use chrono::{NaiveDateTime, TimeZone as _, Utc};
+    use jiff::{Timestamp, civil::DateTime, tz::Offset};
     if text.is_empty() {
         return None;
     }
     // `%b %d %H:%M:%S %Y %Z` and the double-space variant; `%Z` is the GMT
-    // suffix TMSH emits — chrono can't parse a named zone, so strip a trailing
+    // suffix TMSH emits — strip a trailing
     // ` GMT` / ` UTC` and parse the naive form as UTC.
     let trimmed = text
         .trim()
@@ -618,14 +617,15 @@ fn parse_x509_date(text: &str) -> Option<String> {
         "%Y-%m-%dT%H:%M:%S",
         "%Y-%m-%d %H:%M:%S",
     ] {
-        if let Ok(naive) = NaiveDateTime::parse_from_str(trimmed, fmt) {
-            let dt = Utc.from_utc_datetime(&naive);
-            return Some(iso_utc(dt.timestamp()));
+        if let Ok(naive) = DateTime::strptime(fmt, trimmed)
+            && let Ok(timestamp) = Offset::UTC.to_timestamp(naive)
+        {
+            return Some(iso_utc(timestamp.as_second()));
         }
     }
     // `%Y-%m-%dT%H:%M:%S%z` — an explicit offset; parse without stripping.
-    if let Ok(dt) = chrono::DateTime::parse_from_str(text.trim(), "%Y-%m-%dT%H:%M:%S%z") {
-        return Some(iso_utc(dt.timestamp()));
+    if let Ok(dt) = Timestamp::strptime("%Y-%m-%dT%H:%M:%S%z", text.trim()) {
+        return Some(iso_utc(dt.as_second()));
     }
     None
 }
