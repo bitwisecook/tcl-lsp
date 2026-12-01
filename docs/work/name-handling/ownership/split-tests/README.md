@@ -4,7 +4,7 @@ These inventories are not yet mechanical move lists. Counts are survey snapshots
 
 | Extraction | Count and a/b/c split | Proposed packages or open boundary |
 |---|---|---|
-| [Registry 264](../split-tests-registry-264-tests.tsv) | 2,354: 1,975 a, 256 b, 92 b?, 2 c, 29 ? | Prefix-based cohorts 810/432/336/438 plus 338 outside are sizing sketches, not approved packages. Surface ownership, installs and cross-package assertions remain open. |
+| [Registry 264](../split-tests-registry-264-tests.tsv) | 2,354: 1,975 a, 256 b, 92 b?, 2 c, 29 ? | A 582-row registry-it candidate cohort (572 a, 7 b, 3 b?) uses strict `rust/tcl-registry-it/tests/` target prefixes. It needs per-test surface installs, harness/export and cross-owner review before it is a move package. Another 206 rows have proposed or unprefixed registry-it paths and are not counted here; prefix cohorts 810/432/336/438 plus 338 outside are only sizing sketches. |
 | [Values 280](../split-tests-tcl-values-280-tests.tsv) | 191 counted: 106 a, 81 b, 4 b? | 75-test base; expanded 79-test candidate includes four unverified integrations. Both need a size exception. 100 rows retain P12 alternatives. |
 | [Model 249, 275–277](../split-tests-tcl-model-249-277-tests.tsv) | 254 original candidates: 109 a, 1 b, 113 b?, 31 ?; additional integration/cross-reference rows are separate. | No model-it package is established. Shared model/binding/analysis subjects and P04/P09/P12 alternatives remain open. |
 | [IR 252](../split-tests-tcl-ir-252-tests.tsv) | 92 counted: 48 a, 38 b, 6 ?; 25 cross-references excluded. | 24 registry-free unit candidates and integration candidates need fixtures; P11 alternatives remain unselected. A normal lexer dependency is needed to retain existing production Span types as written. |
