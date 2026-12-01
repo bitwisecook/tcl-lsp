@@ -122,11 +122,11 @@ fn original_structured_preparation_retains_native_recipe_and_exact_source_owner(
 
 #[test]
 fn original_namespace_binding_preparation_keeps_declined_prefix_geometry() {
-    crate::install_surfaces();
     use tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand;
     use tcl_registry::native_namespace_binding_compilation::{
         NativeNamespaceBindingOutcome, NativeNamespaceBindingVisit,
     };
+    crate::install_surfaces();
     for name in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let source = "variable v [set reached 1] {a)} [set later 2]";
         let (inventory, _, _owner) = namespace_analysis(source, name);
@@ -183,8 +183,8 @@ fn original_namespace_binding_preparation_keeps_declined_prefix_geometry() {
 
 #[test]
 fn original_namespace_dynamic_tail_admission_uses_the_selected_release() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::NativeCompilationSelection;
+    crate::install_surfaces();
     for name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         for (source, head) in [
             ("variable ${ns}::v", "variable"),
@@ -225,9 +225,9 @@ const SWITCH_SOURCES: [&str; 6] = [
 
 #[test]
 fn original_each_invocation_keeps_inline_generic_and_rejected_visits() {
-    crate::install_surfaces();
     use tcl_registry::native_control_compilation::NativeControlOutcome;
     use tcl_registry::native_instruction_plan::NativeInstructionPlan;
+    crate::install_surfaces();
     for name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         for (index, source) in [
             "foreach i {A} {set body $i}",
@@ -296,11 +296,11 @@ fn original_switch_preflight_uses_native_arm_spans_and_duplicate_masking() {
 
 #[test]
 fn original_switch_source_admission_withdraws_changed_or_truncated_vectors() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::{
         NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
         NativeCompilationSelection,
     };
+    crate::install_surfaces();
     let source = SWITCH_SOURCES[1];
     let (inventory, config, _owner) = namespace_analysis(source, "tcl9.1");
     let profile = tcl_dialect::DialectProfile::find("tcl9.1").unwrap();
@@ -397,11 +397,11 @@ fn original_variable_join_with_unknown_withdraws_compiler_word_owner() {
 
 #[test]
 fn original_namespace_source_admission_rejects_changed_or_truncated_vectors() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::{
         NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
         NativeCompilationSelection,
     };
+    crate::install_surfaces();
     let source = "variable v 1 w 2";
     let (inventory, config, _owner) = namespace_analysis(source, "tcl9.1");
     let profile = tcl_dialect::DialectProfile::find("tcl9.1").unwrap();

@@ -197,8 +197,8 @@ fn env_for(registry: &CommandRegistry, config: LexerConfig) -> TraitScanEnv<'_> 
 /// per-test thread has the same undersized default stack production hits).
 #[test]
 fn deep_pass_bounds_alternating_if_apply_nesting() {
-    crate::install_surfaces();
     const PAIRS: usize = 2000;
+    crate::install_surfaces();
     let mut body = String::from("puts leaf");
     for _ in 0..PAIRS {
         body = format!("if {{1}} {{ apply {{x {{ {body} }}}} 1 }}");

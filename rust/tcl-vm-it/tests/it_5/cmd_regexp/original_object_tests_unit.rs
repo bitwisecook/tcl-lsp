@@ -19,8 +19,6 @@
 //! `cmd_regexp::original_object_tests`, through the VM's public API.
 
 use crate::prelude::*;
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
 use std::{cell::RefCell, rc::Rc};
 use tcl_runtime_api::native_variable_trace::{
     NativeVariableObserver, NativeVariableTraceAccess, NativeVariableTraceOperation,

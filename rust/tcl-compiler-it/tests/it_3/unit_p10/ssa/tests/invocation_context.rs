@@ -44,13 +44,13 @@ pub(super) fn original_setter_definition_point(
 
 #[test]
 fn original_definition_subjects_keep_supplied_availability_and_missing_input_separate() {
-    crate::install_surfaces();
     // naming.variable.original-ssa-definition-operand
     // docs/design/analysis/name-resolution-proofs/original-ssa-definition-operand.md
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     use std::sync::Arc;
     use tcl_compiler::registry_invocation::InvocationMetadataContext;
+    crate::install_surfaces();
     let (context, unit) = original_operand_metadata_fixture();
     let function = &unit.top_level;
     let (block, index, symbol) = original_setter_definition_point(function);

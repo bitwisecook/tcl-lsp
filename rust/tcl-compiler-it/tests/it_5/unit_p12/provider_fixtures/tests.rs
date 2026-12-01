@@ -81,7 +81,7 @@ fn provider_surface_requires_selection_loading_and_an_unchanged_handler() {
                 .is_none()
         );
         let replaced_source =
-            format!("package require {package}\nproc {command} args {{return ordinary}}\n{call}",);
+            format!("package require {package}\nproc {command} args {{return ordinary}}\n{call}");
         let replaced_offset = u32::try_from(replaced_source.rfind(call).unwrap()).unwrap();
         let replaced = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             &replaced_source,

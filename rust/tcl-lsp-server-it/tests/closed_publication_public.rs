@@ -115,7 +115,7 @@ impl LspClient {
         let values = request
             .pointer("/params/items")
             .and_then(Value::as_array)
-            .map(|items| {
+            .map_or_default(|items| {
                 items
                     .iter()
                     .map(|item| {
@@ -126,8 +126,7 @@ impl LspClient {
                         }
                     })
                     .collect::<Vec<_>>()
-            })
-            .unwrap_or_default();
+            });
         self.send(json!({
             "jsonrpc": "2.0",
             "id": request.get("id").cloned().unwrap_or(Value::Null),
@@ -160,13 +159,13 @@ impl LspClient {
     }
 
     async fn notify(&mut self, method: &str, params: Value) {
-        if method == "workspace/didChangeConfiguration" {
-            if let Some(settings) = params.get("settings").and_then(Value::as_object) {
-                if let Some(tcl_settings) = settings.get("tclLsp") {
-                    self.configuration = tcl_settings.clone();
-                } else if !settings.is_empty() {
-                    self.configuration = Value::Object(settings.clone());
-                }
+        if method == "workspace/didChangeConfiguration"
+            && let Some(settings) = params.get("settings").and_then(Value::as_object)
+        {
+            if let Some(tcl_settings) = settings.get("tclLsp") {
+                self.configuration = tcl_settings.clone();
+            } else if !settings.is_empty() {
+                self.configuration = Value::Object(settings.clone());
             }
         }
         self.send(json!({"jsonrpc": "2.0", "method": method, "params": params}))

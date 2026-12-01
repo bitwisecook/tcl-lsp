@@ -117,8 +117,8 @@ fn inline_sanitiser_mitigation_requires_its_retained_implementation() {
 /// lexer's for exactly this reason; a bracket count reads a call here.
 #[test]
 fn t103_not_cleared_by_an_escaped_bracket_that_never_calls_the_quoter() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     for (release, registry) in release_registries() {
         let source = "proc f {} {\n  set p [gets stdin]\n  \
                       regexp -- \"\\[regex::quote $p]\" $line\n}\n";
@@ -144,8 +144,8 @@ fn t103_not_cleared_by_an_escaped_bracket_that_never_calls_the_quoter() {
 /// wrapped pattern carries.
 #[test]
 fn t103_cleared_by_an_inline_regex_quote_in_the_pattern_slot() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     for (release, registry) in release_registries() {
         let cases: [(&str, bool); 5] = [
             ("regexp -- $p $line", true),
@@ -179,8 +179,8 @@ fn t103_cleared_by_an_inline_regex_quote_in_the_pattern_slot() {
 /// both, which is the half-pair case below.
 #[test]
 fn t101_cleared_only_by_a_mapping_that_deletes_crlf() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     for (release, registry) in release_registries() {
         let crlf = r#"{"\n" "" "\r" ""}"#;
         let cases: &[(&str, bool)] = &[

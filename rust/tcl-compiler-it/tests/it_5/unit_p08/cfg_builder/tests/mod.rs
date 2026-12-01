@@ -77,7 +77,7 @@ fn build_test_cfg_function(name: &str, script: &Script, inline_loops: bool) -> F
     let mut function = analysis_function(script, &native_registry());
     // The module build labels its top level `::top`; the label is
     // presentation only.
-    function.name = name.to_owned();
+    name.clone_into(&mut function.name);
     function
 }
 

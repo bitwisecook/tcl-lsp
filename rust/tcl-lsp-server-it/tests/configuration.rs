@@ -98,7 +98,7 @@ async fn check_provider(feature: &str, enabled: bool, method: &str, params: Valu
     let task = tokio::spawn(async move {
         Server::new(server_read, server_write, socket)
             .serve(service)
-            .await
+            .await;
     });
     let config = if feature == "willSaveWaitUntil" {
         if enabled {
@@ -238,7 +238,7 @@ async fn effective_features(config: Value, expected: &[(&str, bool)]) -> Value {
     let task = tokio::spawn(async move {
         Server::new(server_read, server_write, socket)
             .serve(service)
-            .await
+            .await;
     });
     send(&mut writer, &json!({"jsonrpc":"2.0", "id":1, "method":"initialize", "params":{"capabilities":{"workspace":{"configuration":true}}}})).await;
     let _ = response(&mut reader, &mut writer, 1, &config).await;
@@ -342,7 +342,7 @@ async fn folder_overlay_controls_effective_features_and_save_formatting() {
     let task = tokio::spawn(async move {
         Server::new(server_read, server_write, socket)
             .serve(service)
-            .await
+            .await;
     });
     let config = json!({"_fixture":{"global":{"features":{"hover":false,"completion":false}},"folder":{"features":{"hover":true,"selectionRange":false,"willSaveWaitUntil":true},"xcDiagnostics":{"enabled":true}}}});
     send(&mut writer, &json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"workspace":{"configuration":true,"workspaceFolders":true}},"workspaceFolders":[{"uri":"file:///proj-a","name":"proj-a"}]}})).await;
@@ -428,7 +428,7 @@ async fn inline_configuration_reaches_effective_settings() {
     let task = tokio::spawn(async move {
         Server::new(server_read, server_write, socket)
             .serve(service)
-            .await
+            .await;
     });
     let config = json!({});
     send(&mut writer, &json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"workspace":{"configuration":true}}}})).await;
@@ -474,7 +474,7 @@ async fn applied_report(config: Value) -> Value {
     let task = tokio::spawn(async move {
         Server::new(server_read, server_write, socket)
             .serve(service)
-            .await
+            .await;
     });
     send(&mut writer, &json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"workspace":{"configuration":true}}}})).await;
     let _ = response(&mut reader, &mut writer, 1, &config).await;

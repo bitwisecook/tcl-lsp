@@ -16,28 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-pub(crate) use tcl_compiler::shimmer::byte_array::*;
-
 mod tests {
-    #[allow(unused_imports)]
     use self::src_scope::*;
-    #[allow(unused_imports)]
     mod src_scope {
-        pub use std::collections::HashMap;
-        pub use std::collections::HashSet;
-        pub use tcl_compiler::cfg::{BlockId, Function as CfgFunction};
-        pub use tcl_compiler::ir::Statement;
-        pub use tcl_compiler::registry_invocation::NormalRepresentationInvocation;
-        pub use tcl_compiler::sccp::cfg_order;
+
         pub use tcl_compiler::shimmer::ShimmerWarning;
-        pub use tcl_compiler::shimmer::byte_array::*;
-        pub use tcl_compiler::ssa::{SsaFunction, Symbol, ValueKey};
+
         pub use tcl_core_types::DiagCode;
-        pub use tcl_lexer::Span;
-        pub use tcl_registry::{ByteArrayEffect, BytePayloadSpec, TclType};
-        pub use tcl_source::words::WordExpr;
-        pub use tcl_source::words::WordPart;
+
+        pub use tcl_registry::TclType;
     }
     use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::CommandRegistry;
@@ -66,10 +53,7 @@ mod tests {
             let source = format!(
                 "proc f {{}} {{set value PLAIN; set é PLAIN; set {{{name}}} [binary format c 200]; set damaged [string tolower {reference}]; encoding convertto utf-8 $damaged}}; f"
             );
-            let unit = crate::unit_p09::shimmer::retained_representation_unit(
-                &source,
-                std::sync::Arc::clone(&context),
-            );
+            let unit = crate::unit_p09::shimmer::retained_representation_unit(&source, &context);
             let function = unit.function("::f").expect("original procedure");
             assert!(
                 tcl_compiler::shimmer::ShimmerContext::for_function(function, context.commands())
@@ -210,9 +194,9 @@ mod tests {
     /// folds — `string toupper` on the value is the corruption S110 names.
     #[test]
     fn constructed_byte_array_evidence_is_a_byte_source() {
-        crate::install_surfaces();
         use tcl_compiler::value_transfer::FoldedType;
         use tcl_registry::value_transfer::RepresentationEvidence;
+        crate::install_surfaces();
         let reg = CommandRegistry::build_default();
         let src = "proc f {} {\n  set h [mylib::bytes]\n  set u [string toupper $h]\n}";
         let mut cu = CompilationUnit::build_for(src, &reg, false);

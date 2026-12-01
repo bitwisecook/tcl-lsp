@@ -16,16 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use std::collections::{HashMap, HashSet};
-#[allow(unused_imports)]
-use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
-#[allow(unused_imports)]
-use tcl_compiler::expr_ast::ExprNode;
-#[allow(unused_imports)]
-use tcl_lexer::{LexerConfig, Span};
-#[allow(unused_imports)]
-use tcl_registry::CommandRegistry;
+use tcl_codegen::codegen::Op;
 
 fn emit(release: &str, source: &[u8]) -> tcl_bytecode::FunctionAsm {
     crate::compiled::entry_body(release, "re s", std::str::from_utf8(source).unwrap())

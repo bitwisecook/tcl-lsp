@@ -49,37 +49,63 @@ async fn cross_file_arity_is_reported_when_unknown_command_is_disabled() {
     session.stop().await;
 }
 
+/// Turn cross-file resolution on or off and wait until the server reports it.
+async fn set_cross_file_resolution(session: &mut Session, enabled: bool) {
+    session
+        .notify(
+            "workspace/didChangeConfiguration",
+            json!({"settings": {"tclLsp": {
+                "dialect": "tcl8.6", "features": {"crossFileResolution": enabled}
+            }}}),
+        )
+        .await;
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        let config = session
+            .request(
+                "workspace/executeCommand",
+                json!({"command":"tcl-lsp.getEffectiveConfig", "arguments":[""]}),
+            )
+            .await;
+        if config["result"]["dialect"] == "tcl8.6"
+            && config["result"]["features"]["crossFileResolution"] == enabled
+        {
+            break;
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "native configuration did not settle: {config}"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+}
+
+/// Wait until `name` is indexed with a symbol in `provider`.
+async fn await_workspace_symbol(session: &mut Session, name: &str, provider: &str) {
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        let symbols = session
+            .request("workspace/symbol", json!({"query":name}))
+            .await;
+        if symbols["result"]
+            .as_array()
+            .is_some_and(|items| items.iter().any(|item| item["location"]["uri"] == provider))
+        {
+            break;
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "provider not indexed: {symbols}"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+}
+
 #[tokio::test]
 async fn native_workspace_candidates_do_not_establish_command_or_math_lookup() {
     for enabled in [false, true] {
         let mut session = Session::start().await;
-        session
-            .notify(
-                "workspace/didChangeConfiguration",
-                json!({"settings": {"tclLsp": {
-                    "dialect": "tcl8.6", "features": {"crossFileResolution": enabled}
-                }}}),
-            )
-            .await;
-        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(30);
-        loop {
-            let config = session
-                .request(
-                    "workspace/executeCommand",
-                    json!({"command":"tcl-lsp.getEffectiveConfig", "arguments":[""]}),
-                )
-                .await;
-            if config["result"]["dialect"] == "tcl8.6"
-                && config["result"]["features"]["crossFileResolution"] == enabled
-            {
-                break;
-            }
-            assert!(
-                tokio::time::Instant::now() < deadline,
-                "native configuration did not settle: {config}"
-            );
-            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-        }
+        set_cross_file_resolution(&mut session, enabled).await;
         session
             .open(
                 "file:///refinement-native-decoy.tcl",
@@ -108,22 +134,7 @@ async fn native_workspace_candidates_do_not_establish_command_or_math_lookup() {
                 "file:///refinement-native-exact-provider.tcl",
             ),
         ] {
-            let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(30);
-            loop {
-                let symbols = session
-                    .request("workspace/symbol", json!({"query":name}))
-                    .await;
-                if symbols["result"].as_array().is_some_and(|items| {
-                    items.iter().any(|item| item["location"]["uri"] == provider)
-                }) {
-                    break;
-                }
-                assert!(
-                    tokio::time::Instant::now() < deadline,
-                    "provider not indexed: {symbols}"
-                );
-                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-            }
+            await_workspace_symbol(&mut session, name, provider).await;
         }
         for (uri, source, name) in [
             (

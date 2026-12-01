@@ -893,8 +893,8 @@ oo::class create chart {
     /// and `foreach i {1} {setdef f}` returns `SET` from the enclosing proc.
     #[test]
     fn a_binding_inside_a_same_frame_body_is_visible_here() {
-        crate::install_surfaces();
         const SETDEF: &str = "proc setdef {d} { upvar 1 $d dst; set dst SET }\n";
+        crate::install_surfaces();
         for body in [
             "if {$ok} { setdef shared }\n puts $shared",
             "while {$ok} { setdef shared }\n puts $shared",
@@ -925,8 +925,8 @@ oo::class create chart {
     /// the enclosing proc afterwards.
     #[test]
     fn a_binding_inside_a_fresh_frame_body_does_not_leak_out() {
-        crate::install_surfaces();
         const SETDEF: &str = "proc setdef {d} { upvar 1 $d dst; set dst SET }\n";
+        crate::install_surfaces();
         for body in [
             "proc inner {} { setdef shared }\n inner\n puts $shared",
             "apply {{} { setdef shared }}\n puts $shared",
@@ -1206,7 +1206,7 @@ oo::class create Derived {
         let call = offset_of(source, "peekname;");
         let procedure = analysis
             .original_procedure_declarations()
-            .map(|declaration| declaration.metadata())
+            .map(tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata::metadata)
             .find(|procedure| procedure.qualified_name == "::peekname")
             .expect("the original callee declaration");
         assert_eq!(procedure.caller_frame_literals.get("name"), Some(&false));

@@ -284,8 +284,8 @@ fn clock_format_specifier_hints() {
 /// `inlay_hints` returns at all, not what it returns.
 #[test]
 fn deeply_nested_namespaces_survive_type_hints() {
-    super::install_surfaces();
     const DEPTH: usize = 80;
+    super::install_surfaces();
     let mut src = String::new();
     for i in 0..DEPTH {
         let _ = writeln!(src, "namespace eval ns{i} {{");

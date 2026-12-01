@@ -597,8 +597,6 @@ fn package_require_tk_substring_alone_does_not_activate() {
 /// is read from the C sources, since Tk cannot be run headless here.
 mod interp_domains {
     use super::{codes, has};
-    use tcl_compiler::analyser::state::Analyser;
-    use tcl_core_types::DiagCode;
 
     /// FP: a parent-side `grid` and a child-side `pack` on the
     /// same *path* are two different containers, so no conflict.

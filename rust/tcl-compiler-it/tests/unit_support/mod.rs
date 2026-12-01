@@ -41,5 +41,5 @@
 
 pub mod builders;
 pub mod native_entry;
-pub mod provider_fixtures;
 pub mod p04_input;
+pub mod provider_fixtures;

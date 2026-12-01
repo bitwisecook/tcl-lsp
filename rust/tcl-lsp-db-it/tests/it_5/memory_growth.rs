@@ -362,9 +362,9 @@ fn an_uncertifiable_body_reanalysed_under_alternating_configuration_interns_noth
 /// (#2543). Dialect-invariant; run under Tcl 8.6.
 #[test]
 fn more_documents_than_the_memo_caps_reanalysed_under_alternating_configuration_plateau_2543() {
-    crate::common::install_surfaces();
     const DOCUMENTS: usize = 70;
     const ROUNDS: usize = 12;
+    crate::common::install_surfaces();
     let mut db = TclDatabase::default();
     let files: Vec<_> = (0..DOCUMENTS)
         .map(|index| {
@@ -415,8 +415,8 @@ fn more_documents_than_the_memo_caps_reanalysed_under_alternating_configuration_
 /// rounds with unchanged text).
 #[test]
 fn many_revisions_between_configuration_flips_keep_the_lowered_module_2543() {
-    crate::common::install_surfaces();
     const ROUNDS: usize = 12;
+    crate::common::install_surfaces();
     let mut db = TclDatabase::default();
     let source = "proc p {a b} {\n  upvar 1 $a v\n  set v [expr {$b + 1}]\n  return $v\n}\n\
                   proc q {} { p x 1 }\nq\n";

@@ -18,11 +18,6 @@
 
 //! Actual C interpreter result roles and completion transport ownership.
 
-#[allow(unused_imports)]
-use crate::prelude::*;
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
-
 use crate::unit_prelude::ok;
 use tcl_vm::Value;
 use tcl_vm::Vm;

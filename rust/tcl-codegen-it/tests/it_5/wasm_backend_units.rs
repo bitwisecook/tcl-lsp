@@ -16,24 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use std::collections::{HashMap, HashSet};
-#[allow(unused_imports)]
+use std::collections::HashSet;
 use tcl_compiler::compilation_unit::CompilationUnit;
-#[allow(unused_imports)]
-use tcl_compiler::ir::Procedure;
-#[allow(unused_imports)]
-use tcl_compiler::mixed_region_plan::GuardedSelectionEvidence;
-#[allow(unused_imports)]
-use tcl_compiler::native_lowering::NativeTierReport;
-#[allow(unused_imports)]
 use tcl_registry::CommandRegistry;
-#[allow(unused_imports)]
-use tcl_runtime_api::codegen_abi::{
-    CodegenAbiImportId, WASM32_CODEGEN_DATA_START, WASM32_COMPLETION_SIZE, WASM32_POINTER_BYTES,
-};
-#[allow(unused_imports)]
-use tcl_syntax::expr::{BinOp, ExprNode};
 
 use tcl_codegen::codegen::wasm::*;
 
@@ -76,8 +61,6 @@ fn native_source_unit_borrowed(
     );
     crate::test_support::RetainedNativeUnit::new(unit, owner)
 }
-
-/// Plan the top-level statements of `source` under the full analysed tier.
 
 /// The hosted module `source` compiles to for `release`, as WAT.
 fn wat_of(release: &str, source: &str) -> String {

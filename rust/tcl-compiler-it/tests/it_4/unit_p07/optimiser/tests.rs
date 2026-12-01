@@ -50,8 +50,8 @@ use tcl_compiler::optimiser::*;
 
 #[test]
 fn run_passes_empty_source_produces_nothing() {
-    crate::install_surfaces();
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let cu = CompilationUnit::build_for("", &registry, false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
@@ -64,8 +64,8 @@ fn run_passes_empty_source_produces_nothing() {
 
 #[test]
 fn run_passes_empty_list_is_noop() {
-    crate::install_surfaces();
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let cu = CompilationUnit::build_for("set x 1", &registry, false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());

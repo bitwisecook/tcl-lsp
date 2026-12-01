@@ -22,8 +22,8 @@ use super::*;
 
 #[test]
 fn original_procedure_facts_retain_each_current_declaration_site() {
-    crate::common::install_surfaces();
     use salsa::Setter as _;
+    crate::common::install_surfaces();
     let mut db = TclDatabase::default();
     let source = "proc repeated {} {return FIRST}\nproc repeated {} {return SECOND}";
     let file = SourceFile::new(&db, source.to_owned(), "tcl8.6".to_owned(), None);
@@ -86,8 +86,8 @@ fn project_procedure_facts_keep_missing_file_inputs_unavailable() {
 
 #[test]
 fn file_decls_match_file_analysis() {
-    crate::common::install_surfaces();
     use std::collections::BTreeSet;
+    crate::common::install_surfaces();
     let db = TclDatabase::default();
     let src = "proc p {} {}\noo::class create K {}\nnamespace eval z { proc q {} {} }\n";
     let file = SourceFile::new(&db, src.to_owned(), "tcl".to_owned(), None);
@@ -104,8 +104,8 @@ fn file_decls_match_file_analysis() {
 
 #[test]
 fn item_sigs_track_signatures() {
-    crate::common::install_surfaces();
     use tcl_compiler::analyser::ItemKind;
+    crate::common::install_surfaces();
     let db = TclDatabase::default();
     let file = SourceFile::new(
         &db,
@@ -125,8 +125,8 @@ fn item_sigs_track_signatures() {
 
 #[test]
 fn item_tree_recomputes_on_edit() {
-    crate::common::install_surfaces();
     use salsa::Setter as _;
+    crate::common::install_surfaces();
     let mut db = TclDatabase::default();
     let file = SourceFile::new(&db, "proc a {} {}\n".to_owned(), "tcl".to_owned(), None);
     assert!(file_decls(&db, file).procs.contains("::a"));
@@ -171,8 +171,8 @@ fn procedure_stubs_follow_the_documents_parameter_grammar() {
 
 #[test]
 fn a_sibling_procedure_declared_to_the_caller_keeps_it_proved() {
-    crate::common::install_surfaces();
     use salsa::Setter as _;
+    crate::common::install_surfaces();
 
     let mut db = TclDatabase::default();
     let cfg = cfg(&db);
@@ -228,8 +228,8 @@ fn a_sibling_procedure_declared_to_the_caller_keeps_it_proved() {
 /// waking the whole workspace.
 #[test]
 fn project_proc_names_firewall() {
-    crate::common::install_surfaces();
     use salsa::Setter as _;
+    crate::common::install_surfaces();
     let mut db = TclDatabase::default();
     let a = SourceFile::new(
         &db,

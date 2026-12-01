@@ -106,8 +106,8 @@ fn an_expression_script_cannot_preserve_an_increment_shape() {
 
 #[test]
 fn joined_numeric_producers_retain_only_their_closed_current_category() {
-    crate::install_surfaces();
     use tcl_registry::TclType;
+    crate::install_surfaces();
     for (left, right, expected) in [
         ("[llength {a b}]", "[expr {$raw<<1}]", Some(TclType::Int)),
         (

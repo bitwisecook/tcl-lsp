@@ -142,8 +142,8 @@ fn i230_message_keeps_braced_var_spelling() {
 /// there, and a name no handler binds still is.
 #[test]
 fn the_existence_branch_fact_is_stored_once() {
-    crate::install_surfaces();
     use tcl_compiler::sccp::BranchFactKind;
+    crate::install_surfaces();
     let src = "proc f {a} {\n    if {[info exists b]} { puts hi }\n    if {1} { puts one }\n}\n";
     let registry = tcl_registry::CommandRegistry::build_default();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(src, &registry, false);
@@ -213,7 +213,7 @@ fn native_existence_result(
         ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
     };
     let analysis = Analyser::new()
-        .with_source_analysis_entry(std::sync::Arc::new(entry))
+        .with_source_analysis_entry(std::sync::Arc::from(entry))
         .analyse(src, dialect);
     crate::unit_support::native_entry::RetainedNativeFixture::new(analysis, owner)
 }
@@ -295,7 +295,7 @@ fn info_exists_actual_folds_do_not_borrow_declaration_or_missing_entry() {
         ..Default::default()
     };
     let result = Analyser::new()
-        .with_source_analysis_entry(std::sync::Arc::new(unknown))
+        .with_source_analysis_entry(std::sync::Arc::from(unknown))
         .analyse(&format!("{declaration}; f VALUE"), "tcl8.6");
     assert!(
         !result

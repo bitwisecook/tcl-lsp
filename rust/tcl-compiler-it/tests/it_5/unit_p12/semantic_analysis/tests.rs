@@ -33,10 +33,10 @@ use tcl_source::words::NodeId;
 
 #[test]
 fn supplied_semantic_bundle_retains_owner_and_keeps_missing_context_unavailable() {
-    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     use std::sync::Arc;
+    crate::install_surfaces();
     let generation = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let actual = Arc::new(generation.with_command_store(Arc::clone(generation.commands())));
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
@@ -154,11 +154,11 @@ fn evaluated_wrapper_metadata_is_not_an_ordinary_invocation() {
 
 #[test]
 fn guarded_intrinsics_keep_explicit_standalone_and_supplied_protocols() {
-    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     // Metadata-selection control; no Native command or execution receipt is issued.
     use std::sync::Arc;
+    crate::install_surfaces();
     let registry = Arc::new(CommandRegistry::build_default());
     let module = lower_to_ir("string length value", &registry);
     let node = NodeId::from_path(vec![0]);

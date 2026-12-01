@@ -695,7 +695,10 @@ mod conditional_public_tests {
                 .iter()
                 .any(|item| item.name == "::N::Base")
         );
-        assert!(at(source, "Base", &analysis).is_empty());
+        assert_eq!(
+            at(source, "Base", &analysis),
+            [] as [tcl_lsp_core::type_hierarchy::TypeHierarchyItem; 0]
+        );
     }
 
     #[test]

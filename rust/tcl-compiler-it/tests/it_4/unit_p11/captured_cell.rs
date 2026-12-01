@@ -128,9 +128,9 @@ fn namespace_receipts_and_unknown_lifetimes_are_not_repaired_by_names() {
 }
 #[test]
 fn namespace_retirement_preserves_colliding_paths_and_recreated_owners() {
-    crate::install_surfaces();
     use tcl_names::namespace::SourceNamespaceKey;
     use tcl_runtime_api::native_compilation::{NativeInterpreterIdentity, NativeNamespaceContext};
+    crate::install_surfaces();
     let (context, registry) = context();
     let interpreter = NativeInterpreterIdentity {
         owner: NativeInterpreterIdentity::fresh_owner(),
@@ -179,10 +179,10 @@ fn namespace_retirement_preserves_colliding_paths_and_recreated_owners() {
 
 #[test]
 fn deferred_namespace_retirement_uses_only_original_incarnations() {
-    crate::install_surfaces();
     use tcl_names::namespace::SourceNamespaceKey;
     use tcl_names::variable::VariableNamespaceSet;
     use tcl_runtime_api::native_compilation::{NativeInterpreterIdentity, NativeNamespaceContext};
+    crate::install_surfaces();
 
     let (context, registry) = context();
     let interpreter = NativeInterpreterIdentity {

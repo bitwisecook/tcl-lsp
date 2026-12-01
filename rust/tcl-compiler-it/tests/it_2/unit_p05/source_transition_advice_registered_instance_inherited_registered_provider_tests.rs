@@ -61,7 +61,6 @@ fn assert_registered_instance_diagnostics_and_stale_source(
 
 #[test]
 fn original_registered_inherited_provider_controls_schema_table_and_diagnostic_arity() {
-    crate::install_surfaces();
     static METHODS: [SubCommand; 1] = [SubCommand {
         name: "late",
         lifecycle: tcl_registry::lifecycle::Lifecycle::introduced_in("5.0"),
@@ -86,6 +85,7 @@ fn original_registered_inherited_provider_controls_schema_table_and_diagnostic_a
         allow_unknown_methods: false,
         method_prefix_matching: tcl_registry::abbrev::PrefixMatching::Strict,
     };
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     for (factory_package, provider_package, selected) in
@@ -163,7 +163,6 @@ fn original_registered_inherited_provider_controls_schema_table_and_diagnostic_a
 
 #[test]
 fn original_registered_unavailable_superclass_never_donates_unknown_method_warning() {
-    crate::install_surfaces();
     static CLASS: ObjectClassSpec = ObjectClassSpec {
         class_name: "incompletefactory",
         instance_methods: &[],
@@ -171,6 +170,7 @@ fn original_registered_unavailable_superclass_never_donates_unknown_method_warni
         allow_unknown_methods: false,
         method_prefix_matching: tcl_registry::abbrev::PrefixMatching::Strict,
     };
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let mut registry = tcl_registry::CommandRegistry::build_default();

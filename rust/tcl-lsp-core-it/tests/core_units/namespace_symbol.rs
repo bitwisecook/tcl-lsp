@@ -919,7 +919,10 @@ namespace exists n\uD800";
             select_at_offset(unknown, &analysis, cursor),
             ControlFlow::Continue(())
         ));
-        assert!(tcl_lsp_core::definition::definition(unknown, 0, cursor, &analysis).is_empty());
+        assert_eq!(
+            tcl_lsp_core::definition::definition(unknown, 0, cursor, &analysis),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
+        );
         let unknown = "namespace exists [unknown]";
         let analysis = Analyser::new().analyse(unknown, "tcl8.6");
         let cursor = u32::try_from(unknown.find('[').unwrap()).unwrap();

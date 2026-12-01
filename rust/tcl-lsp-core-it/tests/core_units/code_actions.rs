@@ -552,13 +552,13 @@ mod editor_actions {
 
     #[test]
     fn check_actions_honour_disabled_codes() {
-        crate::install_surfaces();
         // A check whose code is disabled (`tclLsp.diagnostics.IRULE5002 = false`)
         // must not offer its quick-fix — otherwise the lightbulb re-surfaces a
         // diagnostic the user turned off.
         use tcl_compiler::compilation_unit::CompilationUnit;
         use tcl_compiler::compiler_checks::run_all_checks;
         use tcl_lexer::LexerConfig;
+        crate::install_surfaces();
 
         let mut registry = tcl_registry::CommandRegistry::build_default();
         registry.load_irules();
@@ -601,9 +601,9 @@ mod editor_actions {
     /// same "don't re-surface a hidden warning" rule as `IRULE5002` above.
     #[test]
     fn check_actions_shimmer_noqa_suppress_honours_disabled_codes() {
-        crate::install_surfaces();
         use tcl_compiler::compilation_unit::CompilationUnit;
         use tcl_compiler::compiler_checks::run_all_checks;
+        crate::install_surfaces();
 
         let registry = tcl_registry::CommandRegistry::build_default();
         let src = "set x hello\nincr x\n";
@@ -636,9 +636,9 @@ mod editor_actions {
     /// command's own indentation, not flush to column 0.
     #[test]
     fn check_actions_shimmer_noqa_suppress_matches_indentation() {
-        crate::install_surfaces();
         use tcl_compiler::compilation_unit::CompilationUnit;
         use tcl_compiler::compiler_checks::run_all_checks;
+        crate::install_surfaces();
 
         let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
         let src = "proc f {} {\n    set x [string repeat 1 2]\n    incr x\n}\n";
@@ -676,10 +676,10 @@ mod editor_actions {
     /// quick-fix nor a suppress action for a line that is already suppressed.
     #[test]
     fn check_actions_skip_a_diagnostic_a_noqa_already_silences() {
-        crate::install_surfaces();
         use tcl_compiler::analyser::Analyser;
         use tcl_compiler::compilation_unit::CompilationUnit;
         use tcl_compiler::compiler_checks::run_all_checks;
+        crate::install_surfaces();
 
         let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
         let src = "set x [string repeat 1 2]\n# noqa: S100\nincr x\n";
@@ -720,13 +720,13 @@ mod editor_actions {
 
     #[test]
     fn check_actions_surface_irule5002_flow_fix() {
-        crate::install_surfaces();
         // An unguarded `drop` fires IRULE5002 through the compiler-checks
         // pass (not the analyser's `AnalysisResult.diagnostics`), carrying an
         // "insert event disable all + return" fix.  The provider must lift it.
         use tcl_compiler::compilation_unit::CompilationUnit;
         use tcl_compiler::compiler_checks::run_all_checks;
         use tcl_lexer::LexerConfig;
+        crate::install_surfaces();
 
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
         let src = "when CLIENT_ACCEPTED { drop }\n";
@@ -784,9 +784,9 @@ mod editor_actions {
     /// only lifting `diag.fixes`.
     #[test]
     fn check_actions_surface_shimmer_noqa_suppress_action() {
-        crate::install_surfaces();
         use tcl_compiler::compilation_unit::CompilationUnit;
         use tcl_compiler::compiler_checks::run_all_checks;
+        crate::install_surfaces();
 
         let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
         let src = "set x [string repeat 1 2]\nincr x\n";
@@ -2841,10 +2841,10 @@ mod original_package_suggestions {
 
     #[test]
     fn original_logical_package_hint_uses_selected_namespace_owner_not_package_spelling() {
-        crate::install_surfaces();
         // naming.core.original-package-source-action-context
         // docs/design/analysis/name-resolution-proofs/core-original-package-source-action-context.md
         use std::sync::Arc;
+        crate::install_surfaces();
         let input = selected_namespace_package_input();
         let context = input.context_registry();
         let store = Arc::clone(context.commands());
@@ -2899,10 +2899,10 @@ mod original_package_suggestions {
 
     #[test]
     fn original_package_hint_keeps_literal_position_case_and_existing_require_guards() {
-        crate::install_surfaces();
         // naming.core.original-package-source-action-context
         // docs/design/analysis/name-resolution-proofs/core-original-package-source-action-context.md
         use std::sync::Arc;
+        crate::install_surfaces();
         let input = selected_namespace_package_input();
         let context = input.context_registry();
         let store = Arc::clone(context.commands());
@@ -2932,10 +2932,10 @@ mod original_package_suggestions {
 
     #[test]
     fn original_package_hint_declines_conflicting_unowned_and_foreign_context_rows() {
-        crate::install_surfaces();
         // naming.core.original-package-source-action-context
         // docs/design/analysis/name-resolution-proofs/core-original-package-source-action-context.md
         use std::sync::Arc;
+        crate::install_surfaces();
         let input = selected_namespace_package_input();
         let context = input.context_registry();
         let store = Arc::clone(context.commands());
@@ -3665,7 +3665,10 @@ mod context_actions {
         // A real source-only taint issuer supplies no Normal or Native effect grant.
         let source = "set x [gets stdin]\nsubst $x\n";
         let (analysis, diagnostic) = issued_logical(source, "T100");
-        assert!(!actions(source, &analysis, &diagnostic).is_empty());
+        assert_ne!(
+            actions(source, &analysis, &diagnostic),
+            [] as [tcl_lsp_core::code_actions::CodeAction; 0]
+        );
         let input = analysis.resolved_input.as_ref().unwrap();
         let older_context = tcl_registry::model::resolve_environment("tcl8.4")
             .default_context_registry()

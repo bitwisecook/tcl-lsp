@@ -34,6 +34,7 @@
 //! private VM state (plan item 499 records the rest).
 
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 
 /// Keep in step with `driver` in `tests/data/script_oracle/capture.py`.
 const DRIVER_HEAD: &str = "set __code [catch {\n";
@@ -109,11 +110,13 @@ pub(crate) fn check(
                 Ok(completion) if shell.starts_with("jimsh-") => {
                     let bytes = crate::fixture::bytes(&vm, &completion.result);
                     String::from_utf8(bytes).unwrap_or_else(|error| {
-                        let hex: String = error
+                        let hex = error
                             .as_bytes()
                             .iter()
-                            .map(|byte| format!("{byte:02x}"))
-                            .collect();
+                            .fold(String::new(), |mut hex, byte| {
+                                write!(hex, "{byte:02x}").unwrap();
+                                hex
+                            });
                         format!("hex:{hex}")
                     })
                 }

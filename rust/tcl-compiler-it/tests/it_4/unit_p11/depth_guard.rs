@@ -390,8 +390,8 @@ fn cap_deep_structured_if_ir_clones_and_compares_within_the_budget() {
 /// chain once per level; that chain must fit the per-level budget.
 #[test]
 fn deep_namespace_eval_lowering_fits_the_budget() {
-    crate::install_surfaces();
     use std::fmt::Write as _;
+    crate::install_surfaces();
     let depth = MAX_SOURCE_NEST_DEPTH.0 as usize + 16;
     let nested = |leaf: &str| {
         let mut source = String::new();

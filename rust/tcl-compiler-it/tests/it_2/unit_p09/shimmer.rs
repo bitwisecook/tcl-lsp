@@ -26,7 +26,6 @@ mod source_context;
 mod thunking;
 mod use_site;
 
-#[allow(unused_imports)]
 pub(crate) use tcl_compiler::shimmer::*;
 
 /// First-use commitments per SSA symbol of one function: the versions'
@@ -77,7 +76,7 @@ pub(crate) fn first_use_commitments_for_cu(
 /// kept with that interpreter for the representation-projection controls.
 pub(crate) fn retained_representation_unit(
     source: &str,
-    context: std::sync::Arc<tcl_registry::model::ContextRegistry>,
+    context: &std::sync::Arc<tcl_registry::model::ContextRegistry>,
 ) -> crate::unit_support::native_entry::RetainedNativeUnit {
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let (owner, captured) =
@@ -99,25 +98,18 @@ pub(crate) fn retained_representation_unit(
             declared_commands: None,
         },
         Some(&entry),
-        std::sync::Arc::clone(&context),
+        std::sync::Arc::clone(context),
     );
     crate::unit_support::native_entry::RetainedNativeFixture::new(unit, owner)
 }
 
 mod tests {
-    #[allow(unused_imports)]
     use self::src_scope::*;
-    #[allow(unused_imports)]
     mod src_scope {
-        pub use std::collections::{HashMap, HashSet};
-        pub use tcl_compiler::cfg::{BlockId, Function as CfgFunction};
+
         pub use tcl_compiler::shimmer::*;
-        pub use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot;
-        pub use tcl_compiler::ssa::{SsaFunction, ValueKey};
-        pub use tcl_compiler::types::TypeLattice;
-        pub use tcl_core_types::DiagCode;
-        pub use tcl_lexer::Span;
-        pub use tcl_registry::{BytePayloadSpec, CommandRegistry, TclType};
+
+        pub use tcl_registry::TclType;
     }
     use tcl_registry::CommandRegistry;
 
@@ -133,7 +125,7 @@ mod tests {
         let registry = context.commands();
         let unit = crate::unit_p09::shimmer::retained_representation_unit(
             "set value {1 2 3}; llength $value",
-            std::sync::Arc::clone(&context),
+            &context,
         );
         let original =
             crate::unit_p09::shimmer::first_use_commitments_for_function(&unit.top_level, registry);

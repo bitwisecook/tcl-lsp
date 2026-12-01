@@ -338,7 +338,7 @@ fn event_function_owner_uses_actual_body_identity_and_ignores_report_names() {
     assert_foreign_registry_body(&unit, ordinary_id, &ordinary);
     ordinary.original_hosted_procedure_body = ordinary
         .original_hosted_procedure_body
-        .map(|card| std::sync::Arc::new(card.as_ref().clone()));
+        .map(|card| std::sync::Arc::from(card.as_ref().clone()));
     assert!(
         hosted_procedure_body_for_function(
             &unit.ir_module,
@@ -350,7 +350,7 @@ fn event_function_owner_uses_actual_body_identity_and_ignores_report_names() {
     );
     forged.irules_event_body = forged
         .irules_event_body
-        .map(|event| std::sync::Arc::new(event.as_ref().clone()));
+        .map(|event| std::sync::Arc::from(event.as_ref().clone()));
     assert!(event_body_for_function(&unit.ir_module, id, &forged, context.commands()).is_none());
     assert_reissued_body_owners(&unit, id, original, &context, source);
 }

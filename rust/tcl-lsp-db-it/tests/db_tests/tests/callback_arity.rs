@@ -137,10 +137,10 @@ fn original_callback_diagnostics_keep_the_public_typed_subject() {
 
 #[test]
 fn original_callback_signature_query_updates_headers_without_tail_substitution() {
-    crate::common::install_surfaces();
     // naming.diagnostic.original-callback-signature-subject
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-callback-signature-subject.md
     use salsa::Setter as _;
+    crate::common::install_surfaces();
     let mut db = TclDatabase::default();
     let definitions = SourceFile::new(&db,"namespace eval a {proc cb {one} {return FIRST}}\nnamespace eval b {proc cb {one two} {return 0}}".to_owned(),"tcl9.0".to_owned(),None);
     let call_source = "lsort -command ::a::cb {3 1 2}";

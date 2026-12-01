@@ -428,8 +428,8 @@ fn project_class_cards_require_selected_constructor_shape_and_compatible_inputs(
 
 #[test]
 fn project_constructor_body_coverage_retains_actual_explicit_source_attempt() {
-    crate::install_surfaces();
     use tcl_compiler::command_binding::OriginalSourceConstructorBodyDisposition as D;
+    crate::install_surfaces();
     for dialect in ["tcl", "tcl8.6", "tcl9.0"] {
         let library_source = "oo::class create C {constructor {} { }; method ping {} {}}";
         let library = cards(library_source, dialect);

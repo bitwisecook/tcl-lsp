@@ -108,14 +108,14 @@ const IDX79_HAZARD: &str = r#"oo::class create Vector3d {
 }
 "#;
 
-const IDX79_SAFE: &str = r#"oo::class create Vector3d {
+const IDX79_SAFE: &str = r"oo::class create Vector3d {
     method X {} { return 1 }
     method Get {} { return [my X] }
     export X Get
 }
 set v [Vector3d new]
 puts [$v X]
-"#;
+";
 
 // Source test: rename::conditional_source_alpha_tests::conditional_source_alpha_preserves_supplementary_unicode_source_geometry
 #[test]
@@ -314,8 +314,8 @@ fn rename_006_an_undispatched_map_target_refuses_rather_than_leave_the_map_stale
 // Source test: rename::tests::commands::cross_document_symbol_edits_apply_the_ensemble_map_gate_1281
 #[test]
 fn rename_007_cross_document_symbol_edits_apply_the_ensemble_map_gate_1281() {
-    crate::install_surfaces();
     use tcl_lsp_core::workspace_index::WorkspaceIndex;
+    crate::install_surfaces();
 
     let map_lib = analyse_tcl(
         "namespace eval ::app::widget {}\n\
@@ -361,8 +361,8 @@ fn rename_007_cross_document_symbol_edits_apply_the_ensemble_map_gate_1281() {
 // Source test: rename::tests::commands::cross_document_symbol_edits_leaves_wildcard_imported_call_site_untouched
 #[test]
 fn rename_008_cross_document_symbol_edits_leaves_wildcard_imported_call_site_untouched() {
-    crate::install_surfaces();
     use tcl_lsp_core::workspace_index::WorkspaceIndex;
+    crate::install_surfaces();
     // The wildcard import resolves `app.tcl`'s bare `helper` to the export:
     // tclsh 8.6.18 and 9.0.4 fail with `invalid command name` after a
     // declaration-only rename, so no partial edit set is offered.
@@ -382,8 +382,8 @@ fn rename_008_cross_document_symbol_edits_leaves_wildcard_imported_call_site_unt
 // Source test: rename::tests::commands::cross_document_symbol_edits_rewrite_import_pattern_and_rename_old_word
 #[test]
 fn rename_009_cross_document_symbol_edits_rewrite_import_pattern_and_rename_old_word() {
-    crate::install_surfaces();
     use tcl_lsp_core::workspace_index::WorkspaceIndex;
+    crate::install_surfaces();
     // `::mymod::helper` is imported by `::app` and renamed-away in a third
     // file; renaming the source must rewrite the `namespace import` pattern
     // and the `rename` OLD word so both stay bound to the new name — but
@@ -1543,8 +1543,8 @@ fn rename_050_untargeted_member_target_answers_only_inside_the_class_body() {
 // Source test: rename::tests::member_targets::workspace_callback_dispatch_obeys_mixin_mro_over_child_override
 #[test]
 fn rename_051_workspace_callback_dispatch_obeys_mixin_mro_over_child_override() {
-    crate::install_surfaces();
     use tcl_lsp_core::workspace_index::{MethodAccess, WorkspaceIndex};
+    crate::install_surfaces();
 
     let base = analyse("oo::class create Base { method read {} {} }\n");
     let mixin = analyse("oo::class create Mixin { method read {} {} }\n");
@@ -1585,8 +1585,8 @@ fn rename_051_workspace_callback_dispatch_obeys_mixin_mro_over_child_override() 
 // Source test: rename::tests::member_targets::workspace_rejects_inherited_namespace_wrapped_external_private_callback
 #[test]
 fn rename_052_workspace_rejects_inherited_namespace_wrapped_external_private_callback() {
-    crate::install_surfaces();
     use tcl_lsp_core::workspace_index::WorkspaceIndex;
+    crate::install_surfaces();
 
     let base_src = "oo::class create Base {\n    method read {} {}\n    unexport read\n}\n";
     let child_src = "oo::class create Child {\n    superclass Base\n    method wire {chan} {\n        fileevent $chan readable [namespace code [list [self] read]]\n    }\n}\n";
@@ -1611,8 +1611,8 @@ fn rename_052_workspace_rejects_inherited_namespace_wrapped_external_private_cal
 // Source test: rename::tests::member_targets::workspace_resolves_inherited_namespace_wrapped_callback_with_internal_access
 #[test]
 fn rename_053_workspace_resolves_inherited_namespace_wrapped_callback_with_internal_access() {
-    crate::install_surfaces();
     use tcl_lsp_core::workspace_index::{MethodAccess, WorkspaceIndex};
+    crate::install_surfaces();
 
     let base_src = "oo::class create Base {\n    method read {} {}\n    unexport read\n}\n";
     let child_src = "oo::class create Child {\n    superclass Base\n    method wire {chan} {\n        fileevent $chan readable [namespace code [list my read]]\n    }\n}\n";
@@ -3396,8 +3396,8 @@ fn rename_119_namespace_variable_rename_requires_current_source_symbols() {
         "namespace eval ::N {set changed 1; puts $changed}"
     );
     let changed_source = "namespace eval ::N {set other 1; puts $other}";
-    assert!(
-        namespace_variable_rename_edits(changed_source, &analysis, "::N::value", "changed")
-            .is_empty()
+    assert_eq!(
+        namespace_variable_rename_edits(changed_source, &analysis, "::N::value", "changed"),
+        [] as [tcl_lsp_core::rename::TextEdit; 0]
     );
 }

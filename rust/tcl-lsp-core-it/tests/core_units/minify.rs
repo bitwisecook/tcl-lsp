@@ -84,7 +84,7 @@ const BODY_CALL: &str = " {$x} {\n    # c\n    puts a\n}\n";
 fn lexical_default(source: &str, analysis: &AnalysisResult) -> Result<String, MinifyRefusal> {
     let result = minify_with_analysis(source, analysis, MinifyOptions::default());
     if let Some(refusal) = result.refusals.first() {
-        Err(refusal.clone())
+        Err(*refusal)
     } else {
         Ok(result.source)
     }
@@ -1456,8 +1456,8 @@ mod tests {
     }
     #[test]
     fn deeply_nested_if_survives_minify() {
-        crate::install_surfaces();
         const DEPTH: usize = 2000;
+        crate::install_surfaces();
         let mut src = String::new();
         for _ in 0..DEPTH {
             src.push_str("if {1} {\n");

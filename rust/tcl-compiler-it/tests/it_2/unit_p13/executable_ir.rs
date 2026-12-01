@@ -1332,11 +1332,11 @@ fn substitutions_complete_before_generic_invocation() {
 
 #[test]
 fn supplied_executable_metadata_keeps_availability_inside_nested_regions() {
-    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     // Fixed IR metadata control, without a Native entry or execution claim.
     use std::sync::Arc;
+    crate::install_surfaces();
     let baseline = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let mut registry = baseline
         .commands()

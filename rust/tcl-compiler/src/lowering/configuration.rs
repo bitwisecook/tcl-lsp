@@ -305,20 +305,6 @@ impl<'r> Lowerer<'r> {
         self
     }
 
-    /// Replace the default fresh entry of the retained input with an explicit
-    /// unknown prior history.
-    #[cfg(test)]
-    #[must_use]
-    pub(crate) fn with_explicit_unknown_entry(mut self) -> Self {
-        let input = self
-            .metadata_input
-            .clone()
-            .expect("retained analysis input");
-        let entry = crate::command_binding::SourceAnalysisEntry::unknown_history_for_test(&input);
-        self.set_source_analysis_options(entry.options());
-        self
-    }
-
     /// Retain the complete caller input independently of execution entry.
     /// Missing or foreign source metadata cannot acquire a profile fallback.
     #[must_use]

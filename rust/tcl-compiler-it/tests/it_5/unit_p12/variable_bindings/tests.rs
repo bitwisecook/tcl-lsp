@@ -443,8 +443,8 @@ fn alias_chain_retargeting_follows_the_runtime_link_policy() {
 
 #[test]
 fn trace_callbacks_follow_operation_and_exact_element_address() {
-    crate::install_surfaces();
     use tcl_registry::TraceOperation::{Read, Unset, Write};
+    crate::install_surfaces();
     let first = "trace add variable a(k) write callback";
     with_probe_state(first, "tcl8.6", |state, registry| {
         assert!(resolve_literal_access("a(k)", state, false, registry, Write).observed);
@@ -466,8 +466,8 @@ fn trace_callbacks_follow_operation_and_exact_element_address() {
 
 #[test]
 fn braced_substitution_preserves_literal_element_and_dollar_name() {
-    crate::install_surfaces();
     use tcl_registry::TraceOperation::Read;
+    crate::install_surfaces();
     with_probe_state(
         "trace add variable {a($i)} read callback\ntrace add variable {$x} read callback",
         "tcl8.6",
@@ -513,8 +513,8 @@ fn scalar_unset_preserves_alias() {
 
 #[test]
 fn unset_removes_element_trace_before_recreation() {
-    crate::install_surfaces();
     use tcl_registry::TraceOperation::Write;
+    crate::install_surfaces();
     let element = "set a(k) 1\ntrace add variable a(k) write callback\nunset a(k)";
     with_probe_state(element, "tcl8.6", |state, registry| {
         assert!(!resolve_literal_access("a(k)", state, false, registry, Write).observed);
@@ -548,8 +548,8 @@ fn exact_trace_removal_counts_duplicates_and_tracks_cells_across_alias_retargeti
 
 #[test]
 fn namespace_deletion_removes_trace_registrations_from_old_cells() {
-    crate::install_surfaces();
     use tcl_registry::TraceOperation::Write;
+    crate::install_surfaces();
     with_probe_state(
         "namespace eval ::N {}\n\
          trace add variable ::N::x write callback\n\

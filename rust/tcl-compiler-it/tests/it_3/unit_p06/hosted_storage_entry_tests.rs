@@ -21,8 +21,8 @@ use tcl_compiler::command_binding::*;
 // Implementation contract: naming.variable.hosted-storage-context
 // docs/design/analysis/name-resolution-proofs/variable-hosted-storage-context.md
 fn hosted_storage_entry_is_independent_of_registry_and_source_name_policy() {
-    crate::install_surfaces();
     use tcl_registry::f5::BigIpExecutionContext;
+    crate::install_surfaces();
     let entry = SourceAnalysisEntry {
         hosted_execution_context: Some(BigIpExecutionContext::TmmIRule),
         ..Default::default()

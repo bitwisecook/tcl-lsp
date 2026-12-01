@@ -789,8 +789,8 @@ fn constructor_lens_carries_class_constructor_key_qname() {
 
 #[test]
 fn proc_lens_counts_cross_document_calls() {
-    super::install_surfaces();
     use tcl_lsp_core::workspace_index::WorkspaceIndex;
+    super::install_surfaces();
     // lib.tcl defines `helper` with no local callers;
     // consumer.tcl calls it twice.
     let lib_src = "proc helper {} {}\n";

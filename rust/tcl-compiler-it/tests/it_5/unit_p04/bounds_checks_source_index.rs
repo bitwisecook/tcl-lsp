@@ -23,10 +23,7 @@ use tcl_compiler::analyser::DiagnosticSubject;
 use tcl_compiler::analyser::RegistrySourceDiagnosticKind;
 
 use tcl_compiler::analyser::types::Diagnostic;
-use tcl_compiler::analyser::types::Severity;
 use tcl_core_types::DiagCode;
-use tcl_registry::SourceIndexBounds as Kind;
-use tcl_registry::SourceIndexBoundsInvocation;
 
 use std::sync::Arc;
 use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};

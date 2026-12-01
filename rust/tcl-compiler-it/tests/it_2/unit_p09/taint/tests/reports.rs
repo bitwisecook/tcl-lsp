@@ -249,9 +249,9 @@ fn public_module_warning_projection_requires_matching_source_owners() {
 
 #[test]
 fn taint_warnings_emitted_in_deterministic_proc_order() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::model::ingress::resolve_environment;
+    crate::install_surfaces();
 
     // Later declaration aaa sorts first. Each eval has one warning. On the
     // older C releases and Jim, exec also has two independent policies at $p.

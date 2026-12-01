@@ -22,11 +22,11 @@ use super::*;
 
 #[test]
 fn formal_count_project_headers_keep_the_selected_c_and_jim_contract() {
-    crate::common::install_surfaces();
     // naming.database.original-formal-count-header
     // docs/design/analysis/name-resolution-proofs/database-original-formal-count-header.md
     use salsa::Setter as _;
     use tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin;
+    crate::common::install_surfaces();
     for (dialect, minimum, grammar) in [
         ("tcl8.4", 3, tcl_dialect::ParameterGrammar::Tcl),
         ("tcl8.5", 3, tcl_dialect::ParameterGrammar::Tcl),
@@ -84,10 +84,10 @@ fn formal_count_project_headers_keep_the_selected_c_and_jim_contract() {
 
 #[test]
 fn original_project_headers_keep_opaque_slots_and_body_free_arity() {
-    crate::common::install_surfaces();
     // Proof naming.database.original-header-arity:
     // docs/design/analysis/name-resolution-proofs/database-original-header-arity.md
     use salsa::Setter as _;
+    crate::common::install_surfaces();
     let mut db = TclDatabase::default();
     let file = SourceFile::new(
         &db,
@@ -179,8 +179,8 @@ proc p\uD801 {a b} {return SECOND}"
 /// selected signature changes.
 #[test]
 fn project_command_arities_firewall() {
-    crate::common::install_surfaces();
     use salsa::Setter as _;
+    crate::common::install_surfaces();
     let mut db = TclDatabase::default();
     let a = SourceFile::new(
         &db,

@@ -21,16 +21,7 @@
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::analyser::logical_variable_alpha::*;
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
-use tcl_compiler::registry_invocation::source_structure::source_registry_words;
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
-use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot;
-use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
-use tcl_lexer::ExecutablePart;
-use tcl_lexer::SourceImage;
 use tcl_lexer::Span;
-use tcl_registry::resolved_invocation::SourceCallbackRetention;
-use tcl_registry::resolved_invocation::SourceExecutableValueCapability;
 
 use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
 

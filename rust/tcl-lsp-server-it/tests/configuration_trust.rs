@@ -147,7 +147,7 @@ async fn trust_workspace(
     let task = tokio::spawn(async move {
         Server::new(server_read, server_write, socket)
             .serve(service)
-            .await
+            .await;
     });
     let options = initial_trust.map_or(Value::Null, |trust| json!({"workspaceTrust":trust}));
     let params = json!({"capabilities":{"workspace":{"configuration":true,"workspaceFolders":true}},"rootUri":root_uri,"workspaceFolders":[{"uri":root_uri,"name":"trust"}],"initializationOptions":options});

@@ -16,10 +16,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use crate::prelude::*;
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
 use tcl_vm::Value;
 
 /// The shared `lset` core backs the compiled `INST_LSET_LIST`/`INST_LSET_FLAT`

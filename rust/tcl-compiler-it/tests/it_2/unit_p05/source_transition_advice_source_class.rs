@@ -750,8 +750,8 @@ fn snit_type_command_dispatches_its_typemethod_through_the_source_class() {
 /// class-side target; a qualifier naming no source class joins nothing.
 #[test]
 fn itcl_class_proc_calls_join_the_qualifying_source_class() {
-    crate::install_surfaces();
     use tcl_compiler::registry_invocation::source_structure::source_class_proc_call_at;
+    crate::install_surfaces();
     let source = concat!(
         "itcl::class Factory {\n",
         "    proc make {} { return 1 }\n",
@@ -800,8 +800,8 @@ fn itcl_class_proc_calls_join_the_qualifying_source_class() {
 /// reachable only as `Class::name`.
 #[test]
 fn itcl_two_word_form_is_construction_even_over_a_class_proc_name() {
-    crate::install_surfaces();
     use tcl_compiler::registry_invocation::source_structure::source_class_proc_call_at;
+    crate::install_surfaces();
     let source =
         "itcl::class Factory {\n    proc make {} {\n        return 1\n    }\n}\nFactory make\n";
     let analysis = Analyser::new().analyse(source, "tcl8.6").clone();
@@ -821,8 +821,8 @@ fn itcl_two_word_form_is_construction_even_over_a_class_proc_name() {
 
 #[test]
 fn c_source_class_query_preserves_independently_completed_world() {
-    crate::install_surfaces();
     use tcl_compiler::registry_invocation::source_structure::source_class_declaration_at;
+    crate::install_surfaces();
     let source =
         "namespace eval outer {namespace eval inner {oo::class create Widget {method m {} {}}}}";
     let offset = u32::try_from(source.find("oo::class").unwrap()).unwrap();
@@ -852,6 +852,7 @@ fn c_source_class_query_preserves_independently_completed_world() {
 
 #[test]
 fn c_source_namespace_class_after_unentered_definition_body_keeps_unknown_mutation() {
+    use tcl_compiler::registry_invocation::source_structure::source_class_declaration_at;
     crate::install_surfaces();
     // naming.source.original-class-constructor-call
     // docs/design/analysis/name-resolution-proofs/source-original-class-constructor-call.md
@@ -865,7 +866,6 @@ fn c_source_namespace_class_after_unentered_definition_body_keeps_unknown_mutati
     // tclsh 8.6.18 and 9.0.4 run both sources to completion, and
     // `info commands ::outer::*` answers `::outer::A ::outer::B`.
 
-    use tcl_compiler::registry_invocation::source_structure::source_class_declaration_at;
     for (body, _unknown_mutation) in [
         ("method m {} {}", false),
         ("uplevel 1 {namespace path ::P}", true),

@@ -59,7 +59,9 @@ fn assert_token_stream(tokens: &Value) {
     assert_eq!(data.len() % 5, 0, "LSP tokens have five integers each");
     assert!(data.iter().all(Value::is_u64), "token values are integers");
     assert!(
-        data.chunks_exact(5)
+        data.as_chunks::<5>()
+            .0
+            .iter()
             .all(|token| token[2].as_u64().unwrap() > 0),
         "each token has a positive length"
     );

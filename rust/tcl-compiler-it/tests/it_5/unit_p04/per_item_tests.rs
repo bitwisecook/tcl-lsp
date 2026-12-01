@@ -23,7 +23,6 @@ use tcl_compiler::analyser::per_item::*;
 
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_lexer::Token;
 
 #[test]
 fn counted_class_metadata_requires_original_owner_in_per_item_body() {
@@ -82,13 +81,13 @@ fn eq(src: &str) {
 
 #[test]
 fn original_incremental_callbacks_retain_full_source_targets_and_barriers() {
-    crate::install_surfaces();
     // naming.source.original-callback-procedure-target
     // docs/design/analysis/name-resolution-proofs/source-original-callback-procedure-target.md
     // Incremental and full consumers share the genuine registration-horizon
     // issuer. Empty bodies keep this control on the incremental fast path;
     // no isolated fragment can donate a target or suppress a known barrier.
     use tcl_compiler::command_binding::OriginalSourceCallbackProcedureRefusal::KnownSourceBarrier;
+    crate::install_surfaces();
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         for (source, local, barrier) in [
             ("lsort -command {cb BAKED} {3 1 2}", false, false),

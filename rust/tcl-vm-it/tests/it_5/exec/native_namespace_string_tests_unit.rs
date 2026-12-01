@@ -19,8 +19,6 @@
 //! Original namespace Tail compiler and direct-worker counted-input controls.
 
 use crate::prelude::*;
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
 use tcl_syntax::value::ValueOps;
 
 #[test]

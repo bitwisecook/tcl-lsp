@@ -16,17 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use std::collections::{HashMap, HashSet};
-#[allow(unused_imports)]
-use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
 use tcl_compiler::command_binding::SourceAnalysisOptions;
-#[allow(unused_imports)]
-use tcl_compiler::expr_ast::ExprNode;
-#[allow(unused_imports)]
-use tcl_lexer::{LexerConfig, Span};
-#[allow(unused_imports)]
-use tcl_registry::CommandRegistry;
 use tcl_registry::native_compilation::{
     NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
 };
@@ -266,8 +256,8 @@ fn compiler_rejection_retains_undispatched_native_guard_and_no_analysis_effects(
 
 #[test]
 fn rejected_command_compiler_guard_withdraws_on_original_registration_mutation() {
-    crate::install_surfaces();
     use tcl_runtime_api::native_compilation::NativeCompilerHookPresence;
+    crate::install_surfaces();
 
     let profile = tcl_dialect::DialectProfile::find("tcl8.4").unwrap();
     let entry: crate::test_support::CapturedNativeEntry =
@@ -326,8 +316,8 @@ fn rejected_command_compiler_guard_withdraws_on_original_registration_mutation()
 
 #[test]
 fn closed_fixed_math_absence_is_the_original_rejection_before_later_catch() {
-    crate::install_surfaces();
     use tcl_runtime_api::native_compilation::NativeMathFunctionResolution;
+    crate::install_surfaces();
 
     let profile = tcl_dialect::DialectProfile::find("tcl8.4").unwrap();
     let capture = crate::test_support::captured_native_entry(profile);

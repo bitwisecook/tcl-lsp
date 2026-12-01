@@ -114,13 +114,13 @@ fn top_level_var_untouched_by_any_callee_still_folds() {
 /// complexity ceiling answers `Unavailable(ComplexityGuarded)`.
 #[test]
 fn existence_is_unavailable_at_the_fast_tier() {
-    crate::install_surfaces();
     use tcl_core_types::DiagCode;
+    crate::install_surfaces();
     let reg = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let src = "proc p {} {set x 1; unset x; unset x; puts $x}\n";
     let lifecycle = |cu: CompilationUnit| -> Vec<DiagCode> {
         let mut analyser = tcl_compiler::analyser::Analyser::new();
-        analyser.set_cu_override(Arc::new(cu));
+        analyser.set_cu_override(Arc::from(cu));
         analyser
             .analyse(src, "tcl8.6")
             .diagnostics

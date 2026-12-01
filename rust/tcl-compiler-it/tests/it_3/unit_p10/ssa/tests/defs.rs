@@ -169,8 +169,8 @@ fn defs_of_barrier_variable_vararg_no_partial_defs() {
 /// `command == "test"` special case.
 #[test]
 fn structural_body_indices_tcltest_via_registry() {
-    crate::install_surfaces();
     use tcl_registry::ArgRole;
+    crate::install_surfaces();
     // This is a role-metadata query, not proof of a loaded source command.
     let mut reg = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl9.1").unwrap());
