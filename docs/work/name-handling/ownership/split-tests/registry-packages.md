@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,025 are in the 83 candidate packages below and 1,329 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,038 are in the 86 candidate packages below and 1,316 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -87,3 +87,6 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P81 has 6 installed case-body projection candidates; preserve Tcl, F5 and synthetic descriptor controls while verifying public fixtures.
 - R264-P82 has 6 installed case-clause projection candidates; preserve Tcl, Jim, F5 and old-profile/new-store controls and the recorded baseline failure.
 - R264-P83 has 7 no-install public package-version API candidates using literal Version and VersionReq inputs.
+- R264-P84 has 5 installed registry lookup and provider projection candidates; preserve named cross-surface and synthetic controls.
+- R264-P85 has 1 installed Tk descriptor version-gate candidate; a narrower fixture is unverified.
+- R264-P86 has 7 no-install BPF event/effect candidates; the future items 458–460 owner API remains unverified.
