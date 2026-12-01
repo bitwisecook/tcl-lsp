@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,241 are in the 128 candidate packages below and 1,113 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,250 are in the 130 candidate packages below and 1,104 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -128,3 +128,5 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P126 has 1 no-install Tcl string-is oracle candidate; preserve Tcl 8.6/9.0/9.1 interpreter selection and verify helper dependency direction.
 - R264-P127 has 4 no-install core knowledge completeness candidates using local surface evidence.
 - R264-P128 has 4 installed registry stamp identity candidates; preserve synthetic alias, subcommand and release-window controls.
+- R264-P129 has 4 installed expression-surface candidates; preserve Tcl/F5 profile controls and verify item 117a ownership and exports.
+- R264-P130 has 5 Tcl regexp descriptor rewrite candidates; no current installation is evidenced, while aggregate exports and indirect fixture calls remain unverified.
