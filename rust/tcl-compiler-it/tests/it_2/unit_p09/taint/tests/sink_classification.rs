@@ -153,7 +153,8 @@ fn classify_irules_sink_log() {
     crate::install_surfaces();
     let reg = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let dialect = Some(tcl_dialect::DialectProfile::irules());
-    for (statement, expected) in [("log local0.info $x", DiagCode::Irule3003)] {
+    {
+        let (statement, expected) = ("log local0.info $x", DiagCode::Irule3003);
         let hits = tainted_sinks(reg, statement, dialect);
         assert!(
             hits.iter().any(|(code, _)| *code == expected),
@@ -197,8 +198,8 @@ fn classify_sink_skips_irules_without_dialect_even_when_specs_loaded() {
 /// `read` / `exec` / `socket`.
 #[test]
 fn arch3_tcl_core_source_is_registry_driven() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     // Registry-side: TAINT_SOURCE trait is stamped on these.
     for cmd in ["gets", "read", "exec", "socket"] {

@@ -38,8 +38,8 @@ fn file_analysis_matches_direct_analyse() {
 /// body text to get there — the key shares the analyser's `Arc<str>`.
 #[test]
 fn editing_text_recomputes() {
-    crate::common::install_surfaces();
     use salsa::Setter as _;
+    crate::common::install_surfaces();
     let mut db = TclDatabase::default();
     let config = cfg(&db);
     let file = SourceFile::new(&db, "proc a {} {}\n".to_owned(), "tcl".to_owned(), None);
@@ -84,8 +84,8 @@ impl Drop for RemoveOnDrop {
 
 #[test]
 fn sidecar_stubs_reach_incremental_proc_bodies_and_invalidate() {
-    crate::common::install_surfaces();
     use salsa::Setter as _;
+    crate::common::install_surfaces();
 
     let root = std::env::temp_dir().join(format!(
         "tcl-lsp-sidecar-incremental-{}-{}",

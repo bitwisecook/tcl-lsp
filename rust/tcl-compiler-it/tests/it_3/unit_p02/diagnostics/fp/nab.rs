@@ -351,8 +351,8 @@ fn fp_nab_11_stub_registered_command_silent() {
 // the inner command — W100, unbraced `expr` — fires inside it.
 #[test]
 fn tk_command_option_body_is_analysed() {
-    crate::install_surfaces();
     use crate::unit_support::provider_fixtures::{Provider, analyse};
+    crate::install_surfaces();
     let src = "package require Tk; button .b -command {expr $x+1}";
     let loaded = analyse(src, "tk", &[Provider::Tk]);
     assert!(

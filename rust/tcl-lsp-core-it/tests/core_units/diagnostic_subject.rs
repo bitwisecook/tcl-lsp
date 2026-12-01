@@ -23,13 +23,13 @@ use tcl_lsp_core::diagnostic_subject::{DiagnosticSubjectData, diagnostic_subject
 
 #[test]
 fn callback_alias_transport_keeps_capture_baked_and_suffix_premises() {
-    super::install_surfaces();
     // naming.source.original-callback-procedure-target
     // docs/design/analysis/name-resolution-proofs/source-original-callback-procedure-target.md
     use std::sync::Arc;
     use tcl_compiler::analyser::{
         Analyser, Diagnostic, DiagnosticSubject, Severity, SourceCallbackAritySubject,
     };
+    super::install_surfaces();
     let source = "proc target {a b c d} {}\ninterp alias {} inner {} target INNER\ninterp alias {} outer {} inner OUTER\nlsort -command {outer BAKED} {2 1}";
     let analysis = Analyser::new().analyse(source, "tcl9.0");
     let selection = analysis
@@ -87,7 +87,6 @@ fn callback_alias_transport_keeps_capture_baked_and_suffix_premises() {
 
 #[test]
 fn callback_signature_transport_retains_original_counts_and_source_purpose() {
-    super::install_surfaces();
     // naming.diagnostic.original-callback-signature-subject
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-callback-signature-subject.md
     // Readonly source assessment; the callback is not executed.
@@ -95,6 +94,7 @@ fn callback_signature_transport_retains_original_counts_and_source_purpose() {
     use tcl_compiler::analyser::{
         Analyser, Diagnostic, DiagnosticSubject, ItemTree, Severity, SourceCallbackAritySubject,
     };
+    super::install_surfaces();
     let source = "proc cb {a b} {return 0}\nlsort -command {cb fixed} {3 1 2}";
     let mut analyser = Analyser::new();
     let analysis = analyser.analyse(source, "tcl9.0");
@@ -371,7 +371,6 @@ fn math_transport_preserves_expression_kind_without_reconstructing_a_command() {
 
 #[test]
 fn original_callback_transport_keeps_unavailable_frame_and_registration_premises() {
-    super::install_surfaces();
     // naming.source.original-callback-procedure-target
     // docs/design/analysis/name-resolution-proofs/source-original-callback-procedure-target.md
     // Genuine source signature advice; the callback is not executed and
@@ -380,6 +379,7 @@ fn original_callback_transport_keeps_unavailable_frame_and_registration_premises
     use tcl_compiler::analyser::{
         Analyser, Diagnostic, DiagnosticSubject, Severity, SourceCallbackAritySubject,
     };
+    super::install_surfaces();
     let source = "# tcl-lsp: requires smtp\npackage require smtp\nproc cb {} {}\nsmtp::sendmessage message -tlspolicy ::cb";
     let analysis = Analyser::new().analyse(source, "tcl9.0");
     let selection = analysis

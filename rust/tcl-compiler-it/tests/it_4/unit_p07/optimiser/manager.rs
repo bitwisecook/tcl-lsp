@@ -191,9 +191,9 @@ fn cross_event_vars_reach_code_sinking_before_elimination() {
 /// thread directly.
 #[test]
 fn deeply_nested_if_survives_full_optimiser_pipeline() {
-    crate::install_surfaces();
     const DEPTH: usize = 400;
     const STACK_SIZE: usize = 64 * 1024 * 1024;
+    crate::install_surfaces();
     let mut src = String::new();
     for _ in 0..DEPTH {
         src.push_str("if {1} {\n");
@@ -721,10 +721,10 @@ fn a_break_in_a_for_step_leaves_the_code_after_the_loop_live() {
 
 #[test]
 fn applied_rewrites_never_intersect_on_the_probe_overlap_fixtures() {
-    crate::install_surfaces();
     // Item 244: these probe fixtures once returned intersecting rewrites, so
     // applying every suggestion corrupted the source. Hints are never applied.
     const PROBE: &str = "../../docs/work/name-handling/handover/oo-dispatch-probe";
+    crate::install_surfaces();
     let fixtures = [
         "comments-continuations/c02-semicolon-hash-forms.tcl",
         "constants/folds/c17-string-concat.tcl",

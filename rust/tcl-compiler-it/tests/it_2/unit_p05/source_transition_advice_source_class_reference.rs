@@ -280,11 +280,11 @@ fn original_class_factory_baseclass_replacement_keeps_exact_source_operand_condi
 
 #[test]
 fn original_class_factory_initialiser_descriptor_keeps_provider_release_and_family() {
-    crate::install_surfaces();
     // naming.source.original-class-reference
     // docs/design/analysis/name-resolution-proofs/source-original-class-reference.md
     // Release-window assertions are Registry contracts, not native old-Jim observations.
     use tcl_dialect::model::{DialectPoint, Release};
+    crate::install_surfaces();
     let source = "class C {}";
     let analysis = Analyser::new().analyse(source, "jim");
     let declaration = source_class_declaration_at(source, &analysis, 0).unwrap();

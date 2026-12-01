@@ -16,15 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use tcl_codegen::codegen::values::is_qualified;
-#[allow(unused_imports)]
 use tcl_codegen::codegen::{CodegenCtx, Op};
-#[allow(unused_imports)]
-use tcl_compiler::command_binding::ExecutedScriptWords;
-#[allow(unused_imports)]
-use tcl_compiler::expr_ast::{BinOp, ExprNode};
-#[allow(unused_imports)]
 use tcl_lexer::Span;
 
 use tcl_codegen::codegen::Operand;
@@ -36,10 +28,10 @@ use tcl_registry::Traits;
 
 #[test]
 fn original_try_handler_argument_emission_keeps_the_child_source_scope() {
-    crate::install_surfaces();
     // A `try` handler's commands keep their own literal values: the
     // counted NUL of `"A\u0000B"` is stored through a compiled local.
     use crate::compiled::{has_literal, ops, proc_body};
+    crate::install_surfaces();
     let body = proc_body(
         "tcl8.6",
         "",

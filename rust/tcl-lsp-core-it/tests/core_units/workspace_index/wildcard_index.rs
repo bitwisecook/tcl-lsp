@@ -355,8 +355,14 @@ fn the_settled_target_view_is_served_from_cache_within_a_generation() {
     super::super::install_surfaces();
     let docs = wildcard_import_heavy_workspace(8, 6, 4);
     let index = WorkspaceIndex::from_documents(docs.iter().map(|(uri, a)| (uri.as_str(), a)));
-    assert!(index.linked_invocations_of("::Lib::missing", "").is_empty());
-    assert!(index.linked_invocations_of("::Lib::missing", "").is_empty());
+    assert_eq!(
+        index.linked_invocations_of("::Lib::missing", ""),
+        [] as [&tcl_lsp_core::workspace_index::WorkspaceInvocation; 0]
+    );
+    assert_eq!(
+        index.linked_invocations_of("::Lib::missing", ""),
+        [] as [&tcl_lsp_core::workspace_index::WorkspaceInvocation; 0]
+    );
 }
 
 #[test]
@@ -386,5 +392,8 @@ fn an_import_of_an_unexporting_namespace_admits_no_word() {
     let lib = analyse("namespace eval ::Lib {proc hidden {} {}}\n");
     let app = analyse("source lib.tcl\nnamespace import ::Lib::*\nhidden\n");
     let index = sourced_index([("file:///p/lib.tcl", &lib), ("file:///p/app.tcl", &app)]);
-    assert!(index.linked_invocations_of("::Lib::hidden", "").is_empty());
+    assert_eq!(
+        index.linked_invocations_of("::Lib::hidden", ""),
+        [] as [&tcl_lsp_core::workspace_index::WorkspaceInvocation; 0]
+    );
 }

@@ -144,8 +144,8 @@ fn original_dataflow_warnings_keep_selected_source_availability_and_path_ordinal
 
 #[test]
 fn deeply_nested_namespaces_survive_symbol_graph() {
-    super::install_surfaces();
     const DEPTH: usize = 80;
+    super::install_surfaces();
     let mut source = String::new();
     for i in 0..DEPTH {
         let _ = writeln!(source, "namespace eval ns{i} {{");

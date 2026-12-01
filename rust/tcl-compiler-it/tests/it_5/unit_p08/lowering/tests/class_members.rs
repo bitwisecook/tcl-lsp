@@ -638,11 +638,10 @@ fn class_variable_source_union_keeps_decoded_names_and_slot_operation_boundaries
             &format!("oo::class create C {{{body}; method m {{}} {{}}}}"),
             &registry,
         );
-        module
-            .methods
-            .unique_display("::C::m")
-            .map(|(_, method)| method.instance_vars.clone())
-            .unwrap_or_else(|| panic!("{body}: no method ::C::m"))
+        module.methods.unique_display("::C::m").map_or_else(
+            || panic!("{body}: no method ::C::m"),
+            |(_, method)| method.instance_vars.clone(),
+        )
     };
     let names = vars(r"variable -set {} {$counter} {brace{name}} {-dash}; variable \$counter");
     for name in ["", "$counter", "brace{name}", "-dash"] {

@@ -1174,8 +1174,7 @@ fn logical_qualified_head_colours_keep_original_decoded_boundaries() {
                 "namespace",
                 modifier("defaultLibrary")
             ),
-            "{source}: {:?}",
-            source
+            "{source}: {source:?}"
         );
         assert!(
             colour_at(
@@ -1185,8 +1184,7 @@ fn logical_qualified_head_colours_keep_original_decoded_boundaries() {
                 "function",
                 modifier("defaultLibrary")
             ),
-            "{source}: {:?}",
-            source
+            "{source}: {source:?}"
         );
     }
 }

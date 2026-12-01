@@ -30,8 +30,6 @@ pub(crate) mod host_structure_observer;
 pub use host_structure_observer::{HostStructureTraceGuard, begin_host_structure_trace};
 
 mod original_procedure_call;
-#[cfg(test)]
-pub(crate) use original_procedure_call::OriginalSourceProcedureCall;
 #[doc(hidden)]
 pub use original_procedure_call::{
     OriginalProcedureMayDependencies, original_authored_body_procedure_calls_for_module,
@@ -299,8 +297,6 @@ pub use native_compilation::{
     proved_native_admitted_inline_operation, proved_native_inline_body_context,
     proved_native_inline_operation, static_command_word,
 };
-#[cfg(test)]
-pub(crate) use normal_representation::ConditionalIndexAccessAdvice;
 use normal_representation::NormalRepresentationProof;
 pub use normal_representation::{
     NormalIndexAccess, NormalIndexAccessKind, NormalTaintInvocation, NormalValueAssignment,
@@ -750,22 +746,6 @@ pub struct NormalRepresentationInvocation {
     proof: NormalRepresentationProof,
     native_pattern_source_argument: Option<usize>,
     pattern_operand_alternatives: Vec<(usize, Vec<String>)>,
-}
-
-/// Original declaration-owned lookup and accepted operand layout for bounds
-/// diagnostics. Every native candidate must agree. Runtime residuals remain
-/// and consumers need independent source-read and interval evidence.
-#[cfg(test)]
-pub(crate) fn conditional_index_access_advice(
-    registry: &CommandRegistry,
-    context: Option<SemanticContext>,
-    tokens: &CommandTokens,
-) -> Option<ConditionalIndexAccessAdvice> {
-    conditional_index_access_advice_with_metadata_context(
-        registry,
-        context.map(InvocationMetadataContext::from),
-        tokens,
-    )
 }
 
 impl ResolvedStatementInvocation {

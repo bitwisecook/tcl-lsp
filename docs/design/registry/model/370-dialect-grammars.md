@@ -414,7 +414,7 @@ identity) stays with [item 88](../../../work/name-handling/plan.md).
 
 ### Verification: the grammar conformance area
 
-The rows join item 75's harness (`rust/tcl-lsp-core/tests/conformance/`,
+The rows join item 75's harness (`rust/tcl-lsp-core-it/tests/conformance/`,
 probe root `docs/work/name-handling/handover/oo-dispatch-probe/`) as
 `grammar/<grammar>/<axis>/NN-name.tcl`. Each fixture's header names the axis
 and value it discriminates. The columns are tclsh 8.4–9.1 (on PATH), jimsh

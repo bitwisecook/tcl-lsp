@@ -49,8 +49,8 @@ fn retain_worker_namespace_geometry(context: &mut ResolveContext) {
 
 #[test]
 fn reached_helper_and_alias_retain_the_callers_worker_namespace() {
-    crate::install_surfaces();
     use tcl_registry::f5::{VariableStorageDomain, WorkerExecution};
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let mut caller = ResolveContext::for_function("::event");
     retain_worker_namespace_geometry(&mut caller);
@@ -103,8 +103,8 @@ fn reached_helper_and_alias_retain_the_callers_worker_namespace() {
 // Implementation contract: naming.variable.hosted-storage-context
 // docs/design/analysis/name-resolution-proofs/variable-hosted-storage-context.md
 fn hosted_storage_requires_selected_context_and_retained_namespace_geometry() {
-    crate::install_surfaces();
     use tcl_registry::f5::{BigIpExecutionContext, VariableStorageDomain};
+    crate::install_surfaces();
     let irules = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let stock = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let mut context = ResolveContext::for_function("::event");
@@ -161,8 +161,8 @@ fn hosted_storage_requires_selected_context_and_retained_namespace_geometry() {
 // Implementation contract: naming.variable.hosted-storage-context
 // docs/design/analysis/name-resolution-proofs/variable-hosted-storage-context.md
 fn different_hosted_contexts_with_equal_values_withdraw_cell_contents() {
-    crate::install_surfaces();
     use tcl_registry::f5::BigIpExecutionContext;
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let mut first = ResolveContext::for_function("::event");
     retain_worker_namespace_geometry(&mut first);

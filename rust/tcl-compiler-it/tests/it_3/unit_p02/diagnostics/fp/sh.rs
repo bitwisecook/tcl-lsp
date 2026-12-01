@@ -1634,9 +1634,9 @@ fn fp_sh_23_three_way_same_type_merge_silent() {
 /// The second expression's conversion still belongs to its original producer.
 #[test]
 fn fp_sh_23_bignum_folds_are_exact() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let cu = CompilationUnit::build_for(

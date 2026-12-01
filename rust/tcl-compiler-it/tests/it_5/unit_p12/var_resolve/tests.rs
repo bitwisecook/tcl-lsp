@@ -515,8 +515,8 @@ fn written_target_braces_preserve_literal_indices_and_dollar_names() {
 }
 #[test]
 fn namespace_access_origin_retains_explicit_selection_and_imported_aliases() {
-    crate::install_surfaces();
     use tcl_registry::TraceOperation::Unset;
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let root = ResolveContext::for_function("::top");
     assert_eq!(
@@ -808,10 +808,10 @@ fn unknown_element_destruction_keeps_root_but_not_element_existence() {
 
 #[test]
 fn worker_overlap_preserves_unknown_selection_and_initialisation_epochs() {
-    crate::install_surfaces();
     use tcl_compiler::var_resolve::{ResolveContext, resolve_literal_place};
     use tcl_names::place::overlap;
     use tcl_registry::f5::WorkerExecution;
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let resolve = |worker, initialisation_epoch, connection| {
         let mut context = ResolveContext::for_function("::event");

@@ -21,6 +21,7 @@
 use tcl_lsp_server_it::readonly_reports_support as support;
 
 use serde_json::{Value, json};
+use std::fmt::Write as _;
 use support::Session;
 
 async fn request(session: &mut Session, method: &str, params: Value) -> Value {
@@ -122,9 +123,10 @@ async fn open_document_provider_results_remain_coherent_after_an_edit() {
 async fn repeated_workspace_symbol_reads_keep_large_document_results_complete() {
     let mut session = Session::start().await;
     let uri = "file:///documents-public/large.tcl";
-    let source = (0..200)
-        .map(|index| format!("proc item{index} {{}} {{ return {index} }}\n"))
-        .collect::<String>();
+    let source = (0..200).fold(String::new(), |mut source, index| {
+        writeln!(source, "proc item{index} {{}} {{ return {index} }}").unwrap();
+        source
+    });
     session.open(uri, &source, "tcl8.6").await;
     for name in ["item0", "item99", "item199"] {
         let rows = workspace_symbols(&mut session, name).await;

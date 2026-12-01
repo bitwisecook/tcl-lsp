@@ -68,13 +68,13 @@ fn supplemental_values_preserve_original_alias_operands_and_source_subjects() {
     assert_eq!(subject.written_argument(), Some(0));
     assert_eq!(subject.span(), finding.span);
     // Without a proven value the written operand carries nothing to check.
-    assert!(
+    assert_eq!(
         code_spans(
             "interp alias {} classify {} string is; classify $kind value",
             "tcl",
             DiagCode::W127
-        )
-        .is_empty()
+        ),
+        [] as [&str; 0]
     );
 }
 
@@ -84,7 +84,10 @@ fn supplemental_values_cannot_resurrect_a_source_replaced_command() {
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     let source = "proc string args {return CUSTOM}; string is $kind value";
-    assert!(code_spans(source, "tcl", DiagCode::W127).is_empty());
+    assert_eq!(code_spans(source, "tcl", DiagCode::W127), [] as [&str; 0]);
     let with_value = "set kind integerx; proc string args {return CUSTOM}; string is $kind value";
-    assert!(code_spans(with_value, "tcl", DiagCode::W127).is_empty());
+    assert_eq!(
+        code_spans(with_value, "tcl", DiagCode::W127),
+        [] as [&str; 0]
+    );
 }

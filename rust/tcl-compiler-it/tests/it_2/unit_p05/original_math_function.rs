@@ -149,7 +149,6 @@ fn original_math_occurrences_cover_expressions_in_command_substitutions() {
 
 #[test]
 fn original_fixed_function_absence_retains_source_snapshot_without_command_name() {
-    crate::install_surfaces();
     // #2427: a bare undefined command no longer widens the command table; an autoload index entry in view keeps this device unbounded.
     // naming.expression.original-fixed-function-source-presence
     // docs/design/analysis/name-resolution-proofs/original-fixed-function-source-presence.md
@@ -158,6 +157,7 @@ fn original_fixed_function_absence_retains_source_snapshot_without_command_name(
     // Jim Pi() is a native syntax error, not a command-table call. This
     // source-only absence projection claims no executed operand topology.
     use tcl_compiler::command_binding::SourceCommandSlotPresence as Presence;
+    crate::install_surfaces();
     for environment in ["tcl8.4", "jim"] {
         let (bindings, registry, _image, config, calls) = functions("expr {Pi()}", environment);
         let [call] = calls.as_slice() else {
@@ -199,13 +199,13 @@ fn original_fixed_function_absence_retains_source_snapshot_without_command_name(
 
 #[test]
 fn original_function_lookup_keeps_absence_and_unknown_separate() {
-    crate::install_surfaces();
     // #2427: a bare undefined command no longer widens the command table; an autoload index entry in view keeps this device unbounded.
     // naming.expression.original-function-navigation
     // docs/design/analysis/name-resolution-proofs/original-function-navigation.md
     // Native dispatch control: naming.expression.original-implicit-function-slot-presence
     // docs/design/analysis/name-resolution-proofs/original-implicit-function-slot-presence.md
     use tcl_compiler::command_binding::SourceCommandSlotPresence as Presence;
+    crate::install_surfaces();
     for name in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let (bindings, registry, _image, _config, calls) = functions("expr {Pi()}", name);
         let [call] = calls.as_slice() else {

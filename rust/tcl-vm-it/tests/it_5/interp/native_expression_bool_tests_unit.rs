@@ -18,11 +18,6 @@
 
 //! Public condition evaluation retains actual completion and operation ownership.
 
-#[allow(unused_imports)]
-use crate::prelude::*;
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
-
 #[test]
 fn original_expression_condition_does_not_install_source_compiler() {
     crate::install_surfaces();

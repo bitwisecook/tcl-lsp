@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,452 are in the 191 candidate packages below and 902 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,616 are in the 251 candidate packages below and 738 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -187,3 +187,63 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P189 is a cross-profile sweep with owner and fixture unverified.
 - R264-P190 has 3 installed Tcl capture/destructuring differential candidates; retain optional oracle witnesses.
 - R264-P191 has 3 installed Tcl switch/case differential candidates; retain optional tclsh witnesses and verify the named surface closure.
+- R264-P192 is one installed textutil adjust surface candidate; generated crate spelling is unverified.
+- R264-P193 is one installed textutil umbrella surface candidate; generated crate spelling is unverified.
+- R264-P194 has 4 shipped-set textutil package comparisons for catalogue; helper portability remains unverified.
+- R264-P195 has 2 no-install deprecation hook unit candidates.
+- R264-P196 is one csv package version-range candidate; exported fixture remains unverified.
+- R264-P197 has 6 aggregate tcllib table candidates for catalogue; current table rows move to separate packages, and the future aggregate and its install class remain unverified.
+- R264-P198 has 3 installed puts source-observer integration candidates; public mutation fixtures and surface closure need verification.
+- R264-P199 has 6 installed conditional list-index candidates; preserve Tcl/Jim controls and verify the 117b integration fixture.
+- R264-P200 has 4 installed TclOO class candidates; retain profile controls and verify the 117a seam.
+- R264-P201 has 3 no-install Tcl namespace public-resolver rewrite candidates; future resolver exports need verification.
+- R264-P202 has 3 installed Tcl return descriptor candidates; preserve Tcl/Jim profile controls.
+- R264-P203 has 3 installed switch source-layout candidates; native-model boundary and fixture exports need verification.
+- R264-P204 has 3 installed iRules when declaration candidates; generic assembly and public fixture need verification.
+- R264-P205 has 3 installed iRules source-configuration projection candidates; generic owner and fixture need verification.
+- R264-P206 has 3 installed tcllib control descriptor candidates; verify role fixtures.
+- R264-P207 has 3 installed variable-output invocation candidates; retain Tcl regexp/scan and Jim controls, and verify fixture exports.
+- R264-P208 has 4 Thread candidates: 3 installed integration tests and 1 direct-spec unit candidate; verify exports and constructor helper chain.
+- R264-P209 has 4 installed Tcl info descriptor candidates; preserve compiler-source and release controls, verify fixture exports.
+- R264-P210 has 4 no-install native vwait protocol candidates; preserve source rows and verify future 117a ownership.
+- R264-P211 has 3 installed core profile/event scanner candidates; iRules fixture, public exports and later item 304 boundary remain unverified.
+- R264-P212 has 2 installed TclOO native-registration candidates; verify the 117a boundary and public fixture.
+- R264-P213 has 3 no-install TclOO callback descriptor rewrite candidates; oo::util package boundary and public fixture need verification.
+- R264-P214 has 2 installed mathop registration candidates; retain release and rename controls, verify native-model seam.
+- R264-P215 has 3 no-install Tcl source descriptor rewrite candidates; public fixture needs verification.
+- R264-P216 has 3 no-install native lowering descriptor candidates; later 117a owner and exports remain unverified.
+- R264-P217 has 5 no-install generated mathfunc candidates; public equivalence and pointer-identity coverage remain unverified.
+- R264-P218 is an installed generated math-handler candidate with native-model seam.
+- R264-P219 has 2 no-install TclOO helper candidates; oo::util ownership and public fixture remain unverified.
+- R264-P220 has 2 no-install core filename-glob contract candidates; verify public exports.
+- R264-P221 has 3 installed substitution template candidates; preserve Tcl/Jim profiles and verify native-model seam.
+- R264-P222 has 2 lambda selector unit candidates; verify transitive surface reads and owner.
+- R264-P223 has 3 installed core object-method candidates; verify native factory boundary and public fixture.
+- R264-P224 has 2 shipped catalogue body-role sweep candidates; preserve the full surface universe and iRules layer.
+- R264-P225 has 3 installed Tcl descriptor-query candidates; generic resolver ownership and fixture need verification.
+- R264-P226 has 2 installed native argument-role hook candidates across Tcl and iRules; verify 117a and fixture exports.
+- R264-P227 has 3 installed compiler-descriptor projection candidates; preserve release/refusal controls and verify 117a seam.
+- R264-P228 has 3 installed Tcl control-arm descriptor candidates; preserve numeric grammar controls and verify exports.
+- R264-P229 has 2 installed source-availability candidates across Tcl, Jim, iRules and overlay; verify the integration fixture.
+- R264-P230 has 2 installed Tcl channel protocol candidates; verify invocation-facts fixture and exports.
+- R264-P231 has 2 no-install core evaluation-context descriptor candidates.
+- R264-P232 has 2 no-install simulator mock-name unit candidates; shared owner needs confirmation.
+- R264-P233 has 3 installed dialect-oracle candidates; verify audited command scope and Tcl witness fixture.
+- R264-P234 has 4 isolated composite family-surface integration candidates; preserve once-only install and pointer identity.
+- R264-P235 has 2 installed authored-source projection candidates; preserve Tcl/TclOO contexts and verify fixture exports.
+- R264-P236 has 2 installed trace source-operation candidates; preserve synthetic effect controls and verify public fixture.
+- R264-P237 has 2 no-install nested subcommand resolution candidates in core.
+- R264-P238 has 2 installed namespace-effect rewrite candidates; verify equivalent public descriptor fixture.
+- R264-P239 has 2 no-install core option scanner candidates.
+- R264-P240 has 2 installed TclOO copy candidates; verify lifecycle fixture and native-model boundary.
+- R264-P241 has 2 no-install core argument-value lifecycle candidates.
+- R264-P242 has 2 installed TclOO object lifecycle candidates; verify selected-invocation fixture and exports.
+- R264-P243 has 2 registry snapshot identity candidates; current install and proposed synthetic fixture equivalence need review.
+- R264-P244 has 2 installed Tcl file descriptor candidates; preserve pinned registration fixtures and verify the 117a seam.
+- R264-P245 has 2 no-install Tcl channel black-box oracle candidates; verify witness coverage and test-support ownership.
+- R264-P246 has 3 no-install native dictionary recipe candidates; verify item 117a ownership and exports.
+- R264-P247 has 8 string-map compiler recipe candidates; public rewrites, full fixture and 117a owner remain unverified.
+- R264-P248 has 2 installed Jim info candidates; preserve native inventory fixture and verify 117a seam.
+- R264-P249 is an installed Jim namespace descriptor candidate.
+- R264-P250 has 2 installed Tcl namespace-delete candidates; verify public fixture.
+- R264-P251 has 3 no-install native namespace-binding recipe candidates; preserve native windows and verify 117a ownership.

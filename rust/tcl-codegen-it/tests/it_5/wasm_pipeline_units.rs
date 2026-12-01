@@ -17,40 +17,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::body_identity::fixture_id;
-#[allow(unused_imports)]
-use std::collections::HashSet;
-#[allow(unused_imports)]
-use std::ops::{Deref, DerefMut};
-#[allow(unused_imports)]
-use tcl_compiler::backend_registry::{
-    BackendDeclineReason, BackendPlanKind, BackendRegistry, BackendSelection, BackendSelector,
-    SelectionFacts, SelectionInput, SelectionRegion, SelectorDecision, SelectorPriority,
-    SelectorRequest,
-};
-#[allow(unused_imports)]
-use tcl_compiler::common_aot_plan::{CommonAotEnvironment, NativeDecline};
-#[allow(unused_imports)]
+use tcl_compiler::backend_registry::BackendDeclineReason;
 use tcl_compiler::compilation_unit::CompilationUnit;
-#[allow(unused_imports)]
-use tcl_compiler::executable_ir::{
-    ExecutableFunction, ExecutableInstruction, InvocationResolution, SourceCompatibilityDecline,
-};
-#[allow(unused_imports)]
-use tcl_compiler::mixed_region_plan::{GuardedSelectionEvidence, InvocationSelection, RegionPlan};
-#[allow(unused_imports)]
-use tcl_compiler::native_lowering::NativeTierReport;
-#[allow(unused_imports)]
-use tcl_compiler::semantic_analysis::{
-    ExecutableAnalysisAvailability, MixedRegionPlanAvailability,
-};
-#[allow(unused_imports)]
-use tcl_compiler::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
-#[allow(unused_imports)]
-use tcl_compiler::target_contract::{
-    LegalisationRequirements, TargetCapabilities, TargetContract, TargetFamily,
-};
-#[allow(unused_imports)]
-use tcl_registry::{CommandRegistry, SemanticOperationId};
+use tcl_compiler::executable_ir::SourceCompatibilityDecline;
+use tcl_compiler::semantic_analysis::MixedRegionPlanAvailability;
+use tcl_compiler::semantic_optimisation::SemanticOptimisationPassId;
+use tcl_registry::CommandRegistry;
 
 use tcl_codegen::codegen::wasm::WasmOp;
 use tcl_codegen::codegen::wasm::*;
@@ -174,13 +146,13 @@ fn compiler_admission_evaluates_one_original_chunk_before_any_stores_or_exports(
 
 #[test]
 fn missing_original_compilation_source_is_a_typed_host_refusal() {
-    crate::install_surfaces();
     use std::sync::Arc;
     use tcl_compiler::native_compilation_admission::NativeCompilationAdmission;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut unit = unit("set before 1", &registry);
     unit.ir_module.top_level.native_compilation_admission =
-        Some(Arc::new(NativeCompilationAdmission {
+        Some(Arc::from(NativeCompilationAdmission {
             source: None,
             failure: None,
             provider_required: true,
@@ -253,8 +225,8 @@ fn a_bad_uncalled_procedure_remains_lazy_source_instead_of_a_native_export() {
 
 #[test]
 fn the_native_tier_records_a_declined_function_and_keeps_the_legacy_walk() {
-    crate::install_surfaces();
     use tcl_compiler::native_lowering::{FunctionDecline, FunctionStatus};
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let unit = CompilationUnit::build_for_dialect(
         "foreach x {a b} {puts $x}\n",

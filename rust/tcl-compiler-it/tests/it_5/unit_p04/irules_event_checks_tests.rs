@@ -19,20 +19,9 @@
 //! Moved from `tcl-compiler/src/analyser/irules_event_checks/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use std::sync::OnceLock;
-use tcl_compiler::analyser::irules_event_checks::*;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::analyser::types::Severity;
 use tcl_core_types::DiagCode;
-use tcl_lexer::Token;
-use tcl_lexer::TokenType;
-use tcl_registry::ArgRole;
-use tcl_registry::CommandRegistry;
-use tcl_registry::Traits;
-use tcl_registry::events::EventProps;
-use tcl_registry::events::EventRegistry;
-use tcl_registry::events::EventRequires;
-use tcl_registry::profiles::ProfileRegistry;
 
 fn codes(source: &str) -> Vec<(String, String)> {
     let mut a = Analyser::new();

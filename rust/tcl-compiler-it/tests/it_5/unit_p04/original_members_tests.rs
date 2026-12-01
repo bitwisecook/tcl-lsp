@@ -19,43 +19,14 @@
 //! Moved from `tcl-compiler/src/analyser/original_members/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use std::sync::Arc;
-
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::analyser::types::ClassDef;
 use tcl_compiler::analyser::types::MemberSide;
-use tcl_compiler::analyser::types::MethodDef;
-use tcl_compiler::analyser::types::OriginalSourceClassRelation;
-use tcl_compiler::analyser::types::OriginalSourceClassRelationEffect;
 use tcl_compiler::analyser::types::OriginalSourceClassRelationKind;
-use tcl_compiler::analyser::types::OriginalSourceMemberDeclaration;
-use tcl_compiler::analyser::types::OriginalSourceMemberEffect;
-use tcl_compiler::analyser::types::OriginalSourceMemberEffectKind;
-use tcl_compiler::analyser::types::OriginalSourceMethodMetadata;
-use tcl_compiler::analyser::types::OriginalSourcePropertyMetadata;
-use tcl_compiler::analyser::types::OriginalSourceSpecialMemberMetadata;
-use tcl_compiler::analyser::types::PropertyDef;
-use tcl_compiler::analyser::*;
-use tcl_compiler::ir::CommandTokens;
 
-use tcl_compiler::signature_scan::original_name::SourceOriginalNameOccurrence;
-use tcl_compiler::signature_scan::scope::SignatureSourceLookup;
 use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
-use tcl_compiler::signature_scan::scope::SignatureSourceNameValue;
-use tcl_lexer::NativeWord;
 use tcl_lexer::SourceImage;
-use tcl_lexer::SourceMap;
-use tcl_lexer::Token;
-use tcl_names::command::CommandAllocationSite;
-use tcl_names::namespace::SignatureNamespaceScope;
-use tcl_names::origin::SourceOriginId;
 use tcl_names::word::SignatureSourceNameKey;
-use tcl_registry::arg_role::ArgRole;
-use tcl_registry::definer::DeclaredMemberVisibility;
-use tcl_registry::definer::DefinitionBodyGrammar;
-use tcl_registry::definer::MemberKind;
-use tcl_registry::definer::MemberSpec;
-use tcl_registry::definer::MemberVisibility;
 
 #[test]
 fn original_property_source_provenance_refuses_foreign_profile() {
@@ -274,25 +245,6 @@ fn original_readonly_method_names_keep_the_selected_option_position() {
         assert!(zero.parameters_word().is_some());
         assert!(zero.body_word().is_some());
     }
-}
-
-fn foreign_member_body_word() -> tcl_lexer::NativeWord {
-    let foreign = tcl_compiler::analyser::Analyser::new().analyse(
-        "oo::class create Foreign {method pick {arg} {return $arg}}",
-        "tcl8.6",
-    );
-    foreign
-        .original_class_declarations()
-        .next()
-        .unwrap()
-        .metadata()
-        .original_members
-        .declarations()
-        .next()
-        .unwrap()
-        .body_word()
-        .unwrap()
-        .clone()
 }
 
 #[test]

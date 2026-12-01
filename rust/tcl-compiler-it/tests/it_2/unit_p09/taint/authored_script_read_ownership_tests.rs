@@ -26,11 +26,17 @@ fn unknown_source_read_keeps_requested_operand_and_point_ownership() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let standalone = CompilationUnit::build_standalone_for("eval $x", registry, false);
-    assert!(!crate::unit_p09::taint::taint_codes(&standalone, registry).is_empty());
+    assert_ne!(
+        crate::unit_p09::taint::taint_codes(&standalone, registry),
+        [] as [tcl_core_types::DiagCode; 0]
+    );
     let traced = CompilationUnit::build_for(
         "trace add variable x read callback\neval $x",
         registry,
         false,
     );
-    assert!(!crate::unit_p09::taint::taint_codes(&traced, registry).is_empty());
+    assert_ne!(
+        crate::unit_p09::taint::taint_codes(&traced, registry),
+        [] as [tcl_core_types::DiagCode; 0]
+    );
 }

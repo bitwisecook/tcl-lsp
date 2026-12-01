@@ -23,6 +23,8 @@
 //! `cargo xtask conformance --update` rewrites the outputs.
 
 mod artefacts;
+#[path = "../common/registry.rs"]
+mod common;
 mod engines;
 mod rows;
 mod tally;
@@ -51,6 +53,7 @@ fn probe_root() -> PathBuf {
 
 fn main() -> ExitCode {
     let arguments = Arguments::from_args();
+    common::install_surfaces();
     let root = probe_root();
     let repository = root
         .join("../../../../..")

@@ -16,8 +16,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-#[allow(unused_imports)]
 use tcl_codegen::codegen::{CodegenCtx, Instruction, Op, Operand};
 
 use tcl_bytecode::SourceCommandBoundary;

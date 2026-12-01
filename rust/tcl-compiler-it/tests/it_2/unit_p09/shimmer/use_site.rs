@@ -17,6 +17,3 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 mod tests;
-
-#[allow(unused_imports)]
-pub(crate) use tcl_compiler::shimmer::use_site::*;

@@ -52,8 +52,6 @@ mod region_descriptors;
 mod validation;
 
 use builder::{ControlContext, FunctionBuilder, ScriptTail};
-#[cfg(test)]
-pub(crate) use region_descriptors::try_handler_code_in;
 pub use validation::ExecutableIrValidationError;
 
 /// Identity of one independently executable function body.

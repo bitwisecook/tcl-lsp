@@ -19,19 +19,8 @@
 //! Moved from `tcl-compiler/src/analyser/dispatch.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use std::collections::BTreeSet;
-use std::collections::HashMap;
 use tcl_compiler::analyser::dispatch::*;
-use tcl_registry::ArgRole;
-use tcl_registry::Arity;
 use tcl_registry::CommandRegistry;
-use tcl_registry::Traits;
-use tcl_registry::abbrev::Keyword;
-use tcl_registry::abbrev::KeywordMatch;
-use tcl_registry::abbrev::KeywordTable;
-use tcl_registry::abbrev::PrefixMatching;
-use tcl_registry::prelude::OptionSpec;
-use tcl_registry::scoped::ScopedCommand;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default()

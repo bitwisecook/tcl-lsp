@@ -88,7 +88,7 @@ fn coarse_tokens_read_definition_bodies_and_case_arms_from_written_words() {
             legend_token_types()
                 .iter()
                 .position(|item| *item == kind)
-                .map(|index| index as u32),
+                .map(|index| u32::try_from(index).unwrap()),
             "{text}"
         );
     }
@@ -213,9 +213,9 @@ mod irules_overlay_tests;
 
 #[test]
 fn original_semantic_consumer_declines_missing_realm_without_nominal_recapture() {
-    super::install_surfaces();
     use tcl_compiler::analyser::{Analyser, AnalysisResult};
     use tcl_lsp_core::semantic_tokens::{full_with_cu_and_analysis, legend_token_modifiers};
+    super::install_surfaces();
     let source = "set value 1; proc p {} {return $value}";
     let analysis = Analyser::new().analyse(source, "tcl8.6");
     let profile = analysis.resolved_profile().unwrap();
@@ -245,10 +245,9 @@ fn original_semantic_consumer_declines_missing_realm_without_nominal_recapture()
     unowned.all_procs.clone_from(&analysis.all_procs);
     unowned.all_variables.clone_from(&analysis.all_variables);
     assert!(unowned.retained_command_realm().is_none());
-    assert!(
-        full_with_cu_and_analysis(source, profile, registry, None, Some(&unowned))
-            .data
-            .is_empty()
+    assert_eq!(
+        full_with_cu_and_analysis(source, profile, registry, None, Some(&unowned)).data,
+        [] as [u32; 0]
     );
 }
 
@@ -264,10 +263,10 @@ mod original_comment_token_tests;
 
 #[test]
 fn original_readonly_worker_value_does_not_retag_variable_syntax_as_member_declaration() {
-    super::install_surfaces();
     use tcl_compiler::analyser::Analyser;
     use tcl_lexer::LineIndex;
     use tcl_lsp_core::semantic_tokens::full_with_cu_and_analysis;
+    super::install_surfaces();
     let source = "oo::class create C {foreach item {left right} {method $item {} {return body}}}";
     let analysis = Analyser::new().analyse(source, "tcl8.6");
     let offset = u32::try_from(source.find("$item").unwrap()).unwrap();

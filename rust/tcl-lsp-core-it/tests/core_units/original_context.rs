@@ -169,13 +169,17 @@ fn original_variable_word_end_preserves_adjacent_roots_and_rejects_literal_tails
     for source in ["set x 42\nputs $x-tail\n", "set x 42\nputs $x\"tail\"\n"] {
         let analysis = analyse_variable(source);
         let (line, character) = position(source, source.rfind("$x").unwrap() + 2);
-        assert!(
-            tcl_lsp_core::definition::definition(source, line, character, &analysis).is_empty()
+        assert_eq!(
+            tcl_lsp_core::definition::definition(source, line, character, &analysis),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
         );
     }
     let source = "set x 42\nputs $x\n";
     let analysis = analyse_variable(source);
-    assert!(tcl_lsp_core::definition::definition(source, 2, 0, &analysis).is_empty());
+    assert_eq!(
+        tcl_lsp_core::definition::definition(source, 2, 0, &analysis),
+        [] as [tcl_lsp_core::definition::LspRange; 0]
+    );
     assert!(tcl_lsp_core::hover::hover(source, 2, 0, &analysis, None).is_none());
 }
 #[test]
@@ -186,8 +190,9 @@ fn original_variable_word_end_refuses_surrogate_interiors_and_invalid_positions(
     let analysis = analyse_variable(source);
     let (line, character) = position(source, source.rfind('🧪').unwrap());
     for (line, character) in [(line, character + 1), (line, u32::MAX), (u32::MAX, 0)] {
-        assert!(
-            tcl_lsp_core::definition::definition(source, line, character, &analysis).is_empty()
+        assert_eq!(
+            tcl_lsp_core::definition::definition(source, line, character, &analysis),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
         );
         assert!(tcl_lsp_core::hover::hover(source, line, character, &analysis, None).is_none());
     }
@@ -196,7 +201,10 @@ fn original_variable_word_end_refuses_surrogate_interiors_and_invalid_positions(
         source,
         source.rfind("${café🧪}").unwrap() + "${café🧪}".len(),
     );
-    assert!(tcl_lsp_core::definition::definition(&changed, line, character, &analysis).is_empty());
+    assert_eq!(
+        tcl_lsp_core::definition::definition(&changed, line, character, &analysis),
+        [] as [tcl_lsp_core::definition::LspRange; 0]
+    );
     assert!(tcl_lsp_core::hover::hover(&changed, line, character, &analysis, None).is_none());
 }
 #[test]
@@ -210,8 +218,9 @@ fn original_variable_word_end_keeps_unknown_names_and_incomplete_words_unavailab
     ] {
         let analysis = analyse_variable(source);
         let (line, character) = position(source, source.rfind(read).unwrap() + read.len());
-        assert!(
-            tcl_lsp_core::definition::definition(source, line, character, &analysis).is_empty()
+        assert_eq!(
+            tcl_lsp_core::definition::definition(source, line, character, &analysis),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
         );
     }
 }

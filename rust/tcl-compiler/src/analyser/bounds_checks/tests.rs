@@ -16,8 +16,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::sole_command;
-
 #[test]
 fn for_cond_parsers() {
     assert_eq!(

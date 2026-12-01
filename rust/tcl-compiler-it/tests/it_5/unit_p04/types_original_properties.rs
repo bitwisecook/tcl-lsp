@@ -19,21 +19,10 @@
 //! Moved from `tcl-compiler/src/analyser/types/original_properties.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::types::*;
-mod producer_context_tests {
-    use tcl_compiler::analyser::types::MemberSide;
-    use tcl_compiler::analyser::types::PropertyDef;
-    use tcl_compiler::analyser::types::*;
-    use tcl_compiler::signature_scan::original_name::SourceOriginalNameOccurrence;
-    use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
-    use tcl_registry::commands::tcl::TclOoPropertyKind;
-
-    use tcl_compiler::analyser::Analyser;
-}
+mod producer_context_tests {}
 
 mod configuration_provenance_tests {
     use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::analyser::types::*;
 
     #[test]
     fn logical_input_property_row_keeps_its_producer_context() {

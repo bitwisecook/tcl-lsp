@@ -52,18 +52,11 @@ use super::types::{Diagnostic, Severity};
 #[derive(Clone, Copy)]
 pub(crate) enum BoundsMetadataContext<'a> {
     Retained(&'a tcl_registry::model::ContextRegistry),
-    #[cfg(test)]
-    Standalone(Option<&'a tcl_registry::CommandRegistry>),
 }
 impl<'a> BoundsMetadataContext<'a> {
     fn commands(self) -> &'a tcl_registry::CommandRegistry {
         match self {
             Self::Retained(context) => context.commands(),
-            #[cfg(test)]
-            Self::Standalone(registry) => match registry {
-                Some(registry) => registry,
-                None => tcl_registry::default_registry(),
-            },
         }
     }
 
@@ -82,20 +75,12 @@ impl<'a> BoundsMetadataContext<'a> {
                 args,
                 Some(context.context().authoring_query()),
             ),
-            #[cfg(test)]
-            Self::Standalone(_) => self.commands().case_invocation(name, args, None),
         }
     }
 
     fn spec(self, name: &str) -> Option<&'a tcl_registry::CommandSpec> {
         match self {
             Self::Retained(context) => context.context().resolve_spec(context.commands(), name),
-            #[cfg(test)]
-            Self::Standalone(registry) => registry
-                .unwrap_or_else(|| {
-                    tcl_registry::model::ingress::static_context_for("tcl8.6").commands()
-                })
-                .get(name),
         }
     }
     fn argument_indices(
@@ -105,12 +90,6 @@ impl<'a> BoundsMetadataContext<'a> {
         role: tcl_registry::ArgRole,
     ) -> Vec<usize> {
         match self {
-            #[cfg(test)]
-            Self::Standalone(registry) => registry
-                .unwrap_or_else(|| {
-                    tcl_registry::model::ingress::static_context_for("tcl8.6").commands()
-                })
-                .arg_indices_for_role(head, args, role),
             Self::Retained(context) => {
                 let values = args
                     .iter()
@@ -208,13 +187,7 @@ fn loop_shape(
             },
         ));
     }
-    let Some(spec) = registry.spec(name) else {
-        #[cfg(test)]
-        if matches!(registry, BoundsMetadataContext::Standalone(_)) {
-            return core_loop_shape(name);
-        }
-        return None;
-    };
+    let spec = registry.spec(name)?;
     spec.traits
         .contains(tcl_registry::Traits::HAS_LOOP_BODY)
         .then(|| {
@@ -225,24 +198,6 @@ fn loop_shape(
             )
         })
         .flatten()
-}
-
-/// Core syntax positions for standalone test controls without a catalogue.
-#[cfg(test)]
-fn core_loop_shape(name: &str) -> Option<LoopShape> {
-    match name {
-        "while" => conditional_loop_shape([
-            (0, tcl_registry::ArgRole::Expr),
-            (1, tcl_registry::ArgRole::Body),
-        ]),
-        "for" => conditional_loop_shape([
-            (0, tcl_registry::ArgRole::Body),
-            (1, tcl_registry::ArgRole::Expr),
-            (2, tcl_registry::ArgRole::Body),
-            (3, tcl_registry::ArgRole::Body),
-        ]),
-        _ => None,
-    }
 }
 
 /// Read a loop's condition / body positions off its argument roles,

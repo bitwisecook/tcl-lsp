@@ -451,10 +451,10 @@ fn a_dynamic_trace_target_guards_incr_with_the_runtime_trace_bit() {
 /// become a synchronous runtime candidate, never an unconditional cell shadow.
 #[test]
 fn a_live_boxed_integer_increment_keeps_its_original_trace_barrier() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::{
         NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
     };
+    crate::install_surfaces();
     let (_owner, context, unit) = original_boolean_unit_with_compilation(
         "set a [expr {1}]\nincr a\n",
         "tcl9.0",
@@ -688,10 +688,10 @@ fn argument_expansion_keeps_the_source_rung_with_its_reason() {
 
 #[test]
 fn cached_increment_candidates_do_not_erase_string_or_explicit_amount_effects() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::{
         NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
     };
+    crate::install_surfaces();
     for source in [
         "set a 1\nincr a\n",
         "set a [expr {1}]\nincr a 1\n",
@@ -843,11 +843,11 @@ fn loop_counters_read_from_the_cell_take_the_dynamic_fast_path() {
 
 #[test]
 fn native_lowering_cannot_bypass_an_unresolved_chunk_entry() {
-    crate::install_surfaces();
     use std::sync::Arc;
     use tcl_compiler::native_compilation_admission::NativeCompilationAdmission;
     use tcl_names::command::CommandAllocationSite;
     use tcl_names::origin::{ExecutedScriptSource, SourceOriginId};
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let unit = CompilationUnit::build_for_dialect("set before 1", &registry, false, "tcl9.0");
     let facts = &unit.top_level.semantic_facts;
@@ -860,7 +860,7 @@ fn native_lowering_cannot_bypass_an_unresolved_chunk_entry() {
         vec![0],
         &unit.source,
     );
-    function.native_compilation_admission = Some(Arc::new(NativeCompilationAdmission {
+    function.native_compilation_admission = Some(Arc::from(NativeCompilationAdmission {
         source: Some(source),
         failure: None,
         provider_required: true,
@@ -888,8 +888,8 @@ fn native_lowering_cannot_bypass_an_unresolved_chunk_entry() {
 
 #[test]
 fn original_assignment_values_decode_actual_words_without_name_reinterpretation() {
-    crate::install_surfaces();
     use tcl_compiler::native_lowering::cells::CellPlace;
+    crate::install_surfaces();
     for environment in ["tcl8.6", "tcl9.0"] {
         for (source, expected) in [
             (r"set payload a\x62", "ab"),
@@ -928,10 +928,10 @@ fn original_assignment_values_decode_actual_words_without_name_reinterpretation(
 
 #[test]
 fn original_boolean_lowering_keeps_cell_objects_and_withholds_unproved_literal_caches() {
-    crate::install_surfaces();
     // naming.numeric.original-primitive-boolean-vs-expression-truth
     // docs/design/analysis/name-resolution-proofs/numeric-original-primitive-boolean-vs-expression-truth.md
     use tcl_native_model::native_boolean_truth::NativeBooleanExpressionResultProduction as Production;
+    crate::install_surfaces();
     let source = "set original 4294967296; if {$original} {set result cell}; if {4294967296} {set result literal}; if {1 + 2} {set result arithmetic}";
     let (_owner, context, unit) = original_boolean_unit(source, "tcl8.4");
     let (function, _) = lower_original_boolean_unit(&unit, context.commands(), &unit.ir_module)
@@ -974,12 +974,12 @@ fn original_boolean_lowering_keeps_cell_objects_and_withholds_unproved_literal_c
 
 #[test]
 fn original_boolean_lowering_keeps_reached_operand_purposes_and_c84_left_identity() {
-    crate::install_surfaces();
     // naming.numeric.original-primitive-boolean-vs-expression-truth
     // docs/design/analysis/name-resolution-proofs/numeric-original-primitive-boolean-vs-expression-truth.md
     // Software source/IR observation only. The independently measured original
     // opcode rows own actual truth values and getter effects.
     use tcl_native_model::native_boolean_truth::NativeBooleanTruthPurpose as Purpose;
+    crate::install_surfaces();
     let source = "if {!$lhs} {set result A}; if {$lhs ? $rhs : $other} {set result B}; if {$lhs && $rhs} {set result C}; if {$lhs || $rhs} {set result D}";
     for environment in ["tcl8.4", "tcl9.1"] {
         // The selected original script-object compiler visits all four
@@ -1131,10 +1131,10 @@ fn original_boolean_lowering_refuses_missing_point_or_changed_actual_source_owne
 
 #[test]
 fn original_boolean_lowering_separates_inline_and_public_expression_result_producers() {
-    crate::install_surfaces();
     // naming.numeric.original-primitive-boolean-vs-expression-truth
     // docs/design/analysis/name-resolution-proofs/numeric-original-primitive-boolean-vs-expression-truth.md
     use tcl_native_model::native_boolean_truth::NativeBooleanExpressionResultProduction as Production;
+    crate::install_surfaces();
     let (_owner, context, unit) = original_boolean_unit(
         "if {$condition} {set result A}; if {[set condition]} {set result B}",
         "tcl8.6",
@@ -1176,8 +1176,8 @@ fn original_boolean_lowering_separates_inline_and_public_expression_result_produ
 
 #[test]
 fn original_definition_without_argv_is_rejected_as_invalid_executable_ir() {
-    crate::install_surfaces();
     use tcl_compiler::executable_ir::ExecutableInstruction;
+    crate::install_surfaces();
 
     let (_owner, context, unit) =
         original_boolean_unit("proc :audit {} {return ORIGINAL}\n", "tcl9.0");
@@ -1225,8 +1225,8 @@ fn original_definition_without_argv_is_rejected_as_invalid_executable_ir() {
 
 #[test]
 fn original_increment_amount_keeps_braced_data_and_actual_scalar_reads_separate() {
-    crate::install_surfaces();
     use tcl_compiler::native_lowering::cells::CellPlace;
+    crate::install_surfaces();
     for environment in ["tcl8.6", "tcl9.0"] {
         for (amount, literal, reads_delta) in [
             ("{$delta}", Some("$delta"), false),
@@ -1346,8 +1346,8 @@ fn original_inline_control_structure_retains_compiler_only_conditions_and_direct
 
 #[test]
 fn original_native_definition_keeps_runtime_guard_separate_from_dispatch_proof() {
-    crate::install_surfaces();
     use tcl_compiler::native_lowering::ir::DefinitionDispatch;
+    crate::install_surfaces();
     for environment in ["tcl8.6", "tcl9.0"] {
         let (_owner, context, unit) =
             original_boolean_unit("proc :audit {} {return ORIGINAL}\n", environment);
@@ -1582,7 +1582,6 @@ fn original_unknown_name_and_replaced_definer_keep_generic_invocation() {
 
 #[test]
 fn renaming_a_math_function_stops_the_native_arm() {
-    crate::install_surfaces();
     fn retains_runtime_dispatch(function: &NativeFunction) {
         let literals: BTreeMap<_, _> = all_ops(function)
             .into_iter()
@@ -1604,6 +1603,7 @@ fn renaming_a_math_function_stops_the_native_arm() {
             all_ops(function)
         );
     }
+    crate::install_surfaces();
     // `expr` resolves `abs(…)` through the command table: after
     // `rename ::tcl::mathfunc::abs {}` tclsh raises `invalid command name`,
     // so the compiler must not keep folding it to a native absolute value.

@@ -21,15 +21,6 @@
 
 use tcl_compiler::analyser::Analyser;
 
-use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::analyser::*;
-use tcl_compiler::command_binding::OriginalSourceClassDeclaration;
-use tcl_lexer::SourceMap;
-use tcl_lexer::Token;
-use tcl_registry::definer::DefinitionBodyGrammar;
-use tcl_registry::definer::DefinitionDispatcher;
-use tcl_registry::definer::DefinitionShape;
-
 #[test]
 fn counted_class_nonempty_original_bodies_retain_only_source_geometry() {
     crate::install_surfaces();
@@ -197,10 +188,10 @@ fn original_class_member_metadata_refuses_known_source_command_barriers() {
 
 #[test]
 fn original_oo_configuration_updates_the_canonical_member_ledger() {
-    crate::install_surfaces();
     // naming.source.original-class-constructor-call
     // docs/design/analysis/name-resolution-proofs/source-original-class-constructor-call.md
     use tcl_compiler::analyser::types::MemberSide;
+    crate::install_surfaces();
     let source =
         "oo::class create C {}; oo::define C method first {} {}; oo::define C method second {} {}";
     let mut analysis = Analyser::new().analyse(source, "tcl8.6");

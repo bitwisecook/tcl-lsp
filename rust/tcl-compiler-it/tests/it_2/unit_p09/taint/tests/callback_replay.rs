@@ -171,8 +171,8 @@ fn callback_replays_batch_into_one_extra_interprocedural_build() {
 
 #[test]
 fn callback_replay_batches_past_the_first_batch_without_truncating_later_sinks() {
-    crate::install_surfaces();
     use std::fmt::Write as _;
+    crate::install_surfaces();
 
     let mut source = String::new();
     for index in 0..=MAX_CALLBACK_TAINT_REPLAYS {
@@ -223,8 +223,8 @@ fn unprovided_tk_callbacks_do_not_gain_replay_authority_from_catalogue() {
 
 #[test]
 fn callback_free_units_skip_replay_name_search_and_solve() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
 
     let registry = CommandRegistry::build_default();
     for source in [
@@ -242,8 +242,8 @@ fn callback_free_units_skip_replay_name_search_and_solve() {
 
 #[test]
 fn callback_replay_name_search_is_single_pass_under_collision_stress() {
-    crate::install_surfaces();
     use std::fmt::Write as _;
+    crate::install_surfaces();
 
     let mut source = String::new();
     for suffix in 0..(MAX_CALLBACK_TAINT_REPLAYS + 8) {

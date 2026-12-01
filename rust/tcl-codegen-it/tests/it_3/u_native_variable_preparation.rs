@@ -16,12 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
-#[allow(unused_imports)]
-use tcl_lexer::{LexerConfig, SourceImage, Span};
-#[allow(unused_imports)]
-use tcl_registry::CommandRegistry;
+use tcl_codegen::codegen::Op;
 
 #[test]
 fn original_c91_uplevel_emits_native_frame_operation_and_defers_body_compilation() {

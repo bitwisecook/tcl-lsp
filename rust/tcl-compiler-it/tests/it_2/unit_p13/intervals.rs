@@ -24,9 +24,9 @@ use tcl_compiler::intervals::*;
 
 #[test]
 fn compute_intervals_end_to_end() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::model::ingress::static_context_for;
+    crate::install_surfaces();
     let registry = static_context_for("tcl8.6").commands();
     // A constant assignment gives a point interval the analysis can infer.
     let cu = CompilationUnit::build_for(
@@ -61,9 +61,9 @@ fn compute_intervals_end_to_end() {
 /// it holds.
 #[test]
 fn incr_adds_the_interval_of_a_var_amount() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::model::ingress::static_context_for;
+    crate::install_surfaces();
     let registry = static_context_for("tcl8.6").commands();
     let cu = CompilationUnit::build_for(
         "proc f {} { set n 3\n set x 5\n incr x $n\n return $x }",

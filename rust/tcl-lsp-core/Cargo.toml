@@ -66,12 +66,9 @@ getrandom = { version = "0.2.17", features = ["js"] }
 fluent-uri = { version = "0.4.1", features = ["net"] }
 
 [dev-dependencies]
-# Pinned C Tcl provider validation and byte-preserving oracle invocation for differential tests.
+# Pinned C Tcl provider validation and byte-preserving oracle invocation for
+# the `annotated_frame_commands` example.
 tcl-test-support = { path = "../tcl-test-support" }
-# One reported test per conformance row (`tests/conformance`).
-libtest-mimic = "0.8.2"
-insta = { version = "1.47.2", default-features = false }
-
 
 # Match the server provider's mutually exclusive runtime features per target.
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
@@ -82,10 +79,3 @@ tower-lsp-server = { version = "0.23", default-features = false, features = ["ru
 
 [lints]
 workspace = true
-
-# Probe fixtures as rows across the reference interpreters, the engines and
-# the analysis consumers; run through `cargo xtask conformance`.
-[[test]]
-name = "conformance"
-path = "tests/conformance/main.rs"
-harness = false

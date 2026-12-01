@@ -524,7 +524,6 @@ fn w127_fires_on_invalid_option_enum_value() {
 }
 #[test]
 fn w127_fires_on_invalid_subcommand_closed_value() {
-    crate::install_surfaces();
     fn has_w127(src: &str) -> bool {
         Analyser::new()
             .analyse(src, "tcl8.6")
@@ -532,6 +531,7 @@ fn w127_fires_on_invalid_subcommand_closed_value() {
             .iter()
             .any(|d| d.code == DiagCode::W127)
     }
+    crate::install_surfaces();
     // FN fix: `string is <class>` carries an exhaustive class set on the `is`
     // subcommand; a non-member is a runtime `bad class` error.
     assert!(has_w127("string is booleanx 1\n"));

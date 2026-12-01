@@ -118,12 +118,12 @@ fn different_activation_and_retired_receiver_cannot_share_text_evidence() {
 
 #[test]
 fn bounded_union_withdraws_on_overflow_and_relocates_physical_receivers() {
-    crate::install_surfaces();
-    let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     // The union's documented bounds (the crate's private
     // `literal_contents::MAX_ALTERNATIVES` and `MAX_TEXT_BYTES`).
     const MAX_ALTERNATIVES: usize = 8;
     const MAX_TEXT_BYTES: usize = 8192;
+    crate::install_surfaces();
+    let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let base = entry(registry);
     let mut joined = base.clone();
     joined.define_literal("pattern", "0", registry);

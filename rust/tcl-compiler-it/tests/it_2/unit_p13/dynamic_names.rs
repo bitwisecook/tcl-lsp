@@ -483,11 +483,11 @@ fn substituted_command_head_raises_no_flag() {
 
 #[test]
 fn supplied_logical_name_patterns_require_an_actual_authored_c_policy() {
-    crate::install_surfaces();
     // naming.core.original-dynamic-name-value-purpose
     // docs/design/analysis/name-resolution-proofs/core-original-dynamic-name-value-purpose.md
     use tcl_compiler::analyser::ResolvedAnalysisInput;
     use tcl_compiler::registry_invocation::InvocationMetadataContext;
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::projected_from_point(
         "explicit-pattern-logical-grammar",
         &[],
@@ -527,12 +527,12 @@ fn supplied_logical_name_patterns_require_an_actual_authored_c_policy() {
 
 #[test]
 fn supplied_name_patterns_do_not_borrow_native_hosted_or_display_identity() {
-    crate::install_surfaces();
     // naming.core.original-dynamic-name-value-purpose
     // docs/design/analysis/name-resolution-proofs/core-original-dynamic-name-value-purpose.md
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::registry_invocation::InvocationMetadataContext;
     use tcl_registry::model::semantic::SemanticContext;
+    crate::install_surfaces();
     let purpose = SourceNamePatternPurpose::VariableRoot;
     for dialect in [
         "tcl8.4",
@@ -598,13 +598,13 @@ fn supplied_name_patterns_do_not_borrow_native_hosted_or_display_identity() {
 
 #[test]
 fn supplied_name_patterns_keep_variable_root_and_namespace_name_purposes() {
-    crate::install_surfaces();
     // naming.core.original-dynamic-name-value-purpose
     // docs/design/analysis/name-resolution-proofs/core-original-dynamic-name-value-purpose.md
     // Conditional Logical source coordinates, independent of target/edit identity.
     use SourceNamePatternPurpose::{NamespaceName, VariableRoot};
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::registry_invocation::InvocationMetadataContext;
+    crate::install_surfaces();
     let analysis = Analyser::new().analyse("set value 1", "tcl");
     let input = analysis.resolved_input.as_ref().unwrap();
     let metadata = InvocationMetadataContext::for_source_input(

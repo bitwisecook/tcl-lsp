@@ -292,8 +292,8 @@ fn propagate_taints_gets_is_source() {
 /// never calls it.
 #[test]
 fn global_write_seeding_is_scoped_to_reachable_callees() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
 
     let registry = CommandRegistry::build_default();
     // `::writer` writes ::state. `::top` never calls ::writer, so

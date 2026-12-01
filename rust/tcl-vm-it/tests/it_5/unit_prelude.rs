@@ -21,7 +21,6 @@
 //! under item 264a. Each moved file imports it whole.
 
 pub use std::cell::RefCell;
-pub use tcl_cmd_core::index::NativeIndexOps;
 pub use tcl_syntax::native_string::NativeStringProtocol;
 pub use tcl_syntax::value::ValueOps;
 pub use tcl_vm::{Frames, TclError, VarStore};

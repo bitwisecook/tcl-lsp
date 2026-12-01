@@ -295,8 +295,8 @@ fn supplied_project_callbacks_refuse_unavailable_generation_with_original_receip
     let original_join = |result: &AnalysisResult| {
         tcl_compiler::analyser::SourceCallbackSignatureLookup::from_original_lookup(
             result,
-            Arc::new(selection.prefix().clone()),
-            Arc::new(selection.original().clone()),
+            Arc::from(selection.prefix().clone()),
+            Arc::from(selection.original().clone()),
         )
     };
     assert_eq!(original_join(&analysis).as_ref(), Some(selection.as_ref()));

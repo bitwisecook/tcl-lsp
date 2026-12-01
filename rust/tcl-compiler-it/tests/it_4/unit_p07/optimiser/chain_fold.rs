@@ -80,9 +80,9 @@ fn apply(source: &str) -> String {
 /// The larger test stack accommodates full lexical/source traversal.
 #[test]
 fn deeply_nested_if_survives_fold_script() {
-    crate::install_surfaces();
     const DEPTH: usize = 1000;
     const STACK_SIZE: usize = 64 * 1024 * 1024;
+    crate::install_surfaces();
     let mut src = String::new();
     for _ in 0..DEPTH {
         src.push_str("if {1} {\n");
@@ -783,7 +783,7 @@ fn native_chain_layout_never_grants_erasure() {
                 .unwrap()
                 .has_logical_source_name_context()
         );
-        if dialect == "tcl8.6" {}
+
         let opts = run_unit(&unit, registry);
         assert!(opts.iter().all(|opt| opt.hint_only), "{dialect}: {opts:?}");
         assert_eq!(

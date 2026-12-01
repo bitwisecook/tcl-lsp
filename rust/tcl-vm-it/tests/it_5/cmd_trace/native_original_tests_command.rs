@@ -19,8 +19,6 @@
 //! Trace operands holding raw bytes, through the trace command directly.
 
 use crate::prelude::*;
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
 use tcl_dialect::TclVersion;
 
 fn physical_vm(version: TclVersion) -> Vm {

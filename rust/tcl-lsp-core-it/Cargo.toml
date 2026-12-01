@@ -47,6 +47,10 @@ tcl-syntax = { path = "../tcl-syntax" }
 tcl-test-support = { path = "../tcl-test-support" }
 tower-lsp-server = "0.23"
 serde_json = "1"
+regex = "1"
+# One reported test per conformance row (`tests/conformance`).
+libtest-mimic = "0.8.2"
+insta = { version = "1.47.2", default-features = false }
 
 [[test]]
 name = "core_units"
@@ -67,6 +71,13 @@ path = "tests/it_4/main.rs"
 [[test]]
 name = "it_5"
 path = "tests/it_5/main.rs"
+
+# Probe fixtures as rows across the reference interpreters, the engines and
+# the analysis consumers; run through `cargo xtask conformance`.
+[[test]]
+name = "conformance"
+path = "tests/conformance/main.rs"
+harness = false
 
 [lints]
 workspace = true

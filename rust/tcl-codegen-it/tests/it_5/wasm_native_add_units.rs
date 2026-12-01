@@ -16,41 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use std::collections::BTreeMap;
-#[allow(unused_imports)]
-use std::collections::HashSet;
 use tcl_codegen::codegen::wasm::*;
 use tcl_codegen::codegen::wasm::{WasmCodegenPlan, compile_wasm};
-#[allow(unused_imports)]
-use tcl_compiler::analyses::{ConstValue, LatticeValue};
-#[allow(unused_imports)]
-use tcl_compiler::common_aot_plan::{
-    ClosedProgramCoverageDecision, ClosedProgramCoverageEvidence, ClosedProgramStatementEvidence,
-    CommonAotEnvironment, CommonAotProofPlan, DirectActualValue, DirectCallSiteId,
-    DirectProcBodyDecision, DirectProcDecision, DirectProcEvidence, MaterialisableSlotDecision,
-    NativeDecline, NativeDeclineReason, NativePremise, SemanticCallArgument, SemanticCallDecision,
-    SsaValueIdentity,
-};
-#[allow(unused_imports)]
+use tcl_compiler::common_aot_plan::NativePremise;
 use tcl_compiler::compilation_unit::CompilationUnit;
-#[allow(unused_imports)]
-use tcl_compiler::intervals::Interval;
-#[allow(unused_imports)]
-use tcl_compiler::native_integer_proof::{
-    NativeAddDecision, NativeAddExecution, NativeAddResult, NativeIntegerPolicy,
-    NativeIntegerProof, prove_native_integer_adds_for_body,
-};
-#[allow(unused_imports)]
 use tcl_compiler::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
-#[allow(unused_imports)]
-use tcl_compiler::types::TypeShape;
-#[allow(unused_imports)]
-use tcl_registry::hooks::LoweringHookId;
-#[allow(unused_imports)]
-use tcl_registry::value_transfer::NumericValue;
-#[allow(unused_imports)]
-use tcl_registry::{CommandRegistry, IntrinsicId, SemanticOperationId};
+use tcl_registry::CommandRegistry;
 
 const SEALED: &str =
     "proc add {b c} {return [expr {$b + $c}]}\nset d 2\nset e 4\nputs [add $d $e]\n";

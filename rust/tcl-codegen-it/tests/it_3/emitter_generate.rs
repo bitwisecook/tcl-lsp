@@ -16,32 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use tcl_codegen::codegen::emitter::loop_blocks::{
-    ComplexForeach, ForeachInfo, detect_complex_foreach, detect_foreach,
-};
-#[allow(unused_imports)]
-use tcl_codegen::codegen::emitter::ordering::{
-    self, LOOP_BODY_PREFIXES, LOOP_END_PREFIXES, VALUE_JOIN_PREFIXES, linearise, starts_with_any,
-};
-#[allow(unused_imports)]
-use tcl_codegen::codegen::emitter::try_blocks::{
-    CatchRegionInfo, TryFinallyInfo, detect_catch_regions, detect_try_finally, is_catch_defs_marker,
-};
-#[allow(unused_imports)]
-#[allow(unused_imports)]
-use tcl_codegen::codegen::layout::{optimise_jumps, resolve_layout};
-#[allow(unused_imports)]
-use tcl_codegen::codegen::{FunctionAsm, Op, Operand, SourceCommandBoundary};
-#[allow(unused_imports)]
-use tcl_compiler::cfg::BodyErrorContext;
-#[allow(unused_imports)]
+use tcl_codegen::codegen::{Op, Operand};
 use tcl_compiler::cfg::{Function as CfgFunction, Terminator};
-#[allow(unused_imports)]
 use tcl_compiler::ir::Statement;
-#[allow(unused_imports)]
-use tcl_dialect::NumberSyntax;
-#[allow(unused_imports)]
 use tcl_registry::InlineBodyErrorContext;
 
 use tcl_codegen::codegen::CodegenCtx;
@@ -292,8 +269,8 @@ fn generate_proc_empty_body() {
 
 #[test]
 fn generate_if_diamond() {
-    crate::install_surfaces();
     use tcl_compiler::expr_ast::ExprNode;
+    crate::install_surfaces();
     let mut cfg = CfgFunction::new("::top", "entry_0");
     let entry = cfg.entry;
     let then = cfg.intern_block("if_then_1");

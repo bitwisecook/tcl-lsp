@@ -139,7 +139,7 @@ pub fn entry(registry: &CommandRegistry, providers: &[Provider]) -> Arc<SourceAn
             loader
         })
         .collect();
-    Arc::new(SourceAnalysisEntry {
+    Arc::from(SourceAnalysisEntry {
         trusted_package_loaders: loaders,
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
@@ -165,7 +165,7 @@ pub fn analyse(
         ));
     analyser
         .with_resolved_input(input)
-        .with_source_analysis_entry(Arc::new(selected))
+        .with_source_analysis_entry(Arc::from(selected))
         .analyse(source, dialect)
 }
 

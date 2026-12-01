@@ -117,8 +117,8 @@ p\uD801 A B"
 /// contrast, *must* re-run `b` and flow the new arity through.
 #[test]
 fn project_diagnostics_per_symbol_cutoff() {
-    crate::common::install_surfaces();
     use salsa::Setter as _;
+    crate::common::install_surfaces();
     let mut db = TclDatabase::default();
     let cfg = AnalyserConfig::new(
         &db,
@@ -253,8 +253,8 @@ fn pick_index(r: u64, len: usize) -> usize {
 
 #[test]
 fn project_diagnostics_incremental_matches_fresh_under_edits() {
-    crate::common::install_surfaces();
     use salsa::Setter as _;
+    crate::common::install_surfaces();
     // `a` calls four commands; `set` is a builtin, the rest resolve only if
     // `b` defines them.
     let a_text = "alpha 1\nbeta 2\ngamma 3\nset x 4\ndelta 5\n";
@@ -326,8 +326,8 @@ fn project_diagnostics_incremental_matches_fresh_under_edits() {
 /// catches any stale cross-file edge that a single-file fuzzer would miss.
 #[test]
 fn project_diagnostics_incremental_matches_fresh_both_files_edited() {
-    crate::common::install_surfaces();
     use salsa::Setter as _;
+    crate::common::install_surfaces();
     // Caller variants: vary which commands are called and with how many args
     // (so the cross-file arity error path is exercised, not just W123).
     let a_variants = [

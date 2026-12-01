@@ -18,11 +18,6 @@
 
 //! Fixed original-object observations from actual C Tcl and pinned Jim.
 
-#[allow(unused_imports)]
-use crate::prelude::*;
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
-
 use tcl_vm::Value;
 
 #[test]

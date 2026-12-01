@@ -16,12 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
-#[allow(unused_imports)]
-use tcl_lexer::{LexerConfig, SourceImage, Span};
-#[allow(unused_imports)]
-use tcl_registry::CommandRegistry;
+use tcl_codegen::codegen::Op;
 fn bytes(hex: &str) -> Vec<u8> {
     hex.as_bytes()
         .as_chunks::<2>()
@@ -32,8 +27,8 @@ fn bytes(hex: &str) -> Vec<u8> {
 }
 #[test]
 fn unentered_switch_arms_keep_original_cpp_namespace_and_return_operands() {
-    crate::install_surfaces();
     use tcl_runtime_api::CompileService;
+    crate::install_surfaces();
     for name in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let profile = tcl_dialect::DialectProfile::find(name).unwrap();
         let entry: crate::test_support::CapturedNativeEntry =
@@ -85,8 +80,8 @@ fn unentered_switch_arms_keep_original_cpp_namespace_and_return_operands() {
 
 #[test]
 fn compile_service_keeps_masked_switch_arms_out_of_executable_visits() {
-    crate::install_surfaces();
     use tcl_runtime_api::CompileService;
+    crate::install_surfaces();
     for name in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let profile = tcl_dialect::DialectProfile::find(name).unwrap();
         let entry: crate::test_support::CapturedNativeEntry =

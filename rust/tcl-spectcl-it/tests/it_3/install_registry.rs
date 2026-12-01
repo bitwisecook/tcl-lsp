@@ -225,8 +225,8 @@ fn installing_packs_does_not_disturb_the_plain_registry() {
 /// alias with no admitted stamp is an alias command, which none compiles.
 #[test]
 fn pack_rows_take_the_compilers_a_fresh_interpreter_holds() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::NativeCompilationGrammar;
+    crate::install_surfaces();
     let dir = tmpdir("compilers");
     let packs = pack_set(
         &dir,

@@ -98,7 +98,7 @@ async fn diagnostics(source: &str, language: &str, config: Value) -> Vec<Value> 
     let task = tokio::spawn(async move {
         Server::new(server_read, server_write, socket)
             .serve(service)
-            .await
+            .await;
     });
     send(&mut writer, &json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"workspace":{"configuration":true}}}})).await;
     let _ = response(&mut reader, &mut writer, 1, &config).await;

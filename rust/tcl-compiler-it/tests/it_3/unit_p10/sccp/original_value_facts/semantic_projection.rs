@@ -581,7 +581,10 @@ fn successful_lazy_expression_analysis_retains_preparation_without_reached_calls
         .iter()
         .flat_map(|analysis| &analysis.required_expression_preparations)
         .collect();
-    assert!(!preparations.is_empty());
+    assert_ne!(
+        preparations,
+        [] as [&tcl_compiler::command_binding::SourceExpressionPreparation; 0]
+    );
     assert!(
         preparations
             .iter()

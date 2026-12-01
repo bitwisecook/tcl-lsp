@@ -97,9 +97,9 @@ fn irule3101_generic_taint_warns() {
 
 #[test]
 fn irule3101_pure_var_ref_always_warns_without_safe_colour() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::model::ingress::resolve_environment;
+    crate::install_surfaces();
 
     let environment = resolve_environment("f5-irules");
     let context = environment.default_context_registry();

@@ -16,30 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use std::collections::HashMap;
-#[allow(unused_imports)]
-use tcl_codegen::codegen::{CodegenCtx, FunctionAsm, ModuleAsm};
-#[allow(unused_imports)]
-use tcl_compiler::cfg::{CfgModule, Function as CfgFunction};
-#[allow(unused_imports)]
-use tcl_compiler::ir::Module as IrModule;
-#[allow(unused_imports)]
-use tcl_registry::CommandRegistry;
-#[allow(unused_imports)]
-use tcl_runtime_api::SourceCompilationScope as ModuleEmissionScope;
-
 use crate::body_identity::fixture_id;
 
 #[test]
 fn procedure_emission_keeps_body_geometry_separate_from_its_display_name() {
-    crate::install_surfaces();
     use std::sync::Arc;
     use tcl_compiler::ir::{Script, Statement};
     use tcl_core_types::ByteNamespacePath;
     use tcl_names::command::{AllocationIncarnation, CommandAllocationSite};
     use tcl_names::namespace::SourceNamespaceKey;
     use tcl_names::origin::SourceOriginId;
+    crate::install_surfaces();
 
     // Only a release's registry defines `proc`; the bare catalogue lowers
     // `proc p {} {...}` to a call and issues no body.

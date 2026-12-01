@@ -22,8 +22,8 @@ use tcl_registry::model::SpecKey;
 
 #[test]
 fn fresh_hosted_realm_keeps_loader_event_and_source_owners() {
-    crate::install_surfaces();
     use std::sync::Arc;
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::irules();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
@@ -127,10 +127,10 @@ fn original_module_realm_refuses_missing_and_same_store_foreign_availability() {
 
 #[test]
 fn resolved_input_preserves_math_policy_without_catalogue_default() {
-    crate::install_surfaces();
     // naming.diagnostic.original-math-function-subject
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-math-function-subject.md
     use tcl_registry::mathfunc::NativeMathFunctionDispatch;
+    crate::install_surfaces();
     for name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let environment = tcl_compiler::environment_ingress::resolve_environment(name);
         let profile = environment.analyser_profile();

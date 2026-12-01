@@ -165,8 +165,8 @@ fn entry(implementation: NativeCommandImplementation) -> NativeCompilationEntry 
 
 #[test]
 fn compile_service_emits_original_mutable_named_invocation_without_static_tag() {
-    crate::install_surfaces();
     use tcl_runtime_api::CompileService;
+    crate::install_surfaces();
     for name in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         let profile = tcl_registry::model::ingress::resolve_environment(name).analyser_profile();
         let version = tcl_native_model::InvocationDialect::of_profile(profile)

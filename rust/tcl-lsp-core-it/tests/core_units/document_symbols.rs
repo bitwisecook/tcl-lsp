@@ -746,9 +746,9 @@ fn proc_with_no_params_renders_empty_parens() {
 /// The assertion is that this returns at all, not what it returns.
 #[test]
 fn deeply_nested_namespaces_produce_a_symbol_tree() {
-    super::install_surfaces();
     const DEPTH: usize = 300;
     const STACK_SIZE: usize = 64 * 1024 * 1024;
+    super::install_surfaces();
     let mut source = String::new();
     for i in 0..DEPTH {
         let _ = writeln!(source, "namespace eval ns{i} {{");
@@ -1481,7 +1481,6 @@ fn namespace_selection_range_is_the_name_word() {
 /// for a top-level namespace.
 #[test]
 fn nested_namespace_selection_ranges_stay_inside_their_ranges() {
-    super::install_surfaces();
     fn check(symbols: &[DocumentSymbol]) {
         for sym in symbols {
             assert!(
@@ -1494,6 +1493,7 @@ fn nested_namespace_selection_ranges_stay_inside_their_ranges() {
             check(&sym.children);
         }
     }
+    super::install_surfaces();
     let source = concat!(
         "namespace eval outer {\n",
         "    namespace eval inner {\n",

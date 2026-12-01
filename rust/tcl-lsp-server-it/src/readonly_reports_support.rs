@@ -145,7 +145,7 @@ impl Session {
         let values = request
             .pointer("/params/items")
             .and_then(serde_json::Value::as_array)
-            .map(|items| {
+            .map_or_default(|items| {
                 items
                     .iter()
                     .map(|item| {
@@ -157,8 +157,7 @@ impl Session {
                         }
                     })
                     .collect::<Vec<_>>()
-            })
-            .unwrap_or_default();
+            });
         self.send(serde_json::json!({
             "jsonrpc": "2.0",
             "id": request.get("id").cloned().unwrap_or(serde_json::Value::Null),
@@ -177,16 +176,15 @@ impl Session {
     }
 
     pub async fn notify(&mut self, method: &str, params: serde_json::Value) {
-        if method == "workspace/didChangeConfiguration" {
-            if let Some(settings) = params
+        if method == "workspace/didChangeConfiguration"
+            && let Some(settings) = params
                 .get("settings")
                 .and_then(serde_json::Value::as_object)
-            {
-                if let Some(tcl_settings) = settings.get("tclLsp") {
-                    self.configuration = tcl_settings.clone();
-                } else if !settings.is_empty() {
-                    self.configuration = serde_json::Value::Object(settings.clone());
-                }
+        {
+            if let Some(tcl_settings) = settings.get("tclLsp") {
+                self.configuration = tcl_settings.clone();
+            } else if !settings.is_empty() {
+                self.configuration = serde_json::Value::Object(settings.clone());
             }
         }
         self.send(serde_json::json!({ "jsonrpc": "2.0", "method": method, "params": params }))

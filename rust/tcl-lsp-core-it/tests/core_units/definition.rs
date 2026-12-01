@@ -35,7 +35,10 @@ fn returns_no_definition_for_an_unknown_word() {
     crate::install_surfaces();
     let source = "puts hello\n";
     let analysis = Analyser::new().analyse(source, "tcl8.6");
-    assert!(definition(source, 0, 6, &analysis).is_empty());
+    assert_eq!(
+        definition(source, 0, 6, &analysis),
+        [] as [tcl_lsp_core::definition::LspRange; 0]
+    );
 }
 
 #[test]
@@ -58,7 +61,10 @@ fn definition_uses_the_complete_original_command_name() {
         let locations = definition(&source, 1, cursor, &analysis);
         assert_eq!(locations.len(), 1, "{source:?}: {locations:?}");
         assert_eq!(locations[0].start_line, 0);
-        assert!(definition(&source.replace("proc", "puts"), 1, cursor, &analysis).is_empty());
+        assert_eq!(
+            definition(&source.replace("proc", "puts"), 1, cursor, &analysis),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
+        );
     }
 }
 
@@ -1492,7 +1498,10 @@ mod logical_class_navigation {
             );
         }
         let cursor = source.find("left {Widget new}").unwrap() + 6;
-        assert!(query(&format!("{source} "), cursor, &analysis).is_empty());
+        assert_eq!(
+            query(&format!("{source} "), cursor, &analysis),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
+        );
     }
 
     #[test]
@@ -1513,7 +1522,10 @@ mod logical_class_navigation {
             Some(0)
         );
         let remote = source.find("Remote new").unwrap();
-        assert!(query(source, remote, &analysis).is_empty());
+        assert_eq!(
+            query(source, remote, &analysis),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
+        );
     }
 }
 
@@ -1529,9 +1541,18 @@ mod source_position_contracts {
         let locations = definition(source, 0, 18, &analysis);
         assert_eq!(locations.len(), 1);
         assert_eq!(locations[0].start_character, 5);
-        assert!(definition(source, 1, 11, &analysis).is_empty());
-        assert!(definition(source, 0, u32::MAX, &analysis).is_empty());
-        assert!(definition(source, u32::MAX, 0, &analysis).is_empty());
+        assert_eq!(
+            definition(source, 1, 11, &analysis),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
+        );
+        assert_eq!(
+            definition(source, 0, u32::MAX, &analysis),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
+        );
+        assert_eq!(
+            definition(source, u32::MAX, 0, &analysis),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
+        );
     }
 
     #[test]
@@ -1740,7 +1761,10 @@ mod source_advice {
         let source = "proc p {} {}; p";
         let analysis = Analyser::new().analyse(source, "tcl");
         assert_eq!(definition(source, 0, 14, &analysis).len(), 1);
-        assert!(definition("# changed\nproc p {} {}; p", 0, 14, &analysis).is_empty());
+        assert_eq!(
+            definition("# changed\nproc p {} {}; p", 0, 14, &analysis),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
+        );
     }
 
     #[test]
@@ -1754,7 +1778,10 @@ mod source_advice {
                 .map(|r| r.start_line),
             Some(0)
         );
-        assert!(definition(&format!("# stale\n{source}"), 2, 6, &analysis).is_empty());
+        assert_eq!(
+            definition(&format!("# stale\n{source}"), 2, 6, &analysis),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
+        );
     }
 
     #[test]
@@ -1764,9 +1791,18 @@ mod source_advice {
         let analysis = Analyser::new().analyse(source, "tcl");
         let profile = analysis.resolved_profile().unwrap();
         let registry = analysis.resolved_registry().unwrap();
-        assert!(!declaration(source, 0, 14, profile, &analysis, registry).is_empty());
-        assert!(declaration(source, 0, 100, profile, &analysis, registry).is_empty());
-        assert!(declaration(source, 2, 0, profile, &analysis, registry).is_empty());
+        assert_ne!(
+            declaration(source, 0, 14, profile, &analysis, registry),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
+        );
+        assert_eq!(
+            declaration(source, 0, 100, profile, &analysis, registry),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
+        );
+        assert_eq!(
+            declaration(source, 2, 0, profile, &analysis, registry),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
+        );
     }
 }
 
@@ -1891,7 +1927,10 @@ mod retained_procedure_definitions {
                 [] as [LspRange; 0]
             );
         }
-        assert!(definition(source, 5, 10, &analysis).is_empty());
+        assert_eq!(
+            definition(source, 5, 10, &analysis),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
+        );
         let changed = source.replace("helper ignored", "helper altered");
         assert_eq!(definition(&changed, 2, 1, &analysis), [] as [LspRange; 0]);
     }
@@ -2938,7 +2977,7 @@ mod import_slot_lifecycle {
         let ranges = definition_with(source, pos.line, pos.character.get(), analysis, program);
         analysis
             .original_procedure_declarations()
-            .map(|declaration| declaration.metadata())
+            .map(tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata::metadata)
             .find(|proc| ranges.contains(&span_to_range(source, &index, proc.name_span)))
             .map(|proc| proc.qualified_name.clone())
     }
@@ -3522,7 +3561,7 @@ mod import_slot_lifecycle {
 
     #[test]
     fn a_live_alias_is_an_import_conflict_for_a_different_source() {
-        let source = r#"namespace eval A {
+        let source = r"namespace eval A {
     proc p {} {return AP}
     namespace export p
 }
@@ -3536,7 +3575,7 @@ puts [catch {namespace eval dst {namespace import ::B::*}} message]
 puts $message
 puts [namespace origin ::dst::p]
 puts [::dst::p]
-"#;
+";
         assert_import_oracle(
             source,
             b"::A::p\n1\ncan't import command \"p\": already exists\n::A::p\nAP\n",
@@ -3593,7 +3632,7 @@ puts [::dst::p]
         let call = after_last(src, "catch {namespace import ::B::p}; ");
         let body = analysis
             .original_procedure_declarations()
-            .map(|declaration| declaration.metadata())
+            .map(tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata::metadata)
             .find(|procedure| procedure.qualified_name == "::dst::q")
             .expect("the original caller")
             .body_span;
@@ -3843,7 +3882,7 @@ puts [::dst::p]
 
     #[test]
     fn renaming_the_source_command_leaves_the_alias_alive() {
-        let source = r#"namespace eval src {
+        let source = r"namespace eval src {
     proc p {} {return P}
     namespace export p
 }
@@ -3853,7 +3892,7 @@ rename ::src::p ::src::pp
 puts [namespace origin ::dst::p]
 puts [info commands ::dst::*]
 puts [::dst::p]
-"#;
+";
         assert_import_oracle(source, b"::src::p\n::src::pp\n::dst::p\nP\n");
     }
 
@@ -4232,9 +4271,9 @@ mod variable_scope_navigation {
 
     #[test]
     fn logical_namespace_write_coordinates_require_current_source_and_store_cards() {
-        crate::install_surfaces();
         use std::sync::Arc;
         use tcl_compiler::analyser::ResolvedAnalysisInput;
+        crate::install_surfaces();
         let source = "namespace eval N {variable x FIRST; set x AGAIN; puts $x}\n";
         let analysis = Analyser::new().analyse(source, "tcl");
         let offset = u32::try_from(source.find("set x AGAIN").unwrap() + "set ".len()).unwrap();
@@ -5044,11 +5083,11 @@ mod itcl_family_navigation {
 
     #[test]
     fn family_identity_does_not_change_qualified_member_dispatch() {
-        crate::install_surfaces();
         const RENAMED_FAMILY: DefinitionBodyGrammar = DefinitionBodyGrammar {
             family: DefinerFamily::Snit,
             ..ITCL_GRAMMAR
         };
+        crate::install_surfaces();
         let source = "source_class C {proc make {} {return OK}}\nC::make\n";
         let analysis = analyse(source, Some(&RENAMED_FAMILY));
         assert_eq!(
@@ -5125,10 +5164,10 @@ mod retained_command_heads {
 
     #[test]
     fn retained_loaded_indirect_definition_does_not_use_a_local_qname_decoy() {
-        crate::install_surfaces();
         use std::sync::Arc;
         use tcl_compiler::command_binding::{SourceAnalysisEntry, TrustedSourceModuleLoader};
         use tcl_names::origin::SourceOriginKind;
+        crate::install_surfaces();
         let source = "proc greet {} { return local }\nsource provider.tcl\nset cmd greet\n$cmd\n";
         let entry = Arc::new(SourceAnalysisEntry {
             trusted_source_modules: vec![TrustedSourceModuleLoader::new(
@@ -5180,7 +5219,10 @@ mod retained_command_heads {
             );
         }
         let pos = LineIndex::new(source).position_at_utf16(offset, source);
-        assert!(definition(source, pos.line, pos.character.get(), &analysis).is_empty());
+        assert_eq!(
+            definition(source, pos.line, pos.character.get(), &analysis),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
+        );
     }
 
     #[test]
@@ -5312,7 +5354,10 @@ mod procedure_navigation {
                 tcl_lexer::Span::new(start, end),
             );
             assert_eq!(definition(source, 0, cursor, &analysis), [range]);
-            assert!(definition(&format!("# displaced\n{source}"), 0, cursor, &analysis).is_empty());
+            assert_eq!(
+                definition(&format!("# displaced\n{source}"), 0, cursor, &analysis),
+                [] as [tcl_lsp_core::definition::LspRange; 0]
+            );
         }
     }
 
@@ -5327,7 +5372,10 @@ p\uD800";
             let hit = definition(proc_source, 2, 1, &analysis);
             assert_eq!(hit.len(), 1, "{dialect}");
             assert_eq!(hit[0].start_line, 0, "{dialect}");
-            assert!(definition(&format!("{proc_source}\n# changed"), 2, 1, &analysis).is_empty());
+            assert_eq!(
+                definition(&format!("{proc_source}\n# changed"), 2, 1, &analysis),
+                [] as [tcl_lsp_core::definition::LspRange; 0]
+            );
         }
     }
 
@@ -5336,7 +5384,10 @@ p\uD800";
         crate::install_surfaces();
         let source = "namespace eval other {proc helper {value} {return $value}}\nhelper data\n";
         let analysis = logical_procedure_navigation_analysis(source);
-        assert!(definition(source, 1, 1, &analysis).is_empty());
+        assert_eq!(
+            definition(source, 1, 1, &analysis),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
+        );
     }
 }
 
@@ -5347,8 +5398,8 @@ mod nested_namespace_navigation {
 
     #[test]
     fn deeply_nested_namespaces_allow_navigation_without_overflowing() {
-        crate::install_surfaces();
         const DEPTH: u32 = 80;
+        crate::install_surfaces();
         let mut source = String::new();
         for i in 0..DEPTH {
             writeln!(source, "namespace eval ns{i} {{").unwrap();

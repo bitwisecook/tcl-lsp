@@ -16,16 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use tcl_codegen::codegen::{CodegenCtx, Op, Operand, bytecode_imm};
-#[allow(unused_imports)]
-use tcl_compiler::expr_ast::{BinOp, ExprNode, render_expr};
-#[allow(unused_imports)]
-use tcl_compiler::tcl_expr_eval::{Env, FoldPolicy, TclValue, eval_tcl_expr_with_math_bindings};
-#[allow(unused_imports)]
-use tcl_registry::expr_surface::{MathFunctionCallTarget, RuntimeExprSurface};
-#[allow(unused_imports)]
-use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
+use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
+use tcl_compiler::expr_ast::{BinOp, ExprNode};
 
 use tcl_registry::CommandRegistry;
 
@@ -209,8 +201,8 @@ fn a_non_numeral_literal_is_pushed_verbatim_not_diagnosed() {
 /// have is a bareword, routed to `exprStk` for the runtime diagnosis.
 #[test]
 fn numeral_validity_follows_the_target_release() {
-    crate::install_surfaces();
     use tcl_dialect::NumberSyntax;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     // (text, syntax, is a numeral here)
     for (text, numbers, valid) in [
