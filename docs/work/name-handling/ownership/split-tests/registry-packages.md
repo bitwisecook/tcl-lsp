@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 822 are in the 54 candidate packages below and 1,532 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 839 are in the 56 candidate packages below and 1,515 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -59,3 +59,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P53 has 8 installed stamp-window candidates; a standalone no-install descriptor test remains separate, with 117a ownership unverified.
 - R264-P54 has 9 installed logical-frame/source-role candidates; preserve local helpers and verify external fixture portability.
 - R264-P55 has 10 no-install core lifecycle unit candidates; retain local fixtures.
+- R264-P56 has 7 installed tcltest lifecycle candidates; retain local helpers and verify a narrower fixture.
