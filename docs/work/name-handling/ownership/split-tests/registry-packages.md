@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 705 are in the 44 candidate packages below and 1,649 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 716 are in the 45 candidate packages below and 1,638 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -48,3 +48,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P42 has 10 installed core source-option candidates; retain the Tk control and verify fixture exports and closure.
 - R264-P43 has 10 installed Tcl 9.1 dialect candidates; preserve release controls and the optional oracle comparison.
 - R264-P44 has 11 installed core completion-route candidates; retain the route helper and Tcl/Jim/F5 controls.
+- R264-P45 has 11 installed core option-effect candidates; preserve selected Tcl descriptors and profile controls.
