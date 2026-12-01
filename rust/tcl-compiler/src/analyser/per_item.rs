@@ -58,9 +58,6 @@ mod body_pass;
 mod graft;
 mod isolated_body;
 mod rebase;
-
-#[cfg(test)]
-use body_pass::fragment_needs_original_source_owner;
 pub use isolated_body::analyse_proc_body_isolated;
 pub(crate) use isolated_body::reconstruct_proc_scope;
 
@@ -707,12 +704,3 @@ pub struct BodyFragment {
     /// literal from the source.
     minted_synthetics: std::collections::HashSet<String>,
 }
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod original_configured_entry_tests;
-
-#[cfg(test)]
-mod original_parent_purpose_tests;

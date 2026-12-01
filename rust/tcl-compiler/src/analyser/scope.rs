@@ -36,7 +36,7 @@
 #[cfg(test)]
 use tcl_core_types::DiagCode;
 #[cfg(test)]
-use tcl_lexer::{Span, Token};
+use tcl_lexer::Span;
 
 use super::state::Analyser;
 use super::types::Scope;
@@ -70,8 +70,6 @@ pub use namespace_variables::{
     qualified_name_for_var_decl, variable_alias_links,
 };
 pub(super) use variable_definitions::VariableLinkTarget;
-#[cfg(test)]
-use variable_reads::collect_script_command_reads;
 pub(super) use variable_reads::inner_of;
 
 /// Ancestor path enumerator: yields the active scope's path and
@@ -167,12 +165,6 @@ mod tests;
 
 #[cfg(test)]
 mod original_positioned_reference_tests;
-
-#[cfg(test)]
-mod original_reference_form_scope_tests;
-
-#[cfg(test)]
-mod logical_alias_occurrence_tests;
 
 /// Source-scope relation to this analysis unit's original interpreter subject.
 /// This is a readonly diagnostic boundary, not physical interpreter identity.

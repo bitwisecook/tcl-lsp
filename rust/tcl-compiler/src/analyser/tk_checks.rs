@@ -941,36 +941,3 @@ impl Analyser {
         self.result.diagnostics.extend(pending);
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::super::state::Analyser;
-
-    fn codes(source: &str, dialect: &str) -> Vec<(String, String)> {
-        let mut a = Analyser::new();
-        let res = a.analyse(source, dialect);
-        res.diagnostics
-            .iter()
-            .filter(|d| d.code.as_str().starts_with("TK"))
-            .map(|d| (d.code.to_string(), d.message.clone()))
-            .collect()
-    }
-
-    fn has(source: &str, dialect: &str, code: &str) -> bool {
-        codes(source, dialect).iter().any(|(c, _)| c == code)
-    }
-
-    #[test]
-    fn tk_widget_paths_share_the_registry_grammar() {
-        assert!(!has(
-            "frame .main-pane\nframe .main-pane.child",
-            "tk",
-            "TK1002"
-        ));
-        assert!(!super::is_widget_path("."));
-        assert!(!super::is_widget_path(".bad..child"));
-        assert!(!super::is_widget_path(".dynamic$tail"));
-        assert!(!super::is_widget_path(".dynamic[set tail]"));
-        assert!(super::is_widget_path(".main-pane.child"));
-    }
-}

@@ -1021,18 +1021,3 @@ pub use stubs::{StubArgDef, StubCommandDef, StubExprDef, build_declared_surface}
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_namespace_operand_tests;
-
-#[cfg(test)]
-mod original_source_context_tests;
-
-#[cfg(test)]
-mod original_definition_suffix_purpose_tests;
-
-#[cfg(test)]
-mod source_alias_coverage_tests;
-
-#[cfg(test)]
-mod original_body_syntax_request_tests;

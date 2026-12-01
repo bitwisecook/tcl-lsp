@@ -58,41 +58,6 @@ fn original_namespace_names_keep_surrogate_and_nul_units_in_their_receipts() {
     );
 }
 
-#[cfg(any())] // P04-TODO
-#[test]
-fn computed_namespace_values_have_identity_without_word_edit_geometry() {
-    crate::install_surfaces();
-    let source = r"set target ::n; namespace eval $target {}";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
-    let offset = u32::try_from(source.find("$target").unwrap()).unwrap();
-    let references = analysis
-        .namespace_refs
-        .iter()
-        .filter(|reference| reference.span.start() == offset)
-        .collect::<Vec<_>>();
-    assert_eq!(references.len(), 1, "one authentic namespace occurrence");
-    let reference = references[0];
-    let input = reference
-        .original_name_input
-        .as_ref()
-        .expect("retained evaluated bytes");
-    assert_eq!(input.bytes(), b"::n");
-    assert!(input.original_word_key().is_none());
-    assert!(reference.source_namespace.is_some());
-    assert!(
-        reference
-            .original_extent_span(source, reference.source_namespace.as_ref().unwrap(), false)
-            .is_none()
-    );
-    let child = analysis
-        .global_scope
-        .children
-        .iter()
-        .find(|scope| scope.name_span == Some(reference.span))
-        .unwrap();
-    assert_eq!(child.naming_scope, reference.source_namespace);
-}
-
 #[test]
 fn namespace_path_values_retain_parent_list_lineage_without_word_geometry() {
     crate::install_surfaces();

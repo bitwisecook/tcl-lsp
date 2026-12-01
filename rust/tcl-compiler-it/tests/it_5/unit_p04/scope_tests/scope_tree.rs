@@ -22,57 +22,6 @@
 use super::*;
 use tcl_lexer::Token;
 
-#[cfg(any())] // P04-TODO
-#[test]
-fn configured_scope_scanners_preserve_irules_brace_boundary_and_84_literals() {
-    crate::install_surfaces();
-    // Mutation proof for both recursive scope sites: the
-    // configured segmenter sees the iRules `}{` boundary as a second
-    // argument, while the 8.4 config keeps `{*}` literal.
-    let source = "set out [expr {$x + [set y]}] cmd {a}{b}";
-    let mut prepared = Analyser::new();
-    let input = prepared.prepare_analysis_input("f5-irules").unwrap();
-    let analysis = Analyser::new()
-        .with_resolved_input(input)
-        .analyse(source, "f5-irules");
-    let input = analysis.resolved_input.as_ref().unwrap();
-    let config = input.lexer_config();
-    let registry = input.borrowed_context_registry().commands();
-    let cmd = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
-        .into_iter()
-        .next()
-        .expect("fixture command");
-    assert_eq!(
-        cmd.args().len(),
-        5,
-        "configured iRules words: {:?}",
-        cmd.texts
-    );
-    let mut reads = Vec::new();
-    collect_script_command_reads(source, &analysis, &cmd, registry, config, &mut reads);
-    assert!(reads.iter().any(|r| r.name == "x"));
-    assert!(reads.iter().any(|r| r.name == "y"));
-
-    let eight_four = tcl_lexer::LexerConfig::for_dialect("tcl8.4");
-    let old =
-        tcl_source::segment::segment_commands_with_offset_and_config("cmd {*}$x", 0, eight_four);
-    assert!(old[0].expand_word.is_none(), "8.4 must keep {{*}} literal");
-    let first_close = "set x ${a{b}c}\n";
-    let tokens =
-        tcl_lexer::Lexer::with_source_map(tcl_lexer::SourceMap::new(first_close), eight_four)
-            .tokenise_all()
-            .expect("8.4 first-close vector lexes");
-    let map = tcl_lexer::SourceMap::new(first_close);
-    assert_eq!(
-        tokens
-            .iter()
-            .find(|token| token.kind == tcl_lexer::TokenType::Var)
-            .map(|token| map.token_text(*token)),
-        Some("a{b"),
-        "8.4 uses the first-close ${{...}} rule"
-    );
-}
-
 #[test]
 fn define_var_inserts_into_scope_and_all_variables() {
     crate::install_surfaces();

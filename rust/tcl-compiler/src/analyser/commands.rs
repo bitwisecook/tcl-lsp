@@ -26,15 +26,9 @@
 //! handler means adding a hook variant and stamping the spec.
 
 use std::sync::Arc;
-
-#[cfg(test)]
-use tcl_core_types::DiagCode;
 use tcl_lexer::Token;
 #[cfg(test)]
-use tcl_lexer::{LexerConfig, SourceMap, TokenType};
-
-#[cfg(test)]
-use tcl_source::segment::SegmentedCommand;
+use tcl_lexer::{LexerConfig, SourceMap};
 
 use super::state::Analyser;
 
@@ -177,11 +171,9 @@ mod site_diagnostics;
 #[cfg(test)]
 pub(in crate::analyser) use instance_classes::class_var_head_constructor_subst;
 #[cfg(test)]
-use nested_diagnostics::{collect_segment_recursive, collect_substitution_segments};
+use nested_diagnostics::collect_segment_recursive;
 #[cfg(test)]
 pub(crate) use nested_invocations::scan_nested_command_heads;
-#[cfg(test)]
-use nested_invocations::{CollectedHead, collect_substitution_heads};
 pub(in crate::analyser) use original_source::OriginalFormatTemplate;
 
 pub(super) struct WorkspaceWalkPhases {
@@ -479,12 +471,3 @@ impl Analyser {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_script_body_inventory_tests;
-
-#[cfg(test)]
-mod original_nested_source_tests;
-
-#[cfg(test)]
-mod original_command_variable_geometry_tests;

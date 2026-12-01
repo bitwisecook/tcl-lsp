@@ -17,11 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_lexer::TokenType;
 
 mod command_resolution;
 mod constant_values;
-mod logical_scope_advice;
 mod namespace_variables;
 mod original_variable_occurrences;
 mod scope_tree;

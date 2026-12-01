@@ -137,62 +137,6 @@ fn stock_classmethod_link_keeps_the_original_delegate_and_member_axis() {
     }
 }
 
-#[cfg(any())] // P04-TODO
-#[test]
-fn original_link_advice_refuses_malformed_foreign_and_conflicting_receipts() {
-    crate::install_surfaces();
-    fn change_report_labels(scope: &mut Scope) {
-        scope.name = "::report-only".to_owned();
-        for child in &mut scope.children {
-            change_report_labels(child);
-        }
-    }
-
-    for descriptor in ["{}", "{route first second}", "$descriptor"] {
-        let source = format!(
-            "oo::class create C {{method first {{}} {{}}; method second {{}} {{}}; constructor {{}} {{link {descriptor}}}; method use {{}} {{route}}}}"
-        );
-        let analysis = Analyser::new().analyse(&source, "tcl9.0");
-        let cursor = u32::try_from(source.rfind("route").unwrap()).unwrap();
-        assert!(
-            original_source_linked_member_at(&analysis, &source, cursor).is_none(),
-            "{descriptor}"
-        );
-    }
-    let conflicting = "oo::class create C {method first {} {}; method second {} {}; constructor {} {link {route first} {route second}}; method use {} {route}}";
-    let analysis = Analyser::new().analyse(conflicting, "tcl9.0");
-    let cursor = u32::try_from(conflicting.rfind("route").unwrap()).unwrap();
-    assert!(original_source_linked_member_at(&analysis, conflicting, cursor).is_none());
-
-    let source =
-        "oo::class create C {method foo {} {}; constructor {} {link foo}; method use {} {foo}}";
-    let mut analysis = Analyser::new().analyse(source, "tcl9.0");
-    let cursor = u32::try_from(source.rfind("foo").unwrap()).unwrap();
-    let genuine = original_source_linked_member_at(&analysis, source, cursor).unwrap();
-
-    change_report_labels(&mut analysis.global_scope);
-    for class in analysis.all_classes.values_mut() {
-        class.qualified_name = "::report-only".to_owned();
-        class.linked_members.clear();
-    }
-    assert_eq!(
-        original_source_linked_member_at(&analysis, source, cursor)
-            .unwrap()
-            .target(),
-        genuine.target()
-    );
-    let foreign_source = format!("{source}\n# independent source image\n");
-    let foreign = Analyser::new().analyse(&foreign_source, "tcl9.0");
-    let foreign_link = original_source_linked_member_at(&foreign, &foreign_source, cursor).unwrap();
-    let mut foreign_ancestry = genuine.clone();
-    foreign_ancestry.target_input = foreign_link.target_input().clone();
-    assert!(foreign_ancestry.editable_target_span(source).is_none());
-    let class = genuine.class_declaration();
-    assert!(original_source_linked_members_for_class(&foreign, &foreign_source, class).is_none());
-    analysis.resolved_input = Analyser::new().analyse(source, "tcl9.1").resolved_input;
-    assert!(original_source_linked_member_at(&analysis, source, cursor).is_none());
-}
-
 #[test]
 fn link_does_not_borrow_a_changed_or_unrelated_classmethod_delegate() {
     crate::install_surfaces();

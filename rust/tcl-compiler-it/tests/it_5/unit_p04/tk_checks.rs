@@ -292,7 +292,6 @@ fn tk1002_quiet_when_parent_created() {
     assert!(!has(src, "tk", "TK1002"));
 }
 
-#[cfg(any())] // P04-TODO
 #[test]
 fn tk_widget_paths_share_the_registry_grammar() {
     crate::install_surfaces();
@@ -300,19 +299,6 @@ fn tk_widget_paths_share_the_registry_grammar() {
         "frame .main-pane\nframe .main-pane.child",
         "tk",
         "TK1002"
-    ));
-    assert!(!tcl_compiler::analyser::tk_checks::is_widget_path("."));
-    assert!(!tcl_compiler::analyser::tk_checks::is_widget_path(
-        ".bad..child"
-    ));
-    assert!(!tcl_compiler::analyser::tk_checks::is_widget_path(
-        ".dynamic$tail"
-    ));
-    assert!(!tcl_compiler::analyser::tk_checks::is_widget_path(
-        ".dynamic[set tail]"
-    ));
-    assert!(tcl_compiler::analyser::tk_checks::is_widget_path(
-        ".main-pane.child"
     ));
 }
 

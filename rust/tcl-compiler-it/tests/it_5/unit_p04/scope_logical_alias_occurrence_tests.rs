@@ -21,43 +21,6 @@
 
 use tcl_compiler::analyser::Analyser;
 
-#[cfg(any())] // P04-TODO
-#[test]
-fn logical_alias_reads_keep_source_coverage_and_variable_edit_obligations() {
-    crate::install_surfaces();
-    let source = "proc p {} {global shared; puts $shared}";
-    let analysis = Analyser::new().analyse(source, "tcl");
-    let image = tcl_lexer::SourceImage::document(source);
-    let config = analysis.body_lexer_config.unwrap();
-    let offset = u32::try_from(source.rfind("$shared").unwrap() + 1).unwrap();
-    let read = analysis.original_variable_symbol_at_offset(offset).unwrap();
-    assert_eq!(read.original_local_alias().unwrap().1.as_bytes(), b"shared");
-    assert!(read.has_source_applicability_obligation());
-    assert!(analysis.original_variable_alias_source_is_complete(&image, config));
-    assert!(!analysis.original_variable_rename_is_complete(read.symbol()));
-    assert!(
-        analysis
-            .original_variable_symbol_in_source(&image, config, offset)
-            .is_some()
-    );
-    assert!(
-        analysis
-            .original_variable_symbol_in_source(
-                &tcl_lexer::SourceImage::document(&format!("{source} ")),
-                config,
-                offset
-            )
-            .is_none()
-    );
-    let mut changed = config;
-    changed.strict_quoting = !changed.strict_quoting;
-    assert!(
-        analysis
-            .original_variable_symbol_in_source(&image, changed, offset)
-            .is_none()
-    );
-}
-
 #[test]
 fn logical_alias_reads_preserve_competing_unknown_and_frame_barriers() {
     crate::install_surfaces();

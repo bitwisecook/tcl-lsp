@@ -25,8 +25,6 @@ use crate::signature_scan::scope::SignatureSourceNameInput;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use tcl_core_types::{ByteCommandSlot, NameBytes};
-#[cfg(test)]
-use tcl_lexer::Span;
 use tcl_lexer::{NativeWord, SourceImage};
 use tcl_names::namespace::SignatureNamespaceScope;
 use tcl_names::word::SignatureSourceNameKey;
@@ -459,6 +457,3 @@ impl ConditionalInterpreterVisibilitySubject {
             })
     }
 }
-
-#[cfg(test)]
-mod tests;

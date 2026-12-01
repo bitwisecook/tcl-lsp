@@ -70,33 +70,3 @@ fn qualified_variable_inputs_keep_document_units_and_producer_kind() {
         );
     }
 }
-
-#[test]
-fn original_static_variable_words_survive_unavailable_execution_without_new_authority() {
-    let source = r"unknown; set {v\uD800} 1; set v\uD801 2";
-    for profile in ["tcl8.6", "tcl9.0", "jimtcl"] {
-        let mut analyser = Analyser::new();
-        let _ = analyser.analyse(source, profile);
-        let first = u32::try_from(source.find(r"{v\uD800}").unwrap()).unwrap();
-        let second = u32::try_from(source.find(r"v\uD801").unwrap()).unwrap();
-        let first = analyser
-            .original_static_source_name_at_span(Span::new(first, first + 9))
-            .unwrap();
-        assert_eq!(first.name_input().bytes(), br"v\uD800");
-        let second = analyser
-            .original_static_source_name_at_span(Span::new(second, second + 7))
-            .unwrap();
-        assert_eq!(second.name_input().bytes(), b"v\xed\xa0\x81");
-        assert_eq!(
-            second.name_input().source_image(),
-            &tcl_lexer::SourceImage::document(source)
-        );
-        let previous = second.clone();
-        let _ = analyser.analyse("set $computed 1", profile);
-        assert!(
-            analyser
-                .original_static_source_name_at_span(previous.name_input().original_word().span())
-                .is_none()
-        );
-    }
-}

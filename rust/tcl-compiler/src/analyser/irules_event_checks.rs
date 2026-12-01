@@ -919,42 +919,6 @@ impl Analyser {
     }
 }
 
-/// Every `(event name, body texts)` pair in `source`, keyed by the registry
-/// rather than by the word `when`.
-///
-/// The shared owner accepts only top-level commands whose effective binding at
-/// that absolute offset carries [`Traits::IS_EVENT_HANDLER`]. Invalid nested
-/// handlers, inert data, and unavailable command-table mutations therefore
-/// cannot enter the cross-event inventory. Non-literal event names are already
-/// rejected by that owner. Its caller-supplied profile preserves the TMM `}{`
-/// ghost separator.
-#[cfg(test)]
-fn collect_event_bodies(
-    source: &str,
-    registry: Option<&CommandRegistry>,
-    resolver: &dyn tcl_registry::events::CommandHeadResolver,
-) -> Vec<(String, Vec<String>)> {
-    let mut out: Vec<(String, Vec<String>)> = Vec::new();
-    let Some(registry) = registry else { return out };
-    let events = tcl_registry::events::EventRegistry::build();
-    for handler in tcl_registry::events::top_level_when_handlers_with_registry_and_head_resolver(
-        source, registry, resolver,
-    ) {
-        if !events.is_known(&handler.event) {
-            continue;
-        }
-        let Some(body) = source.get(handler.body_span.as_range()) else {
-            continue;
-        };
-        if let Some(entry) = out.iter_mut().find(|(name, _)| name == &handler.event) {
-            entry.1.push(body.to_owned());
-        } else {
-            out.push((handler.event, vec![body.to_owned()]));
-        }
-    }
-    out
-}
-
 /// Whether a selector mentions a worker namespace while no flag inventory
 /// is required. Exact setup-event definitions below use the shared Tcl cells.
 fn mentions_static_variable(word: &str) -> bool {

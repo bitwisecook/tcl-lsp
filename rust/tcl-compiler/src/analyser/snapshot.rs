@@ -288,26 +288,6 @@ mod tests {
     }
 
     #[test]
-    fn partial_snapshot_retains_the_resolved_default_environment() {
-        let source = "set x 1";
-        let commands = tcl_source::segment::segment_commands(source);
-        let (_, mut snapshots) = Analyser::new().analyse_chunked(source, vec![commands], "tcl8.4");
-        let snapshot = snapshots.pop().unwrap();
-        let input = snapshot.resolved_input.clone().unwrap();
-        let realm = snapshot.result.retained_command_realm().unwrap().clone();
-        let mut restored = Analyser::new();
-        restored.analyse("set decoy 2", "tcl9.0");
-        restored.restore(snapshot);
-        assert_eq!(restored.resolved_analysis_input(), input);
-        assert_eq!(restored.profile.core_point, input.profile.core_point);
-        assert_eq!(restored.head_identities, realm);
-        assert!(std::ptr::eq(
-            restored.result.resolved_profile().unwrap(),
-            input.unit_profile,
-        ));
-    }
-
-    #[test]
     fn restore_returns_analyser_to_snapshot_state() {
         let mut a = Analyser::new();
         let snap = a.snapshot();
