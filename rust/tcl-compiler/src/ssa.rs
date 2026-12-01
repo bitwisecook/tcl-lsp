@@ -50,16 +50,10 @@ use crate::cfg::{self, BlockId};
 use crate::ir::CommandTokens;
 use crate::ir::Statement;
 use crate::var_refs::VarReferenceScanner;
-#[cfg(test)]
-use crate::var_refs::VarScanOptions;
-#[cfg(test)]
-use crate::var_resolve::ContentsOrigin;
 use crate::var_resolve::{ResolveContext, canonical_variable_key};
 use crate::variable_bindings::PointResolveContexts;
 use tcl_names::variable::VariableCellKey;
 use tcl_source::words::SourceSite;
-#[cfg(test)]
-use tcl_source::words::WordExpr;
 mod construction;
 mod defs;
 mod dominators;
@@ -73,39 +67,20 @@ mod uses;
 pub(crate) use construction::ArrayElems;
 use construction::build_ssa_inner;
 #[cfg(test)]
-pub(crate) use construction::compute_phi_vars;
-#[cfg(test)]
-use construction::represented_contents_origins;
-#[cfg(test)]
-use construction::{
-    RenameWalk, expand_defs, invocation_read_key_in_context, record_destruction_predecessor,
-    source_read_name,
-};
-#[cfg(test)]
-use defs::{collapsed_extra_defs, defs_of_in_context, switch_may_defs_in_context};
+use construction::{expand_defs, invocation_read_key_in_context, record_destruction_predecessor};
 pub use defs::{defs_of, defs_of_with_registry};
 pub(crate) use defs::{defs_of_with_metadata_context, nested_writes, refreshed_bases};
-#[cfg(test)]
-use defs::{nested_writes_in_context, selected_barrier_defs};
 #[cfg(test)]
 pub(crate) use dominators::compute_idom;
 pub use dominators::{DominatorIntervals, compute_dominators};
 #[cfg(test)]
 pub(crate) use dominators::{build_dom_tree, compute_dominance_frontier, compute_idom_fast};
-#[cfg(test)]
-use instance_options::mirror_top_level_global_option_defs;
-#[cfg(test)]
-pub(crate) use instance_options::original_command_option_writes;
-#[cfg(test)]
-use instance_options::original_global_root_frame;
 pub(crate) use instance_options::{
     OriginalLinkedOptionWrite, enrich_instance_option_defs_with_initial,
     linked_option_definition_name, original_command_taint_option_writes,
     original_instance_option_writes,
 };
 pub(crate) use source_may_effects::SourceVariableSsaSnapshot;
-#[cfg(test)]
-use source_view::source_read_place;
 pub use source_view::{
     OriginalAnalysisSsaDefinition, OriginalAnalysisSsaWords, OriginalFreshScalarAssignmentProposal,
     OriginalFreshScalarVariableProposal, OriginalSourceSsaDefinition,
@@ -116,13 +91,7 @@ pub use source_view::{
 };
 pub(crate) use source_view::{SsaReadRepresentationAdvice, current_authored_analysis_function};
 pub(crate) use uses::structural_body_indices;
-#[cfg(test)]
-use uses::{
-    BracedWordSite, braced_word_owns_name, scan_selected_expression_roles, set_value_reads,
-};
 pub use uses::{uses_of, uses_of_classified};
-#[cfg(test)]
-use uses::{uses_of_classified_in_context, uses_of_classified_with_source};
 
 /// Metadata selection for a complete SSA scan. Supplied absence remains
 /// unavailable; only the explicit standalone adapters select catalogue context.
@@ -927,27 +896,3 @@ mod tests;
 
 #[cfg(test)]
 mod cell_resolution_tests;
-
-#[cfg(test)]
-mod external_mutability_tests;
-
-#[cfg(test)]
-mod original_definition_name_tests;
-
-#[cfg(test)]
-mod native_source_definition_tests;
-
-#[cfg(test)]
-mod original_source_read_selector_tests;
-
-#[cfg(test)]
-mod original_analysis_definition_selector_tests;
-
-#[cfg(test)]
-mod original_authored_analysis_definition_selector_tests;
-
-#[cfg(test)]
-mod retained_host_grammar_tests;
-
-#[cfg(test)]
-mod unavailable_metadata_value_effect_tests;

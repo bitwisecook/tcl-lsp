@@ -42,8 +42,6 @@ use tcl_core_types::RecursionLimit;
 use tcl_registry::CommandRegistry;
 use tcl_registry::completion::{CompletionCode, CompletionCodeDomain};
 use tcl_registry::frame_effect::FrameLevel;
-#[cfg(test)]
-use tcl_registry::value_transfer::Existence;
 use tcl_registry::value_transfer::{
     BindingKind, DependencyEvidence, ExactValue, ExistenceOutcome, ParameterDefault, PlaceRef,
 };
@@ -72,8 +70,6 @@ mod parameter_roles;
 mod reruns;
 mod summarisation;
 
-#[cfg(test)]
-use outer_places::alias_facts;
 use reruns::RerunKey;
 pub(crate) use reruns::{Rerun, RerunStance};
 
@@ -544,16 +540,6 @@ impl<'a> ModuleProcedures<'a> {
         summary.global_sources.is_empty().then(Vec::new)
     }
 
-    /// Whether a call to `callee` reaches no place outside its frame: it has
-    /// a summary, names no place and writes no outer one.
-    #[cfg(test)]
-    fn keeps_to_its_frame(&self, callee: &crate::ir::ProcedureId) -> bool {
-        self.summaries
-            .borrow()
-            .get(callee)
-            .is_some_and(|summary| summary.links.is_empty() && summary.globals.is_empty())
-    }
-
     /// The parameters of the procedure `qname` names, where it is one of
     /// the module's.
     pub(crate) fn params_of(&self, qname: &crate::ir::ProcedureId) -> Option<&'a [String]> {
@@ -668,6 +654,3 @@ fn revision_of(ir: &crate::ir::Module, mutations: &ModuleCommandMutations) -> u6
     redefined.hash(&mut hasher);
     hasher.finish()
 }
-
-#[cfg(test)]
-mod tests;

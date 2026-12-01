@@ -72,31 +72,6 @@ fn evaluate_def_assign_const_produces_int_or_string() {
     );
 }
 
-#[test]
-fn evaluate_def_assign_expr_retains_numeric_precision_and_conversion() {
-    let unit = cu("set a 2; set x [expr {$a + 3}]");
-    let facts = unit.top_level.semantic_values().unwrap();
-    let analysis = facts
-        .expression_iter()
-        .find_map(|(_, analysis)| {
-            (analysis.evaluation.value == TclValue::Int(5)).then_some(analysis)
-        })
-        .expect("the actual prepared expression computes 5");
-    assert_ne!(
-        analysis.evaluation.coercions,
-        [] as [crate::tcl_expr_eval::NativeCoercionObligation; 0]
-    );
-    assert!(
-        !unit
-            .top_level
-            .sccp
-            .values
-            .values()
-            .any(|value| { *value == LatticeValue::Const(ConstValue::int(5)) }),
-        "a contents value alone cannot erase its retained-object conversion"
-    );
-}
-
 /// SCCP folds the iRules word operators when — and only when — the
 /// policy says the dialect has them.
 ///

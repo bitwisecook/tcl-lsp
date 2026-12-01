@@ -44,8 +44,6 @@ mod rename;
 mod statement_symbols;
 
 #[cfg(test)]
-pub(crate) use phi_placement::compute_phi_vars;
-#[cfg(test)]
 pub(super) use phi_placement::expand_defs;
 use phi_placement::{
     authored_scalar_source_variable, collect_array_elems, compute_phi_vars_with_config,
@@ -53,8 +51,6 @@ use phi_placement::{
 #[cfg(test)]
 pub(super) use read_references::invocation_read_key_in_context;
 pub(super) use read_references::represented_contents_origins;
-#[cfg(test)]
-pub(super) use read_references::source_read_name;
 use read_references::{
     original_script_source_points, retained_read_references, retained_source_read_references,
     source_read_bindings,

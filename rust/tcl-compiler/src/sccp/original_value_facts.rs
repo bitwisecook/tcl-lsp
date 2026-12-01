@@ -25,8 +25,6 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-#[cfg(test)]
-use rustc_hash::FxHashSet;
 use tcl_registry::CommandRegistry;
 
 #[cfg(test)]
@@ -38,8 +36,6 @@ use crate::ir::Statement;
 use crate::math_function_binding::ExpressionMathBindings;
 use crate::ssa::{SsaFunction, SsaSourceView, Symbol, ValueKey};
 use crate::tcl_expr_eval::FoldPolicy;
-#[cfg(test)]
-use crate::tcl_expr_eval::{Env, EnvValue, TclValue};
 
 use super::{BuiltinFoldInputs, ConstantBranch, FoldTrust, SccpResult, TraceInputs};
 #[cfg(test)]
@@ -57,16 +53,12 @@ mod value_solver;
 use super::{extract_foreach_elements, parse_literal_value, resolve_foreach_list_via_lattice};
 #[cfg(test)]
 use assignment_folds::{resolve_const_string, split_head, strip_one_level};
-#[cfg(test)]
-use block_transfer::sccp_process_statements;
 pub use branch_decisions::evaluate_branch;
 use branch_decisions::materialised_branch_bindings;
 #[cfg(test)]
 use definition_values::resolve_simple_var_ref;
 #[cfg(test)]
 pub(super) use definition_values::{evaluate_fixture_def, evaluate_fixture_def_with_folds};
-#[cfg(test)]
-use existence_branches::scan_defined_and_unset;
 pub use existence_branches::{
     ExistenceFrame, ExistenceMetadataInputs, existence_constant_branches,
     existence_constant_branches_with_metadata_context, existence_constant_branches_with_ssa,
@@ -75,8 +67,6 @@ pub use existence_branches::{
 use math_expressions::{env_from_uses, fold_math_expression};
 #[cfg(test)]
 use value_solver::branch_deferrable;
-#[cfg(test)]
-use value_solver::compatibility_escaping;
 use value_solver::solve_value_facts;
 
 /// Exact producer queried for an analysis value, separately from erasure proof.

@@ -28,33 +28,7 @@ use std::collections::{HashMap, HashSet};
 use tcl_names::variable::{VariableCellKey, VariableCellKeyQuery};
 use tcl_source::words::SourceSite;
 
-impl SsaFunction {
-    /// One line per statement: its block, index, span, uses and defs. Failure
-    /// messages print this, since the full `Debug` form repeats every shared
-    /// token tree and can run to gigabytes.
-    #[cfg(test)]
-    pub(crate) fn outline(&self) -> String {
-        use std::fmt::Write as _;
-        let mut blocks: Vec<_> = self.blocks.iter().collect();
-        blocks.sort_by_key(|(id, _)| **id);
-        let mut out = String::new();
-        for (id, block) in blocks {
-            let _ = writeln!(out, "{id:?} {}", block.name);
-            for (index, statement) in block.statements.iter().enumerate() {
-                let mut uses: Vec<_> = statement.uses.iter().collect();
-                uses.sort();
-                let mut defs: Vec<_> = statement.defs.iter().collect();
-                defs.sort();
-                let _ = writeln!(
-                    out,
-                    "  #{index} {:?} uses={uses:?} defs={defs:?}",
-                    statement.statement.span()
-                );
-            }
-        }
-        out
-    }
-}
+impl SsaFunction {}
 
 impl SsaFunction {
     /// Source identities positively issued by actual standalone SCRIPT points.

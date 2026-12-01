@@ -56,16 +56,6 @@ pub(in super::super) fn record_destruction_predecessor(
 }
 
 impl<'a> RenameWalk<'a> {
-    #[cfg(test)]
-    pub(in super::super) fn new(
-        func: &cfg::Function,
-        config: tcl_lexer::LexerConfig,
-        points: PointResolveContexts,
-        metadata: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
-    ) -> Self {
-        Self::new_with_standalone_owner(func, config, points, metadata, false)
-    }
-
     pub(super) fn new_with_standalone_owner(
         func: &cfg::Function,
         config: tcl_lexer::LexerConfig,

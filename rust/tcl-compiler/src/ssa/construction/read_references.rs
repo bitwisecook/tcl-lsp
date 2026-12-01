@@ -49,15 +49,6 @@ fn source_read_name_with_config(
     )
 }
 
-/// Existing test probe delegates the same actual configured source projection.
-#[cfg(test)]
-pub(in super::super) fn source_read_name(
-    access: &crate::command_binding::SourceVariableAccess,
-) -> String {
-    source_read_name_with_config(access, &CommandRegistry::build_default())
-        .unwrap_or_else(|| access.original_spelling.clone())
-}
-
 pub(super) fn captured_read_names(
     points: &PointResolveContexts,
     block: BlockId,

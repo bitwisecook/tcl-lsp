@@ -51,8 +51,6 @@ use refinements::{
 };
 pub(crate) use statements::prior_version;
 #[cfg(test)]
-pub(super) use statements::sccp_process_statements;
-#[cfg(test)]
 pub(super) use statements::typed_element_write_base;
 
 /// What a run must assume of the whole function when only the blocks an

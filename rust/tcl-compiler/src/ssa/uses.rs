@@ -31,8 +31,6 @@ mod word_scan;
 
 use script_reads::switch_reads;
 pub(crate) use word_scan::structural_body_indices;
-#[cfg(test)]
-pub(super) use word_scan::{BracedWordSite, braced_word_owns_name, scan_selected_expression_roles};
 use word_scan::{scan_command_words, scan_nested_substitution_words};
 
 /// Extract variable names used (read) by an IR statement.

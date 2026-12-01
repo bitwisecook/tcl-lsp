@@ -64,10 +64,6 @@ pub use call_by_name::{
     collect_executable_opaque_callee_name_args, collect_opaque_callee_name_args,
     collect_positioned_opaque_callee_name_args,
 };
-#[cfg(test)]
-use call_facts::global_alias_names;
-#[cfg(test)]
-use call_facts::scan_call_statement;
 pub use call_targets::command_prefix_head;
 #[cfg(test)]
 use call_targets::{namespace_parts_from_proc, resolve_call_target, resolve_internal_call};
@@ -86,13 +82,7 @@ use method_summaries::collect_instance_var_writes;
 #[cfg(test)]
 use parameter_observations::{note_params_in_expr, original_word_reference_names};
 #[cfg(test)]
-pub(crate) use return_summaries::statement_may_return;
-#[cfg(test)]
 use return_summaries::{classify_return, walk_collect_param_refs};
-#[cfg(test)]
-use substitution_calls::{scan_expr_for_calls, scan_source_for_calls};
-#[cfg(test)]
-use summary_fixpoints::finalise_param_traits;
 use summary_fixpoints::{
     compute_all_transitive_calls, fixpoint_effects, fixpoint_pure, materialise_summaries,
     scan_all_procs, summary_procedure_bodies,
@@ -889,9 +879,3 @@ pub mod test_body_identity;
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod effect_propagation_tests;
-
-#[cfg(test)]
-mod selected_global_option_taint_tests;

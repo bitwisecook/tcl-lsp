@@ -16,18 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::interprocedural::test_body_identity::fixture_id_if_present;
-
 use super::*;
 
 mod assignment_folds;
 mod cell_updates;
 mod definition_values;
-mod existence;
-mod fold_trust;
 mod foreach_lists;
 mod lattice;
-mod refinements;
 mod solver;
 mod statements;
 
@@ -75,65 +70,6 @@ fn evaluate_pristine<S: std::hash::BuildHasher>(
     )
 }
 
-/// Convenience wrapper over [`sccp`] for tests with no `Module` in
-/// hand — no traced variables, no dynamic variable trace.
-fn sccp_no_traces(
-    cfg: &CfgFunction,
-    ssa: &SsaFunction,
-    param_constants: Option<&HashMap<(String, crate::ssa::Version), LatticeValue>>,
-    policy: FoldPolicy,
-) -> SccpResult {
-    sccp(
-        cfg,
-        ssa,
-        param_constants,
-        policy,
-        TraceInputs {
-            source_metadata_input: None,
-            registry: &registry(),
-            traced_variables: &BTreeSet::new(),
-            has_dynamic_variable_trace: false,
-            deferred_writes: &crate::ir::NO_DEFERRED_WRITES,
-            analysis_context: None,
-            existence: None,
-        },
-    )
-}
-
-/// [`sccp_no_traces`] under a module that mutates no command binding —
-/// the shared per-unit lattice's stance for an untouched file, as
-/// [`evaluate_pristine`] states it for one statement. Without the trust
-/// fact no resolved command answers, so a test of a route states it.
-fn sccp_pristine(cfg: &CfgFunction, ssa: &SsaFunction, policy: FoldPolicy) -> SccpResult {
-    let registry = registry();
-    sccp_with_builtin_folds(
-        cfg,
-        ssa,
-        None,
-        policy,
-        &HashSet::new(),
-        TraceInputs {
-            source_metadata_input: None,
-            registry: &registry,
-            traced_variables: &BTreeSet::new(),
-            has_dynamic_variable_trace: false,
-            deferred_writes: &crate::ir::NO_DEFERRED_WRITES,
-            analysis_context: None,
-            existence: None,
-        },
-        Some(BuiltinFoldInputs {
-            source_metadata_input: None,
-            registry: &registry,
-            mutations: &crate::command_binding::ModuleCommandMutations::default(),
-            dialect: None,
-            defining_class: None,
-            registry_engine: false,
-            trust: FoldTrust::ObservedBindings,
-            proven_pure_parameters: false,
-        }),
-    )
-}
-
 /// Intern `name` and insert a fresh block; returns its [`BlockId`].
 fn block(f: &mut Function, name: &str) -> BlockId {
     let id = f.intern_block(name);
@@ -165,31 +101,6 @@ fn literal(text: &str) -> ExprNode {
         start: 0,
         end: u32::try_from(text.len()).unwrap_or(0),
     }
-}
-
-/// The existence facts each `puts` reading `name` finds, in source
-/// order.
-fn puts_reads(f: &crate::compilation_unit::FunctionUnit, name: &str) -> Vec<Existence> {
-    let symbol = f.ssa.var_symbol(name).expect("the place is an SSA symbol");
-    let mut reads: Vec<(u32, Existence)> = f
-        .sccp
-        .existence_reads
-        .iter()
-        .filter(|((_, _, read), _)| *read == symbol)
-        .filter_map(|(&(block, index, _), &fact)| {
-            let statement = f
-                .cfg
-                .blocks
-                .get(&block)?
-                .statements
-                .get(usize::try_from(index).ok()?)?;
-            matches!(statement, Statement::Call { command, .. }
-                    if command.trim_start_matches("::") == "puts")
-            .then(|| (statement.span().start(), fact))
-        })
-        .collect();
-    reads.sort_by_key(|&(start, _)| start);
-    reads.into_iter().map(|(_, fact)| fact).collect()
 }
 
 // Driver.
@@ -252,22 +163,6 @@ fn make_ssa(f: &Function, named: Vec<(&str, SsaBlock)>) -> SsaFunction {
     ssa
 }
 
-fn folds_for(dialect: &str) -> BuiltinFoldInputs<'static> {
-    use std::sync::OnceLock;
-    static MUTATIONS: OnceLock<crate::command_binding::ModuleCommandMutations> = OnceLock::new();
-    let environment = tcl_registry::model::ingress::resolve_environment(dialect);
-    BuiltinFoldInputs {
-        source_metadata_input: None,
-        registry: tcl_registry::model::ingress::static_context_for(dialect).commands(),
-        mutations: MUTATIONS.get_or_init(Default::default),
-        dialect: Some(environment.analyser_profile()),
-        defining_class: None,
-        registry_engine: false,
-        trust: FoldTrust::ObservedBindings,
-        proven_pure_parameters: false,
-    }
-}
-
 // AssignValue + command-substitution folding.
 
 fn assign_value_stmt(ssa: &mut SsaFunction, name: &str, value: &str, ver: u32) -> SsaStatement {
@@ -289,74 +184,4 @@ fn assign_value_stmt(ssa: &mut SsaFunction, name: &str, value: &str, ver: u32) -
         quoted_uses: std::collections::HashSet::new(),
         name_only_uses: std::collections::HashSet::new(),
     }
-}
-
-fn cu(src: &str) -> crate::compilation_unit::CompilationUnit {
-    crate::compilation_unit::CompilationUnit::build_for(src, &registry(), false)
-}
-
-/// The value the solver gives the last definition of `name` in `f`.
-fn last_value(f: &crate::compilation_unit::FunctionUnit, name: &str) -> LatticeValue {
-    let symbol = f
-        .ssa
-        .var_symbol(name)
-        .expect("the variable is an SSA symbol");
-    f.sccp
-        .values
-        .iter()
-        .filter(|((sym, _), _)| *sym == symbol)
-        .max_by_key(|((_, version), _)| *version)
-        .map(|(_, value)| value.clone())
-        .expect("a definition")
-}
-
-/// The values the solver gives the last definitions of `names` in the
-/// function `name` of `source`.
-/// The lattice value of `name`'s last definition in `::p` of `source`
-/// under `dialect`. A statement the lowering did not write has no source
-/// metadata, so these read the value a real unit settles.
-fn settled(dialect: &str, source: &str, name: &str) -> LatticeValue {
-    let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let unit = crate::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, dialect,
-    );
-    last_value(unit.function("::p").expect("::p is analysed"), name)
-}
-
-/// The lattice value of version `version` of `name` in `::p` of `source`
-/// under `dialect`, for a name a later arm or merge defines again.
-fn settled_at(dialect: &str, source: &str, name: &str, version: u32) -> LatticeValue {
-    let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let unit = crate::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, dialect,
-    );
-    let function = unit.function("::p").expect("::p is analysed");
-    let symbol = function
-        .ssa
-        .var_symbol(name)
-        .expect("the variable is an SSA symbol");
-    function
-        .sccp
-        .values
-        .get(&(symbol, version))
-        .cloned()
-        .expect("the version is defined")
-}
-
-/// [`settled`] for a body: a procedure in a Tcl release, an event handler
-/// under `f5-irules`, where a procedure is only run through `call`.
-fn settled_body(dialect: &str, body: &str, name: &str) -> LatticeValue {
-    if dialect != "f5-irules" {
-        return settled(dialect, &format!("proc p {{}} {{{body}}}"), name);
-    }
-    let source = format!("when RULE_INIT {{{body}}}");
-    let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let unit = crate::compilation_unit::CompilationUnit::build_for_dialect(
-        &source, registry, false, dialect,
-    );
-    last_value(
-        unit.function("::when::RULE_INIT")
-            .expect("the handler is analysed"),
-        name,
-    )
 }

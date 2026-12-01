@@ -40,9 +40,18 @@ Each call is then put through two layers, on BIG-IP 21.1.0.1 build 0.0.26 (lab V
 
 **The 124 not genuinely exercised:**
 
-1. **~10 are not run-time iRule commands** and are fully characterised by returning `invalid command name`: the
-   structural keywords (`when`, `timing`, `priority`, `check`) and config/GTM-only tokens (`local_addr`, `remote_addr`,
-   `imid`, `md4`, `radius_authenticate`, `radius_avp`). Nothing further to do.
+1. **~10 are not run-time iRule commands**, confirmed against the checker source and the live TMM command inventory —
+   `invalid command name` at run time is their correct, complete characterisation, but they are distinct things:
+   - **Rule structure** — `when` (the event declaration) and its modifiers `priority` / `timing`; parsed by the loader,
+     never live in TMM.
+   - **A checker pragma** — `check` is `BIGIP::setValidationLevel` in `f5Cmds_tcl.tcl`: a compile-time directive that
+     sets the rule checker's validation level while parsing, not an iRule command at all.
+   - **A dropped hash** — `md4` is in the checker grammar (restricted to `RULE_INIT`, like `md5`) but TMM registers no
+     `md4` command, while `md5`, `sha1`, `sha256` are live; a grammar leftover for a hash the data plane no longer has.
+   - **Context-scoped bare getters** — `local_addr`, `remote_addr` are defined in the PEM (`pemCmds_tcl.tcl`) and f5
+     command checkers and exist only inside their context (PEM subscriber, GTM-rule bare forms); no top-level TMM command.
+   - **RADIUS AAA** — `radius_authenticate`, `radius_avp` (`jet_tcl.tcl`) need a RADIUS AAA context, not the plain
+     rule interpreter; and `imid` similarly is context-scoped.
 2. **Licensed features not available on this VE** — their events cannot fire here: `ANTIFRAUD::*` (20; the Websafe/FPS
    anti-fraud profile cannot be created via any CLI path) and `TAP::score`/`TAP::insight` (the F5 TAP/Shape
    Account-Protection integration, unlicensed and egress-dependent). Parameters loader-verified.

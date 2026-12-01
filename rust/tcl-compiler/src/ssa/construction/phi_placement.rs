@@ -28,8 +28,6 @@ use crate::cfg::BlockId;
 use crate::ir::Statement;
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 use crate::variable_bindings::PointResolveContexts;
-#[cfg(test)]
-use crate::variable_bindings::build_point_resolve_contexts;
 use rustc_hash::FxHashSet;
 use std::collections::{HashMap, HashSet};
 use tcl_names::variable::VariableCellKey;
@@ -72,44 +70,6 @@ pub(super) fn original_source_may_call_from_inventory(
     matching
         .all(|next| first.same_owner(next))
         .then(|| first.clone())
-}
-
-/// Compute which variables need phi nodes in each block.
-///
-/// Uses the iterated dominance frontier algorithm: for each variable,
-/// starting from blocks where it is defined, propagate phi nodes to
-/// the dominance frontier until convergence.
-#[must_use]
-#[cfg(test)]
-pub(crate) fn compute_phi_vars(
-    func: &cfg::Function,
-    df: &HashMap<BlockId, HashSet<BlockId>>,
-    registry: &CommandRegistry,
-    elems: &ArrayElems,
-) -> HashMap<BlockId, HashSet<VariableCellKey>> {
-    compute_phi_vars_with_config(
-        func,
-        df,
-        SsaInvocationContext::standalone(registry),
-        elems,
-        tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        &build_point_resolve_contexts(func, &func.name, registry),
-        &HashMap::new(),
-    )
-    .into_iter()
-    .map(|(block, identities)| {
-        (
-            block,
-            identities
-                .into_iter()
-                .filter_map(|identity| match identity {
-                    SsaVariableIdentity::Location(key) => Some(key),
-                    SsaVariableIdentity::Source(_) => None,
-                })
-                .collect(),
-        )
-    })
-    .collect()
 }
 
 /// [`compute_phi_vars`] under the exact lexical policy that produced `func`.

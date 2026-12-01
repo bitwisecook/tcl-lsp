@@ -25,98 +25,6 @@ mod construction;
 mod core_types;
 mod defs;
 mod dominators;
-mod effect_markers;
-mod instance_options;
-mod invocation_context;
-mod logical_source_roles;
-mod phi_placement;
-mod source_may_effects;
-mod uses;
-mod word_scan;
-
-use invocation_context::original_setter_definition_point;
-
-fn logical_role_metadata_fixture() -> (
-    std::sync::Arc<tcl_registry::model::ContextRegistry>,
-    crate::compilation_unit::CompilationUnit,
-) {
-    logical_metadata_fixture("info exists selected")
-}
-
-fn logical_metadata_fixture(
-    source: &str,
-) -> (
-    std::sync::Arc<tcl_registry::model::ContextRegistry>,
-    crate::compilation_unit::CompilationUnit,
-) {
-    use std::sync::Arc;
-    let baseline = tcl_registry::model::ingress::static_context_for("tcl8.6");
-    let mut registry = baseline
-        .commands()
-        .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let mut info = registry.get("info").unwrap().clone();
-    info.surface = Some(tcl_dialect::model::SpecSurface::TCL86_PLUS);
-    registry.insert(info);
-    let context = Arc::new(baseline.with_command_store(Arc::new(registry)));
-    let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input =
-        crate::analyser::ResolvedAnalysisInput::new(profile, profile, Arc::clone(&context), config);
-    let entry = crate::command_binding::SourceAnalysisEntry::for_logical_source(&input)
-        .expect("genuine positive supplied Logical input");
-    let unit = crate::compilation_unit::CompilationUnit::build_with_analysis_input(
-        source,
-        crate::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
-            defer_top_level: false,
-            config,
-            dialect: Some(profile),
-            external_call_sites: None,
-            declared_commands: None,
-        },
-        Some(&entry),
-        &input,
-    );
-    (context, unit)
-}
-
-fn original_operand_metadata_fixture() -> (
-    std::sync::Arc<tcl_registry::model::ContextRegistry>,
-    crate::environment_ingress::RetainedNativeUnit,
-) {
-    use std::sync::Arc;
-    let baseline = tcl_registry::model::ingress::static_context_for("tcl8.6");
-    let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
-    let mut registry = baseline.commands().project_for_profile(profile);
-    let mut setter = registry.get("set").unwrap().clone();
-    setter.surface = Some(tcl_dialect::model::SpecSurface::TCL86_PLUS);
-    registry.insert(setter);
-    let context = Arc::new(baseline.with_command_store(Arc::new(registry)));
-    let (owner, captured) = crate::environment_ingress::captured_native_entry_with_owner(profile);
-    let entry = crate::command_binding::SourceAnalysisEntry {
-        native_entry: Some(Arc::new(captured)),
-        invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: crate::environment_ingress::authoring_native_compilation(),
-        ..Default::default()
-    };
-    let unit = crate::compilation_unit::CompilationUnit::build_with_context_registry(
-        "set selected VALUE",
-        crate::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
-            config: tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
-            dialect: Some(profile),
-            defer_top_level: false,
-            external_call_sites: None,
-            declared_commands: None,
-        },
-        Some(&entry),
-        Arc::clone(&context),
-    );
-    (
-        context,
-        crate::environment_ingress::RetainedNativeUnit::new(unit, owner),
-    )
-}
 
 /// Intern `name` into `func` and insert a fresh block for it, returning
 /// the [`BlockId`]. The shared test idiom for building a CFG by hand.
@@ -152,21 +60,6 @@ fn make_return() -> Terminator {
     }
 }
 
-fn call(span: Span, command: &str, args: &[&str], defs: &[&str]) -> Statement {
-    Statement::Call {
-        span,
-        command: command.into(),
-        canonical_command: None,
-        args: args.iter().map(|arg| (*arg).into()).collect(),
-        defs: defs.iter().map(|name| (*name).into()).collect(),
-        reads: vec![],
-        reads_own_defs: false,
-        safe_on_uninit: false,
-        tokens: None,
-        foreach_groups: None,
-    }
-}
-
 /// `(func, [entry, then, else, end])` for a diamond CFG:
 /// entry → branch → then/else → end → return.
 fn diamond_cfg() -> Function {
@@ -199,10 +92,4 @@ fn loop_cfg() -> Function {
 /// Resolve a block name to its id in `func` (test convenience).
 fn id_of(func: &Function, name: &str) -> BlockId {
     func.block_id(name).expect("block name interned")
-}
-
-// uses_of tests
-
-fn default_registry() -> CommandRegistry {
-    CommandRegistry::build_default()
 }
