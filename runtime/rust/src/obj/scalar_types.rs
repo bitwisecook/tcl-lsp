@@ -401,8 +401,11 @@ pub(crate) fn stock_list_input_class(
     if core::ptr::eq(kind, &crate::bignum::TCL_BIGNUM_TYPE) {
         return Class::Numeric;
     }
-    if core::ptr::eq(kind, &crate::expr::TCL_EXPR_TYPE)
-        || core::ptr::eq(kind, &crate::native_regexp::REGEXP_TYPE)
+    #[cfg(have_tommath)]
+    if core::ptr::eq(kind, &crate::expr::TCL_EXPR_TYPE) {
+        return Class::CompiledCache;
+    }
+    if core::ptr::eq(kind, &crate::native_regexp::REGEXP_TYPE)
         || core::ptr::eq(kind, &NATIVE_FRAME_LEVEL_TYPE)
         || core::ptr::eq(kind, &super::native_lambda_expression::TYPE)
         || crate::interp::native_body_artifact::is_bytecode(value)
