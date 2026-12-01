@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,513 are in the 210 candidate packages below and 841 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,516 are in the 211 candidate packages below and 838 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -206,3 +206,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P208 has 4 Thread candidates: 3 installed integration tests and 1 direct-spec unit candidate; verify exports and constructor helper chain.
 - R264-P209 has 4 installed Tcl info descriptor candidates; preserve compiler-source and release controls, verify fixture exports.
 - R264-P210 has 4 no-install native vwait protocol candidates; preserve source rows and verify future 117a ownership.
+- R264-P211 has 3 installed core profile/event scanner candidates; iRules fixture, public exports and later item 304 boundary remain unverified.
