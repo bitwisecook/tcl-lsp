@@ -1,0 +1,18 @@
+{
+ "append_and_concatenation_keep_bytes": "0 {BASE123 0 {a b} {a<NUL> ÿ}} {}",
+ "append_to_an_alias": "0 dest-aliasdest-alias {}",
+ "boolean_regexp_and_glob_keep_the_subject": "0 {1 1 1 ÿ 1 {cannot compile regular expression pattern: parentheses () not balanced}} {}",
+ "dict_set_path_creates_updates_and_autovivifies": "0 {{a 9 b 2 c 3 n {x 3}} 1 {missing value to go with key}} {}",
+ "dict_unset_path_removes_and_is_a_noop_when_absent": "0 {{b 2 c {}} 1 {missing value to go with key}} {}",
+ "numeric_search_integer_and_real": "0 {-1 -1 0 0 0 -1} {}",
+ "numeric_search_sorted": "0 {1 1 1} {}",
+ "numeric_sort_integer_and_real": "0 {{-1 9 10 0x10} {-2 1.5 1e1 0x10} 1 {expected integer but got \"a\"} 1 {expected floating-point number but got \"x\"}} {}",
+ "prefix_error_options_are_checked_before_a_match": "0 {1 {error options must have an even number of elements} a 1 {ambiguous option \"ap\": must be apple or apricot}} {}",
+ "prefix_numeric_key_and_table": "0 {5 5 {provide present} pr} {}",
+ "regexp_cache_hit_and_duplicate": "0 {1 0 bXnXnX 1 {cannot compile regular expression pattern: parentheses () not balanced}} {}",
+ "search_and_sort_by_end_index": "0 {1 {{A B} {B A}} 1 {}} {}",
+ "search_and_sort_by_index": "0 {0 {{{B A} tail0} {{A B} tail1}} 1 {{A B} {B A}} 1 {element 2 missing from sublist \"B A\"} 1 {element 5 missing from sublist \"B A\"}} {}",
+ "search_and_sort_by_stride": "0 {0 0 0 {A 2 B 1} 1 {stride length must be at least 2} 1 {expected integer but got \"bad\"} 1 {list size must be a multiple of the stride length}} {}",
+ "string_cat_with_raw_bytes": "0 {0 A<NUL>Bÿ 0 {}} {}",
+ "string_subcommands_follow_the_release": "0 {0 cba 0 ab 1 {unknown or ambiguous subcommand \"bytelength\": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart}} {}"
+}

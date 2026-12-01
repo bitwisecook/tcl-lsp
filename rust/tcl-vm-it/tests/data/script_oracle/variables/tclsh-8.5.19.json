@@ -1,0 +1,19 @@
+{
+ "array_search_slots": "0 {1 k 0 {} 1 {couldn't find search \"s-1-a\"}} {}",
+ "namespace_links_keep_array_parts": "0 VALUE {}",
+ "namespace_links_reject_a_defined_local": "0 {1 {variable \"alias\" already exists} LOCAL} {}",
+ "namespace_variable_queries": "0 {{::N::u ::N::v} 1 0 ::N::v 1 {can't read \"N::u\": no such variable}} {}",
+ "native_observer_read_trace_error_message": "0 {1 {can't read \"x\": actual callback Guest error}} {}",
+ "native_observer_write_trace_error_info": "0 {1 {can't set \"x\": actual callback Guest error} {actual callback Guest error\n    while executing\n\"error \"actual callback Guest error\"\"\n    (procedure \"fail\" line 1)\n    invoked from within\n\"fail x {} write\"\n    (write trace on \"x\")\n    invoked from within\n\"set x changed\"} changed} {}",
+ "quiet_scalar_and_element_exists_ignore_trace_errors": "0 {1 1 1} {}",
+ "quiet_trace_restores_the_result": "0 {BEFORE 1} {}",
+ "quiet_unset_preserves_lookup_misses": "0 {0 {} 1 {can't unset \"::missing_ns::x\": no such variable} 1 {can't unset \"absent\": no such variable} old} {}",
+ "selected_array_member_lives_through_a_parent_unset_trace": "0 {{a x unset} 1 {}} {}",
+ "selected_array_member_refilled_by_a_parent_unset_trace": "0 {x {x REFILL}} {}",
+ "selected_array_member_whose_root_a_parent_unset_trace_destroys": "0 {{x unset {} unset} 0} {}",
+ "unset_of_a_missing_element": "0 {1 {can't unset \"arr(absent)\": no such element in array} 0 {} {k held}} {}",
+ "unset_trace_of_a_taken_variable_runs_once": "0 {unset 0} {}",
+ "upvar_and_unset_keep_the_target_entry": "0 {0 8} {}",
+ "upvar_to_an_element_then_unset_the_array": "1 {can't set \"alias\": upvar refers to element in deleted array} NONE",
+ "whole_array_unset_preserves_constant_error": "1 {invalid command name \"const\"} NONE"
+}

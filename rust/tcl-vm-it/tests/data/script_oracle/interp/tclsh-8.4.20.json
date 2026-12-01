@@ -1,0 +1,19 @@
+{
+ "alias_query_keeps_late_binding_and_refuses_a_loop": "0 {1 {cannot define or rename alias \"front\": would create a loop} {} back front} {}",
+ "alias_source_refuses_then_a_later_alias_publishes": "0 {{a b} c {laterAlias withdrawnAlias}} {}",
+ "alias_to_a_deleted_child_interpreter": "0 {1 {invalid command name \"holder\"} {}} {}",
+ "child_alias_publication": "0 {{VALUE x} ::r2286} {}",
+ "child_core_uses_its_own_bootstrap_values": "0 {0 1 1} {}",
+ "command_visibility_already_hidden": "0 {1 {hidden command named \"held\" already exists} NONE} {}",
+ "command_visibility_command_exists": "0 {1 {exposed command \"other\" already exists} NONE} {}",
+ "command_visibility_expose_non_global": "0 {1 {can not expose to a namespace (use expose to toplevel, then rename)} NONE 1 {can not expose to a namespace (use expose to toplevel, then rename)} NONE 1 {can not expose to a namespace (use expose to toplevel, then rename)} NONE held} {}",
+ "command_visibility_hide_non_global": "0 {1 {cannot use namespace qualifiers in hidden command token (rename)} NONE} {}",
+ "command_visibility_invalid_hidden_token": "0 {1 {cannot use namespace qualifiers in hidden command token (rename)} NONE} {}",
+ "command_visibility_invoke_hidden_missing": "0 {1 {invalid hidden command name \"N::missing\"} NONE} {}",
+ "command_visibility_missing_command": "0 {1 {unknown command \"missing\"} NONE} {}",
+ "command_visibility_missing_hidden": "0 {1 {unknown hidden command \"N::missing\"} NONE} {}",
+ "exposed_slots_allow_an_empty_name": "0 {{} KEPT} {}",
+ "hidden_namespace_restores_the_frame": "1 {bad option \"-namespace\": must be -global or --} NONE",
+ "hidden_tokens_index_exact_bytes": "0 {hÿ hÿ {} qÿ} {}",
+ "hidden_tokens_with_nul": "0 {t<NUL>z t<NUL>z 1 0} {}"
+}

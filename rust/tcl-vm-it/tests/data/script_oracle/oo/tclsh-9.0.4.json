@@ -1,0 +1,15 @@
+{
+ "object_eval_concatenates_its_arguments": "0 {2 VALUE} {}",
+ "object_eval_returns_its_script_result": "0 {2 VALUE} {}",
+ "original_abstract_bootstrap_surface": "0 {::oo::abstract ::oo::class ::oo::configurable} {}",
+ "original_abstract_class_refuses_instances": "0 {1 {unknown method \"new\": must be destroy} 1 {unknown method \"create\": must be destroy} ::B ::oo::abstract} {}",
+ "original_abstract_command_replacement_keeps_the_class": "0 {{} ::MovedAbstract 1} {}",
+ "original_abstract_metaclass_methods": "0 {destroy {create destroy new}} {}",
+ "original_bootstrap_objects_publish_their_namespaces": "0 {1 1 1 1 0} {}",
+ "specialized_object_info_after_rename": "0 {::oo::object 1 0 1 {O does not refer to an object}} {}",
+ "tcloo_info_ensembles": "0 {::oo::InfoClass ::oo::InfoObject 0 ::oo::object} {}",
+ "variable_info_private_option": "0 {PUBLIC PRIVATE OPUBLIC OPRIVATE} {}",
+ "variable_info_reports_declared_variables": "0 {PUBLIC OPUBLIC 1 {::missing does not refer to an object} 1 {::missing does not refer to an object} 1 {option \"EXTRA\" is not exactly \"-private\"}} {}",
+ "variable_info_validates_the_option_before_the_target": "0 {1 {option \"-priv\" is not exactly \"-private\"} 1 {option \"-priv\" is not exactly \"-private\"} 1 {::does_not_exist does not refer to an object} 1 {::does_not_exist does not refer to an object} 1 {option \"-bad\" is not exactly \"-private\"} 1 {option \"-bad\" is not exactly \"-private\"} 1 {wrong # args: should be \"info class variables className ?-private?\"}} {}",
+ "variable_mapping_survives_method_changes": "0 {OUTER OK {outer inner}} {}"
+}

@@ -1,0 +1,14 @@
+{
+ "encoding_system_names": "0 {1 {unknown encoding \"ÿ\"} 1} {}",
+ "public_read_counts_keep_errors_and_cursor": "0 {1 {expected non-negative integer but got \"bad\"} {TCL VALUE NUMBER} 0 1 {expected non-negative integer but got \"-1\"} {TCL VALUE NUMBER} 0 ab 2} {}",
+ "public_seek_errors_keep_conversion_order": "0 {1 {expected integer but got \"bad\"} 0 {} 1 {error during seek on \"CHAN\": invalid argument} {POSIX EINVAL {invalid argument}} 3 {} 2} {}",
+ "source_location_of_a_script_error": "0 {1 TWO {TWO\n    while executing\n\"error TWO\"\n    (file \"FILE\" line 3)\n    invoked from within\n\"source $name\"}} {}",
+ "source_of_a_missing_file": "0 {1 {couldn't read file \"/tmp/tcl-vm-oracle-absent.tcl\": no such file or directory} {POSIX ENOENT {no such file or directory}}} {}",
+ "source_reads_and_closes_the_file": "0 {YES 1} {}",
+ "source_with_a_nul_in_the_filename": "0 {1 {couldn't read file \"/tmp/tcl-vm-oracle<NUL>tail\": invalid argument}} {}",
+ "source_with_an_unknown_encoding": "0 {1 {couldn't read file \"/tmp/tcl-vm-oracle-absent.tcl\": no such file or directory}} {}",
+ "utf8_conversion_errors": "0 {1 {wrong # args: should be \"encoding convertto ?encoding? data\"} 1 {unknown encoding \"no-such-encoding\"}} {}",
+ "utf8_conversion_of_a_surrogate": "0 {0 0 eda080} {}",
+ "utf8_conversion_of_byte_arrays": "0 41c3bf00 {}",
+ "utf8_conversion_of_strings": "0 {41 c3bf e282ac 410042 eda080 efbfbd} {}"
+}
