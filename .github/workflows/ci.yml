@@ -2865,8 +2865,8 @@ jobs:
       - name: Install uv
         if: env.RUN_PY == 'true'
         env:
-          UV_VERSION: "0.13.9"
-          UV_INSTALLER_SHA256: "7c482d409673a53f4d9bd34ae95c9166be3b8d89ca82f27dd7bca3cab457afff"
+          UV_VERSION: "0.13.11"
+          UV_INSTALLER_SHA256: "0e5f1c9f3929544fd8a1efd1f4db7a181788c180deefdbbf32e84fafcd9eef81"
         run: |
           set -euo pipefail
           curl -LsSf --max-time 120 -o /tmp/uv-installer.sh \
@@ -2880,7 +2880,7 @@ jobs:
         run: |
           actual="$(uv --version | awk '{print $2}')"
           echo "uv $actual"
-          [ "$actual" = "0.13.9" ] || { echo "::error::expected uv 0.13.9, got $actual"; exit 1; }
+          [ "$actual" = "0.13.11" ] || { echo "::error::expected uv 0.13.11, got $actual"; exit 1; }
 
       - name: ruff (format --check + check)
         if: env.RUN_PY == 'true'
