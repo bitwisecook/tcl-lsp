@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,418 are in the 180 candidate packages below and 936 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,421 are in the 181 candidate packages below and 933 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -176,3 +176,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P178 has 2 no-install native lookup policy candidates; compiled dialect data requires no command-surface install.
 - R264-P179 has 4 no-install core byte-array model candidates using local values.
 - R264-P180 has 3 no-install F5 storage policy candidates; item 118 ownership and public exports remain unverified.
+- R264-P181 has 3 installed F5-context successful-handler candidates in registry-it; the 117a native-model boundary, public exports and narrower install closure are unverified.
