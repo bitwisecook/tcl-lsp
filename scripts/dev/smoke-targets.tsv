@@ -1,8 +1,8 @@
 # Source file<TAB>Cargo package<TAB>target kind (lib/bin/test/example/bench)<TAB>target name
 # Every non-literal include requires smoke-target; one data-only include may use no-smoke-include.
 rust/tcl-cli/tests/cli/inspection_verbs.rs	tcl-cli	test	cli
-rust/tcl-codegen/src/lib.rs	tcl-codegen	lib	tcl_codegen
-rust/tcl-compiler/src/compilation_unit/smoke.rs	tcl-compiler	lib	tcl_compiler
+rust/tcl-codegen-it/tests/it_3/smoke.rs	tcl-codegen-it	test	it_3
+rust/tcl-compiler-it/tests/it_4/unit_p11/compilation_unit/smoke.rs	tcl-compiler-it	test	it_4
 rust/tcl-cshim/src/lib.rs	tcl-cshim	lib	tcl_cshim
 rust/tcl-cshim-it/tests/it_5/factory.rs	tcl-cshim-it	test	it_5
 rust/tcl-cshim-it/tests/it_5/sandbox_isolation.rs	tcl-cshim-it	test	it_5
@@ -24,4 +24,4 @@ rust/tcl-lsp-server-it/tests/smoke/signature_help_smoke.rs	tcl-lsp-server-it	tes
 rust/tcl-registry/src/registry/tests/lookup.rs	tcl-registry	lib	tcl_registry
 rust/tcl-runtime-api/src/guard.rs	tcl-runtime-api	lib	tcl_runtime_api
 rust/tcl-source/tests/it_4/differential_segment.rs	tcl-source	test	it_4
-rust/tcl-vm/src/interp/family_b_tests.rs	tcl-vm	lib	tcl_vm
+rust/tcl-vm-it/tests/it_5/interp/family_b_tests.rs	tcl-vm-it	test	it_5
