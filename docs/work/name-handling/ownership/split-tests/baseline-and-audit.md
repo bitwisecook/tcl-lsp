@@ -415,3 +415,15 @@ fallback both on and off, and also failed in isolated fallback-off reruns:
 and `optimiser::method_barrier::tests::actual_jim_dispatch_purpose_preserves_unknown_reachability`.
 Both fallback-on logs show an `Option::unwrap()` on `None`. These are possible
 bugs or stale expectations; the cause is not yet established.
+
+### Registry it_5 named baseline at cb100edb
+
+A clean detached worktree and isolated target ran `CARGO_INCREMENTAL=0` with
+`TCL_REGISTRY_TEST_INSTALL=1 python3 scripts/dev/failset.py run -- -p
+tcl-registry --test it_5 -- --test-threads=1` and with an empty fallback and
+`-- --test-threads=1 --color never`. The runs produced 39 passed / 2 failed
+and 3 passed / 38 failed respectively. `cargo test -p tcl-registry --test
+it_5 -- --list` identified all 41 names; the per-test sheet joins those names
+to the failsets. The empty run uses different arguments because failset cache
+keys do not include the environment. Batch failures do not establish an
+individual cause; prior isolated fallback-off evidence is retained.
