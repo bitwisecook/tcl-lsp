@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,715 are in the 278 candidate packages below and 639 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,718 are in the 279 candidate packages below and 636 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -274,3 +274,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P276 has 2 no-command-install core state-transition descriptor unit tests.
 - R264-P277 has 4 no-install native catch protocol unit candidates; corpus fixture and item 117a owner remain unverified.
 - R264-P278 has 4 no-install substitution-kind unit candidates; option-table ownership remains unverified.
+- R264-P279 has 3 no-command-install native dictionary unit candidates; item 117a owner and corpus path remain unverified.
