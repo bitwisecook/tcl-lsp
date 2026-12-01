@@ -1162,15 +1162,12 @@ impl<Plan> BackendRegistry<Plan> {
 
 #[cfg(test)]
 mod tests {
-    use tcl_dialect::model::{Family, SurfaceQuery};
 
     use super::*;
     use crate::target_contract::{
         LegalisationRequirements, TargetCapabilities, TargetContract, TargetFamily, ValueFeature,
     };
-    use tcl_registry::{
-        CommandRegistry, StateTransitionKnowledge, StateTransitions, hooks::LoweringHookId,
-    };
+    use tcl_registry::hooks::LoweringHookId;
 
     #[derive(Debug, Clone)]
     struct StaticSelector {
@@ -1279,44 +1276,6 @@ mod tests {
                 }]
             )
         ));
-    }
-
-    fn closed_invocation_facts() -> InvocationFacts {
-        let registry = CommandRegistry::build_default();
-        let mut facts = registry
-            .resolve_invocation(
-                "incr",
-                &["counter"],
-                Some(SurfaceQuery::core(Family::Tcl, "8.6")),
-            )
-            .expect("core invocation resolves")
-            .facts();
-        facts.effects = EffectFootprint::default();
-        facts.state_transitions = StateTransitionKnowledge::Declared(StateTransitions::default());
-        facts.arg_roles_complete = true;
-        facts
-    }
-
-    fn dispatch_proof(facts: &InvocationFacts) -> ClosedWorldDispatchProof {
-        ClosedWorldDispatchProof {
-            dependencies: facts.dispatch_dependencies,
-            policy: ClosedWorldDispatchPolicy::WholeProgram,
-        }
-    }
-
-    fn proven_input<'a>(
-        facts: &'a InvocationFacts,
-        dispatch: &'a ClosedWorldDispatchProof,
-    ) -> SelectionInput<'a> {
-        SelectionInput::with_facts(
-            facts.operation,
-            SelectionRegion::PrebuiltArgvInvocation,
-            SelectionFacts::from_invocation(facts)
-                .with_no_representation_obligations(
-                    &crate::semantic_analysis::test_common_analysis_provenance(),
-                )
-                .with_closed_world_dispatch(dispatch),
-        )
     }
 
     #[test]
@@ -1482,100 +1441,6 @@ mod tests {
     }
 
     #[test]
-    fn declining_selector_cannot_leave_a_partial_emission_plan() {
-        let mut registry = wasm_registry();
-        registry
-            .register(
-                operation(),
-                BackendPlanKind::Direct,
-                SelectorPriority::DEFAULT,
-                LegalisationRequirements::new(),
-                StaticSelector {
-                    decision: SelectorDecision::Declined(
-                        SelectorDeclineReason::MissingSemanticProof,
-                    ),
-                },
-            )
-            .expect("unique declining selector");
-        registry
-            .register(
-                operation(),
-                BackendPlanKind::RuntimeIntrinsic,
-                SelectorPriority::DEFAULT,
-                LegalisationRequirements::new(),
-                StaticSelector {
-                    decision: SelectorDecision::Selected("complete-intrinsic-plan"),
-                },
-            )
-            .expect("unique intrinsic selector");
-
-        let facts = closed_invocation_facts();
-        let dispatch = dispatch_proof(&facts);
-        let selected = registry.select(proven_input(&facts, &dispatch));
-        let mut emitted = Vec::new();
-        if let BackendSelection::Selected(plan) = selected {
-            emitted.push(plan.into_plan());
-        }
-        assert_eq!(emitted, vec!["complete-intrinsic-plan"]);
-    }
-
-    #[test]
-    fn selector_order_uses_plan_kind_then_priority_and_rejects_duplicates() {
-        let mut registry = wasm_registry();
-        registry
-            .register(
-                operation(),
-                BackendPlanKind::RuntimeIntrinsic,
-                SelectorPriority::new(9),
-                LegalisationRequirements::new(),
-                StaticSelector {
-                    decision: SelectorDecision::Selected("later-priority"),
-                },
-            )
-            .expect("first selector registers");
-        registry
-            .register(
-                operation(),
-                BackendPlanKind::RuntimeIntrinsic,
-                SelectorPriority::new(1),
-                LegalisationRequirements::new(),
-                StaticSelector {
-                    decision: SelectorDecision::Selected("earlier-priority"),
-                },
-            )
-            .expect("second priority is distinct");
-
-        let duplicate = registry.register(
-            operation(),
-            BackendPlanKind::RuntimeIntrinsic,
-            SelectorPriority::new(1),
-            LegalisationRequirements::new(),
-            StaticSelector {
-                decision: SelectorDecision::Selected("duplicate"),
-            },
-        );
-        assert_eq!(
-            duplicate,
-            Err(DuplicateSelector {
-                operation: operation(),
-                kind: BackendPlanKind::RuntimeIntrinsic,
-                priority: SelectorPriority::new(1),
-            })
-        );
-
-        let facts = closed_invocation_facts();
-        let dispatch = dispatch_proof(&facts);
-        let selected = registry.select(proven_input(&facts, &dispatch));
-        assert!(matches!(
-            selected,
-            BackendSelection::Selected(SelectedBackendPlan {
-                plan: "earlier-priority",
-                ..
-            })
-        ));
-    }
-
-    #[test]
     fn host_continuation_is_only_a_gpu_or_fpga_offload_boundary_fallback() {
         for mut registry in [gpu_registry(), fpga_registry()] {
             registry
@@ -1619,138 +1484,5 @@ mod tests {
                 })
             ));
         }
-    }
-
-    #[test]
-    fn target_resource_requirements_decline_before_a_selector_can_build_a_plan() {
-        use crate::target_contract::{ResourceDemand, ResourceFailure, ResourceKind};
-
-        let mut registry = BackendRegistry::new(TargetContract::new(
-            TargetFamily::Ebpf,
-            TargetCapabilities::ebpf(),
-        ));
-        let mut requirements = LegalisationRequirements::new();
-        requirements
-            .resources
-            .push(ResourceDemand::new(ResourceKind::StackBytes, 513));
-        registry
-            .register(
-                operation(),
-                BackendPlanKind::Direct,
-                SelectorPriority::DEFAULT,
-                requirements,
-                StaticSelector {
-                    decision: SelectorDecision::Selected("oversized-plan"),
-                },
-            )
-            .expect("unique direct selector");
-
-        let facts = closed_invocation_facts();
-        let dispatch = dispatch_proof(&facts);
-        assert_eq!(
-            registry.select(proven_input(&facts, &dispatch)),
-            BackendSelection::Declined(BackendDeclineReason::NoViablePlan {
-                operation: operation(),
-                attempts: vec![SelectorAttempt {
-                    kind: BackendPlanKind::Direct,
-                    priority: SelectorPriority::DEFAULT,
-                    failure: SelectorAttemptFailure::TargetRequirements(vec![
-                        RequirementFailure::Resource(ResourceFailure::ExceedsLimit {
-                            kind: ResourceKind::StackBytes,
-                            maximum: 512,
-                            required: 513,
-                        }),
-                    ]),
-                }],
-            })
-        );
-    }
-
-    #[test]
-    fn unknown_transition_knowledge_declines_direct_but_keeps_generic_fallback() {
-        let mut registry = wasm_registry();
-        registry
-            .register(
-                operation(),
-                BackendPlanKind::Direct,
-                SelectorPriority::DEFAULT,
-                LegalisationRequirements::new(),
-                StaticSelector {
-                    decision: SelectorDecision::Selected("must-not-select-direct"),
-                },
-            )
-            .expect("unique direct selector");
-        registry
-            .register(
-                SemanticOperationId::Invoke,
-                BackendPlanKind::GenericInvoke,
-                SelectorPriority::DEFAULT,
-                LegalisationRequirements::new(),
-                StaticSelector {
-                    decision: SelectorDecision::Selected("generic-invoke"),
-                },
-            )
-            .expect("unique generic selector");
-
-        let mut facts = closed_invocation_facts();
-        facts.state_transitions = StateTransitionKnowledge::UnknownInvocation;
-        let dispatch = dispatch_proof(&facts);
-        let selected = registry.select(proven_input(&facts, &dispatch));
-        assert!(matches!(
-            selected,
-            BackendSelection::Selected(SelectedBackendPlan {
-                kind: BackendPlanKind::GenericInvoke,
-                plan: "generic-invoke",
-                ..
-            })
-        ));
-    }
-
-    #[test]
-    fn closed_semantics_still_require_dispatch_stability_for_direct_selection() {
-        let mut registry = wasm_registry();
-        registry
-            .register(
-                operation(),
-                BackendPlanKind::Direct,
-                SelectorPriority::DEFAULT,
-                LegalisationRequirements::new(),
-                StaticSelector {
-                    decision: SelectorDecision::Selected("direct"),
-                },
-            )
-            .expect("unique direct selector");
-
-        let facts = closed_invocation_facts();
-        let semantic_only = SelectionInput::with_facts(
-            facts.operation,
-            SelectionRegion::PrebuiltArgvInvocation,
-            SelectionFacts::from_invocation(&facts).with_no_representation_obligations(
-                &crate::semantic_analysis::test_common_analysis_provenance(),
-            ),
-        );
-        assert!(matches!(
-            registry.select(semantic_only),
-            BackendSelection::Declined(BackendDeclineReason::NoViablePlan {
-                attempts,
-                ..
-            }) if attempts == vec![SelectorAttempt {
-                kind: BackendPlanKind::Direct,
-                priority: SelectorPriority::DEFAULT,
-                failure: SelectorAttemptFailure::SemanticProofs(vec![
-                    SelectionProofFailure::DispatchStability(ProofStatus::Unavailable),
-                ]),
-            }]
-        ));
-
-        let dispatch = dispatch_proof(&facts);
-        assert!(matches!(
-            registry.select(proven_input(&facts, &dispatch)),
-            BackendSelection::Selected(SelectedBackendPlan {
-                kind: BackendPlanKind::Direct,
-                plan: "direct",
-                ..
-            })
-        ));
     }
 }

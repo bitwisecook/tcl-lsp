@@ -397,39 +397,3 @@ pub fn evaluated_region_test_fixture() -> crate::executable_ir::ExecutableFuncti
     )
     .unwrap()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::executable_ir::{ExecutableInstruction, ExecutableTerminator};
-
-    #[test]
-    fn executable_graph_captures_phase_return_and_preserves_one_wrapper_boundary() {
-        let executable = evaluated_region_test_fixture();
-        executable.validate().unwrap();
-        let instructions: Vec<_> = executable
-            .blocks
-            .iter()
-            .flat_map(|block| &block.instructions)
-            .collect();
-        assert_eq!(
-            instructions
-                .iter()
-                .filter(|instruction| matches!(
-                    instruction,
-                    ExecutableInstruction::CompleteEvaluatedRegion(_)
-                ))
-                .count(),
-            1
-        );
-        assert!(executable.blocks.iter().any(|block| matches!(
-            block.terminator,
-            Some(ExecutableTerminator::RegionChoice { .. })
-        )));
-        assert!(instructions.iter().any(|instruction| matches!(
-            instruction,
-            ExecutableInstruction::JoinCompletion { .. }
-        )));
-        assert!(!instructions.iter().any(|instruction| matches!(instruction, ExecutableInstruction::Invoke(invoke) if invoke.original_words.first().is_some_and(|word| matches!(word, tcl_source::words::WordExpr::Literal { text, .. } if text == "tcltest::test")))));
-    }
-}

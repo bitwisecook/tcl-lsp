@@ -454,21 +454,6 @@ fn literal_subject(subject: &tcl_registry::TransitionSubject) -> Option<&str> {
     subject.literal()
 }
 
-#[cfg(test)]
-fn transition_alias_pairs(
-    stmt: &Statement,
-    registry: &CommandRegistry,
-    context: Option<SemanticContext>,
-) -> Vec<RegistryAliasPair> {
-    transition_alias_pairs_with_metadata_context(
-        stmt,
-        registry,
-        context
-            .or_else(|| registry.profile().map(SemanticContext::for_profile))
-            .map(Into::into),
-    )
-}
-
 fn original_alias_frame(
     word: &str,
     statement: &Statement,
@@ -669,22 +654,6 @@ fn has_projected_boundary_effects(
         }
         _ => false,
     }
-}
-
-#[cfg(test)]
-fn transition_requires_wildcard(
-    stmt: &Statement,
-    registry: &CommandRegistry,
-    context: Option<SemanticContext>,
-) -> bool {
-    transition_requires_wildcard_with_read_input(
-        stmt,
-        registry,
-        context
-            .or_else(|| registry.profile().map(SemanticContext::for_profile))
-            .map(Into::into),
-        crate::place_bridge::ArgumentReadInput::Standalone,
-    )
 }
 
 fn transition_requires_wildcard_with_metadata_context(

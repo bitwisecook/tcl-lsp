@@ -31,13 +31,9 @@ pub(crate) use materialized_footprint::{
     immediate_same_frame_script_values, script_value_name_ownership_with_metadata_context,
     script_value_possible_writes_with_metadata_context,
 };
-#[cfg(test)]
-use std::collections::BTreeSet;
 
 #[cfg(test)]
 use tcl_lexer::{LexerConfig, SourceMap};
-#[cfg(test)]
-use tcl_registry::{CommandRegistry, InvocationWord};
 
 #[cfg(test)]
 use crate::expr_ast::ExprNode;
@@ -46,8 +42,6 @@ pub(crate) use crate::ir::ExecutionNamespace;
 use crate::ir::{CommandTokens, Statement};
 
 mod command_words;
-#[cfg(test)]
-mod condition_out_vars;
 mod evaluated_substitutions;
 mod nested_bodies;
 mod substitution_surfaces;
@@ -57,12 +51,6 @@ use command_words::command_words;
 #[cfg(test)]
 use command_words::command_written_spans;
 pub(crate) use command_words::{CommandWord, tokenise_command_words};
-#[cfg(test)]
-pub(crate) use condition_out_vars::condition_command_out_vars;
-#[cfg(test)]
-use condition_out_vars::tokenise_to_words;
-#[cfg(test)]
-pub(crate) use evaluated_substitutions::command_substitutions_in_surfaces_with_replay;
 pub(crate) use evaluated_substitutions::{
     EvaluatedCommandSubstitutions, ResolvedEmbeddedHead, evaluated_command_substitutions,
     evaluated_command_substitutions_with_heads,
@@ -82,8 +70,6 @@ pub use substitution_surfaces::expr_has_command;
 pub(crate) use substitution_surfaces::{
     collect_expr_commands, evaluated_command_substitution_surfaces,
 };
-#[cfg(test)]
-pub(crate) use variable_effects::variable_write_effects_from_commands_with_metadata_context;
 pub(crate) use variable_effects::{
     VariableWriteEffects, condition_substituted_reads, original_invocation_possible_name_writes,
     original_statement_possible_name_writes, standalone_typed_statement_writes_are_covered,
@@ -94,9 +80,6 @@ pub use variable_effects::{defs_from_expr, defs_from_ir_script};
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_recovered_source_purpose_tests;
 
 #[cfg(test)]
 mod original_written_source_tests;

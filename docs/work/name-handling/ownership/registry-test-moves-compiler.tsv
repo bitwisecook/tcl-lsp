@@ -20,7 +20,7 @@
 #   P08: cfg_builder lowering; 571 in scope, a 316, b 204, c 51; tests/it_5/unit_p08/; opus; DONE 1 December 2026 (405 moved, 124 rewritten, 42 deleted, recorded under plan item 499)
 #   P09: irules_checks shimmer taint taint_interproc; 525 in scope, a 180, b 311, c 34; tests/it_2/unit_p09/; opus; IN PROGRESS: 342 of 525 so far; 183 left in taint::tests
 #   P10: interprocedural sccp ssa var_escape; 501 in scope, a 256, b 184, c 61; tests/it_3/unit_p10/; opus; DONE 1 December 2026 (289 moved, 164 rewritten, 48 deleted, recorded under plan item 499)
-#   P11: 35 modules (rows below); 680 in scope, a 300, b 263, c 117; tests/it_4/unit_p11/; opus
+#   P11: 35 modules (rows below); 680 in scope, a 300, b 263, c 117; tests/it_4/unit_p11/; opus; DONE 1 December 2026 (680: 421 moved, 72 rewritten, 51 trimmed, 136 deleted, recorded under plan item 499)
 #   P12: 24 modules (rows below); 649 in scope, a 235, b 287, c 127; tests/it_5/unit_p12/; opus
 #   P13: 24 modules (rows below); 400 in scope, a 370, b 26, c 4; tests/it_2/unit_p13/; sonnet; DONE 28 November 2026 (pilot: 367 moved, 25 rewritten, 8 deleted, recorded under plan item 499)
 module	in_scope	a	b	c	public_observation	notes
@@ -230,41 +230,41 @@ interprocedural	115	69	34	12	CompilationUnit public results (functions, ssa/sccp
 sccp	124	67	43	14	CompilationUnit public results (functions, ssa/sccp values, types); O-codes from optimise_raw; diagnostics	P10; 38 also fail with the fallback on
 ssa	145	71	56	18	CompilationUnit public results (functions, ssa/sccp values, types); O-codes from optimise_raw; diagnostics	P10; 42 also fail with the fallback on
 var_escape	117	49	51	17	CompilationUnit public results (functions, ssa/sccp values, types); O-codes from optimise_raw; diagnostics	P10; 9 also fail with the fallback on
-allocated_instance	5	2	2	1	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
-analysis_control	4	2	1	1	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
-array_destruction	5	0	3	2	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
-auto_path_eval	76	72	3	1	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
-backend_registry	5	0	3	2	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
-body_analysis_capsule	18	12	4	2	public module API on CompilationUnit / Analyser output; diagnostics	P11; 9 also fail with the fallback on
-captured_cell	7	0	5	2	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
-cell_state_ssa	7	2	3	2	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
-common_aot_plan	33	2	22	9	public module API on CompilationUnit / Analyser output; diagnostics	P11; 16 also fail with the fallback on
-compilation_unit	103	45	41	17	CompilationUnit public results (functions, ssa/sccp values, types); O-codes from optimise_raw; diagnostics	P11; 20 also fail with the fallback on
-connection_scope	20	9	8	3	public module API on CompilationUnit / Analyser output; diagnostics	P11; 6 also fail with the fallback on
-const_subst	14	0	10	4	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
-contents_source	2	0	1	1	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
-deferred_writes	19	0	13	6	public module API on CompilationUnit / Analyser output; diagnostics	P11; 11 also fail with the fallback on
-depth_guard	9	1	6	2	public module API on CompilationUnit / Analyser output; diagnostics	P11; 1 also fail with the fallback on
-dictionary_bindings	6	2	3	1	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
-dispatch_proof	16	0	11	5	public module API on CompilationUnit / Analyser output; diagnostics	P11; 2 also fail with the fallback on
-environment_ingress	10	5	3	2	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
-execution_region	1	0	1	0	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
-existence_query	8	0	6	2	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
-gvn	68	63	3	2	CompilationUnit public results (functions, ssa/sccp values, types); O-codes from optimise_raw; diagnostics	P11; 11 also fail with the fallback on
-increment_rewrite	2	0	1	1	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
-ir	14	9	3	2	CompilationUnit IR/CFG through public types (ir::Module, cfg::Function); `tcl explore` ir/cfg output	P11; 0 also fail with the fallback on
-ir_helpers	27	11	11	5	CompilationUnit IR/CFG through public types (ir::Module, cfg::Function); `tcl explore` ir/cfg output	P11; 3 also fail with the fallback on
-lambda_literal	1	0	1	0	public module API on CompilationUnit / Analyser output; diagnostics	P11; 1 also fail with the fallback on
-lattice_rebase	5	3	1	1	public module API on CompilationUnit / Analyser output; diagnostics	P11; 2 also fail with the fallback on
-literal_contents	4	2	1	1	public module API on CompilationUnit / Analyser output; diagnostics	P11; 0 also fail with the fallback on
-lowering_hooks	24	15	6	3	public module API on CompilationUnit / Analyser output; diagnostics	P11; 2 also fail with the fallback on
-math_function_binding	4	1	2	1	public module API on CompilationUnit / Analyser output; diagnostics	P11; 1 also fail with the fallback on
-memory_ssa	16	1	11	4	public module API on CompilationUnit / Analyser output; diagnostics	P11; 1 also fail with the fallback on
-mixed_region_plan	9	2	5	2	public module API on CompilationUnit / Analyser output; diagnostics	P11; 1 also fail with the fallback on
-native_byte_compilation	24	0	17	7	public module API on CompilationUnit / Analyser output; diagnostics	P11; 4 also fail with the fallback on
-native_integer_proof	19	0	13	6	public module API on CompilationUnit / Analyser output; diagnostics	P11; 13 also fail with the fallback on
-native_numeric	27	8	13	6	public module API on CompilationUnit / Analyser output; diagnostics	P11; 4 also fail with the fallback on
-object_types	68	31	26	11	public module API on CompilationUnit / Analyser output; diagnostics	P11; 13 also fail with the fallback on
+allocated_instance	5	2	2	1	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 0 also fail with the fallback on
+analysis_control	4	2	1	1	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 0 also fail with the fallback on
+array_destruction	5	0	3	2	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 0 also fail with the fallback on
+auto_path_eval	76	72	3	1	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 0 also fail with the fallback on
+backend_registry	5	0	3	2	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 0 also fail with the fallback on
+body_analysis_capsule	18	12	4	2	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 9 also fail with the fallback on
+captured_cell	7	0	5	2	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 0 also fail with the fallback on
+cell_state_ssa	7	2	3	2	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 0 also fail with the fallback on
+common_aot_plan	33	2	22	9	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 16 also fail with the fallback on
+compilation_unit	103	45	41	17	CompilationUnit public results (functions, ssa/sccp values, types); O-codes from optimise_raw; diagnostics	P11 (DONE); 20 also fail with the fallback on
+connection_scope	20	9	8	3	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 6 also fail with the fallback on
+const_subst	14	0	10	4	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 0 also fail with the fallback on
+contents_source	2	0	1	1	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 0 also fail with the fallback on
+deferred_writes	19	0	13	6	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 11 also fail with the fallback on
+depth_guard	9	1	6	2	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 1 also fail with the fallback on
+dictionary_bindings	6	2	3	1	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 0 also fail with the fallback on
+dispatch_proof	16	0	11	5	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 2 also fail with the fallback on
+environment_ingress	10	5	3	2	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 0 also fail with the fallback on
+execution_region	1	0	1	0	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 0 also fail with the fallback on
+existence_query	8	0	6	2	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 0 also fail with the fallback on
+gvn	68	63	3	2	CompilationUnit public results (functions, ssa/sccp values, types); O-codes from optimise_raw; diagnostics	P11 (DONE); 11 also fail with the fallback on
+increment_rewrite	2	0	1	1	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 0 also fail with the fallback on
+ir	14	9	3	2	CompilationUnit IR/CFG through public types (ir::Module, cfg::Function); `tcl explore` ir/cfg output	P11 (DONE); 0 also fail with the fallback on
+ir_helpers	27	11	11	5	CompilationUnit IR/CFG through public types (ir::Module, cfg::Function); `tcl explore` ir/cfg output	P11 (DONE); 3 also fail with the fallback on
+lambda_literal	1	0	1	0	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 1 also fail with the fallback on
+lattice_rebase	5	3	1	1	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 2 also fail with the fallback on
+literal_contents	4	2	1	1	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 0 also fail with the fallback on
+lowering_hooks	24	15	6	3	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 2 also fail with the fallback on
+math_function_binding	4	1	2	1	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 1 also fail with the fallback on
+memory_ssa	16	1	11	4	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 1 also fail with the fallback on
+mixed_region_plan	9	2	5	2	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 1 also fail with the fallback on
+native_byte_compilation	24	0	17	7	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 4 also fail with the fallback on
+native_integer_proof	19	0	13	6	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 13 also fail with the fallback on
+native_numeric	27	8	13	6	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 4 also fail with the fallback on
+object_types	68	31	26	11	public module API on CompilationUnit / Analyser output; diagnostics	P11 (DONE); 13 also fail with the fallback on
 place_bridge	18	5	9	4	public module API on CompilationUnit / Analyser output; diagnostics	P12; 6 also fail with the fallback on
 provider_fixtures	12	0	8	4	public module API on CompilationUnit / Analyser output; diagnostics	P12; 7 also fail with the fallback on
 raw_binding	12	6	4	2	public module API on CompilationUnit / Analyser output; diagnostics	P12; 0 also fail with the fallback on

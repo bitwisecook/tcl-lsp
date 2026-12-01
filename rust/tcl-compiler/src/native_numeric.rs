@@ -1269,17 +1269,6 @@ pub(crate) fn expression_operands_with_integer_contents(
     closed.then_some((environment, operands, integer_contents))
 }
 
-/// Operand evidence is independent of the result's numeric topology. A fixed
-/// comparison string needs no variable read; a substituting string cannot
-/// borrow this environment without its own ordered read evidence.
-#[cfg(test)]
-fn retained_operand_tree(
-    tree: &crate::expr_ast::ExprNode,
-    read: impl FnMut(&crate::expr_ast::ExprNode) -> bool,
-) -> bool {
-    retained_operand_tree_with_calls(tree, read, |_| false)
-}
-
 fn retained_operand_tree_with_calls(
     tree: &crate::expr_ast::ExprNode,
     mut read: impl FnMut(&crate::expr_ast::ExprNode) -> bool,

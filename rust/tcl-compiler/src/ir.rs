@@ -144,6 +144,3 @@ pub fn native_call_for_test(bytes: &[u8]) -> Statement {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_source_procedure_inventory_tests;

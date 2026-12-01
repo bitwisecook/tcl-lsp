@@ -541,51 +541,6 @@ pub(crate) fn variable_write_effects_from_commands<'a>(
     out
 }
 
-/// Conditional embedded write footprint under exact supplied availability.
-/// Missing or foreign metadata is opaque, independently of lexical word shape.
-#[must_use]
-#[cfg(test)]
-pub(crate) fn variable_write_effects_from_commands_with_metadata_context<'a>(
-    commands: impl IntoIterator<Item = &'a Vec<CommandWord>>,
-    registry: &CommandRegistry,
-    context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-) -> VariableWriteEffects {
-    let Some(context) = context.filter(|context| context.matches_registry(registry)) else {
-        return VariableWriteEffects {
-            opaque: true,
-            ..VariableWriteEffects::default()
-        };
-    };
-    let mut out = VariableWriteEffects::default();
-    for words in commands {
-        let Some(head) = words.first() else {
-            continue;
-        };
-        let args: Vec<InvocationWord<'_>> = words
-            .iter()
-            .skip(1)
-            .map(CommandWord::invocation_word)
-            .collect();
-        let projection = registry.variable_write_projection_in_resolved_context(
-            context.context(),
-            InvocationWords::structured(head.invocation_word(), &args),
-            context.context().authoring_query().realm,
-        );
-        out.opaque |= projection.opaque_variable_frame;
-        for name in projection.read_before_write_names {
-            if !out.read_names.contains(&name) {
-                out.read_names.push(name);
-            }
-        }
-        for name in projection.literal_names {
-            if !out.names.contains(&name) {
-                out.names.push(name);
-            }
-        }
-    }
-    out
-}
-
 /// Whether the recovered command `words` names a conditional writer: the
 /// registry's `CONDITIONAL_VARIABLE_WRITE` trait on the invocation (a
 /// subcommand's included, `binary scan`'s), resolved over its literal words.
