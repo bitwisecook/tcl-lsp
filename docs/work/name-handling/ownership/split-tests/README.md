@@ -68,7 +68,7 @@ still need a verified public report observation.
 
 For registry 264, the 29 unknowns include private cache and attachment
 invariants, historical parity gates, fixture-only evidence and shipped-list
-ownership. The 39 candidate rewrites need public-equivalence or destination
+ownership. The 61 candidate rewrites need public-equivalence or destination
 decisions, including compiler predicates, resolver sweeps and executable
 doctests. The 287 rows outside the four provisional cohorts span catalogue,
 dialect and library owners, native-model candidates and test-support owners;
