@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 929 are in the 71 candidate packages below and 1,425 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 937 are in the 73 candidate packages below and 1,417 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -75,3 +75,5 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P69 has 3 installed Tcl registration descriptor candidates; named fixture closure remains unverified.
 - R264-P70 has 1 installed iRules descriptor candidate; named fixture closure remains unverified.
 - R264-P71 has 4 installed registry loader candidates with explicit iRules, iApps or Expect surface fixtures; preserve each load and idempotence assertion.
+- R264-P72 has 7 no-install representation contract candidates; compiled dialect environment data needs no installation, but public exports and item 117a dependencies remain unverified.
+- R264-P73 has 1 installed numeric conversion representation candidate; preserve the release-specific contexts, math function and item 117a review.
