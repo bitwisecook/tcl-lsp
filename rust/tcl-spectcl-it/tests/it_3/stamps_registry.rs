@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The loader's stamp rejection rule against the shipped registry: a codegen
 //! stamp survives only as the target's own, from a tier and a package distance

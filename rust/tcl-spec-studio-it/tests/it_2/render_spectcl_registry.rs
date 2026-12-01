@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The pack renderer against the live registry: what a shipped command renders
 //! to reloads to the same descriptors, and the header's vocabulary agrees with
