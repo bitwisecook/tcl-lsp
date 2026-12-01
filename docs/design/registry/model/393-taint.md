@@ -1,6 +1,6 @@
 # Taint as SpecTcl 3 content: colours, origins, sinks and sanitisers
 
-**Status:** designed 26 November 2026; revised 1 December 2026 for [issue 2555](https://github.com/bitwisecook/tcl-lsp/issues/2555) (*Value shape, advisory twins and trust*, steps 393k–393n). Design 393; its steps are plan items 465–479 and 533–536 (spec chapter 12).
+**Status:** designed 26 November 2026; revised 1 December 2026 for [issue 2555](https://github.com/bitwisecook/tcl-lsp/issues/2555) (*Value shape, advisory twins and trust*, steps 393k–393n). Design 393; its steps are plan items 465–479 and 535–538 (spec chapter 12).
 See Plan numbers.
 
 **Plan numbers** (26 November 2026): 393a → 465, 393b → 466, 393c → 467, 393d → 468, 393e → 469, 393f → 470, 393g → 471, 393h → 472, 393i → 473, 393j → 474, 393x1 → 475, 393x2 → 476, 393x3 → 477, 393x4 → 478, 393x5 → 479. The [consolidated SpecTcl 3 specification](../spectcl-3/README.md) supersedes this design in detail, and its [crosswalk](../spectcl-3/12-plan-crosswalk.md) maps every proposed number.

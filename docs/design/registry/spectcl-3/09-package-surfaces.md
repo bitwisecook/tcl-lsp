@@ -367,7 +367,7 @@ The analyser reports line 7 at analysis time; today it is a run-time error.
 
 Taint is one fact family read by the static analyser and by an optional
 run-time mode in `tclvm` and the runtime. Its full design is
-[393](../model/393-taint.md); plan items 465–479 and 533–536 carry its steps (chapter 12).
+[393](../model/393-taint.md); plan items 465–479 and 535–538 carry its steps (chapter 12).
 This section fixes its place in the specification.
 
 **Today.** The registry spells taint field by field: 15 `CommandSpec` fields
