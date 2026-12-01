@@ -1,8 +1,8 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,826 are in the 312 candidate packages below and 528 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,963 are in the 369 candidate packages below and 391 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
-Proposed execution grouping R264-G1 combines 210 registry-core no-install unit candidates (207 a, 3 b) from P4, P5, P8, P12, P23, P55, P63, P96, P100, P127, P132, P133, P143, P152, P159, P162, P168, P171, P175, P179, P220, P231, P237, P239, P241, P254, P260, P272, P273, P280, P282, P286, P302 and P305. Each retains its source target; verify fixture parity, exports and overlaps. R264-G2 groups 106 Tcl-surface no-install unit candidates (46 a, 59 b, 1 b?): 37 TclOO grammar, 27 if, 8 interp, 7 subst, 7 variable and 20 command descriptor cases. Module layouts, public descriptor rewrites, captured fixtures and Jim environment seed remain unverified. Remaining cohorts are ungrouped.
+Proposed execution grouping R264-G1 combines 214 registry-core no-install unit candidates (209 a, 5 b) from P4, P5, P8, P12, P23, P55, P63, P96, P100, P127, P132, P133, P143, P152, P159, P162, P168, P171, P175, P179, P220, P231, P237, P239, P241, P254, P260, P272, P273, P280, P282, P286, P302, P305, P344 and P354. Each retains its source target; verify fixture parity, exports and overlaps. R264-G2 groups 117 Tcl-surface no-install unit candidates (46 a, 68 b, 3 b?): 37 TclOO grammar, 27 if, 8 interp, 7 subst, 7 variable and 31 command descriptor cases. Module layouts, public descriptor rewrites, captured fixtures and Jim environment seed remain unverified. Remaining cohorts are ungrouped.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -310,3 +310,60 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P310 has 2 no-install Tcl rename descriptor candidates; public fixture remains unverified.
 - R264-P311 has 2 no-install Tcl scan descriptor candidates; public fixture remains unverified.
 - R264-P312 has 2 no-command-install native list-replace candidates; item 117a owner and helper chain remain unverified. A private expected-value case stays outside.
+- R264-P313 has 2 no-command-install native info-exists unit candidates; item 117a owner and fixture paths remain unverified.
+- R264-P314 has 1 Tcl info-installed native info-exists integration candidate; surface roster and 117a owner remain unverified.
+- R264-P315 has 3 no-command-install BPF spec candidates; aggregate exports and constructor chain remain unverified.
+- R264-P316 has 3 no-install native command-literal candidates; item 117a owner remains unverified.
+- R264-P317 has 4 no-install Tk treeview descriptor rewrites; aggregate fixture remains unverified.
+- R264-P318 has 2 no-command-install native bootstrap candidates; owner remains unverified.
+- R264-P319 has 3 no-install struct-tree descriptor rewrites; aggregate fixture remains unverified.
+- R264-P320 has 1 no-install struct-graph descriptor rewrite; aggregate fixture remains unverified.
+- R264-P321 has 8 no-command-install release compilation candidates; 117a/117b ownership remains unverified.
+- R264-P322 has 3 no-install iRules event-fact candidates; generated table ownership remains unverified.
+- R264-P323 has 4 no-command-install tmsh syntax candidates; named surface ownership and exports remain unverified.
+- R264-P324 has 3 no-install native format owner-unit candidates; private selector public equivalence and item 117a owner remain unverified.
+- R264-P325 has 4 no-command-install iApp metadata candidates; surface export remains unverified.
+- R264-P326 has 2 shipped-install tcltest C-harness candidates; minimum closure remains unverified.
+- R264-P327 has 2 shipped-install base32 differential candidates; oracle fixture, minimum closure and 117b overlap remain unverified.
+- R264-P328 has 1 no-command-install native namespace-string unit candidate; item 117a owner remains unverified.
+- R264-P329 has 2 Tcl namespace-installed native string integration candidates; item 117a owner remains unverified.
+- R264-P330 has 3 all-resolver-surface registry integration candidates; public enumeration and minimal closure remain unverified.
+- R264-P331 has 2 Tcl-installed reference-body rewrites; caller lookup and 117b boundary remain unverified.
+- R264-P332 has 2 no-command-install native RMW candidates; 117a owner and Jim environment seed remain unverified.
+- R264-P333 has 1 Tcl/Jim-installed native RMW integration candidate; minimum closure remains unverified.
+- R264-P334 has 2 no-command-install native upvar units; item 117a owner and fixture paths remain unverified.
+- R264-P335 has 1 Tcl-installed native upvar integration candidate; item 117a owner and minimum closure remain unverified.
+- R264-P336 has 2 shipped-install source-presentation candidates; fixture exports and minimum closure remain unverified.
+- R264-P337 has 3 no-command-install native TclOO compilation candidates; item 117a owner and helper chain remain unverified.
+- R264-P338 has 3 no-command-install scripted-distribution candidates; item 117a owner and capture fixture paths remain unverified.
+- R264-P339 has 16 shipped-install registry metadata candidates; helper wiring and minimum closure remain unverified.
+- R264-P340 has 3 no-install ILX descriptor candidates; core/surface ownership remains unverified.
+- R264-P341 has 2 Tcl-installed ordered-evaluation oracle candidates; 117b boundary and minimum closure remain unverified.
+- R264-P342 has 2 no-install core snapshot JSON candidates; exports remain unverified.
+- R264-P343 has 1 no-command-install F5 profile snapshot candidate; surface owner remains unverified.
+- R264-P344 has 2 no-install core descriptor-key rewrites; public fixture remains unverified.
+- R264-P345 has 2 no-command-install native publication candidates; 117a owner and environment fixture remain unverified.
+- R264-P346 has 1 no-install core deferred-body candidate; dialect owner remains unverified.
+- R264-P347 has 1 installed Tcl after candidate; minimum closure remains unverified.
+- R264-P348 has 1 no-install core array-iteration candidate.
+- R264-P349 has 1 no-install Tcl channel catalogue candidate; future lookup remains unverified.
+- R264-P350 has 1 installed channel projection candidate; pointer-identity rewrite remains unverified.
+- R264-P351 has 10 shipped-install conditional lappend candidates; owner and private-view equivalence remain unverified.
+- R264-P352 has 1 no-install core completion-boundary unit candidate; dialect owner remains unverified.
+- R264-P353 has 2 no-install snapshot unit candidates; JSON public-equivalence remains unverified.
+- R264-P354 has 2 no-install core CommandSpec candidates.
+- R264-P355 has 1 no-install core synopsis rewrite candidate; public parity remains unverified.
+- R264-P356 has 1 no-command-install dictionary completion candidate; helper chain remains unverified.
+- R264-P357 has 1 no-command-install native procedure candidate; item 117a owner remains unverified.
+- R264-P358 has 2 no-command-install core iteration-transfer candidates; helper chain remains unverified.
+- R264-P359 has 1 no-install namespace ownership unit candidate; private map parity remains unverified.
+- R264-P360 has 1 shipped-install namespace ownership integration candidate; live seed and minimum closure remain unverified.
+- R264-P361 has 1 no-command-install package-train candidate; fixture chain remains unverified.
+- R264-P362 has 1 shipped-install catalogue lifecycle sweep; public parity and roster remain unverified.
+- R264-P363 has 1 no-install Tcl completion oracle candidate; test-support owner remains unverified.
+- R264-P364 has 2 no-command-install extension-host candidates; thread-local fixture parity remains unverified.
+- R264-P365 has 2 no-install fileutil traverse descriptor rewrites; package-local export remains unverified.
+- R264-P366 has 2 no-install argparse descriptor rewrites; aggregate export remains unverified.
+- R264-P367 has 2 no-install Tk text descriptor rewrites; aggregate fixture remains unverified.
+- R264-P368 has 2 no-command-install Tk command descriptor rewrites; aggregate export remains unverified.
+- R264-P369 has 2 no-install Tk notebook descriptor rewrites; exact public fixture remains unverified.
