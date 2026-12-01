@@ -10338,7 +10338,7 @@
     "@vscode/vsce": "^4.1.1",
     "c8": "^12.0.0",
     "esbuild": "^0.28.2",
-    "glob": "^14.0.6",
+    "glob": "^14.0.7",
     "mocha": "^12.0.3",
     "ovsx": "^1.4.0",
     "prettier": "^3.10.1",
@@ -10352,6 +10352,9 @@
     "vscode-languageclient": "^11.0.1"
   },
   "overrides": {
+    "cross-spawn": "^7.1.2",
+    "glob": "$glob",
+    "minimatch": "^11.0.10",
     "@vscode/wasm-wasi-lsp": {
       "vscode-languageclient": "$vscode-languageclient"
     },
