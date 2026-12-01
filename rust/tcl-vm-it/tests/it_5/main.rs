@@ -63,6 +63,7 @@ mod prelude;
 mod retained_activation;
 mod return_options;
 mod safe_interp_e2e;
+mod script_oracle;
 mod string_map_identity_receipt;
 mod subst;
 mod tailcall_uplevel_e2e;

@@ -1,0 +1,18 @@
+{
+ "append_and_concatenation_keep_bytes": "0 {BASE123 0 {a b} {a<NUL> ÿ}} {}",
+ "append_to_an_alias": "0 dest-aliasdest-alias {}",
+ "boolean_regexp_and_glob_keep_the_subject": "0 {1 1 0 ÿ 1 {couldn't compile regular expression pattern: parentheses () not balanced}} {}",
+ "dict_set_path_creates_updates_and_autovivifies": "0 {{a 9 b 2 c 3 n {x 3}} 1 {missing value to go with key}} {}",
+ "dict_unset_path_removes_and_is_a_noop_when_absent": "0 {{b 2 c {}} 1 {missing value to go with key}} {}",
+ "numeric_search_integer_and_real": "0 {-1 -1 0 0 0 -1} {}",
+ "numeric_search_sorted": "1 {bad option \"-bisect\": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, or -subindices} {TCL LOOKUP INDEX option -bisect}",
+ "numeric_sort_integer_and_real": "0 {{-1 9 10 0x10} {-2 1.5 1e1 0x10} 1 {expected integer but got \"a\"} 1 {expected floating-point number but got \"x\"}} {}",
+ "prefix_error_options_are_checked_before_a_match": "1 {invalid command name \"tcl::prefix\"} NONE",
+ "prefix_numeric_key_and_table": "1 {invalid command name \"tcl::prefix\"} NONE",
+ "regexp_cache_hit_and_duplicate": "0 {1 0 bXnXnX 1 {couldn't compile regular expression pattern: parentheses () not balanced}} {}",
+ "search_and_sort_by_end_index": "0 {1 {{A B} {B A}} 1 {}} {}",
+ "search_and_sort_by_index": "0 {0 {{{B A} tail0} {{A B} tail1}} 1 {{A B} {B A}} 1 {element 2 missing from sublist \"B A\"} 1 {element 5 missing from sublist \"B A\"}} {}",
+ "search_and_sort_by_stride": "0 {1 {bad option \"-stride\": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, or -subindices} 1 {bad option \"-stride\": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} 1 {bad option \"-stride\": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} 1 {bad option \"-stride\": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, or -subindices} 1 {bad option \"-stride\": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique}} {}",
+ "string_cat_with_raw_bytes": "0 {1 {unknown or ambiguous subcommand \"cat\": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} 1 {unknown or ambiguous subcommand \"cat\": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart}} {}",
+ "string_subcommands_follow_the_release": "0 {0 cba 1 {unknown or ambiguous subcommand \"cat\": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} 0 5} {}"
+}

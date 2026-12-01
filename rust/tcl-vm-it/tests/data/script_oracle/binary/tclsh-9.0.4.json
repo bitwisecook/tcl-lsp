@@ -1,0 +1,17 @@
+{
+ "binary_codec_results_roundtrip_through_format_and_scan": "0 {AB 4142} {}",
+ "binary_counted_format_a1": "0 A {}",
+ "binary_counted_format_a1_with_c0_80_tail": "0 {1 {bad field specifier \"À\"} NONE} {}",
+ "binary_counted_format_a1_with_nul_tail": "0 {1 {bad field specifier \"<NUL>\"} NONE} {}",
+ "binary_counted_scan_assigns_the_reached_field": "0 {1 A} {}",
+ "binary_counted_scan_with_c0_80_tail_keeps_the_reached_assignment": "0 {1 {bad field specifier \"À\"} A} {}",
+ "binary_decode_selector_keeps_guest_success": "0 A {}",
+ "binary_decode_unknown_codec_is_a_guest_error": "1 {unknown subcommand \"not-a-codec\": must be base64, hex, or uuencode} {TCL LOOKUP SUBCOMMAND not-a-codec}",
+ "binary_format_then_scan_letters_and_double": "0 {2 AB 1.25} {}",
+ "binary_private_tokens_follow_the_release": "0 {1 ::tcl::binary::encode::hex} {}",
+ "binary_scan_list_and_scalar_results": "0 {10 1 2.5} {}",
+ "binary_unselected_member_is_a_guest_error": "1 {unknown or ambiguous subcommand \"unselected_binary_member\": must be decode, encode, format, or scan} {TCL LOOKUP SUBCOMMAND unselected_binary_member}",
+ "public_binary_line_length_accepts_a_count": "0 {YWJj\nZGVm\nZ2g=} {}",
+ "public_binary_line_length_rejects_a_bad_count": "0 {1 {expected integer but got \"bad\"} {TCL VALUE NUMBER}} {}",
+ "public_binary_line_length_rejects_a_negative_count": "0 {1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}} {}"
+}
