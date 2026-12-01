@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 884 are in the 62 candidate packages below and 1,470 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 896 are in the 64 candidate packages below and 1,458 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -66,3 +66,5 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P60 has 8 shipped catalogue SslicTcl pack candidates; retain the profile comparison fixture.
 - R264-P61 has 3 installed Tcl namespace descriptor candidates; uniqueness and cross-crate parity cases remain separate.
 - R264-P62 has 7 installed Tcl string descriptor/fold candidates; preserve Jim/release controls and verify fixture portability.
+- R264-P63 has 9 no-install environment-ingress candidates using compiled data.
+- R264-P64 has 3 installed environment-ingress candidates; profile and overlay fixtures remain unverified.
