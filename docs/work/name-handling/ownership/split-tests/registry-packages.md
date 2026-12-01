@@ -28,3 +28,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P24 has 7 installed Tk callback integration candidates; retain the shared fixture and verify a narrower Tcl/Tk installation.
 - R264-P25 has 2 installed Tcl callback timing candidates; the tcllib bibtex case is separately targeted and its harness remains unverified.
 - R264-P26 has 12 installed Tcl taint descriptor candidates; no-install direct-spec fixtures and a narrower install remain unverified.
+- R264-P27 has 8 installed iRules taint descriptor candidates; no-install direct-spec fixtures and a narrower install remain unverified.
