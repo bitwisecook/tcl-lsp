@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,458 are in the 194 candidate packages below and 896 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,467 are in the 197 candidate packages below and 887 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -190,3 +190,6 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P192 is one installed textutil adjust surface candidate; generated crate spelling is unverified.
 - R264-P193 is one installed textutil umbrella surface candidate; generated crate spelling is unverified.
 - R264-P194 has 4 shipped-set textutil package comparisons for catalogue; helper portability remains unverified.
+- R264-P195 has 2 no-install deprecation hook unit candidates.
+- R264-P196 is one csv package version-range candidate; exported fixture remains unverified.
+- R264-P197 has 6 aggregate tcllib table candidates for catalogue; current table rows move to separate packages, and the future aggregate and its install class remain unverified.
