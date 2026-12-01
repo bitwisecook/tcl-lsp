@@ -145,15 +145,6 @@ impl Vm {
             .copied()
     }
 
-    #[cfg(test)]
-    pub(crate) fn namespace_token_for_written(&self, written: &str) -> Option<NsId> {
-        let path = self.namespace_path_from_written(self.current_ns_id(), written);
-        self.namespace_token_at_path(
-            &path,
-            tcl_syntax::naming::written_command_parts(written.as_bytes()).absolute,
-        )
-    }
-
     pub(crate) fn activate_namespace_written(&mut self, written: &str) -> NsId {
         let path = self.namespace_path_from_written(self.current_ns_id(), written);
         self.declare_namespace_path_with_origin(

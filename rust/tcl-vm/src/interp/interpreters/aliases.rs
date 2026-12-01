@@ -713,15 +713,6 @@ impl Vm {
         self.alias_chain_loops_from(self.cur, key, alias, Some(rename))
     }
 
-    #[cfg(test)]
-    pub(crate) fn alias_chain_loops_for_rename(
-        &mut self,
-        key: &str,
-        alias: &Command,
-    ) -> Result<bool, tcl_cmd_core::CmdError> {
-        self.alias_chain_loops_from(self.cur, key, alias, None)
-    }
-
     pub(crate) fn alias_usage_rewrites_value(
         &self,
         original: &Value,

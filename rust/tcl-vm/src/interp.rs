@@ -52,14 +52,8 @@ pub(crate) use commands::CommandSidecarKey;
 pub use commands::NativeCommandLookupUnavailable;
 use compilation::CommandSemantics;
 pub(crate) use errors::ErrorLogged;
-#[cfg(test)]
-pub(crate) use interpreters::CommandVisibilityError;
-#[cfg(test)]
-use interpreters::native_visibility_completion;
 pub(crate) use limits::LIMIT_TYPES;
 pub use limits::LimitKind;
-#[cfg(test)]
-pub(crate) use namespaces::NativeNamespaceAddress;
 use namespaces::root_hash_order;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 use packages::initial_package_prefer;
@@ -82,8 +76,6 @@ use tcl_runtime_api::jim_error_stack::{JimErrorStack, NativeErrorStackProtocol};
 use tcl_runtime_api::{
     Code, CommandId, CompileService, Completion, FatalTail, Namespaces, NsId, ROOT_NS, VarId,
 };
-#[cfg(test)]
-use tcl_syntax::naming::NativeCommandVisibilityFailure;
 
 mod authored_math;
 mod logical_file_source;
@@ -108,10 +100,6 @@ pub(crate) use namespace_context::{
 };
 mod native_alias_registration;
 mod native_append;
-#[cfg(test)]
-mod native_bootstrap;
-#[cfg(test)]
-mod native_cache_tests;
 mod native_command_names;
 pub(crate) use native_command_names::ResolvedHead;
 mod native_command_slots;
@@ -119,15 +107,11 @@ mod native_compiled_append;
 pub(crate) mod native_compiled_locals;
 mod native_coroutine_names;
 pub(crate) mod native_dictionary;
-#[cfg(test)]
-mod native_embed_registration_tests;
 mod native_ensemble_objects;
 mod native_error_stack;
 mod native_error_variables;
 mod native_event_context;
 mod native_execution_constants;
-#[cfg(test)]
-mod native_expression_bool_tests;
 mod native_index_lookup;
 mod native_interpreter_paths;
 mod native_introspection;
@@ -136,22 +120,12 @@ mod native_jim_increment;
 mod native_jim_interpreter_crossing;
 mod native_jim_links;
 pub(crate) mod native_jim_lookup;
-#[cfg(test)]
-mod native_legacy_increment_tests;
 pub(crate) mod native_name_consumers;
 mod native_name_operands;
 mod native_name_queries;
 mod native_name_world;
-#[cfg(test)]
-mod native_namespace_address_tests;
 mod native_namespace_names;
-#[cfg(test)]
-mod native_source_manifest_tests;
 pub(crate) use native_namespace_names::OriginalEnsembleNamespaceResult;
-#[cfg(test)]
-mod native_namespace_origin_tests;
-#[cfg(test)]
-mod native_namespace_root_tests;
 pub(crate) mod native_numeric_ops;
 pub(crate) mod native_operation_currency;
 mod native_original_lookup;
@@ -164,8 +138,6 @@ mod native_variable_observers;
 mod object_materialization;
 pub(crate) mod oo_cleanup;
 pub(crate) mod original_authored_operands;
-#[cfg(test)]
-mod original_name_residual_tests;
 mod selected_frame;
 use namespace_stack::NamespaceResolutionTail;
 pub(crate) mod command_cleanup;
@@ -1665,43 +1637,3 @@ impl Default for Vm {
 
 #[cfg(test)]
 mod family_b_tests;
-
-#[cfg(test)]
-mod native_namespace_variable_fixture_tests;
-
-#[cfg(test)]
-mod native_hidden_byte_names;
-
-#[cfg(test)]
-mod compiled_variable_provider_tests;
-
-#[cfg(test)]
-mod native_array_unset_lifetime_tests;
-
-#[cfg(test)]
-mod native_result_tests;
-
-#[cfg(test)]
-#[path = "interp/native_command_resolver_tests.rs"]
-mod native_command_resolver_tests;
-
-#[cfg(test)]
-mod native_child_alias_publication_tests;
-
-#[cfg(test)]
-mod byte_array_result_tests;
-
-#[cfg(test)]
-mod debug_owned_cell_tests;
-
-#[cfg(test)]
-mod native_child_constructor_tests;
-
-#[cfg(test)]
-mod original_host_publication_tests;
-
-#[cfg(test)]
-mod native_hidden_namespace_context_tests;
-
-#[cfg(test)]
-mod original_c_import_preload_cleanup_tests;

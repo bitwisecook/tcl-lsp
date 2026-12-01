@@ -49,16 +49,6 @@ pub(crate) enum UpvarLinkError {
 }
 
 impl Vm {
-    /// Bind an already-selected procedure formal key in its actual activation.
-    #[cfg(test)]
-    pub(crate) fn set_local_bytes(&mut self, name: &[u8], value: Value) {
-        let binding = VarBinding {
-            owner: VarTableOwner::Frame(self.current_level()),
-            name: NameBytes::from(name),
-        };
-        let _ = self.bind_new_var(&binding, Local::Scalar(value));
-    }
-
     /// Install a cross-frame link in the current frame (`upvar`/`global`).
     pub(crate) fn add_link(
         &mut self,

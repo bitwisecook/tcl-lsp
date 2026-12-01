@@ -18,3 +18,4 @@
 
 mod namespace_upvar_tests;
 mod tests;
+mod tests_unit;

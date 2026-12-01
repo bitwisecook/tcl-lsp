@@ -639,16 +639,6 @@ impl Vm {
         reached
     }
 
-    #[cfg(test)]
-    pub(crate) fn unset_original_c_variable_parts(
-        &mut self,
-        original: &Value,
-        element: &Value,
-        complain: bool,
-    ) -> Result<(), Completion<Value>> {
-        self.unset_original_c_variable_parts_reporting(original, element, complain, true)
-    }
-
     /// Unset `original(element)` held as two parts. A compiled command
     /// reports `original` to unset traces as name1, as C's `unsetArrayStk`
     /// does; a directly evaluated one (`reports_parts` false) reports the
@@ -768,6 +758,3 @@ impl Vm {
             })
     }
 }
-
-#[cfg(test)]
-mod tests;

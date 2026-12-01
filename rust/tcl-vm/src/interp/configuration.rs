@@ -20,8 +20,6 @@
 
 use super::{NamespacePath, ROOT_INTERP, Vm};
 use crate::compiled::{CompiledUnit, CompilerProvenance};
-#[cfg(test)]
-use std::io::Write;
 use std::rc::Rc;
 use tcl_bytecode::FunctionAsm;
 use tcl_runtime_api::{ArtefactIdentityManifest, RuntimeContext};
@@ -48,13 +46,6 @@ impl Vm {
     #[must_use]
     pub(crate) fn new() -> Self {
         crate::test_support::native_vm()
-    }
-
-    /// Unit-test shorthand for [`crate::test_support::native_vm_with_output`].
-    #[cfg(test)]
-    #[must_use]
-    pub(crate) fn with_output(out: Box<dyn Write>) -> Self {
-        crate::test_support::native_vm_with_output(out)
     }
 
     /// Pin the Tcl release this VM's number/expr grammar emulates —

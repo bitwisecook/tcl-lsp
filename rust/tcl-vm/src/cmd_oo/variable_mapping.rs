@@ -376,6 +376,3 @@ pub(super) fn install(
     worker.checked()?;
     reached
 }
-
-#[cfg(test)]
-mod tests;

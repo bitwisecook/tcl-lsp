@@ -243,7 +243,6 @@ TclOO_Object_Eval(
 - [rust/tcl-vm/src/cmd_oo.rs](../../../../rust/tcl-vm/src/cmd_oo.rs), `builtin_method`: Stock object eval arm retains one operand or delegates multi-operand construction, preserving actual frame/namespace and compilation refusal.
 - [runtime/rust/src/cmd_oo.rs](../../../../runtime/rust/src/cmd_oo.rs), `Interp::oo_builtin_method`: Stock object eval arm retains original pointer or owned selected concat result and enters generic original object evaluation.
 - [rust/tcl-cmd-core/src/list.rs](../../../../rust/tcl-cmd-core/src/list.rs), `concat_selected`: Independently selected original concat operation; this source record does not mint cache/renderer/materialization permission.
-- [rust/tcl-vm/src/cmd_oo/native_eval_tests.rs](../../../../rust/tcl-vm/src/cmd_oo/native_eval_tests.rs), `cmd_oo::native_eval_tests::object_eval_retains_original_script_and_concat_children` (linked): Implementation contract exercises current actual core object adapter with original List versus two original concat children, returns same opaque child and preserves source operand lack of string representation; no native/Rust launch claim.
 - [runtime/rust/src/cmd_oo/native_eval_tests.rs](../../../../runtime/rust/src/cmd_oo/native_eval_tests.rs), `cmd_oo::native_eval_tests::object_eval_retains_original_script_and_concat_children` (linked): Independent Runtime implementation contract for original object/concat transport at current object frame; no Native object or completion authority inferred.
 
 ## Evidence

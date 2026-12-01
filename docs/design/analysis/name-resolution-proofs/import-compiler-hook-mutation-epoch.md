@@ -126,7 +126,6 @@ No observation of this exact question is attached for this provider.
 ## Consumer bindings
 
 - [rust/tcl-vm/src/interp.rs](../../../../rust/tcl-vm/src/interp.rs), `native_compiler_binding_at_lookup`: Reissues the imported compiler selection and callable implementation independently from source attachment.
-- [rust/tcl-vm/src/interp/native_cache_tests.rs](../../../../rust/tcl-vm/src/interp/native_cache_tests.rs), `interp::native_cache_tests::imported_compiler_attachments_match_all_57_original_native_snapshots` (linked): Checks all 57 reached snapshots, copied attachments and relative compiler epoch deltas; Rust native token/implementation assertions remain additional implementation obligations.
 
 ## Evidence
 

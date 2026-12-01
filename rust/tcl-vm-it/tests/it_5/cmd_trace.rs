@@ -17,3 +17,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 mod native_original_tests;
+mod native_original_tests_command;
+mod native_original_tests_unit;

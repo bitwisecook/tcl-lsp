@@ -323,7 +323,6 @@ InfoClassVariablesCmd(
 - [rust/tcl-vm/src/cmd_oo.rs](../../../../rust/tcl-vm/src/cmd_oo.rs), `variable_info_options`: original getter and option validation before VM target lookup
 - [runtime/rust/src/cmd_oo.rs](../../../../runtime/rust/src/cmd_oo.rs), `variable_info_options`: original getter and option validation before Runtime target lookup
 - [rust/tcl-registry/src/native_tcloo_info.rs](../../../../rust/tcl-registry/src/native_tcloo_info.rs), `native_tcloo_info::tests::variable_info_flags_keep_exact_cstring_and_release_arity_separate` (linked): Release argc, raw-zero versus encoded-zero/nonzero suffix and exact flag; no native launch or cache permission.
-- [rust/tcl-vm/src/cmd_oo/native_info_option_tests.rs](../../../../rust/tcl-vm/src/cmd_oo/native_info_option_tests.rs), `cmd_oo::native_info_option_tests::variable_info_validates_original_options_before_target_lookup` (linked): Actual selected VM C contexts validate bad flag/count before missing target; raw-zero option selects original private declaration objects on C9.
 - [runtime/rust/src/cmd_oo/native_info_option_tests.rs](../../../../runtime/rust/src/cmd_oo/native_info_option_tests.rs), `cmd_oo::native_info_option_tests::variable_info_validates_original_options_before_target_lookup` (linked): Actual selected Runtime C contexts validate bad flag/count before missing target; raw-zero option selects original private declaration objects on C9.
 
 ## Evidence

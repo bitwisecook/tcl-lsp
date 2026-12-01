@@ -125,8 +125,6 @@ mod frame;
 mod interp;
 mod library_init;
 mod literal_pool;
-#[cfg(test)]
-mod native_fixture;
 mod native_jim_script;
 mod release_units;
 mod retained_activation;

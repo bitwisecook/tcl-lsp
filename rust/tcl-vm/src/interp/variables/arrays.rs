@@ -283,16 +283,6 @@ impl Vm {
         )
     }
 
-    #[cfg(test)]
-    pub(crate) fn set_array_elem_bytes(
-        &mut self,
-        root: &[u8],
-        element: &[u8],
-        value: Value,
-    ) -> Result<(), Completion<Value>> {
-        self.set_array_elem_bytes_from(self.current_level(), root, element, value, true)
-    }
-
     /// Remove array element `name(key)` through a **two-part** access — C's
     /// `TclObjUnsetVar2(part1, part2, …)`, which `array unset` and the
     /// `INST_UNSET_ARRAY*` opcodes use. The traces report `name1 = name`.

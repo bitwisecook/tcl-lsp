@@ -537,36 +537,3 @@ impl Vm {
             .collect()
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn actual_cstring_registration_uses_one_birth_and_retains_rooted_input() {
-        let mut vm = crate::native_fixture::core(crate::environment::profile_for_dialect("jim"));
-        let _scope = NativeOperationScope::enter(&mut vm).unwrap();
-        for purpose in [
-            NativeNamePurpose::CommandCApiPublication,
-            NativeNamePurpose::ChildAliasPublication,
-        ] {
-            let reusable = Value::new_native_string_bytes(b"REUSABLE".as_slice());
-            let observed = crate::value::JimCommandNameObservation::capture(&reusable).unwrap();
-            drop(reusable);
-            assert!(observed.current().is_err());
-            let key = vm
-                .jim_command_table_key_for_original(b"::host\0ignored", purpose)
-                .unwrap()
-                .unwrap();
-            let reached = observed.current().unwrap();
-            assert!(reached.is_same_object(&key.original));
-            assert_eq!(
-                key.original.resident_string_bytes().unwrap().as_ref(),
-                b"::host"
-            );
-            assert_eq!(key.table.comparison_bytes(), b"host");
-            drop(reached);
-            assert_eq!(key.original.native_object_reference_count(), 1);
-        }
-    }
-}

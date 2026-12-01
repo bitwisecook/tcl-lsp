@@ -27,11 +27,6 @@ mod child_command;
 mod children;
 mod hidden_commands;
 
-#[cfg(test)]
-pub(crate) use hidden_commands::CommandVisibilityError;
-#[cfg(test)]
-pub(super) use hidden_commands::native_visibility_completion;
-
 impl InterpSlot {
     pub(super) fn is_root(&self) -> bool {
         self.parent.is_none()
@@ -52,11 +47,6 @@ impl Vm {
         } else {
             self.interps.get(id.0)?.parked.as_deref()
         }
-    }
-
-    #[cfg(test)]
-    pub(crate) fn current_native_operation_is_entered_for_test(&self) -> bool {
-        self.state.native_operation_context.has_entered_operation()
     }
 
     /// Compare the actual arena identity with this activation's interpreter.

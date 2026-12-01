@@ -23,15 +23,11 @@
 //! usage rewriting and callback dispatch. Jim's namespace objects remain flat
 //! objects independently of C namespace-tree components.
 
-#[cfg(test)]
-use tcl_native_model::native_eval_object::NativeNamespaceFramePurpose;
 use tcl_runtime_api::{Code, Completion};
 
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 use tcl_dialect::model::surface_admits;
-#[cfg(test)]
-use tcl_syntax::native_namespace_name::NativeEnsembleNamespaceResultStage;
 
 mod native_jim_helpers;
 mod native_jim_subcommands;
@@ -112,12 +108,8 @@ mod body_evaluation;
 mod ensemble;
 mod import_export;
 
-#[cfg(test)]
-use body_evaluation::namespace_frame_arguments;
 use body_evaluation::{ns_eval, ns_inscope};
 use ensemble::ns_ensemble;
-#[cfg(test)]
-use ensemble::{ensemble_option_value, ns_ensemble_configure, ns_ensemble_create};
 use import_export::{ns_export, ns_import};
 
 fn namespace_current_invocation(
@@ -935,27 +927,3 @@ fn ns_text_op(vm: &mut Vm, rest: &[Value], tail: bool) -> Completion<Value> {
     }
     reached
 }
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod original_export_tests;
-
-#[cfg(test)]
-mod original_ensemble_tests;
-
-#[cfg(test)]
-mod original_jim_namespace_text_result_tests;
-
-#[cfg(test)]
-mod original_jim_parent_current_holder_tests;
-
-#[cfg(all(test, debug_assertions))]
-mod original_c_parent_current_holder_tests;
-
-#[cfg(test)]
-mod original_jim_canonical_current_holder_tests;
-
-#[cfg(test)]
-mod original_c_namespace_error_log_tests;

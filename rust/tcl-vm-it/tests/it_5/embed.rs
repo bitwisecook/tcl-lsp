@@ -16,4 +16,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+mod embedding_settlement_tests_unit;
+mod original_operand_projection_tests_unit;
 mod procedure_definition_tests;

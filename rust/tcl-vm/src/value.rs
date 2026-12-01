@@ -1186,10 +1186,3 @@ mod jim_interpreter_retirement_tests;
 #[cfg(test)]
 #[path = "value_scalar_target_tests.rs"]
 mod native_scalar_target_tests;
-
-#[cfg(test)]
-#[path = "value/native_duplicate_controls.rs"]
-mod native_duplicate_controls;
-
-#[cfg(test)]
-mod jim_result_publication_tests;

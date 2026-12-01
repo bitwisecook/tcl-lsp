@@ -321,17 +321,6 @@ impl Vm {
         context.simulation.map(|_| context)
     }
 
-    #[cfg(test)]
-    pub(crate) fn numeric_context(&self) -> crate::expr::NumericContext<'_> {
-        let policy = self.numeric_policy_context();
-        crate::expr::NumericContext {
-            original: None,
-            environment: self.host.numeric_environment(),
-            dialect: policy.dialect,
-            simulation: policy.simulation,
-        }
-    }
-
     pub(super) fn refresh_actual_stock_builtins(&mut self) {
         let saved = self.active_native_profile;
         self.active_native_profile = self.actual_engine_profile.or(saved);

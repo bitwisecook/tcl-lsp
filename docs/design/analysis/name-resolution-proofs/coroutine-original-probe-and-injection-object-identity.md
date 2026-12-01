@@ -40,9 +40,7 @@ No observation for this question.
 
 ## Consumer bindings
 
-- [rust/tcl-vm/src/cmd_coro/native_injection_tests.rs](../../../../rust/tcl-vm/src/cmd_coro/native_injection_tests.rs), `original_coroutine_probe_and_injection_match_counted_object_controls`: Finite original native object-vector comparisons; no Rust execution claimed.
 - [runtime/rust/src/cmd_coro/native_injection_tests.rs](../../../../runtime/rust/src/cmd_coro/native_injection_tests.rs), `original_coroutine_probe_and_injection_match_counted_object_controls`: Finite original native object-vector comparisons; no Rust execution claimed.
-- [rust/tcl-vm/src/cmd_coro/native_injection_tests.rs](../../../../rust/tcl-vm/src/cmd_coro/native_injection_tests.rs), `cmd_coro::native_injection_tests::original_coroutine_probe_and_injection_match_counted_object_controls` (linked): 56 original-object stage comparisons and kind bytes.
 - [runtime/rust/src/cmd_coro/native_injection_tests.rs](../../../../runtime/rust/src/cmd_coro/native_injection_tests.rs), `cmd_coro::native_injection_tests::original_coroutine_probe_and_injection_match_counted_object_controls` (linked): 56 original-object stage comparisons and kind bytes.
 
 ## Evidence

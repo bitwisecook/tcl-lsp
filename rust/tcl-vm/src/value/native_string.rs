@@ -130,18 +130,6 @@ impl Value {
         self.native_string_bytes_using(protocol, formatter, &std::convert::identity, &mut None)
     }
 
-    /// Reach the same String updater with the original caller's currentness check.
-    /// Formatter callbacks are checked before consuming their result or publishing bytes.
-    #[cfg(test)]
-    pub(crate) fn native_string_bytes_checked<E: From<ValueError>>(
-        &self,
-        protocol: NativeStringProtocol,
-        formatter: Option<&dyn tcl_platform::NativeIntegerFormatter>,
-        check: &mut dyn FnMut() -> Result<(), E>,
-    ) -> Result<Rc<[u8]>, E> {
-        self.native_string_bytes_checked_for_value(protocol, formatter, &mut |_| check())
-    }
-
     pub(crate) fn native_string_bytes_checked_for_value<E: From<ValueError>>(
         &self,
         protocol: NativeStringProtocol,

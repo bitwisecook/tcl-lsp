@@ -917,31 +917,3 @@ fn same_array_target(
 fn array_for_changed() -> Completion<Value> {
     crate::command::err_with_code("array changed during iteration", "TCL READ array for")
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn whole_array_unset_preserves_constant_error_identity() {
-        let mut vm = Vm::new();
-        vm.ensure_array("a").expect("array");
-        vm.mark_constant("a");
-
-        let completion = array_op_after_trace(&mut vm, "unset", &[Value::string("a")], None);
-
-        assert_eq!(completion.code, Code::Error);
-        assert_eq!(
-            completion.result.to_str().as_ref(),
-            r#"can't unset "a": variable is a constant"#
-        );
-        assert_eq!(
-            crate::command::resolved_error_code(&mut vm, &completion)
-                .unwrap()
-                .to_str()
-                .as_ref(),
-            "TCL UNSET CONST"
-        );
-        assert!(VarStore::array_keys(&vm, tcl_runtime_api::Frames::current(&vm), "a").is_some());
-    }
-}

@@ -58,3 +58,6 @@ mod original_format_scan_tests {
         );
     }
 }
+mod native_ensemble_tests_unit;
+mod original_decode_owner_tests_unit;
+mod original_format_scan_tests_unit;

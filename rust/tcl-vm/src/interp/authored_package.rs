@@ -341,15 +341,3 @@ fn namespace_member_in_original(
         ),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn authored_package_installation_requires_an_explicit_host_and_name_provider() {
-        let mut vm = Vm::default();
-        assert!(!vm.set_logical_package_provider(Some(AuthoredPackageProvider::Tcl84Core)));
-        assert!(vm.authored_packages.is_none());
-    }
-}

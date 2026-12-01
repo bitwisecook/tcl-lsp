@@ -1147,9 +1147,6 @@ impl OriginalVariableCleanup {
     }
 }
 
-#[cfg(test)]
-mod tests;
-
 impl OriginalVariableCleanup {
     pub(super) fn detach_static(&self, vm: &mut Vm, resolved: &super::ResolvedVar) -> Option<bool> {
         if let Err(first) = self.check(vm) {

@@ -18,3 +18,4 @@
 
 mod info_commands_literal_tests;
 mod tests;
+mod tests_unit;

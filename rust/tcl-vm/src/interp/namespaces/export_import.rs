@@ -474,42 +474,6 @@ impl Vm {
         Ok(None)
     }
 
-    /// `namespace import` for `pattern` (e.g. `::tcltest::*`): alias every
-    /// exported command of the source namespace matching the glob into the
-    /// current namespace under its tail name. Returns the imported tail names.
-    #[cfg(test)]
-    pub(crate) fn import_commands(
-        &mut self,
-        pattern: impl AsRef<[u8]>,
-        allow_overwrite: bool,
-    ) -> Result<Vec<NameBytes>, NamespaceImportError> {
-        let original = native_name_consumers::OriginalNameConsumerScope::enter(self)
-            .map_err(NamespaceImportError::Original)?;
-        let parts = self
-            .namespace_pattern_parts(
-                pattern.as_ref(),
-                tcl_syntax::naming::NativeNamePurpose::NamespaceImportPattern,
-            )
-            .map_err(|error| NamespaceImportError::Host(error.to_string()))?;
-        let source = self
-            .namespace_pattern_source(&parts)
-            .ok_or_else(|| NamespaceImportError::Host("original test import source".into()))?;
-        let selected = tcl_cmd_core::namespace::ImportPattern {
-            source,
-            tail: parts.tail.as_bytes().to_vec(),
-        };
-        let reached = self.import_commands_selected(
-            parts.selected.as_bytes(),
-            &selected,
-            allow_overwrite,
-            &original,
-        );
-        original
-            .finish(self)
-            .map_err(NamespaceImportError::Original)?;
-        reached
-    }
-
     /// Publish the commands of the one source already selected by the shared
     /// checked import gate. Neither report bytes nor a second lookup selects it.
     pub(crate) fn import_commands_selected(

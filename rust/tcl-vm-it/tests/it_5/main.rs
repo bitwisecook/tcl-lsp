@@ -56,6 +56,7 @@ mod native_byte_literals;
 mod native_return_merge;
 mod native_switch;
 mod native_variable_declaration;
+mod numeric_oracle;
 mod opcode_c_parity;
 mod opcode_catch_parity;
 mod prelude;
@@ -66,6 +67,7 @@ mod string_map_identity_receipt;
 mod subst;
 mod tailcall_uplevel_e2e;
 mod thread_exit_retirement;
+mod unit_prelude;
 mod value_ops;
 mod value_source_tests;
 mod variable_container_models;
@@ -75,3 +77,6 @@ mod variable_container_models;
 fn install_surfaces() {
     tcl_registry::install_shipped().expect("the shipped surface set installs");
 }
+mod cmd_file;
+mod cmd_regexp;
+mod value;

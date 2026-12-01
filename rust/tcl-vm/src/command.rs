@@ -30,14 +30,10 @@ use tcl_registry::special_vars::BootstrapDialect;
 use tcl_cmd_core::CmdError;
 use tcl_runtime_api::{Code, Completion, NsId, OoId};
 
-#[cfg(test)]
-use crate::error::TclError;
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 
 mod native_encoding_source;
-#[cfg(test)]
-mod native_encoding_tests;
 mod native_procedure;
 pub use native_procedure::NativeProcedureCommand;
 pub(crate) use native_procedure::{NativeProcedureReference, NativeProcedureResources};
@@ -55,8 +51,6 @@ mod variable_links;
 
 pub(crate) use apply_lambda::OriginalLambdaDefinition;
 use apply_lambda::cmd_apply;
-#[cfg(test)]
-pub(crate) use carried_options::opt_get;
 pub(crate) use carried_options::{
     OriginalCompletionOptions, apply_return_options, cmd_return, completion_option_failure,
     completion_option_rows_checked, completion_option_rows_resident, completion_options,
@@ -65,8 +59,6 @@ pub(crate) use carried_options::{
     with_return_option,
 };
 use catch::cmd_catch;
-#[cfg(test)]
-use child_interpreters::skip_hidden_options;
 use child_interpreters::{cmd_alias, cmd_interp};
 pub(crate) use child_interpreters::{hidden_invocation_options, resolve_interp_option_bytes};
 pub(crate) use encoding_command::refresh_encoding_profile;
@@ -75,16 +67,10 @@ use error_completion::cmd_error;
 pub(crate) use error_completion::{
     completion_from_cmd_error, completion_from_tcl_error, err_with_code, options_dict,
 };
-#[cfg(test)]
-use frame_level::OriginalFrameLevel;
-#[cfg(test)]
-pub(crate) use frame_level::runtime_frame_selection;
 pub(crate) use frame_level::{cmd_uplevel, compiled_uplevel, runtime_explicit_frame_selection};
 use procedure_definition::cmd_proc;
 #[cfg(test)]
 pub(crate) use procedure_definition::parse_params;
-#[cfg(test)]
-use procedure_definition::procedure_header_compilation;
 pub(crate) use procedure_definition::{
     cmd_authored_rule_proc, parse_params_in, parse_params_value,
 };
@@ -1229,18 +1215,4 @@ fn cmd_unset(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
-#[path = "command/native_frame_context_tests.rs"]
-mod native_frame_context_tests;
-
-#[cfg(test)]
-mod native_completion_option_tests;
-
-#[cfg(test)]
-#[path = "command/native_string_stage_tests.rs"]
-mod original_string_stage_tests;
-
 mod native_frame_numeric;
-
-#[cfg(test)]
-mod physical_variable_declaration_tests;

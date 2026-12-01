@@ -102,20 +102,6 @@ impl ProcedureCompilationTarget<'_> {
 }
 
 impl Vm {
-    #[cfg(test)]
-    /// Compile original procedure source and formal storage in an actual namespace.
-    /// Capture the native definition owner before acquiring any working clone.
-    /// C copies shared body bytes into a fresh string; Jim retains the original.
-    pub(crate) fn capture_procedure_body_value(
-        &mut self,
-        original: &Value,
-    ) -> Result<Value, tcl_cmd_core::CmdError> {
-        let scope = native_name_consumers::OriginalNameConsumerScope::enter(self)?;
-        let reached = self.capture_procedure_body_value_in_original_name(original, &scope);
-        let reached = self.original_name_outcome(&scope, reached);
-        self.original_name_finish(scope, reached)?
-    }
-
     fn capture_procedure_body_value_in_original_name(
         &mut self,
         original: &Value,

@@ -191,7 +191,3 @@ impl Vm {
             .check_saved_target(self, physical_owner.interpreter)
     }
 }
-
-#[cfg(test)]
-#[path = "variable_trace_outcomes_tests.rs"]
-mod tests;

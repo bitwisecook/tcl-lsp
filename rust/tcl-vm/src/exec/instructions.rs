@@ -38,9 +38,7 @@ mod stack_dispatch;
 mod variable_access;
 
 #[cfg(test)]
-pub(super) use operands::cmp;
-#[cfg(test)]
-pub(super) use operands::{bin, char_find, imm_index};
+pub(super) use operands::{char_find, imm_index};
 pub(super) use operands::{imm_at, imm0, pop, take_words};
 
 pub(super) type FrameIndexes = (

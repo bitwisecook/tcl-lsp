@@ -359,9 +359,3 @@ fn annotate_source_file_error(vm: &mut Vm, path: &[u8], completion: &Completion<
         vm.seed_file_error_frame(&*message, frame);
     }
 }
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod logical_file_tests;

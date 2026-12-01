@@ -18,6 +18,10 @@
 
 mod native_concat_selected_tests;
 mod native_concat_tests;
+mod native_equality_fixture_tests_unit;
 mod native_equality_tests;
 mod native_jim_index;
+mod native_jim_string_cat_tests_unit;
+mod original_increment;
 mod raw_value_tests;
+mod raw_value_tests_unit;

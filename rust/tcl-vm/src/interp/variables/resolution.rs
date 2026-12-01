@@ -288,17 +288,6 @@ impl Vm {
         })
     }
 
-    #[cfg(test)]
-    pub(in super::super) fn namespace_child_token(
-        &self,
-        parent: NsId,
-        simple: impl AsRef<[u8]>,
-    ) -> Option<NsId> {
-        self.name_world
-            .borrow()
-            .namespace_child_token(parent, simple.as_ref())
-    }
-
     pub(in super::super) fn namespace_var_binding_from_token_bytes(
         &self,
         namespace: NsId,

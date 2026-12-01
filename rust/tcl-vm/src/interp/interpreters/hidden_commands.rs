@@ -241,18 +241,6 @@ impl Vm {
         names
     }
 
-    /// `interp hide {} cmd` — move one visible command plus all of its
-    /// metadata into the hidden table.  This is the only public hide seam;
-    /// every caller therefore observes the same release-visibility check.
-    #[cfg(test)]
-    pub(crate) fn hide_command(
-        &mut self,
-        cmd: &str,
-        token: &str,
-    ) -> Result<(), CommandVisibilityError> {
-        self.hide_command_bytes(cmd.as_bytes(), token.as_bytes())
-    }
-
     pub(crate) fn hide_command_bytes(
         &mut self,
         cmd: &[u8],
@@ -347,15 +335,6 @@ impl Vm {
             );
         }
         Ok(())
-    }
-
-    #[cfg(test)]
-    pub(crate) fn expose_own_command(
-        &mut self,
-        command: &str,
-        token: &str,
-    ) -> Result<(), CommandVisibilityError> {
-        self.expose_own_command_bytes(command.as_bytes(), token.as_bytes())
     }
 
     pub(crate) fn expose_own_command_bytes(

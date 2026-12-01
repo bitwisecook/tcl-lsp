@@ -27,10 +27,6 @@ use tcl_syntax::{
     value::ValueError,
 };
 
-#[cfg(test)]
-#[path = "value_script_execution_tests.rs"]
-mod execution_tests;
-
 pub(crate) struct NativeJimScript {
     pub(crate) storage: JimScriptStorage<Value>,
     pub(crate) in_use: Cell<usize>,

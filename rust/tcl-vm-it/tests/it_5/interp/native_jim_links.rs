@@ -18,3 +18,4 @@
 
 mod alias_publication_tests;
 mod tests;
+mod tests_unit;

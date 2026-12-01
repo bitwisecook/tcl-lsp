@@ -30,11 +30,6 @@ use tcl_syntax::raw_string::RawString;
 use tcl_syntax::value::ValueError;
 
 impl Value {
-    #[cfg(test)]
-    pub(crate) fn native_expression_cache_present(&self) -> bool {
-        matches!(*self.0.intrep.borrow(), IntRep::Expression(_))
-    }
-
     /// Materialise source bytes before replacing the original typed rep.
     /// The selected engine determines whether failed preparation retires the
     /// old representation or preserves it until a complete tree is prepared.

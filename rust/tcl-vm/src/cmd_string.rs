@@ -431,32 +431,6 @@ fn cmd_append(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 mod tests {
     use super::is_nocase;
 
-    #[test]
-    fn jim_repeat_charges_the_normalized_expression_count_and_exact_bytes() {
-        use crate::value::Value;
-        let profile = tcl_registry::model::ingress::resolve_environment("jim").unit_profile();
-        let mut vm = crate::native_fixture::core(profile);
-        vm.set_value_size_limit_value(Some(2));
-        let source = Value::from_string_bytes([0xff].as_slice());
-        let allowed = super::string_repeat(&mut vm, &source, &Value::string("1+1"));
-        assert!(allowed.code.is_ok());
-        assert_eq!(allowed.result.string_bytes().as_ref(), &[0xff, 0xff]);
-
-        let refused = super::string_repeat(&mut vm, &source, &Value::string("1+2"));
-        assert_eq!(refused.code, tcl_runtime_api::Code::Error);
-        assert_eq!(
-            refused.result.to_str().as_ref(),
-            "value size limit exceeded"
-        );
-
-        let invalid = super::string_repeat(&mut vm, &source, &Value::string("bogus"));
-        assert_eq!(invalid.code, tcl_runtime_api::Code::Error);
-        assert_ne!(
-            invalid.result.to_str().as_ref(),
-            "value size limit exceeded"
-        );
-    }
-
     /// The unit tests below exercise the resolver over every release's
     /// subcommands; the release filter that narrows it per pin is covered
     /// end-to-end in `tests/cmd_info_prefix_e2e.rs`.
