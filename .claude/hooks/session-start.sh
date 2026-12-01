@@ -549,7 +549,11 @@ install_node_and_python() {
         tar -xJf "${tmpdir}/${tarball}" -C "$prefix" --strip-components=1 || return 1
     fi
     if [ "$(PATH="${prefix}/bin:${PATH}" "${prefix}/bin/corepack" --version 2>/dev/null)" != "$corepack" ]; then
-        PATH="${prefix}/bin:${PATH}" npm install -g --no-audit --no-fund "corepack@${corepack}" >/dev/null || return 1
+        PATH="${prefix}/bin:${PATH}" bash "${REPO_ROOT}/scripts/dev/install-corepack.sh" "${prefix}/bin" || return 1
+        [ "$(PATH="${prefix}/bin:${PATH}" "${prefix}/bin/corepack" --version)" = "$corepack" ] || {
+            echo "session-start: Corepack lockfile does not match ${corepack}" >&2
+            return 1
+        }
     fi
     PATH="${prefix}/bin:${PATH}" "${prefix}/bin/corepack" enable npm || return 1
     local tool
