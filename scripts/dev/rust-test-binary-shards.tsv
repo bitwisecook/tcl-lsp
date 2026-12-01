@@ -22,7 +22,7 @@
 @exclude	tcl-lsp-server
 @exclude	tcl-fuzz
 @exclude	tcl-engine-wasm
-@dedicated	tcl-lsp-core::conformance	test	tcl-lsp-core	conformance	.github/workflows/command-definitions.yml	scripts/dev/run-conformance.sh	conformance
+@dedicated	tcl-lsp-core-it::conformance	test	tcl-lsp-core-it	conformance	.github/workflows/command-definitions.yml	scripts/dev/run-conformance.sh	conformance
 1	tcl-compiler	lib	tcl-compiler	tcl_compiler
 2	bigip-report-gen-rust	lib	bigip-report-gen-rust	bigip_report_gen_rust
 2	bpf-tcl-codegen	lib	bpf-tcl-codegen	bpf_tcl_codegen

@@ -5042,8 +5042,6 @@ version = "0.1.0"
 dependencies = [
  "fluent-uri",
  "getrandom 0.2.17",
- "insta",
- "libtest-mimic",
  "regex",
  "rustc-hash",
  "serde",
@@ -5071,6 +5069,9 @@ dependencies = [
 name = "tcl-lsp-core-it"
 version = "0.1.0"
 dependencies = [
+ "insta",
+ "libtest-mimic",
+ "regex",
  "rustc-hash",
  "serde_json",
  "tcl-compiler",
