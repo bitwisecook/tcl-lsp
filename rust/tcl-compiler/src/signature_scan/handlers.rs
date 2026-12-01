@@ -92,27 +92,6 @@ fn leading_flag_words(sub_spec: Option<&tcl_registry::SubCommand>, args: &[Strin
         .count()
 }
 
-#[cfg(test)]
-fn leading_option_words(options: &[tcl_registry::hover::OptionSpec], args: &[String]) -> usize {
-    let mut consumed = 0;
-    while consumed < args.len() {
-        let Some(option) = options
-            .iter()
-            .find(|option| option.matches(&args[consumed]))
-        else {
-            break;
-        };
-        consumed += 1;
-        if option.takes_value() {
-            if consumed == args.len() {
-                break;
-            }
-            consumed += 1;
-        }
-    }
-    consumed
-}
-
 /// Insert a class record under `result.classes`, computing the
 /// qualified name + simple-name split.
 ///
@@ -540,27 +519,6 @@ fn handle_namespace_import(
     );
 }
 
-#[cfg(test)]
-fn handle_namespace_forget(
-    texts: &[String],
-    argv: &[Token],
-    ns_prefix: &str,
-    sub_spec: Option<&tcl_registry::SubCommand>,
-    result: &mut SignatureScanResult,
-) {
-    handle_namespace_forget_in_context(
-        texts,
-        argv,
-        ns_prefix,
-        Some(tcl_syntax::naming::NamePolicyProtocol::authored_tcl(
-            tcl_dialect::TclVersion::V8_6,
-        )),
-        None,
-        2 + leading_flag_words(sub_spec, &texts[2..]),
-        result,
-    );
-}
-
 /// Handler for `package require ?-exact? NAME ?requirement ...?`.
 ///
 /// Records a `SignaturePackageRequire`: the optional `-exact` flag is
@@ -600,18 +558,6 @@ pub(super) fn handle_selected_package_require(
         control_flow: conditional,
         origin: crate::signature_scan::types::PackageRequireOrigin::Source,
     });
-}
-
-#[cfg(test)]
-fn handle_package_require(
-    texts: &[String],
-    argv: &[Token],
-    conditional: bool,
-    sub_spec: Option<&tcl_registry::SubCommand>,
-    result: &mut SignatureScanResult,
-) {
-    let consumed = sub_spec.map_or(0, |sub| leading_option_words(sub.options, &texts[2..]));
-    handle_selected_package_require(texts, argv, conditional, 2 + consumed, result);
 }
 
 /// Handler for `source ?-encoding ENC? PATH`.
@@ -975,19 +921,6 @@ mod tests {
         Token::with_content_offset(TokenType::Str, Span::new(start, end), 1)
     }
 
-    fn command_spec(name: &str) -> &'static tcl_registry::CommandSpec {
-        tcl_registry::model::ingress::static_context_for("tcl9.0")
-            .commands()
-            .get(name)
-            .expect("test command spec")
-    }
-
-    fn subcommand_spec(parent: &str, subcommand: &str) -> &'static tcl_registry::SubCommand {
-        command_spec(parent)
-            .subcommand(subcommand)
-            .expect("test subcommand spec")
-    }
-
     #[test]
     fn handle_proc_with_braced_body_scans_factory_candidates() {
         // Direct call into handle_proc with a synthetic INIT-proc
@@ -1155,115 +1088,6 @@ mod tests {
         assert_eq!(result.namespace_imports[0].pattern, "::foo::*");
     }
 
-    /// The consumed leading option word *is* `-force`, read from the
-    /// registry's own `IMPORT_OPTIONS` + `max_leading_option_words` rather
-    /// than matched by name.
-    #[test]
-    fn handle_namespace_import_records_the_force_flag() {
-        let texts = vec![
-            "namespace".to_string(),
-            "import".to_string(),
-            "-force".to_string(),
-            "::foo::*".to_string(),
-        ];
-        let argv = vec![token(0, 9), token(10, 16), token(17, 23), token(24, 32)];
-        let mut result = SignatureScanResult::default();
-        handle_namespace_import(
-            &texts,
-            &argv,
-            "",
-            Some(subcommand_spec("namespace", "import")),
-            &mut result,
-        );
-        assert_eq!(result.namespace_imports.len(), 1);
-        assert!(result.namespace_imports[0].forced);
-
-        let texts = vec![
-            "namespace".to_string(),
-            "import".to_string(),
-            "::foo::*".to_string(),
-        ];
-        let argv = vec![token(0, 9), token(10, 16), token(17, 25)];
-        let mut result = SignatureScanResult::default();
-        handle_namespace_import(
-            &texts,
-            &argv,
-            "",
-            Some(subcommand_spec("namespace", "import")),
-            &mut result,
-        );
-        assert_eq!(result.namespace_imports.len(), 1);
-        assert!(!result.namespace_imports[0].forced);
-    }
-
-    /// `namespace forget` in both pattern shapes `Tcl_ForgetImport` accepts.
-    #[test]
-    fn handle_namespace_forget_records_both_pattern_shapes() {
-        // Qualified: names the source namespace.
-        let texts = vec![
-            "namespace".to_string(),
-            "forget".to_string(),
-            "::src::p".to_string(),
-        ];
-        let argv = vec![token(0, 9), token(10, 16), token(17, 25)];
-        let mut result = SignatureScanResult::default();
-        handle_namespace_forget(
-            &texts,
-            &argv,
-            "dst",
-            Some(subcommand_spec("namespace", "forget")),
-            &mut result,
-        );
-        assert_eq!(result.namespace_forgets.len(), 1);
-        let fgt = &result.namespace_forgets[0];
-        assert_eq!(fgt.ns, "::dst");
-        assert_eq!(fgt.source_ns.as_deref(), Some("::src"));
-        assert_eq!(fgt.pattern, "p");
-
-        // Simple: matches this namespace's own imported names, any origin.
-        let texts = vec![
-            "namespace".to_string(),
-            "forget".to_string(),
-            "p*".to_string(),
-        ];
-        let argv = vec![token(0, 9), token(10, 16), token(17, 19)];
-        let mut result = SignatureScanResult::default();
-        handle_namespace_forget(
-            &texts,
-            &argv,
-            "dst",
-            Some(subcommand_spec("namespace", "forget")),
-            &mut result,
-        );
-        assert_eq!(result.namespace_forgets.len(), 1);
-        assert!(result.namespace_forgets[0].source_ns.is_none());
-        assert_eq!(result.namespace_forgets[0].pattern, "p*");
-    }
-
-    /// A dynamic forget pattern is skipped rather than guessed at: revoking
-    /// an alias on a guess would silently drop real references.
-    #[test]
-    fn handle_namespace_forget_skips_dynamic_patterns() {
-        let texts = vec![
-            "namespace".to_string(),
-            "forget".to_string(),
-            "${ns}::*".to_string(),
-        ];
-        let argv = vec![token(0, 9), token(10, 16), token(17, 25)];
-        let mut result = SignatureScanResult::default();
-        handle_namespace_forget(
-            &texts,
-            &argv,
-            "",
-            Some(subcommand_spec("namespace", "forget")),
-            &mut result,
-        );
-        assert_eq!(
-            result.namespace_forgets,
-            [] as [crate::signature_scan::types::SignatureNamespaceForget; 0]
-        );
-    }
-
     #[test]
     fn handle_namespace_import_relative_under_nested_ns() {
         let texts = vec![
@@ -1294,58 +1118,6 @@ mod tests {
             result.namespace_imports,
             [] as [crate::signature_scan::types::SignatureNamespaceImport; 0]
         );
-    }
-
-    #[test]
-    fn handle_package_with_version() {
-        let texts = vec![
-            "package".to_string(),
-            "require".to_string(),
-            "Tcl".to_string(),
-            "8.6".to_string(),
-        ];
-        let argv = vec![token(0, 7), token(8, 15), token(16, 19), token(20, 23)];
-        let mut result = SignatureScanResult::default();
-        handle_package_require(
-            &texts,
-            &argv,
-            false,
-            Some(subcommand_spec("package", "require")),
-            &mut result,
-        );
-        assert_eq!(result.package_requires.len(), 1);
-        let req = &result.package_requires[0];
-        assert_eq!(req.name, "Tcl");
-        assert_eq!(req.version.as_deref(), Some("8.6"));
-        assert_eq!(req.range, Span::new(16, 19));
-        assert!(!req.conditional);
-        // TN — no `-exact` word, so the version stays the *ranged*
-        // requirement `8.6`, which 8.6.14 satisfies.
-        assert!(!req.exact);
-    }
-
-    #[test]
-    fn handle_package_without_version() {
-        let texts = vec![
-            "package".to_string(),
-            "require".to_string(),
-            "Tcl".to_string(),
-        ];
-        let argv = vec![token(0, 7), token(8, 15), token(16, 19)];
-        let mut result = SignatureScanResult::default();
-        handle_package_require(
-            &texts,
-            &argv,
-            true,
-            Some(subcommand_spec("package", "require")),
-            &mut result,
-        );
-        assert_eq!(result.package_requires.len(), 1);
-        let req = &result.package_requires[0];
-        assert_eq!(req.name, "Tcl");
-        assert!(req.version.is_none());
-        assert!(req.conditional);
-        assert!(!req.exact);
     }
 
     #[test]
@@ -1414,40 +1186,6 @@ mod tests {
             unprofiled.source_targets,
             [] as [crate::signature_scan::types::SignatureSource; 0]
         );
-    }
-
-    #[test]
-    fn handle_package_with_exact_flag() {
-        let texts = vec![
-            "package".to_string(),
-            "require".to_string(),
-            "-exact".to_string(),
-            "Tcl".to_string(),
-            "8.6".to_string(),
-        ];
-        let argv = vec![
-            token(0, 7),
-            token(8, 15),
-            token(16, 22),
-            token(23, 26),
-            token(27, 30),
-        ];
-        let mut result = SignatureScanResult::default();
-        handle_package_require(
-            &texts,
-            &argv,
-            false,
-            Some(subcommand_spec("package", "require")),
-            &mut result,
-        );
-        assert_eq!(result.package_requires.len(), 1);
-        let req = &result.package_requires[0];
-        assert_eq!(req.name, "Tcl");
-        assert_eq!(req.version.as_deref(), Some("8.6"));
-        assert_eq!(req.range, Span::new(23, 26));
-        // TP — the flag is recorded, not dropped: without it the resolver
-        // reads `8.6` as `[8.6, 9)` and can pick 8.6.14.
-        assert!(req.exact);
     }
 
     #[test]

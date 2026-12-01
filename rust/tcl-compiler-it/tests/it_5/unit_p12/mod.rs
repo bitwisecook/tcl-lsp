@@ -45,3 +45,27 @@
 //! - `variable_bindings`
 //! - `word_subst`
 //! - `world_state_ssa`
+
+mod place_bridge;
+mod provider_fixtures;
+mod raw_binding;
+mod realm;
+mod rendered_properties;
+mod script_arg;
+mod script_binds;
+mod semantic_analysis;
+mod side_effects;
+mod signature_scan;
+mod slot_allocation;
+mod source_graph;
+mod static_loops;
+mod tcl_expr_eval;
+mod type_infer;
+mod unit_scope;
+mod value_provenance;
+mod value_transfer;
+mod var_observability;
+mod var_resolve;
+mod variable_bindings;
+mod word_subst;
+mod world_state_ssa;

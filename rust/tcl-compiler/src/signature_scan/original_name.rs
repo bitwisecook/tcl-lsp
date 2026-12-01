@@ -303,49 +303,6 @@ mod original_package_name_tests {
         assert_eq!(captured[1].key().bytes(), b"p\xc0\x80tail");
         assert_ne!(captured[0].key(), captured[1].key());
     }
-
-    #[test]
-    fn analyser_and_background_packages_retain_original_opaque_operands() {
-        let source = r"package provide p\uD800 1
-package ifneeded p\uD801 1 {return}
-package require p\uD800";
-        let analysis = crate::analyser::Analyser::new().analyse(source, "tcl8.6");
-        let registry = tcl_registry::CommandRegistry::build_default()
-            .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-        let scan = crate::signature_scan::extract_signatures(source, &registry);
-        assert_eq!(analysis.package_provides.len(), 1);
-        assert_eq!(analysis.package_ifneededs.len(), 1);
-        assert_eq!(scan.package_provides.len(), 1);
-        assert_eq!(scan.package_ifneededs.len(), 1);
-        for (provides, ifneededs, requires) in [
-            (
-                &analysis.package_provides,
-                &analysis.package_ifneededs,
-                &analysis.package_requires,
-            ),
-            (
-                &scan.package_provides,
-                &scan.package_ifneededs,
-                &scan.package_requires,
-            ),
-        ] {
-            let provided = provides[0].original_name.as_ref().unwrap();
-            let registered = ifneededs[0].original_name.as_ref().unwrap();
-            let required = requires[0].original_name.as_ref().unwrap();
-            assert_eq!(provided.key().bytes(), b"p\xed\xa0\x80");
-            assert_eq!(registered.key().bytes(), b"p\xed\xa0\x81");
-            assert_eq!(provided.key(), required.key());
-            assert_ne!(provided.key(), registered.key());
-            assert!(
-                provided
-                    .input()
-                    .original_word_key()
-                    .unwrap()
-                    .display()
-                    .is_none()
-            );
-        }
-    }
 }
 
 /// An original written operand with independently retained caller namespace
@@ -813,64 +770,6 @@ impl SourceNamespacePattern {
     }
 }
 
-#[cfg(test)]
-mod original_import_publication_tests {
-    use super::SourceNamespacePattern;
-    use crate::analyser::Analyser;
-
-    #[test]
-    fn actual_import_publications_keep_selected_search_and_original_tail() {
-        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
-            for (name, pattern) in [
-                ("p*", r"p\*"),
-                ("p?", r"p\?"),
-                ("p[", r"p\["),
-                (r"p\x", r"p\\x"),
-            ] {
-                let source = format!(
-                    "namespace eval ::Source {{proc {{{name}}} {{}} {{}}}}; namespace eval ::Target {{namespace import {{::Source::{pattern}}}}}"
-                );
-                let analysis = Analyser::new().analyse(&source, dialect);
-                let import = analysis.original_namespace_patterns().next().unwrap();
-                let publication = analysis.original_procedure_declarations().next().unwrap();
-                assert_eq!(
-                    SourceNamespacePattern::matched_imported_command_tail(
-                        import,
-                        publication.name()
-                    ),
-                    Some(name.as_bytes()),
-                    "{dialect}/{pattern}"
-                );
-                let foreign = if dialect == "jimtcl" {
-                    tcl_syntax::naming::NamePolicyProtocol::authored_tcl(
-                        tcl_dialect::TclVersion::V8_6,
-                    )
-                } else {
-                    tcl_syntax::naming::NamePolicyProtocol::authored_jim084()
-                };
-                assert_eq!(
-                    import.matches_imported_command(publication.name().slot(), foreign),
-                    None
-                );
-            }
-        }
-        let analysis = Analyser::new().analyse(
-            "namespace eval ::Self {proc p {} {}; namespace import ::Self::*}",
-            "jimtcl",
-        );
-        let import = analysis.original_namespace_patterns().next().unwrap();
-        let publication = analysis.original_procedure_declarations().next().unwrap();
-        assert_eq!(
-            import.matches_imported_command(publication.name().slot(), publication.name().policy()),
-            Some(false)
-        );
-        assert_eq!(
-            SourceNamespacePattern::matched_imported_command_tail(import, publication.name()),
-            None
-        );
-    }
-}
-
 /// Genuine Logical namespace source role and its independently retained caller
 /// context. This supplies neither namespace existence nor entered execution.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1001,55 +900,4 @@ fn same_namespace_source_row(
         && left.name_policy == right.name_policy
         && left.span == right.span
         && left.declares == right.declares
-}
-
-#[cfg(test)]
-mod logical_namespace_occurrence_tests {
-    use super::*;
-    use crate::analyser::Analyser;
-
-    #[test]
-    fn namespace_source_occurrence_requires_the_actual_role_scope_and_ensure() {
-        let source = "namespace eval ::A {}; namespace exists ::A";
-        let analysis = Analyser::new().analyse(source, "tcl");
-        let declaration = analysis
-            .namespace_refs
-            .iter()
-            .find(|row| row.declares)
-            .unwrap();
-        let captured = LogicalSourceNamespaceOccurrence::capture(&analysis, declaration).unwrap();
-        assert!(captured.is_current(&analysis));
-        assert_eq!(captured.image(), &SourceImage::document(source));
-        let mut reporting = analysis.clone();
-        for row in &mut reporting.namespace_refs {
-            row.original_name = "OTHER".to_owned();
-            row.qualified_name = "OTHER".to_owned();
-            row.source_span = None;
-        }
-        assert!(captured.is_current(&reporting));
-        let mut wrong_declaration = analysis.clone();
-        let reference_span = {
-            let reference = wrong_declaration
-                .namespace_refs
-                .iter_mut()
-                .find(|row| !row.declares)
-                .unwrap();
-            reference.declares = true;
-            reference.span
-        };
-        let reference = wrong_declaration
-            .namespace_refs
-            .iter()
-            .find(|row| row.span == reference_span)
-            .unwrap();
-        assert!(LogicalSourceNamespaceOccurrence::capture(&wrong_declaration, reference).is_none());
-        let mut no_scope = analysis.clone();
-        no_scope.namespace_refs[0].source_context = None;
-        assert!(
-            LogicalSourceNamespaceOccurrence::capture(&no_scope, &no_scope.namespace_refs[0])
-                .is_none()
-        );
-        let changed = Analyser::new().analyse("namespace eval ::B {}", "tcl");
-        assert!(!captured.is_current(&changed));
-    }
 }

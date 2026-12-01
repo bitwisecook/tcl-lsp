@@ -50,8 +50,7 @@ use tcl_registry::value_transfer::{
 };
 #[cfg(test)]
 use tcl_registry::value_transfer::{
-    AnalysisInputs, BodyRegion, CommandSemantics, EvalAnswer, EvaluationState, ExactValue,
-    FactDomain, InvocationLayout, OperandId, TargetId, TypeFacts, ValueIdentity, WordStructure,
+    AnalysisInputs, CommandSemantics, EvalAnswer, ExactValue, ValueIdentity,
 };
 use tcl_registry::{
     CommandRegistry, InvocationWord, InvocationWordKind, InvocationWords, ResolvedInvocation,
@@ -84,8 +83,6 @@ mod run_records;
 mod scripts;
 mod statements;
 
-#[cfg(test)]
-use argument_words::word_of;
 use argument_words::{OperandSource, typed_node_commands};
 pub(crate) use argument_words::{literal_token_value, recorded_word_value, view_of};
 pub use context_key::{AnalysisContextKey, ConnectionScoped};
@@ -114,14 +111,10 @@ pub(crate) use queries::{
     resolved_literal_semantics, selected_iteration_plan, source_template_plan,
     typed_incr_creates_absent, whole_variable_operand,
 };
-#[cfg(test)]
-pub(crate) use queries::{LiteralSelection, statement_selection};
 pub use queries::{
     SourceWord, StatementId, SubstitutionHost, literal_template_plan, proven_return_word_value,
     proven_substituted_word_value, proven_word_value, return_command_tokens, substitution_calls,
 };
-#[cfg(test)]
-pub(crate) use queries::{dict_body, dict_body_operand};
 use run_records::request_budget;
 
 /// One statement's route and answer, as the Explorer's `sccp` view shows
@@ -1167,50 +1160,5 @@ pub(crate) fn lattice_const_text<S1: std::hash::BuildHasher, S2: std::hash::Buil
     }
 }
 
-/// `text` over a frame where `x` holds 1 and `::g` is a global the
-/// function names, evaluated under `nested` by a detached driver that
-/// trusts every builtin: the nested service's answer, as the tests of
-/// the evaluation read it.
-#[cfg(test)]
-pub(crate) fn evaluate_over_x(text: &str, nested: NestedPolicy) -> LiftedAnswer {
-    // One named release: 8.4 to 9.1 agree on every expression these tests
-    // evaluate, and without one the numeral grammar is ambiguous.
-    let profile = tcl_dialect::DialectProfile::find("tcl8.6").expect("tcl8.6");
-    let registry = CommandRegistry::build_default();
-    let mutations = crate::command_binding::ModuleCommandMutations::default();
-    let driver = LatticeDriver::detached(
-        Some(BuiltinFoldInputs {
-            source_metadata_input: None,
-            registry: &registry,
-            mutations: &mutations,
-            dialect: None,
-            defining_class: None,
-            registry_engine: false,
-            trust: crate::sccp::FoldTrust::ObservedBindings,
-            proven_pure_parameters: false,
-        }),
-        FoldPolicy::for_profile(None, Some(profile)),
-    );
-    let node = crate::expr_parser::parse_expr_for_profile(text, None);
-    let expression = ExpressionEvaluation {
-        expression: Expression::Parsed(&node),
-        policy: FoldPolicy::for_profile(None, Some(profile)),
-        nested,
-        head: None,
-    };
-    let mut ssa = SsaFunction::trivial("::p", crate::cfg::BlockId(0), vec!["entry".into()]);
-    let x = ssa.intern_var("x");
-    let g = ssa.intern_var("::g");
-    let uses: HashMap<Symbol, Version> = HashMap::from([(x, 1), (g, 1)]);
-    let values: HashMap<ValueKey, LatticeValue> = HashMap::from([
-        ((x, 1), LatticeValue::Const(ConstValue::int(1))),
-        ((g, 1), LatticeValue::Const(ConstValue::int(5))),
-    ]);
-    driver.evaluate_expression_at(&expression, None, &uses, &values, &ssa)
-}
-
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_child_script_purpose_tests;

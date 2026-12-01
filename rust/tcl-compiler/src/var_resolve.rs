@@ -36,8 +36,6 @@ use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 
 use tcl_registry::CommandRegistry;
-#[cfg(test)]
-use tcl_registry::FrameLevel;
 
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, CellIdentity, CellOwner, Index, Place, PlaceKind};
@@ -93,8 +91,6 @@ pub use place_resolution::{
     resolve_target_access,
 };
 pub use proof_relocation::VariableProofRelocation;
-#[cfg(test)]
-use scalar_binding::inner_read_places;
 use scalar_binding::{bind_cell_identity, bind_scalar_receiver, resolve_name_alias};
 
 /// Namespace-cell allocation facts, independent of whether a value exists.
@@ -988,22 +984,4 @@ impl ResolveContext {
 mod tests;
 
 #[cfg(test)]
-mod root_contents_kind_tests;
-
-#[cfg(test)]
-mod worker_execution_ingress_tests;
-
-#[cfg(test)]
-mod possible_access_domain_tests;
-
-#[cfg(test)]
 mod byte_cell_identity_tests;
-
-#[cfg(test)]
-mod namespace_simple_projection_tests;
-
-#[cfg(test)]
-mod original_read_configuration_tests;
-
-#[cfg(test)]
-mod selected_frame_source_read_configuration_tests;

@@ -69,11 +69,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use tcl_registry::{CommandRegistry, Traits};
 
 use crate::cfg::{CfgModule, Function as CfgFunction};
-#[cfg(test)]
-use crate::interprocedural::command_prefix_head;
 use crate::ir::Module as IrModule;
-#[cfg(test)]
-use crate::ir::Statement;
 
 mod body_invocations;
 mod call_recording;
@@ -85,22 +81,12 @@ mod unit_linkage;
 
 #[cfg(test)]
 use body_invocations::word_is_whole_substitution;
-#[cfg(test)]
-use call_recording::record_call_site_evidence;
 use call_recording::{record_unenumerable_targets, unresolved_command_handler};
-#[cfg(test)]
-use cfg_scan::record_original_lifted_call_sites;
 use cfg_scan::scan_cfg_callers;
-#[cfg(test)]
-use extra_scan_contexts::collect_upframes;
 pub(crate) use extra_scan_contexts::{
     build_extra_call_site_scan_contexts, needs_extra_call_site_scan_contexts,
 };
 use scope_var_facts::collect_module_scope_var_facts;
-#[cfg(test)]
-use scope_var_facts::collect_scope_var_facts;
-#[cfg(test)]
-use source_scan::lower_source_callers;
 pub use source_scan::{
     ExternalSourceProcedureFacts, scan_source_call_sites,
     scan_source_call_sites_with_original_source, scan_source_call_sites_with_source_entry,

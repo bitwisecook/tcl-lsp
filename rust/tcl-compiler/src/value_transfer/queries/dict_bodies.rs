@@ -21,14 +21,10 @@
 use super::super::argument_words::view_of;
 use super::{Prior, StructureInputs};
 use crate::ir::CommandTokens;
-#[cfg(test)]
-use crate::value_transfer::word_of;
 use tcl_registry::CommandRegistry;
 use tcl_registry::value_transfer::{
     AnalysisContext, BinderName, InvocationLayout, OperandId, PlanAnswer,
 };
-#[cfg(test)]
-use tcl_registry::{InvocationWord, InvocationWords};
 use tcl_syntax::word_rules::WordValueRules;
 
 /// One variable a dictionary body binds on entry ([`dict_body`]).
@@ -51,106 +47,6 @@ pub(crate) enum DictBinder {
         /// entry.
         bound: bool,
     },
-}
-
-/// The dictionary operand, the binders and the key path of the plan `head
-/// args…` declares, when it binds a dictionary's keys into its body and
-/// writes them back (`dict with`, `dict update`, under whichever spelling
-/// the registry resolves), asked over `prior`. The key path is the exact
-/// words the plan read on its way to the dictionary's keys.
-#[cfg(test)]
-fn dict_body_plan(
-    registry: &CommandRegistry,
-    head: &str,
-    args: &[String],
-    prior: Prior<'_>,
-) -> Option<(
-    OperandId,
-    Vec<tcl_registry::value_transfer::Binder>,
-    Vec<String>,
-)> {
-    let texts: Vec<&str> = args.iter().map(String::as_str).collect();
-    let words: Vec<InvocationWord<'_>> = texts.iter().copied().map(word_of).collect();
-    let resolved = registry
-        .resolve_structured_invocation(
-            InvocationWords::structured(InvocationWord::Literal(head), &words),
-            registry.own_surface_query(),
-        )
-        .resolved()?;
-    let semantics = resolved.semantics.value.semantics()?;
-    let context = AnalysisContext::detached(registry.profile());
-    let mut inputs = StructureInputs::new(
-        view_of(&resolved, &texts, &words, InvocationLayout::Source),
-        &context,
-    );
-    inputs.prior = prior;
-    let PlanAnswer::Body {
-        binders,
-        reconcile: tcl_registry::value_transfer::Reconcile::WriteBackKeys(dict),
-        ..
-    } = semantics.structure(&inputs)
-    else {
-        return None;
-    };
-    let path = inputs
-        .exact_read_texts()
-        .into_iter()
-        .map(str::to_owned)
-        .collect();
-    Some((dict, binders, path))
-}
-
-/// The argument index of the dictionary variable when the plan `head
-/// args…` declares binds a dictionary's keys into its body and writes them
-/// back — whatever the dictionary holds, so a call whose keys the analysis
-/// cannot name is still found.
-#[cfg(test)]
-pub(crate) fn dict_body_operand(
-    registry: &CommandRegistry,
-    head: &str,
-    args: &[String],
-) -> Option<usize> {
-    dict_body_plan(registry, head, args, Prior::KeyPath).map(|(dict, ..)| dict.0)
-}
-
-/// What the dictionary body `head args…` binds on entry when its
-/// dictionary holds `dictionary`: each key the plan declares, with its
-/// value at the plan's key path, and each variable operand, with whether
-/// the dictionary holds its key. `None` when the call is no dictionary
-/// body, or its dictionary does not hold the key path (the command's
-/// error).
-#[cfg(test)]
-pub(crate) fn dict_body(
-    registry: &CommandRegistry,
-    head: &str,
-    args: &[String],
-    dictionary: &str,
-) -> Option<Vec<DictBinder>> {
-    let (_, binders, path) = dict_body_plan(registry, head, args, Prior::Known(dictionary))?;
-    let rules = WordValueRules::of_profile(registry.profile());
-    let level = path.iter().try_fold(dictionary.to_owned(), |level, key| {
-        dict_value_at(rules, &level, key)
-    })?;
-    Some(
-        binders
-            .into_iter()
-            .filter_map(|binder| match binder.name {
-                BinderName::Declared(name) => {
-                    let value = dict_value_at(rules, &level, &name)?;
-                    Some(DictBinder::Key { name, value })
-                }
-                // `dict update d k v …`: the variable takes the value of the
-                // key word before it, which must be literal to be looked up.
-                BinderName::Operand(id) => id.0.checked_sub(1).map(|key| DictBinder::Variable {
-                    variable: id.0,
-                    bound: args.get(key).is_some_and(|word| {
-                        matches!(word_of(word), InvocationWord::Literal(_))
-                            && dict_value_at(rules, &level, word).is_some()
-                    }),
-                }),
-            })
-            .collect(),
-    )
 }
 
 /// A dictionary body's lexical binders under the exact retained source

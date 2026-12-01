@@ -702,9 +702,3 @@ mod tests {
         );
     }
 }
-
-#[cfg(test)]
-mod original_source_name_purpose_tests;
-
-#[cfg(test)]
-mod original_hosted_source_metadata_tests;

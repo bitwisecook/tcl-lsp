@@ -88,19 +88,6 @@ pub(super) struct OriginalSourceTransitionAdviceCache {
     entries: Arc<Mutex<Vec<SourceAdviceCacheEntry>>>,
 }
 impl OriginalSourceTransitionAdviceCache {
-    #[cfg(test)]
-    fn get_or_prepare(
-        &self,
-        context: &ContextRegistry,
-        prepare: impl FnOnce() -> Option<OriginalSourceTransitionAdviceTape>,
-    ) -> Arc<Option<OriginalSourceTransitionAdviceTape>> {
-        self.get_or_prepare_shared_for(
-            context,
-            crate::command_binding::OriginalSourceCataloguePurpose::CompleteProgram,
-            || Arc::new(prepare()),
-        )
-    }
-
     fn get_or_prepare_with_shared_fallback(
         &self,
         context: &ContextRegistry,
@@ -993,6 +980,3 @@ impl super::CommandBindingRealm {
         Some(advice)
     }
 }
-
-#[cfg(test)]
-mod shared_fallback_tests;

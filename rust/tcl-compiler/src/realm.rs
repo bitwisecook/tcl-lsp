@@ -1334,12 +1334,6 @@ fn realm_from_source_bindings(
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
-mod original_resolved_realm_input_tests;
-
-#[cfg(test)]
-mod descriptor_index_tests;
-
 // Called only by the existing AUTH-gated report mirror, never ordinary equality.
 #[cfg(test)]
 impl CommandBindingRealm {
