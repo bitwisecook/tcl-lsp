@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 503 are in the 31 candidate packages below and 1,851 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 517 are in the 32 candidate packages below and 1,837 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -35,3 +35,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P29 has 12 no-install frame-effect unit candidates; retain synthetic fixtures and verify the native-model boundary.
 - R264-P30 has 16 installed iRules command and event candidates; Tcl proc and mixed close subjects remain separate.
 - R264-P31 has 11 Tcl-surface dialect-membership integration candidates; the Tcl/Jim case remains separate.
+- R264-P32 has 14 no-install pack-hook unit candidates (10 a, 4 unresolved); cache instrumentation and private assertions need review.
