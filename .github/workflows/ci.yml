@@ -2077,7 +2077,7 @@ jobs:
         if: needs.channel.outputs.docs_only != 'true'
         uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
-          tool: wasmtime@50.0.3
+          tool: wasmtime@51.0.0
 
       # wasi-sdk supplies the `clang` that compiles libtommath's C sources to
       # wasm objects.  The test finds it at the default /opt/wasi-sdk, so no
@@ -2287,7 +2287,7 @@ jobs:
         if: env.RUN_LSP_WASI == 'true'
         uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
-          tool: wasmtime@50.0.3
+          tool: wasmtime@51.0.0
 
       # binaryen supplies `wasm-opt`, which build-wasi.sh runs (safely — this
       # module has no wasm-bindgen externref table to mis-rebind).  The script

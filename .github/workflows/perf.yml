@@ -1806,7 +1806,7 @@ jobs:
         timeout-minutes: 5
         uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
-          tool: wasmtime@50.0.3
+          tool: wasmtime@51.0.0
       - name: Install original pinned wasi-sdk
         timeout-minutes: 10
         env:
@@ -2010,7 +2010,7 @@ jobs:
       - name: Install original wasmtime CLI
         uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
-          tool: wasmtime@50.0.3
+          tool: wasmtime@51.0.0
       - name: Install original binaryen dependency
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends binaryen
       - name: Set up original Node.js host

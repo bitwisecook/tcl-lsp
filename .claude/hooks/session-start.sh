@@ -42,7 +42,7 @@ REPO_ROOT="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
 tcl_reference_load_toolchains "$REPO_ROOT"
 
 # Pinned toolchain versions. Bump these when new stable releases land.
-WASMTIME_VERSION="50.0.3"
+WASMTIME_VERSION="51.0.0"
 BINARYEN_VERSION="133"
 WASI_SDK_VERSION="34.0"
 # Rust tracks the floating `stable` channel to match `rust-toolchain.toml`
@@ -169,9 +169,9 @@ install_wasmtime() {
     local expected_sha=""
     case "$wasm_arch" in
         x86_64-linux)
-            expected_sha="4001225413f208345b980525f31c4080e1873808b38d0ddc7918497340667fbb" ;;
+            expected_sha="a18020674fac4107f329bc9ed720ea9c88e4b30a61e8a527787bcce051123d32" ;;
         aarch64-linux)
-            expected_sha="880fcb026da88ad7fc1713d572b0d03d139758b7da96cd3cb8c9cbf847a521df" ;;
+            expected_sha="a263f34aefad1b24ba4d9ca635ddfea415f4acfe3f3f1bb6d4525c34fc6a7397" ;;
     esac
     if [ -z "$expected_sha" ]; then
         echo "session-start: no pinned wasmtime sha256 for ${wasm_arch}" >&2
