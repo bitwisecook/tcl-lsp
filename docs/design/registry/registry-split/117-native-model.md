@@ -405,3 +405,11 @@ engines name most (`native_procedure`, `native_package`,
 ## Review fixes (26 November 2026, deep review)
 
 - **W11:** `tcllib.rs`'s statics go to each command's tcllib package crate, not one `tcl-lib-tcllib`.
+
+## Note: 117b test-partition decisions (1 December 2026)
+
+Recorded in [the split-test decisions](../../../work/name-handling/ownership/split-tests/decisions.md), sections 1 and 2:
+
+- **Vocabulary test widened.** An item is vocabulary, and stays in the core, if a spec field or the `CommandSemantics` signature names it, *or* if per-command semantics or a spec static calls it. That is the reason already given for `evaluate_literal`. So `ConstOps`, `ConstValue` and their closure (`AnalysisContext`, `Budget`, the decline reasons), `partial.rs`'s projections and the `IterationSemantics` operations stay in the core. The `FOREACH`/`LMAP`/`FOR`/`WHILE` statics are per-command.
+- **Open question 3 settled.** 04-tcl-values puts `tcl-values` above the core, so a trait-named `ConstValue` stays in the core.
+- **`reference_body` is core vocabulary, not driver.** The SpecTcl loader and Spec Studio call it at load time, and it produces a declaration. Its two `cache::default_registry()` reads become a lookup the caller passes in, from the loader's `SurfaceSet`.

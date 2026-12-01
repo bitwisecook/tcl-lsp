@@ -1,5 +1,7 @@
 # Crate split test survey — incomplete draft
 
+Decisions on the survey's open questions, 1 December 2026: [decisions.md](decisions.md).
+
 These inventories are not yet mechanical move lists. Counts are survey snapshots; `b?` means a candidate public rewrite whose equivalence or destination is unproved. Source/test files were not changed. Each linked per-test TSV records observations, candidate paths, baseline flags and risks; the corresponding module TSV has the same name without `-tests`.
 
 | Extraction | Count and a/b/c split | Proposed packages or open boundary |

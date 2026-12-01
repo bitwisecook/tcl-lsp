@@ -267,3 +267,12 @@ fn surface_edge(from: Role, to: Role, kind: EdgeKind) -> Verdict;
 - **R6:** rule 1, rule 5 and decision 4: an unconditional `tcl_registry::testing` module, not a `test-support` feature.
 - **R7:** the `schema` role, its rule, its verdict rows and the diagram: no core or generic edge to `tcl-bigip-schema`.
 - **R12, R14:** lines 146–148 no longer assume Tcl facts in `tcl-dialect-tcl`; the measured table gains the `.tclspec` edit with `xtask` named.
+
+## Note: test homes (1 December 2026)
+
+Recorded in [the split-test decisions](../../../work/name-handling/ownership/split-tests/decisions.md), section 3. These rules refine *How generic crates choose their test surfaces*:
+
+- A test lives with the crate whose public contract its assertions check, in that crate's `-it` crate when any surface must be installed.
+- A test crate installs the surfaces the assertion names and takes the catalogue only for shipped-set subjects or an unproved closure.
+- Shipped-set tests live in `tcl-catalogue`'s own `tests/`; no `tcl-catalogue-it` is created.
+- A test that also needs `tcl-spectcl` goes to `tcl-spectcl-it`.
