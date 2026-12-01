@@ -450,3 +450,7 @@ Compared the 1,986 non-integration, non-doctest per-test IDs with the `test
 sets match exactly with no missing, extra or duplicate IDs. The parser accepts
 the `- should panic` annotation, which is present on one test. This validates
 the census identities, not the proposed owners or public rewrites.
+The per-test flags also agree with those saved batch results: 1,978/8
+passing/failing with the fallback on and 1,111/875 with it empty. One empty-
+fallback batch failure, `model::registration::tests::a_synced_source_registers_and_retires`,
+passed on isolated rerun; its row retains both observations.
