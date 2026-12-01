@@ -36,7 +36,7 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{Duration, NaiveDateTime, Timelike};
+use jiff::{SignedDuration, civil::DateTime};
 
 use crate::errors::QueryError;
 use crate::value::Value;
@@ -70,7 +70,7 @@ fn render_gantt(
     // Preserve first-seen member order for the events map, but the output is
     // emitted in sorted-member order.
     let mut members: Vec<String> = Vec::new();
-    let mut by_member: BTreeMap<String, Vec<(NaiveDateTime, String)>> = BTreeMap::new();
+    let mut by_member: BTreeMap<String, Vec<(DateTime, String)>> = BTreeMap::new();
     for (ts, member, state) in rows {
         let dt = parse_timestamp(ts, year)?;
         if !by_member.contains_key(member) {
@@ -86,7 +86,7 @@ fn render_gantt(
         return Ok("(no events)\n".to_owned());
     }
 
-    let flat: Vec<NaiveDateTime> = by_member.values().flatten().map(|(t, _)| *t).collect();
+    let flat: Vec<DateTime> = by_member.values().flatten().map(|(t, _)| *t).collect();
     let min_dt = *flat.iter().min().expect("non-empty");
     let max_dt = *flat.iter().max().expect("non-empty");
 
@@ -94,19 +94,24 @@ fn render_gantt(
     let unit = unit_minutes;
     let start_minute = (i64::from(min_dt.minute()) / unit) * unit;
     let start = min_dt
-        .with_minute(u32::try_from(start_minute).expect("0..60"))
-        .and_then(|d| d.with_second(0))
+        .with()
+        .minute(i8::try_from(start_minute).expect("0..60"))
+        .second(0)
+        .build()
         .expect("valid minute/second");
     let end = max_dt
-        .with_minute(0)
-        .and_then(|d| d.with_second(0))
+        .with()
+        .minute(0)
+        .second(0)
+        .build()
         .expect("valid")
-        + Duration::hours(1);
-    let total_seconds = (end - start).num_seconds();
+        .checked_add(SignedDuration::from_secs(3_600))
+        .map_err(|e| QueryError::Renderer(format!("gantt: timestamp out of range: {e}")))?;
+    let total_seconds = end.duration_since(start).as_secs();
     let width = usize::try_from(total_seconds / (unit_i64 * 60)).unwrap_or(0) + 1;
 
-    let col = |dt: NaiveDateTime| -> usize {
-        usize::try_from((dt - start).num_seconds() / (unit_i64 * 60)).unwrap_or(0)
+    let col = |dt: DateTime| -> usize {
+        usize::try_from(dt.duration_since(start).as_secs() / (unit_i64 * 60)).unwrap_or(0)
     };
 
     // Ruler — hour labels every `60 / unit` columns, offset by 22.
@@ -114,7 +119,10 @@ fn render_gantt(
     let minutes_per_hour_char = (60 / unit) as usize;
     let mut h_col = 0usize;
     while h_col < width {
-        let hour = (start + Duration::minutes((h_col as i64) * unit)).hour();
+        let hour = start
+            .checked_add(SignedDuration::from_secs((h_col as i64) * unit * 60))
+            .map_err(|e| QueryError::Renderer(format!("gantt: timestamp out of range: {e}")))?
+            .hour();
         let s = format!("{hour:02}");
         for (i, c) in s.chars().enumerate() {
             if 22 + h_col + i < ruler.len() {
@@ -174,9 +182,9 @@ fn rstrip(s: &str) -> String {
     s.trim_end().to_owned()
 }
 
-fn parse_timestamp(s: &str, year: i64) -> Result<NaiveDateTime, QueryError> {
+fn parse_timestamp(s: &str, year: i64) -> Result<DateTime, QueryError> {
     let input = format!("{year} {s}");
-    NaiveDateTime::parse_from_str(&input, "%Y %b %d %H:%M:%S")
+    DateTime::strptime("%Y %b %d %H:%M:%S", &input)
         .map_err(|e| QueryError::Renderer(format!("gantt: cannot parse timestamp '{s}': {e}")))
 }
 

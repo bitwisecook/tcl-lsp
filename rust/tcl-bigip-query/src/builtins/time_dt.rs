@@ -25,8 +25,7 @@
 //! `dateadd` / `datesub` arithmetic shims.
 //!
 //! Behaviour notes:
-//! - Calendar conversions route through `chrono` (`DateTime<Utc>` /
-//!   `NaiveDateTime`), whose civil-date algorithm reproduces the proleptic
+//! - Calendar conversions use Jiff's civil-date types and the proleptic
 //!   Gregorian calendar, so the UTC-based
 //!   builtins (`todate`, `fromdate`, `gmtime`, `dateadd`, `datesub`) are
 //!   byte-identical.
@@ -35,20 +34,22 @@
 //! - **Timezone**: the DSL's `localtime` / `mktime` / `strftime` follow the
 //!   process timezone. The generator and the differential test both pin `TZ=UTC`,
 //!   so every case is deterministic. With `TZ=UTC`, local time equals UTC, so
-//!   `localtime` shares the UTC broken-down conversion (documented here rather
-//!   than reading `TZ` via libc, which chrono's `Local` does only
-//!   unreliably under the test harness).
-//! - **`strftime` / `strptime`**: `chrono`'s formatter matches the C
+//!   `localtime` shares the UTC broken-down conversion.
+//! - **`strftime` / `strptime`**: the formatter matches the C
 //!   `strftime` byte-for-byte on the specifiers the fixture exercises
 //!   (`%Y %m %d %H %M %S %j %w %A %a %B %b %p %U %W %%`). Locale-dependent
 //!   or name-bearing specifiers that are NOT guaranteed identical
 //!   (`%Z`, `%c`, `%x`, `%X`, `%-d`, `%z`) are deliberately excluded from the
-//!   fixture; the implementation still forwards them to `chrono`.
+//!   fixture; the implementation preserves the previous formatting behaviour.
 //! - Floats render with a trailing `.0` and integers without, so each result's
 //!   int-vs-float type is tracked precisely: `fromdate` / `mktime` / `now` are
 //!   floats; `dateadd` / `datesub` preserve int-vs-float like `+` / `-`.
 
-use chrono::{DateTime, Datelike, NaiveDate, NaiveDateTime, Timelike, Utc};
+use jiff::{
+    Timestamp,
+    civil::{Date, DateTime, Time},
+    tz::Offset,
+};
 
 use crate::builtins::{BuiltinSpec, as_number, as_str, plain, type_name};
 use crate::errors::QueryError;
@@ -86,31 +87,31 @@ fn num_f64(v: &Value) -> f64 {
 /// Split a Unix-seconds float into the integer seconds passed to the C library
 /// after truncating sub-second parts, plus the original value for the
 /// `fromtimestamp` path. The platform `gmtime` floors toward negative infinity
-/// for the day / time fields; `chrono`'s `from_timestamp` takes `(secs, nanos)`
-/// with `nanos` in `[0, 1e9)`, so we floor the seconds and drop the fraction.
+/// for the day / time fields, so we floor the seconds and drop the fraction.
 fn floor_secs(n: f64) -> i64 {
     n.floor() as i64
 }
 
 /// Build a UTC datetime from Unix seconds (sub-second part dropped, matching
 /// the broken-down `gmtime`/`strftime`, which discard the fraction).
-fn utc_from_unix(n: f64) -> Option<DateTime<Utc>> {
-    DateTime::<Utc>::from_timestamp(floor_secs(n), 0)
+fn utc_from_unix(n: f64) -> Option<DateTime> {
+    Timestamp::from_second(floor_secs(n))
+        .ok()
+        .map(|ts| Offset::UTC.to_datetime(ts))
 }
 
 /// jq's broken-down array order:
 /// `[year-1900, month(0..11), day, hour, minute, second, wday(0=Sun), yday-1]`.
-fn broken_down(dt: &DateTime<Utc>) -> Value {
-    let naive = dt.naive_utc();
-    broken_down_naive(&naive)
+fn broken_down(dt: &DateTime) -> Value {
+    broken_down_naive(dt)
 }
 
-fn broken_down_naive(naive: &NaiveDateTime) -> Value {
+fn broken_down_naive(naive: &DateTime) -> Value {
     // `tm_wday`: 0=Mon..6=Sun; the DSL remaps to 0=Sun..6=Sat via
     // `tm_wday + 1 if tm_wday < 6 else 0`.
-    let py_wday = i64::from(naive.weekday().num_days_from_monday()); // 0=Mon..6=Sun
+    let py_wday = i64::from(naive.weekday().to_monday_zero_offset()); // 0=Mon..6=Sun
     let jq_wday = if py_wday < 6 { py_wday + 1 } else { 0 };
-    let yday0 = i64::from(naive.ordinal()) - 1; // tm_yday is 1-based; array is 0-based.
+    let yday0 = i64::from(naive.day_of_year()) - 1; // tm_yday is 1-based; array is 0-based.
     Value::List(vec![
         Value::Int(i64::from(naive.year()) - 1900),
         Value::Int(i64::from(naive.month()) - 1),
@@ -127,9 +128,9 @@ fn broken_down_naive(naive: &NaiveDateTime) -> Value {
 
 fn bi_now(_args: &[Value]) -> Result<Value, QueryError> {
     // Current Unix time as a float.
-    let now = Utc::now();
-    let secs = now.timestamp() as f64;
-    let frac = f64::from(now.timestamp_subsec_nanos()) / 1_000_000_000.0;
+    let now = Timestamp::now();
+    let secs = now.as_second() as f64;
+    let frac = f64::from(now.subsec_nanosecond()) / 1_000_000_000.0;
     Ok(Value::Float(secs + frac))
 }
 
@@ -145,9 +146,7 @@ fn bi_todate(args: &[Value]) -> Result<Value, QueryError> {
             crate::jsonfmt::py_float_repr(n)
         )));
     };
-    Ok(Value::Str(
-        dt.naive_utc().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
-    ))
+    Ok(Value::Str(dt.strftime("%Y-%m-%dT%H:%M:%SZ").to_string()))
 }
 
 fn bi_fromdate(args: &[Value]) -> Result<Value, QueryError> {
@@ -194,7 +193,6 @@ fn bi_mktime(args: &[Value]) -> Result<Value, QueryError> {
 }
 
 fn bi_strftime(args: &[Value]) -> Result<Value, QueryError> {
-    use std::fmt::Write as _;
     // strftime over the UTC broken-down time — sub-second part dropped.
     let n = num_f64(&as_number(&args[0], "strftime", 1)?);
     let fmt = as_str(&args[1], "strftime", 2)?;
@@ -204,18 +202,77 @@ fn bi_strftime(args: &[Value]) -> Result<Value, QueryError> {
             crate::jsonfmt::py_float_repr(n)
         )));
     };
-    // An invalid specifier (`%E`, a bare `%`, …) lexes to `Item::Error`, whose
-    // `Display` returns `fmt::Error`. `.to_string()` turns that into a *panic*
-    // ("a Display implementation returned an error unexpectedly"), aborting the
-    // in-report wasm console; `write!` propagates it so we can return a clean
-    // Tcl error instead.
-    let mut buf = String::new();
-    if write!(buf, "{}", dt.naive_utc().format(&fmt)).is_err() {
-        return Err(QueryError::builtin(format!(
-            "strftime: invalid format string: {fmt:?}"
-        )));
-    }
+    let buf = format_utc(dt, &fmt)
+        .ok_or_else(|| QueryError::builtin(format!("strftime: invalid format string: {fmt:?}")))?;
     Ok(Value::Str(buf))
+}
+
+/// Preserve the existing C-locale format and accepted directives over Jiff's
+/// more permissive formatter. The input has whole-second precision and no zone.
+fn format_utc(dt: DateTime, fmt: &str) -> Option<String> {
+    let mut translated = String::new();
+    let mut chars = fmt.chars();
+    while let Some(c) = chars.next() {
+        if c != '%' {
+            translated.push(c);
+            continue;
+        }
+        let mut spec = chars.next()?;
+        let pad = if matches!(spec, '-' | '_' | '0') {
+            let value = spec;
+            spec = chars.next()?;
+            Some(value)
+        } else {
+            None
+        };
+        if pad.is_some() && !"CdefgGHIjklmMqsSuUVwWyY".contains(spec) {
+            return None;
+        }
+        match (pad, spec) {
+            (None, 'c') => translated.push_str("%a %b %e %T %Y"),
+            (None, 'x') => translated.push_str("%m/%d/%y"),
+            (None, 'v') => translated.push_str("%e-%b-%Y"),
+            (pad, 'f') => translated.push_str(match pad {
+                Some('-') => "0",
+                Some('_') => "        0",
+                _ => "000000000",
+            }),
+            (_, 's') => {
+                translated.push_str(&Offset::UTC.to_timestamp(dt).ok()?.as_second().to_string());
+            }
+            (None, '.') => {
+                let next = chars.next()?;
+                translated.push_str("%.");
+                translated.push(next);
+                if matches!(next, '3' | '6' | '9') {
+                    if chars.next()? != 'f' {
+                        return None;
+                    }
+                    translated.push('f');
+                } else if next != 'f' {
+                    return None;
+                }
+            }
+            (None, width @ ('3' | '6' | '9')) => {
+                if chars.next()? != 'f' {
+                    return None;
+                }
+                translated.push('%');
+                translated.push(width);
+                translated.push('f');
+            }
+            (_, 'z' | 'Z' | '+' | ':') => return None,
+            (pad, code) if "ABCDFGHIMPRSTUVWXYabcdefghjklmnpqrtuvwy%".contains(code) => {
+                translated.push('%');
+                if let Some(pad) = pad {
+                    translated.push(pad);
+                }
+                translated.push(code);
+            }
+            _ => return None,
+        }
+    }
+    jiff::fmt::strtime::format(translated, dt).ok()
 }
 
 fn bi_strptime(args: &[Value]) -> Result<Value, QueryError> {
@@ -303,19 +360,23 @@ fn broken_down_to_unix(value: &Value, name: &str) -> Result<i64, QueryError> {
     let minute = f(4)?;
     let second = f(5)?;
     // `calendar.timegm` treats the tuple as UTC.
-    let date = NaiveDate::from_ymd_opt(
-        i32::try_from(year).map_err(|_| timegm_range_err(name))?,
-        u32::try_from(month).map_err(|_| timegm_range_err(name))?,
-        u32::try_from(day).map_err(|_| timegm_range_err(name))?,
+    let date = Date::new(
+        i16::try_from(year).map_err(|_| timegm_range_err(name))?,
+        i8::try_from(month).map_err(|_| timegm_range_err(name))?,
+        i8::try_from(day).map_err(|_| timegm_range_err(name))?,
     )
-    .ok_or_else(|| timegm_range_err(name))?;
-    let time = chrono::NaiveTime::from_hms_opt(
-        u32::try_from(hour).map_err(|_| timegm_range_err(name))?,
-        u32::try_from(minute).map_err(|_| timegm_range_err(name))?,
-        u32::try_from(second).map_err(|_| timegm_range_err(name))?,
+    .map_err(|_| timegm_range_err(name))?;
+    let time = Time::new(
+        i8::try_from(hour).map_err(|_| timegm_range_err(name))?,
+        i8::try_from(minute).map_err(|_| timegm_range_err(name))?,
+        i8::try_from(second).map_err(|_| timegm_range_err(name))?,
+        0,
     )
-    .ok_or_else(|| timegm_range_err(name))?;
-    Ok(date.and_time(time).and_utc().timestamp())
+    .map_err(|_| timegm_range_err(name))?;
+    Ok(Offset::UTC
+        .to_timestamp(date.to_datetime(time))
+        .map_err(|_| timegm_range_err(name))?
+        .as_second())
 }
 
 fn timegm_range_err(name: &str) -> QueryError {
@@ -339,11 +400,14 @@ fn parse_isoformat(s: &str) -> Result<f64, String> {
     // time). ISO-8601 parsing also accepts `+HH:MM:SS` and `Z`;
     // we handle the offset uniformly below.
     let (body, offset_secs) = split_offset(&text);
-    let naive = parse_naive_iso(body).ok_or_else(|| invalid_iso(s))?;
-    let utc = naive.and_utc().timestamp();
-    let nanos = naive.and_utc().timestamp_subsec_nanos();
-    let secs = utc - offset_secs;
-    Ok(secs as f64 + f64::from(nanos) / 1_000_000_000.0)
+    let (naive, leap_second) = parse_naive_iso(body).ok_or_else(|| invalid_iso(s))?;
+    let utc = Offset::UTC
+        .to_timestamp(naive)
+        .map_err(|_| invalid_iso(s))?;
+    Ok(
+        utc.as_nanosecond() as f64 / 1_000_000_000.0 - offset_secs as f64
+            + if leap_second { 1.0 } else { 0.0 },
+    )
 }
 
 fn invalid_iso(s: &str) -> String {
@@ -389,19 +453,22 @@ fn parse_offset(off: &str) -> Option<i64> {
 /// Parse the naive (offset-stripped) ISO body into a `NaiveDateTime`,
 /// covering the date-only, minute-precision, second-precision, and
 /// fractional-second forms ISO-8601 parsing accepts (with `T` or space sep).
-fn parse_naive_iso(body: &str) -> Option<NaiveDateTime> {
+fn parse_naive_iso(body: &str) -> Option<(DateTime, bool)> {
     if let Some(idx) = body.find(['T', ' ']) {
         let (date, time) = (&body[..idx], &body[idx + 1..]);
-        let d = NaiveDate::parse_from_str(date, "%Y-%m-%d").ok()?;
-        for fmt in ["%H:%M:%S%.f", "%H:%M:%S", "%H:%M"] {
-            if let Ok(t) = chrono::NaiveTime::parse_from_str(time, fmt) {
-                return Some(d.and_time(t));
-            }
-        }
-        None
+        let d = Date::strptime("%Y-%m-%d", date).ok()?;
+        let t = ["%H:%M:%S%.f", "%H:%M:%S", "%H:%M"]
+            .iter()
+            .find_map(|fmt| Time::strptime(fmt, time).ok())?;
+        let leap_second = time
+            .split(':')
+            .nth(2)
+            .and_then(|seconds| seconds.split('.').next())
+            == Some("60");
+        Some((d.to_datetime(t), leap_second))
     } else {
-        let d = NaiveDate::parse_from_str(body, "%Y-%m-%d").ok()?;
-        Some(d.and_hms_opt(0, 0, 0).unwrap())
+        let d = Date::strptime("%Y-%m-%d", body).ok()?;
+        Some((d.at(0, 0, 0, 0), false))
     }
 }
 
@@ -410,14 +477,35 @@ fn parse_naive_iso(body: &str) -> Option<NaiveDateTime> {
 /// Parse `value` with a strptime `fmt` into a `NaiveDateTime`. Tries a
 /// full date+time parse, then a date-only parse (filling midnight) the way
 /// strptime defaults unmatched fields.
-fn parse_strptime(value: &str, fmt: &str) -> Option<NaiveDateTime> {
-    if let Ok(dt) = NaiveDateTime::parse_from_str(value, fmt) {
-        return Some(dt);
+fn parse_strptime(value: &str, fmt: &str) -> Option<DateTime> {
+    let parsed = jiff::fmt::strtime::parse(fmt, value).ok()?;
+    let date = parsed.to_date().ok();
+    if let Some(timestamp) = parsed.timestamp() {
+        let datetime = Offset::UTC.to_datetime(timestamp);
+        let matches = parsed.year().is_none_or(|v| v == datetime.year())
+            && parsed.month().is_none_or(|v| v == datetime.month())
+            && parsed.day().is_none_or(|v| v == datetime.day())
+            && parsed.hour().is_none_or(|v| v == datetime.hour())
+            && parsed.minute().is_none_or(|v| v == datetime.minute())
+            && parsed.second().is_none_or(|v| v == datetime.second())
+            && parsed.weekday().is_none_or(|v| v == datetime.weekday())
+            && parsed
+                .day_of_year()
+                .is_none_or(|v| v == datetime.day_of_year());
+        return if matches {
+            Some(datetime)
+        } else {
+            date.map(|d| d.at(0, 0, 0, 0))
+        };
     }
-    if let Ok(d) = NaiveDate::parse_from_str(value, fmt) {
-        return Some(d.and_hms_opt(0, 0, 0).unwrap());
+    let date = date?;
+    let missing_meridiem =
+        (fmt.contains("%I") || fmt.contains("%l")) && parsed.meridiem().is_none();
+    if parsed.hour().is_some() && parsed.minute().is_some() && !missing_meridiem {
+        parsed.to_datetime().ok()
+    } else {
+        Some(date.at(0, 0, 0, 0))
     }
-    None
 }
 
 // Repr-style rendering of a string (single-quoted, like `{x!r}`)
@@ -429,6 +517,24 @@ fn py_str_repr(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn date_parsing_preserves_partial_time_and_leap_seconds() {
+        assert_eq!(parse_isoformat("1970-01-01T1:2:3").unwrap(), 3723.0);
+        assert_eq!(
+            parse_isoformat("2016-12-31T23:59:60Z").unwrap(),
+            1_483_228_800.0
+        );
+        assert_eq!(
+            parse_strptime("2024-01-02 14", "%Y-%m-%d %H"),
+            Some(Date::constant(2024, 1, 2).at(0, 0, 0, 0))
+        );
+        assert_eq!(
+            parse_strptime("1700000000", "%s"),
+            Some(Date::constant(2023, 11, 14).at(22, 13, 20, 0))
+        );
+        assert_eq!(parse_strptime("2020 1700000000", "%Y %s"), None);
+    }
 
     #[test]
     fn now_is_a_finite_float_past_2020() {
@@ -459,5 +565,18 @@ mod tests {
         // FP-guard: a valid format still renders.
         let ok = bi_strftime(&[Value::Int(0), Value::Str("%Y-%m-%d".to_owned())]).unwrap();
         assert!(matches!(ok, Value::Str(s) if s == "1970-01-01"));
+    }
+
+    #[test]
+    fn strftime_keeps_existing_directives_and_rejects_extra_modifiers() {
+        let value = Value::Int(1_700_000_000);
+        let fmt = Value::Str("%c|%x|%v|%s|%f|%_f|%-f|%%".to_owned());
+        let got = bi_strftime(&[value.clone(), fmt]).unwrap();
+        assert!(
+            matches!(got, Value::Str(s) if s == "Tue Nov 14 22:13:20 2023|11/14/23|14-Nov-2023|1700000000|000000000|        0|0|%")
+        );
+        for bad in ["%-a", "%3Y", "%N"] {
+            assert!(bi_strftime(&[value.clone(), Value::Str(bad.to_owned())]).is_err());
+        }
     }
 }
