@@ -133,7 +133,7 @@ crate packages:
   downstream helper reads. The 72 public installed-reader cases described
   in the module rollup are a smaller candidate, not proof of a common
   minimal install closure or a 400-test package.
-- P2: 432 rows by primary target string: 215 Tcl surface candidates and 217
+- P2: 432 rows by primary target string: 216 Tcl surface candidates and 216
   integration-harness candidates. The surface
   group includes 37 TclOO grammar and 27 `if` tests;
   some TclOO fixtures read the compiled environment registry even without a
