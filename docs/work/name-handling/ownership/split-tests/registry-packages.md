@@ -24,3 +24,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P20 has 12 no-install Tk descriptor unit candidates; the extracted module layout remains provisional.
 - R264-P21 has 15 no-install Tcl format candidates requiring public const-fold callback rewrites; aggregate export remains unverified.
 - R264-P22 has 15 installed Tcl command return-type integration candidates; a narrower Tcl-only fixture needs parity verification.
+- R264-P23 has 26 no-install core source-detection candidates; global registration and package/catalogue cases remain separate.
