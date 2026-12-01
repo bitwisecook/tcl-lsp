@@ -113,6 +113,8 @@ doctests. The 338 rows outside the four provisional cohorts span catalogue,
 dialect and library owners, native-model candidates and test-support owners;
 they do not form one crate-specific integration package.
 
+Five Tcl channel-option tests directly use `tcl-native-model::InvocationDialect`, and versioned channel list validation uses it as well. Design 03 assigns the channel data to the Tcl surface but does not list that dependency. The owner must settle validation ownership and an allowed production dependency or existing grammar helper before assigning those tests; a test-only dev edge is not allowed.
+
 The four registry cohorts are sizing groups, not confirmed crate packages.
 P1 needs a separate registry integration harness that owns installation and
 environment seeding. P2 needs both Tcl surface-unit and separate integration
