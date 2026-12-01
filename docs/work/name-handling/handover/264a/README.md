@@ -27,7 +27,7 @@ Each patch applies with `git apply` onto `work` as of 28 November 2026. The scra
 - **`p07.patch`**: its 121 trimmed tests were never reviewed or run. Check that what remains still tests what each test's name says.
 - **P05** deleted 13 tests whose public rewrite *disagreed* with the private assertion: module-lattice opacity and targets, in `tests::evaluated_bodies`, `module_bindings` and `cfg_lattice`. They may be real bugs. Their plan-499 entries say so.
 
-## Possible real bugs the rewrites surfaced (file as plan items)
+## Possible real bugs the rewrites surfaced (filed 1 December 2026 as plan items 500–506)
 
 - `tcl-codegen`, 8.5 and later: a procedure whose body is `variable {*}{v 1}` or `global {*}{v w}` gets no compiled unit, but tclsh compiles both. On 8.6, a procedure returning `[lrange "A\u0000B" 0 end]` gets no compiled unit. The compiled `source_span` of `opaque "first"` ends one byte before the lexer's span.
 - `tcl-compiler` `cfg_builder/execution_regions.rs`: all 12 tests fail at baseline, because `fixture_id(.., "::p")` panics with "authored fixture body \"::p\" absent".
