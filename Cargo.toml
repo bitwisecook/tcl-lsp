@@ -128,6 +128,7 @@ members = [
     "rust/xtask-backing",
 ]
 exclude = [
+    "vendor/russh-util",
     "editors/zed",
     # PyO3 bindings for the BIG-IP query engine (built with maturin, not cargo).
     # Excluded for the same reason as `editors/zed`: PyO3's generated glue trips
@@ -282,3 +283,7 @@ opt-level = 2
 # The SpecTcl cache digests every pack source on each load.
 [profile.dev.package.xxhash-rust]
 opt-level = 3
+
+[patch.crates-io]
+# Upstream removed chrono after 0.52.0; drop this when a fixed release ships.
+russh-util = { path = "vendor/russh-util" }

@@ -22,8 +22,7 @@
 # The four checks below run in order; any one failing fails the whole audit.
 
 [graph]
-# Audit each target separately; the script excludes native-only f5-cli and
-# tcl-mcp roots for WebAssembly while checking them on every native target.
+# Audit all configured native and WebAssembly target graphs.
 targets = [
     { triple = "x86_64-unknown-linux-gnu" },
     { triple = "aarch64-unknown-linux-gnu" },

@@ -19,23 +19,6 @@ if ((${#lockfiles[@]} == 0)); then
     exit 1
 fi
 
-# The f5 CLI and MCP server are native executables. Auditing them as WASM
-# roots includes dependencies of an unsupported build; audit their complete
-# graphs for every native target instead.
-targets=()
-while IFS= read -r target; do
-    targets+=("$target")
-done < <(python3 -c '
-import tomllib
-with open("deny.toml", "rb") as config:
-    for target in tomllib.load(config)["graph"]["targets"]:
-        print(target["triple"])
-')
-if ((${#targets[@]} == 0)); then
-    echo "ERROR: no cargo-deny targets configured" >&2
-    exit 1
-fi
-
 status=0
 for lockfile in "${lockfiles[@]}"; do
     manifest="${lockfile%Cargo.lock}Cargo.toml"
@@ -45,23 +28,9 @@ for lockfile in "${lockfiles[@]}"; do
         continue
     fi
 
-    if [[ "$manifest" == Cargo.toml ]]; then
-        for target in "${targets[@]}"; do
-            extra=()
-            if [[ "$target" == wasm32-* ]]; then
-                extra=(--exclude f5-cli --exclude tcl-mcp)
-            fi
-            echo "==> cargo deny: $manifest ($lockfile), $target"
-            if ! cargo deny --locked --all-features --manifest-path "$manifest" \
-                --target "$target" "${extra[@]}" check; then
-                status=1
-            fi
-        done
-    else
-        echo "==> cargo deny: $manifest ($lockfile)"
-        if ! cargo deny --locked --all-features --manifest-path "$manifest" check; then
-            status=1
-        fi
+    echo "==> cargo deny: $manifest ($lockfile)"
+    if ! cargo deny --locked --all-features --manifest-path "$manifest" check; then
+        status=1
     fi
 done
 exit "$status"
