@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,583 are in the 238 candidate packages below and 771 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,587 are in the 240 candidate packages below and 767 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -234,3 +234,5 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P236 has 2 installed trace source-operation candidates; preserve synthetic effect controls and verify public fixture.
 - R264-P237 has 2 no-install nested subcommand resolution candidates in core.
 - R264-P238 has 2 installed namespace-effect rewrite candidates; verify equivalent public descriptor fixture.
+- R264-P239 has 2 no-install core option scanner candidates.
+- R264-P240 has 2 installed TclOO copy candidates; verify lifecycle fixture and native-model boundary.
