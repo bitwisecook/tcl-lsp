@@ -454,3 +454,19 @@ The per-test flags also agree with those saved batch results: 1,978/8
 passing/failing with the fallback on and 1,111/875 with it empty. One empty-
 fallback batch failure, `model::registration::tests::a_synced_source_registers_and_retires`,
 passed on isolated rerun; its row retains both observations.
+
+### Authored descriptor constructor fixture
+
+At `b07104cb`, the exact registry library test
+`commands::closed_evidence::tests::no_closed_row_overrides_an_authored_fact`
+passed in separate processes with `TCL_REGISTRY_TEST_INSTALL=1` and empty.
+It calls both authored Tcl and Tcllib descriptor constructors and has no
+explicit installer in its test body. The public Tcl aggregate adds the
+`closed_evidence::apply` pass, which source inspection shows patches static
+descriptors. This evidence does not establish that all transitive constructors
+never read an environment registry or that future extracted exports exist.
+The commands used `CARGO_INCREMENTAL=0`, an isolated target, and
+`python3 scripts/dev/failset.py run -- -p tcl-registry --lib
+commands::closed_evidence::tests::no_closed_row_overrides_an_authored_fact
+-- --exact`; the empty-fallback run added `--color never` to avoid the
+environment-insensitive failset cache.
