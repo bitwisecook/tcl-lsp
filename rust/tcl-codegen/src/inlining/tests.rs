@@ -26,40 +26,6 @@
 
 use super::*;
 use std::collections::HashSet;
-pub(super) fn logical_module_for(
-    source: &str,
-) -> (std::sync::Arc<tcl_registry::model::ContextRegistry>, Module) {
-    let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let context = tcl_registry::model::ingress::context_for_profile(profile);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-        profile,
-        profile,
-        std::sync::Arc::clone(&context),
-        LexerConfig::for_file_grammar(profile.grammar),
-    );
-    assert!(input.has_logical_source_name_context());
-    assert!(
-        tcl_native_model::InvocationDialect::of_profile(profile)
-            .authored_name_policy()
-            .is_some()
-    );
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_logical_source(&input)
-        .expect("actual explicit Logical source input");
-    let module = tcl_compiler::compilation_unit::CompilationUnit::build_with_source_entry(
-        source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
-            defer_top_level: false,
-            config: input.lexer_config(),
-            dialect: Some(profile),
-            external_call_sites: None,
-            declared_commands: None,
-        },
-        &entry,
-    )
-    .ir_module;
-    (context, module)
-}
 
 // the value of a call, and where it goes
 

@@ -66,10 +66,7 @@ mod semantic_invoke;
 mod structured_walk;
 
 #[cfg(test)]
-use function_facts::{
-    OriginalProcedureNames, original_assignment_literal, original_assignment_name,
-    procedure_shadow_obligations,
-};
+use function_facts::{original_assignment_literal, procedure_shadow_obligations};
 use imports::general_import_id;
 #[cfg(test)]
 use module_assembly::codegen_runtime_chunk;

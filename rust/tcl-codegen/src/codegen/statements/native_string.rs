@@ -25,10 +25,6 @@ use tcl_registry::native_string_compilation::{
     NativeStringMatchInstruction, NativeStringMatchOperation,
 };
 
-#[cfg(test)]
-#[path = "native_regexp_tests.rs"]
-mod native_regexp_tests;
-
 impl CodegenCtx<'_> {
     pub(super) fn append_native_matcher_tasks(
         command: &tcl_lexer::NativeScriptCommandWords,

@@ -23,10 +23,6 @@ use tcl_registry::native_namespace_binding_compilation::{
     NativeNamespaceBindingCompilation, NativeNamespaceBindingVisit,
 };
 
-#[cfg(test)]
-#[path = "native_namespace_upvar_tests.rs"]
-mod tests;
-
 impl CodegenCtx<'_> {
     pub(super) fn native_namespace_upvar_tasks(
         command: &tcl_lexer::NativeScriptCommandWords,

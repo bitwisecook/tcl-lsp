@@ -23,10 +23,6 @@ use tcl_registry::native_namespace_string_compilation::{
     NativeNamespaceStringInstruction, NativeNamespaceStringOperation,
 };
 
-#[cfg(test)]
-#[path = "native_namespace_string_tests.rs"]
-mod tests;
-
 impl CodegenCtx<'_> {
     pub(super) fn append_native_namespace_string_tasks(
         &mut self,

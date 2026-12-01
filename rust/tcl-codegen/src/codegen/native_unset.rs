@@ -22,10 +22,6 @@ use super::{CodegenCtx, NativeEmissionTask as Task, Op, Operand};
 use tcl_registry::native_unset_compilation::{NativeUnsetInstruction, NativeUnsetReceiver};
 use tcl_syntax::native_variable_words::NativeVariableWordOperand;
 
-#[cfg(test)]
-#[path = "native_unset_tests.rs"]
-mod tests;
-
 impl CodegenCtx<'_> {
     pub(super) fn native_unset_tasks(
         &mut self,

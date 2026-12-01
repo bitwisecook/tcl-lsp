@@ -62,6 +62,16 @@ pub fn proc_body(release: &str, params: &str, body: &str) -> FunctionAsm {
     )
 }
 
+/// As [`proc_body`], after the interpreter has evaluated `prelude`.
+pub fn proc_body_after(release: &str, prelude: &str, params: &str, body: &str) -> FunctionAsm {
+    let arguments = " 0".repeat(params.split_whitespace().count());
+    crate::vm_compiled::procedure(
+        release,
+        &format!("{prelude}\nproc p {{{params}}} {{{body}}}; p{arguments}"),
+        "::p",
+    )
+}
+
 /// The top level an interpreter of `release` compiles for `source`.
 pub fn vm_top(release: &str, source: &str) -> FunctionAsm {
     crate::vm_compiled::top_level(release, source)
@@ -112,4 +122,37 @@ pub fn release_mark(
                 && instruction.source_cmd_text.bytes() == source.as_bytes()
         })
         .and_then(|instruction| instruction.release_compiled)
+}
+
+/// The procedure body `release`'s compile service emits for `source`, with
+/// `params`, under a compilation entry captured from a real interpreter of
+/// that release.
+pub fn entry_procedure(release: &str, params: &[&str], source: &[u8]) -> ModuleAsm {
+    use tcl_runtime_api::{ProcedureCompileTargetBytes, ProcedureDispatch};
+    let profile = tcl_dialect::DialectProfile::find(release).expect("catalogued release");
+    let (_owner, entry) = crate::test_support::captured_native_entry_with_owner(profile);
+    let parameters = params
+        .iter()
+        .map(|name| tcl_runtime_api::NameBytes::from(name.as_bytes()))
+        .collect::<Vec<_>>();
+    let image = tcl_runtime_api::SourceImage::native(source);
+    BytecodeCompileService::for_profile(profile)
+        .compile_procedure_bytes_with_entry(
+            ProcedureCompileTargetBytes {
+                source: &image,
+                parameters: &parameters,
+                namespace: &tcl_runtime_api::ByteNamespacePath::root(),
+            },
+            profile,
+            &entry,
+            ProcedureDispatch::Optimised,
+        )
+        .unwrap_or_else(|error| panic!("{release}: {error}"))
+}
+
+/// As [`entry_procedure`], with whitespace-separated `params` and a text
+/// body, returning the compiled procedure body.
+pub fn entry_body(release: &str, params: &str, body: &str) -> FunctionAsm {
+    let params = params.split_whitespace().collect::<Vec<_>>();
+    entry_procedure(release, &params, body.as_bytes()).top_level_body
 }

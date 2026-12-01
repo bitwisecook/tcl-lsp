@@ -24,10 +24,6 @@ use tcl_registry::native_introspection_compilation::{
     NativeIntrospectionInstruction, NativeIntrospectionKind as Kind,
 };
 
-#[cfg(test)]
-#[path = "native_introspection_tests.rs"]
-mod tests;
-
 impl CodegenCtx<'_> {
     pub(super) fn append_native_introspection_tasks(
         &mut self,

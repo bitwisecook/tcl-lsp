@@ -16,10 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! C8.5 original namespace-upvar compiler pools, locals and rollback.
-
-use super::*;
+#[allow(unused_imports)]
+use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
+#[allow(unused_imports)]
 use tcl_lexer::{LexerConfig, SourceImage, Span};
+#[allow(unused_imports)]
 use tcl_registry::CommandRegistry;
 
 mod inputs {
@@ -36,6 +37,7 @@ fn hex(bytes: &[u8]) -> String {
 
 #[test]
 fn monolithic_namespace_compiler_owns_original_member_coordinates() {
+    crate::install_surfaces();
     use tcl_registry::native_compilation::NativeCompilationSelection;
     use tcl_runtime_api::{CompileService, ScriptCompileTargetBytes};
 
@@ -43,7 +45,7 @@ fn monolithic_namespace_compiler_owns_original_member_coordinates() {
     let entry: crate::test_support::CapturedNativeEntry =
         crate::test_support::captured_native_entry(profile);
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
-    let service = crate::compile_service::BytecodeCompileService::for_profile(profile);
+    let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
     for source in [
         b"namespace eval ::n {}".as_slice(),
         b"namespace eval ::n {set x \"}",
@@ -53,7 +55,7 @@ fn monolithic_namespace_compiler_owns_original_member_coordinates() {
             std::str::from_utf8(source).unwrap(),
             LexerConfig::from_grammar(profile.grammar),
             registry,
-            crate::compile_service::BytecodeCompileService::native_entry_options(
+            tcl_codegen::compile_service::BytecodeCompileService::native_entry_options(
                 &entry,
                 Some(profile),
             ),
@@ -124,10 +126,7 @@ fn monolithic_namespace_compiler_owns_original_member_coordinates() {
 
 #[test]
 fn original_c85_namespace_upvar_preserves_ordered_preparation_and_rollback() {
-    let profile = tcl_dialect::DialectProfile::find("tcl8.5").unwrap();
-    let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let entry: crate::test_support::CapturedNativeEntry =
-        crate::test_support::captured_native_entry(profile);
+    crate::install_surfaces();
     let mut count = 0;
     for row in include_str!(
         "../../../tcl-registry/tests/data/native_namespace_upvar_compilation/8.5.19.tsv"
@@ -138,19 +137,8 @@ fn original_c85_namespace_upvar_preserves_ordered_preparation_and_rollback() {
         let fields: Vec<_> = tcl_test_support::fixture::tsv_fields(row).collect();
         let index = fields[0].parse::<usize>().unwrap();
         let (label, source) = inputs::CASES[index];
-        let parsed = tcl_lexer::native_script_words_in(
-            SourceImage::native(source),
-            Span::new(0, u32::try_from(source.len()).unwrap()),
-            LexerConfig::from_grammar(profile.grammar),
-        )
-        .unwrap();
-        let mut context = CodegenCtx::new(true, &["pairs", "local"], &registry);
-        context.native_entry = Some(&entry);
-        context.invocation_dialect = Some(tcl_native_model::InvocationDialect::of_profile(profile));
-        context.source_string_protocol = entry.source_string_protocol;
-        context.compiled_variable_protocol = entry.compiled_variable_protocol;
-        context.emit_native_words(&parsed.commands[0].words);
-        assert!(!context.native_dependency_refusal, "{label}");
+        let context =
+            crate::compiled::entry_procedure("tcl8.5", &["pairs", "local"], source).top_level_body;
         assert_eq!(
             context
                 .instructions
@@ -198,6 +186,7 @@ fn original_c85_namespace_upvar_preserves_ordered_preparation_and_rollback() {
 
 #[test]
 fn compile_service_preserves_original_namespace_upvar_preparation() {
+    crate::install_surfaces();
     use tcl_runtime_api::{CompileService, ProcedureCompileTargetBytes, ProcedureDispatch};
     let profile = tcl_dialect::DialectProfile::find("tcl8.5").unwrap();
     let entry: crate::test_support::CapturedNativeEntry =
@@ -210,7 +199,7 @@ fn compile_service_preserves_original_namespace_upvar_preparation() {
     for index in [3, 10, 11, 13] {
         let (label, source) = inputs::CASES[index];
         let image = SourceImage::native(source);
-        let module = crate::compile_service::BytecodeCompileService::for_profile(profile)
+        let module = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_procedure_bytes_with_entry(
                 ProcedureCompileTargetBytes {
                     source: &image,

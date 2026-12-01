@@ -51,25 +51,3 @@ impl CodegenCtx<'_> {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::super::Op;
-    use super::*;
-    use tcl_bytecode::Operand;
-
-    #[test]
-    fn only_a_wide_release_widens() {
-        let registry = tcl_registry::CommandRegistry::build_default();
-        for (profile, op) in [
-            ("tcl9.0", Op::INCR_SCALAR1_IMM),
-            ("tcl9.1", Op::INCR_SCALAR4_IMM),
-        ] {
-            let mut ctx = CodegenCtx::new(false, &[], &registry);
-            ctx.dialect = tcl_dialect::DialectProfile::find(profile);
-            ctx.emit(Op::INCR_SCALAR1_IMM, vec![Operand::Imm(0), Operand::Imm(1)]);
-            ctx.widen_operands();
-            assert_eq!(ctx.instructions[0].op, op, "{profile}");
-        }
-    }
-}

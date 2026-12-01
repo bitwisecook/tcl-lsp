@@ -35,10 +35,6 @@ struct NativeEachBodyLabels {
     done: String,
 }
 
-#[cfg(test)]
-#[path = "native_each_tests.rs"]
-mod tests;
-
 impl CodegenCtx<'_> {
     fn native_each_declined_tasks(
         &self,

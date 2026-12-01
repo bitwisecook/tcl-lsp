@@ -755,6 +755,3 @@ pub(crate) struct SiteBinding {
     pub(crate) binding: tcl_runtime_api::CommandBindingIdentity,
     pub(crate) claim: Option<tcl_runtime_api::SiteClaim>,
 }
-
-#[cfg(test)]
-mod tests;

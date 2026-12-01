@@ -46,9 +46,6 @@ fn is_jump(code: Op, label: &str) -> NativeEmissionTask {
     NativeEmissionTask::Operation(code, vec![Operand::Label(label.to_owned())])
 }
 
-#[cfg(test)]
-#[path = "statements/native_clock_tests.rs"]
-mod native_clock_tests;
 #[path = "native_control.rs"]
 mod native_control;
 #[path = "native_coroutine.rs"]
@@ -723,21 +720,6 @@ impl CodegenCtx<'_> {
     }
 }
 
-#[cfg(test)]
-#[path = "native_concat_tests.rs"]
-mod native_concat_tests;
-#[cfg(test)]
-#[path = "native_list_index_tests.rs"]
-mod native_list_index_tests;
-
-#[cfg(test)]
-#[path = "native_variable_preparation_tests.rs"]
-mod native_variable_preparation_tests;
-
-#[cfg(test)]
-#[path = "native_authored_bracket_tests.rs"]
-mod native_authored_bracket_tests;
-
 /// Whether `entry` runs an authored naming simulation rather than its native
 /// point's own policy.
 fn authored_name_policy(entry: &tcl_runtime_api::NativeCompilationEntry) -> bool {
@@ -745,7 +727,3 @@ fn authored_name_policy(entry: &tcl_runtime_api::NativeCompilationEntry) -> bool
         policy.authority() == tcl_syntax::naming::NamePolicyAuthority::AuthoredSimulation
     })
 }
-
-#[cfg(test)]
-#[path = "native_format_tests.rs"]
-mod native_format_tests;

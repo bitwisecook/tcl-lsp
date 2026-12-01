@@ -16,10 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Native iterator auxiliary and local-allocation compiler comparisons.
-
-use super::*;
+#[allow(unused_imports)]
+use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
+#[allow(unused_imports)]
 use tcl_lexer::{LexerConfig, SourceImage, Span};
+#[allow(unused_imports)]
 use tcl_registry::CommandRegistry;
 
 mod inputs {
@@ -36,6 +37,7 @@ fn hex(bytes: &[u8]) -> String {
 
 #[test]
 fn original_each_emission_matches_85_native_auxiliary_and_local_windows() {
+    crate::install_surfaces();
     let engines = [
         (
             "tcl8.4",
@@ -60,9 +62,8 @@ fn original_each_emission_matches_85_native_auxiliary_and_local_windows() {
     ];
     let mut compared = 0;
     for (profile, fixture) in engines {
-        let profile = tcl_dialect::DialectProfile::find(profile).unwrap();
-        let registry = CommandRegistry::build_default().project_for_profile(profile);
-        let (_owner, entry) = crate::test_support::captured_native_entry_with_owner(profile);
+        let release = profile;
+        let profile = tcl_dialect::DialectProfile::find(release).unwrap();
         for row in fixture.lines().skip(1).take(19) {
             let columns = tcl_test_support::fixture::tsv_fields(row).collect::<Vec<_>>();
             let index = columns[0].parse::<usize>().unwrap();
@@ -70,37 +71,7 @@ fn original_each_emission_matches_85_native_auxiliary_and_local_windows() {
                 continue;
             }
             let (label, source) = inputs::CASES[index];
-            let image = SourceImage::native(source);
-            let parsed = tcl_lexer::native_script_words_in(
-                image.clone(),
-                Span::new(0, u32::try_from(image.len()).unwrap()),
-                LexerConfig::from_grammar(profile.grammar),
-            )
-            .unwrap();
-            let mut context = CodegenCtx::new(true, &[], &registry);
-            context.native_entry = Some(&entry);
-            context.invocation_dialect =
-                Some(tcl_native_model::InvocationDialect::of_profile(profile));
-            context.source_string_protocol = entry.source_string_protocol;
-            context.native_compilation.frame =
-                tcl_registry::native_compilation::NativeCompilationFrame::ProcedureCode;
-            for command in parsed.commands {
-                context.emit_native_words(&command.words);
-                assert!(
-                    !context.native_dependency_refusal,
-                    "{}/{label}: original command head {}",
-                    profile.name,
-                    command
-                        .words
-                        .first()
-                        .map_or_else(String::new, |word| hex(word.bytes())),
-                );
-            }
-            assert!(
-                !context.native_dependency_refusal,
-                "{}/{label}",
-                profile.name
-            );
+            let context = crate::compiled::entry_procedure(release, &[], source).top_level_body;
             let native_inline = columns[4].split(',').any(|instruction| {
                 instruction.ends_with(":foreach_start") || instruction.ends_with(":foreach_start4")
             });
@@ -140,6 +111,7 @@ fn original_each_emission_matches_85_native_auxiliary_and_local_windows() {
 
 #[test]
 fn compile_service_visits_original_each_values_before_body_locals() {
+    crate::install_surfaces();
     use tcl_runtime_api::{CompileService, ProcedureCompileTargetBytes, ProcedureDispatch};
 
     let engines = [
@@ -171,7 +143,7 @@ fn compile_service_visits_original_each_values_before_body_locals() {
         assert_eq!(label, "each-values-before-body");
         let image = SourceImage::native(source);
         let namespace = tcl_runtime_api::ByteNamespacePath::root();
-        let module = crate::compile_service::BytecodeCompileService::for_profile(profile)
+        let module = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_procedure_bytes_with_entry(
                 ProcedureCompileTargetBytes {
                     source: &image,

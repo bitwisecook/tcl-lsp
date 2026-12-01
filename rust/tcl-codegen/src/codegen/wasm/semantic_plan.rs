@@ -403,16 +403,3 @@ fn invoke_operation(invoke: &GenericInvoke) -> SemanticOperationId {
         InvocationResolution::Unresolved(_) => SemanticOperationId::Invoke,
     }
 }
-
-#[cfg(test)]
-mod evaluated_region_tests {
-    #[test]
-    fn evaluated_wrapper_cannot_select_an_inner_invoke_as_the_whole_plan() {
-        let function = tcl_compiler::execution_region::evaluated_region_test_fixture();
-        function.validate().unwrap();
-        assert_eq!(
-            super::plan_wasm_generic_invoke_named(&function, "fixture".into()),
-            Err(super::WasmExecutableInvokeDecline::UnsupportedInstruction)
-        );
-    }
-}

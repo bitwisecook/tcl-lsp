@@ -16,38 +16,27 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Original format compiler instruction and literal routes.
-
-use super::*;
+#[allow(unused_imports)]
+use std::collections::{HashMap, HashSet};
+#[allow(unused_imports)]
+use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
+#[allow(unused_imports)]
+use tcl_compiler::expr_ast::ExprNode;
+#[allow(unused_imports)]
+use tcl_lexer::{LexerConfig, Span};
+#[allow(unused_imports)]
+use tcl_registry::CommandRegistry;
 
 #[test]
 fn original_format_instruction_keeps_single_value_and_mixed_piece_order() {
+    crate::install_surfaces();
     for name in ["tcl8.6", "tcl9.0", "tcl9.1"] {
-        let profile = tcl_dialect::DialectProfile::find(name).unwrap();
-        let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
-        let entry = crate::test_support::captured_native_entry(profile);
         for (source, concatenates) in [
             (b"format {%s} $a".as_slice(), false),
             (b"format {A%s%%B%s} $a $b".as_slice(), true),
         ] {
-            let dialect =
-                tcl_native_model::InvocationDialect::of_point(entry.execution_point.unwrap());
-            let image = tcl_lexer::SourceImage::native(source);
-            let parsed = tcl_lexer::native_script_words_in(
-                image.clone(),
-                tcl_lexer::Span::new(0, u32::try_from(image.len()).unwrap()),
-                tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
-            )
-            .unwrap();
-            let mut context = CodegenCtx::new(true, &["a", "b"], &registry);
-            context.native_entry = Some(&entry);
-            context.invocation_dialect = Some(dialect);
-            context.source_string_protocol = entry.source_string_protocol;
-            context.compiled_variable_protocol = entry.compiled_variable_protocol;
-            context.native_compilation.frame =
-                tcl_registry::native_compilation::NativeCompilationFrame::ProcedureCode;
-            context.emit_native_words(&parsed.commands[0].words);
-            assert!(!context.native_dependency_refusal, "{name}: {source:?}");
+            let context =
+                crate::compiled::proc_body(name, "a b", std::str::from_utf8(source).unwrap());
             let counts = context
                 .instructions
                 .iter()
@@ -79,26 +68,8 @@ fn original_format_instruction_keeps_single_value_and_mixed_piece_order() {
 
 #[test]
 fn original_c90_hex_decline_keeps_ordinary_invocation_emission() {
-    let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
-    let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
-    let entry = crate::test_support::captured_native_entry(profile);
-    let dialect = tcl_native_model::InvocationDialect::of_point(entry.execution_point.unwrap());
-    let image = tcl_lexer::SourceImage::native(b"format %x $x".as_slice());
-    let parsed = tcl_lexer::native_script_words_in(
-        image.clone(),
-        tcl_lexer::Span::new(0, u32::try_from(image.len()).unwrap()),
-        tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
-    )
-    .unwrap();
-    let mut context = CodegenCtx::new(true, &["x"], &registry);
-    context.native_entry = Some(&entry);
-    context.invocation_dialect = Some(dialect);
-    context.source_string_protocol = entry.source_string_protocol;
-    context.compiled_variable_protocol = entry.compiled_variable_protocol;
-    context.native_compilation.frame =
-        tcl_registry::native_compilation::NativeCompilationFrame::ProcedureCode;
-    context.emit_native_words(&parsed.commands[0].words);
-    assert!(!context.native_dependency_refusal);
+    crate::install_surfaces();
+    let context = crate::compiled::proc_body("tcl9.0", "x", "format %x $x");
     let invokes = context
         .instructions
         .iter()

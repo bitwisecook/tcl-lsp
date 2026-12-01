@@ -62,6 +62,27 @@ mod site_claims;
 mod smoke;
 #[allow(dead_code)]
 mod test_support;
+mod u_codegen_ctx;
+mod u_hook_operands;
+mod u_native_authored_bracket;
+mod u_native_compiler_pass;
+mod u_native_concat;
+mod u_native_coroutine;
+mod u_native_each;
+mod u_native_error;
+mod u_native_failure;
+mod u_native_format;
+mod u_native_introspection;
+mod u_native_list_index;
+mod u_native_mathop;
+mod u_native_namespace_string;
+mod u_native_namespace_upvar;
+mod u_native_regexp;
+mod u_native_switch;
+mod u_native_unset;
+mod u_native_variable_preparation;
+mod u_operand_width;
+mod u_splice_emission;
 
 /// Installs the shipped command surfaces; every test calls it before its
 /// first registry read.

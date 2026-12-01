@@ -125,7 +125,7 @@ fn inlined_native_top(source: &str) -> Vec<Statement> {
 
 /// Whether any top-level statement is an assignment to a mangled
 /// `__inline_*` slot.
-fn has_inline_binding(stmts: &[Statement]) -> bool {
+pub(super) fn has_inline_binding(stmts: &[Statement]) -> bool {
     stmts.iter().any(|s| match s {
         Statement::AssignValue { name, .. } | Statement::AssignConst { name, .. } => {
             name.starts_with("__inline_")

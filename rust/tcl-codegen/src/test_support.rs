@@ -20,46 +20,6 @@
 //! copies of `tcl_compiler::environment_ingress`'s own test fixtures, for the
 //! emitter tests that moved here with `codegen`.
 
-/// Capture the real interpreter's original command and fixed-math entry.
-/// This attests registration only: it grants no literal-pool object class,
-/// operand effects or successful execution of the fixture being analysed.
-pub(crate) fn captured_native_entry(
-    profile: &'static tcl_dialect::DialectProfile,
-) -> CapturedNativeEntry {
-    let (owner, entry) = captured_native_entry_with_owner(profile);
-    CapturedNativeEntry { entry, owner }
-}
-
-/// The independently captured entry and its actual interpreter lifetime.
-/// Entry clones remain weak observations; this holder grants no Native purpose.
-pub(crate) struct CapturedNativeEntry {
-    entry: tcl_runtime_api::NativeCompilationEntry,
-    owner: tcl_vm::Vm,
-}
-
-impl CapturedNativeEntry {
-    pub(crate) fn as_entry(&self) -> &tcl_runtime_api::NativeCompilationEntry {
-        &self.entry
-    }
-
-    pub(crate) fn retain<T>(self, value: T) -> RetainedNativeFixture<T> {
-        RetainedNativeFixture::new(value, self.owner)
-    }
-}
-
-impl std::ops::Deref for CapturedNativeEntry {
-    type Target = tcl_runtime_api::NativeCompilationEntry;
-    fn deref(&self) -> &Self::Target {
-        &self.entry
-    }
-}
-
-impl std::ops::DerefMut for CapturedNativeEntry {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.entry
-    }
-}
-
 /// Keep the original interpreter alive when a test consumes a weak observation.
 /// Command snapshots alone deliberately retain no registration-world owner.
 pub(crate) fn captured_native_entry_with_owner(

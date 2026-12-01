@@ -21,12 +21,21 @@
 //! (`scripts/dev/rust-test-binary-shards.tsv`). Add a test file here as a
 //! module; a new top-level `tests/*.rs` is a binary of its own.
 
+#[path = "../../../tcl-compiler/tests/support/body_identity.rs"]
+mod body_identity;
+#[path = "../it_3/test_support.rs"]
+#[allow(dead_code)]
+mod test_support;
+
 mod differential_codegen;
 mod inliner_containment;
 mod inlining_rename;
 mod real_job_fixtures;
+mod wasm_backend_units;
 mod wasm_codegen;
 mod wasm_execute;
+mod wasm_native_add_units;
+mod wasm_pipeline_units;
 
 /// Installs the shipped command surfaces; every test calls it before its
 /// first registry read.
