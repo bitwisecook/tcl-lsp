@@ -171,7 +171,11 @@ The eight fallback-on failures were:
 These failures are possible bugs or stale expectations, not diagnoses. The
 remaining registry target and doctest results are recorded below.
 
-## Draft inventory counts and open decisions
+## Earlier draft inventory snapshot
+
+The counts and package sketches in this section record an earlier survey
+snapshot. They have since changed; the [survey README](README.md) and
+per-test inventories carry the current counts and open decisions.
 
 - Registry 264: 1,986 library tests and 362 source-declared integration tests
   inventoried. All requested targets and doctests have been surveyed, but
