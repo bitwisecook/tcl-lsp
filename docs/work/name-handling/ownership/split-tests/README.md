@@ -17,6 +17,9 @@ including 315 passes in both modes and one ignored test.
 It also identifies outcomes for all 1,230 current-source unit rows, including
 193 passes in both modes; three `shimmer/mod.rs` rows match the compiled
 `shimmer::tests` module path.
+The binding inventory joins saved full-lib outcomes for 1,227 source rows;
+the remaining source test was excluded from those runs. Its 86 integration
+rows are a separate population.
 The named [compiler integration it_4 baseline](compiler-it4-baseline.tsv)
 records both fallback modes, including the one filtered depth-stress test.
 Fifty matched diagnostics failures also reproduce in
