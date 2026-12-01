@@ -35,10 +35,11 @@ Item 259 gives the cold, single-session figures. The shape is the point:
 
 ### What the installed sccache does
 
-CI installs sccache **v0.18.0** through `mozilla-actions/sccache-action@v0.0.11`
+CI installs sccache **v0.20.1** through `mozilla-actions/sccache-action@v0.0.11`
 (`.github/workflows/ci.yml:613–615`, also at 1427, 1796 and 2441). It sets
 `RUSTC_WRAPPER=sccache` only when setup succeeded, and `CARGO_INCREMENTAL: 0`
-globally (`ci.yml:58`). It is not installed in agent containers. The v0.18.0
+globally (`ci.yml:58`). The measurements below used v0.18.0; remeasure any
+changed cache behaviour before relying on it. The v0.18.0
 `docs/Rust.md` says:
 
 - "`rustc`'s incremental compilation needs to be disabled";
@@ -92,8 +93,8 @@ flowchart TB
   outdir -->|"no"| hit
 ```
 
-The CI comment at `ci.yml:1417–1419` still says "the pinned v0.17 Rust
-backend"; the pin is v0.18.0 (see Corrections).
+The original CI comment said "the pinned v0.17 Rust backend"; the pin used in
+these measurements was v0.18.0 (see Corrections).
 
 ## Design
 
@@ -308,7 +309,7 @@ unit tests on a fake target tree (`scripts/dev/test_prune_targets.py`).
 
 ## Work list
 
-1. Install sccache v0.18.0 in the session-start hook, the same pin as CI.
+1. Install the CI-pinned sccache version in the session-start hook.
 2. `agent-build-env.sh`: the three variables above, guarded by `sccache --version`.
    Its `--check` mode prints them.
 3. `scripts/dev/prune-targets.py` and `scripts/dev/test_prune_targets.py`.
@@ -347,8 +348,8 @@ with at least 60 GB free).
 
 ## Corrections to the overview
 
-- `.github/workflows/ci.yml:1417–1419` says the pinned sccache is v0.17; every
-  pin is v0.18.0.
+- At the time of this review, the CI comment said v0.17 while every pin was
+  v0.18.0. The current CI pin is v0.20.1.
 - The overview's "sccache does not cache incrementally compiled crates" holds for
   v0.18.0. Unreleased sccache documents opt-in incremental caching, so the
   limit may lift. Path normalisation, not incremental, is then what decides
