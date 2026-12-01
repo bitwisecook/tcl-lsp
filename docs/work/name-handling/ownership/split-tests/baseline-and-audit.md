@@ -427,3 +427,17 @@ it_5 -- --list` identified all 41 names; the per-test sheet joins those names
 to the failsets. The empty run uses different arguments because failset cache
 keys do not include the environment. Batch failures do not establish an
 individual cause; prior isolated fallback-off evidence is retained.
+
+### Registry it_2–it_4 named baselines at 7bb9692f
+
+In a clean detached worktree with an isolated target and `CARGO_INCREMENTAL=0`,
+each shard ran `TCL_REGISTRY_TEST_INSTALL=1 python3 scripts/dev/failset.py
+run -- -p tcl-registry --test <shard> -- --test-threads=1`; the empty
+fallback run added `--color never` to the test arguments to avoid reusing
+the environment-insensitive failset cache. The respective on/off results were
+17/0 and 2/15 for it_2, 138/2 and 41/99 for it_3, and 148/4 and 30/122 for
+it_4 (passed/failed). `cargo test -p tcl-registry --test <shard> -- --list`
+provided the 309 exact IDs joined to the per-test sheet. Six it_3 textutil
+IDs were corrected to include their `textutil_submodule_vs_umbrella` module.
+Batch failures do not by themselves establish the cause; previous isolated
+fallback-off evidence remains in the sheet.
