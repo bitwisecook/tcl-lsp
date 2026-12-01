@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,191 are in the 117 candidate packages below and 1,163 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,201 are in the 119 candidate packages below and 1,153 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -117,3 +117,5 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P111 has 5 no-install Tcl special-variable surface candidates; cross-dialect assertions remain separate.
 - R264-P112 has 4 installed registry loader/cache candidates; preserve unloaded base and explicit layer controls.
 - R264-P113–P117 each have 1 installed named surface membership candidate, respectively Tk, iApps, Expect, Tcl source and tcllib report; preserve cross-profile controls.
+- R264-P118 has 5 installed Tcl keyword-table candidates; preserve Tcl 8.5/8.6 contexts and verify generic resolver ownership.
+- R264-P119 has 5 no-install Tcl channel-option candidates; compiled dialect data needs no surface installation, while public table export remains open.
