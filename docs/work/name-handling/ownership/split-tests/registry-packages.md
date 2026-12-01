@@ -58,3 +58,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P52 has 15 shipped catalogue profile candidates; retain the full assembled fixture and named profile controls.
 - R264-P53 has 8 installed stamp-window candidates; a standalone no-install descriptor test remains separate, with 117a ownership unverified.
 - R264-P54 has 9 installed logical-frame/source-role candidates; preserve local helpers and verify external fixture portability.
+- R264-P55 has 10 no-install core lifecycle unit candidates; retain local fixtures.
