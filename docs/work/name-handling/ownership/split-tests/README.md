@@ -9,6 +9,8 @@ isolated failures and recovery of the registry draft.
 The analysis 255 inventory joins 320 unique source-module and test-name matches
 to the named compiler lib failure baseline; unmatched outcomes remain unknown.
 A zero flag means no failure was recorded, not that a test passed.
+A separate join to saved full-lib result lines identifies both-mode outcomes
+for 631 analysis rows, including 311 passes; two rows remain unmatched.
 The named [compiler integration it_4 baseline](compiler-it4-baseline.tsv)
 records both fallback modes, including the one filtered depth-stress test.
 Fifty matched diagnostics failures also reproduce in
