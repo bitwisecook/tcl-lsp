@@ -25,3 +25,9 @@
 //! - `sccp`
 //! - `ssa`
 //! - `var_escape`
+
+mod interprocedural;
+mod sccp;
+mod ssa;
+mod support;
+mod var_escape;

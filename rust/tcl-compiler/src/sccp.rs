@@ -27,9 +27,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use tcl_registry::CommandRegistry;
 #[cfg(test)]
-use tcl_registry::value_transfer::{
-    BindingKind, DependencyEvidence, DomainFact, ExactValue, FactDomain, FactView,
-};
+use tcl_registry::value_transfer::{DependencyEvidence, ExactValue, FactDomain, FactView};
 use tcl_registry::value_transfer::{Existence, NumericValue};
 
 use crate::analyses::{ConstValue, LatticeValue, MAX_CONSTSET_SIZE};
@@ -65,10 +63,10 @@ pub use evaluation::{
     extract_foreach_elements, parse_literal_value, resolve_foreach_list_via_lattice,
 };
 #[cfg(test)]
+use solver::branch_deferrable;
+#[cfg(test)]
 use solver::{Round, Solved, drive, typed_element_write_base};
 pub(crate) use solver::{SolveInputs, place_base, prior_version};
-#[cfg(test)]
-use solver::{StatementInputs, branch_deferrable, sccp_process_statements};
 use solver::{callback_writes_any, drive_escaping};
 
 // Public aliases

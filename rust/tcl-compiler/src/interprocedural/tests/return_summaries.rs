@@ -21,39 +21,6 @@
 use super::*;
 
 #[test]
-fn constant_return_inferred_for_literal_proc() {
-    let ia = build("proc ::f {} { return 1 }");
-    let s = fixture_proc(&ia, "::f").unwrap();
-    assert!(s.returns_constant);
-    assert_eq!(s.constant_return, Some(ConstantReturn::int(1)));
-}
-
-#[test]
-fn conditional_return_is_not_constant_when_body_falls_through() {
-    // O103: `f` returns 42 only when `$x > 0`; otherwise it
-    // falls off the end (the `if` returns "" on the no-match path),
-    // so it is NOT constant-returning and must not be folded.
-    let ia = build("proc ::f {x} { if {$x > 0} { return 42 } }");
-    let s = fixture_proc(&ia, "::f").unwrap();
-    assert!(
-        !s.returns_constant,
-        "fall-through proc must not be constant-returning, got {:?}",
-        s.constant_return,
-    );
-    assert_eq!(s.constant_return, None);
-}
-
-#[test]
-fn conditional_return_is_constant_when_all_paths_return() {
-    // Fully covered if/else, both arms return the same literal →
-    // genuinely constant, still folds.
-    let ia = build("proc ::f {x} { if {$x > 0} { return 7 } else { return 7 } }");
-    let s = fixture_proc(&ia, "::f").unwrap();
-    assert!(s.returns_constant);
-    assert_eq!(s.constant_return, Some(ConstantReturn::int(7)));
-}
-
-#[test]
 fn return_word_classification_keeps_literal_names_and_selected_grammar() {
     let params = HashSet::from([
         "x".to_owned(),
@@ -105,48 +72,4 @@ fn return_word_classification_keeps_literal_names_and_selected_grammar() {
             ReturnKind::Other,
         ));
     }
-}
-
-#[test]
-fn passthrough_param_detected() {
-    let ia = build("proc ::id {x} { return $x }");
-    let s = fixture_proc(&ia, "::id").unwrap();
-    assert_eq!(s.return_passthrough_param.as_deref(), Some("x"));
-    assert_eq!(s.return_depends_on_params, vec!["x".to_string()]);
-}
-
-/// Whether a statement of `::p`'s flow graph may run a `return` of its
-/// own, as the return reading asks of each executable block.
-fn p_may_return(source: &str) -> bool {
-    let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
-    let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let unit = CompilationUnit::build_for_profile(source, &registry, false, profile);
-    unit.procedures
-        .get(&fixture_id(&unit.procedures, "::p"))
-        .expect("authored fixture body")
-        .cfg
-        .blocks
-        .values()
-        .flat_map(|block| &block.statements)
-        .any(|stmt| statement_may_return(stmt, &registry, 0))
-}
-
-/// A call holding a word the registry gives the Body role may run a
-/// `return` there: the flow graph keeps a loop over a qualified variable
-/// as a call holding its body, and a barrier's code is unseen. A `catch`
-/// absorbs its body's `return`, and the header of a loop the flow graph
-/// lowers holds only the list words.
-#[test]
-fn a_call_running_a_body_word_may_return() {
-    assert!(p_may_return(
-        "proc p {} {foreach ::x {1} {return 1}; return 2}"
-    ));
-    assert!(p_may_return(
-        "proc p {} {lmap ::x {1} {return 1}; return 2}"
-    ));
-    assert!(p_may_return("proc p {} {time {return 1}; return 2}"));
-    assert!(!p_may_return("proc p {} {catch {return 1}; return 2}"));
-    assert!(!p_may_return(
-        "proc p {} {set s 0; foreach x {1 2} y {3 4} z {5 6} {incr s}; return $s}"
-    ));
 }

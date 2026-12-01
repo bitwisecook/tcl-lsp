@@ -81,77 +81,9 @@ pub const INTERPRETER_GLOBAL_SUBCOMMANDS: &[&str] = &[
     "globals",
     "exists",
 ];
-#[must_use]
-#[cfg(test)]
-pub fn is_safe_info_subcommand(subcmd: &str) -> bool {
-    original_info_invocation(&format!("info {subcmd}")).is_some_and(|invocation| {
-        matches!(
-            invocation.facts.subcommand,
-            tcl_registry::OwnedSubcommandResolution::Exact { .. }
-                | tcl_registry::OwnedSubcommandResolution::UniquePrefix { .. }
-        ) && !invocation
-            .facts
-            .traits
-            .contains(tcl_registry::prelude::Traits::CURRENT_FRAME_INTROSPECTION)
-    })
-}
-
-/// Return true if `info <subcmd>` enumerates or reads frame state.
-#[must_use]
-#[cfg(test)]
-pub fn is_frame_inspecting_info_subcommand(subcmd: &str) -> bool {
-    original_info_invocation(&format!("info {subcmd}")).is_some_and(|invocation| {
-        invocation
-            .facts
-            .traits
-            .contains(tcl_registry::prelude::Traits::CURRENT_FRAME_INTROSPECTION)
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn frame_inspecting_set_is_pessimistic() {
-        assert!(is_frame_inspecting_info_subcommand("level"));
-        assert!(is_frame_inspecting_info_subcommand("frame"));
-        assert!(is_frame_inspecting_info_subcommand("vars"));
-        assert!(is_frame_inspecting_info_subcommand("locals"));
-        assert!(is_frame_inspecting_info_subcommand("coroutine"));
-        assert!(is_frame_inspecting_info_subcommand("errorstack"));
-    }
-
-    #[test]
-    fn interpreter_global_set_is_safe() {
-        for sub in [
-            "body",
-            "args",
-            "commands",
-            "procs",
-            "tclversion",
-            "patchlevel",
-            "loaded",
-            "exists",
-            "globals",
-            "constants",
-        ] {
-            assert_eq!(
-                is_safe_info_subcommand(sub),
-                sub != "constants",
-                "{sub} classification"
-            );
-        }
-    }
-
-    #[test]
-    fn unknown_subcommand_neither_safe_nor_frame_inspecting() {
-        assert!(!is_safe_info_subcommand("totally_made_up"));
-        assert!(!is_safe_info_subcommand("cancel"));
-        assert!(!is_safe_info_subcommand("constants"));
-        assert!(is_safe_info_subcommand("consts"));
-        assert!(!is_frame_inspecting_info_subcommand("totally_made_up"));
-    }
 
     #[test]
     fn frame_and_safe_sets_are_disjoint() {

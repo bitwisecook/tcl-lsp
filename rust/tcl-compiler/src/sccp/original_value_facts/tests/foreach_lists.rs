@@ -160,23 +160,6 @@ fn evaluate_def_foreach_literal_list_folds_constset() {
 }
 
 #[test]
-fn evaluate_def_foreach_list_cmd_subst_folds_constset() {
-    // `foreach v [list a b c]` folds through `try_fold_cmd_subst` to the
-    // same element CONSTSET as the braced-literal form.
-    let mut ssa = bare_ssa();
-    let stmt = foreach_stmt(&mut ssa, "v", "[list a b c]", 1);
-    let result = evaluate_pristine(&stmt, &HashMap::new(), &ssa, FoldPolicy::default());
-    match result {
-        LatticeValue::ConstSet(ref vs) => {
-            assert_eq!(vs.len(), 3);
-            assert!(vs.contains(&ConstValue::String("a".into())));
-            assert!(vs.contains(&ConstValue::String("c".into())));
-        }
-        other => panic!("expected ConstSet, got {other:?}"),
-    }
-}
-
-#[test]
 fn evaluate_def_foreach_single_element_folds_const() {
     // `list` mirrors `list_arg` for source `foreach v {only}`: the
     // segmenter's delimiter strip leaves the bare word `only`.
