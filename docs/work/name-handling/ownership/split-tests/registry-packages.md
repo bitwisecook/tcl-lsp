@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,495 are in the 205 candidate packages below and 859 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,501 are in the 207 candidate packages below and 853 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -201,3 +201,5 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P203 has 3 installed switch source-layout candidates; native-model boundary and fixture exports need verification.
 - R264-P204 has 3 installed iRules when declaration candidates; generic assembly and public fixture need verification.
 - R264-P205 has 3 installed iRules source-configuration projection candidates; generic owner and fixture need verification.
+- R264-P206 has 3 installed tcllib control descriptor candidates; verify role fixtures.
+- R264-P207 has 3 installed variable-output invocation candidates; retain Tcl regexp/scan and Jim controls, and verify fixture exports.
