@@ -44,6 +44,18 @@ Eleven matched unit failures reproduce in
 | Lowering 254 | 1,063 unique rows: 1,003 current source-test rows + 25 P13 rows + 4 dialect-threading tests + 7 span-boundary tests + 23 cfg integration tests + 1 real-jobs cross-owner reference. The cfg rows have no P08 module-level overlap under item264a’s source-path definition. Five registry-free lane tests are b source-unit candidates, raising the provisional cohort to 65 (34 -it + 31 source-unit). Seventeen registry-backed cfg tests remain b? outside that cohort pending the stable build_cfg/build_cfg_codegen/cfg_layout API path; one SpecTcl mixed-owner test and the separate real-jobs row remain excluded. Source scan found no missing step-09 declarations in the checked file families | A 65-test nonpaused cohort is provisional and needs a size exception: 34 distinct `-it` candidates (23 P13 plus four dialect-threading and seven span-boundary lower-output tests) and 31 current source-unit candidates; two separate P13 `def_use` integrations remain unassigned due above-owner fixtures. |
 | Other scheduled splits | KCS help 293: no direct moving tests found; F5 explain 293: three private-helper candidates, no confirmed public moves | Caller cross-references do not count as package members. Both proposed harnesses are below 400 tests. |
 
+Five additional binding integration references were run individually in both
+fallback modes at `37dbc8d0`. Three passed in both.
+`semantic_identity_answer::deleted_procedure_fixture_has_a_fresh_identity_after_recreation`
+panicked at line 35 with `positioned original command`, and
+`semantic_identity_answer::rename_fixture_uses_one_identity_for_moved_command_and_another_for_new_name`
+panicked at line 119 with `q after the rename`, in both modes. These are
+possible bugs or stale fixture expectations; neither panic was NOT_INSTALLED.
+The ten runs used `CARGO_INCREMENTAL=0`, an isolated target, and
+`python3 scripts/dev/failset.py run -- -p tcl-compiler-it --test <suite>
+<exact-name> -- --exact`; empty-fallback runs added `--color never` to avoid
+reusing failset cache entries. Details survive in `/tmp/split-binding-{deleted,rename}-{on,off}-details.log`.
+
 The `side_effects_binding::` isolated surveys at source key `a458a9e3cfa76466` each reported 59 passes and 9 failures under fallback enabled and empty. The failed tests in both runs were `binding_builtin_rename_away_then_redefine_is_proc`, `binding_proc_call_rename_call`, `binding_proc_named_like_mathfunc_is_proc_not_builtin`, `binding_rename_deletion_is_opaque_not_error`, `binding_rename_on_both_arms_agrees`, `binding_undefined_name_is_opaque`, `binding_user_proc_is_proc`, `module_scan_dynamic_rename_in_proc_distrusts_everything`, and `module_scan_nested_rename_in_proc_is_caught`. All failed with assertion panics. Logs: `/tmp/split-model-effects-on.log` and `/tmp/split-model-effects-off.log`. The runs used `CARGO_INCREMENTAL=0`, target `/workspace/tcl-split-model-target`, and `python3 scripts/dev/failset.py run -- -p tcl-compiler-it --test it_3 side_effects_binding::`; the fallback-empty run added `-- --test-threads=1`.
 
 ### Item 258: hypothetical integration cohorts
