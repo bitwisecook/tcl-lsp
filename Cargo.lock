@@ -339,8 +339,8 @@ name = "bigip-report-gen-rust"
 version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
- "chrono",
  "ipnet",
+ "jiff",
  "js-sys",
  "md-5",
  "minijinja",
