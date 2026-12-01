@@ -687,7 +687,7 @@ jobs:
           cache: false
       - name: Install cargo-nextest
         timeout-minutes: 3
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: nextest@0.9.152
       - name: Validate revision and record original source
@@ -1804,7 +1804,7 @@ jobs:
           cache: false
       - name: Install original pinned Wasmtime CLI
         timeout-minutes: 5
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: wasmtime@51.0.0
       - name: Install original pinned wasi-sdk
@@ -1954,7 +1954,7 @@ jobs:
           build-warnings: deny
           cache: false
       - name: Install original wasm-bindgen CLI
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: wasm-bindgen-cli@0.2.130
       - name: Set up original Node.js host
@@ -2008,7 +2008,7 @@ jobs:
           build-warnings: deny
           cache: false
       - name: Install original wasmtime CLI
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: wasmtime@51.0.0
       - name: Install original binaryen dependency
