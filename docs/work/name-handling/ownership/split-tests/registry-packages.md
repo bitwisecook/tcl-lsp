@@ -1,5 +1,7 @@
 # Registry 264 candidate packages
 
+Of 2,354 inventoried tests, 492 are in the 30 candidate packages below and 1,862 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
 - R264-P1 has 16 Tcl clause-resolver tests.
