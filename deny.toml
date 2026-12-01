@@ -22,8 +22,7 @@
 # The four checks below run in order; any one failing fails the whole audit.
 
 [graph]
-# Audit all targets the workspace can build for. The audit script checks each
-# separately, excluding the native-only f5-cli and tcl-mcp roots for WASM.
+# Audit all configured native and WebAssembly target graphs.
 targets = [
     { triple = "x86_64-unknown-linux-gnu" },
     { triple = "aarch64-unknown-linux-gnu" },
