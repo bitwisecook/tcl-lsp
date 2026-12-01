@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,112 are in the 96 candidate packages below and 1,242 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,118 are in the 97 candidate packages below and 1,236 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -100,3 +100,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P94 has 1 installed profile/event graph snapshot candidate; its cold-cache event graph reads the installed F5 command catalogue.
 - R264-P95 has 5 installed conditional-expression candidates; preserve profile/native controls and verify the item 117a boundary and public fixture.
 - R264-P96 has 5 no-install core argument-role API candidates using local metadata values.
+- R264-P97 has 6 Tcllib aggregate catalogue rewrite candidates (b?); current aggregate constructor uses static data, but exhaustive indirect-call and future public fixture checks remain open.
