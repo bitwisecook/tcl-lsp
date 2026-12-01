@@ -441,3 +441,12 @@ provided the 309 exact IDs joined to the per-test sheet. Six it_3 textutil
 IDs were corrected to include their `textutil_submodule_vs_umbrella` module.
 Batch failures do not by themselves establish the cause; previous isolated
 fallback-off evidence remains in the sheet.
+
+### Registry library test identity check
+
+Compared the 1,986 non-integration, non-doctest per-test IDs with the `test
+<name> ...` result lines in each saved registry library baseline log,
+`/tmp/tcl-split-registry-on.log` and `/tmp/tcl-split-registry-off.log`. Both
+sets match exactly with no missing, extra or duplicate IDs. The parser accepts
+the `- should panic` annotation, which is present on one test. This validates
+the census identities, not the proposed owners or public rewrites.
