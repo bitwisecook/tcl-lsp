@@ -168,6 +168,26 @@ The eight fallback-on failures were:
 - `resolved_invocation::tests::case_clauses::source_case_clause_projection_keeps_counted_bytes_and_unknown_option_selection`
 - `resolved_invocation::tests::source_operands::authored_source_patterns_keep_payload_unknown_and_refuse_uncertain_layout`
 
+
+The historical fallback-on registry log also records these unresolved
+assertions; the Rust tests were not rerun for this source inspection:
+
+- Three `case` projection tests expect `selection_unknown` for a dynamic
+  subject with a known clause list. The current helper returns false when the
+  option scan and subject position are known. Whether the flag describes
+  layout uncertainty or body selection needs an owner decision.
+- `clause_grammar_roles_are_declared_capabilities` reports Jim `loop` Body
+  as undeclared. Its clause grammar assigns Body, while the checked static
+  roles contain VarWrite; whether the declaration or capability check should
+  account for the grammar is unresolved.
+- `resolve_invocation_exposes_subcommand_effects_and_results` expects a read
+  effect for `HTTP::header insert`; its authored lower-bound setter declares
+  writes but not reads. The iRules contract needs checking before deciding
+  whether the assertion or metadata is wrong.
+- `authored_source_patterns_keep_native_pattern_types` expects `Glob` for
+  two filesystem glob operands and receives `FilesystemGlob`, consistent with
+  the separate descriptor mismatch recorded above.
+
 These failures are possible bugs or stale expectations, not diagnoses. The
 remaining registry target and doctest results are recorded below.
 
