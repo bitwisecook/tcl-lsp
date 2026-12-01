@@ -27,8 +27,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_registry::CommandRegistry;
-#[cfg(test)]
-use tcl_registry::EffectiveRegistrySemantics;
 
 impl ModuleCommandBindings {
     pub(in super::super) fn initial(registry: &CommandRegistry) -> Self {
@@ -272,11 +270,6 @@ impl ModuleCommandBindings {
             },
         }));
         state
-    }
-
-    #[cfg(test)]
-    pub(crate) fn effective_semantics(&self) -> &Arc<EffectiveRegistrySemantics> {
-        &self.baseline.semantics
     }
 }
 

@@ -423,6 +423,3 @@ fn publish_append(
 }
 
 mod append_value;
-
-#[cfg(test)]
-mod tests;

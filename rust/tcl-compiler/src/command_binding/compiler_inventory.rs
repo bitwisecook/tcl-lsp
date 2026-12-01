@@ -663,12 +663,6 @@ fn original_compiler_syntax_alternative<'a>(
     })
 }
 
-#[cfg(test)]
-mod source_syntax_alternative_tests;
-
-#[cfg(test)]
-mod tests;
-
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[doc(hidden)]
 pub struct SourceCompilerInvocation {
@@ -727,9 +721,6 @@ impl SourceNativeCompilerPolicy {
         }
     }
 }
-
-#[cfg(test)]
-mod policy_tests;
 
 impl SourceInvocationBinding {
     /// Exact original structured compiler visits, including Generic and
@@ -1483,6 +1474,3 @@ fn attach_unanimous_original_compiler_metadata(
         }
     }
 }
-
-#[cfg(test)]
-mod original_inline_control_source_tests;

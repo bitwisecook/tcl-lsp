@@ -37,8 +37,6 @@
 //! exception edges, so a handler conservatively joins command mutations that
 //! may have occurred before control transfers to it.
 
-#[cfg(test)]
-use std::collections::HashSet;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::hash::Hash;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
@@ -309,8 +307,6 @@ pub use compiled_preflight::{
 };
 pub use compiler_inventory::SourceRuntimeReachability;
 mod case_bodies;
-#[cfg(test)]
-mod conditional_expression_tests;
 mod constructor_execution;
 mod deferred_forward;
 mod deferred_method;
@@ -319,8 +315,6 @@ mod evaluated_word;
 mod expression_preparation;
 mod interpreter_manufacture;
 mod keyed_update_store;
-#[cfg(test)]
-mod logical_dispatch_purpose_tests;
 pub(crate) mod named_manufacture;
 mod native_class_factory_roles;
 mod original_alias_creation;
@@ -777,8 +771,6 @@ std::thread_local! {
 mod binding_baseline;
 mod binding_projection;
 mod binding_restoration;
-#[cfg(test)]
-mod binding_value_fixpoint_probe;
 mod cfg_lattice;
 mod command_world_tables;
 mod compilation_lookup_advice;
@@ -800,11 +792,7 @@ use binding_projection::{
     source_binding_projection, source_binding_projection_in,
 };
 pub use cfg_lattice::analyse_command_binding;
-#[cfg(test)]
-use cfg_lattice::cfg_entry_state;
 type CommandToken = tcl_names::command::CommandIdentity;
-#[cfg(test)]
-use compilation_lookup_advice::original_static_layout_projection;
 use compilation_lookup_advice::{
     original_declaration_call_layout_advice, original_logical_declaration_call_layout_advice,
     original_operand_layout_advice, original_site_operand_layout_advice, trace_rbs_operand_option,
@@ -1703,64 +1691,7 @@ mod tests;
 mod compiled_variable_policy_tests;
 
 #[cfg(test)]
-mod hosted_storage_entry_tests;
-
-#[cfg(test)]
-mod logical_source_advice_join_tests;
-
-#[cfg(test)]
 mod immutable_source_memo_lifetime_tests;
-
-// Temporary bounded original-g4 attribution. Existing assertions remain exact.
-#[cfg(test)]
-fn trace_original_g4_owner(
-    label: &str,
-    bindings: &SourceCommandBindings,
-    tokens: &crate::ir::CommandTokens,
-) {
-    let Some(binding) = tokens.source_binding.as_ref() else {
-        return;
-    };
-    let site = binding.invocation_site();
-    let current_owner = binding
-        .original_analysis_owner
-        .as_ref()
-        .zip(bindings.original_analysis_owner())
-        .is_some_and(|(actual, expected)| Arc::ptr_eq(actual, expected));
-    let visits = site.and_then(|site| bindings.compiler_invocations.get(site));
-    eprintln!(
-        "G4_OWNER label={label} offset={:?} reached={:?} unknown={} target={:?} owner={} words={} native_dialect={} source_protocol={} table={} structured={} admission={:?} visits={}",
-        site.map(|site| site.offset),
-        binding.runtime_reachability(),
-        binding.execution_is_unknown(),
-        binding
-            .proved_execution_target()
-            .map(|target| target.command.as_str()),
-        current_owner,
-        binding.original_compiler_words.is_some(),
-        binding.native_compiler_dialect().is_some(),
-        binding.compiler_source_protocol().is_some(),
-        binding.compiler_lookup_state.is_some(),
-        binding.native_structured_preparation.is_some(),
-        binding.native_compilation_admission_selection(),
-        visits.map_or(0, Vec::len),
-    );
-    if let Some(visits) = visits {
-        for (ordinal, visit) in visits.iter().take(8).enumerate() {
-            eprintln!(
-                "G4_VISIT label={label} ordinal={ordinal} selection={:?} admitted={} structured={} words={} policy={} native_entry={} opaque={} unclosed={}",
-                visit.selection,
-                visit.admitted.is_some(),
-                visit.structured.is_some(),
-                visit.original_words.is_some(),
-                visit.policy.is_some(),
-                visit.table.state.baseline.native_entry.is_some(),
-                visit.table.state.has_opaque_domain(),
-                visit.table.state.unclosed_command_world,
-            );
-        }
-    }
-}
 
 #[cfg(test)]
 mod compiled_range_selection_tests;

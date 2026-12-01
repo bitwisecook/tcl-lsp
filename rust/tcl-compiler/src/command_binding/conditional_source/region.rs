@@ -1149,9 +1149,6 @@ impl OriginalSourceConditionalRegion {
     }
 }
 
-#[cfg(test)]
-mod controls;
-
 impl OriginalSourceConditionalRegion {
     /// Original captured segments for this exact frame, not a whole-image scan.
     pub(crate) fn original_path_commands(

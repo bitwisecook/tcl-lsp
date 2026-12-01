@@ -760,34 +760,4 @@ impl SourceAnalysisEntry {
             .with_source_analysis_entry(Arc::new(entry))
             .analyse(source, dialect)
     }
-
-    /// Build `source` over `registry`, the command store of `dialect`'s
-    /// default context, as an embedding host that registers its own native
-    /// commands enters it.
-    #[cfg(test)]
-    #[must_use]
-    pub(crate) fn build_unit_in_extensible_host_for_test(
-        source: &str,
-        registry: &tcl_registry::CommandRegistry,
-        dialect: &str,
-    ) -> crate::compilation_unit::CompilationUnit {
-        let context =
-            tcl_registry::model::ingress::resolve_environment(dialect).default_context_registry();
-        let profile = registry.profile().expect("a dialect's command store");
-        let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-        let input = crate::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
-        crate::compilation_unit::CompilationUnit::build_with_entry_and_input_for_test(
-            source,
-            crate::compilation_unit::UnitBuildOptions {
-                registry,
-                defer_top_level: false,
-                config,
-                dialect: Some(profile),
-                external_call_sites: None,
-                declared_commands: None,
-            },
-            &Self::extensible_host_for_test(registry, &input),
-            &input,
-        )
-    }
 }

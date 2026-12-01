@@ -63,20 +63,6 @@ impl DeclarationFlowReport {
         self.source == site.source && self.represented.contains(&site.offset)
     }
 
-    #[cfg(test)]
-    pub(crate) fn potential_missing_reads(&self) -> &BTreeMap<String, tcl_lexer::Span> {
-        &self.reads
-    }
-
-    /// Original local references under the declared frame interpretation.
-    /// Unlike physical read advice, these occurrences carry no current cell,
-    /// successful read, SSA version or closed-world absence. Unknown writers
-    /// remain possible; a diagnostic must describe that condition explicitly.
-    #[cfg(test)]
-    pub(crate) fn potential_declared_reads(&self) -> &BTreeMap<String, tcl_lexer::Span> {
-        &self.authored_reads
-    }
-
     /// An original missing-read occurrence whose authored dispatch prefix is
     /// described. Unknown handler dispatch can initialise arbitrary locals, so
     /// its successors remain in the occurrence inventory but cannot supply an
@@ -234,18 +220,5 @@ impl DeclarationFlowReport {
             && !self.all_reads.contains(name)
             && !self.has_authored_use(name)
             && !self.aliases.contains(name)
-    }
-
-    #[cfg(test)]
-    pub(crate) fn unread_gate_summary(&self, site: &CommandAllocationSite, name: &str) -> String {
-        format!(
-            "unknown_paths={} unknown_reads={} entry={:?} store={} read={} alias={}",
-            self.unavailable,
-            self.unknown_reads,
-            self.invocation_may_be_reached(site),
-            self.stores.contains(&(site.offset, name.to_owned())),
-            self.all_reads.contains(name),
-            self.aliases.contains(name)
-        )
     }
 }

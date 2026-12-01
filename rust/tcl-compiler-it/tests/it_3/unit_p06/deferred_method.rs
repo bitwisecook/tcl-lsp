@@ -19,6 +19,10 @@ use tcl_compiler::command_binding::SourceAnalysisOptions;
 use tcl_compiler::command_binding::SourceCommandBindings;
 use tcl_core_types::NameBytes;
 use tcl_registry::CommandRegistry;
+//
+//
+//
+//
 
 #[test]
 fn original_receiver_table_keeps_opaque_and_zero_names_distinct() {
@@ -659,4 +663,70 @@ fn method_declaration_retains_local_frame_without_receiver_namespace() {
         tcl_compiler::registry_invocation::normal_transfer_invocation(&registry, None, &tokens)
             .is_none()
     );
+}
+
+#[test]
+fn original_overlapping_mixin_keeps_declared_body_without_a_dispatch_chain() {
+    crate::install_surfaces();
+    // naming.tcloo.original-lexical-member-context
+    // docs/design/analysis/name-resolution-proofs/tcloo-original-lexical-member-context.md
+    let source = "oo::class create M {method a::b {arg} {}}\n\
+                      oo::class create C {mixin M; method a::b {} {next 1 2}}";
+    for name in ["tcl8.6", "tcl9.0", "tcl9.1"] {
+        let profile = tcl_dialect::DialectProfile::find(name).unwrap();
+        let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
+        let registry = CommandRegistry::build_default().project_for_profile(profile);
+        let bindings = SourceCommandBindings::analyse_with_options(
+            source,
+            config,
+            &registry,
+            SourceAnalysisOptions {
+                invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
+                native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
+                    mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+        );
+        let offset = u32::try_from(source.find("next 1 2").unwrap()).unwrap();
+        let mut commands = tcl_source::segment::segment_commands_with_offset_and_config(
+            "next 1 2", offset, config,
+        );
+        let command = commands.pop().unwrap();
+        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+            &tcl_lexer::SourceMap::new(source),
+            config,
+            &command,
+        );
+        bindings.stamp_original_tokens(&mut tokens);
+        assert!(
+            bindings.original_completed_command_world().is_none(),
+            "{name}: the overlapping runtime method chain remains unavailable",
+        );
+    }
+}
+
+#[test]
+fn constructor_declaration_retains_its_formal_and_exact_read_source() {
+    crate::install_surfaces();
+    let source = "oo::class create C {constructor {s} {::set re {a+}; ::regexp $re $s}}";
+    let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
+    let registry = CommandRegistry::build_default().project_for_profile(profile);
+    let bindings = SourceCommandBindings::analyse_with_options(
+        source,
+        tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+        &registry,
+        SourceAnalysisOptions {
+            invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
+            native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
+                mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    );
+    let offset = u32::try_from(source.find("::regexp").unwrap()).unwrap();
+    let binding = bindings.invocation_at_source("::regexp", offset);
+    assert!(binding.proved_handler_target().is_some(), "{binding:#?}");
 }

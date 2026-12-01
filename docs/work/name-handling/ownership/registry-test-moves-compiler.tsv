@@ -15,7 +15,7 @@
 #   P03: analyser/handlers analyser/oo analyser/param_traits analyser/state; 730 in scope, a 512, b 201, c 17; tests/it_4/unit_p03/; sonnet; DONE 28 November 2026 (613 moved, 49 rewritten, 68 deleted, recorded under plan item 499)
 #   P04: 28 modules (rows below); 807 in scope, a 587, b 194, c 26; tests/it_5/unit_p04/; sonnet; DONE 1 December 2026 (807: about 665 moved or rewritten, 142 deleted, recorded under plan item 499)
 #   P05: 73 modules (rows below); 747 in scope, a 333, b 250, c 164; tests/it_2/unit_p05/; opus; DONE 28 November 2026 (379 moved, 136 rewritten, 232 deleted, recorded under plan item 499)
-#   P06: 73 modules (rows below); 533 in scope, a 171, b 222, c 140; tests/it_3/unit_p06/; opus; PAUSED: 366 left (167 moved 28 November 2026; see ownership/264a-wip/p06-notes.txt)
+#   P06: 73 modules (rows below); 533 in scope, a 171, b 222, c 140; tests/it_3/unit_p06/; opus; DONE 1 December 2026 (167 moved, 108 trimmed, 21 rewritten, 237 deleted, recorded under plan item 499)
 #   P07: optimiser registry_invocation; 746 in scope, a 375, b 297, c 74; tests/it_4/unit_p07/; opus; DONE 1 December 2026 (495 moved, 38 trimmed, 18 rewritten, 195 deleted, recorded under plan item 499)
 #   P08: cfg_builder lowering; 571 in scope, a 316, b 204, c 51; tests/it_5/unit_p08/; opus; DONE 1 December 2026 (405 moved, 124 rewritten, 42 deleted, recorded under plan item 499)
 #   P09: irules_checks shimmer taint taint_interproc; 525 in scope, a 180, b 311, c 34; tests/it_2/unit_p09/; opus; IN PROGRESS: 342 of 525 so far; 183 left in taint::tests

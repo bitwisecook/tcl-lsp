@@ -25,6 +25,12 @@ use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_compiler::ir::CommandBindingSites;
 use tcl_names::command::BindingKind;
+//
+//
+//
+//
+
+use tcl_names::namespace::SourceNamespaceKey;
 
 fn native_fixture(
     source: &str,
@@ -105,4 +111,85 @@ fn original_cfg_binding_replay_keeps_native_move_and_delete_horizons() {
     );
     assert!(flow.rebound_names().contains("::set"));
     assert!(flow.rebound_names().contains("::saved_set"));
+}
+
+#[test]
+fn original_cfg_lookup_uses_per_point_native_namespace_not_reported_function_name() {
+    crate::install_surfaces();
+    // naming.compiler.original-analysis-metadata-context
+    // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
+    let (_owner, unit, context) = native_fixture("set result VALUE");
+    let mut cfg = unit.top_level.cfg.clone();
+    cfg.name = "::unrelated::display_name".into();
+    cfg.namespace_context = Some(Box::new(SourceNamespaceKey::authored("::unrelated")));
+    let flow = analyse_command_binding(&cfg, context.commands(), &[]);
+    assert!(flow.is_original_builtin_at(cfg.entry, 0, "set"));
+    assert!(!flow.has_wildcard());
+    assert!(flow.rebound_names().is_empty());
+}
+
+#[test]
+fn original_cfg_lookup_refuses_missing_foreign_and_changed_source_metadata() {
+    crate::install_surfaces();
+    // naming.compiler.original-analysis-metadata-context
+    // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
+    let (_owner, unit, context) = native_fixture("set result VALUE");
+    let cfg = &unit.top_level.cfg;
+    assert!(
+        analyse_command_binding(cfg, context.commands(), &[])
+            .is_original_builtin_at(cfg.entry, 0, "set")
+    );
+    let mut erased = cfg.clone();
+    erased.command_binding_sites.clear();
+    assert!(erased.executed_source.is_some());
+    assert_eq!(
+        analyse_command_binding(&erased, context.commands(), &[])
+            .binding_at(erased.entry, 0, "set")
+            .kind,
+        BindingKind::Unknown
+    );
+}
+
+#[test]
+fn original_cfg_logical_lookup_keeps_its_positive_owner_separate_from_native_names() {
+    crate::install_surfaces();
+    // naming.compiler.original-analysis-metadata-context
+    // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
+    let profile = tcl_dialect::DialectProfile::plain_tcl();
+    let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
+    let context =
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
+    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        profile,
+        profile,
+        Arc::clone(&context),
+        config,
+    );
+    let entry = SourceAnalysisEntry::for_logical_source(&input).unwrap();
+    let unit = CompilationUnit::build_with_analysis_input(
+        "set result VALUE",
+        UnitBuildOptions {
+            registry: context.commands(),
+            defer_top_level: false,
+            config,
+            dialect: Some(profile),
+            external_call_sites: None,
+            declared_commands: None,
+        },
+        Some(&entry),
+        &input,
+    );
+    let mut cfg = unit.top_level.cfg.clone();
+    let tokens = CommandBindingSites::unanimous_statement_source_tokens(
+        &cfg.command_binding_sites,
+        &cfg.blocks[&cfg.entry].statements[0],
+    )
+    .unwrap();
+    let original = tokens.source_binding.as_ref().unwrap();
+    assert!(original.original_head_name_input(tokens).is_none());
+    cfg.name = "::unrelated::display_name".into();
+    assert!(
+        analyse_command_binding(&cfg, context.commands(), &[])
+            .is_original_builtin_at(cfg.entry, 0, "set")
+    );
 }

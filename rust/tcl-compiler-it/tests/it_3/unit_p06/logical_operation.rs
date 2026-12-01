@@ -19,6 +19,10 @@ use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::command_binding::SourceInvocationBinding;
 use tcl_compiler::command_binding::*;
+//
+//
+//
+//
 
 fn input() -> ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
@@ -226,4 +230,166 @@ fn logical_original_operation_refusals_do_not_recover_from_reporting_state() {
             "{source}"
         );
     }
+}
+
+#[test]
+fn logical_source_prefix_words_keep_actual_alias_lineage_without_name_key_policy() {
+    crate::install_surfaces();
+    let profile = tcl_registry::model::ingress::resolve_environment("f5-irules")
+        .analyser_profile()
+        .clone();
+    let profile = profile.intern();
+    assert!(
+        tcl_native_model::InvocationDialect::of_profile(profile)
+            .authored_name_policy()
+            .is_none()
+    );
+    let context =
+        tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
+    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        profile,
+        profile,
+        context,
+        tcl_lexer::LexerConfig {
+            escapes: tcl_registry::model::ingress::resolve_environment("tcl8.6")
+                .analyser_profile()
+                .grammar
+                .escapes,
+            ..tcl_lexer::LexerConfig::for_profile(Some(profile))
+        },
+    );
+    for source in [
+        "interp alias {} idx {} string index held; idx 1",
+        "interp alias {} inner {} string index held; interp alias {} idx {} inner; idx 1",
+    ] {
+        let analysis = Analyser::new()
+            .with_resolved_input(input.clone())
+            .analyse(source, "presentation-only");
+        let offset = u32::try_from(source.rfind("idx 1").unwrap()).unwrap();
+        let binding = analysis
+            .retained_command_realm()
+            .unwrap()
+            .invocation_at_source("", offset);
+        let [target] = binding.targets.as_slice() else {
+            panic!("actual single Logical alias target")
+        };
+        assert!(target.original_prepended_name_inputs().is_none());
+    }
+}
+
+#[test]
+fn logical_captured_prefix_keeps_original_words_without_native_prefix_permission() {
+    crate::install_surfaces();
+    for source in [
+        "interp alias {} branch {} if 1\nbranch {puts $value}",
+        "interp alias {} inner {} if 1\ninterp alias {} branch {} inner\nbranch {puts $value}",
+    ] {
+        let input = input();
+        let analysis = Analyser::new()
+            .with_resolved_input(input.clone())
+            .analyse(source, "tcl");
+        let head = u32::try_from(source.rfind("branch {").unwrap()).unwrap();
+        let binding = analysis
+            .retained_command_realm()
+            .unwrap()
+            .invocation_at_source("", head);
+        let [target] = binding.targets.as_slice() else {
+            panic!("one actual Logical alias target")
+        };
+        assert!(target.original_prepended_name_inputs().is_none());
+        assert!(binding.proved_handler_target().is_none());
+        let mut changed = input.lexer_config();
+        changed.strict_quoting = !changed.strict_quoting;
+        let mut changed = target.clone();
+        changed.prepended[0] =
+            tcl_compiler::registry_invocation::EffectiveInvocationWord::Literal("0".to_owned());
+    }
+}
+
+#[test]
+fn logical_dispatch_projection_keeps_exact_targets_without_native_receipts() {
+    crate::install_surfaces();
+    // naming.source.logical-original-operation-transfer
+    // docs/design/analysis/name-resolution-proofs/logical-original-operation-transfer.md
+    let input = input();
+    for (source, captured) in [
+        ("package require Tcl", false),
+        (
+            "interp alias {} ensure {} package require; ensure Tcl",
+            true,
+        ),
+        (
+            "interp alias {} ::assuré {} package require; ::assuré Tcl",
+            true,
+        ),
+    ] {
+        let binding = final_binding(source, &input);
+        let target = binding
+            .proved_target()
+            .expect("original Logical source target");
+        assert!(target.registry_backed, "{source}");
+        assert_eq!(
+            target.prepended,
+            if captured {
+                vec![
+                    tcl_compiler::registry_invocation::EffectiveInvocationWord::Literal(
+                        "require".into(),
+                    ),
+                ]
+            } else {
+                Vec::new()
+            },
+            "{source}",
+        );
+        assert!(
+            binding
+                .original_recorded_head_name_input()
+                .is_none_or(|head| {
+                    head.policy().authority()
+                        == tcl_syntax::naming::NamePolicyAuthority::AuthoredSimulation
+                })
+        );
+        assert!(binding.proved_handler_target().is_none());
+        assert!(binding.proved_execution_target().is_none());
+        assert!(binding.native_handler_envelope.is_none());
+        assert!(binding.variable_context.execution_name_policy.is_none());
+        assert!(binding.variable_context.interpreter.is_none());
+        assert!(binding.variable_context.execution.is_none());
+    }
+}
+
+#[test]
+fn logical_dispatch_projection_refuses_missing_changed_and_uninterpreted_owners() {
+    crate::install_surfaces();
+    // naming.source.logical-original-operation-transfer
+    // docs/design/analysis/name-resolution-proofs/logical-original-operation-transfer.md
+    use tcl_compiler::command_binding::SourceCommandBindings;
+
+    let input = input();
+    let actual = input.context_registry();
+    let source = "interp alias {} ensure {} package require; ensure Tcl";
+    let offset = u32::try_from(source.rfind("ensure Tcl").unwrap()).unwrap();
+    let bindings = SourceCommandBindings::analyse_with_options(
+        source,
+        input.lexer_config(),
+        actual.commands(),
+        SourceAnalysisOptions::for_logical_source(&input).unwrap(),
+    );
+    // The caller's reporting name never selects the target. The immutable
+    // point retains the original interpreted head at this exact source site.
+    assert!(
+        bindings
+            .invocation_at_source("different", offset)
+            .proved_target()
+            .is_some()
+    );
+    let dynamic = final_binding(
+        "interp alias {} ensure {} package require; $unknown Tcl",
+        &input,
+    );
+    assert!(dynamic.unknown);
+    assert_eq!(
+        dynamic.targets,
+        [] as [tcl_compiler::command_binding::SourceCommandTarget; 0]
+    );
 }

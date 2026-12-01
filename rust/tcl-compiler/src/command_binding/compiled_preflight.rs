@@ -1899,6 +1899,3 @@ fn c84_command_size_end(source: &[u8], mut end: usize) -> usize {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;

@@ -265,11 +265,6 @@ impl OriginalDiagnosticFrameEntry {
                 == Some(source.text.bytes())
     }
 
-    #[cfg(test)]
-    pub(super) fn owns_invocation(&self, binding: &super::SourceInvocationBinding) -> bool {
-        binding.variable_frame == *self.frame()
-    }
-
     pub(super) fn owns_frame(
         &self,
         bindings: &SourceCommandBindings,
@@ -500,19 +495,3 @@ struct OriginalDeclarationWordSource<'a> {
     config: tcl_lexer::LexerConfig,
     dialect: tcl_native_model::InvocationDialect,
 }
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod original_nested_root_activation_purpose_tests;
-
-#[cfg(test)]
-#[path = "logical_purpose_tests.rs"]
-mod logical_purpose_tests;
-
-#[cfg(test)]
-mod original_logical_declaration_receipt_tests;
-
-#[cfg(test)]
-mod authored_source_parent_tests;

@@ -54,3 +54,39 @@ fn restored_body_receipts_stay_in_original_namespace_context() {
         );
     }
 }
+
+fn native_bindings(source: &str) -> (tcl_vm::Vm, SourceCommandBindings) {
+    let owner = tcl_registry::model::ingress::static_context_for("tcl8.6");
+    let registry = owner.commands();
+    let profile = registry.profile().unwrap();
+    let (runtime, entry) =
+        crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
+    let bindings = SourceCommandBindings::analyse_with_options(
+        source,
+        tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+        registry,
+        SourceAnalysisOptions {
+            native_entry: Some(&entry),
+            invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
+            native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
+                mode: tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject,
+                frame: tcl_registry::native_compilation::NativeCompilationFrame::ScriptCode,
+                loop_depth: 0,
+                catch_depth: Some(0),
+            },
+            ..Default::default()
+        },
+    );
+    (runtime, bindings)
+}
+
+#[test]
+fn receiver_declaration_key_does_not_supply_runtime_namespace() {
+    crate::install_surfaces();
+    let source = "namespace eval N {oo::class create C {method p {} {set local 1}}}";
+    let (_owner, bindings) = native_bindings(source);
+    let offset = u32::try_from(source.find("set local").unwrap()).unwrap();
+    let binding = bindings.invocation_at_source("set", offset);
+    assert!(!binding.variable_context.namespace_known);
+    assert!(binding.variable_context.namespace_identity.is_none());
+}

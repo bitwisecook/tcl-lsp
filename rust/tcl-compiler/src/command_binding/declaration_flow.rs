@@ -384,22 +384,6 @@ pub(crate) struct DeclarationFlowReport {
     reads: BTreeMap<String, tcl_lexer::Span>,
     reached: BTreeSet<u32>,
     represented: BTreeSet<u32>,
-    #[cfg(test)]
-    conditional_handler_sites: BTreeSet<u32>,
-    #[cfg(test)]
-    conditional_loop_sites: BTreeSet<u32>,
-    #[cfg(test)]
-    conditional_list_append_sites: BTreeSet<u32>,
-    #[cfg(test)]
-    conditional_literal_index_sites: BTreeSet<u32>,
-    #[cfg(test)]
-    conditional_list_events: Vec<representation::ListEventState>,
-    #[cfg(test)]
-    conditional_substitution_entries: BTreeSet<u32>,
-    #[cfg(test)]
-    conditional_body_contexts: Vec<Arc<ConditionalRepresentationBodyContext>>,
-    #[cfg(test)]
-    conditional_loop_exits: Vec<(u32, usize, usize, usize, usize)>,
     unavailable_before: BTreeSet<u32>,
     unavailable: bool,
     unknown_reads: bool,
@@ -986,12 +970,6 @@ struct Builder<'a> {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod declared_procedure_source_read_occurrence_tests;
-
-#[cfg(test)]
-mod conditional_declared_read_point_tests;
 
 #[cfg(test)]
 mod logical_boolean_literal_condition_tests;

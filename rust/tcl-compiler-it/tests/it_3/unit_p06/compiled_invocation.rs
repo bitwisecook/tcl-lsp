@@ -22,6 +22,10 @@ use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationFrame;
 use tcl_registry::native_compilation::NativeCompilationMode;
 use tcl_registry::native_compilation::NativeCompilationSelection;
+//
+//
+//
+//
 
 fn analyse(
     source: &str,
@@ -532,4 +536,47 @@ fn procedure_compilation_is_distinct_from_direct_file_entry() {
             .is_some_and(|target| target.registry_backed),
         "{proof:#?}"
     );
+}
+
+#[test]
+fn unknown_compiler_protocol_can_retain_handler_identity_without_an_opcode() {
+    crate::install_surfaces();
+    let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
+    let analysis = SourceCommandBindings::analyse_with_options(
+        "set x 1",
+        tcl_lexer::LexerConfig::for_dialect("f5-irules"),
+        registry,
+        SourceAnalysisOptions {
+            invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
+                registry.profile().expect("selected F5 profile"),
+            )),
+            native_compilation: NativeCompilationContext {
+                mode: NativeCompilationMode::BytecodeObject,
+                frame: NativeCompilationFrame::ScriptCode,
+                catch_depth: Some(0),
+                loop_depth: 0,
+            },
+            ..SourceAnalysisOptions::default()
+        },
+    );
+    let proof = analysis.invocation_at_source("set", 0);
+    assert!(proof.compiled_execution_unknown());
+    assert!(proof.proved_execution_target().is_none());
+}
+
+#[test]
+fn original_chunk_compiler_selection_survives_unknown_runtime_occupancy() {
+    crate::install_surfaces();
+    // Implementation proof: naming.compiler.chunk-selection-runtime-occupancy
+    // docs/design/analysis/name-resolution-proofs/chunk-selection-runtime-occupancy.md
+    let source = "proc opaque {} {unknown}; opaque; set x VALUE";
+    let offset = u32::try_from(source.find("set x").unwrap()).unwrap();
+    for version in tcl_dialect::TclVersion::ALL {
+        let unknown = analyse(source, version, NativeCompilationMode::Unknown);
+        let binding = unknown.invocation_at_source("set", offset);
+        assert_eq!(
+            binding.native_compilation_admission_selection(),
+            NativeCompilationSelection::Unknown
+        );
+    }
 }

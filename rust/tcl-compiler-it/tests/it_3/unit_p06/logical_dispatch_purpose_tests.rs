@@ -18,6 +18,10 @@
 use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::command_binding::compiler_inventory::SourceRuntimeReachability;
 use tcl_compiler::command_binding::*;
+//
+//
+//
+//
 
 #[test]
 fn original_native_and_explicit_standalone_dispatch_keep_their_reached_purpose() {
@@ -63,4 +67,145 @@ fn original_native_and_explicit_standalone_dispatch_keep_their_reached_purpose()
     assert!(standalone.logical_source_name_advice_input().is_none());
     assert!(standalone.proved_execution_target().is_some());
     drop(owner);
+}
+
+fn logical_input() -> ResolvedAnalysisInput {
+    let profile = tcl_dialect::DialectProfile::plain_tcl();
+    ResolvedAnalysisInput::new(
+        profile,
+        profile,
+        tcl_registry::model::ingress::resolve_known_environment("tcl8.6")
+            .expect("known fixture provider")
+            .default_context_registry(),
+        tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
+    )
+}
+
+fn logical_original_statement(
+    input: &ResolvedAnalysisInput,
+    source: &str,
+    offset: u32,
+) -> tcl_compiler::ir::CommandTokens {
+    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
+        input.borrowed_context_registry().commands(),
+        input.lexer_config(),
+    )
+    .with_resolved_analysis_input(input.clone());
+    lowerer.lower(source);
+    let module = lowerer.finish_module(source);
+    assert_eq!(module.source_metadata_input.as_ref(), Some(input));
+    assert_eq!(module.lexer_config, input.lexer_config());
+    let mut found = Vec::new();
+    let mut collect = |statement: &tcl_compiler::ir::Statement| {
+        if statement.span().start() == offset {
+            found.push(
+                statement
+                    .tokens()
+                    .expect("original statement vector")
+                    .clone(),
+            );
+        }
+    };
+    tcl_compiler::ir::for_each_statement(&module.top_level, &mut collect);
+    for procedure in module.procedures.values() {
+        tcl_compiler::ir::for_each_statement(&procedure.body, &mut collect);
+    }
+    assert_eq!(found.len(), 1);
+    found.pop().unwrap()
+}
+
+#[test]
+fn original_logical_root_and_nested_dispatch_keep_conditional_targets_and_original_owners() {
+    crate::install_surfaces();
+    // naming.source.logical-original-operation-transfer
+    // docs/design/analysis/name-resolution-proofs/logical-original-operation-transfer.md
+    let input = logical_input();
+    let context = input.context_registry();
+    for (source, selected, _captured, nested) in [
+        ("package require Tcl", "package require Tcl", false, false),
+        (
+            "interp alias {} ensure {} package require; ensure Tcl",
+            "ensure Tcl",
+            true,
+            false,
+        ),
+        (
+            "proc subject {} {package require Tcl}",
+            "package require Tcl",
+            false,
+            true,
+        ),
+        (
+            "interp alias {} ensure {} package require; proc subject {} {ensure Tcl}",
+            "ensure Tcl",
+            true,
+            true,
+        ),
+    ] {
+        let bindings = SourceCommandBindings::analyse_with_options(
+            source,
+            input.lexer_config(),
+            context.commands(),
+            SourceAnalysisOptions::for_logical_source(&input).unwrap(),
+        );
+        let offset = u32::try_from(source.rfind(selected).unwrap()).unwrap();
+        let original = bindings.invocation_at_source("caller label", offset);
+        // A declaration-only body uses the actual Lowerer's stamped source
+        // vector. Its conditional source target does not denote dispatch.
+        let tokens = nested.then(|| logical_original_statement(&input, source, offset));
+        let binding = tokens.as_ref().map_or(&original, |tokens| {
+            tokens
+                .source_binding
+                .as_ref()
+                .expect("original declaration binding")
+        });
+        assert!(binding.execution_is_unknown());
+        assert!(binding.proved_execution_target().is_none());
+        assert!(binding.proved_handler_target().is_none());
+        assert!(binding.native_handler_envelope.is_none());
+        assert!(binding.variable_context.execution_name_policy.is_none());
+        assert!(binding.original_recorded_head_name_input().is_none());
+        let site = binding.invocation_site().expect("original point");
+        assert_eq!(site.offset, offset);
+        assert_eq!(
+            site.source.source_image(),
+            &tcl_lexer::SourceImage::document(source)
+        );
+    }
+}
+
+#[test]
+fn original_logical_dispatch_condition_requires_exact_retained_input_and_availability() {
+    crate::install_surfaces();
+    // naming.source.logical-original-operation-transfer
+    // docs/design/analysis/name-resolution-proofs/logical-original-operation-transfer.md
+    let input = logical_input();
+    let context = input.context_registry();
+    let source = "package require Tcl";
+    let bindings = SourceCommandBindings::analyse_with_options(
+        source,
+        input.lexer_config(),
+        context.commands(),
+        SourceAnalysisOptions::for_logical_source(&input).unwrap(),
+    );
+    assert_eq!(
+        bindings.invocation_at_source("", 0).runtime_reachability(),
+        SourceRuntimeReachability::Conditional
+    );
+    let unknown = SourceCommandBindings::analyse_with_options(
+        source,
+        input.lexer_config(),
+        context.commands(),
+        SourceAnalysisOptions {
+            unknown_entry: true,
+            ..Default::default()
+        },
+    )
+    .invocation_at_source("", 0);
+    assert!(unknown.logical_source_name_advice_input().is_none());
+    assert_ne!(
+        unknown.runtime_reachability(),
+        SourceRuntimeReachability::Conditional
+    );
+    assert!(unknown.proved_handler_target().is_none());
 }

@@ -23,6 +23,11 @@ use tcl_compiler::command_binding::SourceCommandBindings;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceImage;
 use tcl_lexer::Span;
+//
+//
+//
+//
+
 #[test]
 fn incomplete_original_braced_body_owns_geometry_without_a_complete_word() {
     crate::install_surfaces();
@@ -64,4 +69,72 @@ fn incomplete_original_braced_body_owns_geometry_without_a_complete_word() {
             )
             .is_none()
     );
+}
+
+fn inspect(
+    source: &str,
+    child: &str,
+    unknown_entry: bool,
+) -> (SourceCommandBindings, tcl_compiler::ir::CommandTokens) {
+    let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
+    let dialect = tcl_native_model::InvocationDialect::of_profile(registry.profile().unwrap());
+    let config = LexerConfig::from_grammar(dialect.lexer_grammar);
+    let bindings = SourceCommandBindings::analyse_with_options(
+        source,
+        config,
+        registry,
+        tcl_compiler::command_binding::SourceAnalysisOptions {
+            invocation_dialect: Some(dialect),
+            unknown_entry,
+            ..Default::default()
+        },
+    );
+    let offset = u32::try_from(source.find(child).unwrap()).unwrap();
+    let segments =
+        tcl_source::segment::segment_commands_with_offset_and_config(child, offset, config);
+    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        &tcl_lexer::SourceMap::new(source),
+        config,
+        &segments[0],
+    );
+    bindings.stamp_original_tokens(&mut tokens);
+    (bindings, tokens)
+}
+
+#[test]
+fn incomplete_original_body_prefix_has_grammar_without_a_complete_body() {
+    crate::install_surfaces();
+    // Implementation contract: naming.source.incomplete-body-header-metadata
+    // docs/design/analysis/name-resolution-proofs/incomplete-body-header-metadata.md
+    let source = "proc p {} \"puts ";
+    let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
+    let config = LexerConfig::from_grammar(registry.profile().unwrap().grammar);
+    let image = SourceImage::document(source);
+    let region = Span::new(0, u32::try_from(image.len()).unwrap());
+    let fatal = tcl_lexer::native_script_words_in(image.clone(), region, config)
+        .unwrap()
+        .fatal_tail
+        .unwrap();
+    assert_eq!(fatal.cut.message, tcl_lexer::MISSING_QUOTE);
+    let segments =
+        tcl_source::segment::segment_commands_image_with_offset_and_config(&image, 0, config)
+            .unwrap();
+    // Editor recovery flags do not supply the original parser's cut.
+    assert!(!segments[0].is_partial);
+    let (_bindings, tokens) = inspect(source, "puts ", false);
+    let binding = tokens.source_binding.as_ref().unwrap();
+    assert!(binding.original_normal_result(&tokens).is_none());
+    assert!(!binding.original_invocation_completes_normally(&tokens));
+    let mut changed = tokens.clone();
+    let tcl_source::words::WordExpr::Literal { text, .. } = &mut changed.word_exprs[0] else {
+        panic!("literal original head");
+    };
+    *text = "foreign".into();
+    let (_unknown, _tokens) = inspect(source, "puts ", true);
+    let mut foreign_registry = tcl_registry::CommandRegistry::build_default()
+        .project_for_profile(registry.profile().unwrap());
+    foreign_registry.insert(tcl_registry::CommandSpec {
+        name: "extra",
+        ..tcl_registry::CommandSpec::DEFAULT
+    });
 }

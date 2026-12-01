@@ -18,8 +18,6 @@
 
 //! Static layout projections of one immutable lookup point.
 
-#[cfg(test)]
-use crate::command_binding::SourceOriginLexical;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
@@ -65,73 +63,5 @@ impl LayoutProjectionMemo {
             .entry(key)
             .or_insert(projected)
             .clone()
-    }
-
-    #[cfg(test)]
-    pub(super) fn len(&self) -> usize {
-        self.projections.lock().unwrap().len()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_memoised_projection_is_the_projection_and_is_shared_by_the_point() {
-        let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-        let unit =
-            crate::compilation_unit::CompilationUnit::build_for("set x value", registry, false);
-        let tokens = unit
-            .ir_module
-            .top_level
-            .statements
-            .iter()
-            .filter_map(|statement| {
-                unit.ir_module
-                    .top_level
-                    .retained_source_tokens_for_statement(statement)
-            })
-            .find(|tokens| tokens.argv_texts.first().is_some_and(|head| head == "set"))
-            .unwrap()
-            .clone();
-        let binding = tokens.source_binding.as_ref().unwrap();
-        let snapshot = binding.lookup_state.as_ref().unwrap();
-        let site = binding.invocation_site().unwrap();
-        let config = binding.original_lexer_config_for_tokens(&tokens).unwrap();
-        let head = site
-            .source
-            .original_lexical_command(tokens.words(), site.offset, config)
-            .unwrap()
-            .native_words()
-            .first()
-            .unwrap()
-            .clone();
-        let key = LayoutProjectionKey {
-            namespace: binding.lookup_namespace_key.clone(),
-            head,
-            config,
-            dialect: snapshot.state.source_variables.invocation_dialect.unwrap(),
-            logical_source: false,
-        };
-        let direct = |key: &LayoutProjectionKey| {
-            super::super::original_static_layout_projection(
-                snapshot,
-                &key.namespace,
-                &key.head,
-                key.config,
-                key.dialect,
-                key.logical_source,
-            )
-        };
-        let memo = LayoutProjectionMemo::default();
-        let first = memo.get_or_project(key.clone(), direct).unwrap();
-        assert_eq!(Some(first.as_ref().clone()), direct(&key));
-        let second = memo
-            .get_or_project(key, |_| unreachable!("a second projection"))
-            .unwrap();
-        assert!(Arc::ptr_eq(&first, &second));
-        assert_eq!(memo.len(), 1);
-        assert_eq!(memo.clone().len(), 0);
     }
 }

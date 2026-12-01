@@ -413,6 +413,3 @@ struct DefinitionReferenceScope {
     parameters: tcl_dialect::ParameterGrammar,
     receiver: SourceMethodReceiver,
 }
-
-#[cfg(test)]
-mod tests;

@@ -16,6 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use tcl_compiler::registry_invocation::source_structure::original_project_source_load_at;
+//
+//
+//
+//
 
 fn source_load(
     source: &str,
@@ -128,4 +132,105 @@ fn deep_return_uses_the_completed_chain_without_renewing_the_opaque_child_prefix
         load.conditional_continuation_with_outcome(&parent, &foreign_child, &outcome)
             .is_none()
     );
+}
+
+#[test]
+fn suffix_view_reuses_the_same_kernel_and_refuses_whole_document_or_foreign_parent() {
+    crate::install_surfaces();
+    let source = "source first.tcl; set after ONE; source second.tcl";
+    let parent = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let load = source_load(source, &parent, "source first");
+    let point = load.source_point_entry(&parent).unwrap();
+    let child = tcl_compiler::analyser::Analyser::new()
+        .analyse_with_source_point_entry("", "tcl8.6", &point)
+        .unwrap();
+    let continuation = load.conditional_continuation(&parent, &child).unwrap();
+    let regions = continuation.source_regions(&parent, &child).unwrap();
+    assert_eq!(regions.regions().len(), 1);
+    assert!(!regions.complete()); // second source remains unavailable
+    assert!(regions.normal_outcome().is_none());
+    assert_eq!(
+        continuation.source_regions(&parent, &child),
+        Some(regions.clone())
+    );
+    let retained_region = regions.regions()[0].clone();
+    drop(regions);
+    let regions = continuation.source_regions(&parent, &child).unwrap();
+    assert_eq!(regions.regions().first(), Some(&retained_region));
+    let region = &regions.regions()[0];
+    let view = tcl_compiler::analyser::Analyser::new()
+        .analyse_source_region(region, &parent, &child)
+        .unwrap();
+    assert!(region.matches_region_analysis(&view));
+    assert_eq!(view.original_source_region(), Some(region));
+    let actual = view.retained_command_realm().unwrap().source_bindings_ref();
+    assert!(actual.invocation_unpositioned("set").unknown);
+    assert!(actual.projection_at_source("set", 0).unknown);
+    assert!(!region.owns_original_command_at(&view, 0));
+    assert!(region.owns_original_command_at(
+        &view,
+        u32::try_from(source.find("set after").unwrap()).unwrap()
+    ));
+    assert!(
+        !region
+            .owns_original_command_at(&view, u32::try_from(source.find("ONE").unwrap()).unwrap())
+    );
+    assert!(
+        source_load(source, &view, "source second")
+            .source_point_entry(&view)
+            .is_some()
+    );
+    let foreign_parent = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    assert!(
+        tcl_compiler::analyser::Analyser::new()
+            .analyse_source_region(region, &foreign_parent, &child)
+            .is_none()
+    );
+    let mut unavailable = view.clone();
+    unavailable.body_lexer_config = None;
+    assert!(!region.matches_region_analysis(&unavailable));
+}
+
+#[test]
+fn ordered_namespace_suffixes_restore_the_actual_inner_frame_before_outer_walk() {
+    crate::install_surfaces();
+    let source = "namespace eval app {source child.tcl; set inner INSIDE}; set outer OUTSIDE";
+    let parent = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let load = source_load(source, &parent, "source child");
+    let point = load.source_point_entry(&parent).unwrap();
+    let child = tcl_compiler::analyser::Analyser::new()
+        .analyse_with_source_point_entry("", "tcl8.6", &point)
+        .unwrap();
+    let regions = load
+        .conditional_continuation(&parent, &child)
+        .unwrap()
+        .source_regions(&parent, &child)
+        .unwrap();
+    assert_eq!(regions.regions().len(), 2);
+    assert!(regions.complete());
+    let inner = &regions.regions()[0];
+    let outer = &regions.regions()[1];
+    assert!(
+        regions
+            .normal_outcome()
+            .unwrap()
+            .matches_prefix_analysis(&parent)
+    );
+    let inner_view = tcl_compiler::analyser::Analyser::new()
+        .analyse_source_region(inner, &parent, &child)
+        .unwrap();
+    let outer_view = tcl_compiler::analyser::Analyser::new()
+        .analyse_source_region(outer, &parent, &child)
+        .unwrap();
+    assert!(inner.matches_region_analysis(&inner_view));
+    assert!(!inner.matches_region_analysis(&outer_view));
+    let mut reused = tcl_compiler::analyser::Analyser::new();
+    let same_inner = reused
+        .analyse_source_region(inner, &parent, &child)
+        .unwrap();
+    assert!(inner.matches_region_analysis(&same_inner));
+    let fresh = reused.analyse("proc fresh {} {}", "tcl8.6");
+    assert!(fresh.original_source_region().is_none());
+    assert!(fresh.all_procs.contains_key("::fresh"));
+    assert!(!fresh.all_procs.contains_key("::app::fresh"));
 }

@@ -22,6 +22,10 @@
 use tcl_compiler::command_binding::SourceInvocationBinding;
 use tcl_compiler::command_binding::*;
 use tcl_names::command::BindingKind;
+//
+//
+//
+//
 
 fn at(source: &str) -> SourceInvocationBinding {
     let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
@@ -178,4 +182,74 @@ fn navigation_treats_evaluated_command_bytes_as_names() {
     ] {
         assert_eq!(point.command_reference(word).unwrap().slot(), Some(slot));
     }
+}
+
+#[test]
+fn original_alias_reference_owns_post_argument_target_and_captured_prefix() {
+    crate::install_surfaces();
+    for version in tcl_dialect::TclVersion::ALL {
+        let source = "proc first args {}; proc second args {}; interp alias {} alias {} first PREFIX; alias; alias [interp alias {} alias {} second]";
+        let before_offset = source.find("; alias;").unwrap() + 2;
+        let after_offset = source.find("alias [").unwrap();
+        let before = original_at(source, before_offset, version);
+        let before_reference = before
+            .original_evaluated_command_reference()
+            .expect("original alias before replacement");
+        let prefix = before
+            .original_alias_target_for_reference(&before_reference)
+            .expect("same-point alias recipe");
+        assert_eq!(prefix.name_input().bytes(), b"first");
+        let after = original_at(source, after_offset, version);
+        let after_reference = after
+            .original_evaluated_command_reference()
+            .expect("post-argv replacement alias");
+        let replacement = after
+            .original_alias_target_for_reference(&after_reference)
+            .expect("current alias recipe");
+        assert_eq!(replacement.name_input().bytes(), b"second");
+        assert_eq!(replacement.arguments(), []);
+        assert_ne!(
+            before_reference.called_implementation_allocation(),
+            after_reference.called_implementation_allocation()
+        );
+        assert!(
+            after
+                .original_alias_target_for_reference(&before_reference)
+                .is_none()
+        );
+    }
+}
+
+#[test]
+fn navigation_does_not_search_unrelated_tails_or_unknown_paths() {
+    crate::install_surfaces();
+    let point = at("namespace eval unrelated {proc target {} {}}; set checkpoint READY");
+    assert!(point.command_reference("target").is_none());
+    let unknown = point.clone();
+    assert!(unknown.command_reference("target").is_none());
+    assert_eq!(
+        unknown
+            .command_reference("::unrelated::target")
+            .unwrap()
+            .slot(),
+        Some("::unrelated::target")
+    );
+}
+
+#[test]
+fn indirect_alias_reference_keeps_the_new_called_slot_after_class_rename() {
+    crate::install_surfaces();
+    let source = "oo::class create C {}; rename C savedClass; interp alias {} C {} list ALIAS; set ns ::; ${ns}C";
+    let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
+    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+        source,
+        tcl_lexer::LexerConfig::for_profile(context.commands().profile()),
+        context.commands(),
+    );
+    let offset = u32::try_from(source.find("${ns}C").unwrap()).unwrap();
+    let point = bindings.invocation_at_source("::C", offset);
+    let reference = point.command_reference("::C");
+    let reference = reference.unwrap();
+    assert!(reference.definition().is_none());
+    assert!(reference.linked_definition().is_none());
 }

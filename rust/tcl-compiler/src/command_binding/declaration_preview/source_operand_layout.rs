@@ -90,11 +90,6 @@ pub(in super::super) struct OriginalDeclarationSourceOperation {
 }
 
 impl OriginalDeclarationSourceOperandLayout {
-    #[cfg(test)]
-    pub(in super::super) const fn dialect(&self) -> tcl_native_model::InvocationDialect {
-        self.dialect
-    }
-
     pub(in super::super) fn metadata_advice(
         &self,
         tokens: &crate::ir::CommandTokens,

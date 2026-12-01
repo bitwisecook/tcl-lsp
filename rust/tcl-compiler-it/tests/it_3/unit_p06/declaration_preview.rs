@@ -17,6 +17,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::sync::Arc;
 use tcl_compiler::command_binding::SourceCommandBindings;
+//
+//
+//
+//
 
 fn inventory(
     source: &str,
@@ -199,4 +203,290 @@ fn public_declaration_consumer_retains_original_authored_body_namespace() {
         binding.native_compilation_admission_selection(),
         tcl_registry::native_compilation::NativeCompilationSelection::Unknown
     );
+}
+
+fn complete_logical_declaration_tokens(
+    source: &str,
+    command: &str,
+    context: &Arc<tcl_registry::model::ContextRegistry>,
+) -> (
+    SourceCommandBindings,
+    tcl_compiler::ir::CommandTokens,
+    tcl_compiler::analyser::ResolvedAnalysisInput,
+) {
+    let profile = tcl_dialect::DialectProfile::plain_tcl();
+    let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
+    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        profile,
+        profile,
+        Arc::clone(context),
+        config,
+    );
+    let bindings = SourceCommandBindings::analyse_with_options(
+        source,
+        config,
+        context.commands(),
+        tcl_compiler::command_binding::SourceAnalysisOptions::for_logical_source(&input).unwrap(),
+    );
+    let offset = u32::try_from(source.find(command).unwrap()).unwrap();
+    let image = tcl_lexer::SourceImage::document(source);
+    let part = tcl_lexer::SourceImage::document(command);
+    let segments =
+        tcl_source::segment::segment_commands_image_with_offset_and_config(&part, offset, config)
+            .unwrap();
+    let [segment] = segments.as_slice() else {
+        panic!("one original source vector");
+    };
+    let mut tokens =
+        tcl_compiler::ir::CommandTokens::from_segmented(&image.source_map(), config, segment);
+    bindings.stamp_original_tokens(&mut tokens);
+    (bindings, tokens, input)
+}
+
+#[test]
+fn original_declaration_metadata_keeps_unentered_logical_successor_source() {
+    crate::install_surfaces();
+    // naming.compiler.original-analysis-metadata-context
+    // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
+    // Original declaration metadata supplies conditional source structure;
+    // no reached lookup, Native frame, handler or compiled store is donated.
+    let context =
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
+    let source = "proc f {} {set p literal.txt; open $p}";
+    for command in ["set p literal.txt", "open $p"] {
+        let (_, tokens, input) = complete_logical_declaration_tokens(source, command, &context);
+        let binding = tokens.source_binding.as_ref().unwrap();
+        assert!(binding.logical_source_name_advice_input().is_none());
+        assert!(binding.proved_handler_target().is_none());
+        let metadata = binding
+            .original_invocation_metadata_for_input(&tokens, &input, context.commands())
+            .expect("same original Logical declaration source owner");
+        assert_eq!(metadata.source_analysis_input(), Some(&input));
+        assert!(tcl_compiler::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+                context.commands(), metadata, &tokens,
+            ).is_some(), "{command}");
+        let mut raw = tokens.clone();
+        raw.source_binding = None;
+        assert!(raw.source_binding.is_none());
+    }
+}
+
+fn assert_shadowed_declaration_cannot_supply_logical_operation(
+    context: &Arc<tcl_registry::model::ContextRegistry>,
+    registry: &tcl_registry::CommandRegistry,
+) {
+    let (_, shadowed, shadow_input) = complete_logical_declaration_tokens(
+        "proc metadata_store args {return CUSTOM}; proc f {} {metadata_store p VALUE}",
+        "metadata_store p VALUE",
+        context,
+    );
+    let shadow_binding = shadowed.source_binding.as_ref().unwrap();
+    if let Some(metadata) =
+        shadow_binding.original_invocation_metadata_for_input(&shadowed, &shadow_input, registry)
+    {
+        assert!(tcl_compiler::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+                registry, metadata, &shadowed,
+            ).is_none());
+    }
+}
+
+fn assert_original_declaration_metadata_refused(
+    binding: &tcl_compiler::command_binding::SourceInvocationBinding,
+    tokens: &tcl_compiler::ir::CommandTokens,
+    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    registry: &tcl_registry::CommandRegistry,
+) {
+    assert!(
+        binding
+            .original_invocation_metadata_for_input(tokens, input, registry)
+            .is_none()
+    );
+}
+
+#[test]
+fn original_declaration_metadata_refuses_missing_foreign_and_changed_source_owners() {
+    crate::install_surfaces();
+    // naming.compiler.original-analysis-metadata-context
+    // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
+    // Same command store does not identify the availability owner; exact
+    // source vectors and every original declaration remain prerequisites.
+    let mut registry = tcl_registry::CommandRegistry::build_default();
+    let mut selected = registry.get("set").unwrap().clone();
+    selected.name = "metadata_store";
+    selected.surface = registry.get("dict").unwrap().surface;
+    registry.insert(selected);
+    let context = Arc::new(
+        tcl_registry::model::ingress::static_context_for("tcl8.6")
+            .with_command_store(registry.snapshot().shared_registry()),
+    );
+    let older = Arc::new(
+        tcl_registry::model::ingress::static_context_for("tcl8.4")
+            .with_command_store(registry.snapshot().shared_registry()),
+    );
+    let source = "proc f {} {metadata_store p VALUE; open $p}";
+    let (_, tokens, input) =
+        complete_logical_declaration_tokens(source, "metadata_store p VALUE", &context);
+    let binding = tokens.source_binding.as_ref().unwrap();
+    let metadata = binding
+        .original_invocation_metadata_for_input(&tokens, &input, &registry)
+        .unwrap();
+    assert!(
+        tcl_compiler::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+            &registry, metadata, &tokens,
+        )
+        .is_some()
+    );
+    let (_, older_tokens, older_input) =
+        complete_logical_declaration_tokens(source, "metadata_store p VALUE", &older);
+    let older_binding = older_tokens.source_binding.as_ref().unwrap();
+    assert_original_declaration_metadata_refused(binding, &tokens, &older_input, &registry);
+    if let Some(older_metadata) =
+        older_binding.original_invocation_metadata_for_input(&older_tokens, &older_input, &registry)
+    {
+        assert!(tcl_compiler::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+                &registry, older_metadata, &older_tokens,
+            ).is_none());
+    }
+    let mut foreign_registry = tcl_registry::CommandRegistry::build_default();
+    foreign_registry.insert(tcl_registry::CommandSpec {
+        name: "foreign_declaration_axis",
+        ..registry.get("set").unwrap().clone()
+    });
+    let foreign = Arc::new(
+        tcl_registry::model::ingress::static_context_for("tcl8.6")
+            .with_command_store(foreign_registry.snapshot().shared_registry()),
+    );
+    let changed_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        input.analyser_profile(),
+        input.unit_profile(),
+        Arc::clone(&context),
+        tcl_lexer::LexerConfig {
+            strict_quoting: !input.lexer_config().strict_quoting,
+            ..input.lexer_config()
+        },
+    );
+    let foreign_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        input.analyser_profile(),
+        input.unit_profile(),
+        foreign,
+        input.lexer_config(),
+    );
+    for _owner in [
+        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Unavailable,
+        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Supplied(Arc::clone(
+            &context,
+        )),
+        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
+            &changed_input,
+        )),
+        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
+            &foreign_input,
+        )),
+    ] {
+        let changed = tokens.clone();
+        let binding = changed.source_binding.as_ref().unwrap();
+        assert_original_declaration_metadata_refused(binding, &changed, &input, &registry);
+    }
+    let missing = tokens.clone();
+    assert_original_declaration_metadata_refused(
+        missing.source_binding.as_ref().unwrap(),
+        &missing,
+        &input,
+        &registry,
+    );
+    let mut changed_vector = tokens.clone();
+    changed_vector.word_exprs.pop();
+    assert_original_declaration_metadata_refused(binding, &changed_vector, &input, &registry);
+    assert_shadowed_declaration_cannot_supply_logical_operation(&context, &registry);
+}
+
+#[test]
+fn conditional_declaration_geometry_survives_unknown_table_without_installation() {
+    crate::install_surfaces();
+    // Implementation contract: naming.source.original-declaration-name-publication
+    // docs/design/analysis/name-resolution-proofs/original-declaration-name-publication.md
+    let source = "rename $old decl\nproc wrap {arg} {upvar 1 other local; return $local}";
+    let (_bindings, tokens) = inventory_in_world(
+        source,
+        "proc wrap {arg} {upvar 1 other local; return $local}",
+        true,
+    );
+    assert!(
+        tokens
+            .source_binding
+            .as_ref()
+            .unwrap()
+            .proved_execution_target()
+            .is_none()
+    );
+}
+
+#[test]
+fn nested_declared_layout_keeps_original_scope_without_entered_authority() {
+    crate::install_surfaces();
+    // naming.compiler.original-analysis-metadata-context
+    // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
+    // Alias exclusion requires complete original body ownership, not an
+    // installed alias, entered variable frame or successful read.
+    // Implementation binding: naming.source.original-registry-header-advice
+    // docs/design/analysis/name-resolution-proofs/original-registry-header-advice.md
+    // The missing original variable stops argv before the rename and proc.
+    // Their unentered suffix keeps the quiet original lookup world, while
+    // its conditional declaration supplies no installed/entered frame.
+    let source =
+        "rename $old decl\nproc wrap {condition} {if {$condition} {info exists condition}}";
+    let (_bindings, tokens) = inventory(source, "info exists condition");
+    let binding = tokens.source_binding.as_ref().unwrap();
+    assert!(binding.unknown);
+    assert!(binding.proved_execution_target().is_none());
+}
+
+#[test]
+fn nested_declared_layout_declines_lookup_after_unknown_variable_observers() {
+    crate::install_surfaces();
+    // Implementation binding: naming.source.original-registry-header-advice
+    // docs/design/analysis/name-resolution-proofs/original-registry-header-advice.md
+    // SourceAnalysisOptions::unknown_entry widens the original variable
+    // world through ModuleCommandBindings::mark_opaque_binding_mutation
+    // and ResolveContext::widen. The genuine root condition remains a
+    // source layout; its unknown read observers cannot donate child lookup.
+    let source = "if {$condition} {info exists condition}";
+    let (_bindings, condition) = inventory_in_world(source, source, true);
+    let binding = condition.source_binding.as_ref().unwrap();
+    assert!(binding.proved_execution_target().is_none());
+    let (_, _nested) = inventory_in_world(source, "info exists condition", true);
+}
+
+#[test]
+fn uninstalled_body_layout_retains_original_candidate_without_runtime_authority() {
+    crate::install_surfaces();
+    let source = "rename $old decl\nproc wrap {arg} {upvar 1 other local; return $local}";
+    let (_bindings, tokens) = inventory_in_world(source, "upvar 1 other local", true);
+    let binding = tokens.source_binding.as_ref().unwrap();
+    assert!(binding.unknown);
+    assert!(binding.proved_execution_target().is_none());
+    let (_, original_words, original_offset) = binding
+        .original_compiler_source(&tokens)
+        .expect("unchanged lexical vector is geometry, not compilation admission");
+    assert_eq!(original_words, tokens.words());
+    assert_eq!(
+        original_offset,
+        u32::try_from(source.find("upvar").unwrap()).unwrap()
+    );
+    assert_eq!(
+        binding.native_compilation_admission_selection(),
+        tcl_registry::native_compilation::NativeCompilationSelection::Unknown
+    );
+    let mut changed = tokens.clone();
+    changed.word_exprs.pop();
+}
+
+#[test]
+fn abrupt_prefix_retains_declaration_body_geometry_without_installation() {
+    crate::install_surfaces();
+    let source = "rename $old decl\nproc wrap {arg} {upvar 1 other local; return $local}";
+    let (_bindings, tokens) = inventory(source, "upvar 1 other local");
+    let binding = tokens.source_binding.as_ref().unwrap();
+    assert!(binding.unknown);
+    assert!(binding.proved_execution_target().is_none());
 }

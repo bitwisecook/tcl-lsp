@@ -17,6 +17,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use tcl_compiler::command_binding::SourceCommandBindings;
 use tcl_compiler::command_binding::compiler_inventory::*;
+//
+//
+//
+//
 
 fn analyse(
     source: &str,
@@ -173,4 +177,20 @@ fn dynamically_compiled_unentered_arm_remains_in_parent_compiler_inventory() {
             && proof.admitted_inline_invocation().is_some()
             && proof.runtime_reachability() == SourceRuntimeReachability::NotEntered
     }));
+}
+
+#[test]
+fn literal_colon_namespace_retains_its_entered_declaration_points() {
+    crate::install_surfaces();
+    let source =
+        "namespace eval : {proc p {} {namespace export exposed; return [namespace current]}}";
+    let (bindings, _, _owner) = analyse(source);
+    let offset = u32::try_from(source.find("proc p").unwrap()).unwrap();
+    let binding = bindings.invocation_at_source("proc", offset);
+    assert_eq!(
+        binding.runtime_reachability(),
+        SourceRuntimeReachability::Reached
+    );
+    assert_eq!(binding.lookup_namespace, ":::");
+    assert!(binding.proved_handler_target().is_some(), "{binding:#?}");
 }

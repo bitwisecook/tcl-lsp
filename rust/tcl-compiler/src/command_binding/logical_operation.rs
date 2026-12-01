@@ -1122,6 +1122,3 @@ fn known_source(
     }
     Some(())
 }
-
-#[cfg(test)]
-mod tests;

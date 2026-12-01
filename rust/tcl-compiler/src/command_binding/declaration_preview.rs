@@ -22,10 +22,6 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use super::declaration_layout::original_declaration_layouts;
-#[cfg(test)]
-use super::declaration_layout::{
-    DeclarationLayoutIssuer, DeclarationLayoutObservation, OriginalDiagnosticFrameEntry,
-};
 use super::{SourceCommandBindings, SourceLookupSnapshot};
 use crate::registry_invocation::EffectiveInvocationWord;
 #[cfg(test)]
@@ -313,11 +309,6 @@ use declared_body::declared_body;
 pub(super) use declared_body::declared_procedure_frame;
 use nested_layouts::NestedLayoutSyntaxKey;
 pub(super) use nested_layouts::retains_successor_layout;
-#[cfg(test)]
-use nested_layouts::{
-    NestedDeclarationLayoutKey, NestedDeclarationLayoutVisits, parent_declaration_layouts,
-    unanimous_nested_layouts, unanimous_nested_layouts_from_parents,
-};
 pub(super) use procedure_header::declaration_tokens;
 pub(crate) use read_declaration::OriginalProcedureReadDeclaration;
 pub(super) use source_operand_layout::{
@@ -379,6 +370,3 @@ struct ProcedureOperands<'a> {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_argument_declaration_tests;

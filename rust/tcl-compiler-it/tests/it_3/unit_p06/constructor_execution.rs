@@ -21,6 +21,10 @@
 
 use tcl_compiler::command_binding::SourceCommandBindings;
 use tcl_compiler::command_binding::*;
+//
+//
+//
+//
 
 fn analyse(source: &str, profile: &str) -> SourceCommandBindings {
     let profile = tcl_dialect::DialectProfile::find(profile).unwrap();
@@ -138,5 +142,86 @@ fn empty_destructor_removes_previous_cleanup_body() {
             Some("BEFORE"),
             "{profile}"
         );
+    }
+}
+
+// Native proof: naming.tcloo.inherited-constructor-provider
+// docs/design/analysis/name-resolution-proofs/inherited-constructor-provider.md
+#[test]
+fn inherited_lifecycle_uses_declaring_provider_and_actual_receiver() {
+    crate::install_surfaces();
+    for profile in ["tcl8.6", "tcl9.0", "tcl9.1"] {
+        for relation in ["superclass", "mixin"] {
+            let source = format!(
+                "set ::side BEFORE; oo::class create B {{constructor {{x}} {{set ::side $x}}; destructor {{set ::side CLEAN}}}}; oo::class create C {{{relation} B}}; set object [C create c1 AFTER]; puts $::side; $object missing"
+            );
+            let bindings = analyse(&source, profile);
+            let factory = u32::try_from(source.find("C create c1").unwrap()).unwrap();
+            let invocation = bindings.invocation_at_source("C", factory);
+            let (provider, entry, _) = invocation
+                .constructor_entry(
+                    &tcl_registry::CommandRegistry::build_default()
+                        .project_for_profile(tcl_dialect::DialectProfile::find(profile).unwrap()),
+                )
+                .expect(&source);
+            assert_eq!(provider.command, "::B", "{profile}: {source}");
+            assert_eq!(
+                entry.declaration().offset,
+                u32::try_from(source.find("constructor {x}").unwrap()).unwrap()
+            );
+            let read = u32::try_from(source.find("puts $::side").unwrap()).unwrap();
+            assert_eq!(
+                bindings
+                    .invocation_at_source("puts", read)
+                    .evaluated_argument_values
+                    .first()
+                    .and_then(Option::as_deref),
+                Some("AFTER"),
+                "{profile}: {source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn original_constructor_normal_completion_publishes_allocated_identity() {
+    crate::install_surfaces();
+    for profile in ["tcl8.6", "tcl9.0", "tcl9.1"] {
+        for body in ["", "return IGNORED", "set ::side CHANGED; return IGNORED"] {
+            let source = format!(
+                "set ::side BEFORE; oo::class create C {{constructor args {{{body}}}; method ping {{}} {{}}}}; set object [C create c1 a b]; $object ping"
+            );
+            let bindings = analyse(&source, profile);
+            let offset = u32::try_from(source.find("$object ping").unwrap()).unwrap();
+            let dispatch = bindings.invocation_at_source("$object", offset);
+            assert!(
+                dispatch.named_object_instance_at_dispatch().is_some(),
+                "{profile}: {source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn empty_constructor_removes_previous_entry_without_parsing_formals() {
+    crate::install_surfaces();
+    for profile in ["tcl8.6", "tcl9.0", "tcl9.1"] {
+        for declarations in [
+            "constructor {{a b c}} {}",
+            "constructor args {error PREVIOUS}; constructor {{a b c}} {}",
+        ] {
+            let source = format!(
+                "oo::class create C {{{declarations}; method ping {{}} {{}}}}; set object [C create c1 one two]; $object ping"
+            );
+            let bindings = analyse(&source, profile);
+            let offset = u32::try_from(source.find("$object ping").unwrap()).unwrap();
+            assert!(
+                bindings
+                    .invocation_at_source("$object", offset)
+                    .named_object_instance_at_dispatch()
+                    .is_some(),
+                "{profile}: {source}"
+            );
+        }
     }
 }

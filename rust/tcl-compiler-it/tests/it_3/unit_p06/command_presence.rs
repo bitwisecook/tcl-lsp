@@ -21,6 +21,10 @@
 
 use tcl_compiler::command_binding::SourceCommandBindings;
 use tcl_compiler::command_binding::*;
+//
+//
+//
+//
 
 #[test]
 fn fixed_function_advice_requires_the_original_closed_native_table() {
@@ -254,6 +258,267 @@ fn math_slot_advice_uses_the_reached_post_operand_world() {
             bindings.diagnostic_math_function_presence_at(registry, function, offset),
             expected,
             "{source}",
+        );
+    }
+}
+
+#[test]
+fn logical_source_slot_advice_uses_the_retained_input_instead_of_site_kind() {
+    crate::install_surfaces();
+    // naming.consumer.original-workspace-diagnostic-refinement
+    // docs/design/analysis/name-resolution-proofs/original-workspace-diagnostic-refinement.md
+    let input = logical_source_input();
+    for (source, expected) in [
+        ("missing 1 2", SourceCommandSlotPresence::absent()),
+        (
+            "proc defined {} {}; defined",
+            SourceCommandSlotPresence::present(),
+        ),
+        (
+            "proc unknown args {return restored}; missing",
+            SourceCommandSlotPresence::unavailable(),
+        ),
+    ] {
+        let analysis = tcl_compiler::analyser::Analyser::new()
+            .with_resolved_input(input.clone())
+            .analyse(source, input.analyser_profile().name);
+        let offset = tcl_source::segment::segment_commands_with_offset_and_config(
+            source,
+            0,
+            input.lexer_config(),
+        )
+        .last()
+        .unwrap()
+        .span
+        .start();
+        let binding = analysis
+            .retained_command_realm()
+            .unwrap()
+            .invocation_at_source("", offset);
+        assert!(binding.invocation_site().is_some(), "{source}");
+        assert!(
+            binding.original_recorded_head_name_input().is_none(),
+            "{source}"
+        );
+        assert_eq!(
+            binding.logical_source_name_advice_input(),
+            Some(&input),
+            "{source}"
+        );
+        assert_eq!(
+            binding.selected_slot_diagnostic_presence(),
+            expected,
+            "{source}"
+        );
+        if expected.knowledge == tcl_core_types::Knowledge::Absent {
+            assert_eq!(analysis.unresolved_command_sites.len(), 1);
+            assert!(
+                analysis
+                    .diagnostics
+                    .iter()
+                    .any(|diagnostic| diagnostic.code == tcl_core_types::DiagCode::W123)
+            );
+        }
+    }
+}
+
+#[test]
+fn logical_source_slot_advice_uses_the_interpreted_head_not_query_labels() {
+    crate::install_surfaces();
+    // naming.consumer.original-workspace-diagnostic-refinement
+    // docs/design/analysis/name-resolution-proofs/original-workspace-diagnostic-refinement.md
+    let input = logical_source_input();
+    let source = "missing 1 2";
+    let analysis = tcl_compiler::analyser::Analyser::new()
+        .with_resolved_input(input.clone())
+        .analyse(source, input.analyser_profile().name);
+    let realm = analysis.retained_command_realm().unwrap();
+    let first = realm.invocation_at_source("set", 0);
+    let second = realm.invocation_at_source("unrelated", 0);
+    assert_eq!(first.logical_source_name_advice_input(), Some(&input));
+    assert!(first.original_recorded_head_name_input().is_none());
+    assert_eq!(
+        first.selected_slot_presence(),
+        SourceCommandSlotPresence::absent()
+    );
+    assert_eq!(
+        second.selected_slot_diagnostic_presence(),
+        SourceCommandSlotPresence::absent()
+    );
+    assert_eq!(analysis.unresolved_command_sites.len(), 1);
+    assert_eq!(analysis.unresolved_command_sites[0].1, "missing");
+}
+
+/// Whether the analyser reports W123 (unresolved command) on the command
+/// head written as `head` in `source` under `profile`.
+fn w123_at(source: &str, profile: &str, head: &str) -> bool {
+    tcl_compiler::analyser::Analyser::new()
+        .analyse(source, profile)
+        .diagnostics
+        .iter()
+        .any(|diagnostic| {
+            diagnostic.code.to_string() == "W123"
+                && source.get(diagnostic.span.start() as usize..diagnostic.span.end() as usize)
+                    == Some(head)
+        })
+}
+
+#[test]
+fn original_slot_diagnostics_keep_opaque_heads_and_refuse_missing_producers() {
+    crate::install_surfaces();
+    for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let head = r"missing\uD800";
+        assert!(
+            w123_at(r"missing\uD800 argument", profile, head),
+            "{profile}: an opaque missing head is still reported"
+        );
+        assert!(
+            !w123_at(
+                r"proc unknown args {return handled}; missing\uD800",
+                profile,
+                head
+            ),
+            "{profile}: a custom unknown handler withholds the report"
+        );
+        assert!(
+            !w123_at(
+                r"external::missing\uD800",
+                profile,
+                r"external::missing\uD800"
+            ),
+            "{profile}: an unknown namespace withholds the report"
+        );
+    }
+}
+
+#[test]
+fn known_namespace_missing_head_has_closed_slot_advice() {
+    crate::install_surfaces();
+    for source in [
+        "namespace eval ns {}; ns::missing hello",
+        "namespace eval ns {proc cmd {arg} {puts $arg}}; ns::missing hello",
+    ] {
+        assert!(w123_at(source, "tcl8.6", "ns::missing"), "{source}");
+    }
+}
+
+#[test]
+fn qualified_absence_advice_requires_a_retained_namespace() {
+    crate::install_surfaces();
+    for (source, head, reported) in [
+        ("external::operation", "external::operation", false),
+        ("::external::operation", "::external::operation", false),
+        (
+            "namespace eval external {}; external::operation",
+            "external::operation",
+            true,
+        ),
+        (
+            "namespace eval external {}; ::external::operation",
+            "::external::operation",
+            true,
+        ),
+        (
+            "namespace eval external {}; external::::operation",
+            "external::::operation",
+            true,
+        ),
+        (
+            "namespace eval external {}; external::child::operation",
+            "external::child::operation",
+            false,
+        ),
+        ("namespace eval external {}; external::", "external::", true),
+        ("::operation", "::operation", true),
+        (
+            "namespace eval external {}; namespace delete external; external::operation",
+            "external::operation",
+            false,
+        ),
+        (
+            "namespace eval external {}; namespace delete external; namespace eval external {}; external::operation",
+            "external::operation",
+            true,
+        ),
+    ] {
+        assert_eq!(w123_at(source, "tcl8.6", head), reported, "{source}");
+    }
+}
+
+#[test]
+fn slot_presence_does_not_follow_missing_alias_targets() {
+    crate::install_surfaces();
+    assert!(!w123_at(
+        "interp alias {} short {} missing; short",
+        "tcl8.6",
+        "short"
+    ));
+}
+
+#[test]
+fn absence_does_not_claim_custom_unknown_failure() {
+    crate::install_surfaces();
+    assert!(!w123_at(
+        "proc unknown args {return handled}; missing",
+        "tcl8.6",
+        "missing"
+    ));
+}
+
+#[test]
+fn unclosed_normal_return_cannot_reuse_a_closed_slot_absence() {
+    crate::install_surfaces();
+    for profile in ["tcl8.6", "jim"] {
+        assert!(w123_at("missing", profile, "missing"), "{profile}");
+    }
+}
+
+#[test]
+fn import_wrapper_and_closed_default_fallback_are_separate() {
+    crate::install_surfaces();
+    assert!(!w123_at(
+        "namespace eval n {proc helper {} {}; namespace export helper}; namespace import ::n::*; helper",
+        "tcl8.6",
+        "helper"
+    ));
+    assert!(w123_at("missing", "tcl8.6", "missing"));
+}
+
+#[test]
+fn native_empty_and_trailing_tail_slots_use_the_common_lookup_owner() {
+    crate::install_surfaces();
+    for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        for (source, _head) in [
+            ("proc {} {} {return yes}; {}", "{}"),
+            (
+                "namespace eval n {}; proc ::n:: {} {return yes}; ::n::",
+                "::n::",
+            ),
+            ("proc tail: {} {return yes}; tail:", "tail:"),
+        ] {
+            let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+            assert!(
+                analysis
+                    .diagnostics
+                    .iter()
+                    .all(|diagnostic| diagnostic.code.to_string() != "W123"),
+                "{profile}: {source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn selected_native_fallback_head_retains_its_lookup_namespace() {
+    crate::install_surfaces();
+    let source = "namespace eval n {proc unknown args {return handled}; missing}";
+    for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        // A namespace-local `unknown` is not the global fallback in Tcl, so the
+        // head is still reported there; Jim withholds it.
+        assert_eq!(
+            w123_at(source, profile, "missing"),
+            profile != "jim",
+            "{profile}"
         );
     }
 }

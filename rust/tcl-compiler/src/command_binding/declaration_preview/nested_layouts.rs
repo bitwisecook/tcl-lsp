@@ -100,11 +100,6 @@ impl NestedDeclarationLayoutVisits {
         bucket.push(key);
         true
     }
-
-    #[cfg(test)]
-    pub(super) fn len(&self) -> usize {
-        self.buckets.values().map(Vec::len).sum()
-    }
 }
 
 /// Pure original source geometry. Lookup worlds remain separate traversal inputs.

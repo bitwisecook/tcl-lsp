@@ -24,6 +24,13 @@ use tcl_compiler::command_binding::*;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationMode;
 use tcl_registry::native_compilation::NativeCompilationSelection;
+//
+//
+//
+//
+
+use tcl_compiler::registry_invocation::InvocationWordOrigin as Origin;
+use tcl_source::words::WordExpr;
 
 fn analyse(source: &str) -> SourceCommandBindings {
     let profile = tcl_dialect::DialectProfile::find("tcl9.1").unwrap();
@@ -62,4 +69,130 @@ fn expansion_dispatch_does_not_change_original_compiler_shape() {
             .evaluated_written_argument_value(1),
         Some("VALUE")
     );
+}
+
+#[test]
+fn known_written_expansion_flattens_before_later_argument_mutation() {
+    crate::install_surfaces();
+    let source = "set words {a before}; list {*}$words [set words {b after}]";
+    let bindings = analyse(source);
+    let offset = u32::try_from(source.find("list").unwrap()).unwrap();
+    let binding = bindings.invocation_at_source("list", offset);
+    assert!(binding.proved_handler_target().is_some(), "{binding:#?}");
+    let map = tcl_lexer::SourceMap::new(source);
+    let config = tcl_lexer::LexerConfig::from_grammar(
+        tcl_dialect::DialectProfile::find("tcl9.1").unwrap().grammar,
+    );
+    let segment = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
+        .into_iter()
+        .find(|segment| segment.span.start() == offset)
+        .unwrap();
+    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(&map, config, &segment);
+    bindings.stamp_original_tokens(&mut tokens);
+    let effective = tcl_compiler::registry_invocation::effective_command_words(&tokens).unwrap();
+    assert_eq!(
+        effective.origins[1],
+        Origin::ExpandedElement {
+            written: 1,
+            element: 0
+        }
+    );
+    assert_eq!(
+        effective.origins[2],
+        Origin::ExpandedElement {
+            written: 1,
+            element: 1
+        }
+    );
+    assert!(matches!(effective.words[1], WordExpr::Opaque { .. }));
+}
+
+#[test]
+fn malformed_expansion_stops_later_substitutions() {
+    crate::install_surfaces();
+    let source = "set words \\{; catch {list {*}$words [set after YES]}; info exists after";
+    let bindings = analyse(source);
+    let offset = u32::try_from(source.find("info exists").unwrap()).unwrap();
+    let binding = bindings.invocation_at_source("info", offset);
+    assert!(binding.proved_handler_target().is_some());
+}
+
+#[test]
+fn frozen_native_argv_keeps_opaque_units_and_expansion_ordinals() {
+    crate::install_surfaces();
+    // Implementation contract: naming.source.readonly-original-operand-projections (docs/design/analysis/name-resolution-proofs/readonly-original-operand-projections.md).
+    let dialects = tcl_dialect::TclVersion::ALL
+        .into_iter()
+        .map(tcl_native_model::InvocationDialect::for_version)
+        .chain([tcl_native_model::InvocationDialect::of_point(
+            tcl_dialect::model::DialectPoint::of_dialect_name(Some("jim")).unwrap(),
+        )]);
+    for dialect in dialects {
+        let config = tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar);
+        let registry = tcl_registry::CommandRegistry::build_default();
+        let source = r"list p\uD800 p\u0000tail";
+        let options = SourceAnalysisOptions {
+            invocation_dialect: Some(dialect),
+            native_compilation: NativeCompilationContext {
+                mode: NativeCompilationMode::Direct,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let bindings =
+            SourceCommandBindings::analyse_with_options(source, config, &registry, options);
+        let segment =
+            tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
+                .remove(0);
+        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+            &tcl_lexer::SourceMap::new(source),
+            config,
+            &segment,
+        );
+        bindings.stamp_original_tokens(&mut tokens);
+        for _written in 1..=2 {}
+        if !config.expand_syntax {
+            continue;
+        }
+        let source = r"list {*}[list p\uD800 p\u0000tail]";
+        let bindings =
+            SourceCommandBindings::analyse_with_options(source, config, &registry, options);
+        let segment =
+            tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
+                .remove(0);
+        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+            &tcl_lexer::SourceMap::new(source),
+            config,
+            &segment,
+        );
+        bindings.stamp_original_tokens(&mut tokens);
+        let binding = bindings.invocation_at_source("list", 0);
+        let parent = binding
+            .original_written_name_input(&tokens, 1)
+            .expect("original expansion parent");
+        let children = parent.original_list_elements().unwrap();
+        let effective =
+            tcl_compiler::registry_invocation::effective_command_words(&tokens).unwrap();
+        assert_eq!(
+            &effective.origins[1..],
+            &[
+                Origin::ExpandedElement {
+                    written: 1,
+                    element: 0
+                },
+                Origin::ExpandedElement {
+                    written: 1,
+                    element: 1
+                },
+            ]
+        );
+        let words = tcl_compiler::registry_invocation::frozen_argument_words(&tokens, &effective);
+        assert_eq!(words[0].literal_bytes(), Some(children[0].bytes()));
+        assert_eq!(words[1].literal_bytes(), Some(children[1].bytes()));
+        assert!(
+            children
+                .iter()
+                .all(|input| input.original_word_key().is_none())
+        );
+    }
 }

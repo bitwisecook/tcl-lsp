@@ -289,3 +289,251 @@ fn rejected_preparation_does_not_record_success_or_later_dispatch() {
             .is_none()
     );
 }
+
+#[test]
+fn original_expression_read_capture_restores_nested_owner_and_rejects_foreign_frame() {
+    crate::install_surfaces();
+    let source = "set a [expr {1}]; expr {$a + 1}";
+    let (bindings, script) = analyse(source);
+    let site = u32::try_from(source.rfind("expr").unwrap()).unwrap();
+    let proof = bindings
+        .expression_preparations_for_script(&script)
+        .into_iter()
+        .find(|proof| proof.invocation.offset == site)
+        .unwrap();
+    let read = bindings
+        .variable_accesses_during_expression_invocation(site)
+        .into_iter()
+        .find(|read| read.original_spelling == "$a")
+        .unwrap();
+    let mut nested = proof.clone();
+    nested.invocation.offset += 1;
+    // The retained lexical inventory survives this transient refusal.
+    assert!(
+        bindings
+            .variable_accesses_during_expression_invocation(site)
+            .iter()
+            .any(|retained| retained.source == read.source)
+    );
+}
+
+fn assert_replaced_expression_target(
+    binding: &tcl_compiler::command_binding::SourceInvocationBinding,
+    source: &str,
+) {
+    let target = binding
+        .proved_execution_target()
+        .expect("actual after-load replacement");
+    eprintln!(
+        "G4_REPLACED_TARGET kind={:?} registry_backed={} allocation={} authored_match={}",
+        target.kind,
+        target.registry_backed,
+        target.implementation_allocation.is_some(),
+        target.matches_authored_implementation(
+            source,
+            u32::try_from(source.rfind("proc expr").unwrap()).unwrap()
+        ),
+    );
+    assert_eq!(
+        binding.runtime_reachability(),
+        tcl_compiler::command_binding::SourceRuntimeReachability::Reached
+    );
+    assert_eq!(target.command, "::expr");
+    assert_eq!(target.kind, tcl_names::command::BindingKind::Proc);
+    assert!(!target.registry_backed);
+    assert!(target.matches_authored_implementation(
+        source,
+        u32::try_from(source.rfind("proc expr").unwrap()).unwrap()
+    ));
+}
+
+#[test]
+fn scoped_nested_normalisation_keeps_original_world_frame_and_source() {
+    crate::install_surfaces();
+    // #2427: a bare undefined command no longer widens the command table; an autoload index entry in view keeps this device unbounded.
+    let expression = "expr {[expr {$x * 2}]}";
+    for profile_name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let owner = tcl_registry::model::ingress::static_context_for(profile_name);
+        let registry = owner.commands();
+        let profile = registry.profile().unwrap();
+        let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
+        for (suffix, allowed) in [
+            ("", true),
+            (
+                "; set ::auto_index(unknown_future_entry) {source lib.tcl}; unknown_future_entry",
+                false,
+            ),
+            ("; trace add execution expr enter callback", false),
+            (
+                "; rename expr saved; proc expr args {return changed}",
+                false,
+            ),
+        ] {
+            let source = format!("proc f {{x}} {{{expression}}}{suffix}");
+            let offset = u32::try_from(source.find(expression).unwrap()).unwrap();
+            let bindings = SourceCommandBindings::analyse_with_options(
+                &source,
+                config,
+                registry,
+                tcl_compiler::command_binding::SourceAnalysisOptions {
+                    invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
+                        profile,
+                    )),
+                    native_compilation:
+                        tcl_compiler::environment_ingress::authoring_native_compilation(),
+                    ..Default::default()
+                },
+            );
+            let command = tcl_source::segment::segment_commands_with_offset_and_config(
+                expression, offset, config,
+            )
+            .remove(0);
+            let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+                &tcl_lexer::SourceImage::document(&source).source_map(),
+                config,
+                &command,
+            );
+            bindings.stamp_original_tokens(&mut tokens);
+            let binding = tokens.source_binding.as_ref().unwrap();
+            if allowed {
+                assert_eq!(
+                    binding
+                        .proved_execution_target()
+                        .map(|target| target.command.as_str()),
+                    Some("::expr")
+                );
+                assert_eq!(
+                    binding.runtime_reachability(),
+                    tcl_compiler::command_binding::SourceRuntimeReachability::Reached
+                );
+            } else if suffix == "; rename expr saved; proc expr args {return changed}" {
+                assert_replaced_expression_target(binding, &source);
+            } else {
+                assert!(binding.proved_execution_target().is_none());
+            }
+        }
+    }
+}
+
+#[test]
+fn selected_nested_normalisation_projects_actual_operand_and_command_source() {
+    crate::install_surfaces();
+    // #2427: a bare undefined command no longer widens the command table; an autoload index entry in view keeps this device unbounded.
+    let expression = "expr {  [expr {$x * 2}]  }";
+    for profile_name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let owner = tcl_registry::model::ingress::static_context_for(profile_name);
+        let registry = owner.commands();
+        let profile = registry.profile().unwrap();
+        let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
+        for (suffix, allowed) in [
+            ("", true),
+            (
+                "; set ::auto_index(unknown_future_entry) {source lib.tcl}; unknown_future_entry",
+                false,
+            ),
+            ("; trace add execution expr enter callback", false),
+            (
+                "; rename expr saved; proc expr args {return changed}",
+                false,
+            ),
+        ] {
+            let source = format!("proc f {{x}} {{{expression}}}{suffix}");
+            let offset = u32::try_from(source.find(expression).unwrap()).unwrap();
+            let bindings = SourceCommandBindings::analyse_with_options(
+                &source,
+                config,
+                registry,
+                tcl_compiler::command_binding::SourceAnalysisOptions {
+                    invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
+                        profile,
+                    )),
+                    native_compilation:
+                        tcl_compiler::environment_ingress::authoring_native_compilation(),
+                    ..Default::default()
+                },
+            );
+            let command = tcl_source::segment::segment_commands_with_offset_and_config(
+                expression, offset, config,
+            )
+            .remove(0);
+            let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+                &tcl_lexer::SourceImage::document(&source).source_map(),
+                config,
+                &command,
+            );
+            bindings.stamp_original_tokens(&mut tokens);
+            let binding = tokens.source_binding.as_ref().unwrap();
+            if allowed {
+                assert_eq!(
+                    binding
+                        .proved_execution_target()
+                        .map(|target| target.command.as_str()),
+                    Some("::expr")
+                );
+                assert_eq!(
+                    binding.runtime_reachability(),
+                    tcl_compiler::command_binding::SourceRuntimeReachability::Reached
+                );
+            } else if suffix == "; rename expr saved; proc expr args {return changed}" {
+                assert_replaced_expression_target(binding, &source);
+            } else {
+                assert!(binding.proved_execution_target().is_none());
+            }
+        }
+    }
+}
+#[test]
+fn conditional_expression_categories_require_closed_lookup_but_keep_may_tree() {
+    crate::install_surfaces();
+    let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
+    let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
+    let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
+    let source = "expr {3.5}";
+    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        source,
+        config,
+        registry,
+        tcl_compiler::command_binding::SourceAnalysisOptions {
+            invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
+            ..Default::default()
+        },
+    );
+    let image = tcl_lexer::SourceImage::document(source);
+    let segment =
+        tcl_source::segment::segment_commands_image_with_offset_and_config(&image, 0, config)
+            .unwrap()
+            .remove(0);
+    let mut tokens =
+        tcl_compiler::ir::CommandTokens::from_segmented(&image.source_map(), config, &segment);
+    bindings.stamp_original_tokens(&mut tokens);
+    let binding = tokens.source_binding.as_ref().unwrap();
+    assert!(binding.original_normal_result(&tokens).is_none());
+}
+
+#[test]
+fn evaluated_expression_source_cannot_replace_original_advisory_owner() {
+    crate::install_surfaces();
+    let profile = tcl_dialect::DialectProfile::find("tcl8.4").unwrap();
+    let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
+    let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
+    let source = "expr 3.5";
+    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        source,
+        config,
+        registry,
+        tcl_compiler::command_binding::SourceAnalysisOptions {
+            invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
+            ..Default::default()
+        },
+    );
+    let image = tcl_lexer::SourceImage::document(source);
+    let segment =
+        tcl_source::segment::segment_commands_image_with_offset_and_config(&image, 0, config)
+            .unwrap()
+            .remove(0);
+    let mut tokens =
+        tcl_compiler::ir::CommandTokens::from_segmented(&image.source_map(), config, &segment);
+    bindings.stamp_original_tokens(&mut tokens);
+    let binding = tokens.source_binding.as_ref().unwrap();
+    assert!(binding.original_normal_result(&tokens).is_none());
+}

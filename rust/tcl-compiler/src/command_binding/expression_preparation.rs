@@ -917,21 +917,6 @@ impl SourceExpressionPreparation {
 }
 
 impl super::SourceInvocationBinding {
-    /// Original scoped normalization equivalence. Both command occurrences,
-    /// their selected compiler alternatives, frame, world and observer envelopes
-    /// remain closed; no actual entry or expression preparation is published.
-    #[cfg(test)]
-    pub(crate) fn nested_expression_normalisation(
-        &self,
-        registry: &tcl_registry::CommandRegistry,
-        tokens: &crate::ir::CommandTokens,
-        parser: &tcl_syntax::expr::parser::ExprParseContext,
-        expected: Option<&crate::expr_ast::ExprNode>,
-    ) -> bool {
-        self.nested_expression_normalisation_source(registry, tokens, parser, expected)
-            .is_some()
-    }
-
     /// Same scoped normalization proof, retaining the selected inner expression
     /// and its original command-substitution source. Strings are projections of
     /// those actual owners, never command identities parsed from report text.
@@ -1656,6 +1641,3 @@ fn compile_expression_script(
     });
     NativeExpressionScriptPreparation::Compiled
 }
-
-#[cfg(test)]
-mod tests;

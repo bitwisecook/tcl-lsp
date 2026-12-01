@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::sync::Arc;
 use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_compiler::command_binding::SourceInvocationBinding;
 use tcl_names::command::CommandAllocationSite;
 
 fn namespace_analysis(
@@ -211,4 +212,250 @@ fn original_namespace_dynamic_tail_admission_uses_the_selected_release() {
             );
         }
     }
+}
+
+const SWITCH_SOURCES: [&str; 6] = [
+    "switch -exact -- miss x {set kept 1} x {set masked 2} default {set done 3}",
+    "switch -exact -- miss {x {set kept 1} x {set masked 2} default {set done 3}}",
+    "switch -glob -- miss {x {set kept 1} x {set masked 2} default {set done 3}}",
+    "switch -- miss {x {set kept 1} y - x {set forced 2} default {set done 3}}",
+    "switch -- miss {*}{x {set kept 1} x {set masked 2} default {set done 3}}",
+    "switch -- [set visited miss] {x {set kept 1} x {set masked 2} default {set done 3}}",
+];
+
+#[test]
+fn original_each_invocation_keeps_inline_generic_and_rejected_visits() {
+    crate::install_surfaces();
+    use tcl_registry::native_control_compilation::NativeControlOutcome;
+    use tcl_registry::native_instruction_plan::NativeInstructionPlan;
+    for name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for (index, source) in [
+            "foreach i {A} {set body $i}",
+            "foreach {i a(k)} {A B} {set body 1}",
+            "foreach \"{i\" {A} {set body 1}",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let (inventory, config, _owner) = namespace_analysis(source, name);
+            let segment =
+                tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
+                    .into_iter()
+                    .next()
+                    .unwrap();
+            let map = tcl_lexer::SourceMap::new(source);
+            let mut tokens =
+                tcl_compiler::ir::CommandTokens::from_segmented(&map, config, &segment);
+            tokens.source_binding = Some(inventory.invocation_at_source("foreach", 0));
+            let binding = tokens.source_binding.as_ref().unwrap();
+            let preparation = binding
+                .original_structured_compilation(&tokens)
+                .unwrap_or_else(|| panic!("{name}/{source}: retained original Each"));
+            let NativeInstructionPlan::Each(recipe) = preparation.recipe() else {
+                panic!("Each recipe")
+            };
+            match index {
+                0 => assert!(matches!(recipe.outcome, NativeControlOutcome::Inline(_))),
+                2 if name == "tcl8.4" => {
+                    assert!(matches!(recipe.outcome, NativeControlOutcome::Rejected(_)));
+                }
+                1 | 2 => assert!(matches!(recipe.outcome, NativeControlOutcome::Generic)),
+                _ => unreachable!(),
+            }
+            let mut changed = tokens.clone();
+            changed.argv_texts[2] = "CHANGED".to_owned();
+            assert!(
+                binding.original_structured_compilation(&changed).is_none(),
+                "{name}: changed vector"
+            );
+            changed = tokens.clone();
+            changed.synthetic = Some(tcl_compiler::ir::SyntheticMarker::EmptyClause);
+            assert!(
+                binding.original_structured_compilation(&changed).is_none(),
+                "{name}: synthetic vector"
+            );
+        }
+    }
+}
+
+#[test]
+fn original_switch_preflight_uses_native_arm_spans_and_duplicate_masking() {
+    crate::install_surfaces();
+    for name in ["tcl8.4", "jim"] {
+        let (inventory, _, _owner) = namespace_analysis(SWITCH_SOURCES[1], name);
+        let site = CommandAllocationSite {
+            source: Arc::clone(inventory.source_origin().unwrap()),
+            offset: 0,
+        };
+        assert!(
+            inventory.switch_compilation_at(&site).is_none(),
+            "{name}: no C switch compiler recipe"
+        );
+    }
+}
+
+#[test]
+fn original_switch_source_admission_withdraws_changed_or_truncated_vectors() {
+    crate::install_surfaces();
+    use tcl_registry::native_compilation::{
+        NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
+        NativeCompilationSelection,
+    };
+    let source = SWITCH_SOURCES[1];
+    let (inventory, config, _owner) = namespace_analysis(source, "tcl9.1");
+    let profile = tcl_dialect::DialectProfile::find("tcl9.1").unwrap();
+    let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
+    let segment =
+        tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config).remove(0);
+    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        &tcl_lexer::SourceMap::new(source),
+        config,
+        &segment,
+    );
+    inventory.stamp_original_tokens(&mut tokens);
+    let dialect = tcl_native_model::InvocationDialect::of_profile(profile);
+    let context = NativeCompilationContext {
+        mode: NativeCompilationMode::BytecodeObject,
+        frame: NativeCompilationFrame::ProcedureCode,
+        ..Default::default()
+    };
+    assert!(
+        matches!(
+            tcl_compiler::registry_invocation::native_compilation_syntax(
+                &registry, &tokens, dialect, context
+            )
+            .unwrap()
+            .1,
+            NativeCompilationSelection::Inline { .. }
+        ),
+        "original compiler={:?}; requested={:?}; source protocol={:?}; original config={:?}",
+        tokens
+            .source_binding
+            .as_ref()
+            .and_then(SourceInvocationBinding::native_compiler_dialect),
+        dialect,
+        tokens
+            .source_binding
+            .as_ref()
+            .and_then(SourceInvocationBinding::compiler_source_protocol),
+        tokens
+            .source_binding
+            .as_ref()
+            .and_then(|binding| binding.original_lexer_config_for_tokens(&tokens))
+    );
+    let mut truncated = tokens.clone();
+    truncated.word_exprs.truncate(3);
+    truncated.argv_texts.truncate(3);
+    assert_eq!(
+        tcl_compiler::registry_invocation::native_compilation_syntax(
+            &registry, &truncated, dialect, context
+        )
+        .unwrap()
+        .1,
+        NativeCompilationSelection::Unknown
+    );
+    let mut changed = tokens.clone();
+    let tcl_source::words::WordExpr::BracedLiteral { text, .. } =
+        changed.word_exprs.last_mut().unwrap()
+    else {
+        panic!("original list arms")
+    };
+    *text = "x {set replacement 9}".to_owned();
+    assert_eq!(
+        tcl_compiler::registry_invocation::native_compilation_syntax(
+            &registry, &changed, dialect, context
+        )
+        .unwrap()
+        .1,
+        NativeCompilationSelection::Unknown
+    );
+}
+
+#[test]
+fn original_variable_join_with_unknown_withdraws_compiler_word_owner() {
+    crate::install_surfaces();
+    for name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let source = "set x";
+        let (inventory, config, _owner) = namespace_analysis(source, name);
+        let command =
+            tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
+                .remove(0);
+        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+            &tcl_lexer::SourceMap::new(source),
+            config,
+            &command,
+        );
+        inventory.stamp_original_tokens(&mut tokens);
+        let original = tokens.source_binding.as_ref().unwrap();
+        assert!(
+            original.original_compiler_source(&tokens).is_some(),
+            "{name}"
+        );
+        assert!(original.compiler_word_dialect().is_some(), "{name}");
+    }
+}
+
+#[test]
+fn original_namespace_source_admission_rejects_changed_or_truncated_vectors() {
+    crate::install_surfaces();
+    use tcl_registry::native_compilation::{
+        NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
+        NativeCompilationSelection,
+    };
+    let source = "variable v 1 w 2";
+    let (inventory, config, _owner) = namespace_analysis(source, "tcl9.1");
+    let profile = tcl_dialect::DialectProfile::find("tcl9.1").unwrap();
+    let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
+    let segment =
+        tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config).remove(0);
+    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        &tcl_lexer::SourceMap::new(source),
+        config,
+        &segment,
+    );
+    inventory.stamp_original_tokens(&mut tokens);
+    let binding = tokens.source_binding.as_ref().unwrap().clone();
+    assert!(binding.original_compiler_source(&tokens).is_some());
+    let dialect = tcl_native_model::InvocationDialect::of_profile(profile);
+    let context = NativeCompilationContext {
+        mode: NativeCompilationMode::BytecodeObject,
+        frame: NativeCompilationFrame::ProcedureCode,
+        ..Default::default()
+    };
+    assert!(
+        matches!(
+            tcl_compiler::registry_invocation::native_compilation_syntax(
+                &registry, &tokens, dialect, context
+            )
+            .unwrap()
+            .1,
+            NativeCompilationSelection::Inline { .. }
+        ),
+        "original compiler={:?}; requested={:?}; source protocol={:?}; original config={:?}",
+        tokens
+            .source_binding
+            .as_ref()
+            .and_then(SourceInvocationBinding::native_compiler_dialect),
+        dialect,
+        tokens
+            .source_binding
+            .as_ref()
+            .and_then(SourceInvocationBinding::compiler_source_protocol),
+        tokens
+            .source_binding
+            .as_ref()
+            .and_then(|binding| binding.original_lexer_config_for_tokens(&tokens))
+    );
+    let mut truncated = tokens.clone();
+    truncated.word_exprs.truncate(3);
+    truncated.argv_texts.truncate(3);
+    assert!(binding.original_compiler_source(&truncated).is_none());
+    assert_eq!(
+        tcl_compiler::registry_invocation::native_compilation_syntax(
+            &registry, &truncated, dialect, context
+        )
+        .unwrap()
+        .1,
+        NativeCompilationSelection::Unknown
+    );
 }

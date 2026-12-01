@@ -22,6 +22,10 @@
 use tcl_compiler::command_binding::SourceAnalysisOptions;
 use tcl_compiler::command_binding::SourceCommandBindings;
 use tcl_dialect::TclVersion;
+//
+//
+//
+//
 
 fn analyse(source: &str, version: TclVersion) -> SourceCommandBindings {
     let dialect = tcl_native_model::InvocationDialect::for_version(version);
@@ -62,5 +66,66 @@ fn original_forward_registration_refuses_incomplete_or_unowned_prefixes() {
                 "{version:?}: {source}"
             );
         }
+    }
+}
+
+#[test]
+fn original_forward_registration_retains_prefix_without_entering_target() {
+    crate::install_surfaces();
+    // naming.tcloo.original-forward-registration-prefix
+    // docs/design/analysis/name-resolution-proofs/tcloo-original-forward-registration-prefix.md
+    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
+        let source = r"oo::class create C {forward a::b ::later FIXED; forward m\uD800 ::later; forward m\uD801 {}}";
+        let bindings = analyse(source, version);
+        assert!(
+            bindings.original_completed_command_world().is_some(),
+            "{version:?}"
+        );
+    }
+}
+
+#[test]
+fn original_forward_masks_script_entries_and_future_dispatch_stays_unknown() {
+    crate::install_surfaces();
+    // naming.tcloo.original-forward-registration-prefix
+    // docs/design/analysis/name-resolution-proofs/tcloo-original-forward-registration-prefix.md
+    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
+        for (source, _forwarded) in [
+            (
+                "oo::class create C {method pass {} {return OLD}; forward pass ::later}",
+                true,
+            ),
+            (
+                "oo::class create C {forward pass ::later; method pass {} {return SCRIPT}}",
+                false,
+            ),
+            (
+                "oo::class create Base {method pass {} {return BASE}}; oo::class create C {superclass Base; forward pass ::later}",
+                true,
+            ),
+            (
+                "oo::class create Base {forward pass ::later}; oo::class create C {superclass Base; method pass {} {next}}",
+                false,
+            ),
+        ] {
+            let bindings = analyse(source, version);
+            assert!(
+                bindings.original_completed_command_world().is_some(),
+                "{version:?}: {source}"
+            );
+        }
+        let source = "oo::class create C {forward pass ::later}; C create object; object pass";
+        let bindings = analyse(source, version);
+        let offset = u32::try_from(source.rfind("object pass").unwrap()).unwrap();
+        assert!(
+            bindings
+                .invocation_at_source("object", offset)
+                .named_object_receiver_method_entry()
+                .is_none()
+        );
+        assert!(
+            bindings.original_completed_command_world().is_none(),
+            "unproved forward invocation does not acquire Normal"
+        );
     }
 }

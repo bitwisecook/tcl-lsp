@@ -20,6 +20,10 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_dialect::TclVersion;
+//
+//
+//
+//
 
 fn analyse(
     source: &str,
@@ -155,6 +159,50 @@ fn original_named_manufacture_declines_occupied_unknown_and_failed_construction(
                     .named_object_instance_at_dispatch()
                     .is_none(),
                 "{version:?}: {source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn original_named_manufacture_keeps_the_canonical_cell_and_complete_receiver_call() {
+    crate::install_surfaces();
+    // Implementation contract: naming.tcloo.original-named-manufacture-cell-transfer
+    // docs/design/analysis/name-resolution-proofs/tcloo-original-named-manufacture-cell-transfer.md
+    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
+        for (name, method, _expected) in [
+            ("object", "pick", b"object".as_slice()),
+            (
+                r"object\uD800",
+                r"m\uD800",
+                b"object\xed\xa0\x80".as_slice(),
+            ),
+        ] {
+            let class = format!("oo::class create C {{method {method} {{}} {{return body}}}}");
+            let manufacture = format!("{class}\nC create {name}");
+            let complete = format!("{manufacture}\n{name} {method}\n");
+            for (phase, source) in [
+                ("class", class.as_str()),
+                ("manufacture", manufacture.as_str()),
+                ("call", complete.as_str()),
+            ] {
+                assert!(
+                    analyse(source, version)
+                        .original_completed_command_world()
+                        .is_some(),
+                    "{version:?} phase={phase}: {source}"
+                );
+            }
+            let bindings = analyse(&complete, version);
+            let offset =
+                u32::try_from(complete.rfind(&format!("{name} {method}")).unwrap()).unwrap();
+            let point = bindings.invocation_at_source(name, offset);
+            let receiver = point
+                .named_object_instance_at_dispatch()
+                .expect("actual installed source instance");
+            assert_eq!(
+                receiver.allocation().site.offset,
+                u32::try_from(complete.find("C create").unwrap()).unwrap()
             );
         }
     }

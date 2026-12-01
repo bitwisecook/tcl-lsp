@@ -28,14 +28,6 @@ use super::{
 use std::sync::Arc;
 
 impl DeclarationSourceOperandLayoutAdvice {
-    #[cfg(test)]
-    pub(crate) fn dialect(&self) -> tcl_native_model::InvocationDialect {
-        match &self.kind {
-            DeclarationSourceOperandLayoutKind::Original(advice) => advice.dialect(),
-            DeclarationSourceOperandLayoutKind::Configured { layout, .. } => layout.dialect(),
-        }
-    }
-
     pub(super) fn current_advice(
         &self,
         tokens: &crate::ir::CommandTokens,
@@ -197,11 +189,6 @@ impl DeclarationSourceVariableOperandAdvice {
     /// its source spelling into a Native value, cell or invocation fact.
     pub(in super::super) fn matches_original_scalar_read(&self, name: &str) -> bool {
         self.name == name && self.source_operations.is_empty()
-    }
-
-    #[cfg(test)]
-    pub(crate) fn name(&self) -> &str {
-        &self.name
     }
 
     pub(crate) fn diagnostic_version(

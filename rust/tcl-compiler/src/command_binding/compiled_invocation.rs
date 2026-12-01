@@ -18,14 +18,8 @@
 
 //! Native opcode selection is independent of the invocation's later live lookup.
 
-#[cfg(test)]
-use super::BTreeSet;
-#[cfg(test)]
-use super::MayBinding;
 use super::{Arc, ModuleCommandBindings, SourceCommandTarget, SourceInvocationBinding};
 use crate::command_binding::SourceOriginLexical;
-#[cfg(test)]
-use tcl_names::command::BindingKind;
 use tcl_names::command::CommandAllocationSite;
 use tcl_registry::native_compilation::{
     NativeCompilationContext, NativeCompilationGuard, NativeCompilationMode,
@@ -875,9 +869,3 @@ pub(super) fn successful_handler_transfer(
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_logical_compiler_purpose_tests;
-
-#[cfg(test)]
-mod compiler_point_source_metadata_tests;

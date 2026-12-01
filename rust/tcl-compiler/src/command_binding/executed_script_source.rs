@@ -157,68 +157,6 @@ mod tests {
     }
 
     #[test]
-    fn original_counted_body_operand_keeps_native_image_without_document_coordinates() {
-        // Implementation contract: naming.variable.scalar-formal-body-alpha-equivalence
-        // docs/design/analysis/name-resolution-proofs/scalar-formal-body-alpha-equivalence.md
-        let source = "proc p {longé😀} {return ${longé😀}}";
-        let dialect =
-            tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);
-        let config = LexerConfig::from_grammar(dialect.lexer_grammar);
-        let image = tcl_lexer::SourceImage::document(source);
-        let parsed = tcl_lexer::native_script_words_in(
-            image.clone(),
-            tcl_lexer::Span::new(0, u32::try_from(image.len()).unwrap()),
-            config,
-        )
-        .unwrap();
-        let body = tcl_names::word::SignatureSourceNameKey::from_original_native_word(
-            &parsed.commands[0].words[3],
-            tcl_syntax::word_rules::WordValueRules::from_config(&config),
-            dialect.authored_name_policy().unwrap(),
-        )
-        .unwrap();
-        assert!(std::str::from_utf8(body.bytes()).is_err());
-        let registry = tcl_registry::CommandRegistry::build_default();
-        let mut state = super::super::ModuleCommandBindings::initial_with_options(
-            &registry,
-            super::super::SourceAnalysisOptions {
-                invocation_dialect: Some(dialect),
-                ..Default::default()
-            },
-            Some(config),
-        );
-        let origin = Arc::new(SourceOriginId::authored(&Arc::from(source)));
-        state.current_source_origin = Some(Arc::clone(&origin));
-        let target = super::super::source_binding(&state, "proc", "::")
-            .proved_target()
-            .unwrap()
-            .clone();
-        let words = [tcl_registry::InvocationWord::KnownBytes(body.bytes())];
-        let arguments = tcl_registry::InvocationArguments::structured(&words).with_dialect(dialect);
-        let selection = tcl_registry::native_compilation::NativeCompilationSelection::Generic;
-        let operands = super::super::SourceScriptOperands {
-            compilation_spec: None,
-            compilation_selection: &selection,
-            words: &[],
-            written_arguments: None,
-            target: &target,
-            arguments: &arguments,
-        };
-        let retained =
-            super::super::retained_script_operand(0, operands, &state, 0, config).unwrap();
-        assert_eq!(retained.text.bytes(), body.bytes());
-        assert_eq!(
-            retained.text.channel(),
-            tcl_lexer::SourceChannel::NativeValue
-        );
-        assert_eq!(retained.mapping, ExecutedScriptMapping::Materialised);
-        assert_eq!(retained.base(), 0);
-        assert_ne!(retained.origin, origin);
-        assert!(retained.try_text().is_err());
-        assert_eq!(origin.source_image(), &image);
-    }
-
-    #[test]
     fn original_body_value_mapping_keeps_native_units_and_original_channels_separate() {
         // Implementation contract: naming.source.original-native-script-body-value
         // docs/design/analysis/name-resolution-proofs/original-native-script-body-value.md

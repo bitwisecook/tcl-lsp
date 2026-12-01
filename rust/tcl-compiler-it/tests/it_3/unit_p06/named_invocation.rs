@@ -24,6 +24,10 @@ use tcl_compiler::command_binding::SourceCommandBindings;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationFrame;
 use tcl_registry::native_compilation::NativeCompilationMode;
+//
+//
+//
+//
 
 fn analyse(source: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
@@ -100,5 +104,75 @@ fn named_private_invocation_does_not_dispatch_a_replaced_public_head() {
             .invocation_at_source("set", final_at)
             .proved_execution_target()
             .is_some_and(|target| target.registry_backed)
+    );
+}
+
+#[test]
+fn no_body_handler_preserves_completion_without_selected_frame() {
+    crate::install_surfaces();
+    let owner = tcl_registry::model::ingress::static_context_for("tcl8.6");
+    let registry = owner.commands();
+    let profile = registry.profile().unwrap();
+    let entry: crate::unit_support::native_entry::CapturedNativeEntry =
+        crate::unit_support::native_entry::captured_native_entry(profile);
+    let original = entry
+        .commands
+        .iter()
+        .find(|row| row.slot.namespace.is_root() && row.slot.simple == "set")
+        .expect("captured original root set row");
+    let tcl_runtime_api::native_compilation::NativeCommandImplementation::Registry {
+        identity, ..
+    } = &original.implementation
+    else {
+        panic!("original set must carry its genuine registry implementation");
+    };
+    let expected_token = tcl_names::command::RuntimeCommandTokenIdentity {
+        interpreter: entry.interpreter,
+        token: original.token,
+    };
+    let analyse_native = |source| {
+        SourceCommandBindings::analyse_with_options(
+            source,
+            tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+            registry,
+            SourceAnalysisOptions {
+                native_entry: Some(&entry),
+                invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
+                native_compilation: NativeCompilationContext {
+                    mode: NativeCompilationMode::BytecodeObject,
+                    frame: NativeCompilationFrame::ScriptCode,
+                    loop_depth: 0,
+                    catch_depth: Some(0),
+                },
+                ..Default::default()
+            },
+        )
+    };
+    let source = "rename ::set ::saved; saved final 1";
+    let analysis = analyse_native(source);
+    let offset = u32::try_from(source.find("saved final").unwrap()).unwrap();
+    let binding = analysis.invocation_at_source("saved", offset);
+    let target = binding
+        .proved_execution_target()
+        .expect("original set survives rename");
+    assert_eq!(target.registry_identity(), Some(identity.as_str()));
+    assert_eq!(target.kind, tcl_names::command::BindingKind::Builtin);
+    assert_eq!(
+        target
+            .identity
+            .as_ref()
+            .and_then(|identity| identity.runtime),
+        Some(expected_token)
+    );
+
+    // A real selected body still requires its original caller frame.
+    let source = "uplevel 1 {rename ::set ::saved}; saved final 1";
+    let analysis = analyse_native(source);
+    let offset = u32::try_from(source.find("saved final").unwrap()).unwrap();
+    assert!(
+        analysis
+            .invocation_at_source("saved", offset)
+            .proved_execution_target()
+            .is_none()
     );
 }

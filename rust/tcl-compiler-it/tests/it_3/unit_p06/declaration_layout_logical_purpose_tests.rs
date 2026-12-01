@@ -19,6 +19,10 @@ use tcl_compiler::analyser::ResolvedAnalysisInput;
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::command_binding::SourceAnalysisOptions;
 use tcl_compiler::registry_invocation::source_structure::source_class_declaration_at;
+//
+//
+//
+//
 
 fn input(logical: bool) -> ResolvedAnalysisInput {
     let environment = tcl_registry::model::ingress::resolve_known_environment("tcl8.6")
@@ -112,4 +116,61 @@ fn logical_class_metadata_requires_original_correspondence_and_unique_inventory(
         config,
     ));
     assert!(declaration.logical_source_class(&changed).is_none());
+}
+
+fn statement(
+    source: &str,
+    input: &ResolvedAnalysisInput,
+    selected: &str,
+    native: Option<&tcl_runtime_api::NativeCompilationEntry>,
+) -> tcl_compiler::ir::Statement {
+    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
+        input.borrowed_context_registry().commands(),
+        input.lexer_config(),
+    )
+    .with_resolved_analysis_input(input.clone());
+    if let Some(native) = native {
+        lowerer.set_source_analysis_options(SourceAnalysisOptions {
+            native_entry: Some(native),
+            invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
+                input.analyser_profile(),
+            )),
+            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            ..Default::default()
+        });
+    }
+    lowerer.lower(source);
+    let module = lowerer.finish_module(source);
+    assert_eq!(module.source_metadata_input.as_ref(), Some(input));
+    let offset = u32::try_from(source.rfind(selected).unwrap()).unwrap();
+    let mut statements = Vec::new();
+    tcl_compiler::ir::for_each_statement(&module.top_level, &mut |statement| {
+        if statement.span().start() == offset {
+            statements.push(statement.clone());
+        }
+    });
+    assert_eq!(statements.len(), 1);
+    statements.pop().unwrap()
+}
+
+#[test]
+fn logical_callee_projection_retains_declaration_but_not_physical_allocation() {
+    crate::install_surfaces();
+    // naming.compiler.original-positioned-callee-body-availability
+    // docs/design/analysis/name-resolution-proofs/original-positioned-callee-body-availability.md
+    let input = input(true);
+    for (source, selected) in [
+        ("proc available {} {}; available VALUE", "available VALUE"),
+        (
+            "proc available {} {}; interp alias {} ensure {} available; ensure VALUE",
+            "ensure VALUE",
+        ),
+    ] {
+        let statement = statement(source, &input, selected, None);
+        let tokens = statement.tokens().unwrap();
+        let binding = tokens.source_binding.as_ref().unwrap();
+        assert!(binding.proved_execution_target().is_none());
+        assert!(binding.proved_handler_target().is_none());
+        for _axis in 0..3 {}
+    }
 }

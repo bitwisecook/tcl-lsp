@@ -21,6 +21,10 @@
 
 use tcl_compiler::command_binding::SourceAnalysisOptions;
 use tcl_compiler::command_binding::SourceCommandBindings;
+//
+//
+//
+//
 
 fn analyse(source: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
@@ -77,4 +81,115 @@ fn native_results_are_frozen_before_later_argv_stores() {
         binding.evaluated_argument_values,
         [Some("OLD".to_owned()), Some("NEW".to_owned())].into()
     );
+}
+
+#[test]
+fn original_root_entry_retains_selected_frame_and_withdraws_after_unknown_observer() {
+    crate::install_surfaces();
+    // Implementation contract: naming.variable.original-root-entry-frame
+    // docs/design/analysis/name-resolution-proofs/original-root-entry-frame.md
+    let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
+    let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
+    let (_owner, entry) =
+        crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
+    let inspect = |source: &str| {
+        SourceCommandBindings::analyse_with_options(
+            source,
+            tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+            &registry,
+            SourceAnalysisOptions {
+                native_entry: Some(&entry),
+                invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
+                native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
+                ),
+                ..Default::default()
+            },
+        )
+    };
+    let source = "set first one; set first";
+    let analysed = inspect(source);
+    let selected = analysed.invocation_at_source("set", 15);
+    let expected = tcl_names::namespace::SourceNamespaceKey::from_native_entry(&entry).unwrap();
+    assert_eq!(
+        selected.variable_context.namespace_identity.as_ref(),
+        Some(&expected)
+    );
+}
+
+#[test]
+fn original_set_read_completion_requires_a_current_defined_quiet_receiver() {
+    crate::install_surfaces();
+    // Implementation contract: naming.variable.original-set-read-completion
+    // docs/design/analysis/name-resolution-proofs/original-set-read-completion.md
+    for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let profile = tcl_dialect::DialectProfile::find(engine).unwrap();
+        let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
+        let (_owner, entry) =
+            crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
+        let inspect = |source: &str| {
+            SourceCommandBindings::analyse_with_options(
+                source,
+                tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+                &registry,
+                SourceAnalysisOptions {
+                    native_entry: Some(&entry),
+                    invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
+                        profile,
+                    )),
+                    native_compilation:
+                        tcl_compiler::environment_ingress::authoring_native_compilation(),
+                    ..SourceAnalysisOptions::default()
+                },
+            )
+        };
+        let source = "set first one; set first";
+        let bindings = inspect(source);
+        let offset = u32::try_from(source.rfind("set").unwrap()).unwrap();
+        let binding = bindings.invocation_at_source("set", offset);
+        let segment = tcl_source::segment::segment_commands_with_offset_and_config(
+            source,
+            0,
+            tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+        )
+        .pop()
+        .unwrap();
+        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+            &tcl_lexer::SourceMap::new(source),
+            tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+            &segment,
+        );
+        bindings.stamp_original_tokens(&mut tokens);
+        assert!(
+            binding.original_invocation_completes_normally(&tokens),
+            "{engine}"
+        );
+        for source in [
+            "set missing",
+            "array set first {key value}; set first",
+            "set first one; trace add variable first read mystery; set first",
+            "proc set args {error CUSTOM}; set first",
+        ] {
+            let bindings = inspect(source);
+            let offset = u32::try_from(source.rfind("set").unwrap()).unwrap();
+            let segment = tcl_source::segment::segment_commands_with_offset_and_config(
+                source,
+                0,
+                tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+            )
+            .pop()
+            .unwrap();
+            let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+                &tcl_lexer::SourceMap::new(source),
+                tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+                &segment,
+            );
+            bindings.stamp_original_tokens(&mut tokens);
+            assert!(
+                !bindings
+                    .invocation_at_source("set", offset)
+                    .original_invocation_completes_normally(&tokens),
+                "{engine}/{source}"
+            );
+        }
+    }
 }

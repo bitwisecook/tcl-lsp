@@ -22,8 +22,6 @@ use super::{
     Builder, DeclarationFlowPurpose, DeclarationFlowReport, DeclaredOverwrite, Node, State,
     representation,
 };
-#[cfg(test)]
-use crate::command_binding::declaration_flow::ConditionalRepresentationBodyContext;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
 
@@ -56,93 +54,8 @@ impl State {
 }
 
 impl Builder<'_> {
-    #[cfg(test)]
-    fn conditional_list_sites(&self) -> (BTreeSet<u32>, BTreeSet<u32>) {
-        let mut appends = BTreeSet::new();
-        let mut indices = BTreeSet::new();
-        for event in self
-            .nodes
-            .iter()
-            .flat_map(|node| &node.representation_events)
-        {
-            match event {
-                representation::Event::ListAppend { site, .. } => {
-                    appends.insert(*site);
-                }
-                representation::Event::ListIndex {
-                    site,
-                    literal: Some(_),
-                    ..
-                } => {
-                    indices.insert(*site);
-                }
-                _ => {}
-            }
-        }
-        (appends, indices)
-    }
-
-    #[cfg(test)]
-    pub(super) fn conditional_substitution_entries(&self) -> BTreeSet<u32> {
-        self.nodes
-            .iter()
-            .flat_map(|node| node.representation_events.windows(3))
-            .filter_map(|events| match events {
-                [
-                    representation::Event::RequireBodyContext { context: required },
-                    representation::Event::BodyContext { context: entered },
-                    representation::Event::ClearResult,
-                ] => {
-                    let substitution = entered.substitution.as_ref()?;
-                    Arc::ptr_eq(required, &substitution.parent)
-                        .then_some(substitution.original.command().span.start())
-                }
-                _ => None,
-            })
-            .collect()
-    }
-
-    #[cfg(test)]
-    pub(super) fn conditional_body_contexts(
-        &self,
-    ) -> Vec<Arc<ConditionalRepresentationBodyContext>> {
-        self.nodes
-            .iter()
-            .flat_map(|node| &node.representation_events)
-            .filter_map(|event| match event {
-                representation::Event::BodyContext { context } => Some(Arc::clone(context)),
-                _ => None,
-            })
-            .collect()
-    }
-
-    #[cfg(test)]
-    pub(super) fn conditional_loop_exits(&self) -> Vec<(u32, usize, usize, usize, usize)> {
-        self.representation_loops
-            .iter()
-            .map(|region| {
-                (
-                    region.site,
-                    region.normal_exit,
-                    region.error_exit,
-                    region.returned_exit,
-                    region.other_exit,
-                )
-            })
-            .collect()
-    }
-
     pub(super) fn evaluate(self, entry: usize) -> DeclarationFlowReport {
         let source = Arc::clone(self.entry.origin());
-        #[cfg(test)]
-        let conditional_list_events = if self.purpose == DeclarationFlowPurpose::Representation {
-            representation::inspect_list_events(&self, entry)
-        } else {
-            Vec::new()
-        };
-        #[cfg(test)]
-        let (conditional_list_append_sites, conditional_literal_index_sites) =
-            self.conditional_list_sites();
         let representation_occurrences = if self.purpose == DeclarationFlowPurpose::Representation {
             representation::project(&self, entry)
         } else {
@@ -154,30 +67,6 @@ impl Builder<'_> {
             reads: BTreeMap::new(),
             reached: BTreeSet::new(),
             represented: self.nodes.iter().filter_map(|node| node.site).collect(),
-            #[cfg(test)]
-            conditional_handler_sites: self
-                .nodes
-                .iter()
-                .filter_map(|node| node.handler_site)
-                .collect(),
-            #[cfg(test)]
-            conditional_loop_sites: self
-                .representation_loops
-                .iter()
-                .map(|region| region.site)
-                .collect(),
-            #[cfg(test)]
-            conditional_list_append_sites,
-            #[cfg(test)]
-            conditional_literal_index_sites,
-            #[cfg(test)]
-            conditional_list_events,
-            #[cfg(test)]
-            conditional_substitution_entries: self.conditional_substitution_entries(),
-            #[cfg(test)]
-            conditional_body_contexts: self.conditional_body_contexts(),
-            #[cfg(test)]
-            conditional_loop_exits: self.conditional_loop_exits(),
             unavailable_before: BTreeSet::new(),
             unavailable: false,
             unknown_reads: false,

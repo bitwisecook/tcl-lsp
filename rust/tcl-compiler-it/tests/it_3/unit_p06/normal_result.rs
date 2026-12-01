@@ -20,6 +20,10 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::command_binding::SourceCommandBindings;
+//
+//
+//
+//
 
 fn inventory(source: &str) -> (SourceCommandBindings, tcl_lexer::LexerConfig) {
     inventory_for(source, "tcl8.6")
@@ -355,5 +359,75 @@ fn declaration_normal_result_meets_all_return_and_fallthrough_routes() {
         bindings
             .conditional_procedure_normal_result(binding.proved_handler_target().unwrap())
             .is_none()
+    );
+}
+
+#[test]
+fn original_closed_leaf_completion_keeps_definition_and_store_obligations_separate() {
+    crate::install_surfaces();
+    // Implementation contract: naming.source.closed-leaf-handler-completion
+    // docs/design/analysis/name-resolution-proofs/closed-leaf-handler-completion.md
+    for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let source = "proc deferred {} {error LATER}";
+        let (bindings, config) = inventory_for(source, profile);
+        let tokens = original_tokens(source, 0, config);
+        let binding = bindings.invocation_at_source("proc", 0);
+        assert!(
+            binding.original_invocation_completes_normally(&tokens),
+            "{profile}"
+        );
+
+        let source = "set result [set target VALUE]";
+        let (bindings, config) = inventory_for(source, profile);
+        let tokens = original_tokens(source, 0, config);
+        assert!(
+            bindings
+                .invocation_at_source("set", 0)
+                .original_invocation_completes_normally(&tokens),
+            "{profile}"
+        );
+
+        for source in [
+            "proc P {{bad extra fields}} {}",
+            "set a(k) 1; set a 2",
+            "set result [error ARGUMENT]",
+        ] {
+            let (_bindings, _) = inventory_for(source, profile);
+        }
+    }
+}
+
+#[test]
+fn original_jim_fresh_store_completion_uses_the_selected_write_kernel() {
+    crate::install_surfaces();
+    // Implementation contract: naming.source.closed-leaf-handler-completion
+    // docs/design/analysis/name-resolution-proofs/closed-leaf-handler-completion.md
+    let dialect = tcl_native_model::InvocationDialect::of_point(
+        tcl_dialect::model::DialectPoint::of_dialect_name(Some("jim")).unwrap(),
+    );
+    let registry = tcl_registry::model::ingress::static_context_for("jim").commands();
+    let config = tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar);
+    let analyse = |source| {
+        SourceCommandBindings::analyse_with_options(
+            source,
+            config,
+            registry,
+            tcl_compiler::command_binding::SourceAnalysisOptions {
+                invocation_dialect: Some(dialect),
+                native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
+                    mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+        )
+    };
+    let source = "set result [set target VALUE]";
+    let bindings = analyse(source);
+    let tokens = original_tokens(source, 0, config);
+    assert!(
+        bindings
+            .invocation_at_source("set", 0)
+            .original_invocation_completes_normally(&tokens)
     );
 }

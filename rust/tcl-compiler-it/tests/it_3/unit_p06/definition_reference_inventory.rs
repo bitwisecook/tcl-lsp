@@ -21,6 +21,10 @@
 
 use tcl_compiler::command_binding::SourceCommandBindings;
 use tcl_compiler::command_binding::*;
+//
+//
+//
+//
 
 fn analyse(source: &str) -> SourceCommandBindings {
     let owner = tcl_registry::model::ingress::static_context_for("tcl8.6");
@@ -228,4 +232,40 @@ fn a_renamed_class_keeps_its_original_allocation_for_standalone_metadata() {
         "return ORIGINAL"
     );
     assert_ne!(reference.class().identity, inventories[1].0.identity);
+}
+
+#[test]
+fn metadata_coverage_keeps_empty_observations_and_declines_conflicts() {
+    crate::install_surfaces();
+    let bindings = analyse("oo::class create C {}");
+    let class = bindings
+        .definition_method_reference_inventories()
+        .next()
+        .expect("accepted actual class")
+        .0
+        .clone();
+    assert_eq!(
+        bindings.definition_method_references_for_class(&class),
+        Some(&[][..])
+    );
+}
+
+#[test]
+fn standalone_dynamic_or_replaced_workers_withdraw_complete_coverage() {
+    crate::install_surfaces();
+    for invocation in [
+        "set name Upper; oo::define C export $name",
+        "proc ::oo::define::export args {return CUSTOM}; oo::define C {export Upper}",
+        "oo::define C {unknown_definition; export Upper}",
+    ] {
+        let source = format!(
+            "oo::class create C {{method Upper {{}} {{return ORIGINAL}}; export Upper}}; {invocation}"
+        );
+        let bindings = analyse(&source);
+        let (_, references) = bindings
+            .definition_method_reference_inventories()
+            .next()
+            .unwrap();
+        assert!(references.is_none(), "{invocation}");
+    }
 }

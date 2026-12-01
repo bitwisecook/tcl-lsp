@@ -21,6 +21,10 @@ use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationFrame;
 use tcl_registry::native_compilation::NativeCompilationMode;
 use tcl_registry::native_compilation::NativeCompilationSelection;
+//
+//
+//
+//
 
 fn analyse(
     source: &str,
@@ -362,5 +366,18 @@ fn failure_retains_native_dependencies_and_original_nested_contexts() {
     }));
     assert_eq!(failure.dependencies[0].head, "set");
     assert_eq!(failure.dependencies[1].head, "if");
+    assert!(!analysis.has_site(0));
+}
+
+#[test]
+fn definite_compile_error_prevents_earlier_effects_and_dead_code_execution() {
+    crate::install_surfaces();
+    let source = "rename set saved; return; set x extra bad";
+    let analysis = analyse(source);
+    let failure = analysis.native_compilation_failure_at(0).unwrap();
+    assert_eq!(
+        failure.failure.message.as_deref(),
+        Some("wrong # args: should be \"set varName ?newValue?\"")
+    );
     assert!(!analysis.has_site(0));
 }

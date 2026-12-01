@@ -24,6 +24,10 @@ use tcl_compiler::command_binding::SourceCommandBindings;
 use tcl_compiler::command_binding::SourceInvocationBinding;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationMode;
+//
+//
+//
+//
 
 fn analyse(source: &str) -> SourceCommandBindings {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
@@ -125,5 +129,36 @@ fn existing_destination_rejects_rename_before_its_callback() {
         last_call(&bindings, source, "llength")
             .proved_handler_target()
             .is_some()
+    );
+}
+
+#[test]
+fn repeated_factory_replacement_is_not_strongly_retired() {
+    crate::install_surfaces();
+    for source in [
+        "proc install {} {proc victim {} {return NEW}}; install; install; install; proc cb args {install}; trace add command victim delete cb; rename victim {}; victim",
+        "proc install {} {proc victim {} {return NEW}}; install; rename victim {}; install; rename victim {}; install; proc cb args {install}; trace add command victim delete cb; rename victim {}; victim",
+    ] {
+        let bindings = analyse(source);
+        let replacement = last_call(&bindings, source, "victim");
+        assert!(
+            replacement.unknown || !replacement.targets.is_empty(),
+            "{replacement:#?}"
+        );
+    }
+}
+
+#[test]
+fn deletion_does_not_retire_a_replacement_moved_by_the_callback() {
+    crate::install_surfaces();
+    let source = "proc victim {} {return OLD}; proc cb args {proc victim {} {return NEW}; rename victim kept}; trace add command victim delete cb; rename victim {}; kept";
+    let bindings = analyse(source);
+    let binding = last_call(&bindings, source, "kept");
+    assert!(
+        binding.proved_handler_target().is_some(),
+        "lookup_unknown={} absent={} targets={:?}",
+        binding.unknown,
+        binding.may_be_absent,
+        binding.targets
     );
 }
