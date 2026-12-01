@@ -18,15 +18,16 @@
 
 # cargo-deny configuration.
 #
-# Run with `make rust-deny` (or `cargo deny --all-features check` directly).
+# Run with `make rust-deny`, which audits each locked workspace.
 # The four checks below run in order; any one failing fails the whole audit.
 
 [graph]
-# Audit all targets the workspace can build for.  Adding a platform here
-# pulls its target-specific dependency graph into the audit.
+# Audit all targets the workspace can build for. The audit script checks each
+# separately, excluding the native-only f5-cli and tcl-mcp roots for WASM.
 targets = [
     { triple = "x86_64-unknown-linux-gnu" },
     { triple = "aarch64-unknown-linux-gnu" },
+    { triple = "riscv64gc-unknown-linux-gnu" },
     { triple = "x86_64-apple-darwin" },
     { triple = "aarch64-apple-darwin" },
     { triple = "x86_64-pc-windows-msvc" },

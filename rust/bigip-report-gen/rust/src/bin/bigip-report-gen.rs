@@ -34,7 +34,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use base64::Engine as _;
-use chrono::Utc;
+use jiff::Timestamp;
 
 use bigip_report_gen_rust::{
     RenderOptions, Source, build_report, collect_model_full, decrypt_secrets,
@@ -364,7 +364,9 @@ fn run() -> Result<(), (u8, String)> {
     } else {
         let opts = RenderOptions {
             title,
-            generated_at: Utc::now().format("%Y-%m-%d %H:%M:%S UTC").to_string(),
+            generated_at: Timestamp::now()
+                .strftime("%Y-%m-%d %H:%M:%S UTC")
+                .to_string(),
             embed_console: !args.no_console,
             cert_pems,
             files,
