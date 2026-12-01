@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,429 are in the 183 candidate packages below and 925 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,439 are in the 186 candidate packages below and 915 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -179,3 +179,6 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P181 has 3 installed F5-context successful-handler candidates in registry-it; the 117a native-model boundary, public exports and narrower install closure are unverified.
 - R264-P182 has 5 installed math lookup candidates in registry-it; native-model ownership and a private protocol equivalent remain unverified.
 - R264-P183 has 3 report-surface integration candidates; preserve shipped setup until a narrower closure is verified.
+- R264-P184 has 6 TclOO metadata integration candidates; retain ooutil controls and verify the surface fixture.
+- R264-P185 is one cross-profile catalogue sweep, retaining the complete profile set.
+- R264-P186 has 3 Tcl literal-route differential candidates; retain installed surfaces and optional tclsh witnesses.
