@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,912 are in the 340 candidate packages below and 442 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,917 are in the 343 candidate packages below and 437 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 Proposed execution grouping R264-G1 combines 210 registry-core no-install unit candidates (207 a, 3 b) from P4, P5, P8, P12, P23, P55, P63, P96, P100, P127, P132, P133, P143, P152, P159, P162, P168, P171, P175, P179, P220, P231, P237, P239, P241, P254, P260, P272, P273, P280, P282, P286, P302 and P305. Each retains its source target; verify fixture parity, exports and overlaps. R264-G2 groups 117 Tcl-surface no-install unit candidates (46 a, 68 b, 3 b?): 37 TclOO grammar, 27 if, 8 interp, 7 subst, 7 variable and 31 command descriptor cases. Module layouts, public descriptor rewrites, captured fixtures and Jim environment seed remain unverified. Remaining cohorts are ungrouped.
 
@@ -338,3 +338,6 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P338 has 3 no-command-install scripted-distribution candidates; item 117a owner and capture fixture paths remain unverified.
 - R264-P339 has 16 shipped-install registry metadata candidates; helper wiring and minimum closure remain unverified.
 - R264-P340 has 3 no-install ILX descriptor candidates; core/surface ownership remains unverified.
+- R264-P341 has 2 Tcl-installed ordered-evaluation oracle candidates; 117b boundary and minimum closure remain unverified.
+- R264-P342 has 2 no-install core snapshot JSON candidates; exports remain unverified.
+- R264-P343 has 1 no-command-install F5 profile snapshot candidate; surface owner remains unverified.
