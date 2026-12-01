@@ -31,3 +31,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P27 has 8 installed iRules taint descriptor candidates; no-install direct-spec fixtures and a narrower install remain unverified.
 - R264-P28 has 7 installed tcltest descriptor candidates; named-surface fixture parity remains unverified, and C-harness cases remain separate.
 - R264-P29 has 12 no-install frame-effect unit candidates; retain synthetic fixtures and verify the native-model boundary.
+- R264-P30 has 16 installed iRules command and event candidates; Tcl proc and mixed close subjects remain separate.
