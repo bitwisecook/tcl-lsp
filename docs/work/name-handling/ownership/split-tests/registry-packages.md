@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,616 are in the 251 candidate packages below and 738 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,680 are in the 271 candidate packages below and 674 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -247,3 +247,23 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P249 is an installed Jim namespace descriptor candidate.
 - R264-P250 has 2 installed Tcl namespace-delete candidates; verify public fixture.
 - R264-P251 has 3 no-install native namespace-binding recipe candidates; preserve native windows and verify 117a ownership.
+- R264-P252 has 2 no-install native each/try recipe candidates; preserve original windows and verify 117a ownership.
+- R264-P253 has 3 installed native numeric-conversion candidates; retain Tcl/Jim fixtures and verify exports.
+- R264-P254 has 2 no-install core world-effect conversion candidates.
+- R264-P255 has 3 installed native scalar compiler candidates; preserve pinned TSVs and verify the 117a boundary.
+- R264-P256 has 5 no-install intrinsic private invariant candidates; preserve unit coverage and verify 117a owner.
+- R264-P257 has 3 installed native-lowering descriptor candidates; verify public fixture and 117a seam.
+- R264-P258 has 8 no-install native variable/list grammar candidates; verify later 117a relocation.
+- R264-P259 has 5 iRules policy candidates: 3 direct-data and 2 installed; preserve measured byte fixtures and verify owner.
+- R264-P260 has 2 no-install core object-system profile candidates.
+- R264-P261 has 2 no-install core F5 rule-identity candidates; later item 118 owner needs verification.
+- R264-P262 has 4 no-install core pack-hook candidates; private cache equivalence remains unverified.
+- R264-P263 has 2 no-install core F5 resolution-evidence candidates; preserve raw transcript fixtures and verify public rewrite.
+- R264-P264 has 5 no-install Tcl string fold rewrite candidates; descriptor dependency and public fixture remain unverified.
+- R264-P265 has 2 installed core declaration-query candidates; synthetic pack provenance and public fixture remain unverified.
+- R264-P266 has 2 no-install native word-splitting candidates; verify later 117a relocation.
+- R264-P267 has 2 installed tcllib struct-list role candidates; verify generated package and public fixture.
+- R264-P268 has 4 Tcl regsub candidates: 2 installed and 2 direct descriptor/resolver cases; public fixture equivalence needs verification.
+- R264-P269 has 3 installed Tk/ttk object metadata candidates; verify profile fixtures.
+- R264-P270 has 3 no-install native compiler release candidates; verify later 117a relocation.
+- R264-P271 has 2 installed native introspection compilation candidates; preserve implementation identity and verify fixture.
