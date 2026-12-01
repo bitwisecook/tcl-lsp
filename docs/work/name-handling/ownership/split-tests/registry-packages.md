@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 1,610 are in the 248 candidate packages below and 744 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 1,616 are in the 251 candidate packages below and 738 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -244,3 +244,6 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P246 has 3 no-install native dictionary recipe candidates; verify item 117a ownership and exports.
 - R264-P247 has 8 string-map compiler recipe candidates; public rewrites, full fixture and 117a owner remain unverified.
 - R264-P248 has 2 installed Jim info candidates; preserve native inventory fixture and verify 117a seam.
+- R264-P249 is an installed Jim namespace descriptor candidate.
+- R264-P250 has 2 installed Tcl namespace-delete candidates; verify public fixture.
+- R264-P251 has 3 no-install native namespace-binding recipe candidates; preserve native windows and verify 117a ownership.
