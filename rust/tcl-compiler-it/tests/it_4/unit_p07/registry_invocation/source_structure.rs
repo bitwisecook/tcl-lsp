@@ -1165,3 +1165,55 @@ fn original_conditional_operand_keeps_its_static_word_and_list_lineage() {
             .all(|(child, span)| child.original_word_key().is_none() && span.is_some())
     );
 }
+
+#[test]
+fn logical_source_words_keep_complete_receiver_catalogue_vectors_and_current_inputs() {
+    crate::install_surfaces();
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../experiments/name-handling/patterns/composed-callback-prefix/probes/positive.tcl"
+    ));
+    let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let offset = u32::try_from(source.find("after idle $cb").unwrap()).unwrap();
+    let words = original_logical_source_words_at(source, &analysis, offset)
+        .expect("complete original Logical receiver source vector");
+    assert_eq!(
+        words
+            .iter()
+            .map(|word| word.try_text().unwrap())
+            .collect::<Vec<_>>(),
+        ["after", "idle", "$cb"]
+    );
+    let input = analysis.resolved_input.as_ref().unwrap().clone();
+    assert!(words.iter().all(
+        |word| word.image() == &tcl_lexer::SourceImage::document(source)
+            && word.config() == input.lexer_config()
+    ));
+    assert!(original_logical_source_words_at(&format!("{source} "), &analysis, offset).is_none());
+    assert!(original_logical_source_words_at(source, &analysis, offset + 6).is_none());
+    analysis.resolved_input = None;
+    assert!(original_logical_source_words_at(source, &analysis, offset).is_none());
+    analysis.resolved_input = Some(input.clone());
+    let mut changed = input.lexer_config();
+    changed.strict_quoting = !changed.strict_quoting;
+    analysis.body_lexer_config = Some(changed);
+    assert!(original_logical_source_words_at(source, &analysis, offset).is_none());
+    analysis.body_lexer_config = Some(input.lexer_config());
+    analysis.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        input.analyser_profile(),
+        input.unit_profile(),
+        tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
+        input.lexer_config(),
+    ));
+    assert!(original_logical_source_words_at(source, &analysis, offset).is_none());
+    let source = "list VALUE";
+    let logical = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    assert_eq!(
+        original_logical_source_words_at(source, &logical, 0)
+            .unwrap()
+            .len(),
+        2
+    );
+    let native = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    assert!(original_logical_source_words_at(source, &native, 0).is_none());
+}

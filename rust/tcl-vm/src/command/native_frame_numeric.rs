@@ -167,6 +167,3 @@ impl NativeFrameLevelObject for CheckedFrameLevel<'_, '_> {
         )
     }
 }
-
-#[cfg(all(test, unix, not(target_arch = "wasm32")))]
-mod tests;

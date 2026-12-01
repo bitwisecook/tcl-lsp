@@ -364,11 +364,6 @@ pub(crate) fn hidden_invocation_options(
     })
 }
 
-#[cfg(test)]
-pub(super) fn skip_hidden_options(vm: &mut Vm, tail: &[Value]) -> Result<usize, Completion<Value>> {
-    hidden_invocation_options(vm, tail).map(|selected| selected.command_index)
-}
-
 /// `interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ...?` —
 /// invoke a hidden command in the named child.
 fn interp_invokehidden_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {

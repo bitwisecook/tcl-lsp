@@ -250,7 +250,7 @@ tcl9.1 9.1.0, revision `9.1.0`, `/workspace/tcl-lsp/tmp/tcl9.1.0/generic/tclInde
 - [rust/tcl-vm/src/cmd_trace.rs](../../../../rust/tcl-vm/src/cmd_trace.rs), `trace_info`: Consume the selected type member for usage without decoding the opaque original type object.
 - [runtime/rust/src/cmd_trace.rs](../../../../runtime/rust/src/cmd_trace.rs), `cmd_trace_add_remove`: Use the same selected type table reporting owner independently of actual trace registration and callback effects.
 - [runtime/rust/src/cmd_trace.rs](../../../../runtime/rust/src/cmd_trace.rs), `cmd_trace_info`: Use the same selected type table reporting owner independently of actual trace registration and callback effects.
-- [rust/tcl-vm/src/cmd_trace/native_original_tests.rs](../../../../rust/tcl-vm/src/cmd_trace/native_original_tests.rs), `cmd_trace::native_original_tests::trace_type_wrong_arity_uses_selected_member_without_decoding_original_operand` (linked): The linked VM regression compares thirty retained direct raw-zero C code/result controls for canonical selected-type wrong-arity reporting. Source inspection explains the selected member; it supplies no execution, option, callback or registration conclusion.
+- [rust/tcl-vm-it/tests/it_5/cmd_trace/native_original_tests_command.rs](../../../../rust/tcl-vm-it/tests/it_5/cmd_trace/native_original_tests_command.rs), `cmd_trace::native_original_tests::trace_type_wrong_arity_uses_selected_member_without_decoding_original_operand` (linked): The linked VM regression compares thirty retained direct raw-zero C code/result controls for canonical selected-type wrong-arity reporting. Source inspection explains the selected member; it supplies no execution, option, callback or registration conclusion.
 
 ## Evidence
 

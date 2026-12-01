@@ -172,36 +172,3 @@ fn collect(
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn original_evaluated_body_names_remain_candidates_without_frame_entry() {
-        let registry = CommandRegistry::build_default();
-        for source in [
-            "eval {if {$x > 1} {set y 2}}",
-            "uplevel 0 {set x 2}",
-            "eval {set {$literal} VALUE}",
-        ] {
-            let module = crate::lowering::lower_to_ir(source, &registry);
-            assert!(module.source_entry.native_entry.is_none());
-            let tokens = module
-                .top_level
-                .retained_source_tokens_for_statement(&module.top_level.statements[0])
-                .unwrap();
-            let candidates = original_authored_body_name_candidates(tokens, &registry)
-                .expect("actual original body source owner");
-            let expected = if source.contains("$literal") {
-                "$literal"
-            } else {
-                "x"
-            };
-            assert!(candidates.names.contains(expected));
-            assert!(candidates.unknown_residual);
-            let mut changed = tokens.clone();
-            changed.argv_texts.last_mut().unwrap().push_str(" changed");
-            assert!(original_authored_body_name_candidates(&changed, &registry).is_none());
-        }
-    }
-}

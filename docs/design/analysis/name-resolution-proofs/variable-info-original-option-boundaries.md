@@ -61,7 +61,6 @@ No appliance observation for this question.
 - [rust/tcl-registry/src/native_tcloo_info.rs](../../../../rust/tcl-registry/src/native_tcloo_info.rs), `NativeTclooVariableInfoProtocol::private_option`: Selected exact CString option purpose; no target or native object grant.
 - [rust/tcl-vm/src/cmd_oo.rs](../../../../rust/tcl-vm/src/cmd_oo.rs), `variable_info_options`: Validate original option/arity before target lookup.
 - [runtime/rust/src/cmd_oo.rs](../../../../runtime/rust/src/cmd_oo.rs), `variable_info_options`: Validate original option/arity before target lookup.
-- [rust/tcl-vm/src/cmd_oo/native_info_option_tests.rs](../../../../rust/tcl-vm/src/cmd_oo/native_info_option_tests.rs), `cmd_oo::native_info_option_tests::variable_info_matches_original_native_option_and_target_failures` (linked): 66 direct C8.6/C9.0/C9.1 code/result byte comparisons for explicit owned declaration query preconditions; no return-options, original pointer, installer or Rust execution claim.
 - [runtime/rust/src/cmd_oo/native_info_option_tests.rs](../../../../runtime/rust/src/cmd_oo/native_info_option_tests.rs), `cmd_oo::native_info_option_tests::variable_info_matches_original_native_option_and_target_failures` (linked): 66 direct C8.6/C9.0/C9.1 code/result byte comparisons for explicit owned declaration query preconditions; no return-options, original pointer, installer or Rust execution claim.
 
 ## Evidence

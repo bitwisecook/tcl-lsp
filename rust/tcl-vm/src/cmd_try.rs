@@ -1389,6 +1389,3 @@ fn cmd_throw(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         tcl_cmd_core::return_options::ReturnOptionsPurpose::User,
     )
 }
-
-#[cfg(test)]
-mod jim_capture_prefix_tests;

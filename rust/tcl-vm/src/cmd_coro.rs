@@ -1093,6 +1093,3 @@ pub(crate) fn eval_retained_activation(
     }
     outcome
 }
-
-#[cfg(test)]
-mod native_injection_tests;

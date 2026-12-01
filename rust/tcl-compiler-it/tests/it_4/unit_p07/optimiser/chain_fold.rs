@@ -734,3 +734,61 @@ fn retained_authored_simulation_chain_layout_stays_hint_only() {
     assert_ne!(advice.len(), 0);
     assert!(advice.iter().all(|advice| advice.hint_only));
 }
+
+#[test]
+fn native_chain_layout_never_grants_erasure() {
+    crate::install_surfaces();
+    // naming.optimiser.original-chain-write-metadata
+    // docs/design/analysis/name-resolution-proofs/optimiser-original-chain-write-metadata.md
+    // Original API receipts only; this is not a native execution comparison.
+    let source = "set s {}; append s A; append s B";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        let context = tcl_registry::model::ingress::static_context_for(dialect);
+        let registry = context.commands();
+        let profile = registry.profile().unwrap();
+        let capture = crate::unit_support::native_entry::captured_native_entry(profile);
+        let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+            native_entry: Some(std::sync::Arc::new(capture.as_entry().clone())),
+            invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
+            native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
+                mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let config = LexerConfig::from_grammar(profile.grammar);
+        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            profile,
+            profile,
+            tcl_registry::model::ingress::resolve_environment(dialect).default_context_registry(),
+            config,
+        );
+        let unit = CompilationUnit::build_with_analysis_input(
+            source,
+            tcl_compiler::compilation_unit::UnitBuildOptions {
+                registry,
+                defer_top_level: false,
+                config,
+                dialect: Some(profile),
+                external_call_sites: None,
+                declared_commands: None,
+            },
+            Some(&entry),
+            &input,
+        );
+        assert!(
+            !unit
+                .top_level
+                .source_metadata_input()
+                .unwrap()
+                .has_logical_source_name_context()
+        );
+        if dialect == "tcl8.6" {}
+        let opts = run_unit(&unit, registry);
+        assert!(opts.iter().all(|opt| opt.hint_only), "{dialect}: {opts:?}");
+        assert_eq!(
+            tcl_compiler::optimiser::apply_optimisations(source, &opts),
+            source
+        );
+    }
+}

@@ -1923,7 +1923,6 @@ No assertion outcome is attached to these source bindings; software outcomes ret
 No assertion outcome is attached to these source bindings; software outcomes retain their independently pinned command and image scope.
 
 - [rust/tcl-vm/src/expr/native_boolean_truth.rs](../../../../rust/tcl-vm/src/expr/native_boolean_truth.rs), `expression_boolean_for_vm`: The entered exclusive VM operation selects its actual dialect and expression-result production, consumes the shared result normalisation worker, then applies the separately selected truth purpose of that result protocol. Pending first Host cause and actual context/host/interpreter currency remain independent of a public purpose tag.
-- [rust/tcl-vm/src/expr/native_boolean_truth.rs](../../../../rust/tcl-vm/src/expr/native_boolean_truth.rs), `expr::native_boolean_truth::tests::original_jim_public_truth_matches_two_original_api_cache_and_result_windows` (linked): Under an actually constructed Jim core/compiler fixture, select unchanged original459 direct public ExprBool worker1 cases19 heldWide2^32 and28 heldDoubleNaN, require original code0 and compare Boolean out and exact resulting bytes. Independently inspect actual software operand cache payload and String absence/presence before the result byte getter, plus retained seed errorCode identity. These bounded field/stage checks assert no whole script, all-provider result or opcode.
 
 No assertion outcome is attached to these source bindings; software outcomes retain their independently pinned command and image scope.
 

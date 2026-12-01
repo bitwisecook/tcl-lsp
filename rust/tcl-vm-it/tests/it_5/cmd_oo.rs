@@ -19,6 +19,7 @@
 mod export_visibility_tests;
 mod lifecycle_tests;
 mod method_preparation;
+mod native_bootstrap;
 mod native_byte_name_tests;
 mod native_context;
 mod native_explicit_variable_tests;
@@ -30,5 +31,6 @@ mod native_private_tests;
 mod native_properties;
 mod native_property_counted_tests;
 mod native_variables;
+mod original_bootstrap_namespace_tests_unit;
 mod original_call_argv_tests;
 mod tcloo_version_tests;

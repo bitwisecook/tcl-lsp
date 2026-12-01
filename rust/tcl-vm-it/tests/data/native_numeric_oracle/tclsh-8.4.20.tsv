@@ -1,0 +1,30 @@
+0	0	42
+1	0	-8
+2	0	2147483648
+3	0	9
+4	0	0.333333333333
+5	1	floating-point value too large to represent
+6	0	3
+7	0	5
+8	0	17
+9	0	3
+10	1	syntax error in expression "0x1F + 0b101": extra tokens at end of expression
+11	0	-2
+12	0	-4
+13	1	syntax error in expression "2**64": unexpected operator *
+14	0	0.142857142857
+15	0	42
+16	0	ff
+17	0	 3.14
+18	0	1.234568e+04
+19	0	0.0001234
+20	0	1.5e3
+21	0	1
+22	0	1
+23	0	1
+24	1	bad class "wide": must be alnum, alpha, ascii, control, boolean, digit, double, false, graph, integer, lower, print, punct, space, true, upper, wordchar, or xdigit
+25	1	can't read "x": no such variable
+26	0	0.333333
+27	1	can't set "tcl_precision": improper value for precision
+28	1	bad index "1+1": must be integer or end?-integer?
+29	0	bcde

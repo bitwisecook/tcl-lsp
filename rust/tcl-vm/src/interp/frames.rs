@@ -18,8 +18,6 @@
 
 //! Call frames and flows: pushing and destroying a call frame, procedure owners, coroutine flow swaps, recursion depth, the `source` script stack, evaluation at a level and tailcall requests.
 
-#[cfg(test)]
-use super::NamespacePath;
 use super::errors::ErrorLogged;
 use super::selected_frame::SelectedFrameRestore;
 use super::{
@@ -672,30 +670,6 @@ impl Vm {
         );
         std::mem::swap(&mut self.script_stack, &mut p.script_stack);
         self.oo.swap_exec(&mut p.oo);
-    }
-
-    /// The unqualified names of commands (or, with `procs_only`, just user
-    /// procedures) defined **directly** in namespace `canonical` (unrooted; `""`
-    /// = global) — the `Namespaces::commands_in`/`procs_in` enumeration, filtering
-    /// the flat command map. Direct members only (`foo::sub::x` is not in `foo`).
-    #[cfg(test)]
-    pub(crate) fn names_directly_in(&self, canonical: &str, procs_only: bool) -> Vec<String> {
-        let path = NamespacePath::from_segments(tcl_syntax::naming::key_segments(canonical));
-        let namespace = self
-            .name_world
-            .borrow()
-            .ns_intern
-            .get(&path)
-            .copied()
-            .unwrap_or(ROOT_NS);
-        self.names_directly_in_token(namespace, procs_only)
-            .into_iter()
-            .map(|name| {
-                name.try_utf8()
-                    .expect("Unicode enumeration requires a checked name")
-                    .to_owned()
-            })
-            .collect()
     }
 
     pub(super) fn names_directly_in_token(

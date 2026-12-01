@@ -72,7 +72,6 @@ No observation of this exact question is retained for this provider.
 
 - [rust/tcl-syntax/src/native_variable_name.rs](../../../../rust/tcl-syntax/src/native_variable_name.rs), `NativeVariableNameProtocol::retires_before_simple_lookup`: Selects whether the actual original free-hook/primary is retired before simple lookup.
 - [runtime/rust/src/interp/native_variable_names.rs](../../../../runtime/rust/src/interp/native_variable_names.rs), `interp::native_variable_names::tests::search_free_slots_match_all_20_actual_c_windows` (linked): Compares the 20 retained primary/free-hook/resident windows; host variable read and duplicate ownership remain independent implementation obligations.
-- [rust/tcl-vm/src/interp/native_variable_names.rs](../../../../rust/tcl-vm/src/interp/native_variable_names.rs), `interp::native_variable_names::tests::search_free_slots_match_all_20_actual_c_windows` (linked): Compares the 20 retained primary/free-hook/resident windows; host variable read and duplicate ownership remain independent implementation obligations.
 
 ## Evidence
 

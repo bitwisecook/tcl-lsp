@@ -890,3 +890,84 @@ fn o109_keeps_a_store_a_call_the_module_cannot_see_may_read() {
         "proc foo {} { puts hi }\nset x 1\nfoo\nset x 2\nputs $x\n"
     ));
 }
+
+// end-to-end tests
+
+#[test]
+fn opaque_native_reads_keep_named_stores_live_without_synthetic_uses() {
+    crate::install_surfaces();
+    let registry = registry();
+    let mut unit = CompilationUnit::build_for("set retained VALUE", &registry, false);
+    let function = &mut unit.top_level;
+    let native = tcl_compiler::ir::native_call_for_test(b"opaque \xff");
+    function
+        .cfg
+        .blocks
+        .get_mut(&function.cfg.entry)
+        .unwrap()
+        .statements
+        .push(native);
+    let mut context = PassContext::new(&unit.source, InterproceduralAnalysis::default());
+    context.registry = Some(&registry);
+    assert!(unit.top_level.dynamic_barrier_blocks_value_motion());
+    run(&mut context, &unit);
+    assert!(!context.optimisations.iter().any(|optimisation| {
+        matches!(
+            optimisation.code,
+            DiagCode::O108 | DiagCode::O109 | DiagCode::O126
+        )
+    }));
+}
+
+#[test]
+fn unreachable_blocks_empty_when_all_executable() {
+    crate::install_surfaces();
+    let opts = crate::unit_p07::optimiser::observe::pass(
+        "set x 1",
+        "tcl8.6",
+        tcl_compiler::optimiser::PassId::Elimination,
+    );
+    assert!(opts.iter().all(|o| o.code != DiagCode::O107), "{opts:?}");
+    // Control: a block SCCP proves unreachable is reported.
+    let opts = crate::unit_p07::optimiser::observe::pass(
+        "proc p {} {return 1; puts never}",
+        "tcl8.6",
+        tcl_compiler::optimiser::PassId::Elimination,
+    );
+    assert!(opts.iter().any(|o| o.code == DiagCode::O107), "{opts:?}");
+}
+
+#[test]
+fn hidden_reads_are_what_the_ssa_does_not_record() {
+    crate::install_surfaces();
+    // Each store is read by a command the SSA does not record as a use
+    // (`info exists`, `[set x]`, `incr`), so it is never removed as dead.
+    for (source, store) in [
+        ("proc p {} {set x 1; puts [info exists x]}", "set x 1"),
+        (
+            "proc p {} {set x 1; set y [info exists x]; return $y}",
+            "set x 1",
+        ),
+        (
+            "proc p {j} {set i 0; lappend r [incr i $j]; return $r}",
+            "set i 0",
+        ),
+        (
+            "proc p {} {set x 1; set y [string length [set x]]; return $y}",
+            "set x 1",
+        ),
+        ("proc p {} {set x 1; return [info exists x]}", "set x 1"),
+        ("proc p {} {set n 1; set a [incr n]; return $a}", "set n 1"),
+        ("proc p {} {set n 1; return [incr n]}", "set n 1"),
+    ] {
+        assert!(
+            !crate::unit_p07::optimiser::observe::removes(source, store),
+            "{source}"
+        );
+    }
+    // Control: an unread store is removed.
+    assert!(crate::unit_p07::optimiser::observe::removes(
+        "proc p {} {set x 1; set y 2; return $y}",
+        "set x 1"
+    ));
+}

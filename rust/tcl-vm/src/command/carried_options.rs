@@ -375,14 +375,6 @@ pub(crate) fn opt_get_resident_checked(
     Ok(None)
 }
 
-/// Test inspection of known compatible resident fixtures.
-#[cfg(test)]
-pub(crate) fn opt_get(options: &Value, key: &str) -> Option<Value> {
-    opt_get_resident_checked(options, key.as_bytes())
-        .ok()
-        .flatten()
-}
-
 /// `return ?-code c? ?-level l? ?-errorcode ec? ?-errorinfo ei? ?value?`.
 /// Shared with the `returnStk` opcode (C `INST_RETURN_STK` →
 /// `Tcl_SetReturnOptions`), which behaves exactly like

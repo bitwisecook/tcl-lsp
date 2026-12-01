@@ -69,14 +69,6 @@ impl NameWorldCell {
         self.world.borrow_mut()
     }
 
-    #[cfg(test)]
-    pub(crate) fn try_borrow_mut(
-        &self,
-    ) -> Result<std::cell::RefMut<'_, NativeNameWorld>, std::cell::BorrowMutError> {
-        self.advance();
-        self.world.try_borrow_mut()
-    }
-
     pub(crate) fn generation(&self) -> u64 {
         self.generation.get()
     }
@@ -957,56 +949,6 @@ impl NativePublicationService {
 mod tests {
     use super::*;
     use tcl_dialect::TclVersion;
-
-    #[test]
-    fn vm_native_namespace_ingress_projects_exact_bytes_under_all_c_releases() {
-        for version in [
-            TclVersion::V8_4,
-            TclVersion::V8_5,
-            TclVersion::V8_6,
-            TclVersion::V9_0,
-            TclVersion::V9_1,
-        ] {
-            let mut vm = super::super::Vm::new();
-            vm.set_runtime_version(version);
-            let context = vm.intern_ns_path(ByteNamespacePath::from_segments(["a:"]));
-            let selected = vm
-                .namespace_address_from_native_bytes(context, b"q\xff::r\0::hidden")
-                .unwrap();
-            assert_eq!(
-                selected,
-                super::super::NativeNamespaceAddress::C {
-                    path: ByteNamespacePath::from_segments([
-                        b"a:".as_slice(),
-                        b"q\xff".as_slice(),
-                        b"r".as_slice(),
-                    ]),
-                    absolute: false,
-                }
-            );
-            let absolute = vm
-                .namespace_address_from_native_bytes(context, b"::q\xff")
-                .unwrap();
-            assert_eq!(
-                absolute,
-                super::super::NativeNamespaceAddress::C {
-                    path: ByteNamespacePath::from_segments([b"q\xff".as_slice()]),
-                    absolute: true,
-                }
-            );
-        }
-    }
-
-    #[test]
-    fn vm_namespace_reporting_keeps_opaque_components_and_checks_unicode() {
-        let mut vm = super::super::Vm::new();
-        let namespace = vm.intern_ns_path(ByteNamespacePath::from_segments([
-            b"a:".as_slice(),
-            b"q\xff\0tail".as_slice(),
-        ]));
-        assert_eq!(vm.ns_name_bytes(namespace).as_bytes(), b"a:::q\xff\0tail");
-        assert_eq!(vm.ns_name_checked_utf8(namespace), None);
-    }
 
     fn world() -> Rc<NameWorldCell> {
         Rc::new(NameWorldCell::new(NativeNameWorld::new(11, 7)))

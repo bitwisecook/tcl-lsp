@@ -342,17 +342,6 @@ impl Vm {
         }
     }
 
-    /// Mark `name`'s scalar cell as a `const` (immutable).
-    #[cfg(test)]
-    pub(crate) fn mark_constant(&mut self, name: &str) {
-        if let Some(id) = self
-            .resolve_var_from(name, self.current_level())
-            .and_then(|resolved| resolved.id)
-        {
-            self.const_vars.insert(id);
-        }
-    }
-
     /// Whether `name` resolves to a `const` cell.
     pub(crate) fn is_constant(&self, name: &[u8]) -> bool {
         self.is_constant_from_bytes(self.current_level(), name)

@@ -24,3 +24,33 @@
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
+
+#[test]
+fn original_hidden_read_names_keep_alias_horizons_and_literal_roots() {
+    crate::install_surfaces();
+    // A store read back through an alias of `set` (whatever its literal
+    // name) or through `[set name]` is not removed as dead.
+    for (name, read) in [
+        (
+            "{café(open}",
+            "interp alias {} get {} set {café(open}; puts [get]",
+        ),
+        (
+            "{$literal}",
+            "interp alias {} get {} set {$literal}; puts [get]",
+        ),
+        ("saved", "puts [set saved]"),
+    ] {
+        let store = format!("set {name} 1");
+        let source = format!("proc p {{}} {{{store}; {read}; return}}");
+        assert!(
+            !crate::unit_p07::optimiser::observe::removes(&source, &store),
+            "{source}"
+        );
+    }
+    // Control: the same store with no read is removed.
+    assert!(crate::unit_p07::optimiser::observe::removes(
+        "proc p {} {set saved 1; set saved 2; return}",
+        "set saved 1"
+    ));
+}

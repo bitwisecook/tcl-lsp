@@ -739,6 +739,3 @@ impl ControlState {
         }
     }
 }
-
-#[cfg(test)]
-mod native_each_loop_tests;

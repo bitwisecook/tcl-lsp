@@ -126,3 +126,29 @@ fn closed_plan_retains_the_exact_source_and_registry_semantics() {
     assert!(!plan.matches_registry(&registry));
     assert!(!plan.accepts_candidate(plan.rewritten_source(), &registry));
 }
+
+#[test]
+fn preparation_rejects_large_work_before_full_analysis() {
+    crate::install_surfaces();
+    let registry = CommandRegistry::build_default();
+    assert!(prepare_closed_source(SOURCE, &registry, profile()).is_ok());
+    for source in [
+        "puts [expr {2 ** 1000000000}]",
+        "puts [expr {1 << 1000000000}]",
+        "puts [expr {sqrt(1)}]",
+        "puts [expr {[unknown_call]}]",
+        "unknown_call",
+    ] {
+        assert!(
+            matches!(
+                prepare_closed_source(source, &registry, profile()),
+                Err(ClosedSourceRefusal::Source)
+            ),
+            "{source}"
+        );
+    }
+    assert!(matches!(
+        prepare_closed_source("puts [expr {1000000 * 1000000}]", &registry, profile()),
+        Err(ClosedSourceRefusal::Budget)
+    ));
+}

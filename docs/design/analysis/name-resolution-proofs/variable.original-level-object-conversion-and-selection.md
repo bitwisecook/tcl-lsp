@@ -158,8 +158,6 @@ No appliance observation for this question.
 
 ## Consumer bindings
 
-- [rust/tcl-vm/src/command.rs](../../../../rust/tcl-vm/src/command.rs), `original_frame_selectors_match_native_cache_and_failure_order`: Independent current Rust comparison at the stated semantic boundary.
-- [rust/tcl-vm/src/command.rs](../../../../rust/tcl-vm/src/command.rs), `command::tests::original_frame_selectors_match_native_cache_and_failure_order` (linked): Compares original level-object cache and failure order to the retained release-specific rows.
 - [runtime/rust/src/cmd_eval/native_frame_reference_tests.rs](../../../../runtime/rust/src/cmd_eval/native_frame_reference_tests.rs), `cmd_eval::native_frame_reference_tests::original_frame_level_uses_entered_environment_and_preserves_native_counts` (linked): Finite source-defined control: original frame level uses entered environment and preserves native counts. Software operation-owner control; existing provider recordings remain independent. An independently bound C-API scalar issuer does not bind a portable levelReference to that issuer's interpreter or lifetime. This body has no attached matching current owned assertion result. Its source/API coverage stays within this question; existing external answers, original captures and independent Native/runtime authority are unchanged.
 
 ## Evidence

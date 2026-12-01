@@ -571,14 +571,6 @@ impl SourceCutDeclarationWordCorrespondence {
     ) -> bool {
         self.heads.matches_selected_source(words)
     }
-    #[cfg(test)]
-    pub(super) fn left(&self) -> &source_structure::OriginalRegistryWords {
-        self.heads.left()
-    }
-    #[cfg(test)]
-    pub(super) fn right(&self) -> &source_structure::OriginalRegistryWords {
-        self.heads.right()
-    }
 }
 
 pub(super) enum SourceCutStoredHead {

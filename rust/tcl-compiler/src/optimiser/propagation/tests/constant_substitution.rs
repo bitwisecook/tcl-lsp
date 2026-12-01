@@ -79,68 +79,6 @@ fn substitute_dollar_refs_follows_the_release_close_rule() {
 }
 
 #[test]
-fn interpolation_uses_retained_close_policy_over_catalogue_profile() {
-    // naming.compiler.original-analysis-metadata-context
-    // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
-    // Lexical rewrite software control, not variable/frame or Native evidence.
-    let source = "\"v=${a{b}c}\"";
-    let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
-    let mut context =
-        PassContext::with_dialect(source, InterproceduralAnalysis::default(), Some(profile));
-    let original_config = context.lexer_config();
-    context.source_lexer_config = Some(tcl_lexer::LexerConfig {
-        braced_var: tcl_dialect::BracedVarStyle::Tcl9Nesting,
-        ..tcl_lexer::LexerConfig::from_grammar(profile.grammar)
-    });
-    let registry_context =
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
-    let registry = registry_context.commands();
-    let module_for = |config| {
-        let input = crate::analyser::ResolvedAnalysisInput::new(
-            profile,
-            profile,
-            std::sync::Arc::clone(&registry_context),
-            config,
-        );
-        let mut lowerer = crate::lowering::Lowerer::with_config(registry, config)
-            .with_resolved_analysis_input(input);
-        lowerer.lower(source);
-        lowerer.finish_module(source)
-    };
-    let selected_module = module_for(context.lexer_config());
-    context.registry = Some(registry);
-    context.ir_module = Some(&selected_module);
-    let constants = std::collections::HashMap::from([
-        ("a{b}c".into(), "NESTED".into()),
-        ("a{b".into(), "FIRST".into()),
-    ]);
-    let config = context.lexer_config();
-    visit_string_interpolation(
-        &mut context,
-        tcl_lexer::Span::new(0, u32::try_from(source.len()).unwrap()),
-        source,
-        &constants,
-        config,
-    );
-    assert_eq!(context.optimisations.len(), 1);
-    assert_eq!(context.optimisations[0].replacement, "\"v=NESTED\"");
-    context.source_lexer_config = None;
-    let original_module = module_for(original_config);
-    context.ir_module = Some(&original_module);
-    context.optimisations.clear();
-    let config = context.lexer_config();
-    visit_string_interpolation(
-        &mut context,
-        tcl_lexer::Span::new(0, u32::try_from(source.len()).unwrap()),
-        source,
-        &constants,
-        config,
-    );
-    assert_eq!(context.optimisations.len(), 1);
-    assert_eq!(context.optimisations[0].replacement, "\"v=FIRSTc}\"");
-}
-
-#[test]
 fn interpolation_element_indices_keep_literal_braced_names_and_dynamic_refusal() {
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md

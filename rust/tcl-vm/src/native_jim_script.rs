@@ -183,14 +183,6 @@ impl PendingOriginalDictionary {
 }
 
 impl NativeJimScriptState {
-    #[cfg(all(test, debug_assertions))]
-    pub(crate) fn new(
-        entry: NativeJimScriptEntry,
-        vm: &mut crate::Vm,
-    ) -> Result<Self, crate::TclError> {
-        Self::prepare(entry, vm, None, None)
-    }
-
     pub(crate) fn new_for_evaluation_frame(
         entry: NativeJimScriptEntry,
         vm: &mut crate::Vm,
@@ -608,77 +600,4 @@ pub(crate) fn native_script_bytes(value: &Value) -> Result<Rc<[u8]>, crate::TclE
             )
             .into()
         })
-}
-
-#[cfg(test)]
-mod original_source_location_tests {
-    use super::*;
-    use crate::value::NativeJimSourceInfo;
-
-    fn provided(source: &[u8]) -> (crate::Vm, Value, Value) {
-        let vm = crate::native_fixture::core(
-            tcl_registry::model::ingress::resolve_environment("jim").unit_profile(),
-        );
-        let context = vm.native_jim_object_context().unwrap();
-        let filename = Value::new_native_string_bytes(b"ACTUAL".as_slice());
-        let original = Value::new_native_string_bytes(source);
-        original
-            .install_native_jim_source(
-                NativeJimSourceInfo {
-                    filename: filename.clone(),
-                    line: 7,
-                },
-                &context,
-            )
-            .unwrap();
-        (vm, original, filename)
-    }
-
-    #[test]
-    fn evaluation_location_borrows_the_original_filename_and_actual_line() {
-        let (mut vm, original, filename) = provided(b"\nset x ONE\nset y TWO");
-        let entry = NativeJimScriptEntry::borrowed(original.native_lifetime_lease(), None);
-        let mut location = None;
-        let mut state =
-            NativeJimScriptState::new_for_evaluation_frame(entry, &mut vm, &mut location, 0)
-                .unwrap();
-        assert!(location.as_ref().unwrap().file.is_same_object(&filename));
-        let references = filename.native_object_reference_count();
-        assert!(matches!(
-            state.next(&mut vm).unwrap(),
-            ScriptStep::Token { .. }
-        ));
-        let reached = state.current_script_location().unwrap().unwrap();
-        assert!(reached.file.is_same_object(&filename));
-        assert_eq!(reached.line, 8);
-        assert_eq!(filename.native_object_reference_count(), references);
-    }
-
-    #[test]
-    fn missing_script_retains_actual_location_and_subst_has_no_script_layout() {
-        let (mut vm, original, filename) = provided(b"\nset x \"");
-        let entry = NativeJimScriptEntry::borrowed(original.native_lifetime_lease(), None);
-        let mut location = None;
-        assert!(
-            NativeJimScriptState::new_for_evaluation_frame(entry, &mut vm, &mut location, 0)
-                .is_err()
-        );
-        let reached = location.as_ref().unwrap();
-        assert!(reached.file.is_same_object(&filename));
-        assert_eq!(reached.line, 8);
-        let trace = vm.jim_stacktrace().as_list().unwrap();
-        assert_eq!(trace.len(), 4);
-        assert!(trace[1].is_same_object(&filename));
-        assert_eq!(trace[0].to_str().as_ref(), "");
-        assert_eq!(trace[2].to_str().as_ref(), "8");
-        assert_eq!(trace[3].to_str().as_ref(), "");
-
-        let substituted = Value::new_native_string_bytes(b"$x".as_slice());
-        let entry = NativeJimScriptEntry::borrowed(substituted.native_lifetime_lease(), Some(0));
-        let state =
-            NativeJimScriptState::new_for_evaluation_frame(entry, &mut vm, &mut location, 0)
-                .unwrap();
-        assert!(location.is_none());
-        assert!(state.current_script_location().unwrap().is_none());
-    }
 }

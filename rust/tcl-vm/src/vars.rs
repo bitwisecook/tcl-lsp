@@ -127,15 +127,6 @@ impl VarTable {
         });
         true
     }
-    #[cfg(test)]
-    pub(crate) fn native_key_is(&self, name: &[u8], original: &Value) -> bool {
-        self.native_keys.get(name).is_some_and(|key| {
-            key.original
-                .borrow()
-                .as_ref()
-                .is_some_and(|key| key.is_same_object(original))
-        })
-    }
     pub(crate) fn destruction_key_drain(&self) -> NativeArrayKeyDrain {
         let keys = self.native_keys.values().cloned().collect::<Vec<_>>();
         for entry in &keys {
@@ -347,11 +338,6 @@ impl VarArena {
             .iter()
             .filter_map(|(&id, cell)| matches!(cell.state(), VarState::Array(_)).then_some(id))
             .collect()
-    }
-
-    #[cfg(test)]
-    pub(crate) fn len(&self) -> usize {
-        self.cells.len()
     }
 
     pub(crate) fn alloc(&mut self, state: VarState) -> Option<VarId> {
@@ -840,21 +826,6 @@ impl VarArena {
         if let Some(cell) = self.cells.get_mut(&id) {
             cell.element_definition_pending = false;
         }
-    }
-    #[cfg(test)]
-    pub(crate) fn observe_native_element(&self, id: VarId, object_table: bool) -> (i32, i32, i32) {
-        let Some(cell) = self.cells.get(&id) else {
-            return (-1, -1, -1);
-        };
-        let defined = cell.element_definition_pending
-            || matches!(cell.state, VarState::Scalar(_) | VarState::Array(_));
-        let references =
-            cell.link_refs + cell.operation_refs + if object_table { cell.bindings } else { 0 };
-        (
-            i32::from(cell.element_destruction == Some(true)),
-            i32::from(defined),
-            i32::try_from(references).unwrap(),
-        )
     }
 
     pub(crate) fn element_is_attached(&self, id: VarId) -> bool {

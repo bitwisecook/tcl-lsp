@@ -52,16 +52,10 @@ mod arithmetic;
 mod comparison;
 mod context_operators;
 
-#[cfg(test)]
-use arithmetic::boolean_context_err;
 use arithmetic::{Num, to_num, unary_operand_err};
 pub(crate) use arithmetic::{big_to_f64, big_value, int_value, value_as_bigint_with_stages};
 pub use comparison::compare;
-#[cfg(test)]
-use comparison::compare_string_units;
 use comparison::{compare_string_units_using, compare_with_numeric_using};
-#[cfg(test)]
-pub(crate) use context_operators::boolean_operand_error;
 pub(crate) use context_operators::{
     arith_in, authored_boolean, compare_in, native_boolean_result, numeric_value_in, unary_in,
 };
@@ -698,7 +692,3 @@ impl ExprOps for ExprEval<'_> {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-#[path = "expr_float_tests.rs"]
-mod float_error_tests;

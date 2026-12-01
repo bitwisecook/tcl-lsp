@@ -16,14 +16,14 @@ The ledger is `ownership/registry-test-moves.tsv`, which only shrinks. The compi
 | P09 (taint, shimmer, irules_checks, `it_2/unit_p09`) | 525 | paused, none moved | `264a-wip/p09.patch`: generator plus draft (309 build errors, mostly import noise), `p09-tools/` |
 | P10, P11, P12 | 501, 680, 649 | not started | the per-package brief here |
 | `tcl-codegen` lib | 109 | paused | `264a-wip/tcl-codegen.patch` (the 32 wasm tests, not yet compiling); the other 77 not started |
-| `tcl-vm` lib | 538 | paused | `264a-wip/tcl-vm.patch` (batch 5) and `tcl-vm-batch5-499.txt`. `native_numeric_ops` (91) not started |
+| `tcl-vm` lib | 0 | DONE | batch 5 and `native_numeric_ops` landed 1 December 2026; ledger row removed |
 | LSP-side crates | see ledger | run by a separate session | its own records under 264a |
 
 Each patch applies with `git apply` onto `work` as of 28 November 2026. The scratch harnesses they add (`tests/pNN_draft`, `tests/p07_probe`) are not meant to land. Delete them before the final commit.
 
 ## Before applying, review these
 
-- **`tcl-vm.patch`** deletes 399 tests. Their only stated reason is that they did not compile against the public API after an automated port. Check each one for a script-level observation before you accept the deletion.
+- **`tcl-vm.patch`**: reviewed and landed on 1 December 2026; each removed test was trimmed to its public statements first, and deleted only where none survived (plan item 499).
 - **`p07.patch`**: its 121 trimmed tests were never reviewed or run. Check that what remains still tests what each test's name says.
 - **P05** deleted 13 tests whose public rewrite *disagreed* with the private assertion: module-lattice opacity and targets, in `tests::evaluated_bodies`, `module_bindings` and `cfg_lattice`. They may be real bugs. Their plan-499 entries say so.
 

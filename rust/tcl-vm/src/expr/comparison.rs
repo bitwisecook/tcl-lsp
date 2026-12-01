@@ -154,15 +154,6 @@ pub(super) fn string_comparison(op: BinOp) -> bool {
     )
 }
 
-#[cfg(test)]
-pub(super) fn compare_string_units(
-    model: Option<tcl_dialect::StringCharacterModel>,
-    a: &Value,
-    b: &Value,
-) -> Result<Ordering, TclError> {
-    compare_string_units_using(model, a, b, None)
-}
-
 pub(super) fn compare_string_units_using(
     model: Option<tcl_dialect::StringCharacterModel>,
     a: &Value,

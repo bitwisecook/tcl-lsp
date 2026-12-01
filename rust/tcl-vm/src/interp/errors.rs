@@ -362,20 +362,6 @@ impl Vm {
         Ok(())
     }
 
-    /// Add the innermost command context for a new Tcl 8.6+ error episode.
-    #[cfg(test)]
-    pub(crate) fn begin_error_stack_context(&mut self, context: Value) {
-        if self.supports_error_stack()
-            && !self.native_errors.error_logged.is_logged()
-            && let Err(error) = self
-                .native_errors
-                .error_stack
-                .begin_inner(Value::string("INNER"), context)
-        {
-            let _ = crate::command::completion_from_tcl_error(self, error.into());
-        }
-    }
-
     /// Retain original return-instruction operands in the interpreter's inner context.
     pub(crate) fn capture_original_return_instruction_context(
         &mut self,

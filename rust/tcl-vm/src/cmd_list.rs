@@ -757,13 +757,3 @@ fn cmd_split(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         _ => err_wrong_args(vm, "split string ?splitChars?"),
     }
 }
-
-#[cfg(test)]
-#[path = "cmd_list/native_original_option_index_controls.rs"]
-mod native_original_option_index_controls;
-
-#[cfg(test)]
-mod native_original_stride_controls;
-
-#[cfg(test)]
-mod native_original_numeric_controls;

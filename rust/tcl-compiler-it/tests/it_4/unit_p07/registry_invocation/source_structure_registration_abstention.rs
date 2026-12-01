@@ -173,3 +173,53 @@ fn standalone_abstention_matches_full_structure_after_original_variable_read() {
         assert_eq!(before.obligations(), old.obligations(), "{version:?}");
     }
 }
+
+#[test]
+fn standalone_abstention_rejects_body_directive_shadow_and_malformed_inputs() {
+    crate::install_surfaces();
+    let version = tcl_dialect::TclVersion::V8_6;
+    let prepared = context(TWO_ROWS, version);
+    let general =
+        OriginalSourceRegistryContext::capture(TWO_ROWS, prepared.editing_input().clone());
+    assert!(
+        general.standalone_schema_abstentions().is_none(),
+        "general settings cannot claim structural settings"
+    );
+    for prefix in [
+        "# tcl-lsp: supports tcl 8.6-9.0\n",
+        "# tcl-lsp: stubs-begin\n# tcl-lsp: stub list {args}\n# tcl-lsp: stubs-end\n",
+        "# tcl-lsp: package custom provides Tk\n",
+        "proc list args {return ignored}; ",
+        "rename list saved; ",
+        "unavailable; ",
+        "trace add variable dir read callback; ",
+    ] {
+        let source = format!("{prefix}{TWO_ROWS}");
+        assert!(
+            context(&source, version)
+                .standalone_schema_abstentions()
+                .is_none(),
+            "{prefix}"
+        );
+    }
+    let malformed = format!("{TWO_ROWS}set broken [");
+    assert!(
+        context(&malformed, version)
+            .standalone_schema_abstentions()
+            .is_none()
+    );
+    let expanded = format!("{{*}}$unknown\n{TWO_ROWS}");
+    assert!(
+        context(&expanded, version)
+            .standalone_schema_abstentions()
+            .is_none()
+    );
+    let source = format!("set body {{{TWO_ROWS}}}");
+    let owner = context(&source, version);
+    let survey = owner.standalone_schema_abstentions().unwrap();
+    let offset = u32::try_from(source.rfind("[list").unwrap() + 1).unwrap();
+    assert!(
+        survey.at(offset).is_none(),
+        "inert body text is not command-substitution ancestry"
+    );
+}

@@ -18,3 +18,58 @@
 
 //! Moved from `tcl-compiler/src/optimiser/elimination/source_purity.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
+
+#[test]
+fn original_substitution_purity_keeps_alias_prefixes_and_target_barriers() {
+    crate::install_surfaces();
+    // An unused assignment is removed only when its substitution is pure as
+    // written, following aliases to their target and stopping at rebinding.
+    for (prefix, value, pure) in [
+        ("", "[string length VALUE]", true),
+        (
+            "interp alias {} len {} string length; ",
+            "[len VALUE]",
+            true,
+        ),
+        (
+            "rename string moved; interp alias {} len {} moved length; ",
+            "[len café]",
+            true,
+        ),
+        (
+            "proc string args {puts CHANGED}; ",
+            "[string length VALUE]",
+            false,
+        ),
+        (
+            "interp alias {} len {} string length; rename string moved; ",
+            "[len VALUE]",
+            false,
+        ),
+        (
+            "interp alias {} add {} dict set data; ",
+            "[add key VALUE]",
+            false,
+        ),
+        ("", "[puts VALUE]", false),
+        ("", "[expr {[puts VALUE]}]", false),
+        ("", "[expr {[string length VALUE]}]", true),
+    ] {
+        let source = format!("{prefix}proc p {{}} {{set unused {value}; return}}");
+        assert_eq!(
+            crate::unit_p07::optimiser::observe::removes(&source, "set unused"),
+            pure,
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn literal_assignment_purity_keeps_no_evaluation_without_metadata() {
+    crate::install_surfaces();
+    // A braced value is data, not a command substitution.
+    assert!(crate::unit_p07::optimiser::observe::removes(
+        "proc p {} {set unused {[puts VALUE]}; return}",
+        "set unused"
+    ));
+}

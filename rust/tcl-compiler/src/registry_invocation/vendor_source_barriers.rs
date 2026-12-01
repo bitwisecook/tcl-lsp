@@ -192,24 +192,6 @@ pub(super) fn capture(
     capture_region(context, head, selected_prefixes, region)
 }
 
-thread_local! {
-    static BARRIER_STEPS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
-}
-
-fn barrier_step() {
-    BARRIER_STEPS.with(|steps| steps.set(steps.get().saturating_add(1)));
-}
-
-/// Work units the vendor source-barrier capture has taken on this thread:
-/// each enclosing region a head consults and each command walked in one.
-/// A count the capture controls, so a scaling check can read it before and
-/// after an analysis.
-#[cfg(test)]
-#[must_use]
-fn vendor_source_barrier_steps() -> u64 {
-    BARRIER_STEPS.with(std::cell::Cell::get)
-}
-
 type BodyBarrierKey = (
     VendorSourceNameInput,
     Vec<Vec<NameBytes>>,
@@ -276,7 +258,6 @@ fn capture_in_regions(
 ) -> Option<VendorSourceCatalogueBarriers> {
     let mut receipt = capture(context, head, selected_prefixes)?;
     for region in regions {
-        barrier_step();
         let local = capture_region(context, head, selected_prefixes, *region)?;
         receipt.original.extend(local.original);
         receipt.schemas.extend(local.schemas);
@@ -348,7 +329,6 @@ fn capture_region(
     };
     let mut barriers = BTreeSet::new();
     for command in &plan.commands {
-        barrier_step();
         let Some(first) = command.words.first() else {
             continue;
         };
@@ -551,44 +531,4 @@ fn apply_source_transition(
         CommandBindingTransition::Unknown { .. } => return None,
     }
     Some(())
-}
-
-#[cfg(test)]
-mod scaling_tests {
-    /// Each head nested in `depth` ifs consults the regions that enclose it.
-    /// The source itself holds O(depth^2) body text (each nested body word
-    /// spans the rest of the nest), and the reference implementation has the
-    /// same shape, so the contract is the quadratic ceiling: doubling the
-    /// depth at most quadruples the capture's counted work. Cubic was the
-    /// fault (each enclosing body re-asked for every head below it), and made
-    /// a 2,000-deep `when` body take minutes (tcl-lsp-core
-    /// `deeply_nested_bodies_survive_when_scanning`). The counts are
-    /// deterministic, so the bound carries no tolerance.
-    ///
-    /// tclsh, `eval` of N nested `if {1} {` (coordinator, 18 Nov):
-    /// 8.6.18 and 9.0.4, depth 500: 4-5 ms; depth 1000: 15-19 ms (4x per
-    /// doubling); depth 2000: `too many nested compilations (infinite loop?)`.
-    #[test]
-    fn nested_if_heads_take_barrier_work_at_most_quadratic_in_depth() {
-        let steps = |depth: usize| {
-            let mut src = String::from("when HTTP_REQUEST {\n");
-            for _ in 0..depth {
-                src.push_str("if {1} {\n");
-            }
-            src.push_str("log local0. deep\n");
-            for _ in 0..depth {
-                src.push_str("}\n");
-            }
-            src.push_str("}\n");
-            let before = super::vendor_source_barrier_steps();
-            let _ = crate::analyser::Analyser::new().analyse(&src, "f5-irules");
-            super::vendor_source_barrier_steps() - before
-        };
-        let (quarter, half, full) = (steps(50), steps(100), steps(200));
-        assert!(quarter > 0, "the fixture reaches the barrier capture");
-        assert!(
-            half <= quarter * 4 && full <= half * 4,
-            "doubling the nesting depth took {quarter} -> {half} -> {full} barrier steps"
-        );
-    }
 }

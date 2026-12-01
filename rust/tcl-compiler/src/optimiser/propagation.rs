@@ -85,22 +85,14 @@ mod store_to_load_forwarding;
 use command_substitution_folds::{fold_retained_builtin, visit_call_cmd_subst_folds};
 pub(crate) use command_substitution_folds::{retained_call_at, retained_substitution_calls};
 #[cfg(test)]
-use constant_substitution::{substitute_dollar_refs, visit_string_interpolation};
+use constant_substitution::substitute_dollar_refs;
 use constant_substitution::{try_substitute_assign_expr, visit_call_tokens};
 use load_forwarding::run_load_forwarding;
 use oo_method_folds::run_oo_method_folds;
 use proc_folds::try_fold_static_proc_call;
 #[cfg(test)]
-use proc_folds::try_o101_expr_arg_fold;
-#[cfg(test)]
-use proc_folds::{parse_cmd_subst_head, resolve_proc_qname, seed_params_from_args};
-#[cfg(test)]
-use return_folds::original_return_value_replacement;
-#[cfg(test)]
-use return_folds::original_return_word_replacement;
+use proc_folds::{parse_cmd_subst_head, seed_params_from_args};
 use return_folds::try_fold_return_terminator;
-#[cfg(test)]
-use store_to_load_forwarding::locate_use_var;
 use store_to_load_forwarding::run_store_to_load_forwarding;
 
 /// Run the propagation pass across every function.

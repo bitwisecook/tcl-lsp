@@ -777,3 +777,103 @@ fn original_expression_script_regions_use_actual_grammar_and_container() {
         );
     }
 }
+
+#[test]
+fn original_lambda_bodies_retain_actual_list_container_and_unchanged_source() {
+    crate::install_surfaces();
+    for (source, expected) in [
+        ("apply {{} {puts visible}}", Some("puts visible")),
+        ("apply {{} break}", Some("break")),
+        ("apply {{x} {return $x} ::N} value", Some("return $x")),
+        (r#"apply {{} "puts visible"}"#, Some("puts visible")),
+        (r"apply {{} puts\ visible}", None),
+        (r"apply {{} {puts visible}tail}", None),
+        ("apply {{} {puts hidden} ::N extra}", None),
+        ("apply {{}}", None),
+        ("apply $lambda", None),
+        ("apply {*}{ {} {puts hidden} }", None),
+    ] {
+        let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
+        let context = tcl_registry::model::context_for_profile(profile);
+        let config = LexerConfig::for_file_grammar(profile.grammar);
+        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            profile,
+            profile,
+            Arc::clone(&context),
+            config,
+        );
+        let syntax =
+            tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext::capture(source, input);
+        let command =
+            tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
+                .remove(0);
+        let Some(words) = syntax.words(&command) else {
+            assert!(expected.is_none(), "missing original schema: {source}");
+            continue;
+        };
+        let body = words.original_lambda_body_geometry(&context);
+        assert!(words.source_script_bodies(&context).is_empty());
+        match expected {
+            Some(expected) => {
+                let body = body.expect("explicit unchanged original lambda geometry");
+                assert_eq!(source.get(body.content_span().as_range()), Some(expected));
+                assert_eq!(
+                    body.original_container(),
+                    words.original_argument_word(0).unwrap()
+                );
+                assert!(body.matches_source(&SourceImage::document(source), config));
+                assert_eq!(body.original_container().config(), config);
+                let foreign = tcl_registry::model::context_for_profile(
+                    tcl_dialect::DialectProfile::find("tcl8.4").unwrap(),
+                );
+                assert!(words.original_lambda_body_geometry(&foreign).is_none());
+            }
+            None => assert!(body.is_none(), "{source}"),
+        }
+    }
+}
+
+#[test]
+fn original_member_references_retain_whole_words_parent_vocabulary_and_scope() {
+    crate::install_surfaces();
+    // naming.core.original-member-reference-hazard
+    // docs/design/analysis/name-resolution-proofs/core-original-member-reference-hazard.md
+    let source = "oo::class create C {export {m space} m\\0n; self export m; export $unknown}";
+    for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
+        let (analysis, parent) = original_definition_parent(source, dialect);
+        let context = analysis.resolved_input.as_ref().unwrap().context_registry();
+        let region = parent
+            .definition_member_region(&context, parent.content_span())
+            .unwrap();
+        let commands = region.original_commands().collect::<Vec<_>>();
+        let references = region.references(commands[0]).unwrap();
+        assert_eq!(references.len(), 2, "{dialect}");
+        assert!(references[0].matches_reported_name("m space"));
+        assert!(references[1].matches_reported_name("m\0n"));
+        assert_eq!(references[1].value(), b"m\xc0\x80n");
+        assert_eq!(references[0].original_word(), &commands[0][1]);
+        assert_eq!(
+            references[0].kind(),
+            tcl_registry::definer::MemberRefKind::Method
+        );
+        let wrapped = region.references(commands[1]).unwrap();
+        assert_eq!(wrapped.len(), 1);
+        assert_eq!(wrapped[0].original_word(), &commands[1][2]);
+        assert!(region.references(commands[2]).unwrap().is_empty());
+        assert!(region.references(&commands[0][..2]).is_none());
+        let other = source.replace("m space", "n space");
+        let (_, foreign) = original_definition_parent(&other, dialect);
+        let foreign_region = foreign
+            .definition_member_region(&context, foreign.content_span())
+            .unwrap();
+        let foreign_command = foreign_region.original_commands().next().unwrap();
+        assert!(region.references(foreign_command).is_none());
+        let retired =
+            tcl_registry::model::ingress::resolve_environment("tcl8.4").default_context_registry();
+        assert!(
+            parent
+                .definition_member_region(&retired, parent.content_span())
+                .is_none()
+        );
+    }
+}

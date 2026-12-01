@@ -74,7 +74,6 @@ No observation of this exact question is attached for this provider.
 ## Consumer bindings
 
 - [rust/tcl-vm/src/literal_pool.rs](../../../../rust/tcl-vm/src/literal_pool.rs), `NativeLiteralPool`: Selects original allocation and chronological effects from the retained compiler recipe.
-- [rust/tcl-vm/src/interp/native_command_names.rs](../../../../rust/tcl-vm/src/interp/native_command_names.rs), `interp::native_command_names::tests::ordered_literal_actions_match_sixty_original_native_observations` (linked): Checks the exact retained sixty original primary snapshots independently from actual original lookup currency.
 
 ## Evidence
 

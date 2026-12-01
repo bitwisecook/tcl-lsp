@@ -174,42 +174,6 @@ fn const_value_text(cv: &ConstValue, policy: FoldPolicy) -> Option<String> {
     super::super::helpers::literals::format_constant_with_policy(cv, policy)
 }
 
-/// Resolve a call's head word to a procedure qname that has an
-/// interprocedural summary, following Tcl's real bareword command
-/// resolution via [`crate::naming::bareword_resolution_candidates`] —
-/// current namespace first, then global, exactly two levels, never every
-/// enclosing ancestor namespace (Tcl's own command lookup does not walk
-/// intermediate namespaces absent an explicit `namespace path`, which this
-/// analysis does not model — a body using it is more conservatively left
-/// unresolved here rather than risk folding to the wrong proc).
-///
-/// Shared with the analyser's identical same-file resolution chase
-/// (`Analyser::resolve_indirect_call_target`) so the two can't diverge on
-/// the same rule: a relative dotted word (`inner::p`) must not resolve
-/// straight to `::inner::p`, rooted at global, because real Tcl (and the
-/// analyser side) tries the *current* namespace first
-/// (`{namespace}::inner::p`); two procs of that shape in different
-/// namespaces could fold a call to the wrong one's constant return.
-///
-/// Returns the first candidate that has a summary, else `None`.
-#[cfg(test)]
-pub(super) fn resolve_proc_qname(
-    command: &str,
-    namespace: &str,
-    ia: &crate::interprocedural::InterproceduralAnalysis,
-) -> Option<String> {
-    if command.is_empty() {
-        return None;
-    }
-    crate::naming::resolve_command_with::<&str, _>(namespace, &[], command, |qname| {
-        ia.procedures
-            .values()
-            .filter(|summary| summary.qualified_name == qname)
-            .count()
-            == 1
-    })
-}
-
 /// O103: if `command` resolves to a proc with `can_fold_static_calls`
 /// and a `constant_return`, and the call is one [`summary_answers`],
 /// emit a rewrite replacing the call with the literal return value.

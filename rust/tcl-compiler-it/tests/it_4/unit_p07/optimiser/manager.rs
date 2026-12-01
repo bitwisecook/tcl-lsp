@@ -759,3 +759,67 @@ fn applied_rewrites_never_intersect_on_the_probe_overlap_fixtures() {
         }
     }
 }
+
+/// The two members of one O125 sink group over `source`: the deletion of
+/// the leading assignment, and the insertion that replays it into the
+/// branch that consumes it.
+fn sink_group(source: &str) -> Vec<Optimisation> {
+    let set_end = u32::try_from(source.find('\n').expect("two-line source")).unwrap();
+    let body_start = u32::try_from(source.rfind("log $msg").expect("target statement")).unwrap();
+    let mut del = Optimisation::new(DiagCode::O125, "delete original", Span::new(0, set_end), "");
+    del.group = Some(0);
+    let mut ins = Optimisation::new(
+        DiagCode::O125,
+        "prepend in target body",
+        Span::new(body_start, body_start + 8),
+        "set msg \"error\"; log $msg",
+    );
+    ins.group = Some(0);
+    vec![del, ins]
+}
+
+#[test]
+fn group_mate_replacement_does_not_resurrect_a_paired_deletion() {
+    crate::install_surfaces();
+    // The insertion's replacement holds both the sunk `set msg …` and the
+    // `$msg` consuming it, so it reads as a resurrection unless group-mates
+    // are exempt. Both members must survive finalisation, or the assignment
+    // lands twice.
+    let source = "set msg \"error\"\nif {$ok} { return } else { log $msg }";
+    let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
+    let cu = CompilationUnit::build_for_dialect(source, registry, false, "f5-irules");
+    let selected = finalise_optimisations(&sink_group(source), &cu, registry, registry.profile());
+    assert_eq!(
+        selected.len(),
+        2,
+        "both grouped members must survive, got {selected:?}",
+    );
+}
+
+#[test]
+fn a_dropped_deletion_takes_its_whole_group_with_it() {
+    crate::install_surfaces();
+    // Control for the exemption above: a resurrecting reference from
+    // *outside* the group still drops the deletion, and a group is
+    // all-or-nothing, so its other members go with it.
+    let source = "set msg \"error\"\nif {$ok} { return } else { log $msg }";
+    let mut raw = sink_group(source);
+    raw.push(Optimisation::new(
+        DiagCode::O100,
+        "unrelated rewrite that keeps $msg alive",
+        Span::new(
+            u32::try_from(source.len()).unwrap(),
+            u32::try_from(source.len()).unwrap(),
+        ),
+        "puts $msg",
+    ));
+    let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
+    let cu = CompilationUnit::build_for_dialect(source, registry, false, "f5-irules");
+    let selected = finalise_optimisations(&raw, &cu, registry, registry.profile());
+    assert_eq!(
+        selected.len(),
+        1,
+        "the whole O125 group must go, leaving only the unrelated rewrite, got {selected:?}",
+    );
+    assert_eq!(selected[0].code, DiagCode::O100);
+}

@@ -26,8 +26,6 @@ use super::super::{
 use super::CommandSemantics;
 use crate::command::{Command, EnsembleDef};
 use crate::compiled::{NativeCompilerCacheEpoch, NativeCompilerCacheStamp};
-#[cfg(test)]
-use std::rc::Rc;
 use tcl_core_types::NameBytes;
 use tcl_runtime_api::guard::GuardDomain;
 use tcl_runtime_api::{NsId, ROOT_NS};
@@ -432,47 +430,5 @@ impl Vm {
         self.bump_cmd_epoch();
         self.invalidate_compiled_command_semantics();
         self.invalidate_guard_domain(GuardDomain::CommandEnvironment);
-    }
-
-    /// Update the compiler function attached to this exact live ensemble token.
-    /// The native flag setter preserves existing imports' copied functions.
-    #[cfg(test)]
-    pub(crate) fn set_native_ensemble_compiler_attachment(
-        &mut self,
-        token: &Rc<tcl_cmd_core::ensemble::EnsembleToken<EnsembleDef, NameBytes>>,
-        compile: bool,
-    ) -> Result<(), tcl_syntax::value::ValueError> {
-        use tcl_runtime_api::native_compilation::NativeCompilerHookPresence as Hook;
-        use tcl_syntax::value::ValueError;
-        let protocol = self
-            .actual_native_invocation_dialect()
-            .native_ensemble_compiler_attachment_protocol()
-            .ok_or(ValueError::CommandProtocolUnavailable(
-                "native ensemble compiler attachment",
-            ))?;
-        if self.ensemble_lifecycle_key(token).is_none() || token.is_deleted() {
-            return Err(ValueError::CommandProtocolUnavailable(
-                "retired native ensemble token",
-            ));
-        }
-        let previous = token.compiler_hook();
-        if previous == Hook::Unknown {
-            return Err(ValueError::CommandProtocolUnavailable(
-                "native ensemble compiler flag",
-            ));
-        }
-        let next = protocol.hook(compile);
-        token.set_compiler_hook(next);
-        if previous != next {
-            self.note_native_compiler_cache_mutation(
-                tcl_registry::native_procedure::NativeCompilerCacheMutation::EnsembleConfiguration {
-                    hook: Hook::Present,
-                },
-            );
-            self.bump_cmd_epoch();
-            self.invalidate_compiled_command_semantics();
-            self.invalidate_guard_domain(GuardDomain::CommandEnvironment);
-        }
-        Ok(())
     }
 }

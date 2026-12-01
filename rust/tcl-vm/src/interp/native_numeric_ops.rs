@@ -75,17 +75,6 @@ impl<'a> OriginalNumericOps<'a> {
         self.objects
     }
 
-    #[cfg(all(test, debug_assertions))]
-    pub(crate) fn with_vm<T>(
-        &self,
-        operation: impl FnOnce(&mut Vm) -> Result<T, CmdError>,
-    ) -> Result<T, CmdError> {
-        self.current()?;
-        let reached = operation(&mut self.vm.borrow_mut());
-        self.current()?;
-        reached
-    }
-
     pub(crate) fn with_vm_for_value<T>(
         &self,
         value: &Value,
@@ -841,11 +830,3 @@ impl crate::expr::OriginalArithmeticStages for OriginalNumericOps<'_> {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-#[path = "native_string_stage_tests.rs"]
-mod original_string_stage_tests;
-
-#[cfg(test)]
-#[path = "native_compound_stage_tests.rs"]
-mod original_compound_stage_tests;

@@ -204,3 +204,256 @@ fn independently_selected_enclosing_body_is_not_an_association_only_frontier() {
         OriginalProjectSourceFrontier::Unknown
     ));
 }
+
+fn assert_unknown_retained_frontier(frontier: &OriginalProjectSourceFrontier) {
+    assert!(matches!(frontier, OriginalProjectSourceFrontier::Unknown));
+}
+
+fn assert_foreign_frontier_keeps_its_own_region(
+    parent: &tcl_compiler::analyser::AnalysisResult,
+    first: &OriginalProjectSourceLoad,
+    later: &OriginalProjectSourceLoad,
+    first_cut: &OriginalProjectSourceCurrentCut,
+    region: &tcl_compiler::command_binding::OriginalSourceConditionalRegion,
+) {
+    let foreign_child = Analyser::new()
+        .analyse_with_source_point_entry("", "tcl8.6", first_cut.point())
+        .unwrap();
+    let foreign_continuation = first
+        .conditional_continuation(parent, &foreign_child)
+        .unwrap();
+    let foreign_chain = foreign_continuation
+        .source_regions(parent, &foreign_child)
+        .unwrap();
+    let foreign_region = foreign_chain.regions().first().unwrap();
+    let foreign_view = Analyser::new()
+        .analyse_source_region(foreign_region, parent, &foreign_child)
+        .unwrap();
+    assert!(
+        foreign_region
+            .reissued_source_frontier(parent, later, &foreign_view)
+            .is_some()
+    );
+    assert!(
+        region
+            .reissued_source_frontier(parent, later, &foreign_view)
+            .is_none()
+    );
+}
+
+#[test]
+fn region_path_inventory_uses_only_its_actual_remaining_commands() {
+    crate::install_surfaces();
+    let source = "set ::before ROOT; source first.tcl; set ::regionValue SUFFIX; source second.tcl";
+    let parent = Analyser::new().analyse(source, "tcl8.6");
+    let first = load(source, &parent, "source first");
+    let cut = expect_cut(first.frontier(&parent));
+    let child = Analyser::new()
+        .analyse_with_source_point_entry("", "tcl8.6", cut.point())
+        .unwrap();
+    let continuation = first.conditional_continuation(&parent, &child).unwrap();
+    let chain = continuation.source_regions(&parent, &child).unwrap();
+    let region = chain.regions().first().unwrap();
+    let view = Analyser::new()
+        .analyse_source_region(region, &parent, &child)
+        .unwrap();
+    let inventory = region.path_inventory(&view).unwrap();
+    let folded = tcl_compiler::auto_path_eval::fold_constant_assignments(&inventory, None);
+    let at = u32::try_from(source.find("source second").unwrap()).unwrap() - 1;
+    assert_eq!(
+        folded.lookup_at("::regionValue", at).as_deref(),
+        Some("SUFFIX")
+    );
+    assert!(folded.lookup_at("::before", at).is_none());
+    assert!(region.path_inventory(&parent).is_none());
+    assert!(tcl_compiler::source_graph::current_analysis(source, &view).is_none());
+}
+
+#[test]
+fn declared_procedure_and_deferred_package_body_keep_conditional_association_debts() {
+    crate::install_surfaces();
+    for source in [
+        "proc load_optional {} {source optional.tcl}\nproc local {} {}\nlocal\n",
+        "package ifneeded Optional 1.0 {source optional.tcl}\nproc local {} {}\nlocal\n",
+    ] {
+        let parent = Analyser::new().analyse(source, "tcl8.6");
+        let load = load(source, &parent, "source optional");
+        let association = expect_association(load.frontier(&parent));
+        assert!(association.matches_parent_analysis(&parent));
+        assert_eq!(association.source_load(), &load);
+        assert_eq!(
+            association.source_load().literal_path().as_deref(),
+            Some("optional.tcl")
+        );
+        assert_ne!(association.source_advice().obligations().len(), 0);
+        assert_eq!(
+            load.frontier(&parent),
+            OriginalProjectSourceFrontier::ConditionalAssociation(association)
+        );
+    }
+}
+
+#[test]
+fn whole_scope_join_refuses_a_region_view_but_keeps_full_child_views() {
+    crate::install_surfaces();
+    let source = "source first.tcl; source second.tcl";
+    let parent = Analyser::new().analyse(source, "tcl8.6");
+    assert!(tcl_compiler::source_graph::current_analysis(source, &parent).is_some());
+    let first = load(source, &parent, "source first");
+    let cut = expect_cut(first.frontier(&parent));
+    let child = Analyser::new()
+        .analyse_with_source_point_entry("", "tcl8.6", cut.point())
+        .unwrap();
+    assert!(tcl_compiler::source_graph::current_analysis("", &child).is_some());
+    let continuation = first.conditional_continuation(&parent, &child).unwrap();
+    let chain = continuation.source_regions(&parent, &child).unwrap();
+    let region = chain.regions().first().unwrap();
+    let view = Analyser::new()
+        .analyse_source_region(region, &parent, &child)
+        .unwrap();
+    assert!(region.matches_region_analysis(&view));
+    assert!(tcl_compiler::source_graph::current_analysis(source, &view).is_none());
+    // Image matching remains available to genuine region-specific APIs.
+    let input = view.resolved_input.as_ref().unwrap();
+    assert!(view.matches_original_source_image(
+        &tcl_lexer::SourceImage::document(source),
+        input.lexer_config()
+    ));
+}
+
+#[test]
+fn replayed_frontier_transfers_only_the_exact_prefix_command_debt() {
+    crate::install_surfaces();
+    for source in [
+        "source first.tcl; source second.tcl; source third.tcl",
+        "namespace eval ::app {source first.tcl; source second.tcl; source third.tcl}",
+    ] {
+        let parent = Analyser::new().analyse(source, "tcl8.6");
+        let first = load(source, &parent, "source first");
+        let later = load(source, &parent, "source second");
+        assert!(matches!(
+            later.frontier(&parent),
+            OriginalProjectSourceFrontier::Unknown
+        ));
+        let first_cut = expect_cut(first.frontier(&parent));
+        let child = Analyser::new()
+            .analyse_with_source_point_entry("", "tcl8.6", first_cut.point())
+            .unwrap();
+        let continuation = first.conditional_continuation(&parent, &child).unwrap();
+        let chain = continuation.source_regions(&parent, &child).unwrap();
+        let region = chain.regions().first().unwrap();
+        let view = Analyser::new()
+            .analyse_source_region(region, &parent, &child)
+            .unwrap();
+        let (reissued_load, replayed) = region
+            .reissued_source_frontier(&parent, &later, &view)
+            .unwrap();
+        let replayed = expect_cut(replayed);
+        assert_eq!(replayed.source_load(), &reissued_load);
+        let third = load(source, &parent, "source third");
+        let (held_third, held_frontier) = region
+            .reissued_source_frontier(&parent, &third, &view)
+            .unwrap();
+        assert_unknown_retained_frontier(&held_frontier);
+        let second_child = Analyser::new()
+            .analyse_with_source_point_entry("", "tcl8.6", replayed.point())
+            .unwrap();
+        let second_continuation = reissued_load
+            .conditional_continuation(&view, &second_child)
+            .unwrap();
+        let second_chain = second_continuation
+            .source_regions(&view, &second_child)
+            .unwrap();
+        let second_region = second_chain.regions().first().unwrap();
+        let second_view = Analyser::new()
+            .analyse_source_region(second_region, &view, &second_child)
+            .unwrap();
+        let (_, third_frontier) = second_region
+            .reissued_source_frontier(&view, &held_third, &second_view)
+            .unwrap();
+        assert!(expect_cut(third_frontier).matches_parent_analysis(&second_view));
+        // An ancestor prefix cannot bypass the genuine intermediate owner.
+        assert!(
+            second_region
+                .reissued_source_frontier(&parent, &third, &second_view)
+                .is_none()
+        );
+        assert!(replayed.matches_parent_analysis(&view));
+        assert_eq!(
+            replayed.source_load().literal_path().as_deref(),
+            Some("second.tcl")
+        );
+        assert!(
+            region
+                .reissued_source_frontier(&parent, &first, &view)
+                .is_none()
+        );
+        let foreign = Analyser::new().analyse(source, "tcl8.6");
+        assert!(
+            region
+                .reissued_source_frontier(&foreign, &later, &view)
+                .is_none()
+        );
+        let mut unavailable = parent.clone();
+        unavailable.analysis_context_unavailable = Some(tcl_registry::model::OverlayMiss {
+            environment: "tcl8.6".to_owned(),
+            overlay: 1,
+        });
+        assert!(
+            region
+                .reissued_source_frontier(&unavailable, &later, &view)
+                .is_none()
+        );
+        let mut unavailable_view = view.clone();
+        unavailable_view.analysis_context_unavailable =
+            unavailable.analysis_context_unavailable.clone();
+        assert!(
+            region
+                .reissued_source_frontier(&parent, &later, &unavailable_view)
+                .is_none()
+        );
+        assert_foreign_frontier_keeps_its_own_region(&parent, &first, &later, &first_cut, region);
+    }
+}
+
+#[test]
+fn region_cut_rejoins_the_exact_view_and_refuses_equal_byte_foreign_region() {
+    crate::install_surfaces();
+    let source = "source first.tcl; source second.tcl";
+    let parent = Analyser::new().analyse(source, "tcl8.6");
+    let first = load(source, &parent, "source first");
+    let first_cut = expect_cut(first.frontier(&parent));
+    let child = Analyser::new()
+        .analyse_with_source_point_entry("", "tcl8.6", first_cut.point())
+        .unwrap();
+    let continuation = first.conditional_continuation(&parent, &child).unwrap();
+    let chain = continuation.source_regions(&parent, &child).unwrap();
+    assert_eq!(chain.regions().len(), 1);
+    let region = &chain.regions()[0];
+    let view = Analyser::new()
+        .analyse_source_region(region, &parent, &child)
+        .unwrap();
+    let second = load(source, &view, "source second");
+    let second_cut = expect_cut(second.frontier(&view));
+    assert!(second_cut.matches_parent_analysis(&view));
+    assert!(!second_cut.matches_parent_analysis(&parent));
+    assert!(matches!(
+        first.frontier(&view),
+        OriginalProjectSourceFrontier::Unknown
+    ));
+    let foreign_child = Analyser::new()
+        .analyse_with_source_point_entry("", "tcl8.6", first_cut.point())
+        .unwrap();
+    let foreign_continuation = first
+        .conditional_continuation(&parent, &foreign_child)
+        .unwrap();
+    let foreign_chain = foreign_continuation
+        .source_regions(&parent, &foreign_child)
+        .unwrap();
+    let foreign_region = &foreign_chain.regions()[0];
+    let foreign_view = Analyser::new()
+        .analyse_source_region(foreign_region, &parent, &foreign_child)
+        .unwrap();
+    assert!(foreign_region.matches_region_analysis(&foreign_view));
+    assert!(!second_cut.matches_parent_analysis(&foreign_view));
+}

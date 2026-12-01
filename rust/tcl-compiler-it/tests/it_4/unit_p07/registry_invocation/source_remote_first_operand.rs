@@ -180,3 +180,74 @@ fn first_remote_operand_in_setter_rhs_precedes_outer_store_and_later_opaque_call
         );
     }
 }
+
+#[test]
+fn first_remote_operand_preserves_supported_true_same_frame_source_body() {
+    crate::install_surfaces();
+    for source in [
+        "when HTTP_REQUEST {set h [ILX::init p e]; if {1} {ILX::call $h m}}",
+        "when HTTP_REQUEST {if {1} {set h [ILX::init p e]; ILX::notify $h m}}",
+        "proc invoke {} {set h [ILX::init p e]; ILX::call $h m}",
+    ] {
+        let analysis = analyse(source);
+        let calls = source_remote_first_operand_associations(source, &analysis).unwrap();
+        assert_eq!(calls.len(), 1);
+        assert!(calls[0].matches_source_analysis(source, &analysis));
+    }
+}
+
+#[test]
+fn first_remote_operand_withdraws_opaque_observer_write_and_foreign_body_paths() {
+    crate::install_surfaces();
+    for middle in [
+        "ILX::call $h earlier;",
+        "ILX::notify $h earlier;",
+        "unknown_command;",
+        "return;",
+        "break;",
+        "continue;",
+        "set h other;",
+        "unset h;",
+        "incr h;",
+        "set $which other;",
+        "trace add variable h read hook;",
+        "upvar 0 other h;",
+        "if {$condition} {set h other};",
+        "set other [unknown_command];",
+        "rename ILX::call other;",
+        "string length $trigger;",
+    ] {
+        let source =
+            format!("when HTTP_REQUEST {{set h [ILX::init p e]; {middle} ILX::call $h m}}");
+        let calls = source_remote_first_operand_associations(&source, &analyse(&source)).unwrap();
+        if middle.starts_with("ILX::") {
+            assert_eq!(calls.len(), 1);
+            assert!(
+                calls[0].handle_operand().span().start()
+                    < u32::try_from(source.rfind("ILX::call $h m").unwrap()).unwrap()
+            );
+        } else {
+            assert!(calls.is_empty(), "{middle}");
+        }
+    }
+    for source in [
+        "when HTTP_REQUEST {unknown_command; set h [ILX::init p e]; ILX::call $h m}",
+        "when HTTP_REQUEST {trace add variable h write hook; set h [ILX::init p e]; ILX::call $h m}",
+        "when RULE_INIT {set h [ILX::init p e]}; when HTTP_REQUEST {ILX::call $h m}",
+        "set h [ILX::init p e]; when HTTP_REQUEST {ILX::call $h m}",
+        "when HTTP_REQUEST {set h prefix[ILX::init p e]; ILX::call $h m}",
+        "when HTTP_REQUEST {set h [ILX::init p e; unknown_command]; ILX::call $h m}",
+        "when HTTP_REQUEST {set h [ILX::init {*}$labels]; ILX::call $h m}",
+        "when HTTP_REQUEST {set h [ILX::init $plugin e]; ILX::call $h m}",
+        "when HTTP_REQUEST {set h [ILX::init p e]; ILX::call $a(h) m}",
+        "when HTTP_REQUEST {set a(h) [ILX::init p e]; ILX::call $a(h) m}",
+        "when HTTP_REQUEST {set h [ILX::init p e]; ILX::call prefix$h m}",
+    ] {
+        assert!(
+            source_remote_first_operand_associations(source, &analyse(source))
+                .unwrap()
+                .is_empty(),
+            "{source}"
+        );
+    }
+}

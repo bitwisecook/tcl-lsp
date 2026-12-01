@@ -189,7 +189,7 @@ fn comment_out(text: &str, proc_name: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use crate::interprocedural::test_body_identity::{edge_labels, fixture_id};
+    use crate::interprocedural::test_body_identity::fixture_id;
     use std::collections::HashMap;
 
     use super::*;
@@ -303,48 +303,5 @@ mod tests {
             tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile()
         )));
         assert!(!is_irules_dialect(None));
-    }
-
-    fn run_pass(
-        source: &str,
-        dialect: Option<&'static tcl_dialect::DialectProfile>,
-        ip: InterproceduralAnalysis,
-    ) -> Vec<Optimisation> {
-        let result = run_pass_borrowed(source, dialect, &ip);
-        drop(ip);
-        result
-    }
-
-    fn run_pass_borrowed(
-        source: &str,
-        dialect: Option<&'static tcl_dialect::DialectProfile>,
-        ip: &InterproceduralAnalysis,
-    ) -> Vec<Optimisation> {
-        // `when` (and any other dialect-gated structured command)
-        // is registry-resolved, so the test registry must carry the
-        // dialect's command set before lowering iRule code. The shared
-        // per-profile cache is the same one production resolves through,
-        // and the profile catalogue canonicalises the `"irules"` alias, so
-        // both spellings load the iRules pack exactly as
-        // `is_irules_dialect` recognises both.
-        let registry = tcl_registry::model::ingress::static_context_for(
-            dialect.map_or("tcl", |profile| profile.name),
-        )
-        .commands();
-        let cu = CompilationUnit::build_for(source, registry, false);
-        let mut actual = InterproceduralAnalysis::default();
-        for (id, summary) in &ip.procedures {
-            let body_id = fixture_id(&cu.ir_module.procedures, &summary.qualified_name);
-            let mut bound = summary.clone();
-            bound.calls = edge_labels(ip, &ip.procedures[id].calls)
-                .iter()
-                .map(|label| fixture_id(&cu.ir_module.procedures, label))
-                .collect();
-            actual.procedures.insert(body_id, bound);
-        }
-        let mut ctx = super::super::manager::build_pass_context(&cu, registry, dialect);
-        ctx.interproc = actual;
-        run(&mut ctx, &cu);
-        ctx.optimisations
     }
 }

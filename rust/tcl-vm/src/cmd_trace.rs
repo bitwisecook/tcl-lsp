@@ -379,6 +379,3 @@ fn legacy_variable(vm: &mut Vm, args: &[Value], add: bool) -> Completion<Value> 
     }
     reached
 }
-
-#[cfg(test)]
-mod native_original_tests;

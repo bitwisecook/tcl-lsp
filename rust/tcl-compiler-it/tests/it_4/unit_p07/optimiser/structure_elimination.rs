@@ -38,7 +38,11 @@ use tcl_compiler::optimiser::Optimisation; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
+use tcl_compiler::analyses::ConstValue;
+use tcl_compiler::analyses::LatticeValue;
+use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_compiler::optimiser::structure_elimination::*;
+use tcl_compiler::ssa::SsaSourceView;
 use tcl_registry::CommandRegistry;
 
 fn registry() -> CommandRegistry {
@@ -557,6 +561,77 @@ fn o112_leaves_a_condition_over_a_name_the_lattice_cannot_pin() {
         assert!(
             run_pass(source).iter().any(|o| o.code == DiagCode::O112),
             "{source}"
+        );
+    }
+}
+
+#[test]
+// Implementation contract: naming.variable.optimiser-source-environment
+// docs/design/analysis/name-resolution-proofs/optimiser-source-environment.md
+fn original_sccp_environment_withdraws_rebound_source_names_despite_display_collisions() {
+    crate::install_surfaces();
+    let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
+    let source = "proc p {} {set firstcell OLD; set secondcell NEW; upvar 0 firstcell a; set observed $a; upvar 0 secondcell a; return $a}; p";
+    let mut unit = CompilationUnit::build_for_dialect(source, registry, false, "tcl8.6");
+    let function = {
+        let id = fixture_id(&unit.procedures, "::p");
+        unit.procedures.get_mut(&id)
+    }
+    .unwrap();
+    let mut reads = Vec::new();
+    for (&block, body) in &function.ssa.blocks {
+        for index in (0..body.statements.len()).chain(std::iter::once(usize::MAX)) {
+            let view = SsaSourceView::at_statement(&function.ssa, block, index);
+            let Some(tokens) = view.source_tokens() else {
+                continue;
+            };
+            for access in tokens
+                .variable_accesses
+                .iter()
+                .filter(|access| access.original_spelling == "$a")
+            {
+                let read = view
+                    .read_reference(&access.source, &access.original_spelling)
+                    .expect("the original alias read has its own value receipt");
+                reads.push(read);
+            }
+        }
+    }
+    assert_eq!(
+        reads.len(),
+        2,
+        "the separate original alias read points are retained"
+    );
+    assert_ne!(reads[0].symbol, reads[1].symbol);
+    assert_ne!(
+        function
+            .ssa
+            .cell_key(reads[0].symbol)
+            .expect("the first original read retains its location"),
+        function
+            .ssa
+            .cell_key(reads[1].symbol)
+            .expect("the second original read retains its location")
+    );
+    assert!(reads.iter().all(|read| read.version.is_some()));
+    assert!(
+        SsaSourceView::unpositioned(&function.ssa)
+            .symbol("a")
+            .is_none()
+    );
+    assert!(
+        reads
+            .iter()
+            .any(|read| function.ssa.var_name(read.symbol) == "a")
+    );
+
+    // Isolate projection from SCCP evaluation: the two actual cell versions
+    // receive different constant lattice entries, not a new name binding.
+    function.sccp.values.clear();
+    for (read, value) in reads.iter().zip([7, 9]) {
+        function.sccp.values.insert(
+            (read.symbol, read.version.unwrap()),
+            LatticeValue::Const(ConstValue::int(value)),
         );
     }
 }

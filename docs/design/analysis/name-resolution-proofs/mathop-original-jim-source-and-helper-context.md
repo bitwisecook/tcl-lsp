@@ -577,7 +577,6 @@ No implementation binding is claimed by this observation record.
 
 These source bindings establish no executed assertion result; exact software outcomes belong to the independently pinned Rust validation receipts.
 
-- [rust/tcl-vm/src/native_fixture.rs](../../../../rust/tcl-vm/src/native_fixture.rs), `interpreter_with_scripted_libraries`: Select the actual software engine and explicitly requested original scripted distribution library for a bounded comparator; no global library roster or old differing CLI provenance follows.
 - [rust/tcl-vm-it/tests/it_5/cmd_mathop/tests.rs](../../../../rust/tcl-vm-it/tests/it_5/cmd_mathop/tests.rs), `cmd_mathop::tests::original_jim_namespace_info_guard_retains_its_original_headers` (linked): The software comparator uses the unchanged independently recorded current-Jim identity0 original source and public code/result fields with an explicit NamespaceInfo library fixture. Optional access diagnostics supply no provider evidence or opcode/header conclusion.
 
 No assertion outcome is attached to these source bindings; software outcomes retain their independently pinned command and image scope.

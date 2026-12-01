@@ -58,20 +58,6 @@ impl Value {
         self.native_scalar_probe_using(dialect, kind, environment, &mut None, &mut None)
     }
 
-    #[cfg(test)]
-    pub(crate) fn native_scalar_probe_checked<E: From<ValueError>>(
-        &self,
-        dialect: tcl_native_model::InvocationDialect,
-        kind: NativeScalarGetterKind,
-        environment: Option<&dyn tcl_platform::NumericEnvironment>,
-        check: &mut dyn FnMut() -> Result<(), E>,
-    ) -> Result<
-        Result<NativeScalarGetterValue, tcl_syntax::scalar_getter::NativeScalarGetterFailure>,
-        E,
-    > {
-        self.native_scalar_probe_using(dialect, kind, environment, &mut Some(check), &mut None)
-    }
-
     pub(crate) fn native_scalar_probe_checked_with_string<E: From<ValueError>>(
         &self,
         dialect: tcl_native_model::InvocationDialect,
@@ -533,16 +519,6 @@ impl Value {
     ) -> Result<Result<Number, tcl_syntax::scalar_getter::NativeScalarGetterFailure>, ValueError>
     {
         self.native_number_probe_using(dialect, kind, &mut None, &mut None)
-    }
-
-    #[cfg(test)]
-    pub(crate) fn native_number_probe_checked<E: From<ValueError>>(
-        &self,
-        dialect: tcl_native_model::InvocationDialect,
-        kind: tcl_syntax::scalar_getter::NativeNumberGetterKind,
-        check: &mut dyn FnMut() -> Result<(), E>,
-    ) -> Result<Result<Number, tcl_syntax::scalar_getter::NativeScalarGetterFailure>, E> {
-        self.native_number_probe_using(dialect, kind, &mut Some(check), &mut None)
     }
 
     pub(crate) fn native_number_probe_checked_with_string<E: From<ValueError>>(

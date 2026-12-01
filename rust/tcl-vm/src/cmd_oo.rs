@@ -58,8 +58,6 @@ mod original_name_operands;
 mod variable_mapping;
 
 use tcl_core_types::NameBytes;
-#[cfg(test)]
-use tcl_registry::commands::tcl::InfoOoEnsembleKind;
 use tcl_registry::commands::tcl::TclOoPropertyKind;
 use tcl_runtime_api::{Code, Completion, NsId, OoId};
 
@@ -85,8 +83,6 @@ use configurable_properties::{
     apply_property_bytes, cmd_property, property_slot, slot_ref_class, slot_ref_obj,
 };
 use construction::fresh_obj_name;
-#[cfg(test)]
-use construction::make_class_bytes;
 use declared_variables::private_storage_name_bytes;
 use definition::{
     active_target, append_define_frame, cmd_oo_define, cmd_oo_objdefine, cmd_private, def_body_cmd,
@@ -100,8 +96,6 @@ pub(crate) use introspection::{
     info_class, info_object, is_object, object_class_name, object_creation_id, object_key,
     object_namespace_name,
 };
-#[cfg(test)]
-use method_invocation::builtin_method;
 use method_invocation::{oo_invoke_value, oo_invoke_value_with_head};
 
 #[derive(Clone)]
@@ -821,12 +815,6 @@ impl OoState {
     }
 }
 
-#[cfg(test)]
-mod native_eval_tests;
-
-#[cfg(test)]
-mod original_bootstrap_namespace_tests;
-
 mod native_properties;
 
 /// Same-entry OO observation captured from actual backend allocations and tables.
@@ -836,6 +824,3 @@ pub(crate) fn native_bootstrap_inventory(
 ) -> Option<tcl_runtime_api::native_oo::NativeOoClassInventory> {
     native_bootstrap::capture(vm, entry)
 }
-
-#[cfg(test)]
-mod native_info_option_tests;

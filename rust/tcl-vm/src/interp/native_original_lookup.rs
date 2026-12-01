@@ -276,6 +276,3 @@ impl OriginalLookupCommand {
         lookup.require(vm, same, "original lookup selected command binding")
     }
 }
-
-#[cfg(test)]
-mod tests;

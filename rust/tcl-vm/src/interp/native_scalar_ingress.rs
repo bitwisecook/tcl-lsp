@@ -182,7 +182,3 @@ impl Vm {
         outcome
     }
 }
-
-#[cfg(test)]
-#[path = "native_scalar_ingress/tests.rs"]
-mod tests;

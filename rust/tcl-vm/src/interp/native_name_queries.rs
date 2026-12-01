@@ -545,6 +545,3 @@ impl Vm {
         reached
     }
 }
-
-#[cfg(test)]
-mod tests;

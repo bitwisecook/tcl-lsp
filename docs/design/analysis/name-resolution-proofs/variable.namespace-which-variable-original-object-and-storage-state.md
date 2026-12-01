@@ -205,8 +205,6 @@ No appliance observation for this question.
 
 ## Consumer bindings
 
-- [rust/tcl-vm/src/interp.rs](../../../../rust/tcl-vm/src/interp.rs), `namespace_queries_match_660_fixed_native_original_and_short_results`: Independent current Rust comparison at the stated semantic boundary.
-- [rust/tcl-vm/src/interp.rs](../../../../rust/tcl-vm/src/interp.rs), `interp::native_namespace_variable_fixture_tests::namespace_queries_match_660_fixed_native_original_and_short_results` (linked): Compares the 660 fixed original/short query result values, not every field of the separately hashed raw native diagnostic logs.
 
 ## Evidence
 

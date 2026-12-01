@@ -31,16 +31,8 @@ mod native_script;
 
 #[path = "exec/native_each.rs"]
 mod native_each;
-#[cfg(test)]
-#[path = "exec/native_fixed_math_tests.rs"]
-mod native_fixed_math_tests;
 mod native_list_insertion;
-#[cfg(test)]
-mod native_namespace_string_tests;
 mod native_scalar;
-#[cfg(test)]
-#[path = "exec/native_uplevel_tests.rs"]
-mod native_uplevel_tests;
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -900,11 +892,9 @@ mod instructions;
 mod splice;
 
 pub(crate) use completion::LoggedCommand;
-#[cfg(test)]
-use instructions::cmp;
 use instructions::pop;
 #[cfg(test)]
-use instructions::{bin, char_find, imm_index};
+use instructions::{char_find, imm_index};
 
 /// The dict decode/rebuild helpers behind the `dict*` opcodes.
 ///
@@ -917,60 +907,7 @@ use instructions::{bin, char_find, imm_index};
 /// `chunks_exact(2)` pairs instead would leave both values of a duplicate key
 /// in the list, so every `find` would read or rewrite the *first* one instead
 /// of the canonical last.
-impl Vm {
-    /// The dict's canonical ordered `(key-string, value)` pairs.
-    ///
-    /// A parse failure is reported as a **dict**, not a list: C's
-    /// `SetDictFromAny` passes the type strings `dict`/`DICTIONARY` down to
-    /// `FindElement`, so `dict size {a 1 {b}c d}` says `dict element in braces
-    /// …` with `errorCode` `TCL VALUE DICTIONARY JUNK`. The shared codec is
-    /// list-worded (it is the *list* element codec), so the noun is restored
-    /// here — the one place every VM dict path decodes through, so the wording
-    /// only needs to be right in one place.
-    #[cfg(test)]
-    pub(crate) fn dict_pairs(
-        &mut self,
-        v: &Value,
-    ) -> Result<Vec<(String, Value)>, Completion<Value>> {
-        let pairs = tcl_syntax::value::ValueOps::dict_pairs(self, v)
-            .map_err(|error| crate::command::completion_from_cmd_error(self, error.into()))?;
-        pairs
-            .into_iter()
-            .map(|(key, value)| {
-                key.try_to_str()
-                    .map(|key| (key.to_string(), value))
-                    .map_err(|error| crate::command::completion_from_tcl_error(self, error.into()))
-            })
-            .collect()
-    }
-
-    #[cfg(test)]
-    fn dict_set_path(
-        &mut self,
-        current: &Value,
-        keys: &[Value],
-        value: Value,
-    ) -> Result<Value, Completion<Value>> {
-        let objects = crate::cmd_dict::VmDictionaryObjects::selected(self)
-            .map_err(|error| crate::command::completion_from_cmd_error(self, error))?;
-        let retained_input = current.clone();
-        tcl_cmd_core::native_dictionary::set_path(&objects, Some(&retained_input), keys, value)
-            .map_err(|error| crate::command::completion_from_cmd_error(self, error))
-    }
-
-    #[cfg(test)]
-    fn dict_unset_path(
-        &mut self,
-        current: &Value,
-        keys: &[Value],
-    ) -> Result<Value, Completion<Value>> {
-        let objects = crate::cmd_dict::VmDictionaryObjects::selected(self)
-            .map_err(|error| crate::command::completion_from_cmd_error(self, error))?;
-        let retained_input = current.clone();
-        tcl_cmd_core::native_dictionary::remove_path(&objects, Some(&retained_input), keys)
-            .map_err(|error| crate::command::completion_from_cmd_error(self, error))
-    }
-}
+impl Vm {}
 
 impl Vm {
     /// Run a module: register its compiled procs, then run the top-level script.
@@ -1283,7 +1220,3 @@ impl Vm {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-#[path = "exec/active_manifest_tests.rs"]
-mod active_manifest_tests;

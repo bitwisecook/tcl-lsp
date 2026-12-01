@@ -238,10 +238,6 @@ mod structured_invocation;
 mod variable_transitions;
 mod word_resolution;
 
-#[cfg(test)]
-use body_candidates::body_assistance_context;
-#[cfg(test)]
-use body_candidates::original_body_parameter_source_invocation;
 pub(crate) use body_candidates::{invocation_body_assistance, segmented_body_assistance};
 pub use body_topology::{PossibleBodyInvocation, possible_body_invocation};
 pub(crate) use body_topology::{
@@ -255,8 +251,6 @@ pub(crate) use effective_words::{
     compose_original_effective_words, effective_words_for_target, written_command_words,
 };
 pub use effective_words::{effective_command_words, frozen_argument_words};
-#[cfg(test)]
-pub(crate) use expression_operand_advice::OriginalExpressionOperandAdvice;
 pub(crate) use expression_operand_advice::{
     original_expression_operand_advice, original_expression_operand_advice_for_word,
     original_literal_expression_context_advice,
@@ -323,8 +317,6 @@ pub use normal_transfer::{
     NormalContainerElementWrite, NormalTransferInvocation, normal_transfer_invocation,
     normal_transfer_invocation_in_context, normal_transfer_invocation_with_metadata_context,
 };
-#[cfg(test)]
-use source_coverage::source_cut_resolved_head_correspondence;
 pub use source_coverage::{
     OriginalQuietScalarStoreSourceCoverage,
     original_authored_procedure_declaration_for_source_coverage,
@@ -351,8 +343,6 @@ pub use source_model_operations::{
 use source_model_operations::{resolve_original_declared_layout, resolve_original_source_layout};
 #[cfg(any(test, debug_assertions))]
 use structured_invocation::StructuredSourceRoles;
-#[cfg(test)]
-use structured_invocation::original_declared_structured_invocation;
 pub(crate) use structured_invocation::{
     LogicalStructuredInvocation, logical_structured_invocation,
     logical_structured_invocation_with_metadata_context,
@@ -1175,13 +1165,6 @@ mod tests;
 #[cfg(test)]
 mod original_argument_slice_purpose_tests;
 
-#[cfg(test)]
-mod original_logical_body_topology_input_tests;
-
-#[cfg(test)]
-#[path = "registry_invocation/original_source_purpose_tests.rs"]
-mod original_source_purpose_tests;
-
 mod source_body_names;
 
 pub(crate) use source_body_names::original_authored_body_name_candidates;
@@ -1190,9 +1173,3 @@ mod authored_controls;
 pub(crate) use authored_controls::{
     original_authored_control_invocation, original_authored_scalar_invocation,
 };
-
-#[cfg(test)]
-mod original_body_parameter_source_tests;
-
-#[cfg(test)]
-mod authored_simulation_structure_controls;

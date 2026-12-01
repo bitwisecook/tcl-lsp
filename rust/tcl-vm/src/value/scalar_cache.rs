@@ -211,19 +211,6 @@ impl Value {
         Ok(value)
     }
 
-    /// Store a reached legacy increment cache on the original working object.
-    ///
-    /// # Errors
-    /// Refuses caches outside authentic C 8.4 and Jim integer increment storage.
-    #[cfg(test)]
-    pub(crate) fn store_native_legacy_increment_cache(
-        &self,
-        cache: NativeScalarCache,
-        dialect: tcl_native_model::InvocationDialect,
-    ) -> Result<(), ValueError> {
-        self.store_native_legacy_increment_cache_using(cache, dialect, &mut None)
-    }
-
     pub(crate) fn store_native_legacy_increment_cache_checked<E: From<ValueError>>(
         &self,
         cache: NativeScalarCache,

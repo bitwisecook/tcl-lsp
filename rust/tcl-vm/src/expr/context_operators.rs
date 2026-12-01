@@ -22,8 +22,6 @@ use super::arithmetic::{
     Num, arith_numbers, big_value, dbl_arith, divzero, int_value, is_int_only, num_f,
     zero_to_negative_power,
 };
-#[cfg(test)]
-use super::boolean_context_err;
 use super::comparison::{compare_values_numeric, compare_with_numeric_using, string_comparison};
 use super::{NumericContext, unary};
 use crate::error::TclError;
@@ -511,35 +509,6 @@ fn selected_operand_error_code(dialect: NumericContext<'_>, mut error: TclError)
     match dialect.current() {
         Ok(()) => error,
         Err(first) => first,
-    }
-}
-
-#[cfg(test)]
-pub(crate) fn boolean_operand_error<'a>(
-    dialect: impl Into<NumericContext<'a>>,
-    error: TclError,
-) -> TclError {
-    let dialect = dialect.into();
-    if !error.is_guest_error()
-        || dialect.simulation.is_some()
-        || dialect.expression_operand_error_presentation().is_some()
-    {
-        error
-    } else {
-        let message = match error.message_bytes() {
-            Ok(bytes) => bytes,
-            Err(cause) => return cause.into(),
-        };
-        let error = boolean_context_err(message.to_vec());
-        let code = match error.error_code_bytes() {
-            Ok(code) => code,
-            Err(cause) => return cause.into(),
-        };
-        if code.as_deref() == Some(errors::NAN_CODE.as_bytes()) {
-            error
-        } else {
-            selected_operand_error_code(dialect, error)
-        }
     }
 }
 

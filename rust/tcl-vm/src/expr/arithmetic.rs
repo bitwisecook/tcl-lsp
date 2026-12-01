@@ -294,21 +294,6 @@ fn operand_type_err_for_release(
     )
 }
 
-/// The boolean-context error C raises for a value that is neither a number
-/// nor a Tcl boolean word (`expected boolean value but got "x"`,
-/// `-errorcode TCL VALUE NUMBER`) or for a NaN there
-/// (`floating point value is Not a Number`, `TCL VALUE DOUBLE NAN`). Without
-/// this, both would default to `NONE`.
-#[cfg(test)]
-pub(super) fn boolean_context_err(message: Vec<u8>) -> TclError {
-    let code = if message == errors::NAN_MESSAGE.as_bytes() {
-        errors::NAN_CODE
-    } else {
-        errors::BOOLEAN_OPERAND_CODE
-    };
-    TclError::with_error_code(message, code)
-}
-
 /// C `IllegalExprOperandType`'s list branch (`tclExecute.c:9089-9107`): a value
 /// that is not a number but *is* a well-formed list of more than one element (or
 /// a non-empty dict) is reported as `cannot use a list as …operand of "…"` with

@@ -367,6 +367,3 @@ pub(super) fn capture(vm: &Vm, entry: &NativeCompilationEntry) -> Option<NativeO
         classes,
     })
 }
-
-#[cfg(test)]
-mod abstract_tests;

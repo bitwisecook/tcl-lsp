@@ -132,7 +132,6 @@ No observation of this exact question is retained for this provider.
 
 - [rust/tcl-syntax/src/native_variable_name.rs](../../../../rust/tcl-syntax/src/native_variable_name.rs), `NativeParsedVariableName`: Retains independently owned parser parts and original name/header metadata apart from variable table membership.
 - [runtime/rust/src/interp/native_variable_names.rs](../../../../runtime/rust/src/interp/native_variable_names.rs), `interp::native_variable_names::tests::original_parsed_headers_match_all_150_actual_c_windows` (linked): Compares exact primary/refcount/free-hook/resident bytes across the 150 snapshots; array-header observations do not establish table-key or child-object identity.
-- [rust/tcl-vm/src/interp/native_variable_names.rs](../../../../rust/tcl-vm/src/interp/native_variable_names.rs), `interp::native_variable_names::tests::original_parsed_headers_match_all_150_actual_c_windows` (linked): Compares exact primary/refcount/free-hook/resident bytes across the 150 snapshots; array-header observations do not establish table-key or child-object identity.
 
 ## Evidence
 

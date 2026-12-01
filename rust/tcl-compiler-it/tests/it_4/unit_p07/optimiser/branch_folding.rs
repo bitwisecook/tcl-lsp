@@ -33,6 +33,7 @@ use tcl_core_types::DiagCode; // p07-parent-use // p07-parent-use
 // p07-parent-use
 use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_compiler::optimiser::PassContext; // p07-parent-use
+use tcl_compiler::optimiser::PassId;
 use tcl_compiler::optimiser::branch_folding::run;
 use tcl_registry::CommandRegistry;
 
@@ -121,4 +122,127 @@ fn missing_terminator_source_owner_declines_source_rewrite() {
         "unknown source ownership must decline: {:?}",
         ctx.optimisations
     );
+}
+
+#[test]
+fn branch_folding_runs_via_run_passes_dispatch() {
+    crate::install_surfaces();
+    // Smoke-test the PassId::BranchFolding wiring end-to-end
+    // from a real source string using the full pipeline.
+    let cu = CompilationUnit::build_for("if {1} { set x 1 } else { set y 2 }", &registry(), false);
+    let mut ctx = build_ctx(&cu.source);
+    tcl_compiler::optimiser::run_passes(&mut ctx, &cu, &[PassId::BranchFolding]);
+    assert!(
+        ctx.optimisations
+            .iter()
+            .any(|o| o.code == DiagCode::O101 && o.replacement.contains('1')),
+        "expected an O101 fold via run_passes, got {:?}",
+        ctx.optimisations,
+    );
+}
+
+#[test]
+fn branch_condition_redundant_expr_emits_o115() {
+    crate::install_surfaces();
+    // `if {[expr {$x}]} …` — the condition is a redundant `[expr {…}]`
+    // wrapper; it unwraps to `$x`. Exercised at top level (proc bodies
+    // with a returning branch collapse to a straight CFG).
+    let registry = registry();
+    let cu = CompilationUnit::build_for(
+        "if {[expr {$x}]} { puts a } else { puts b }",
+        &registry,
+        false,
+    );
+    let mut ctx = crate::unit_p07::optimiser::pass_context::build_pass_context(
+        &cu,
+        &registry,
+        Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
+    );
+    tcl_compiler::optimiser::run_passes(&mut ctx, &cu, &[PassId::BranchFolding]);
+    let o115 = ctx
+        .optimisations
+        .iter()
+        .find(|o| o.code == DiagCode::O115)
+        .expect("expected an O115 unwrap on the branch condition");
+    assert_eq!(o115.replacement, "{$x}");
+}
+
+#[test]
+fn renamed_expr_blocks_branch_condition_unwrap() {
+    crate::install_surfaces();
+    // FP guard: `if {[expr {$x}]} …` embeds a genuine command
+    // substitution — once `expr` is renamed anywhere in the module,
+    // `[expr {$x}]` no longer means "evaluate $x as an expression", so
+    // the O115 unwrap must not fire.
+    let source = "rename expr real_expr\nif {[expr {$x}]} { puts a } else { puts b }";
+    let reg = registry();
+    let cu = CompilationUnit::build_for(source, &reg, false);
+    let mut ctx = build_ctx(&cu.source);
+    ctx.command_mutations =
+        tcl_compiler::command_binding::scan_module_command_mutations(&cu.ir_module, &reg);
+    tcl_compiler::optimiser::run_passes(&mut ctx, &cu, &[PassId::BranchFolding]);
+    assert!(
+        ctx.optimisations.iter().all(|o| o.code != DiagCode::O115),
+        "must not unwrap through a renamed expr: {:?}",
+        ctx.optimisations,
+    );
+}
+
+#[test]
+fn plain_branch_condition_fold_unaffected_by_expr_rename() {
+    crate::install_surfaces();
+    // TN/control: `if`/`while` conditions are evaluated by Tcl's own
+    // internal expr engine, never by dispatching a command literally
+    // named "expr" — so renaming `expr` elsewhere in the module must
+    // NOT block a plain (no explicit `[expr {…}]` substring) constant
+    // branch fold.
+    let source = "rename expr real_expr\nif {2 + 2 == 4} { puts a } else { puts b }";
+    let reg = registry();
+    let cu = CompilationUnit::build_for(source, &reg, false);
+    let mut ctx = build_ctx(&cu.source);
+    ctx.command_mutations =
+        tcl_compiler::command_binding::scan_module_command_mutations(&cu.ir_module, &reg);
+    tcl_compiler::optimiser::run_passes(&mut ctx, &cu, &PassId::all());
+    assert!(
+        ctx.optimisations
+            .iter()
+            .any(|o| o.code == DiagCode::O101 || o.code == DiagCode::O112),
+        "plain condition fold must be unaffected by an unrelated expr rename: {:?}",
+        ctx.optimisations,
+    );
+}
+
+#[test]
+fn branch_child_projection_uses_actual_selected_operation_and_operand() {
+    crate::install_surfaces();
+    // An emptiness test written as a string length comparison folds to a
+    // string comparison of the written operand, unless `string` is redefined.
+    for (source, expected) in [
+        (
+            "if {[::string length $s] == 0} {puts yes}",
+            Some("$s eq \"\""),
+        ),
+        (
+            "if {0 != [string length {two words}]} {puts yes}",
+            Some("{two words} ne \"\""),
+        ),
+        (
+            "proc string args {return 0}; if {[string length $s] == 0} {puts yes}",
+            None,
+        ),
+    ] {
+        let opts = crate::unit_p07::optimiser::observe::pass(
+            source,
+            "tcl8.6",
+            tcl_compiler::optimiser::PassId::BranchFolding,
+        );
+        let folded = opts
+            .iter()
+            .find(|o| o.replacement.contains(" eq \"\"") || o.replacement.contains(" ne \"\""));
+        assert_eq!(
+            folded.map(|o| o.replacement.trim_matches(|c| c == '{' || c == '}')),
+            expected,
+            "{source}: {opts:?}"
+        );
+    }
 }

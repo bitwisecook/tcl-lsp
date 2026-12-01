@@ -62,7 +62,6 @@ No observation of this exact question is retained for this provider.
 
 - [rust/tcl-syntax/src/native_variable_name.rs](../../../../rust/tcl-syntax/src/native_variable_name.rs), `NativeVariableNameProtocol::element_unset_preserves_definition_during_trace`: Selects actual element definition timing independently from callback activation and table-key ownership.
 - [runtime/rust/src/interp/native_variable_names.rs](../../../../runtime/rust/src/interp/native_variable_names.rs), `interp::native_variable_names::tests::element_table_and_var_roles_match_all_25_actual_callback_windows` (linked): Compares the 25 callback state snapshots; original separate keys and retained old nodes remain independently owned.
-- [rust/tcl-vm/src/interp/native_variable_names.rs](../../../../rust/tcl-vm/src/interp/native_variable_names.rs), `interp::native_variable_names::tests::cpp_table_and_var_roles_match_all_25_original_callback_windows` (linked): Compares the 25 callback state snapshots; original separate keys and retained old nodes remain independently owned.
 
 ## Evidence
 

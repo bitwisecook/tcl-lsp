@@ -551,15 +551,6 @@ impl Value {
         self.native_object_list_elements_using(protocol, &mut None, &mut None)
     }
 
-    #[cfg(test)]
-    pub(crate) fn native_object_list_elements_checked(
-        &self,
-        protocol: tcl_syntax::native_string::NativeStringProtocol,
-        check: &mut dyn FnMut() -> Result<(), tcl_cmd_core::CmdError>,
-    ) -> Result<crate::NativeListItems, tcl_cmd_core::CmdError> {
-        self.native_object_list_elements_using(protocol, &mut Some(check), &mut None)
-    }
-
     pub(crate) fn native_object_list_elements_with_strings<E: From<ValueError>>(
         &self,
         protocol: tcl_syntax::native_string::NativeStringProtocol,
