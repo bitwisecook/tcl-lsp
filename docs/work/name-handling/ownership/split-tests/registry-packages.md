@@ -26,3 +26,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P22 has 15 installed Tcl command return-type integration candidates; a narrower Tcl-only fixture needs parity verification.
 - R264-P23 has 26 no-install core source-detection candidates; global registration and package/catalogue cases remain separate.
 - R264-P24 has 7 installed Tk callback integration candidates; retain the shared fixture and verify a narrower Tcl/Tk installation.
+- R264-P25 has 2 installed Tcl callback timing candidates; the tcllib bibtex case is separately targeted and its harness remains unverified.
