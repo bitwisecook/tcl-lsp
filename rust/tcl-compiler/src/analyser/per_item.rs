@@ -108,6 +108,8 @@ pub enum PerItemFallback {
     /// An `E…` diagnostic was emitted — `analyse` would have run recovery
     /// machinery the per-item walk only partially reproduces.
     ErrorDiagnostic,
+    /// An isolated body creates a child interpreter another body may use.
+    InterpreterCreation,
     /// A deferred body is too large for the isolated-body decomposition to be
     /// worth taking ([`OVERSIZED_BODY_BYTES`]).
     OversizedBody,
@@ -149,6 +151,7 @@ impl PerItemFallback {
             Self::GhostRecovery => "ghost-recovery",
             Self::PartialCommand => "partial-command",
             Self::ErrorDiagnostic => "error-diagnostic",
+            Self::InterpreterCreation => "interpreter-creation",
             Self::OversizedBody => "oversized-body",
             Self::DuplicateMethod => "duplicate-method",
             Self::EnclosingContext => "enclosing-context",
@@ -734,6 +737,10 @@ impl Analyser {
             // the shell.  Methods reconstruct a `Method` scope with the class's
             // instance variables pre-bound (see `analyse_proc_body_isolated`).
             let frag = body_fn(db);
+            if frag.creates_named_interpreter {
+                self.per_item_fallback = Some(PerItemFallback::InterpreterCreation);
+                return Err(Box::new(self.fresh_full_analyse(source, dialect)));
+            }
             // A body that defines a proc whose name is defined elsewhere is a
             // duplicate at the shared `all_procs` key — the graft can't reproduce
             // last-definition-wins there, so fall back.
@@ -1316,6 +1323,7 @@ pub struct BodyFragment {
     /// resolution (see
     /// [`super::state::Analyser::pending_var_literal_checks`]).
     var_literal_checks: Vec<(tcl_core_types::DiagCode, String, Token)>,
+    creates_named_interpreter: bool,
     /// Where inside this body each ensemble the body declares was recorded
     /// (`super::state::Analyser::ensemble_record_offsets`), body-relative.
     /// The graft rebases these to absolute and merges them into the shell so
@@ -1527,6 +1535,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         instance_class_sites: a.pending_instance_class_sites,
         widget_sites: a.widget_dispatch_sites,
         var_literal_checks: a.pending_var_literal_checks,
+        creates_named_interpreter: !a.possible_interp_creates.is_empty(),
         ensemble_offsets: a.ensemble_record_offsets,
         loop_candidates: a.loop_candidates,
         minted_synthetics: a.minted_synthetic_names,

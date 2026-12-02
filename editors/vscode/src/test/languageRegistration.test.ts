@@ -24,6 +24,7 @@ import {
   groupDialectChoices,
   parseListedDialects,
 } from "../dialectChoices";
+import { dialectPickItems } from "../dialectPicker";
 import { LANGUAGE_ID_DIALECTS, TCL_LANGUAGE_IDS, isTclLanguage } from "../languageIds";
 
 interface Manifest {
@@ -72,8 +73,11 @@ suite("Language Registration", () => {
       groups.map((group) => group.title),
       ["Dialects", "Tcl + packages"],
     );
-    const [languages, packages] = groups;
-    assert.ok(languages.choices.some((choice) => choice.name === "jim"));
+    const [, packages] = groups;
+    const items = dialectPickItems(choices);
+    const jim = items.find((item) => item.value === "jim");
+    assert.strictEqual(jim?.label, "Jim Tcl");
+    assert.strictEqual(jim?.description, "jim");
     assert.ok(
       packages.choices.some(
         (choice) =>

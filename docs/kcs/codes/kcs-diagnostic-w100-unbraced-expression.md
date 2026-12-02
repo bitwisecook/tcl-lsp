@@ -59,6 +59,10 @@ puts $x
 
 Wrap the expression in braces to prevent double substitution and enable byte-compilation.
 
+For `expr 0x$hex` or `expr 0x[...]`, use `scan` with `%x` to convert the
+hexadecimal text. W100 suggests `scan` because wrapping that expression in
+braces would produce a syntax error.
+
 ## How to suppress
 
 Add `# noqa: W100` on the line **above** the offending command.

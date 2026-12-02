@@ -62,13 +62,6 @@ use crate::types::{
 };
 use crate::value_shapes::{is_pure_var_ref, parse_command_substitution_with_config};
 
-// Float literal pattern: requires a decimal point so that forms like `1e3`
-// (no `.`) are NOT classified as floats.
-fn looks_like_float(s: &str) -> bool {
-    let s = s.trim();
-    s.contains('.') && s.parse::<f64>().is_ok()
-}
-
 /// The numeric-literal grammar of `registry`'s dialect profile.
 ///
 /// The registry the lattice pipeline runs under is the dialect-selected one
@@ -144,7 +137,10 @@ fn literal_type(text: &str, numbers: NumberSyntax) -> TypeLattice {
     {
         return TypeLattice::of_shape(shape);
     }
-    if looks_like_float(s) {
+    if matches!(
+        parse_whole_with(s, ParseFlags::for_syntax(numbers)),
+        Some(Number::Double(_) | Number::Nan { .. })
+    ) {
         return TypeLattice::of(TclType::Double);
     }
     // Case-insensitive boolean check (full spellings — the literal
@@ -446,9 +442,22 @@ fn expr_call_type(
         // `depth` is the level of the enclosing `Call` node; its args are one
         // level deeper; `infer_expr_type` guards the cap itself.
         MathResultClass::Numeric => {
-            let mut operands = args
-                .iter()
-                .map(|arg| infer_expr_type(arg, var_types, depth + 1, numbers));
+            let mut operands = args.iter().map(|arg| {
+                let inferred = infer_expr_type(arg, var_types, depth + 1, numbers);
+                if inferred.shapes().is_empty()
+                    || inferred.shapes().iter().any(|shape| {
+                        !matches!(
+                            shape.coarse(),
+                            TclType::Int | TclType::Double | TclType::Numeric | TclType::Boolean
+                        )
+                    })
+                {
+                    // These functions convert string operands before returning them.
+                    TypeLattice::of(TclType::Numeric)
+                } else {
+                    inferred
+                }
+            });
             match operands.next() {
                 Some(first) => operands.fold(first, |acc, next| type_join(&acc, &next)),
                 None => TypeLattice::of(TclType::Numeric),
@@ -946,6 +955,9 @@ fn value_word_type<S: std::hash::BuildHasher>(
             };
             if let Some(t) = return_elements_lattice(ctx, fact, elem_args) {
                 return t;
+            }
+            if matches!(fact, ReturnElements::ElementOf { .. }) {
+                return TypeLattice::overdefined();
             }
         }
         return return_type_for_command(

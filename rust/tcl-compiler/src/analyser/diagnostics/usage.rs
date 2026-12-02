@@ -83,6 +83,20 @@ impl Analyser {
         if is_single_token && matches!(body_tok.kind, tcl_lexer::TokenType::Var) {
             return;
         }
+        // An additive callback is built by one substitution, like a whole-word body.
+        if let Some(script_word) = body_text.strip_prefix('+') {
+            use tcl_lexer::word_parts::{SubstFlags, WordPart, decompose_spanned};
+            let parts = decompose_spanned(
+                script_word.as_bytes(),
+                SubstFlags::compiled_word(),
+                self.lexer_config(),
+            );
+            if let [part] = parts.as_slice()
+                && matches!(part.part, WordPart::Command(_))
+            {
+                return;
+            }
+        }
         let trimmed = body_text.trim();
         // Textual ``$`` / ``[`` count as substitutions, and so do
         // ``Var`` / ``Cmd`` tokens — even when the entire body is a direct
@@ -195,7 +209,7 @@ Use braces: {{ \u{2026} }}"
             )
         });
 
-        let mut pending: Vec<(tcl_lexer::Span, String, bool)> = Vec::new();
+        let mut pending = Vec::new();
         for idx in indices {
             let (Some(tok), Some(arg_text)) = (arg_tokens.get(idx), args.get(idx)) else {
                 continue;
@@ -220,6 +234,16 @@ Use braces: {{ \u{2026} }}"
                 )
             };
             let stripped = text.trim();
+            let hex_conversion = is_expr
+                && args.len() == 1
+                && (hexadecimal_conversion(arg_text.trim(), self.lexer_config())
+                    || (self.source.as_bytes().get(span.end() as usize) == Some(&b']')
+                        && self
+                            .source
+                            .get(span.start() as usize..=span.end() as usize)
+                            .is_some_and(|complete| {
+                                hexadecimal_conversion(complete, self.lexer_config())
+                            })));
             let safe = if is_expr {
                 is_safe_literal_expr(stripped, self.profile)
             } else {
@@ -238,11 +262,11 @@ Use braces: {{ \u{2026} }}"
                         tcl_lexer::TokenType::Var | tcl_lexer::TokenType::Cmd
                     )
                 };
-            pending.push((span, text, has_sub));
+            pending.push((span, text, has_sub, hex_conversion));
         }
 
-        for (span, text, has_sub) in pending {
-            self.push_w100(cmd_name, is_expr, span, &text, has_sub);
+        for (span, text, has_sub, hex_conversion) in pending {
+            self.push_w100(cmd_name, is_expr, span, &text, has_sub, hex_conversion);
         }
     }
 
@@ -254,6 +278,7 @@ Use braces: {{ \u{2026} }}"
         span: tcl_lexer::Span,
         text: &str,
         has_sub: bool,
+        hex_conversion: bool,
     ) {
         // Deliberate severity escalation (documented in the DiagCode
         // catalogue): an unbraced expression that provably substitutes is
@@ -264,7 +289,10 @@ Use braces: {{ \u{2026} }}"
         } else {
             super::types::Severity::Warning
         };
-        let message = if is_expr {
+        let message = if hex_conversion {
+            "Expression is not braced: may cause double substitution and prevents byte-compilation. \
+             Consider using scan with %x to convert the hexadecimal value.".to_owned()
+        } else if is_expr {
             "Expression is not braced: may cause double substitution and prevents \
              byte-compilation. Use expr {...} instead."
                 .to_string()
@@ -274,6 +302,17 @@ Use braces: {{ \u{2026} }}"
                  substitution. Use braces: {{{text}}}"
             )
         };
+        if hex_conversion {
+            self.result
+                .diagnostics
+                .push(crate::analyser::types::Diagnostic::new(
+                    DiagCode::W100,
+                    span,
+                    message,
+                    severity,
+                ));
+            return;
+        }
         // Brace-wrapping fix; for a quoted `expr "…"` drop the quotes.
         let fix_inner = if is_expr {
             let s = text.trim();
@@ -957,6 +996,16 @@ Use braces: {{ \u{2026} }}"
         arg_tokens: &[tcl_lexer::Token],
         scope_path: &[usize],
     ) {
+        use tcl_registry::arg_role::ArgRole::{VarRead, VarWrite};
+        if let [name] = args
+            && let Some(registry) = self.registry.as_deref()
+            && registry.arg_indices_for_role(cmd_name, &[name.as_str()], VarRead) == [0]
+            && registry
+                .arg_indices_for_role(cmd_name, &[name.as_str()], VarWrite)
+                .is_empty()
+        {
+            return;
+        }
         // Lazily materialised: most calls trip no W212, so the scope's
         // variable set is only collected on the first finding.
         let mut scope_vars: Option<Vec<String>> = None;
@@ -1174,6 +1223,7 @@ literal text `({inner})`; did you mean `{corrected}` for array element access?"
         _text: &str,
         diag_span: tcl_lexer::Span,
     ) {
+        let diag_span = tcl_lexer::word_span_at(&self.source, diag_span);
         let start = diag_span.start() as usize;
         let end = diag_span.end() as usize;
         if start >= end {
@@ -1182,7 +1232,7 @@ literal text `({inner})`; did you mean `{corrected}` for array element access?"
         let Some(slice) = Analyser::source_slice(&self.source, start, end) else {
             return;
         };
-        let Some((open, close)) = first_nested_expr(slice) else {
+        let Some((open, close)) = first_nested_expr_for_profile(slice, Some(self.profile)) else {
             return;
         };
         let nested_span = tcl_lexer::Span::new(
@@ -1697,61 +1747,47 @@ pub(super) fn is_safe_literal_expr(
 /// var-escape machinery, and only the *local* names are strict name positions
 /// (the paired *other* names may legitimately be a computed `$remote`). See
 /// `Analyser::variable_name_positions`.
-/// Find the first `[`-`expr`-whitespace sequence in `slice` (the
-/// `_NESTED_EXPR_RE = \[\s*expr\s` pattern) and return
-/// `(open_bracket_index, matching_close_bracket_index)`.  The close is
-/// located by a depth scan; an unmatched `[` falls back to the last
-/// byte.  Returns `None` when no nested `[expr ` is present.
+fn hexadecimal_conversion(text: &str, config: tcl_lexer::LexerConfig) -> bool {
+    use tcl_lexer::word_parts::{SubstFlags, WordPart, decompose_spanned};
+
+    let word = text
+        .strip_prefix('"')
+        .and_then(|word| word.strip_suffix('"'))
+        .unwrap_or(text);
+    // number-drift-ok: `0x` here introduces a substituted hexadecimal string.
+    let Some(value) = word.strip_prefix("0x").or_else(|| word.strip_prefix("0X")) else {
+        return false;
+    };
+    let parts = decompose_spanned(value.as_bytes(), SubstFlags::compiled_word(), config);
+    matches!(parts.as_slice(), [part] if matches!(part.part, WordPart::Command(_) | WordPart::Variable(_)))
+}
+
+/// Find the first command operand whose head is `expr`.
+#[cfg(test)]
 pub(super) fn first_nested_expr(slice: &str) -> Option<(usize, usize)> {
-    let bytes = slice.as_bytes();
-    let len = bytes.len();
-    // Bracket-substitution nesting depth.  Only a *top-level* (depth-0)
-    // `[expr …]` command substitution is "already in expression context" and
-    // therefore redundant.  An `[expr …]` nested inside another command
-    // substitution's arguments — e.g. `if {[myCmd [expr {1+1}]]}` — is a fresh
-    // command-argument context, not an expression context, so it must NOT be
-    // flagged.
-    let mut depth: i32 = 0;
-    let mut open = 0;
-    while open < len {
-        match bytes[open] {
-            b'[' => {
-                if depth == 0 {
-                    // `\s*`
-                    let mut after_ws = open + 1;
-                    while after_ws < len && bytes[after_ws].is_ascii_whitespace() {
-                        after_ws += 1;
-                    }
-                    // `expr` followed by a whitespace byte.
-                    let kw_end = after_ws + 4;
-                    if kw_end < len
-                        && &bytes[after_ws..kw_end] == b"expr"
-                        && bytes[kw_end].is_ascii_whitespace()
-                    {
-                        // Depth-scan for the matching `]` (the open `[` is
-                        // already counted).
-                        let mut d = 1;
-                        let mut scan = open + 1;
-                        while scan < len && d > 0 {
-                            match bytes[scan] {
-                                b'[' => d += 1,
-                                b']' => d -= 1,
-                                _ => {}
-                            }
-                            scan += 1;
-                        }
-                        let close = if d == 0 { scan - 1 } else { len - 1 };
-                        return Some((open, close));
-                    }
-                }
-                depth += 1;
-            }
-            b']' => depth = depth.saturating_sub(1),
-            _ => {}
-        }
-        open += 1;
-    }
-    None
+    first_nested_expr_for_profile(slice, None)
+}
+
+fn first_nested_expr_for_profile(
+    slice: &str,
+    profile: Option<&tcl_dialect::DialectProfile>,
+) -> Option<(usize, usize)> {
+    let (body, offset) = if let Some(body) = tcl_syntax::word_rules::whole_braced_word(slice) {
+        (body, 1)
+    } else {
+        (slice, 0)
+    };
+    let parsed = tcl_syntax::expr::parser::parse_expr_for_profile(body, profile);
+    parsed
+        .command_operands()
+        .into_iter()
+        .find_map(|(text, start, end)| {
+            let command = text.strip_prefix('[')?.strip_suffix(']')?.trim_start();
+            command
+                .strip_prefix("expr")?
+                .starts_with(char::is_whitespace)
+                .then_some((start as usize + offset, end as usize + offset))
+        })
 }
 
 /// The W114 unwrap fix: replace the nested `[expr {INNER}]` (at

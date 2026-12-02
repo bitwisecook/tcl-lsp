@@ -1573,7 +1573,13 @@ file; this call falls through to the 'unknown' handler."
                     &fu.ssa,
                     block,
                     use_site.statement_index,
-                )
+                ) || (!ctx.supp.killed.contains(&chain.key)
+                    && ctx.supp.written_by_dictionary_before(
+                        var,
+                        &fu.ssa,
+                        block,
+                        use_site.statement_index,
+                    ))
             }) {
                 continue;
             }
@@ -1629,6 +1635,7 @@ file; this call falls through to the 'unknown' handler."
                 var,
                 self.registry.as_deref(),
                 self.lexer_config(),
+                (&self.head_identities, span.start()),
             ) {
                 continue;
             }
@@ -1954,6 +1961,7 @@ file; this call falls through to the 'unknown' handler."
             || ctx.extra_known_defined.contains(name)
             || (name.contains("::") && !known_killed)
             || ctx.supp.suppresses_read(&(name.to_owned(), ver))
+            || (!known_killed && ctx.supp.written_by_dictionary_before(name, &fu.ssa, bn, -1))
             || ctx
                 .supp
                 .written_by_substitution_before(name, &fu.ssa, bn, -1)
@@ -2883,10 +2891,32 @@ fn barrier_body_locally_sets(
     var: &str,
     registry: Option<&tcl_registry::CommandRegistry>,
     config: tcl_lexer::LexerConfig,
+    (realm, offset): (&crate::realm::CommandBindingRealm, u32),
 ) -> bool {
     use crate::ir::Statement;
-    let (Some(Statement::Barrier { command, args, .. }), Some(registry)) = (stmt, registry) else {
+    let (Some(stmt), Some(registry)) = (stmt, registry) else {
         return false;
+    };
+    let (command, args, ownership) = match stmt {
+        Statement::Barrier { command, args, .. } => (
+            command.as_str(),
+            args,
+            crate::script_binds::Ownership::BindingsOrNameReads,
+        ),
+        Statement::Call { command, args, .. } => {
+            let resolved = realm.resolve(command, offset).spec_name();
+            if !registry
+                .get(resolved)
+                .and_then(|spec| spec.defines_symbol)
+                .is_some_and(|symbol| {
+                    symbol.kind == tcl_registry::symbol_def::DefinedSymbolKind::Test
+                })
+            {
+                return false;
+            }
+            (resolved, args, crate::script_binds::Ownership::Bindings)
+        }
+        _ => return false,
     };
     let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
     registry
@@ -2894,13 +2924,7 @@ fn barrier_body_locally_sets(
         .into_iter()
         .filter_map(|idx| args.get(idx))
         .any(|body_text| {
-            crate::script_binds::script_binds_name(
-                body_text,
-                var,
-                crate::script_binds::Ownership::BindingsOrNameReads,
-                registry,
-                config,
-            )
+            crate::script_binds::script_binds_name(body_text, var, ownership, registry, config)
         })
 }
 
@@ -3264,12 +3288,14 @@ mod issue996_tests {
             "x",
             Some(&registry),
             tcl_lexer::LexerConfig::for_dialect("f5-irules"),
+            (&crate::realm::CommandBindingRealm::default(), 0),
         ));
         assert!(!barrier_body_locally_sets(
             Some(&stmt),
             "x",
             Some(&registry),
             tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
+            (&crate::realm::CommandBindingRealm::default(), 0),
         ));
     }
 }

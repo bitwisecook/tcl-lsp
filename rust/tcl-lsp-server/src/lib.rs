@@ -12410,6 +12410,7 @@ impl Backend {
                     if let Ok(Some(tokens)) = result {
                         // The enriched tier won the race and is being served as-is:
                         // settled, nothing to converge to.
+                        self.semantic_tokens_refresh_asked.lock().await.remove(uri);
                         log_full_convergence_settled(
                             &self.client,
                             uri,
@@ -12481,6 +12482,7 @@ impl Backend {
         // After the first forced-coarse response, make the refresh-driven
         // re-request await the genuine enriched arm without a timing race.
         if let Ok(Some(tokens)) = enriched.await {
+            self.semantic_tokens_refresh_asked.lock().await.remove(uri);
             log_full_convergence_settled(
                 &self.client,
                 uri,
@@ -21632,6 +21634,7 @@ impl Backend {
         // already does the code-lens/folding half for its own path only.
         // Best-effort: a client without refresh support rejects the request.
         if changed {
+            self.semantic_tokens_refresh_asked.lock().await.clear();
             self.request_semantic_tokens_retry(SemanticTokensRefreshReason::PackReload);
             let _ =
                 bounded_client_request(self.client.send_request::<FoldingRangeRefreshRequest>(()))

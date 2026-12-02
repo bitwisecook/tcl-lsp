@@ -1416,6 +1416,14 @@ fn expr_command_taint<S: std::hash::BuildHasher>(
     }
 }
 
+fn expr_yields_boolean(expr: &ExprNode) -> bool {
+    match expr {
+        ExprNode::Binary { op, .. } => op.yields_boolean(),
+        ExprNode::Unary { op, .. } => op.yields_boolean(),
+        _ => false,
+    }
+}
+
 /// Determine the taint produced by a statement's definition(s).
 fn evaluate_taint_def<S: std::hash::BuildHasher>(
     stmt: &Statement,
@@ -1432,6 +1440,7 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
         // `$var` SSA uses, so a taint source nested in an `[expr {…}]` command
         // substitution (`set x [expr {[gets stdin] + 1}]`) would otherwise
         // launder the taint — a false-negative security diagnostic.
+        Statement::AssignExpr { expr, .. } if expr_yields_boolean(expr) => TaintLattice::clean(),
         Statement::AssignExpr { expr, .. } => {
             join_uses(uses, taints, ssa).join(expr_command_taint(expr, uses, taints, ctx, 0))
         }

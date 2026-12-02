@@ -141,7 +141,7 @@ pub(super) fn interp_path_key(path: &str) -> String {
 /// auto-named child) and whether it starts safe — `None` when the call states
 /// no creation (another command, or a shape Tcl rejects). A child whose
 /// safety a computed option leaves unknown is not recorded as safe.
-fn created_interpreter(
+pub(super) fn created_interpreter(
     transitions: &tcl_registry::StateTransitions,
 ) -> Option<(Option<tcl_registry::TransitionSubject>, bool)> {
     transitions
@@ -3277,6 +3277,7 @@ impl Analyser {
             // then unknowable).
             if !self.interpreters.contains_key(&key)
                 && !self.dynamic_interp_ops
+                && !self.possible_interp_creates.contains(&key)
                 && let Some(tok) = arg_tokens.get(1)
             {
                 self.result
@@ -3481,7 +3482,7 @@ impl Analyser {
     /// *current* interpreter, so `interp create t` inside
     /// `interp eval s {…}` names `s t`.  A dynamic operand is returned
     /// key-normalised only (its stack context cannot make it literal).
-    fn qualified_interp_key(&self, path: &str) -> String {
+    pub(super) fn qualified_interp_key(&self, path: &str) -> String {
         let local = interp_path_key(path);
         match self.interp_path_stack.last() {
             Some(enclosing) if !local.is_empty() => format!("{} {local}", enclosing.key),

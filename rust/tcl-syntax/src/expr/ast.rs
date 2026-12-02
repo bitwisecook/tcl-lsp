@@ -139,6 +139,39 @@ pub enum BinOp {
 }
 
 impl BinOp {
+    /// Whether a successful evaluation yields a boolean.
+    #[must_use]
+    pub const fn yields_boolean(self) -> bool {
+        matches!(
+            self,
+            Self::And
+                | Self::Or
+                | Self::WordAnd
+                | Self::WordOr
+                | Self::Eq
+                | Self::Ne
+                | Self::Lt
+                | Self::Le
+                | Self::Gt
+                | Self::Ge
+                | Self::StrEq
+                | Self::StrNe
+                | Self::StrLt
+                | Self::StrLe
+                | Self::StrGt
+                | Self::StrGe
+                | Self::In
+                | Self::Ni
+                | Self::Contains
+                | Self::StartsWith
+                | Self::EndsWith
+                | Self::StrEquals
+                | Self::Matches
+                | Self::MatchesGlob
+                | Self::MatchesRegex
+        )
+    }
+
     /// Return the source-text representation of this operator.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
@@ -253,6 +286,12 @@ pub enum UnaryOp {
 }
 
 impl UnaryOp {
+    /// Whether a successful evaluation yields a boolean.
+    #[must_use]
+    pub const fn yields_boolean(self) -> bool {
+        matches!(self, Self::Not | Self::WordNot)
+    }
+
     /// Return the source-text representation of this operator.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
@@ -652,8 +691,17 @@ impl ExprNode {
     /// expression — they run in the current scope.
     #[must_use]
     pub fn command_texts(&self) -> Vec<String> {
+        self.command_operands()
+            .into_iter()
+            .map(|(text, _, _)| text.to_owned())
+            .collect()
+    }
+
+    /// Whole command operands and their inclusive byte offsets.
+    #[must_use]
+    pub fn command_operands(&self) -> Vec<(&str, ExprOffset, ExprOffset)> {
         let mut out = Vec::new();
-        self.collect_command_texts(&mut out);
+        self.collect_command_operands(&mut out);
         out
     }
 
@@ -711,30 +759,30 @@ impl ExprNode {
         }
     }
 
-    fn collect_command_texts(&self, out: &mut Vec<String>) {
+    fn collect_command_operands<'a>(&'a self, out: &mut Vec<(&'a str, ExprOffset, ExprOffset)>) {
         match self {
-            Self::Command { text, .. } => {
+            Self::Command { text, start, end } => {
                 if !text.is_empty() {
-                    out.push(text.clone());
+                    out.push((text, *start, *end));
                 }
             }
             Self::Binary { left, right, .. } => {
-                left.collect_command_texts(out);
-                right.collect_command_texts(out);
+                left.collect_command_operands(out);
+                right.collect_command_operands(out);
             }
-            Self::Unary { operand, .. } => operand.collect_command_texts(out),
+            Self::Unary { operand, .. } => operand.collect_command_operands(out),
             Self::Ternary {
                 condition,
                 true_branch,
                 false_branch,
             } => {
-                condition.collect_command_texts(out);
-                true_branch.collect_command_texts(out);
-                false_branch.collect_command_texts(out);
+                condition.collect_command_operands(out);
+                true_branch.collect_command_operands(out);
+                false_branch.collect_command_operands(out);
             }
             Self::Call { args, .. } => {
                 for arg in args {
-                    arg.collect_command_texts(out);
+                    arg.collect_command_operands(out);
                 }
             }
             Self::Var { .. }

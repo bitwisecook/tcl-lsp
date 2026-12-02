@@ -271,7 +271,7 @@ fn emit_class_member_lenses(
     // `method` and `classmethod` sharing a name each count and resolve only
     // their own dispatch shape.
     let member_ref_count = |name: &str, is_classmethod: bool| -> usize {
-        crate::references::method_references_for_class(
+        crate::references::method_references_readonly(
             source,
             dialect,
             analysis,
@@ -1460,6 +1460,31 @@ mod tests {
         assert_eq!(speak.command_title, "2 references", "{lenses:?}");
         // Lens and peek (from the `Base::speak` declaration) must agree.
         assert_lens_matches_references(src, 1);
+    }
+
+    #[test]
+    fn lens_counts_a_superclass_my_call_to_a_subclass_method_2497() {
+        let source = concat!(
+            "oo::class create Base { method prepare {} {my render} }\n",
+            "oo::class create Derived {\n",
+            "    superclass Base\n",
+            "    method render {} {}\n",
+            "}\n",
+        );
+        let analysis = analyse(source);
+        let lenses = code_lenses(
+            source,
+            tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
+            Some(&analysis),
+            None,
+            "",
+        );
+        let render = lenses
+            .iter()
+            .find(|lens| lens.range.start_line == 3)
+            .expect("render lens");
+        assert_eq!(render.command_title, "1 reference");
+        assert_lens_matches_references(source, 3);
     }
 
     #[test]
