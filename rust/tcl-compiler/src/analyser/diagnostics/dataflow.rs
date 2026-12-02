@@ -647,15 +647,15 @@ file; this call falls through to the 'unknown' handler."
                 continue;
             }
             // Aliases and cross-event names can be read outside this scope.
+            // Other observations, such as a scalar used by an element store,
+            // are also absent from the SSA def-use chains.
             let var_base = crate::naming::normalise_var_name(var);
             if [var.as_str(), var_base].into_iter().any(|name| {
                 scope_aliases.contains(name)
                     || fu.cfg.alias_observed_vars.contains(name)
                     || cross_event_vars.contains(name)
-            }) {
-                continue;
-            }
-            if crate::optimiser::elimination::store_observed_outside_ssa(fu, var) {
+            }) || crate::optimiser::elimination::store_observed_outside_ssa(fu, var)
+            {
                 continue;
             }
             // Suppress dead stores in SCCP-unreachable blocks —
