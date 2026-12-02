@@ -56,6 +56,8 @@ rust/tcl-lib-argparse
 rust/tcl-lib-bpf
 rust/tcl-lib-expect
 rust/tcl-lib-tk
+rust/tcl-lib-iapps
+rust/tcl-lib-tmsh
 rust/tcl-lib-itcl
 rust/tcl-lib-spectcl
 rust/tcl-lib-sslictcl

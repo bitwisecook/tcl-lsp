@@ -27,7 +27,7 @@
 //! references in this module (`§4a`, `§4b`, `§8`, …) are that measurements
 //! document unless said otherwise.
 //!
-//! Four layers, and the direction of dependence matters:
+//! Three layers, and the direction of dependence matters:
 //!
 //! - [`execution_context`] — [`BigIpExecutionContext`]: seven independent
 //!   contexts, including iCall; APL and its Tcl callbacks are unmeasured.
@@ -41,10 +41,6 @@
 //!   row citing its measurements section, each tested against the model so
 //!   that a model change contradicting measured behaviour fails a test
 //!   rather than shipping.
-//! - [`tmsh_syntax`] and [`iapp_metadata`] — F6's third version axis with
-//!   its `tmsh::modify cli version active` transition, and F7's
-//!   action-local overlays (`requires-bigip-version-min`/`-max`,
-//!   `role-acl`, `run-as`).
 //!
 //! Semantic facts require their exact measured build and execution context.
 //! Unmeasured releases, restricted-role surfaces and APL contexts remain
@@ -53,11 +49,9 @@
 pub mod corpus;
 pub mod evidence;
 pub mod execution_context;
-pub mod iapp_metadata;
 pub mod naming;
 pub mod rule_identity;
 pub mod storage;
-pub mod tmsh_syntax;
 pub use rule_identity::{RuleIdentity, RuleIdentityError, RuleProcedureTarget};
 
 pub use corpus::{
@@ -74,13 +68,6 @@ pub use evidence::{
     RuntimeFact, RuntimeFactKind, UnknownReason, assistance_fact, evidence_for, measured_fact,
 };
 pub use execution_context::{BigIpExecutionContext, ContextMeasurement};
-pub use iapp_metadata::{
-    IAppActionOverlay, IAppMetadataError, RunAsPrincipal, parse_iapp_action_metadata,
-};
-pub use tmsh_syntax::{
-    TMSH_SYNTAX_VERSIONED_SINCE, TmshSyntaxSelection, TmshSyntaxState, TmshSyntaxTransition,
-    tmsh_syntax_transition_for,
-};
 
 pub use storage::{
     VariableStorageDomain, WorkerExecution, namespace_storage_domain,

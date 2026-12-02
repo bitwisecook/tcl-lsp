@@ -360,10 +360,3 @@ fn default_includes_stdlib_and_tcllib() {
     // stdlib and tcllib are loaded by default
     assert!(reg.len() > 200);
 }
-
-#[test]
-fn load_iapps_dialect() {
-    let mut reg = CommandRegistry::build_default();
-    reg.load_surface(SurfaceLayer::Package("iapps"));
-    assert!(reg.len() > 100);
-}

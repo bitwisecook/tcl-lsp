@@ -4579,12 +4579,14 @@ dependencies = [
  "tcl-lib-argparse",
  "tcl-lib-bpf",
  "tcl-lib-expect",
+ "tcl-lib-iapps",
  "tcl-lib-itcl",
  "tcl-lib-spectcl",
  "tcl-lib-sslictcl",
  "tcl-lib-thread",
  "tcl-lib-ticklecharts",
  "tcl-lib-tk",
+ "tcl-lib-tmsh",
  "tcl-registry",
 ]
 
@@ -5115,6 +5117,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-lib-iapps"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-lib-itcl"
 version = "0.1.0"
 dependencies = [
@@ -5156,6 +5166,14 @@ dependencies = [
 
 [[package]]
 name = "tcl-lib-tk"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-tmsh"
 version = "0.1.0"
 dependencies = [
  "tcl-dialect",
@@ -5466,12 +5484,14 @@ dependencies = [
  "tcl-lib-argparse",
  "tcl-lib-bpf",
  "tcl-lib-expect",
+ "tcl-lib-iapps",
  "tcl-lib-itcl",
  "tcl-lib-spectcl",
  "tcl-lib-sslictcl",
  "tcl-lib-thread",
  "tcl-lib-ticklecharts",
  "tcl-lib-tk",
+ "tcl-lib-tmsh",
  "tcl-native-model",
  "tcl-registry",
  "tcl-syntax",

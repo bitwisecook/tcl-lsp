@@ -25,6 +25,8 @@
 @exclude	tcl-lib-bpf
 @exclude	tcl-lib-expect
 @exclude	tcl-lib-tk
+@exclude	tcl-lib-iapps
+@exclude	tcl-lib-tmsh
 @exclude	tcl-lib-sslictcl
 @exclude	tcl-lib-spectcl
 @exclude	tcl-lib-itcl

@@ -320,39 +320,6 @@ fn fresh_dialect_bindings_follow_availability_and_package_provenance() {
 }
 
 #[test]
-fn platform_bindings_require_the_selected_native_ambient_profile() {
-    for (profile_name, commands) in [
-        ("f5-irules", &["::HTTP2::header"][..]),
-        (
-            "f5-tmsh",
-            &["::tmsh::create", "::tmsh::list", "::tmsh::log"][..],
-        ),
-    ] {
-        let owner = crate::model::ingress::static_context_for(profile_name);
-        let registry = owner.commands();
-        let profile = registry.profile().expect("selected platform profile");
-        let dialect = tcl_native_model::InvocationDialect::of_profile(profile);
-        let semantics = registry.effective_semantics_for_dialect(dialect);
-        for command in commands {
-            assert!(
-                semantics.binding_names().contains(*command),
-                "{profile_name}: {command}"
-            );
-        }
-        assert!(!semantics.binding_names().contains("::snit::type"));
-        let other = registry.effective_semantics_for_dialect(
-            tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6),
-        );
-        for command in commands {
-            assert!(
-                !other.binding_names().contains(*command),
-                "foreign profile: {command}"
-            );
-        }
-    }
-}
-
-#[test]
 fn receiver_vocabulary_does_not_allocate_global_dispatchers() {
     let owner = crate::model::ingress::static_context_for("tcl8.6");
     let registry = owner.commands();

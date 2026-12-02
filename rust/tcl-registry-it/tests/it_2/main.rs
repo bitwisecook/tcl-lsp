@@ -24,6 +24,8 @@
 mod argparse_surface;
 mod bpf_surface;
 mod expect_surface;
+mod f5_surface;
+mod iapp_metadata;
 mod itcl_surface;
 mod name_lookup_issue_witnesses;
 mod provider_relation;
@@ -34,6 +36,7 @@ mod thread_surface;
 mod ticklecharts_surface;
 mod tk_instance_descriptor;
 mod tk_surface;
+mod tmsh_syntax;
 
 /// Install the shipped surfaces before a test's first registry read.
 fn install_surfaces() {

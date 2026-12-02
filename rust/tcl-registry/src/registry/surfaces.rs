@@ -385,15 +385,24 @@ impl SurfaceSet {
             .collect()
     }
 
-    /// The installed surface that claims `layer`, and the specs it brings.
+    /// The installed surfaces that contribute to `layer`, in install order.
+    pub(crate) fn layers(
+        &self,
+        layer: SurfaceLayer,
+    ) -> impl Iterator<Item = (&'static Surface, &'static [&'static CommandSpec])> + '_ {
+        self.surfaces
+            .iter()
+            .filter_map(move |&surface| Some((surface, surface.specs_for_layer(layer)?)))
+    }
+
+    /// The first installed surface that claims `layer`, and the specs it
+    /// brings. Use the complete command registry when reading a layer.
     #[must_use]
     pub fn layer(
         &self,
         layer: SurfaceLayer,
     ) -> Option<(&'static Surface, &'static [&'static CommandSpec])> {
-        self.surfaces
-            .iter()
-            .find_map(|&surface| Some((surface, surface.specs_for_layer(layer)?)))
+        self.layers(layer).next()
     }
 
     /// The native implementation `id` names in `family`, from the first
