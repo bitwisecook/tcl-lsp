@@ -23,6 +23,7 @@ mod execution_tests {
 
     #[test]
     fn registered_return_instructions_match_44_native_controls() {
+        crate::install_surfaces();
         let mut compared = 0;
         for line in include_str!("../../../tcl-registry/tests/data/registered-return44.tsv").lines()
         {

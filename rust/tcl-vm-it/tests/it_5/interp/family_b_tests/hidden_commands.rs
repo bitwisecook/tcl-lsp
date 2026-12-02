@@ -24,6 +24,7 @@ use std::cell::RefCell;
 
 #[test]
 fn only_a_changed_root_profile_reestablishes_standard_channel_defaults() {
+    crate::install_surfaces();
     let mut vm = compiled_vm();
     let v90 = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let v86 = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
@@ -116,6 +117,7 @@ fn prepare_trace_deleted_hidden_proc(vm: &mut Vm, path: &str) {
 
 #[test]
 fn refreshed_hidden_proc_stays_hidden_and_preserves_visible_replacement() {
+    crate::install_surfaces();
     let mut vm = release_vm(tcl_dialect::TclVersion::V8_6);
     prepare_stale_hidden_proc(&mut vm, "{}");
     assert_eq!(eval_value(&mut vm, "interp invokehidden {} held"), "hidden");
@@ -138,6 +140,7 @@ fn refreshed_hidden_proc_stays_hidden_and_preserves_visible_replacement() {
 
 #[test]
 fn trace_deleted_hidden_refresh_never_resurrects_or_overwrites_replacement() {
+    crate::install_surfaces();
     let mut vm = release_vm(tcl_dialect::TclVersion::V8_6);
     prepare_trace_deleted_hidden_proc(&mut vm, "{}");
     let deleted = "1 {attempt to invoke a deleted command}";
@@ -169,6 +172,7 @@ fn trace_deleted_hidden_refresh_never_resurrects_or_overwrites_replacement() {
 
 #[test]
 fn relocated_hidden_refresh_persists_at_the_live_visible_key() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     select_release(&mut vm, "tcl8.5");
     eval_value(&mut vm, "proc p {} { return hidden }");
@@ -188,6 +192,7 @@ fn relocated_hidden_refresh_persists_at_the_live_visible_key() {
 
 #[test]
 fn imported_proc_profile_refresh_updates_the_resolved_import_not_its_source_name() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     select_release(&mut vm, "tcl8.5");
     assert_eq!(

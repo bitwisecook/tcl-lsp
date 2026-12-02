@@ -35,6 +35,7 @@ mod tests {
 
     #[test]
     fn original_compiled_each_matches_95_native_completions() {
+        crate::install_surfaces();
         let engines = [
             (
                 "tcl8.4",

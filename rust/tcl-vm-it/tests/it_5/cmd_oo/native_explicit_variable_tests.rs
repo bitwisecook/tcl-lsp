@@ -76,6 +76,7 @@ const CASES: &[(&str, &[u8])] = &[
 
 #[test]
 fn explicit_variable_links_and_varname_match_original_counted_controls() {
+    crate::install_surfaces();
     // Native proof: naming.tcloo.explicit-variable-link-counted-target
     // docs/design/analysis/name-resolution-proofs/explicit-variable-link-counted-target.md
     // Native proof: naming.tcloo.varname-cell-creation-and-reporting

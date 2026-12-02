@@ -96,6 +96,7 @@ fn result(src: &str) -> String {
 
 #[test]
 fn basic_class_and_method() {
+    crate::install_surfaces();
     // tclsh 9.0.4: -> generic
     assert_eq!(
         result(
@@ -113,6 +114,7 @@ fn basic_class_and_method() {
 /// method that does not itself reference it.
 #[test]
 fn private_instance_variable_on_a_class_matches_var_29_3() {
+    crate::install_surfaces();
     // tclsh 9.0.4 / 9.1b0, and upstream var.test's own -result.
     assert_eq!(
         result(concat!(
@@ -140,6 +142,7 @@ fn private_instance_variable_on_a_class_matches_var_29_3() {
 /// the object itself rather than a class.
 #[test]
 fn private_instance_variable_on_an_object_matches_var_29_6() {
+    crate::install_surfaces();
     // tclsh 9.0.4 / 9.1b0, and upstream var.test's own -result.
     assert_eq!(
         result(concat!(
@@ -171,6 +174,7 @@ fn private_instance_variable_on_an_object_matches_var_29_6() {
 /// declaration was accepted.
 #[test]
 fn same_named_private_variables_do_not_collide_across_a_hierarchy() {
+    crate::install_surfaces();
     // tclsh 9.0.4 / 9.1b0: `base derived P`
     assert_eq!(
         result(concat!(
@@ -207,6 +211,7 @@ fn same_named_private_variables_do_not_collide_across_a_hierarchy() {
 /// only them.
 #[test]
 fn info_variables_separates_public_and_private_declarations() {
+    crate::install_surfaces();
     // tclsh 9.0.4 / 9.1b0: `pub X {} Y`
     assert_eq!(
         result(concat!(
@@ -229,6 +234,7 @@ fn info_variables_separates_public_and_private_declarations() {
 /// same slot machinery.
 #[test]
 fn variable_declarations_honour_slot_operations() {
+    crate::install_surfaces();
     // tclsh 9.0.4 / 9.1b0, one row per operation.
     for (body, expect) in [
         ("variable a b; variable c", "a b c"),      // bare names append
@@ -262,6 +268,7 @@ fn variable_declarations_honour_slot_operations() {
 /// *script*, so the declarations inside it are private.
 #[test]
 fn private_block_form_declares_privately() {
+    crate::install_surfaces();
     // tclsh 9.0.4 / 9.1b0: `1 X {}`
     assert_eq!(
         result(concat!(
@@ -283,6 +290,7 @@ fn private_block_form_declares_privately() {
 /// both routes rather than only checking that they succeed.
 #[test]
 fn my_variable_and_varname_reach_a_private_slot() {
+    crate::install_surfaces();
     // tclsh 9.0.4 / 9.1b0: `priv priv`
     assert_eq!(
         result(concat!(
@@ -310,6 +318,7 @@ fn my_variable_and_varname_reach_a_private_slot() {
 
 #[test]
 fn class_method_bodies_compile_per_object_private_namespace() {
+    crate::install_surfaces();
     // Tcl 9.0.4 resolves unqualified method commands in each object's private
     // namespace. One class body therefore needs distinct admitted bytecode for
     // objects whose local command tables differ; nested procs inherit the same
@@ -334,6 +343,7 @@ fn class_method_bodies_compile_per_object_private_namespace() {
 
 #[test]
 fn tcl_oo_package_and_version_vars() {
+    crate::install_surfaces();
     // TclOO is compiled in, so — like C Tcl's core — `package require tcl::oo`
     // resolves to the provided patchlevel and the `::oo` version variables are
     // seeded (oo.test's `package require tcl::oo 1.3.1` header + oo-0.9).
@@ -356,6 +366,7 @@ fn tcl_oo_package_and_version_vars() {
 
 #[test]
 fn tip558_core_property_slots() {
+    crate::install_surfaces();
     // tclsh 9.0.4 ooProp-1.1: `-set` replaces; results are sorted + unique.
     assert_eq!(
         result(
@@ -376,6 +387,7 @@ fn tip558_core_property_slots() {
 
 #[test]
 fn tip558_property_slot_ops_and_writable() {
+    crate::install_surfaces();
     // `-append` / `-remove` / `-clear`, plus the writable slot is independent.
     assert_eq!(
         result(
@@ -392,6 +404,7 @@ fn tip558_property_slot_ops_and_writable() {
 
 #[test]
 fn tip558_property_all_walks_superclasses() {
+    crate::install_surfaces();
     // `-all` unions the readable properties up the class MRO.
     assert_eq!(
         result(
@@ -409,6 +422,7 @@ fn tip558_property_all_walks_superclasses() {
 
 #[test]
 fn tip558_configurable_configure_get_set_list() {
+    crate::install_surfaces();
     // tclsh 9.0.4 ooProp-2.1 shape: configure lists readable props as `-name
     // value` (sorted), gets one, and sets writable ones.
     assert_eq!(
@@ -427,6 +441,7 @@ fn tip558_configurable_configure_get_set_list() {
 
 #[test]
 fn tip558_configurable_inheritance_and_next() {
+    crate::install_surfaces();
     // ooProp-2.2: a configurable subclass inherits its superclass's properties;
     // `next` chains constructors so all properties initialise.
     assert_eq!(
@@ -449,6 +464,7 @@ fn tip558_configurable_inheritance_and_next() {
 
 #[test]
 fn tip558_configurable_per_object_property() {
+    crate::install_surfaces();
     // ooProp-2.3: `oo::objdefine … property` adds a per-instance property.
     assert_eq!(
         result(
@@ -467,6 +483,7 @@ fn tip558_configurable_per_object_property() {
 
 #[test]
 fn tip558_configurable_kind_readable_and_writable() {
+    crate::install_surfaces();
     // ooProp-2.7/2.8: `-kind writable` rejects reads; `-kind readable` rejects
     // writes, with C's exact directionality messages.
     let (ok, msg, _) = run(
@@ -485,6 +502,7 @@ fn tip558_configurable_kind_readable_and_writable() {
 
 #[test]
 fn tip558_configurable_bad_property() {
+    crate::install_surfaces();
     // ooProp-2.4/2.5: an unknown property lists the valid ones (Oxford comma).
     let (ok, msg, _) = run("oo::configurable create Point { property x y }\n\
          [Point new] configure gorp");
@@ -510,6 +528,7 @@ fn tip558_configurable_bad_property() {
 #[test]
 fn tip558_configurable_property_abbreviates() {
     const MUST: &str = "must be -yellow or -zed";
+    crate::install_surfaces();
     let setup = "oo::configurable create Q { property yellow zed\n\
                      constructor {} { my configure -yellow 0 -zed 0 } }\n\
                  set q [Q new]\n";
@@ -562,6 +581,7 @@ fn tip558_configurable_property_abbreviates() {
 fn info_object_isa_enforces_the_per_category_arity() {
     const SETUP: &str = "oo::class create C { method m {} {return 1} }\nC create o\n";
     const GENERIC: &str = "wrong # args: should be \"info object isa category objName ?arg ...?\"";
+    crate::install_surfaces();
     let msg = |tail: &str| {
         let (ok, result, _) = run(&format!("{SETUP}{tail}"));
         assert!(!ok, "expected an error for {tail}");
@@ -608,6 +628,7 @@ fn info_object_isa_enforces_the_per_category_arity() {
 fn info_object_isa_category_resolves_like_tcl_get_index_from_obj() {
     const MUST: &str = "must be class, metaclass, mixin, object, or typeof";
     const SETUP: &str = "oo::class create C { method m {} {return 1} }\nC create o\n";
+    crate::install_surfaces();
     let msg = |tail: &str| {
         let (ok, result, _) = run(&format!("{SETUP}{tail}"));
         assert!(!ok, "expected an error for {tail}");
@@ -646,6 +667,7 @@ fn info_object_isa_category_resolves_like_tcl_get_index_from_obj() {
 
 #[test]
 fn tip558_configurable_custom_get_set() {
+    crate::install_surfaces();
     // ooProp-3.1: custom `-get`/`-set` bodies run as accessor methods over the
     // class's declared variable.
     assert_eq!(
@@ -664,6 +686,7 @@ fn tip558_configurable_custom_get_set() {
 
 #[test]
 fn tip558_configurable_property_name_validation() {
+    crate::install_surfaces();
     // ooProp-3.3..3.7: property names must be simple, dash-free, unqualified.
     for (spec, want) in [
         ("-x", "bad property name \"-x\": must not begin with -"),
@@ -688,6 +711,7 @@ fn tip558_configurable_property_name_validation() {
 
 #[test]
 fn tip558_configurable_option_abbreviation() {
+    crate::install_surfaces();
     // ooProp-3.14: `-k reada -g {…}` — option and kind abbreviation both resolve.
     assert_eq!(
         result(
@@ -703,6 +727,7 @@ fn tip558_configurable_option_abbreviation() {
 
 #[test]
 fn tip558_property_and_info_options_match_tcl_prefix_diagnostics() {
+    crate::install_surfaces();
     for (script, want) in [
         (
             "oo::configurable create P {property x -}",
@@ -744,6 +769,7 @@ fn tip558_property_and_info_options_match_tcl_prefix_diagnostics() {
 
 #[test]
 fn tip558_configurable_not_on_plain_class() {
+    crate::install_surfaces();
     // ooProp T12/T28: `property` is not a command in a non-configurable define
     // body, but a plain subclass's *instances* still inherit `configure`.
     let (ok, msg, _) = run("oo::class create NC {}\noo::define NC { property x }");
@@ -761,6 +787,7 @@ fn tip558_configurable_not_on_plain_class() {
 
 #[test]
 fn tip558_configurable_define_errorinfo_frame() {
+    crate::install_surfaces();
     // ooProp-4.1: an error in a configurable define body carries the
     // definition-script context frame and the `TCL OO PROPERTY_FORMAT` code.
     assert_eq!(
@@ -779,6 +806,7 @@ fn tip558_configurable_define_errorinfo_frame() {
 
 #[test]
 fn destroying_a_class_cascades_to_instances_and_subclasses() {
+    crate::install_surfaces();
     // tclsh 9.0.4: destroying a class destroys its instances and subclasses too,
     // so the names are free to reuse (the pattern every oo* -cleanup relies on).
     assert_eq!(
@@ -807,6 +835,7 @@ fn destroying_a_class_cascades_to_instances_and_subclasses() {
 
 #[test]
 fn constructor_and_instance_variables() {
+    crate::install_surfaces();
     // tclsh 9.0.4: -> 3 4
     assert_eq!(
         result(
@@ -819,6 +848,7 @@ fn constructor_and_instance_variables() {
 
 #[test]
 fn create_with_explicit_name() {
+    crate::install_surfaces();
     // tclsh 9.0.4: -> hi
     assert_eq!(
         result("oo::class create C { method m {} {return hi} }; C create obj; obj m"),
@@ -828,6 +858,7 @@ fn create_with_explicit_name() {
 
 #[test]
 fn instances_have_independent_state() {
+    crate::install_surfaces();
     // tclsh 9.0.4: -> 10 20
     assert_eq!(
         result(
@@ -840,6 +871,7 @@ fn instances_have_independent_state() {
 
 #[test]
 fn empty_constructor_body_ignores_extra_args() {
+    crate::install_surfaces();
     // tclsh 9.0.4: an empty constructor body installs no constructor, so extra
     // construction arguments are silently accepted.
     assert_eq!(
@@ -854,6 +886,7 @@ fn empty_constructor_body_ignores_extra_args() {
 
 #[test]
 fn single_inheritance_next() {
+    crate::install_surfaces();
     // tclsh 9.0.4: -> derived->base
     assert_eq!(
         result(
@@ -867,6 +900,7 @@ fn single_inheritance_next() {
 
 #[test]
 fn multilevel_next_chain() {
+    crate::install_surfaces();
     // tclsh 9.0.4: -> d-m-base
     assert_eq!(
         result(
@@ -881,6 +915,7 @@ fn multilevel_next_chain() {
 
 #[test]
 fn diamond_inheritance_linearisation() {
+    crate::install_surfaces();
     // tclsh 9.0.4: keep-last linearisation defers the shared base A -> DBCA.
     assert_eq!(
         result(
@@ -896,6 +931,7 @@ fn diamond_inheritance_linearisation() {
 
 #[test]
 fn nextto_resumes_at_named_class() {
+    crate::install_surfaces();
     // tclsh 9.0.4: -> C-A
     assert_eq!(
         result(
@@ -910,6 +946,7 @@ fn nextto_resumes_at_named_class() {
 
 #[test]
 fn next_past_end_errors() {
+    crate::install_surfaces();
     // tclsh 9.0.4: -> no next method implementation
     let (ok, msg, _) = run("oo::class create C { method m {} { next } }; [C new] m");
     assert!(!ok);
@@ -918,6 +955,7 @@ fn next_past_end_errors() {
 
 #[test]
 fn constructor_next_chains_to_superclass() {
+    crate::install_surfaces();
     // tclsh 9.0.4: prints "B\nS", derived constructor runs after next.
     let (ok, _, out) = run("oo::class create Base { constructor {} {puts B} }; \
          oo::class create Sub { superclass Base; constructor {} {next; puts S} }; \
@@ -930,6 +968,7 @@ fn constructor_next_chains_to_superclass() {
 
 #[test]
 fn self_returns_object_name() {
+    crate::install_surfaces();
     // tclsh 9.0.4: -> ::obj
     assert_eq!(
         result("oo::class create C { method who {} { return [self] } }; C create obj; obj who"),
@@ -939,6 +978,7 @@ fn self_returns_object_name() {
 
 #[test]
 fn self_class_and_method() {
+    crate::install_surfaces();
     // tclsh 9.0.4: -> ::C minfo
     assert_eq!(
         result(
@@ -951,6 +991,7 @@ fn self_class_and_method() {
 
 #[test]
 fn self_class_reports_declaring_class_via_inheritance() {
+    crate::install_surfaces();
     // tclsh 9.0.4: the declaring class of an inherited method -> ::Base
     assert_eq!(
         result(
@@ -963,6 +1004,7 @@ fn self_class_reports_declaring_class_via_inheritance() {
 
 #[test]
 fn my_calls_unexported_method() {
+    crate::install_surfaces();
     // tclsh 9.0.4: an uppercase-initial method is unexported; `my` reaches it.
     assert_eq!(
         result(
@@ -979,6 +1021,7 @@ fn my_calls_unexported_method() {
 
 #[test]
 fn my_variable_links_instance_state() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `my variable` links an instance variable into the method.
     assert_eq!(
         result(
@@ -991,6 +1034,7 @@ fn my_variable_links_instance_state() {
 
 #[test]
 fn automatic_instance_variable_link_yields_to_a_formal_local() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 transcript. Declaring x as an instance variable does not
     // replace the method's already-bound formal x.
     assert_eq!(
@@ -1010,6 +1054,7 @@ fn automatic_instance_variable_link_yields_to_a_formal_local() {
 
 #[test]
 fn export_default_is_lowercase_initial() {
+    crate::install_surfaces();
     // tclsh 9.0.4: alpha (public) listed, _priv / Cap not -> lists exported set.
     let (ok, msg, _) = run(
         "oo::class create C { method beta {} {}; method alpha {} {}; method _priv {} {} }; \
@@ -1024,6 +1069,7 @@ fn export_default_is_lowercase_initial() {
 
 #[test]
 fn unexport_hides_from_public_dispatch() {
+    crate::install_surfaces();
     // tclsh 9.0.4: unexport removes public reachability -> catch returns 1.
     assert_eq!(
         result("oo::class create C { method m {} {return e}; unexport m }; catch {[C new] m}"),
@@ -1033,6 +1079,7 @@ fn unexport_hides_from_public_dispatch() {
 
 #[test]
 fn class_factory_names_in_unknown_error() {
+    crate::install_surfaces();
     // tclsh 9.0.4: a class exposes create/new/destroy; oo::class hides new.
     let (_, msg, _) = run("oo::class new");
     assert_eq!(msg, "unknown method \"new\": must be create or destroy");
@@ -1042,6 +1089,7 @@ fn class_factory_names_in_unknown_error() {
 
 #[test]
 fn destroy_runs_destructor_and_removes_command() {
+    crate::install_surfaces();
     // tclsh 9.0.4: destructor prints, then the command is gone.
     let (ok, _, out) = run("oo::class create C { destructor {puts bye} }; C create o; o destroy");
     assert!(ok);
@@ -1050,6 +1098,7 @@ fn destroy_runs_destructor_and_removes_command() {
 
 #[test]
 fn destructor_next_chains() {
+    crate::install_surfaces();
     // tclsh 9.0.4: -> "B-d\nD-d" wait: derived destructor calls next first.
     let (ok, _, out) = run("oo::class create B { destructor {puts B-d} }; \
          oo::class create D { superclass B; destructor {next; puts D-d} }; \
@@ -1060,6 +1109,7 @@ fn destructor_next_chains() {
 
 #[test]
 fn rename_preserves_object_and_class_identity() {
+    crate::install_surfaces();
     // Tcl 9.0.4: object and class command names are mutable projections of
     // stable TclOO identities. Renaming the class changes the class reported
     // by existing instances, and deleting the renamed object runs its
@@ -1082,6 +1132,7 @@ fn rename_preserves_object_and_class_identity() {
 
 #[test]
 fn renamed_object_destroy_removes_the_destination_command() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 acceptance vector.
     assert_eq!(
         result("oo::object create ::a; rename ::a ::b; ::b destroy; info commands ::b"),
@@ -1091,6 +1142,7 @@ fn renamed_object_destroy_removes_the_destination_command() {
 
 #[test]
 fn namespace_teardown_destroys_tcloo_commands() {
+    crate::install_surfaces();
     // Tcl 9.0.4 destroys the object and class command implementations during
     // namespace teardown; the instance destructor still sees both identities.
     assert_eq!(
@@ -1111,6 +1163,7 @@ fn namespace_teardown_destroys_tcloo_commands() {
 
 #[test]
 fn retained_and_recreated_tcloo_commands_have_distinct_identity() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 oracle: a relative call in the retained frame
     // reaches the old object token while an absolute call reaches the live
     // same-spelled recreation; final old teardown leaves only the new object.
@@ -1140,6 +1193,7 @@ fn retained_and_recreated_tcloo_commands_have_distinct_identity() {
 
 #[test]
 fn replacing_tcloo_commands_runs_their_delete_lifecycle() {
+    crate::install_surfaces();
     // Tcl_CreateObjCommand replacement fires the old object's destructor and
     // class replacement cascades through its instances before publishing the
     // new proc at that same command-table slot (Tcl 9.0.4).
@@ -1168,6 +1222,7 @@ fn replacing_tcloo_commands_runs_their_delete_lifecycle() {
 
 #[test]
 fn relative_qualified_object_publication_uses_the_resolved_slot() {
+    crate::install_surfaces();
     // `b::y` is relative to `::a`; the raw written spelling is not the
     // command's display identity after resolution (Tcl 9.0.4).
     assert_eq!(
@@ -1185,6 +1240,7 @@ fn relative_qualified_object_publication_uses_the_resolved_slot() {
 
 #[test]
 fn destroying_a_hidden_object_unlinks_its_hidden_command_token() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 oracle. Hiding is not a rename, so `self object` keeps
     // the original display name; destruction nevertheless follows the exact
     // hidden sidecar and makes the token unreachable.
@@ -1204,6 +1260,7 @@ fn destroying_a_hidden_object_unlinks_its_hidden_command_token() {
 
 #[test]
 fn exposing_a_hidden_object_does_not_rename_its_public_identity() {
+    crate::install_surfaces();
     // Hide/expose changes only the interpreter command-table location. It is
     // not a Tcl command rename, so methods and the destructor keep reporting
     // the object's original public name. Exact Tcl 9.0.4 oracle result.
@@ -1230,6 +1287,7 @@ fn exposing_a_hidden_object_does_not_rename_its_public_identity() {
 
 #[test]
 fn retained_tcloo_self_destroy_retires_the_exact_command_token() {
+    crate::install_surfaces();
     // A TclOO method can destroy its object or class after its owning
     // namespace has been unpublished but remains retained by this frame.
     // Lifecycle lookup uses the retained command generation, not the vanished
@@ -1266,6 +1324,7 @@ fn retained_tcloo_self_destroy_retires_the_exact_command_token() {
 
 #[test]
 fn colon_colliding_object_slots_keep_distinct_identity() {
+    crate::install_surfaces();
     // The two object commands render identically as `::a:::b`, but occupy
     // distinct `(namespace token, simple name)` slots. All TclOO state stays
     // attached to the command token through rename and deletion.
@@ -1299,6 +1358,7 @@ fn colon_colliding_object_slots_keep_distinct_identity() {
 
 #[test]
 fn oo_define_adds_method_later() {
+    crate::install_surfaces();
     // tclsh 9.0.4: -> added
     assert_eq!(
         result("oo::class create C {}; oo::define C method m {} { return added }; [C new] m"),
@@ -1308,6 +1368,7 @@ fn oo_define_adds_method_later() {
 
 #[test]
 fn oo_objdefine_per_instance_method() {
+    crate::install_surfaces();
     // tclsh 9.0.4: a per-object method on one instance only -> only
     assert_eq!(
         result(
@@ -1319,6 +1380,7 @@ fn oo_objdefine_per_instance_method() {
 
 #[test]
 fn oo_define_change_superclass() {
+    crate::install_surfaces();
     // tclsh 9.0.4: -> a
     assert_eq!(
         result(
@@ -1332,6 +1394,7 @@ fn oo_define_change_superclass() {
 
 #[test]
 fn context_commands_outside_method_are_invalid() {
+    crate::install_surfaces();
     // tclsh 9.0.4: self/my/next/nextto are only defined inside a method body.
     for cmd in ["self", "my", "next", "nextto"] {
         let (ok, msg, _) = run(&format!("catch {{{cmd}}} e; set e"));
@@ -1348,6 +1411,7 @@ fn context_commands_outside_method_are_invalid() {
 
 #[test]
 fn info_object_class_and_isa() {
+    crate::install_surfaces();
     // tclsh 9.0.4.
     assert_eq!(
         result(
@@ -1369,6 +1433,7 @@ fn info_object_class_and_isa() {
 
 #[test]
 fn info_class_introspection() {
+    crate::install_surfaces();
     // tclsh 9.0.4.
     assert_eq!(
         result(
@@ -1390,6 +1455,7 @@ fn info_class_introspection() {
 
 #[test]
 fn info_class_methods_lists_only_exported() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `info class methods` (no -private) lists exported only.
     assert_eq!(
         result("oo::class create C { method a {} {}; method B {} {} }; info class methods C"),
@@ -1401,6 +1467,7 @@ fn info_class_methods_lists_only_exported() {
 
 #[test]
 fn forward_delegates_to_prefix() {
+    crate::install_surfaces();
     // tclsh 9.0.4: -> 5
     assert_eq!(
         result("oo::class create C { forward len string length }; [C new] len hello"),
@@ -1410,6 +1477,7 @@ fn forward_delegates_to_prefix() {
 
 #[test]
 fn bodyless_forward_needs_no_runtime_procedure_compiler() {
+    crate::install_surfaces();
     let (ok, value) = run_without_compiler(
         "oo::class create C; oo::define C forward len string length; C create o; o len hello",
     );
@@ -1419,6 +1487,7 @@ fn bodyless_forward_needs_no_runtime_procedure_compiler() {
 
 #[test]
 fn forward_requires_a_target_command() {
+    crate::install_surfaces();
     let (ok, value, _) = run("oo::class create C {forward missing}");
     assert!(!ok);
     assert_eq!(
@@ -1429,6 +1498,7 @@ fn forward_requires_a_target_command() {
 
 #[test]
 fn mixin_adds_methods() {
+    crate::install_surfaces();
     // tclsh 9.0.4: -> mixed
     assert_eq!(
         result(
@@ -1443,6 +1513,7 @@ fn mixin_adds_methods() {
 
 #[test]
 fn realistic_stack_object() {
+    crate::install_surfaces();
     // tclsh 9.0.4: -> 2 b 1
     assert_eq!(
         result(
@@ -1470,6 +1541,7 @@ fn realistic_stack_object() {
 /// well before the crash floor.
 #[test]
 fn deeply_recursive_method_errors_instead_of_crashing() {
+    crate::install_surfaces();
     let (ok, res, _) = run("oo::class create C { \
            method go {n} { if {$n <= 0} { return done }; return [my go [expr {$n-1}]] } \
          }; \
@@ -1489,6 +1561,7 @@ fn deeply_recursive_method_errors_instead_of_crashing() {
 /// 20 nested method calls complete; the 21st is the catchable error.
 #[test]
 fn recursion_at_the_oo_dispatch_limit_fits_a_two_mib_thread() {
+    crate::install_surfaces();
     let outcome = std::thread::Builder::new()
         .stack_size(2 * 1024 * 1024)
         .spawn(|| {
@@ -1519,6 +1592,7 @@ fn recursion_at_the_oo_dispatch_limit_fits_a_two_mib_thread() {
 /// `OO_DISPATCH_DEPTH_LIMIT` (20) is this VM's catchable refusal.
 #[test]
 fn recursion_through_a_trace_or_math_function_fits_a_two_mib_thread() {
+    crate::install_surfaces();
     let outcome = std::thread::Builder::new()
         .stack_size(2 * 1024 * 1024)
         .spawn(|| {
@@ -1564,6 +1638,7 @@ fn recursion_through_a_trace_or_math_function_fits_a_two_mib_thread() {
 /// recursion depths.
 #[test]
 fn moderately_recursive_method_still_runs() {
+    crate::install_surfaces();
     assert_eq!(
         result(
             "oo::class create C { \
@@ -1623,6 +1698,7 @@ const GENERATED_NAMES_WANT: &str = "::oo::ObjN:ok:1\n\
 
 #[test]
 fn new_names_objects_absolutely_from_any_namespace() {
+    crate::install_surfaces();
     let (ok, res, out) = run(GENERATED_NAMES);
     assert!(ok, "script errored: {res}");
     assert_eq!(out.trim(), GENERATED_NAMES_WANT);
@@ -1630,6 +1706,7 @@ fn new_names_objects_absolutely_from_any_namespace() {
 
 #[test]
 fn generated_name_vectors_match_each_tclsh() {
+    crate::install_surfaces();
     for release in [
         tcl_dialect::TclVersion::V8_6,
         tcl_dialect::TclVersion::V9_0,

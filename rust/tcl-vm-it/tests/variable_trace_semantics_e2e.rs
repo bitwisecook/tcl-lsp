@@ -507,6 +507,7 @@ fn outcome_output(stdout: &str, error: Option<&str>) -> String {
 
 #[test]
 fn vm_matches_the_pinned_trace_vectors() {
+    crate::install_surfaces();
     for (case, vector) in VECTORS.iter().enumerate() {
         for version in TclVersion::ALL {
             let (stdout, error) = expected_outcome(case, vector, version);
@@ -525,6 +526,7 @@ fn vm_matches_the_pinned_trace_vectors() {
 
 #[test]
 fn array_operations_fire_the_registry_resolved_array_trace() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 transcript. This covers all seven members implemented
     // and advertised by this VM adapter; Tcl 9's `default` is not implemented
     // by the adapter yet.
@@ -574,6 +576,7 @@ puts [list $em [dict get $eo -errorcode]]
 
 #[test]
 fn array_content_validation_preserves_structured_error_codes() {
+    crate::install_surfaces();
     let script = r"
 array set a {}
 catch {array set a odd} setMessage setOptions
@@ -594,6 +597,7 @@ puts [list $setMessage [dict get $setOptions -errorcode] \
 
 #[test]
 fn read_and_write_trace_wrappers_publish_their_lookup_error_codes() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 transcript. Unlike the array operation, scalar
     // read/write wrapping replaces the callback's code with the variable
     // lookup class while still committing a write before its callback.
@@ -620,6 +624,7 @@ puts [list $rm [dict get $ro -errorcode] $wm [dict get $wo -errorcode] $y]
 
 #[test]
 fn array_trace_resolution_handles_undefined_scalar_and_alias_cells() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 transcript. LocateArray reaches an undefined traced
     // shell, rejects a scalar without tracing, and reports an upvar's spelling
     // while retaining the target array's stable trace identity.
@@ -645,6 +650,7 @@ puts [list $ae $se $av $events]
 
 #[test]
 fn array_trace_resolution_distinguishes_direct_and_linked_elements() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 transcript. LocateArray gates on the reached cell's own
     // trace and state. A direct undefined element walks parent then element,
     // while an alias reaches only that element; scalar elements and an
@@ -678,6 +684,7 @@ puts [list $direct $directevents $alias $aliasevents $defined $definedevents $pa
 
 #[test]
 fn array_trace_alias_retarget_uses_located_cell_policy() {
+    crate::install_surfaces();
     // Tcl 9.0.4's LocateArray retains the original cell for key enumeration,
     // while set and whole-array unset deliberately re-resolve the spelling.
     // `get` combines the two (old keys, live values), patterned unset stays on
@@ -755,6 +762,7 @@ puts [list $size $names $get $setrow $unsetrow $pattern $forrow]
 
 #[test]
 fn array_get_reads_candidates_through_the_shared_trace_contract() {
+    crate::install_surfaces();
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/tcl9/array-get-read-traces.tcl");
     let mut script = std::fs::read_to_string(path).expect("read shared array-get trace fixture");
@@ -786,6 +794,7 @@ fn array_get_reads_candidates_through_the_shared_trace_contract() {
 
 #[test]
 fn control_commands_apply_the_tcl9_completion_option_scope_matrix() {
+    crate::install_surfaces();
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/tcl9/completion-options-control.tcl");
     let mut script = std::fs::read_to_string(path).expect("read shared completion-options fixture");
@@ -806,6 +815,7 @@ fn control_commands_apply_the_tcl9_completion_option_scope_matrix() {
 
 #[test]
 fn alias_wrappers_begin_a_fresh_completion_option_scope() {
+    crate::install_surfaces();
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/tcl9/completion-options-alias.tcl");
     let mut script = std::fs::read_to_string(path).expect("read shared alias-options fixture");
@@ -823,6 +833,7 @@ fn alias_wrappers_begin_a_fresh_completion_option_scope() {
 
 #[test]
 fn whole_array_unset_retargets_live_alias_and_preserves_const_error() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 transcript. LocateArray retains `old` for the array
     // operation, but whole-array mutation re-resolves the live spelling after
     // its array trace retargets `x`. The scalar constant rejects that unset;
@@ -847,6 +858,7 @@ puts [P]
 
 #[test]
 fn array_operation_reference_preserves_same_binding_recreation() {
+    crate::install_surfaces();
     // Tcl's LocateArray operation reference keeps the direct binding shell,
     // not merely the allocation, so a callback's same-name recreation refills
     // the cell observed by both command and compiler-opcode paths. The target
@@ -923,6 +935,7 @@ puts [list $direct [compiled] [info exists s] [array exists s] $s \
 
 #[test]
 fn array_for_tracks_structural_revision_and_read_trace_deletion() {
+    crate::install_surfaces();
     // A delete/recreate of the same key invalidates Tcl's active search even
     // though the final key set is unchanged. A read trace that deletes the
     // current value still leaves the key assigned, preserves the prior value
@@ -1030,6 +1043,7 @@ puts [list $churnCode $churnMsg [dict get $churnOpts -errorcode] [array get a] \
 
 #[test]
 fn array_for_non_array_errors_have_the_lookup_identity() {
+    crate::install_surfaces();
     let script = r"
 set missingCode [catch {array for {k v} missing {}} missingMsg missingOpts]
 set scalar 1
@@ -1054,6 +1068,7 @@ puts [list $missingCode $missingMsg [dict get $missingOpts -errorcode] \
 
 #[test]
 fn whole_array_teardown_visits_trace_only_undefined_elements() {
+    crate::install_surfaces();
     // TraceVarEx materialises an undefined element cell, and DeleteArray walks
     // that cell even though it has no value and is absent from `array names`.
     let script = r"
@@ -1069,6 +1084,7 @@ puts $events
 
 #[test]
 fn unsetting_a_trace_only_array_element_fires_then_reports_it_missing() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 transcript. A trace materialises the element's variable
     // cell, but does not give it a value: unset tears the cell down and runs
     // its callback before reporting that no element existed.
@@ -1091,6 +1107,7 @@ puts [list [P] $fired]
 
 #[test]
 fn unset_element_miss_kind_survives_parent_mutation_in_its_callback() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 transcript. The undefined element is selected before its
     // callback runs, so deleting or retyping the parent cannot rewrite the
     // pending lookup failure.
@@ -1119,6 +1136,7 @@ puts [list $outcomes $fired $b]
 
 #[test]
 fn every_advertised_array_member_validates_arity_before_tracing() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 transcript for all seven members implemented by the VM.
     // The registry arity check precedes LocateArray, so none reaches its trace.
     let script = r"
@@ -1143,6 +1161,7 @@ puts $outcomes
 
 #[test]
 fn compiled_proc_local_array_exists_fires_the_array_trace() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 transcript. A proc-local `array exists` lowers to the
     // dedicated ARRAY_EXISTS_IMM opcode, which must share array_op's trace
     // owner rather than query the local slot directly.
@@ -1161,6 +1180,7 @@ puts [list [p] $events]
 
 #[test]
 fn trace_reentrancy_is_per_resolved_variable_cell() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 transcript: entering a sibling element from a write
     // callback is not suppressed by the first element's active bit.
     let script = r#"
@@ -1181,6 +1201,7 @@ puts $events
 
 #[test]
 fn whole_array_write_trace_can_enter_a_sibling_element() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 transcript. The parent trace list is selected for both
     // writes, but activity belongs to each resolved element cell, so x does
     // not suppress the nested write to y.
@@ -1203,6 +1224,7 @@ puts [list $c(x) $c(y) $events]
 
 #[test]
 fn array_operation_trace_self_gates_on_the_parent_cell() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 transcript. Array operations resolve to the parent cell,
     // so a callback's recursive operation on that same parent is suppressed.
     let script = r"
@@ -1217,6 +1239,7 @@ puts [list [array exists p] $events]
 
 #[test]
 fn unset_from_an_active_write_trace_fires_the_taken_unset_list() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 transcript. Unset moves the trace list to a dummy cell
     // whose active bit is clear, so the nested unset callback still runs.
     let script = r#"
@@ -1234,6 +1257,7 @@ puts $events
 
 #[test]
 fn whole_array_unset_fires_each_old_element_cell() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 transcript. The parent fires once, every old element
     // fires even when an earlier callback errors, and unset-trace errors do not
     // fail `unset`. Sorting removes only Tcl hash iteration order.
@@ -1258,6 +1282,7 @@ puts [list $code $message [lsort $events] [info exists a]]
 
 #[test]
 fn whole_array_unset_detaches_old_element_aliases() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 transcript. The alias keeps the old element identity and
     // must not retarget the fresh same-name element created afterwards.
     let script = r"
@@ -1281,6 +1306,7 @@ puts [list $events $code $msg [dict get $opts -errorcode] \
 /// Missing or wrongly-versioned native interpreters fail this suite.
 #[test]
 fn vectors_match_real_tclsh() {
+    crate::install_surfaces();
     for oracle in required_tclshs(&TclVersion::ALL).expect("all five pinned C Tcl oracles") {
         for (case, vector) in VECTORS.iter().enumerate() {
             let (stdout, error) = expected_outcome(case, vector, oracle.version);
@@ -1293,4 +1319,10 @@ fn vectors_match_real_tclsh() {
             );
         }
     }
+}
+
+/// Installs the shipped command surfaces; every test calls it before its
+/// first registry read, so the binary needs no test-install fallback.
+fn install_surfaces() {
+    tcl_registry::install_shipped().expect("the shipped surface set installs");
 }

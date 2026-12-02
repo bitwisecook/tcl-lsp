@@ -72,6 +72,7 @@ fn check_record(native: &str, phase: &str, expected: &str, actual: &str) {
 
 #[test]
 fn reached_logs_match_15_native_frame_and_dictionary_windows() {
+    crate::install_surfaces();
     let mut matched = 0;
     for (release, native) in [("tcl8.6", "8.6"), ("tcl9.0", "9.0"), ("tcl9.1", "9.1")] {
         let profile = tcl_vm::test_support::profile(release);
@@ -98,6 +99,7 @@ fn reached_logs_match_15_native_frame_and_dictionary_windows() {
 
 #[test]
 fn special_and_nested_frames_match_12_native_command_logs() {
+    crate::install_surfaces();
     let observations =
         include_str!("../../../../tcl-syntax/tests/data/native_error_log/special_frames.txt");
     let mut matched = 0;

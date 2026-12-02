@@ -129,6 +129,7 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-compiler/src/analyser/tk_checks.rs` | 1 |
 | `rust/tcl-compiler/src/inline_uplevel.rs` | 1 |
 | `rust/tcl-compiler/src/interprocedural.rs` | 1 |
+| `rust/tcl-compiler/src/interval_bounds.rs` | 2 |
 | `rust/tcl-compiler/src/ir.rs` | 2 |
 | `rust/tcl-compiler/src/irules_checks.rs` | 3 |
 | `rust/tcl-compiler/src/lowering/mod.rs` | 9 |

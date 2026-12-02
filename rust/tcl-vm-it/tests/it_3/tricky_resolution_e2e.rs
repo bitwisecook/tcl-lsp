@@ -79,6 +79,7 @@ fn result(src: &str) -> String {
 
 #[test]
 fn alias_target_resolves_globally_not_in_caller_namespace() {
+    crate::install_surfaces();
     // tclsh: alias target `atgt` dispatches ::atgt even when invoked from
     // ::nsq which has its own atgt.
     let res = result(
@@ -92,6 +93,7 @@ fn alias_target_resolves_globally_not_in_caller_namespace() {
 
 #[test]
 fn alias_keeps_the_callers_frame() {
+    crate::install_surfaces();
     // tclsh: an alias to `set` writes the calling proc's LOCAL, not a global.
     let res = result(
         "interp alias {} myset {} set\n\
@@ -105,6 +107,7 @@ fn alias_keeps_the_callers_frame() {
 
 #[test]
 fn forward_target_resolves_in_object_namespace_not_caller() {
+    crate::install_surfaces();
     // tclsh: `$obj fw` called from ::pkg5 (which has its own ftgt2) still
     // dispatches the GLOBAL ftgt2 — object-ns → global, never caller-ns.
     let res = result(
@@ -123,6 +126,7 @@ fn forward_target_resolves_in_object_namespace_not_caller() {
 
 #[test]
 fn proc_defined_mathfunc_is_callable_from_expr() {
+    crate::install_surfaces();
     let res = result(
         "proc tcl::mathfunc::square {x} { expr {$x * $x} }\n\
          expr { square(7) }",
@@ -132,6 +136,7 @@ fn proc_defined_mathfunc_is_callable_from_expr() {
 
 #[test]
 fn namespace_local_mathfunc_shadows_global_in_expr() {
+    crate::install_surfaces();
     // tclsh: expr resolves `pf(…)` as the relative name tcl::mathfunc::pf
     // from the CURRENT namespace, so ::nsa::tcl::mathfunc::pf wins inside
     // ::nsa and the global wins elsewhere.
@@ -146,6 +151,7 @@ fn namespace_local_mathfunc_shadows_global_in_expr() {
 
 #[test]
 fn unknown_math_function_reports_the_command_miss() {
+    crate::install_surfaces();
     // tclsh 8.6.16 / 9.0.4 (compiled and dynamic expr alike):
     // invalid command name "tcl::mathfunc::frobnicate"
     let (ok, res) = run("expr { frobnicate(1) }");
@@ -160,6 +166,7 @@ fn unknown_math_function_reports_the_command_miss() {
 
 #[test]
 fn namespace_unknown_handler_fires_for_misses_in_that_namespace() {
+    crate::install_surfaces();
     let res = result(
         "proc ::nshandler {args} { return \"H:$args\" }\n\
          namespace eval ::nsg { namespace unknown ::nshandler }\n\
@@ -170,6 +177,7 @@ fn namespace_unknown_handler_fires_for_misses_in_that_namespace() {
 
 #[test]
 fn namespace_unknown_is_not_inherited_by_children() {
+    crate::install_surfaces();
     // tclsh: a child of ::nsg does NOT get ::nsg's handler; with no global
     // handler and no `unknown` proc the miss is a hard error.
     let (ok, res) = run("proc ::nshandler {args} { return \"H:$args\" }\n\
@@ -182,6 +190,7 @@ fn namespace_unknown_is_not_inherited_by_children() {
 
 #[test]
 fn namespace_unknown_beats_the_global_unknown_proc() {
+    crate::install_surfaces();
     // tclsh: a namespace's own handler wins; namespaces without one fall
     // back to the plain `unknown` proc.
     let res = result(
@@ -195,6 +204,7 @@ fn namespace_unknown_beats_the_global_unknown_proc() {
 
 #[test]
 fn namespace_unknown_query_reports_handler_or_default() {
+    crate::install_surfaces();
     let res = result(
         "namespace eval ::nsl { namespace unknown ::h }\n\
          list [namespace eval ::nsl { namespace unknown }] [namespace unknown]",
@@ -206,6 +216,7 @@ fn namespace_unknown_query_reports_handler_or_default() {
 
 #[test]
 fn rename_finds_its_source_via_namespace_path() {
+    crate::install_surfaces();
     // tclsh: `rename viap viap_renamed` inside ::pc (path → ::pr) moves
     // ::pr::viap; the destination roots at the CURRENT namespace (::pc).
     let res = result(
@@ -222,6 +233,7 @@ fn rename_finds_its_source_via_namespace_path() {
 // `{}` command instead (tclsh 8.6/9.0-pinned; C 8.4→9.1-invariant).
 #[test]
 fn colon_named_proc_dispatches_bare_but_not_via_written_runs() {
+    crate::install_surfaces();
     assert_eq!(
         result("proc : args { return hello }\n: a"),
         "hello",
@@ -257,6 +269,7 @@ fn colon_named_proc_dispatches_bare_but_not_via_written_runs() {
 // see docs/design/analysis/name-resolution.md §2).
 #[test]
 fn colon_proc_in_colon_namespace_is_relatively_reachable_only() {
+    crate::install_surfaces();
     let res = result(
         "namespace eval : { proc : args { return hello } }\n\
          namespace eval : { : }",

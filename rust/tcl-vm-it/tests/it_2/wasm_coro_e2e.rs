@@ -63,6 +63,7 @@ fn checkout_key(path: &Path) -> String {
 
 #[test]
 fn checkout_key_is_stable_and_distinguishes_checkouts() {
+    crate::install_surfaces();
     let a = checkout_key(Path::new("/home/user/tcl-lsp"));
     let b = checkout_key(Path::new("/home/user/tcl-lsp"));
     assert_eq!(a, b, "the same checkout path must hash to the same key");
@@ -191,6 +192,7 @@ fn cargo_toml() -> String {
 
 #[test]
 fn vm_coroutines_run_on_wasm32() {
+    crate::install_surfaces();
     if !have_wasm_target() {
         eprintln!("wasm32-unknown-unknown target unavailable; skipping VM-on-wasm coroutine test");
         return;
@@ -261,6 +263,7 @@ fn vm_coroutines_run_on_wasm32() {
 /// (including a `yield`-across-`catch` case, exercised on wasm).
 #[test]
 fn vm_wasm_crate_runs_coroutines_via_abi() {
+    crate::install_surfaces();
     if !have_wasm_target() {
         eprintln!("wasm32-unknown-unknown target unavailable; skipping tcl-vm-wasm ABI test");
         return;

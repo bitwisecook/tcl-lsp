@@ -1,6 +1,13 @@
-# Item 264a: compiler side done, 1 December 2026 (paused 28 November, resumed 1 December)
+# Item 264a: end-of-stage pass run, 2 December 2026 (paused 28 November, resumed 1 December)
 
 The owner paused 264a on 28 November and resumed it on 1 December. The compiler side is now finished: `tcl-compiler`, `tcl-codegen` and `tcl-vm` have no registry-reading unit tests left, and the `264a-wip` patches have all landed and been deleted. What follows records how it was done, the bugs it found, and what is left: confirming the LSP side and the end-of-stage pass.
+
+## End-of-stage pass, 2 December 2026
+
+Run and recorded in [end-of-stage.md](end-of-stage.md). fmt, workspace clippy and doctests are clean; every `-it` harness runs with `TCL_REGISTRY_TEST_INSTALL` empty without an install panic (tcl-vm-it's older targets now install the surfaces too), and its remaining failures are pre-existing. Nine of the 13 failing xtask gates pass again. What is left for 264a:
+
+- the 264a-caused gate failures, filed: `kcs-index-links` and `plan-rows` (item 548), `file-sizes` (item 549);
+- the owner decision on the retired-api-gate owner entries below.
 
 ## Where it stands
 
@@ -30,7 +37,7 @@ Each patch applies with `git apply` onto `work` as of 28 November 2026. The scra
 
 ## Open decisions for the owner
 
-- The retired-api-gate owner entries added for moved tests: P13's `alias` (`command_table_transitions`) and `declared_frame_effects`, and P03's `param_traits_command_traits.rs` and `param_traits_resolved_heads.rs` (`DeclaredSurface`). Confirm them, or have those tests rewritten.
+- The retired-api-gate owner entries added for moved tests: P13's `alias.rs` (`command_table_transitions`) and `declared_frame_effects.rs`, P03's `param_traits_command_traits.rs` and `param_traits_resolved_heads.rs`, and P12's `unit_scope/call_recording.rs` (`DeclaredSurface`). Confirm them, or have those tests rewritten. Recommendation: confirm. `alias.rs` is the contract test of the bridge's own public function, and the `DeclaredSurface` files hand-build a fixture surface for the module that owns the query, as their `src` originals did inside owner paths. Building the surface from `# tcl-lsp: stub` lines instead was tried for `call_recording.rs` and gave a different answer (no lifted call for `myexpr {value:expr}`), and the frame-effect edge names (`NAME:::member`, the empty name) have no stub spelling.
 
 ## How to resume
 

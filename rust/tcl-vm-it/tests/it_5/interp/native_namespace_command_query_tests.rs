@@ -77,6 +77,7 @@ macro_rules! queries {
     ($test:ident, $engine:literal, $provider:literal) => {
         #[test]
         fn $test() {
+            crate::install_surfaces();
             compare(
                 $engine,
                 include_bytes!(concat!(

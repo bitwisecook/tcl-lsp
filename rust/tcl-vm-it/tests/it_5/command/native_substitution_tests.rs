@@ -60,6 +60,7 @@ const SUBSTITUTION_OWNER_ROWS: [(&str, &str); 3] = [
 
 #[test]
 fn original_compiled_substitution_matches_counted_native_flags_and_completions() {
+    crate::install_surfaces();
     // Native proof: naming.substitution.counted-template-completions
     // docs/design/analysis/name-resolution-proofs/substitution-counted-template-completions.md
     let inputs: Vec<_> =
@@ -113,6 +114,7 @@ fn original_compiled_substitution_matches_counted_native_flags_and_completions()
 
 #[test]
 fn original_substitution_changes_namespace_and_borrowed_local_cache_without_proc_header() {
+    crate::install_surfaces();
     // Native proof: naming.substitution.namespace-and-local-context
     // docs/design/analysis/name-resolution-proofs/substitution-namespace-and-local-context.md
     for engine in ["tcl8.6", "tcl9.0", "tcl9.1"] {

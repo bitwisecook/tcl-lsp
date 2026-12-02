@@ -164,6 +164,7 @@ fn assert_stale_compile_service(
 
 #[test]
 fn builtin_replacement_crosses_proc_and_eval_unit_boundaries() {
+    crate::install_surfaces();
     let (mut vm, output) = vm();
     eval_ok(
         &mut vm,
@@ -185,6 +186,7 @@ fn builtin_replacement_crosses_proc_and_eval_unit_boundaries() {
 
 #[test]
 fn cached_eval_is_not_reused_after_builtin_replacement() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     assert_eq!(eval_ok(&mut vm, "expr {1+2}"), "3");
     eval_ok(
@@ -196,6 +198,7 @@ fn cached_eval_is_not_reused_after_builtin_replacement() {
 
 #[test]
 fn compiler_swap_invalidates_cached_eval_in_both_directions() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     let source = "list {1 + 2}";
     assert_eq!(eval_ok(&mut vm, source), "{1 + 2}");
@@ -209,6 +212,7 @@ fn compiler_swap_invalidates_cached_eval_in_both_directions() {
 
 #[test]
 fn owned_registry_controls_value_position_constant_folds() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(custom_compile_service()));
 
@@ -224,6 +228,7 @@ fn owned_registry_controls_value_position_constant_folds() {
 
 #[test]
 fn foreign_module_procs_are_recompiled_by_the_current_service_in_both_orders() {
+    crate::install_surfaces();
     let module = BytecodeCompileService::default()
         .compile("proc foreign_p {} {list {1 + 2}}; list {1 + 2}")
         .expect("default module compiles");
@@ -254,6 +259,7 @@ fn foreign_module_procs_are_recompiled_by_the_current_service_in_both_orders() {
 /// service is installed the procedure the module defined compiles through it.
 #[test]
 fn source_less_vm_refuses_a_foreign_modules_procedure_bodies() {
+    crate::install_surfaces();
     let module = BytecodeCompileService::default()
         .compile("proc foreign_self {} {list {1 + 2}}; foreign_self")
         .expect("default module compiles");
@@ -277,6 +283,7 @@ fn source_less_vm_refuses_a_foreign_modules_procedure_bodies() {
 
 #[test]
 fn foreign_proc_provenance_name_must_match_its_module_entry() {
+    crate::install_surfaces();
     let service = BytecodeCompileService::default();
     let mut malformed = service
         .compile("proc wrong {} {return POISON}")
@@ -311,6 +318,7 @@ fn foreign_proc_provenance_name_must_match_its_module_entry() {
 
 #[test]
 fn compiler_swap_refreshes_function_proc_and_tcloo_bodies() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     let handle = vm
         .compile_function("list {1 + 2}")
@@ -338,6 +346,7 @@ fn compiler_swap_refreshes_function_proc_and_tcloo_bodies() {
 
 #[test]
 fn suspended_coroutine_fails_closed_after_compiler_swap() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     assert_eq!(
         eval_ok(
@@ -366,6 +375,7 @@ fn suspended_coroutine_fails_closed_after_compiler_swap() {
 
 #[test]
 fn stale_coroutine_teardown_does_not_run_queued_injection() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     let injections = Rc::new(Cell::new(0));
     let unsets = Rc::new(Cell::new(0));
@@ -423,6 +433,7 @@ fn stale_coroutine_teardown_does_not_run_queued_injection() {
 
 #[test]
 fn tailcall_non_ok_after_compiler_swap_rejects_the_stale_parent() {
+    crate::install_surfaces();
     for (name, command) in [
         (
             "switch_compiler_and_error",
@@ -451,6 +462,7 @@ fn tailcall_non_ok_after_compiler_swap_rejects_the_stale_parent() {
 
 #[test]
 fn final_native_compiler_swap_cannot_settle_old_deferred_bytecode() {
+    crate::install_surfaces();
     for source in [
         "catch {switch_compiler}",
         "set head catch; $head {switch_compiler}",
@@ -482,6 +494,7 @@ fn final_native_compiler_swap_cannot_settle_old_deferred_bytecode() {
 
 #[test]
 fn stale_coroutine_ancestor_cannot_leak_from_fresh_try_handler_or_finally() {
+    crate::install_surfaces();
     for source in [
         "coroutine c apply {{} {set h try; $h {switch_compiler} on error {m o} {yield leaked}}}",
         "coroutine c apply {{} {set h try; $h {switch_compiler} finally {yield leaked}}}",
@@ -496,6 +509,7 @@ fn stale_coroutine_ancestor_cannot_leak_from_fresh_try_handler_or_finally() {
 
 #[test]
 fn fresh_try_return_cannot_pop_a_stale_directly_invoked_proc() {
+    crate::install_surfaces();
     for body in [
         "set h try; $h {switch_compiler} on error {m o} {return leaked}",
         "set h try; $h {switch_compiler} finally {return leaked}",
@@ -516,6 +530,7 @@ fn fresh_try_return_cannot_pop_a_stale_directly_invoked_proc() {
 #[cfg(debug_assertions)]
 #[test]
 fn terminal_profile_flips_fail_closed_in_catch_try_and_trace() {
+    crate::install_surfaces();
     let v90 = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let v84 = tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile();
     for source in [
@@ -541,6 +556,7 @@ fn terminal_profile_flips_fail_closed_in_catch_try_and_trace() {
 
 #[test]
 fn runtime_foreach_revalidates_its_stored_body_between_iterations() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -568,6 +584,7 @@ fn runtime_foreach_revalidates_its_stored_body_between_iterations() {
 
 #[test]
 fn runtime_lmap_revalidates_its_stored_body_between_iterations() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -593,6 +610,7 @@ fn runtime_lmap_revalidates_its_stored_body_between_iterations() {
 
 #[test]
 fn runtime_foreach_revalidates_after_a_loop_variable_write_trace() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -619,6 +637,7 @@ fn runtime_foreach_revalidates_after_a_loop_variable_write_trace() {
 #[cfg(debug_assertions)]
 #[test]
 fn runtime_foreach_does_not_tag_old_profile_assembly_as_fresh() {
+    crate::install_surfaces();
     let v90 = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let v84 = tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(v90, Box::new(std::io::stdout()));

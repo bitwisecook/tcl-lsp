@@ -77,6 +77,7 @@ const CONTROLS: &[OriginalControl] = &[
 
 #[test]
 fn original_array_unset_matches_native_refills_and_release_selected_lookup() {
+    crate::install_surfaces();
     // naming.variable.original-array-unset-trace-refill
     // docs/design/analysis/name-resolution-proofs/variable-original-array-unset-trace-refill.md
     // naming.variable.original-array-unset-name-relookup

@@ -23,6 +23,7 @@ use tcl_dialect::TclVersion;
 
 #[test]
 fn native_namespace_origin_retains_string_result_birth_and_opaque_diagnostics() {
+    crate::install_surfaces();
     // Native proof naming.namespace.origin-generated-opaque-failure-units:
     // docs/design/analysis/name-resolution-proofs/namespace-origin-generated-opaque-failure-units.md
     let source = include_bytes!(

@@ -22,6 +22,7 @@ use super::*;
 
 #[test]
 fn runtime_loop_break_after_an_inner_compiled_loop_exits_the_outer_loop() {
+    crate::install_surfaces();
     let source = r"
 interp alias {} scan_loop {} while
 set pos 0
@@ -39,6 +40,7 @@ set pos
 
 #[test]
 fn runtime_loop_continue_after_an_inner_compiled_loop_resumes_the_outer_loop() {
+    crate::install_surfaces();
     let source = r"
 interp alias {} scan_loop {} while
 set n 0
@@ -58,6 +60,7 @@ set n
 
 #[test]
 fn replaced_loop_jump_commands_keep_their_normal_continuation() {
+    crate::install_surfaces();
     for command in ["break", "continue"] {
         let source = format!(
             "proc {command} {{}} {{return NORMAL}}; set i 0; set count 0; \
@@ -71,6 +74,7 @@ fn replaced_loop_jump_commands_keep_their_normal_continuation() {
 
 #[test]
 fn replacing_a_loop_jump_during_argument_evaluation_keeps_the_continuation() {
+    crate::install_surfaces();
     for command in ["break", "continue"] {
         let source = format!(
             "proc install {{}} {{rename {command} original_jump; \
@@ -86,6 +90,7 @@ fn replacing_a_loop_jump_during_argument_evaluation_keeps_the_continuation() {
 
 #[test]
 fn native_option_loop_breaks_through_an_aliased_if() {
+    crate::install_surfaces();
     let script = r#"
 rename while native_while
 interp alias {} while {} native_while
@@ -119,6 +124,7 @@ list [parse_options api.example.com equals hosts] [parse_options -nocase -- api.
 /// `else` keywords, and the implicit (bare) else body.
 #[test]
 fn if_runtime_then_elseif_else() {
+    crate::install_surfaces();
     // tclsh: `yes`
     assert_eq!(
         run("set c if; $c {1} {set r yes} else {set r no}; set r").1,
@@ -142,6 +148,7 @@ fn if_runtime_then_elseif_else() {
 /// but the chain keeps scanning without re-evaluating conditions.
 #[test]
 fn if_runtime_later_conditions_not_evaluated() {
+    crate::install_surfaces();
     // The elseif condition has a side effect (`set hit 1`) that must not run.
     // tclsh: `0`
     assert_eq!(
@@ -154,6 +161,7 @@ fn if_runtime_later_conditions_not_evaluated() {
 /// extra words after the else clause.
 #[test]
 fn if_runtime_grammar_errors() {
+    crate::install_surfaces();
     // tclsh: `wrong # args: no expression after "if" argument`
     assert_eq!(
         run("set c if; catch {$c} m; set m").1,
@@ -191,6 +199,7 @@ fn if_runtime_grammar_errors() {
 /// error from the parse, and a boolean-coercion error from a parsable condition.
 #[test]
 fn if_runtime_condition_error() {
+    crate::install_surfaces();
     // `Tcl_IfObjCmd` runs the condition through `Tcl_ExprBooleanObj`, so it is
     // parsed as an expression first: an unquoted word is a bareword, never a
     // string to coerce (`tclCompExpr.c:766`; parseExpr-21.3).
@@ -216,6 +225,7 @@ fn if_runtime_condition_error() {
 /// empty.
 #[test]
 fn while_runtime_loops() {
+    crate::install_surfaces();
     // tclsh: `3`
     assert_eq!(
         run("set c while; set i 0; $c {$i<3} {incr i}; set i").1,
@@ -226,6 +236,7 @@ fn while_runtime_loops() {
 /// `while` arity is exactly 2.
 #[test]
 fn while_runtime_arity() {
+    crate::install_surfaces();
     // tclsh: `wrong # args: should be "while test command"`
     assert_eq!(
         run("set c while; catch {$c 1 2 3} m; set m").1,
@@ -236,6 +247,7 @@ fn while_runtime_arity() {
 /// `break`/`continue` inside the runtime `while` body control the loop.
 #[test]
 fn while_runtime_break_continue() {
+    crate::install_surfaces();
     // continue skips the rest; break exits. Collect the even values <= 4.
     // tclsh: `0 2 4`
     assert_eq!(
@@ -253,6 +265,7 @@ fn while_runtime_break_continue() {
 /// arm).
 #[test]
 fn while_runtime_return_propagates() {
+    crate::install_surfaces();
     // tclsh: a proc whose while returns -> "early"
     assert_eq!(
         run("proc p {} { set c while; $c {1} { return early } }; p").1,
@@ -264,6 +277,7 @@ fn while_runtime_return_propagates() {
 /// to `errorInfo` (the `append_body_frame` path).
 #[test]
 fn while_runtime_error_adds_body_frame() {
+    crate::install_surfaces();
     // tclsh: errorInfo contains the `("while" body line 1)` frame.
     // tclsh: `1`
     assert_eq!(
@@ -283,6 +297,7 @@ fn while_runtime_error_adds_body_frame() {
 /// (`tclCompExpr.c:766`), and only a quoted one reaches the boolean coercion.
 #[test]
 fn while_runtime_condition_error() {
+    crate::install_surfaces();
     // tclsh: `invalid bareword "notbool"` …
     let (ok, msg, _) = run("set c while; $c {notbool} {set x 1}");
     assert!(!ok);
@@ -302,6 +317,7 @@ fn while_runtime_condition_error() {
 /// The runtime `for` fallback runs init once, then loops test/body/next.
 #[test]
 fn for_runtime_basic() {
+    crate::install_surfaces();
     // tclsh stdout: "0\n1\n2\n"
     assert_eq!(
         run("set c for; $c {set i 0} {$i<3} {incr i} {puts $i}").2,
@@ -312,6 +328,7 @@ fn for_runtime_basic() {
 /// `for` arity is exactly 4.
 #[test]
 fn for_runtime_arity() {
+    crate::install_surfaces();
     // tclsh: `wrong # args: should be "for start test next command"`
     assert_eq!(
         run("set c for; catch {$c 1 2 3} m; set m").1,
@@ -322,6 +339,7 @@ fn for_runtime_arity() {
 /// `continue` in the runtime `for` body still runs the `next` clause.
 #[test]
 fn for_runtime_continue_runs_next() {
+    crate::install_surfaces();
     // tclsh: `0 1 3 4`  (i==2 is skipped from the result, but incr still runs)
     assert_eq!(
         run(concat!(
@@ -337,6 +355,7 @@ fn for_runtime_continue_runs_next() {
 /// `break` in the runtime `for` body ends the loop.
 #[test]
 fn for_runtime_break_in_body() {
+    crate::install_surfaces();
     // tclsh: `0 1 2`
     assert_eq!(
         run(concat!(
@@ -353,6 +372,7 @@ fn for_runtime_break_in_body() {
 /// `Tcl_ForObjCmd` maps `TCL_BREAK` from the step to `TCL_OK`).
 #[test]
 fn for_runtime_break_in_next() {
+    crate::install_surfaces();
     // The body runs for i=0,1,2; the next clause breaks when i==2.
     // tclsh: `0 1 2`
     assert_eq!(
@@ -369,6 +389,7 @@ fn for_runtime_break_in_next() {
 /// An error in the runtime `for` body adds the `("for" body line N)` frame.
 #[test]
 fn for_runtime_body_error_adds_frame() {
+    crate::install_surfaces();
     // tclsh: `1`
     assert_eq!(
         run(concat!(
@@ -384,6 +405,7 @@ fn for_runtime_body_error_adds_frame() {
 /// An error in the runtime `for` init / next / condition clause propagates.
 #[test]
 fn for_runtime_clause_errors() {
+    crate::install_surfaces();
     // init error propagates immediately.
     // tclsh: `initerr`
     let (ok, msg, _) = run("set c for; $c {error initerr} {1} {x} {y}");
@@ -414,6 +436,7 @@ fn for_runtime_clause_errors() {
 /// A `return` out of the runtime `for` body propagates.
 #[test]
 fn for_runtime_return_propagates() {
+    crate::install_surfaces();
     // tclsh: `early`
     assert_eq!(
         run("proc p {} { set c for; $c {set i 0} {1} {incr i} { return early } }; p").1,
@@ -426,6 +449,7 @@ fn for_runtime_return_propagates() {
 #[test]
 fn deeply_nested_dynamic_if_uses_retained_vm_continuations() {
     const DEPTH: usize = 100;
+    crate::install_surfaces();
     let mut src = "set c if\n".to_owned();
     for _ in 0..DEPTH {
         src.push_str("$c {1} {\n");
@@ -441,6 +465,7 @@ fn deeply_nested_dynamic_if_uses_retained_vm_continuations() {
 
 #[test]
 fn dynamic_controls_preserve_the_configured_procedure_recursion_limit() {
+    crate::install_surfaces();
     let source = r"
 interp recursionlimit {} 40
 proc walk {n} {
@@ -459,6 +484,7 @@ set message
 /// A shallow dynamic-dispatch `if` follows the same continuation path.
 #[test]
 fn shallow_dynamic_if_still_runs() {
+    crate::install_surfaces();
     assert_eq!(run("set c if\n$c {1} {\n    set done 1\n}\n").1, "1");
 }
 
@@ -474,6 +500,7 @@ fn shallow_dynamic_if_still_runs() {
 #[test]
 fn deeply_nested_command_substitution_is_unaffected() {
     const DEPTH: usize = 45;
+    crate::install_surfaces();
     let mut src = String::new();
     for _ in 0..DEPTH {
         src.push_str("[subst {");

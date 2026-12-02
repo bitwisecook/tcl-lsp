@@ -20,6 +20,7 @@ use crate::prelude::*;
 
 #[test]
 fn the_first_record_naming_a_method_decides_external_visibility() {
+    crate::install_surfaces();
     // tclsh8.6.18, 9.0.4 and 9.1.0 print
     // `1 {unknown method "foo": must be destroy} 0 F 0 F`.
     let script = "oo::class create A {method foo {} {return F}}
@@ -44,6 +45,7 @@ fn the_first_record_naming_a_method_decides_external_visibility() {
 
 #[test]
 fn an_abstract_class_hides_its_factories() {
+    crate::install_surfaces();
     // tclsh9.0.4 and 9.1.0 print `1 {unknown method "new": must be destroy}`.
     for dialect in ["tcl9.0", "tcl9.1"] {
         let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile(dialect));

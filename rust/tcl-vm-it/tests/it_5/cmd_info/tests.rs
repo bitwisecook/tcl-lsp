@@ -23,6 +23,7 @@ use tcl_dialect::TclVersion;
 
 #[test]
 fn original_info_complete_keeps_string_worker_and_document_source_configuration_separate() {
+    crate::install_surfaces();
     // naming.source.original-configured-script-completeness
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Six original String observation fields under actual fixture ingress;
@@ -74,6 +75,7 @@ fn original_info_complete_keeps_string_worker_and_document_source_configuration_
 
 #[test]
 fn original_info_functions_follow_selected_native_script_and_helpers() {
+    crate::install_surfaces();
     // Native controls: naming.info.functions-native-script
     // docs/design/analysis/name-resolution-proofs/info-functions-native-script.md
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
@@ -113,6 +115,7 @@ fn original_info_functions_follow_selected_native_script_and_helpers() {
 
 #[test]
 fn original_info_loaded_uses_counted_interpreter_path_elements() {
+    crate::install_surfaces();
     // Native controls: naming.info.loaded-original-interpreter-path
     // docs/design/analysis/name-resolution-proofs/info-loaded-original-interpreter-path.md
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {

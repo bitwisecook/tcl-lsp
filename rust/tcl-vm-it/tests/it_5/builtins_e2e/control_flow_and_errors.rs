@@ -22,26 +22,31 @@ use super::*;
 
 #[test]
 fn foreach_single() {
+    crate::install_surfaces();
     out_eq("foreach x {a b c} { puts $x }\n", "a\nb\nc\n");
 }
 
 #[test]
 fn foreach_multi_var() {
+    crate::install_surfaces();
     out_eq("foreach {k v} {a 1 b 2} { puts \"$k=$v\" }\n", "a=1\nb=2\n");
 }
 
 #[test]
 fn foreach_two_lists() {
+    crate::install_surfaces();
     out_eq("foreach x {1 2} y {3 4} { puts \"$x$y\" }\n", "13\n24\n");
 }
 
 #[test]
 fn foreach_uneven_pads_empty() {
+    crate::install_surfaces();
     out_eq("foreach {a b} {1 2 3} { puts \"$a-$b\" }\n", "1-2\n3-\n");
 }
 
 #[test]
 fn foreach_accumulate() {
+    crate::install_surfaces();
     out_eq(
         "set s 0\nforeach n {1 2 3 4} { incr s $n }\nputs $s\n",
         "10\n",
@@ -50,11 +55,13 @@ fn foreach_accumulate() {
 
 #[test]
 fn foreach_empty_list() {
+    crate::install_surfaces();
     out_eq("foreach x {} { puts no }\nputs done\n", "done\n");
 }
 
 #[test]
 fn unset_command() {
+    crate::install_surfaces();
     out_eq("set x 1\nunset x\nputs [info exists x]\n", "0\n");
     out_eq("unset -nocomplain nope\nputs ok\n", "ok\n");
     out_eq("set a(x) 1\nunset a(x)\nputs [info exists a(x)]\n", "0\n");
@@ -62,6 +69,7 @@ fn unset_command() {
 
 #[test]
 fn expr_math_functions() {
+    crate::install_surfaces();
     out_eq("puts [expr {abs(-5)}]\n", "5\n");
     out_eq("puts [expr {max(3,7,2)}]\n", "7\n");
     out_eq("puts [expr {min(3,7,2)}]\n", "2\n");
@@ -72,6 +80,7 @@ fn expr_math_functions() {
 
 #[test]
 fn switch_shared_core() {
+    crate::install_surfaces();
     // Option parsing + pattern selection route through the shared core. Exact
     // switches are codegen-inlined (the `JUMP_TABLE` path), so the core is
     // exercised via `-glob`/`-regexp` and the error/option cases. Pinned vs tclsh.
@@ -108,6 +117,7 @@ fn switch_shared_core() {
 
 #[test]
 fn expr_ternary_string_branches() {
+    crate::install_surfaces();
     // `tryCvtToNumeric` must pass non-numeric results through, not error.
     out_eq("puts [expr {1 ? \"a\" : \"b\"}]\n", "a\n");
     out_eq("puts [expr {0 ? \"a\" : \"b\"}]\n", "b\n");
@@ -120,6 +130,7 @@ fn expr_ternary_string_branches() {
 
 #[test]
 fn expr_in_operator() {
+    crate::install_surfaces();
     out_eq("puts [expr {3 in {1 2 3}}]\n", "1\n");
     out_eq("puts [expr {9 in {1 2 3}}]\n", "0\n");
     out_eq("puts [expr {5 ni {1 2 3}}]\n", "1\n");
@@ -127,6 +138,7 @@ fn expr_in_operator() {
 
 #[test]
 fn switch_glob_and_default() {
+    crate::install_surfaces();
     out_eq(
         "switch -glob aa { a* {puts hit} default {puts no} }\n",
         "hit\n",
@@ -137,6 +149,7 @@ fn switch_glob_and_default() {
 
 #[test]
 fn catch_body_suppressed_until_eval() {
+    crate::install_surfaces();
     out_eq(
         "set rc [catch { error boom } msg]\nputs \"$rc $msg\"\n",
         "1 boom\n",
@@ -145,6 +158,7 @@ fn catch_body_suppressed_until_eval() {
 
 #[test]
 fn uplevel_command() {
+    crate::install_surfaces();
     out_eq(
         "proc setit {} { uplevel 1 { set x 42 } }\nproc caller {} { setit; return $x }\nputs [caller]\n",
         "42\n",
@@ -164,6 +178,7 @@ fn uplevel_command() {
 /// is C's `returnImm` (tclsh 8.6.18 and 9.0.4).
 #[test]
 fn catch_reports_structured_error_stack() {
+    crate::install_surfaces();
     out_eq(
         "catch {error boom} m o\n\
          puts [list $m [dict get $o -errorstack] [info errorstack]]\n\
@@ -182,6 +197,7 @@ fn catch_reports_structured_error_stack() {
 /// through 9.1.0).
 #[test]
 fn inline_and_word_catch_bodies_report_the_c_errorinfo() {
+    crate::install_surfaces();
     out_eq(
         "proc inline {} {catch {error boom} m o; dict get $o -errorinfo}\n\
          proc generic {} {set body {error boom}; catch $body m o; dict get $o -errorinfo}\n\
@@ -194,6 +210,7 @@ fn inline_and_word_catch_bodies_report_the_c_errorinfo() {
 /// boundary that emits TIP 348 `CALL` entries.
 #[test]
 fn lambda_and_method_error_stacks_preserve_invocation_identity() {
+    crate::install_surfaces();
     out_eq(
         "catch {apply {{} {error APPLY}}} m o\n\
          puts [lindex [dict get $o -errorstack] end]\n\
@@ -211,6 +228,7 @@ fn lambda_and_method_error_stacks_preserve_invocation_identity() {
 /// command itself is already logged.
 #[test]
 fn explicit_return_errorinfo_reports_line_one() {
+    crate::install_surfaces();
     out_eq(
         "catch {return -level 0 -code error -errorinfo EXPLICIT boom} m o\n\
          puts [list [dict get $o -errorline] [dict get $o -errorinfo]]\n",
@@ -222,6 +240,7 @@ fn explicit_return_errorinfo_reports_line_one() {
 /// logging a new inner command during a lazily reset error episode.
 #[test]
 fn explicit_return_errorinfo_retains_the_prior_error_stack() {
+    crate::install_surfaces();
     out_eq(
         "catch {error first} m o\n\
          set prior [dict get $o -errorstack]\n\
@@ -235,6 +254,7 @@ fn explicit_return_errorinfo_retains_the_prior_error_stack() {
 
 #[test]
 fn error_stack_call_preserves_qualified_invocation() {
+    crate::install_surfaces();
     out_eq(
         "namespace eval n {proc p {x} {error E:$x}}\n\
          catch {::n::p z} m o\n\
@@ -247,6 +267,7 @@ fn error_stack_call_preserves_qualified_invocation() {
 /// converted to an error begins a distinct trace episode.
 #[test]
 fn variable_trace_errors_retain_error_stack() {
+    crate::install_surfaces();
     out_eq(
         "proc boom {n1 n2 op} {error TRACE}\n\
          trace add variable x write boom\n\
@@ -266,6 +287,7 @@ fn variable_trace_errors_retain_error_stack() {
 /// A valid explicit stack survives both immediate and pending return options.
 #[test]
 fn explicit_return_error_stack_is_preserved() {
+    crate::install_surfaces();
     out_eq(
         "catch {return -level 0 -code error -errorstack {INNER custom} explicit} m o\n\
          puts [list $m [dict get $o -errorstack] [info errorstack]]\n\
@@ -279,6 +301,7 @@ fn explicit_return_error_stack_is_preserved() {
 
 #[test]
 fn explicit_return_error_stack_obeys_proc_boundaries() {
+    crate::install_surfaces();
     out_eq(
         "proc direct {} {return -code error -errorstack {} boom}\n\
          catch {direct} m o\n\
@@ -298,6 +321,7 @@ fn explicit_return_error_stack_obeys_proc_boundaries() {
 /// `try` consumes the same rich completion snapshot as catch.
 #[test]
 fn try_handler_receives_error_metadata() {
+    crate::install_surfaces();
     out_eq(
         "set t try\n\
          puts [$t {error boom} on error {m o} {list [dict exists $o -errorinfo] [dict get $o -errorstack]}]\n",

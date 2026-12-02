@@ -129,6 +129,7 @@ const PROVIDERS: &[(&str, &str)] = &[
 
 #[test]
 fn original_event_scripts_global_waits_and_timer_turns_match_native_controls() {
+    crate::install_surfaces();
     // Native proofs: naming.event.original-script-global-context, naming.event.global-wait-trigger, naming.event.timer-turn-order, naming.event.original-option-query-boundaries
     // docs/design/analysis/name-resolution-proofs/event-original-script-global-context.md
     // docs/design/analysis/name-resolution-proofs/event-global-wait-trigger.md
@@ -164,6 +165,7 @@ fn original_list_event_scripts_retain_counted_name_objects() {
     // docs/design/analysis/name-resolution-proofs/event-original-list-script-byte-boundaries.md
     use tcl_syntax::value::ValueOps;
     use tcl_vm::Value;
+    crate::install_surfaces();
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
         for name in [b"k\xff".as_slice(), b"k\0tail", b"k\xc0\x80tail"] {
             let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile(engine));
@@ -200,6 +202,7 @@ fn original_vwait_extended_forms_decline_before_global_observers_or_callbacks() 
     // Implementation contract: naming.event.original-vwait-operand-boundaries
     // docs/design/analysis/name-resolution-proofs/event-original-vwait-operand-boundaries.md
     use tcl_vm::Value;
+    crate::install_surfaces();
     for (engine, forms) in [
         (
             "tcl9.0",

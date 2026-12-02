@@ -132,6 +132,7 @@ fn skip_reason(c: &Case) -> Option<&'static str> {
 
 #[test]
 fn regexp_cmd_corpus() {
+    crate::install_surfaces();
     let cases = parse_corpus();
     assert!(cases.len() > 200, "corpus too small: {}", cases.len());
     let mut failures: Vec<String> = Vec::new();
@@ -168,4 +169,10 @@ fn regexp_cmd_corpus() {
         eprintln!("{f}");
     }
     assert!(failures.is_empty(), "{} cases failed", failures.len());
+}
+
+/// Installs the shipped command surfaces; every test calls it before its
+/// first registry read, so the binary needs no test-install fallback.
+fn install_surfaces() {
+    tcl_registry::install_shipped().expect("the shipped surface set installs");
 }

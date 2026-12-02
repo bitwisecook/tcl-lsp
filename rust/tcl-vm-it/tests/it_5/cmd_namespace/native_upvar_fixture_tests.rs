@@ -35,6 +35,7 @@ fn bytes_from_hex(hex: &str) -> Vec<u8> {
 fn namespace_upvar_grammar_and_target_cells_match_36_native_results() {
     const CASES: &str =
         include_str!("../../../../tcl-vm/tests/data/native_namespace_upvar/cases.tsv");
+    crate::install_surfaces();
     let engines = [
         (
             "tcl8.4",
@@ -87,6 +88,7 @@ fn namespace_upvar_grammar_and_target_cells_match_36_native_results() {
 }
 #[test]
 fn namespace_upvar_original_vectors_match_eighteen_native_arity_windows() {
+    crate::install_surfaces();
     let rows = include_str!(
         "../../../../tcl-registry/tests/data/native_namespace_upvar_arguments/rows.tsv"
     );
@@ -128,6 +130,7 @@ fn namespace_upvar_original_vectors_match_eighteen_native_arity_windows() {
 
 #[test]
 fn jim_namespace_upvar_forwards_root_worker_without_changing_variable_frame() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("jim").unit_profile();
     let mut vm = crate::fixture::distribution(profile);
     let source = include_str!(

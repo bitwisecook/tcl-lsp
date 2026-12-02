@@ -22,6 +22,7 @@ use tcl_syntax::value::ValueOps;
 
 #[test]
 fn appending_to_a_shared_string_leaves_its_other_holders_unchanged() {
+    crate::install_surfaces();
     for engine in ["tcl8.6", "tcl9.0"] {
         let mut vm =
             crate::fixture::interpreter(tcl_dialect::DialectProfile::find(engine).unwrap());

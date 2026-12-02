@@ -29,6 +29,7 @@ fn interpreter(engine: &str) -> Vm {
 
 #[test]
 fn original_expression_condition_retains_successful_result_and_truth() {
+    crate::install_surfaces();
     for engine in ENGINES {
         let mut vm = interpreter(engine);
         for (source, truth, result) in [
@@ -46,6 +47,7 @@ fn original_expression_condition_retains_successful_result_and_truth() {
 
 #[test]
 fn original_expression_condition_preserves_full_abrupt_completion() {
+    crate::install_surfaces();
     for engine in ENGINES {
         for source in [
             b"1 +".as_slice(),
@@ -74,6 +76,7 @@ fn original_expression_condition_preserves_full_abrupt_completion() {
 
 #[test]
 fn original_expression_condition_boolean_failure_is_guest_completion() {
+    crate::install_surfaces();
     for engine in ENGINES {
         let mut vm = interpreter(engine);
         let (completion, truth) = vm.try_eval_expr_bool_bytes(b"{NOT_A_BOOLEAN}").unwrap();

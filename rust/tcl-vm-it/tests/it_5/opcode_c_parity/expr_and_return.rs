@@ -30,6 +30,7 @@ use super::*;
 /// Messages transcribed from C's `tests/parseExpr.test` (`parseExpr-21.*`).
 #[test]
 fn expr_stk_raises_c_syntax_errors() {
+    crate::install_surfaces();
     for (expr, message, code) in [
         (
             "1+",
@@ -66,6 +67,7 @@ fn expr_stk_raises_c_syntax_errors() {
 /// TP control: a parsable expression still evaluates through the same opcode.
 #[test]
 fn expr_stk_still_evaluates_a_valid_expression() {
+    crate::install_surfaces();
     for (expr, want) in [("2+3", "5"), ("1 ? 2 : 3", "2"), ("\"a\" eq \"a\"", "1")] {
         let mut a = Asm::new();
         a.push(expr).op(Op::EXPR_STK, &[]);
@@ -91,6 +93,7 @@ fn expr_stk_still_evaluates_a_valid_expression() {
 /// `-code` later — regardless of what `code` says.
 #[test]
 fn return_imm_positive_level_raises_tcl_return() {
+    crate::install_surfaces();
     for (code, level) in [(0, 1), (1, 1), (3, 1), (4, 1), (1, 2)] {
         let mut a = Asm::new();
         a.push("v").push("").op(Op::RETURN_IMM, &[code, level]);
@@ -121,6 +124,7 @@ fn return_imm_positive_level_raises_tcl_return() {
 /// return — the instructions after it still run.
 #[test]
 fn return_imm_level_zero_code_ok_continues_with_result_on_stack() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("kept").push("").op(Op::RETURN_IMM, &[0, 0]);
     // Still executing: append a second value and concatenate the two, proving
@@ -134,6 +138,7 @@ fn return_imm_level_zero_code_ok_continues_with_result_on_stack() {
 /// `error msg` compiles — `TclCompileErrorCmd` emits `returnImm 1 0`).
 #[test]
 fn return_imm_level_zero_code_error_raises() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("boom").push("").op(Op::RETURN_IMM, &[1, 0]);
     a.push("unreachable").op(Op::STR_CONCAT1, &[2]);
@@ -146,6 +151,7 @@ fn return_imm_level_zero_code_error_raises() {
 /// `case` labels), so it decodes its `(1, 0)` the same way.
 #[test]
 fn return_imm_level_zero_passes_other_codes_and_syntax_shares_the_arm() {
+    crate::install_surfaces();
     for (code, want) in [(3, Code::Break), (4, Code::Continue), (7, Code::Other(7))] {
         let mut a = Asm::new();
         a.push("v").push("").op(Op::RETURN_IMM, &[code, 0]);
@@ -162,6 +168,7 @@ fn return_imm_level_zero_passes_other_codes_and_syntax_shares_the_arm() {
 /// overriding any `-code`/`-level` in it — C's out-params win the same way.
 #[test]
 fn return_imm_merges_literal_options_dict() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("v")
         .push("-errorcode {MY CODE} -level 9")
@@ -181,6 +188,7 @@ fn return_imm_merges_literal_options_dict() {
 /// `catch` reports 2 while the outer call errors.
 #[test]
 fn return_level_two_counts_down_across_two_proc_boundaries() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(compiler::svc()));
     let c = vm
@@ -210,6 +218,7 @@ fn return_level_two_counts_down_across_two_proc_boundaries() {
 /// C Tcl 9.0.4 produces for the same script.
 #[test]
 fn return_forms_behave_as_c_tcl() {
+    crate::install_surfaces();
     for (src, want) in [
         // a proc returning a value, and a bare `return` (empty result, and the
         // statement after it does not run)
@@ -284,6 +293,7 @@ fn return_forms_behave_as_c_tcl() {
 /// statements after it, which is exactly what a `(0, 0)` encoding would do.
 #[test]
 fn top_level_return_ends_the_script() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(compiler::svc()));
     let c = vm

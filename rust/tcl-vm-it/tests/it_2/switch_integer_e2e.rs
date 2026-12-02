@@ -67,6 +67,7 @@ fn caught(script: &str, version: TclVersion) -> String {
 
 #[test]
 fn integer_mode_matches_by_value_on_tcl91() {
+    crate::install_surfaces();
     let cases: &[(&str, &str)] = &[
         // Tcl 9 reads `010` as decimal.
         ("switch -integer 010 {8 {set _ a} 10 {set _ b}}", "b"),
@@ -89,6 +90,7 @@ fn integer_mode_matches_by_value_on_tcl91() {
 
 #[test]
 fn integer_mode_errors_match_tcl91() {
+    crate::install_surfaces();
     let cases: &[(&str, &str)] = &[
         (
             "switch -integer abc {1 {set _ a}}",
@@ -128,6 +130,7 @@ fn integer_mode_errors_match_tcl91() {
 
 #[test]
 fn integer_option_is_refused_before_tcl91() {
+    crate::install_surfaces();
     let want = r#"1 {bad option "-integer": must be -exact, -glob, -indexvar, -matchvar, -nocase, -regexp, or --} {TCL LOOKUP INDEX option -integer}"#;
     for version in [TclVersion::V8_5, TclVersion::V8_6, TclVersion::V9_0] {
         assert_eq!(

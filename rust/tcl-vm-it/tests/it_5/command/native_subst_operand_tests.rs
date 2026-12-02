@@ -105,6 +105,7 @@ fn assert_borrowed_row(
 
 #[test]
 fn original_subst_options_match_counted_native_families() {
+    crate::install_surfaces();
     // Native proof: naming.substitution.original-options-and-flag-families
     // docs/design/analysis/name-resolution-proofs/substitution-original-options-and-flag-families.md
     for (engine, captured) in rows() {
@@ -142,6 +143,7 @@ fn original_subst_options_match_counted_native_families() {
 
 #[test]
 fn catch_original_output_names_match_counted_native_controls() {
+    crate::install_surfaces();
     // Native proof: naming.variable.catch-original-output-name
     // docs/design/analysis/name-resolution-proofs/catch-original-output-name.md
     for (engine, captured) in rows() {

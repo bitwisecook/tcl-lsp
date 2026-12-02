@@ -201,6 +201,7 @@ fn tclsh_output(src: &str, release: TclVersion, entry: Entry) -> Option<String> 
 /// mismatch. `TCLSH_PARITY_VECTOR=<name>` narrows the run to one vector.
 #[test]
 fn the_vm_reads_each_script_as_each_tclsh_does() {
+    crate::install_surfaces();
     let only = std::env::var("TCLSH_PARITY_VECTOR").ok();
     let mut mismatches = Vec::new();
     for (name, script) in vectors() {
@@ -225,6 +226,7 @@ fn the_vm_reads_each_script_as_each_tclsh_does() {
 
 #[test]
 fn the_expectations_match_each_tclsh() {
+    crate::install_surfaces();
     for (name, script) in vectors() {
         for release in RELEASES {
             for entry in [Entry::File, Entry::Stdin] {

@@ -25,6 +25,7 @@ use super::*;
 /// `-glob` matching with a `default` fall-through clause.
 #[test]
 fn switch_glob_with_default() {
+    crate::install_surfaces();
     // tclsh: `glob-a`
     assert_eq!(
         run("switch -glob abc {a* {set r glob-a} b* {set r glob-b} default {set r none}}").1,
@@ -42,6 +43,7 @@ fn switch_glob_with_default() {
 /// and a trailing `default`.
 #[test]
 fn switch_regexp_fallthrough_and_default() {
+    crate::install_surfaces();
     // The first pattern's `-` body falls through to the next pattern's body.
     // tclsh: `matched`
     assert_eq!(
@@ -53,6 +55,7 @@ fn switch_regexp_fallthrough_and_default() {
 /// `-nocase` exact matching, and combined with `-glob`.
 #[test]
 fn switch_nocase() {
+    crate::install_surfaces();
     // tclsh: `yes`
     assert_eq!(
         run("switch -nocase ABC {abc {set r yes} default {set r no}}").1,
@@ -70,6 +73,7 @@ fn switch_nocase() {
 /// string, not an option.
 #[test]
 fn switch_double_dash() {
+    crate::install_surfaces();
     // tclsh: `dashx`
     assert_eq!(
         run("switch -- -x {-x {set r dashx} default {set r d}}").1,
@@ -81,6 +85,7 @@ fn switch_double_dash() {
 /// match index pairs (TIP #75). Both are written before the body runs.
 #[test]
 fn switch_matchvar_indexvar() {
+    crate::install_surfaces();
     // -matchvar holds {whole sub1 sub2 ...}.
     // tclsh: `abcXYZ abc XYZ`
     assert_eq!(
@@ -104,6 +109,7 @@ fn switch_matchvar_indexvar() {
 /// A multi-step `-` fall-through chain resolves to the next real body.
 #[test]
 fn switch_multi_dash_fallthrough() {
+    crate::install_surfaces();
     // tclsh: `abc`
     assert_eq!(run("switch -glob a {a - b - c {set r abc}}").1, "abc");
 }
@@ -112,6 +118,7 @@ fn switch_multi_dash_fallthrough() {
 /// separate args rather than a single braced list.
 #[test]
 fn switch_inline_pairs_form() {
+    crate::install_surfaces();
     // tclsh: `ia`
     assert_eq!(
         run("set s switch; $s -glob abc a* {set r ia} b* {set r ib}").1,
@@ -122,6 +129,7 @@ fn switch_inline_pairs_form() {
 /// No pattern matches and there is no `default`: `switch` returns empty.
 #[test]
 fn switch_no_match_returns_empty() {
+    crate::install_surfaces();
     // tclsh: `<>`
     assert_eq!(
         run("set r [switch -glob nomatch {a* 1 b* 2}]; subst <$r>").1,
@@ -135,6 +143,7 @@ fn switch_no_match_returns_empty() {
 /// runtime-dispatch form. Probed tclsh 8.6.14.
 #[test]
 fn switch_option_abbreviation() {
+    crate::install_surfaces();
     // tclsh: `switch -gl -- abc {a* {concat ia}}` → `ia`.
     assert_eq!(run("switch -gl -- abc {a* {concat ia}}").1, "ia");
     // tclsh: `-e` → -exact, `-noc` → -nocase.
@@ -153,6 +162,7 @@ fn switch_option_abbreviation() {
 /// misplaced-comment heuristic.
 #[test]
 fn switch_error_paths() {
+    crate::install_surfaces();
     // bad option
     // tclsh: `bad option "-badopt": must be -exact, -glob, -indexvar, -matchvar, -nocase, -regexp, or --`
     assert_eq!(
@@ -204,6 +214,7 @@ fn switch_error_paths() {
 /// A `switch` body that is `return`/`break` propagates that code.
 #[test]
 fn switch_body_control_propagates() {
+    crate::install_surfaces();
     // a return inside a switch body inside a proc returns from the proc.
     // tclsh: `fromswitch`
     assert_eq!(
@@ -227,6 +238,7 @@ fn switch_body_control_propagates() {
 /// `cmd_switch`).
 #[test]
 fn switch_runtime_bad_body_list() {
+    crate::install_surfaces();
     // An unbalanced brace in the body list.
     // tclsh: `unmatched open brace in list`
     let (ok, msg, _) = run("set s switch; $s -glob x \"a 1 \\{\"");
@@ -239,6 +251,7 @@ fn switch_runtime_bad_body_list() {
 /// wording (8.6 phrases it differently).
 #[test]
 fn switch_runtime_bad_regexp() {
+    crate::install_surfaces();
     // tclsh 9.0: `cannot compile regular expression pattern: invalid quantifier operand`
     // (tclsh 8.6: `couldn't compile regular expression pattern: quantifier operand invalid`)
     let (ok, msg, _) = run("set s switch; $s -regexp -- abc {* {set z 1}}");
@@ -253,6 +266,7 @@ fn switch_runtime_bad_regexp() {
 /// `set_var` Err arm in `cmd_switch`). Writing into a constant (Tcl 9) fails.
 #[test]
 fn switch_runtime_matchvar_write_failure() {
+    crate::install_surfaces();
     // tclsh 9.0: `can't set "c": variable is a constant`
     let (ok, msg, _) =
         run("const c 1; set s switch; $s -regexp -matchvar c -- abc {a.. {set z 1}}");
@@ -264,6 +278,7 @@ fn switch_runtime_matchvar_write_failure() {
 /// `eval_source` Err arm in `cmd_switch`).
 #[test]
 fn switch_runtime_body_parse_error() {
+    crate::install_surfaces();
     // tclsh: `extra characters after close-quote`
     let (ok, msg, _) = run("set s switch; $s -glob abc {a* {set \"q\"zzz 1}}");
     assert!(!ok);

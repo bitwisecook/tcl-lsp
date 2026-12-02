@@ -141,6 +141,7 @@ fn pinned(version: TclVersion) -> [&'static str; 2] {
 
 #[test]
 fn encoding_conversions_match_tclsh() {
+    crate::install_surfaces();
     for version in TclVersion::ALL {
         let release = version.version_string();
         let vm = vm_output(WITNESS, version);

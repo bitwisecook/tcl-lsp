@@ -156,6 +156,7 @@ retclbare: 0:"#;
 
 #[test]
 fn unknown_and_filter_dispatch_match_pinned_tclsh_output() {
+    crate::install_surfaces();
     for version in VERSIONS {
         assert_eq!(
             common::vm_output(SCRIPT, version.dialect_profile_name()),
@@ -167,6 +168,7 @@ fn unknown_and_filter_dispatch_match_pinned_tclsh_output() {
 
 #[test]
 fn unknown_and_filter_dispatch_match_real_tclsh() {
+    crate::install_surfaces();
     for version in VERSIONS {
         if let Some(oracle) = witness_tclsh(version) {
             assert_eq!(
@@ -177,4 +179,10 @@ fn unknown_and_filter_dispatch_match_real_tclsh() {
             );
         }
     }
+}
+
+/// Installs the shipped command surfaces; every test calls it before its
+/// first registry read, so the binary needs no test-install fallback.
+fn install_surfaces() {
+    tcl_registry::install_shipped().expect("the shipped surface set installs");
 }

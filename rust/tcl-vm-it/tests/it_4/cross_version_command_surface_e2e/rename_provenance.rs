@@ -26,6 +26,7 @@ use super::*;
 /// token links do.
 #[test]
 fn renamed_imports_preserve_origin_through_nested_imports() {
+    crate::install_surfaces();
     let src = concat!(
         "namespace export lassign\n",
         "namespace eval one {namespace import ::lassign; namespace export lassign}\n",
@@ -69,6 +70,7 @@ fn renamed_imports_preserve_origin_through_nested_imports() {
 /// hidden token.
 #[test]
 fn source_rename_retargets_hidden_import_provenance() {
+    crate::install_surfaces();
     let src = concat!(
         "namespace eval outer::src {proc a {} {return imported}; namespace export a}\n",
         "proc held {} {return visible}\n",
@@ -122,6 +124,7 @@ fn source_rename_retargets_hidden_import_provenance() {
 /// recognises the original source.
 #[test]
 fn refused_alias_rename_restores_import_provenance() {
+    crate::install_surfaces();
     let src = concat!(
         "namespace eval src {interp alias {} ::src::a {} b; namespace export a}\n",
         "namespace eval one {namespace import ::src::a; namespace export a}\n",
@@ -174,6 +177,7 @@ fn refused_alias_rename_restores_import_provenance() {
 /// builtin with both trace registrations intact.
 #[test]
 fn refused_alias_rename_preserves_a_hidden_destination_for_later_releases() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile(),
         Box::new(std::io::stdout()),
@@ -235,6 +239,7 @@ fn refused_alias_rename_preserves_a_hidden_destination_for_later_releases() {
 /// global command with the same tail.
 #[test]
 fn unavailable_local_candidate_falls_through_to_global_command() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile(),
         Box::new(std::io::stdout()),
@@ -262,6 +267,7 @@ fn unavailable_local_candidate_falls_through_to_global_command() {
 
 #[test]
 fn equal_hidden_token_does_not_capture_visible_import_provenance() {
+    crate::install_surfaces();
     // Tcl 9.0.4 keeps the imported clone's original lineage when its source is
     // hidden; it must not chase the unrelated visible `b` import merely
     // because the hidden token is also `b`.
@@ -282,6 +288,7 @@ fn equal_hidden_token_does_not_capture_visible_import_provenance() {
 
 #[test]
 fn retiring_hidden_cross_alias_does_not_delete_equal_visible_command() {
+    crate::install_surfaces();
     assert_eq!(
         profile_output(
             "interp create target; target eval {proc p {} {return target}}\n\
@@ -300,6 +307,7 @@ fn retiring_hidden_cross_alias_does_not_delete_equal_visible_command() {
 /// exposes it.
 #[test]
 fn empty_rename_destination_deletes_commands_across_indirections() {
+    crate::install_surfaces();
     let src = concat!(
         "proc tracer args {puts \"trace:[join $args |]\"}\n",
         "proc owned {} {}\n",
@@ -352,6 +360,7 @@ fn empty_rename_destination_deletes_commands_across_indirections() {
 /// tears down the continuation at the resolved source key.
 #[test]
 fn namespace_path_resolved_coroutine_rename_and_delete_keep_state_in_sync() {
+    crate::install_surfaces();
     let src = concat!(
         "namespace eval ::pr {proc g {} {yield 1; yield 2}; coroutine c g}\n",
         "namespace eval ::pc {namespace path ::pr}\n",

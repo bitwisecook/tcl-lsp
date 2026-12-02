@@ -33,6 +33,7 @@ fn hex(bytes: &[u8]) -> String {
 
 #[test]
 fn compiled_concat_expansion_preserves_all_48_original_native_windows() {
+    crate::install_surfaces();
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         for (case, body) in EXPANSION_BODIES.iter().enumerate() {
             let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile(engine));
@@ -62,6 +63,7 @@ fn compiled_concat_expansion_preserves_all_48_original_native_windows() {
 
 #[test]
 fn compiled_concat_preserves_all_eight_original_c_result_headers() {
+    crate::install_surfaces();
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         for (case, &body) in COMPILED_BODIES.iter().enumerate() {
             let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile(engine));

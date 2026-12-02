@@ -158,6 +158,7 @@ const VECTORS: &[Vector] = &[
 
 #[test]
 fn legacy_variable_trace_forms_follow_the_selected_release() {
+    crate::install_surfaces();
     for vector in VECTORS {
         assert_eq!(
             vm_output(SCRIPT, vector.version),
@@ -170,6 +171,7 @@ fn legacy_variable_trace_forms_follow_the_selected_release() {
 
 #[test]
 fn vectors_match_all_five_pinned_tclshs() {
+    crate::install_surfaces();
     for oracle in required_tclshs(&TclVersion::ALL).expect("all five pinned C trace engines") {
         let vector = VECTORS
             .iter()
@@ -186,6 +188,7 @@ fn vectors_match_all_five_pinned_tclshs() {
 
 #[test]
 fn jim_variable_trace_surfaces_are_explicitly_unsupported() {
+    crate::install_surfaces();
     let oracle = require_jimsh().expect("pinned Jim trace surface");
     assert!(!oracle.supports(JimCapability::VariableTrace));
     let script = "puts [catch {trace variable x w list} m]\nputs $m\nputs [catch {trace add variable x write list} m]\nputs $m\n";
@@ -198,6 +201,7 @@ fn jim_variable_trace_surfaces_are_explicitly_unsupported() {
 /// the runtime with it.
 #[test]
 fn the_registry_owns_the_release_boundary() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let spec = registry.get("trace").expect("trace is registered");
     for version in [TclVersion::V8_4, TclVersion::V8_5, TclVersion::V8_6] {
@@ -226,4 +230,10 @@ fn the_registry_owns_the_release_boundary() {
             );
         }
     }
+}
+
+/// Installs the shipped command surfaces; every test calls it before its
+/// first registry read, so the binary needs no test-install fallback.
+fn install_surfaces() {
+    tcl_registry::install_shipped().expect("the shipped surface set installs");
 }

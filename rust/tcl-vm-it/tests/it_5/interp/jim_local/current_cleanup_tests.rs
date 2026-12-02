@@ -20,6 +20,7 @@
 
 #[test]
 fn available_local_cleanup_selects_the_actual_recreated_entry() {
+    crate::install_surfaces();
     let profile = tcl_vm::test_support::profile("jim");
     let mut vm = crate::fixture::interpreter(profile);
     let source = "proc p {} {return BASE};proc driver {} {local proc p {} {return LOCAL};rename p {};proc p {} {return OTHER};return DONE};list [driver] [llength [info commands p]]";

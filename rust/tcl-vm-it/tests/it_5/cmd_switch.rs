@@ -84,6 +84,7 @@ mod native_jim {
 
         #[test]
         fn switch_matches_all_192_original_native_option_and_callback_results() {
+            crate::install_surfaces();
             let cases =
                 include_str!("../../../tcl-cmd-core/tests/data/native_jim_switch/cases.tsv");
             let mut compared = 0;

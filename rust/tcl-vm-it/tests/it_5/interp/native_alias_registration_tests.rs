@@ -43,6 +43,7 @@ macro_rules! records {
     ($test:ident, $engine:literal, $provider:literal) => {
         #[test]
         fn $test() {
+            crate::install_surfaces();
             compare($engine, include_bytes!(concat!("../../../../../experiments/name-handling/namespace-origin-query/alias-registration-records/", $provider, "/stdout.bin")));
         }
     };

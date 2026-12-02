@@ -50,6 +50,7 @@ fn call(vm: &mut Vm, object: &str, method: &Value) -> String {
 
 #[test]
 fn original_method_primary_and_table_keys_share_the_actual_chain() {
+    crate::install_surfaces();
     for version in VERSIONS {
         let mut vm = vm(version);
         source(&mut vm, "oo::class create C {method m {} {return FIRST}}");
@@ -73,6 +74,7 @@ fn original_method_primary_and_table_keys_share_the_actual_chain() {
 
 #[test]
 fn reached_method_records_distinguish_replacement_from_recreation() {
+    crate::install_surfaces();
     for version in VERSIONS {
         for (mutation, expected) in [
             ("oo::define B deletemethod m", "BASE"),
@@ -96,6 +98,7 @@ fn reached_method_records_distinguish_replacement_from_recreation() {
 
 #[test]
 fn foreign_cache_and_missing_methods_cannot_supply_an_owner() {
+    crate::install_surfaces();
     let mut first = vm(tcl_dialect::TclVersion::V8_6);
     let mut second = vm(tcl_dialect::TclVersion::V8_6);
     for vm in [&mut first, &mut second] {

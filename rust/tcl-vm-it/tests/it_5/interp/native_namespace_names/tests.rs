@@ -22,6 +22,7 @@ use crate::prelude::*;
 
 #[test]
 fn qualified_inventory_keeps_existing_positive_command_and_variable_results() {
+    crate::install_surfaces();
     for release in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile(release));
         assert_eq!(

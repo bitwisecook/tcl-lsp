@@ -31,6 +31,7 @@ fn release(_: &mut Vm, _: &[Value]) -> Completion<Value> {
 
 #[test]
 fn confined_compiled_dictionary_missing_key_checks_linked_slot_before_unset() {
+    crate::install_surfaces();
     // tclsh 8.6.18 and 9.0.4 give `0 0 1` unconfined: `dict update` of a
     // missing key unsets the linked variable once, then the local.
     let script = r"set ::seed old

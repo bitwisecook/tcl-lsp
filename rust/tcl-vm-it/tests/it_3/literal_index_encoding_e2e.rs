@@ -1046,6 +1046,7 @@ const VECTORS: &[Vector] = &[
 
 #[test]
 fn a_literal_index_reads_as_the_release_compiles_it() {
+    crate::install_surfaces();
     for vector in VECTORS {
         for &(release, file, stdin) in vector.want {
             for (entry, want) in [(Entry::File, file), (Entry::Stdin, stdin)] {
@@ -1062,6 +1063,7 @@ fn a_literal_index_reads_as_the_release_compiles_it() {
 
 #[test]
 fn the_vectors_match_each_tclsh() {
+    crate::install_surfaces();
     for vector in VECTORS {
         for &(release, file, stdin) in vector.want {
             for (entry, want) in [(Entry::File, file), (Entry::Stdin, stdin)] {

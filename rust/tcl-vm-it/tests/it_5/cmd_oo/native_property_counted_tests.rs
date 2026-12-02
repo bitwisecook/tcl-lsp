@@ -162,6 +162,7 @@ fn check_property_label(engine: &str, captured: &str, label: &str) {
 
 #[test]
 fn original_property_names_and_values_match_native_c9_counted_access() {
+    crate::install_surfaces();
     // naming.property.original-c9-counted-name-access
     // docs/design/analysis/name-resolution-proofs/property-original-c9-counted-name-access.md
     for (engine, captured) in PROPERTY_COUNTED_ROWS {
@@ -252,6 +253,7 @@ fn original_property_names_and_values_match_native_c9_counted_access() {
 
 #[test]
 fn original_configurable_availability_matches_native_counted_argv_without_source_preflight() {
+    crate::install_surfaces();
     // naming.property.original-configurable-availability-counted-argv
     // docs/design/analysis/name-resolution-proofs/property-original-configurable-availability-counted-argv.md
     for (engine, captured) in [

@@ -45,6 +45,7 @@ fn caught_callback_result_follows_replaced_formal_alias_native_controls() {
     // Jim capture is not compared here.
     const SOURCE: &[u8] =
         include_bytes!("../../../../tcl-vm/tests/data/native_catch_formal_alias/cases.tcl");
+    crate::install_surfaces();
     for (engine, observed) in [
         (
             "tcl8.4",

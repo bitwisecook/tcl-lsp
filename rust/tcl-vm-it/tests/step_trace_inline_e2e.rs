@@ -304,6 +304,7 @@ const VECTORS: &[Vector] = &[
 
 #[test]
 fn vm_matches_the_pinned_step_trace_vectors() {
+    crate::install_surfaces();
     for version in [TclVersion::V8_6, TclVersion::V9_0] {
         for vector in VECTORS {
             assert_eq!(
@@ -320,6 +321,7 @@ fn vm_matches_the_pinned_step_trace_vectors() {
 /// exact pinned C8.6 and C9.0 interpreters print; both are required.
 #[test]
 fn step_trace_vectors_match_real_tclsh() {
+    crate::install_surfaces();
     let oracles = required_tclshs(&[TclVersion::V8_6, TclVersion::V9_0])
         .expect("both pinned step-trace engines");
     for oracle in oracles {
@@ -339,6 +341,7 @@ fn step_trace_vectors_match_real_tclsh() {
 fn step_trace_operand_substitution_matches_all_five_native_engines() {
     const SOURCE: &str = "proc p {} {set x 1; incr x; return $x}\nproc step {cmd op} {puts [list $cmd $op]}\ntrace add execution p enterstep step\nputs [p]\n";
     const EXPECTED: &str = "{set x 1} enterstep\n{incr x} enterstep\n{return 2} enterstep\n2";
+    crate::install_surfaces();
     for oracle in required_tclshs(&TclVersion::ALL).expect("all five pinned step-trace engines") {
         assert_eq!(
             common::oracle_output(&oracle.path, SOURCE),
@@ -357,6 +360,7 @@ fn step_trace_operand_substitution_matches_all_five_native_engines() {
 
 #[test]
 fn older_step_trace_engines_do_not_supply_coroutine_tailcall_or_core_tcloo() {
+    crate::install_surfaces();
     let source = "puts [list [llength [info commands ::coroutine]] [llength [info commands ::tailcall]] [llength [info commands ::oo::class]]]\n";
     for oracle in required_tclshs(&[TclVersion::V8_4, TclVersion::V8_5])
         .expect("both pinned older step-trace engines")
@@ -371,6 +375,7 @@ fn older_step_trace_engines_do_not_supply_coroutine_tailcall_or_core_tcloo() {
 
 #[test]
 fn jim_execution_traces_are_explicitly_unsupported() {
+    crate::install_surfaces();
     let oracle = require_jimsh().expect("pinned Jim execution-trace surface");
     assert!(!oracle.supports(JimCapability::ExecutionTrace));
     let source = "puts [catch {trace add execution p enterstep list} message]\nputs $message\n";
@@ -385,6 +390,7 @@ fn jim_execution_traces_are_explicitly_unsupported() {
 /// Extra target rows are a correctness failure, not an accepted divergence.
 #[test]
 fn step_trace_stops_at_a_tailcall_like_c() {
+    crate::install_surfaces();
     let out = vm_output(
         "proc tgt {} { set t 1 ; return T }\n\
          proc p {} { tailcall tgt }\n\
@@ -406,6 +412,7 @@ fn step_trace_stops_at_a_tailcall_like_c() {
 /// (identical on 8.6.16).
 #[test]
 fn a_recompiled_retained_procedure_is_not_republished() {
+    crate::install_surfaces();
     assert_eq!(
         vm_output(
             r"proc step {args} {}
@@ -440,4 +447,10 @@ puts [list $r [info commands ::N::*] [namespace exists ::N]]"
         ),
         "{Q ::N} ::N::q 1"
     );
+}
+
+/// Installs the shipped command surfaces; every test calls it before its
+/// first registry read, so the binary needs no test-install fallback.
+fn install_surfaces() {
+    tcl_registry::install_shipped().expect("the shipped surface set installs");
 }

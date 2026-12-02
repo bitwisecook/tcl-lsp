@@ -26,6 +26,7 @@ use super::*;
 /// registered via the `trace` command (callbacks evaluate through the compiler).
 #[test]
 fn traces_fire_ok_error_and_unset() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(BytecodeCompileService::default()));
     // `;#` comments out the appended `name elem op` trace words.
@@ -65,6 +66,7 @@ fn traces_fire_ok_error_and_unset() {
 /// write trace via `trace add var x write …`.
 #[test]
 fn trace_type_accepts_unambiguous_abbreviation() {
+    crate::install_surfaces();
     let (ok, result, _) = run(concat!(
         "set x 1\n",
         "proc ro args {error \"variable is read-only\"}\n",
@@ -84,6 +86,7 @@ fn trace_type_accepts_unambiguous_abbreviation() {
 /// `errorInfo` to reach `"set x 9"`).
 #[test]
 fn write_trace_error_info_reaches_triggering_command() {
+    crate::install_surfaces();
     let (ok, result, _) = run(concat!(
         "set x 1\n",
         "proc ro args {error \"variable is read-only\"}\n",
@@ -105,6 +108,7 @@ fn write_trace_error_info_reaches_triggering_command() {
 /// fires for the dynamic form, which is the one that routes through `cmd_eval`.)
 #[test]
 fn dynamic_eval_error_info_carries_eval_body_frame() {
+    crate::install_surfaces();
     let (ok, result, _) = run(concat!(
         "set s \"error foo\"\n",
         "catch {eval $s}\n",
@@ -123,6 +127,7 @@ fn dynamic_eval_error_info_carries_eval_body_frame() {
 /// unrecognised error stays `NONE`. Regression for join-2.1/2.3, split-2.1.
 #[test]
 fn builtin_errors_publish_their_error_code() {
+    crate::install_surfaces();
     // wrong # args → TCL WRONGARGS
     let (ok, result, _) = run("catch join\nset ::errorCode");
     assert!(ok, "script should complete: {result}");
@@ -143,6 +148,7 @@ fn builtin_errors_publish_their_error_code() {
 /// The actual Host command cause remains outside both facade Guest results.
 #[test]
 fn original_trace_facades_keep_the_full_pending_host_cause() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     // Actual VM Host producer and transport; no native callback or parser observation.
@@ -186,6 +192,7 @@ fn settle_original_top_level(vm: &mut Vm, source: &str) -> (Code, String) {
 #[test]
 fn a_top_level_completion_settles_as_tclsh_reports_it() {
     use tcl_dialect::TclVersion;
+    crate::install_surfaces();
     for (version, unexpected) in [
         (TclVersion::V8_4, "NONE"),
         (TclVersion::V8_5, "NONE"),

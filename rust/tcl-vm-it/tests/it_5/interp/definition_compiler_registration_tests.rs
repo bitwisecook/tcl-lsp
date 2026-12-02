@@ -51,6 +51,7 @@ impl tcl_vm::NativeCommand for Probe {
 
 #[test]
 fn definition_compiler_registration_uses_the_actual_definition_frame() {
+    crate::install_surfaces();
     for version in [
         tcl_dialect::TclVersion::V8_6,
         tcl_dialect::TclVersion::V9_0,

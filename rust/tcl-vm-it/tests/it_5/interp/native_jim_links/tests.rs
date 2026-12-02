@@ -31,6 +31,7 @@ fn decode(hex: &str) -> Vec<u8> {
 
 #[test]
 fn original_alias_read_errors_match_thirty_six_native_results() {
+    crate::install_surfaces();
     let cases =
         include_str!("../../../../../tcl-syntax/tests/data/native_jim_alias_read/cases.tsv");
     let engines = [

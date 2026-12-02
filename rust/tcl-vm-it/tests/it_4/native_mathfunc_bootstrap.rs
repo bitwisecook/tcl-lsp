@@ -319,6 +319,7 @@ fn check_authentic_max_birth_currency(profile: &'static DialectProfile) {
 
 #[test]
 fn native_constructor_mathfunc_roster_and_library_birth_currency() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").unit_profile();
     check_constructor_roster(profile);
     check_empty_birth_currency(profile);

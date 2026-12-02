@@ -244,6 +244,7 @@ fn as_boolean(value: &str) -> &str {
 
 #[test]
 fn expr_operator_set_follows_the_compiled_release() {
+    crate::install_surfaces();
     for v in VECTORS {
         for position in POSITIONS {
             let src = script(position.template, v.expr);
@@ -273,6 +274,7 @@ fn expr_operator_set_follows_the_compiled_release() {
 
 #[test]
 fn membership_precedence_matches_c_tcl_in_compiled_and_interpreted_exprs() {
+    crate::install_surfaces();
     for version in TclVersion::ALL {
         let oracle = tcl_test_support::witness_tclsh(version);
         for &(expr, expected, _) in MEMBERSHIP_PRECEDENCE_CASES {
@@ -302,6 +304,7 @@ fn membership_precedence_matches_c_tcl_in_compiled_and_interpreted_exprs() {
 
 #[test]
 fn membership_precedence_matches_jim() {
+    crate::install_surfaces();
     let profile = tcl_vm::test_support::profile("jim");
     let mut vm = tcl_vm::test_support::native_vm_for_profile(profile, Box::new(std::io::stdout()));
     vm.set_compiler(Box::new(BytecodeCompileService::for_profile(profile)));
@@ -339,6 +342,7 @@ fn membership_precedence_matches_jim() {
 /// table; this asserts the compiled one reaches the same verdict.
 #[test]
 fn compiled_and_interpreted_expr_agree_on_every_release() {
+    crate::install_surfaces();
     for v in VECTORS {
         let interpreted = script(INTERPRETED, v.expr);
         for position in POSITIONS {
@@ -374,6 +378,7 @@ fn compiled_and_interpreted_expr_agree_on_every_release() {
 /// an answer.
 #[test]
 fn a_pre_floor_operator_is_not_constant_folded() {
+    crate::install_surfaces();
     let src = "if {[catch {expr {2 ** 3}} r]} { puts rejected } else { puts $r }\n";
     assert_eq!(vm_output(src, TclVersion::V8_4), REJECTED);
     assert_eq!(vm_output(src, TclVersion::V8_5), "8");
@@ -450,6 +455,7 @@ const FN_INTERPRETED: &str = "set x 4\nset e {@expr@}\ncatch {expr $e} r\nputs $
 
 #[test]
 fn math_function_dispatch_follows_the_compiled_release() {
+    crate::install_surfaces();
     for v in FUNCTION_VECTORS {
         for (version, want) in [
             (TclVersion::V8_4, v.want_84),
@@ -473,6 +479,7 @@ fn math_function_dispatch_follows_the_compiled_release() {
 /// exactly the two disagreeing under an 8.4 pin.
 #[test]
 fn compiled_and_interpreted_math_functions_agree_on_every_release() {
+    crate::install_surfaces();
     for v in FUNCTION_VECTORS {
         for version in [
             TclVersion::V8_4,
@@ -496,6 +503,7 @@ fn compiled_and_interpreted_math_functions_agree_on_every_release() {
 /// what keeps [`FUNCTION_VECTORS`] honest.
 #[test]
 fn math_function_vectors_match_real_tclsh_when_available() {
+    crate::install_surfaces();
     let mut checked = 0usize;
     for version in [
         TclVersion::V8_4,
