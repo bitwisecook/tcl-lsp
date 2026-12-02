@@ -2817,7 +2817,11 @@ impl<'a> CfgBuilder<'a> {
             .iter()
             .any(|it| it.vars.iter().any(|v| v.starts_with("::")));
 
-        if (!self.inline_loops && !raw_args.is_empty()) || has_qualified_vars {
+        // Keep qualified binders opaque for codegen, which needs to preserve
+        // the namespace variable rather than allocate a local slot.
+        if (!self.inline_loops && !raw_args.is_empty())
+            || (has_qualified_vars && !self.faithful_exceptions)
+        {
             let cmd = if *is_lmap { "lmap" } else { "foreach" };
             let loop_vars: Vec<String> = iterators.iter().flat_map(|it| it.vars.clone()).collect();
             self.block_mut(current).statements.push(Statement::Call {

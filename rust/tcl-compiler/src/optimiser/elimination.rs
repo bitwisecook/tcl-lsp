@@ -2423,6 +2423,25 @@ mod tests {
     }
 
     #[test]
+    fn qualified_foreach_keeps_body_writes_visible() {
+        for (source, stale_read) in [
+            (
+                "set i 0\nforeach ::x {1 2} { incr i $::x }\nputs $i\n",
+                "puts 0",
+            ),
+            ("set x 42\nforeach ::x {1 2} {}\nputs $x\n", "puts 42"),
+            ("foreach {x ::x} {1 2} {}\nputs $x\n", "puts 1"),
+        ] {
+            let opts = crate::optimiser::optimise(source, &registry());
+            let rewritten = crate::optimiser::apply_optimisations(source, &opts);
+            assert!(!rewritten.contains(stale_read), "{rewritten}");
+            if source.starts_with("set i") {
+                assert!(rewritten.contains("set i 0"), "{rewritten}");
+            }
+        }
+    }
+
+    #[test]
     fn dead_store_fires_o109_when_overwritten_before_read() {
         // First set is dead — second version is the only live
         // value of x when read by puts.

@@ -3436,17 +3436,22 @@ impl<'a> LatticeDriver<'a> {
             self.explain(head, None, "declined: rebinding-suspected".to_owned());
             return DefValues::PerDef(widened(&defs));
         }
-        if foreach_groups.is_none() {
+        let Some(groups) = foreach_groups else {
             let cooked = call_arguments(args, tokens.as_ref(), &self.lexer_config);
             return self.evaluate_source_call(head, &cooked, &defs, (uses, values, ssa), true);
-        }
+        };
+        // Extra definitions mirror qualified binders in the namespace frame.
+        let binder_count = groups.iter().sum::<usize>();
+        let (binders, aliases) = binders
+            .split_at_checked(binder_count)
+            .unwrap_or((binders, &[]));
         let (bound, existence) = self.evaluate_loop_header(head, args, binders, uses, values, ssa);
         DefValues::PerDef(
             defs.iter()
                 .map(|(name, key)| {
                     let value = bound
                         .iter()
-                        .find(|(binder, _)| binder == name)
+                        .find(|(binder, _)| binder == name && !aliases.contains(name))
                         .map_or(LatticeValue::Overdefined, |(_, value)| value.clone());
                     DefAnswer {
                         existence,
