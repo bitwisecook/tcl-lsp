@@ -235,7 +235,6 @@ impl ClockArgs {
     }
 }
 
-
 /// `CLOCK badOption <word>`, the identity every rejected option, clock value
 /// and `-base` carries.
 fn bad_option(message: impl Into<String>, word: &str) -> CmdError {
@@ -341,12 +340,7 @@ where
 }
 
 /// `clock format clockval|now ?-format string? ?-gmt boolean? ?-locale l? ?-timezone z?`.
-fn format<O, V>(
-    ops: &mut O,
-    rest: &[V],
-    now: &Now,
-    clock: &dyn Clock,
-) -> Result<V, CmdError>
+fn format<O, V>(ops: &mut O, rest: &[V], now: &Now, clock: &dyn Clock) -> Result<V, CmdError>
 where
     O: ValueOps<Value = V>,
 {
@@ -1109,7 +1103,10 @@ mod tests {
             render(&c, "%j %u %w %e %I %z %%", &gmt(), 0),
             "318 2 2 14 10 +0000 %"
         );
-        assert_eq!(render(&c, "%T %R %D", &gmt(), 0), "22:13:20 22:13 11/14/2023");
+        assert_eq!(
+            render(&c, "%T %R %D", &gmt(), 0),
+            "22:13:20 22:13 11/14/2023"
+        );
         assert_eq!(render(&c, "%s", &gmt(), 1_700_000_000), "1700000000");
         assert_eq!(render(&c, "%EY %OS", &gmt(), 0), "2023 20");
         assert_eq!(render(&c, "%E", &gmt(), 0), "");
@@ -1212,10 +1209,7 @@ mod tests {
             msg
         );
         // A non-overflowing add still works on the i128 path.
-        assert_eq!(
-            add_units(0, 1, Unit::Weeks, &utc).unwrap(),
-            7 * 86_400
-        );
+        assert_eq!(add_units(0, 1, Unit::Weeks, &utc).unwrap(), 7 * 86_400);
     }
 
     /// tclsh 9.0.4/9.1.0 take any unique unit prefix and `weekdays`; 8.5.19
