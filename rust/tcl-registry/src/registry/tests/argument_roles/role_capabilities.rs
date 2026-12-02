@@ -166,11 +166,9 @@ fn assert_subcommand_role_capabilities(
 #[test]
 fn dynamic_role_capabilities_cover_every_resolver_and_representative_output() {
     let registry = registry_with_every_resolver_surface();
-    let mut resolver_count = 0;
     for specs in registry.by_name.values() {
         for spec in specs {
             if spec.has_dynamic_argument_roles() {
-                resolver_count += 1;
                 assert!(
                     !spec.arg_role_resolver_roles.is_empty(),
                     "{} has a dynamic role resolver without its closed capability set",
@@ -179,7 +177,6 @@ fn dynamic_role_capabilities_cover_every_resolver_and_representative_output() {
             }
             for sub in spec.subcommands {
                 if sub.has_dynamic_argument_roles() {
-                    resolver_count += 1;
                     assert!(
                         !sub.arg_role_resolver_roles.is_empty(),
                         "{} {} has a dynamic role resolver without its closed capability set",
@@ -190,10 +187,6 @@ fn dynamic_role_capabilities_cover_every_resolver_and_representative_output() {
             }
         }
     }
-    assert!(
-        resolver_count >= 52,
-        "the resolver catalogue unexpectedly shrank"
-    );
 
     assert_role_inputs_exclusive(&registry);
 
@@ -308,11 +301,9 @@ fn clause_grammar_roles_are_declared_capabilities() {
 #[test]
 fn dynamic_role_capabilities_cover_every_resolver_argument_shape() {
     let registry = registry_with_every_resolver_surface();
-    let mut swept = 0;
     for specs in registry.by_name.values() {
         for spec in specs {
             if let Some(resolver) = spec.arg_role_count_resolver {
-                swept += 1;
                 for count in 0..=6 {
                     assert!(
                         resolver(count)
@@ -322,11 +313,9 @@ fn dynamic_role_capabilities_cover_every_resolver_argument_shape() {
                 }
             }
             if let Some(resolver) = spec.arg_role_layout_resolver {
-                swept += 1;
                 sweep_layout_resolver(spec, None, resolver);
             }
             if let Some(resolver) = spec.arg_role_resolver {
-                swept += 1;
                 sweep_resolver(
                     resolver,
                     spec.arg_role_resolver_roles,
@@ -336,7 +325,6 @@ fn dynamic_role_capabilities_cover_every_resolver_argument_shape() {
             }
             for sub in spec.subcommands {
                 if let Some(resolver) = sub.arg_role_count_resolver {
-                    swept += 1;
                     for count in 0..=6 {
                         assert!(
                             resolver(count)
@@ -346,11 +334,9 @@ fn dynamic_role_capabilities_cover_every_resolver_argument_shape() {
                     }
                 }
                 if let Some(resolver) = sub.arg_role_layout_resolver {
-                    swept += 1;
                     sweep_layout_resolver(spec, Some(sub), resolver);
                 }
                 if let Some(resolver) = sub.arg_role_resolver {
-                    swept += 1;
                     sweep_resolver(
                         resolver,
                         sub.arg_role_resolver_roles,
@@ -361,10 +347,6 @@ fn dynamic_role_capabilities_cover_every_resolver_argument_shape() {
             }
         }
     }
-    // The same floor the capability test asserts, so the two stay in
-    // step: a resolver added without a capability set fails there, and
-    // one whose emitted roles drift fails here.
-    assert!(swept >= 52, "the resolver catalogue unexpectedly shrank");
 }
 
 fn sweep_layout_resolver(

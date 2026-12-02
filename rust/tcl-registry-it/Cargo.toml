@@ -41,6 +41,7 @@ tcl-lib-itcl = { path = "../tcl-lib-itcl" }
 tcl-lib-spectcl = { path = "../tcl-lib-spectcl" }
 tcl-lib-sslictcl = { path = "../tcl-lib-sslictcl" }
 tcl-lib-expect = { path = "../tcl-lib-expect" }
+tcl-lib-tk = { path = "../tcl-lib-tk" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-dialect = { path = "../tcl-dialect" }

@@ -35,7 +35,7 @@ pub static SHIPPED: &[&Surface] = &[
     &tcl_lib_ticklecharts::SURFACE,
     &tcl_lib_itcl::SURFACE,
     &tcl_lib_thread::SURFACE,
-    &tcl_registry::commands::tk::SURFACE,
+    &tcl_lib_tk::SURFACE,
     &tcl_lib_expect::SURFACE,
     &tcl_lib_bpf::SURFACE,
     &tcl_registry::commands::irules::SURFACE,

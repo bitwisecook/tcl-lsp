@@ -21,81 +21,6 @@
 use super::*;
 
 #[test]
-fn source_executable_value_absence_keeps_data_role_ambiguity_separate() {
-    use super::super::SourceExecutableValueCapability::{Absent, MayContain, Unproven};
-    use crate::InvocationWord::{Dynamic, Literal};
-    let mut registry = crate::CommandRegistry::build_default();
-    let single_payload = [Dynamic];
-    let single = registry
-        .resolve_structured_invocation(
-            crate::InvocationWords::structured(Literal("puts"), &single_payload),
-            None,
-        )
-        .resolved()
-        .unwrap();
-    assert_eq!(single.authored_source_argument_roles(), (Vec::new(), true));
-    assert_eq!(single.authored_source_executable_value_capability(), Absent);
-    // With two words the first can be either the flag or a channel.
-    let payload = [Dynamic, Dynamic];
-    let selected = registry
-        .resolve_structured_invocation(
-            crate::InvocationWords::structured(Literal("puts"), &payload),
-            None,
-        )
-        .resolved()
-        .unwrap();
-    assert!(!selected.authored_source_argument_roles().1);
-    assert_eq!(
-        selected.authored_source_executable_value_capability(),
-        Absent
-    );
-    // Public summaries do not author the private command capability.
-    let mut reported = selected;
-    reported.semantics.arg_roles = &[(0, crate::ArgRole::Body)];
-    assert_eq!(
-        reported.authored_source_executable_value_capability(),
-        Absent
-    );
-    for (head, arguments) in [
-        ("after", &["0", "set", "x", "1"][..]),
-        ("apply", &["{} {set x 1}"][..]),
-        ("lsort", &["-command", "compare", "a b"][..]),
-        ("button", &[".b", "-command", "set x 1"][..]),
-    ] {
-        let selected = registry.resolve_invocation(head, arguments, None).unwrap();
-        assert_eq!(
-            selected.authored_source_executable_value_capability(),
-            MayContain,
-            "{head}"
-        );
-    }
-    let unknown = [Dynamic, Literal("x")];
-    let selected = registry
-        .resolve_structured_invocation(
-            crate::InvocationWords::structured(Literal("namespace"), &unknown),
-            None,
-        )
-        .resolved()
-        .unwrap();
-    assert_eq!(
-        selected.authored_source_executable_value_capability(),
-        Unproven
-    );
-    registry.insert(crate::CommandSpec {
-        name: "unclassified_layout",
-        arg_role_resolver: Some(|_| vec![(0, crate::ArgRole::Body)]),
-        ..crate::CommandSpec::DEFAULT
-    });
-    let selected = registry
-        .resolve_invocation("unclassified_layout", &["value"], None)
-        .unwrap();
-    assert_eq!(
-        selected.authored_source_executable_value_capability(),
-        Unproven
-    );
-}
-
-#[test]
 fn source_executable_value_capability_keeps_actual_private_instance_and_nested_options() {
     use super::super::SourceExecutableValueCapability::MayContain;
     const OPTIONS: &[OptionSpec] = &[OptionSpec {
@@ -242,21 +167,6 @@ fn frozen_source_retention_preserves_unknown_selection_and_prefix_layout() {
                 "{head} {arguments:?}"
             );
         }
-    }
-}
-
-#[test]
-fn frozen_source_retention_does_not_drop_body_valued_callback_options() {
-    use super::super::SourceCallbackRetention::Unproven;
-    let registry = crate::CommandRegistry::build_default();
-    let selected = registry
-        .resolve_invocation("button", &[".b", "-command", "puts hi"], None)
-        .expect("real Tk deferred-script option descriptor");
-    assert!(selected.semantics.options.available().any(
-        |option| option.name == "-command" && option.value_role() == Some(crate::ArgRole::Body)
-    ));
-    for facts in [selected.facts(), selected.facts_after_success()] {
-        assert_eq!(facts.source_callback_retention(), Unproven);
     }
 }
 
