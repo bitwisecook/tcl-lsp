@@ -74,7 +74,7 @@ command ticklecharts::chart {
     # `arity 1..` is the METHOD word plus its arguments, not the
     # constructor's: `ticklecharts::chart new -theme dark` puts `new` at
     # word 0.  Reconciled against the shipped ticklecharts class factories
-    # (rust/tcl-registry/src/commands/ticklecharts/mod.rs:409-457), which
+    # (rust/tcl-lib-ticklecharts/src/lib.rs), which
     # are the ratified shape for any TclOO class command: arity 1.. +
     # allow_unknown_subcommands (a TclOO object also answers every
     # oo::object method) + `new`/`create` subcommands carrying the

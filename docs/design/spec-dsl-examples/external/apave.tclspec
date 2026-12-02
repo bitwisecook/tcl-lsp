@@ -34,7 +34,7 @@ command ::apave::ObjectProperty {
     # constructor argument.  `arity 1..` + `allow_unknown_subcommands` +
     # `manufacturer` rows is the ratified shape (../README.md, "Rulings on
     # the census drafts"), matching the shipped ticklecharts factories at
-    # rust/tcl-registry/src/commands/ticklecharts/mod.rs:409-457.
+    # rust/tcl-lib-ticklecharts/src/lib.rs.
     arity 1..
     allow_unknown_subcommands
     required_package apave
