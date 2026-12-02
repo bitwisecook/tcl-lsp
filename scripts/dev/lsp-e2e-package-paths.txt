@@ -10,6 +10,7 @@ rust/tcl-bigip-query-it
 rust/tcl-bigip-schema
 rust/tcl-bytecode
 rust/tcl-bytecode-tables
+rust/tcl-catalogue
 rust/tcl-cmd-core
 rust/tcl-codegen
 rust/tcl-compiler
