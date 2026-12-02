@@ -1019,7 +1019,7 @@ fn factory(
         .any(|s| Some(s.provider) == vm.oo.class_root);
     if is_meta {
         let (name, body) = if anon {
-            (fresh_obj_name(vm), args.first())
+            (format!("::{}", fresh_obj_name(vm)), args.first())
         } else {
             let Some((n, rest)) = args.split_first() else {
                 return err(format!(
@@ -1037,11 +1037,18 @@ fn factory(
     }
 
     let (obj_key, obj_ns, ctor_args, ctor_usage, ctor_identity) = if anon {
-        // An anonymous object's command *is* its instance namespace (`oo::ObjN`).
+        // An anonymous object's command *is* its instance namespace, always
+        // `::oo::ObjN` whatever namespace `new` runs in.
         let n = fresh_obj_name(vm);
         let mut identity = vec![Value::string(class_invoked), Value::string("new")];
         identity.extend_from_slice(args);
-        (n.clone(), n, args, format!("{class_invoked} new"), identity)
+        (
+            format!("::{n}"),
+            n,
+            args,
+            format!("{class_invoked} new"),
+            identity,
+        )
     } else {
         let Some((name, rest)) = args.split_first() else {
             return err(format!(
@@ -1086,7 +1093,8 @@ fn factory(
     )
 }
 
-/// A fresh `oo::ObjN` name (canonical) for an anonymous object.
+/// A fresh `oo::ObjN` instance-namespace key (unrooted, so callers needing a
+/// command name must root it as `::oo::ObjN`).
 fn fresh_obj_name(vm: &mut Vm) -> String {
     let n = vm.oo.counter;
     vm.oo.counter += 1;
