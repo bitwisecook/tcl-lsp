@@ -611,8 +611,8 @@ fn physical_caller_frame_does_not_invent_a_compiler_local_table() {
 /// pushes `1` and compiles WORD as the other variable (the odd form only).
 #[test]
 fn upvar_level_words_compile_as_each_release_reads_them() {
-    crate::install_surfaces();
     use TclVersion::{V8_5, V8_6, V9_0, V9_1};
+    crate::install_surfaces();
     let rows: &[(&str, [u8; 4])] = &[
         ("0", *b"LLLL"),
         ("2", *b"LLLL"),

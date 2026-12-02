@@ -188,7 +188,6 @@ fn check_reflected_calls(log: &str, separator: Option<char>, version: TclVersion
 
 #[test]
 fn channel_protocol_c06_c09_orders_and_word_counts_match_reference_tcl() {
-    crate::install_test_surface();
     const READ: &str = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../docs/work/name-handling/handover/oo-dispatch-probe/chan/c06-refchan-protocol.tcl"
@@ -205,6 +204,7 @@ fn channel_protocol_c06_c09_orders_and_word_counts_match_reference_tcl() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../docs/work/name-handling/handover/oo-dispatch-probe/chan/c09-transform.tcl"
     ));
+    crate::install_test_surface();
     for version in TclVersion::ALL {
         let Some(interpreter) = tcl_test_support::witness_tclsh(version) else {
             continue;

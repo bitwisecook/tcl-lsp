@@ -266,11 +266,11 @@ fn native_tailcall_selection_and_namespace_stack_follow_the_actual_release() {
 
 #[test]
 fn registered_clock_worker_emits_the_pinned_c90_selectors() {
-    crate::install_surfaces();
     use tcl_registry::native_compiler_words::NativeCompilerWords;
     use tcl_registry::native_instruction_plan::{
         NativeInstructionPlan, native_registered_worker_instruction_plan,
     };
+    crate::install_surfaces();
     let version = TclVersion::V9_0;
     let dialect = tcl_native_model::InvocationDialect::for_version(version);
     let registry = tcl_registry::CommandRegistry::build_default();

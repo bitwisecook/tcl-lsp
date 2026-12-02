@@ -198,8 +198,8 @@ const IF_CORPUS: &[(&str, Roles, Option<ClauseShapeError>)] = &[
 
 #[test]
 fn counted_clause_walk_uses_values_only_at_comparisons() {
-    super::install_surfaces();
     use tcl_registry::{InvocationArguments, InvocationWord};
+    super::install_surfaces();
 
     // Source grammar projection only: unknown positional payloads retain
     // their ordinals; a compared unknown never acquires a keyword value.
@@ -726,13 +726,13 @@ fn the_shipped_clause_words_have_their_owners() {
 
 #[test]
 fn only_selected_first_match_grammars_evaluate_conditions_once_before_bodies() {
-    super::install_surfaces();
     const AGAIN_SLOTS: &[ClauseSlot] = &[ClauseSlot::of(Expr), ClauseSlot::of(Body)];
     const AGAIN: &[ClauseRow] = &[ClauseRow::repeated(
         "again",
         AGAIN_SLOTS,
         ClauseTiming::PerIteration,
     )];
+    super::install_surfaces();
     assert!(shipped("if").evaluates_conditions_once_before_bodies());
     for name in ["while", "for", "foreach", "try", "catch"] {
         assert!(

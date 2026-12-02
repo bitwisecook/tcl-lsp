@@ -22,10 +22,10 @@ use super::*;
 
 #[test]
 fn original_destructive_source_paths_keep_dynamic_and_captured_option_boundaries() {
-    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     use tcl_registry::InvocationWord::{Dynamic, Literal};
+    crate::install_surfaces();
     let owner =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     for (arguments, expected, unknown) in [
@@ -68,10 +68,10 @@ fn original_destructive_source_paths_keep_dynamic_and_captured_option_boundaries
 
 #[test]
 fn original_destructive_source_paths_refuse_unknown_widths_and_unselected_descriptors() {
-    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal, Opaque};
+    crate::install_surfaces();
     let owner =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     for arguments in [
@@ -100,7 +100,6 @@ fn original_destructive_source_paths_refuse_unknown_widths_and_unselected_descri
 
 #[test]
 fn source_possible_options_branch_over_admitted_widths_and_terminators() {
-    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     // Pure selected descriptor/source layout, without handler execution.
@@ -120,6 +119,7 @@ fn source_possible_options_branch_over_admitted_widths_and_terminators() {
             ..tcl_registry::hover::OptionSpec::DEFAULT
         },
     ];
+    crate::install_surfaces();
     let mut registry = CommandRegistry::build_default();
     registry.insert(tcl_registry::CommandSpec {
         name: "source-options",
@@ -316,11 +316,11 @@ fn source_completion_options_require_actual_nested_selector() {
 
 #[test]
 fn original_source_file_argument_keeps_available_forms_and_unknown_selectors() {
-    crate::install_surfaces();
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     // Selected source form only; no native file or accepted handler follows.
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
+    crate::install_surfaces();
     let current =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let older = tcl_registry::model::ingress::static_context_for("tcl8.4")
@@ -377,12 +377,12 @@ fn original_source_file_argument_keeps_available_forms_and_unknown_selectors() {
 
 #[test]
 fn original_invokehidden_options_keep_the_path_prefix_and_actual_availability() {
-    crate::install_surfaces();
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     // Native source anchor: native_event_original/source/8.6.18/tclInterp.c
     // OPT_INVOKEHID scans i=3 while the path remains original objv[2].
     use tcl_registry::InvocationWord::{Dynamic, Literal};
+    crate::install_surfaces();
     let current =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let older = tcl_registry::model::ingress::static_context_for("tcl8.4")

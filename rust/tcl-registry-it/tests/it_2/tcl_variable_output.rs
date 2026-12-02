@@ -42,9 +42,9 @@ fn outputs(
 
 #[test]
 fn literal_capture_groups_preserve_selected_successful_output_stores() {
-    super::install_surfaces();
     use InvocationWord::Literal as L;
     use VariableOutputCommitment::{Unchanged, Written};
+    super::install_surfaces();
     for environment in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         assert_eq!(
             outputs(
@@ -74,9 +74,9 @@ fn literal_capture_groups_preserve_selected_successful_output_stores() {
 
 #[test]
 fn tcl_word_run_outputs_follow_the_known_match() {
-    super::install_surfaces();
     use InvocationWord::Literal as L;
     use VariableOutputCommitment::{Unchanged, Written};
+    super::install_surfaces();
     for environment in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         for (subject, commitment) in [("word", Written), ("---", Unchanged)] {
             assert_eq!(
@@ -97,9 +97,9 @@ fn tcl_word_run_outputs_follow_the_known_match() {
 
 #[test]
 fn native_literal_matching_refines_only_proved_successful_stores() {
-    super::install_surfaces();
     use InvocationWord::{Dynamic, Expanded, Literal as L};
     use VariableOutputCommitment::{Unchanged, Written};
+    super::install_surfaces();
     for environment in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         assert_eq!(
             outputs(environment, "scan", &[L("42"), L("%d"), L("n")]),

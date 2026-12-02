@@ -211,8 +211,8 @@ fn explicit_control_surface_selects_completion_code_numeral_grammar() {
 #[test]
 #[allow(clippy::too_many_lines)] // descriptor layout matrix
 fn case_list_invocation_layout_is_registry_owned() {
-    super::install_surfaces();
     use tcl_registry::spec::CaseMatchMode;
+    super::install_surfaces();
     let reg = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let Some((_, two_arg)) = reg.case_invocation(
         "switch",
@@ -447,9 +447,9 @@ fn case_list_invocation_layout_is_registry_owned() {
 
 #[test]
 fn subjectless_case_list_defers_clause_flags_after_outer_value_options() {
-    super::install_surfaces();
     use tcl_registry::hover::{OptionSpec, OptionValue};
     use tcl_registry::spec::CaseListSpec;
+    super::install_surfaces();
 
     // This deliberately does not name `expect`: a future descriptor with
     // one value-taking outer option and one overlapping clause flag must

@@ -794,9 +794,9 @@ mod tests {
 
     #[test]
     fn clock_bootstrap_and_compiler_registration_keep_independent_evidence() {
-        crate::install_test_surface();
         use tcl_dialect::TclVersion;
         use tcl_native_model::InvocationDialect;
+        crate::install_test_surface();
 
         let registry = tcl_registry::CommandRegistry::build_default();
         let dialect = InvocationDialect::for_version(TclVersion::V8_6);

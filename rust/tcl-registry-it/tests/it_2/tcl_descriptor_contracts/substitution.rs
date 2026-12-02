@@ -20,13 +20,13 @@ use tcl_registry::substitution::SubstitutionKinds;
 
 #[test]
 fn native_runtime_option_declaration_matches_registry_surface_and_family_fold() {
-    crate::install_surfaces();
     // Native proof: naming.substitution.original-options-and-flag-families
     // docs/design/analysis/name-resolution-proofs/substitution-original-options-and-flag-families.md
     use tcl_registry::substitution::{
         NativeSubstitutionOptions, SubstitutionOptionError,
         SubstitutionTemplateSelection as Selection,
     };
+    crate::install_surfaces();
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let context = tcl_registry::model::ingress::static_context_for(engine);
         let dialect =
@@ -98,8 +98,8 @@ fn native_runtime_option_declaration_matches_registry_surface_and_family_fold() 
 
 #[test]
 fn native_template_selection_retains_flags_availability_and_unknown_operands() {
-    crate::install_surfaces();
     use tcl_registry::substitution::SubstitutionTemplateSelection as Selection;
+    crate::install_surfaces();
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let context = tcl_registry::model::ingress::static_context_for(profile);
         let dialect =
@@ -172,11 +172,11 @@ fn assert_substituted_template_declines(
 
 #[test]
 fn native_template_compiler_requires_original_simple_operand() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::{
         NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
         NativeCompilationSelection as Selection, NativeCompilationWordShape as Shape,
     };
+    crate::install_surfaces();
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let context = tcl_registry::model::ingress::static_context_for(profile);
         let dialect =

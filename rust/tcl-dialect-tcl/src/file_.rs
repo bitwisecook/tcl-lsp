@@ -1143,8 +1143,8 @@ mod tests {
 
     #[test]
     fn file_compiler_roster_matches_all_190_native_registration_windows() {
-        crate::install_test_surface();
         use tcl_dialect::TclVersion;
+        crate::install_test_surface();
         let registry = CommandRegistry::build_default();
         let fixtures = [
             (

@@ -266,7 +266,6 @@ fn logical_alias_destination_applicability_retains_source_purpose_and_unknown_fr
 
 #[test]
 fn dictionary_source_phase_keeps_generic_unknown_and_additional_effects() {
-    crate::install_surfaces();
     // An unknown callback and a variable write: the callback alone
     // carries no access for the additional effects to show.
     fn extra(
@@ -280,6 +279,7 @@ fn dictionary_source_phase_keeps_generic_unknown_and_additional_effects() {
         );
         footprint
     }
+    crate::install_surfaces();
     // The lenient profile spans 8.4, which has no `dict`.
     let ingress = tcl_registry::model::ingress::resolve_environment("tcl8.6");
     let context = ingress.default_context_registry();
@@ -434,8 +434,8 @@ fn source_descriptor_replacement_withdraws_parent_layout_requirement() {
 }
 #[test]
 fn conditional_list_ordinals_do_not_borrow_ascii_or_runtime_authority() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord;
+    crate::install_surfaces();
     let context = tcl_registry::model::ingress::static_context_for("tcl");
     let arguments = [InvocationWord::Dynamic];
     let selected =

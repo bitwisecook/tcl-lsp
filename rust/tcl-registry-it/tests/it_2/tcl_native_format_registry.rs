@@ -33,7 +33,6 @@ fn context() -> NativeCompilationContext {
 
 #[test]
 fn retained_original_words_keep_value_operand_visits_and_no_body_visits() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::{
         NativeBodyCompilation, NativeCompilationGrammar, NativeCompilationSpec,
         NativeCompilationSteps, NativeOriginalCompilerNameEffects,
@@ -41,6 +40,7 @@ fn retained_original_words_keep_value_operand_visits_and_no_body_visits() {
     use tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand;
     use tcl_registry::native_compiler_words::NativeCompilerWords;
     use tcl_registry::native_control_compilation::NativeControlPreparationStep;
+    crate::install_surfaces();
     let version = TclVersion::V9_0;
     let dialect = tcl_native_model::InvocationDialect::for_version(version);
     let source = tcl_lexer::SourceImage::native(b"format {%s%s} literal $cmd".as_slice());

@@ -62,8 +62,8 @@ fn apply_types_its_lambda_position_as_a_frame_boundary() {
 /// opts into `Structural`.
 #[test]
 fn body_kind_default_plain() {
-    super::install_surfaces();
     use tcl_registry::body_kind::BodyKind;
+    super::install_surfaces();
     let reg = CommandRegistry::build_default();
     assert_eq!(reg.get("set").unwrap().body_kind, BodyKind::Plain);
     assert_eq!(reg.get("if").unwrap().body_kind, BodyKind::Plain);
@@ -76,8 +76,8 @@ fn body_kind_default_plain() {
 /// enclosing block's data flow.
 #[test]
 fn body_kind_structural_marks() {
-    super::install_surfaces();
     use tcl_registry::body_kind::BodyKind;
+    super::install_surfaces();
     let reg = CommandRegistry::build_default();
     assert_eq!(reg.get("proc").unwrap().body_kind, BodyKind::Structural);
     assert_eq!(

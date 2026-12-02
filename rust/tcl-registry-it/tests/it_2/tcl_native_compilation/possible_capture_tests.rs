@@ -22,8 +22,8 @@ use tcl_registry::{VariableAliasFrame, script_body_flow::ScriptBodyFlow};
 
 #[test]
 fn possible_case_bodies_keep_unknown_subjects_without_accepting_bad_lists() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Literal};
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let dialect = tcl_native_model::InvocationDialect::of_profile(
         tcl_registry::model::ingress::resolve_environment("f5-irules").unit_profile(),

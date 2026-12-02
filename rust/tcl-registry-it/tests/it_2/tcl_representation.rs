@@ -20,9 +20,9 @@ use tcl_registry::representation::*;
 
 #[test]
 fn numeric_conversion_effects_require_the_authored_original_layout() {
-    super::install_surfaces();
     use tcl_native_model::InvocationDialect;
     use tcl_registry::{InvocationArguments, InvocationWord, InvocationWords};
+    super::install_surfaces();
     let operands = [InvocationWord::Dynamic];
     for environment in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let context = tcl_registry::model::ingress::static_context_for(environment);

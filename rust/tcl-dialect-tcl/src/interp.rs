@@ -1407,8 +1407,8 @@ mod tests {
     /// ambiguous option or a second path is an error that creates nothing.
     #[test]
     fn create_reads_the_c_option_scan() {
-        crate::install_test_surface();
         use ChildInterpreterSafety::{Inherited, Safe};
+        crate::install_test_surface();
         let named = |path: &str, safety| Some((Some(path.to_owned()), safety));
         assert_eq!(created(&["x", "-safe"]), named("x", Safe));
         assert_eq!(created(&["-safe", "--", "z"]), named("z", Safe));

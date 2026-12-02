@@ -36,50 +36,51 @@ fn capture_plan(source: &[u8], version: TclVersion) -> tcl_lexer::NativeScriptWo
     .unwrap()
 }
 
+const TABLES: [(TclVersion, &str); 5] = [
+    (
+        TclVersion::V8_4,
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../tcl-registry/tests/data/native_upvar_info_exists/8.4.20.txt"
+        )),
+    ),
+    (
+        TclVersion::V8_5,
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../tcl-registry/tests/data/native_upvar_info_exists/8.5.19.txt"
+        )),
+    ),
+    (
+        TclVersion::V8_6,
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../tcl-registry/tests/data/native_upvar_info_exists/8.6.18.txt"
+        )),
+    ),
+    (
+        TclVersion::V9_0,
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../tcl-registry/tests/data/native_upvar_info_exists/9.0.4.txt"
+        )),
+    ),
+    (
+        TclVersion::V9_1,
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../tcl-registry/tests/data/native_upvar_info_exists/9.1.0.txt"
+        )),
+    ),
+];
+
 #[test]
 fn original_exists_selection_matches_60_native_compiler_opcode_windows() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::{
         NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
         NativeCompilationSelection,
     };
-    let tables = [
-        (
-            TclVersion::V8_4,
-            include_str!(concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/../tcl-registry/tests/data/native_upvar_info_exists/8.4.20.txt"
-            )),
-        ),
-        (
-            TclVersion::V8_5,
-            include_str!(concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/../tcl-registry/tests/data/native_upvar_info_exists/8.5.19.txt"
-            )),
-        ),
-        (
-            TclVersion::V8_6,
-            include_str!(concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/../tcl-registry/tests/data/native_upvar_info_exists/8.6.18.txt"
-            )),
-        ),
-        (
-            TclVersion::V9_0,
-            include_str!(concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/../tcl-registry/tests/data/native_upvar_info_exists/9.0.4.txt"
-            )),
-        ),
-        (
-            TclVersion::V9_1,
-            include_str!(concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/../tcl-registry/tests/data/native_upvar_info_exists/9.1.0.txt"
-            )),
-        ),
-    ];
+    crate::install_surfaces();
     let registry = tcl_registry::CommandRegistry::build_default();
     let context = NativeCompilationContext {
         mode: NativeCompilationMode::BytecodeObject,
@@ -88,7 +89,7 @@ fn original_exists_selection_matches_60_native_compiler_opcode_windows() {
         catch_depth: Some(0),
     };
     let mut checked = 0;
-    for (version, table) in tables {
+    for (version, table) in TABLES {
         let dialect = tcl_native_model::InvocationDialect::for_version(version);
         let spec = registry
             .native_compilation_for_registration(

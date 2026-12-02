@@ -891,9 +891,9 @@ mod tests {
     /// 9.1.0 answer it.
     #[test]
     fn vsatisfies_requirement_count_follows_each_release_form() {
-        crate::install_test_surface();
         use tcl_native_model::InvocationDialect;
         use tcl_registry::InvocationWords;
+        crate::install_test_surface();
         let registry = CommandRegistry::build_default();
         let dialect = InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);
         for (arguments, accepted_on_84) in [
@@ -920,11 +920,11 @@ mod tests {
 
     #[test]
     fn package_ifneeded_stores_future_script_without_current_callback_effect() {
-        crate::install_test_surface();
         // Implementation contract: naming.package.ifneeded-current-effect-contract
         // docs/design/analysis/name-resolution-proofs/package-ifneeded-current-effect-contract.md
         use tcl_native_model::InvocationDialect;
         use tcl_registry::{CallbackKinds, InvocationWords, WorldStateDomain};
+        crate::install_test_surface();
         let registry = CommandRegistry::build_default();
         for release in tcl_dialect::TclVersion::ALL {
             let dialect = InvocationDialect::for_version(release);
@@ -971,10 +971,10 @@ mod tests {
 
     #[test]
     fn package_transition_grammar_is_contextual_and_queries_do_not_mutate() {
-        crate::install_test_surface();
         use tcl_native_model::InvocationDialect;
         use tcl_registry::model::binding::PackageTransition;
         use tcl_registry::{InvocationWords, StateTransition, TransitionSubject};
+        crate::install_test_surface();
         let registry = CommandRegistry::build_default();
         for release in tcl_dialect::TclVersion::ALL {
             let require = registry
@@ -1056,11 +1056,11 @@ mod tests {
     /// stays a registration.
     #[test]
     fn provide_query_and_vsatisfies_are_closed_read_only_selections() {
-        crate::install_test_surface();
         use tcl_native_model::InvocationDialect;
         use tcl_registry::source_navigation::SourcePackageQuery;
         use tcl_registry::world_effect::EffectAccessMode;
         use tcl_registry::{CallbackKinds, InvocationWord, InvocationWords, WorldStateDomain};
+        crate::install_test_surface();
         let registry = CommandRegistry::build_default();
         for release in tcl_dialect::TclVersion::ALL {
             let dialect = InvocationDialect::for_version(release);

@@ -79,7 +79,6 @@ fn an_override_with_an_unrelated_alias_keeps_its_own_identity() {
 /// many windows or fields hold it, and a rule that reads the list sees it.
 #[test]
 fn a_windowed_stamp_is_carried_and_listed_once() {
-    super::install_surfaces();
     use tcl_registry::lifecycle::Lifecycle;
     use tcl_registry::semantic_operation::SemanticOperationId;
     use tcl_registry::stamp_window::StampWindow;
@@ -98,6 +97,7 @@ fn a_windowed_stamp_is_carried_and_listed_once() {
         lifecycle: Lifecycle::introduced_in("9.0"),
         value: SemanticOperationId::Intrinsic(IntrinsicId::StringLength),
     }];
+    super::install_surfaces();
     let stamp = CodegenStamp::Codegen(CodegenHookId::Lassign);
     let length = CodegenStamp::Intrinsic(IntrinsicId::StringLength);
 
@@ -147,7 +147,6 @@ fn a_windowed_stamp_is_carried_and_listed_once() {
 /// identity where the target carries the same stamp, as a plain one does.
 #[test]
 fn a_windowed_stamp_records_the_target_s_identity_where_it_is_the_target_s_own() {
-    super::install_surfaces();
     use tcl_dialect::model::{Family, SurfaceQuery};
     use tcl_registry::lifecycle::Lifecycle;
     use tcl_registry::stamp_window::StampWindow;
@@ -156,6 +155,7 @@ fn a_windowed_stamp_records_the_target_s_identity_where_it_is_the_target_s_own()
         lifecycle: Lifecycle::introduced_in("9.0"),
         value: CodegenHookId::Lassign,
     }];
+    super::install_surfaces();
     let registry = registry_with(CommandSpec {
         name: "vendor::unpack",
         alias_of: Some("lassign"),

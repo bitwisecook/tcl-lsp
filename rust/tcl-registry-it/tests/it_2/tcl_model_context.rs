@@ -117,8 +117,8 @@ fn a_redeclared_name_answers_nearest_wins() {
 
 #[test]
 fn declared_traits_and_effects_answer_under_the_security_floor() {
-    crate::install_surfaces();
     use tcl_registry::side_effects::SideEffectTarget;
+    crate::install_surfaces();
     let registry = &CommandRegistry::build_default();
     let mutation = SideEffect {
         target: SideEffectTarget::Variable,

@@ -362,12 +362,12 @@ mod tests {
 
     #[test]
     fn original_jim_inventory_keeps_core_options_and_namespace_forwarding_separate() {
-        crate::install_test_surface();
         // Native proof: naming.info.original-root-and-explicit-nons-command-inventory
         // docs/design/analysis/name-resolution-proofs/info-original-root-and-explicit-nons-command-inventory.md
         // Pure selection is separate from actual table-key ownership and helper execution.
         use NativeJimCommandInventory::{Flat, NamespaceHelper, WrongArguments};
         use NativeJimInfoScope::{DirectCore, NamespaceAware};
+        crate::install_test_surface();
         let selected = |scope: NativeJimInfoScope, words: &[&[u8]], namespace: &[u8]| {
             scope.command_inventory(words.len(), words.first().copied(), namespace)
         };
@@ -655,10 +655,10 @@ mod tests {
     }
     #[test]
     fn inventory_preflight_keeps_namespace_unavailable_until_the_reached_stage() {
-        crate::install_test_surface();
         use tcl_registry::native_jim_info::{
             NativeJimCommandInventory as Inventory, NativeJimInfoScope as Scope,
         };
+        crate::install_test_surface();
         assert_eq!(
             Scope::DirectCore.command_inventory_preflight(0, None),
             Some(Inventory::Flat {

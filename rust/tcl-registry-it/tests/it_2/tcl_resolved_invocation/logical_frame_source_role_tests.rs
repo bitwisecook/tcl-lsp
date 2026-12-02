@@ -234,8 +234,8 @@ fn derived_queries_abstain_on_a_computed_head_and_an_absent_command() {
 /// operand like any other.
 #[test]
 fn derived_queries_abstain_on_words_they_cannot_read() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let context = derived_context("tcl8.6");
     let resolve = |head: &'static str,
@@ -450,8 +450,8 @@ const COMPUTED_WORD_CORPUS: &[(&str, &[tcl_registry::InvocationWord<'static>])] 
 /// decides between a position and an abstention.
 #[test]
 fn arg_roles_agree_with_the_registry_role_answer_on_computed_words() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::Literal;
+    crate::install_surfaces();
     let corpus = COMPUTED_WORD_CORPUS;
     for (profile, &(name, arguments)) in ["tcl8.6", "tcl9.0"]
         .into_iter()
@@ -505,8 +505,8 @@ fn arg_roles_agree_with_the_registry_role_answer_on_computed_words() {
 /// `return_type_for_call` answers over the source text.
 #[test]
 fn return_type_reads_a_computed_word_as_its_source_spelling_reads() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Literal};
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let context = derived_context("tcl9.0");
     let corpus: &[(&str, &[tcl_registry::InvocationWord<'static>], &[&str])] = &[

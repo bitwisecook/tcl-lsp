@@ -82,10 +82,10 @@ fn selected_logical_result_binding_axis_keeps_native_effects_unknown() {
 }
 #[test]
 fn structured_conditional_and_output_roles_keep_unknown_payloads() {
-    crate::install_surfaces();
     // naming.source.authored-registry-role-projection
     // docs/design/analysis/name-resolution-proofs/authored-registry-role-projection.md
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
+    crate::install_surfaces();
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let owner = tcl_registry::model::ingress::static_context_for(profile);
         let dialect =

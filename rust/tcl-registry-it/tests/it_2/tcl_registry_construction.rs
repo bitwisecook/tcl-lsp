@@ -89,11 +89,11 @@ fn tcl9_commands_gated_to_tcl90() {
 
 #[test]
 fn timerate_registered_with_body_and_int_hint() {
-    super::install_surfaces();
     // `timerate` measures the rate of execution of a script.
     use tcl_registry::arg_role::ArgRole;
     use tcl_registry::side_effects::SideEffectTarget;
     use tcl_registry::types::TclType;
+    super::install_surfaces();
     let reg = CommandRegistry::build_default();
     let spec = reg.get("timerate").expect("timerate registered");
     assert_eq!(spec.name, "timerate");

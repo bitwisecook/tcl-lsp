@@ -22,11 +22,11 @@ use super::*;
 
 #[test]
 fn original_selected_completion_keeps_descriptor_and_argument_grammar_independent() {
-    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     // A source completion shape is not a reached handler or Normal receipt.
     use tcl_registry::registry::InvocationCompletion;
+    crate::install_surfaces();
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();

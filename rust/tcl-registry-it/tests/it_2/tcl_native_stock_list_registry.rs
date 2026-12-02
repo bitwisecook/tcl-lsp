@@ -163,9 +163,9 @@ fn stock_length_native_same_object_matrix() {
 
 #[test]
 fn unknown_stock_cache_and_empty_preservation_do_not_mint_list() {
-    crate::install_surfaces();
     use NativeStockListCacheDisposition as Cache;
     use NativeStockListInputClass as Class;
+    crate::install_surfaces();
     let operands = [InvocationWord::Dynamic];
     for environment in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let (mut facts, dialect) = selected("llength", &operands, environment);
@@ -205,11 +205,11 @@ fn unknown_stock_cache_and_empty_preservation_do_not_mint_list() {
 
 #[test]
 fn empty_list_root_provider_requires_generic_normal_result() {
-    crate::install_surfaces();
     // Native proof: naming.list.empty-result-compiled-pool-reuse
     // docs/design/analysis/name-resolution-proofs/list.empty-result-compiled-pool-reuse.md
 
     use tcl_registry::list_object_methods::NativeListMethod;
+    crate::install_surfaces();
     let operands = [];
     for environment in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let (facts, dialect) = selected("list", &operands, environment);
@@ -249,13 +249,13 @@ fn empty_list_root_provider_requires_generic_normal_result() {
 
 #[test]
 fn original_jim_source_length_requires_its_own_dialect_and_physical_class() {
-    crate::install_surfaces();
     // Native proof: naming.list.original-jim-source-length-conversion
     // docs/design/analysis/name-resolution-proofs/list-original-jim-source-length-conversion.md
     // This pure policy selects conversion; it does not supply a Source object or context.
     use NativeObjectLengthAction as Action;
     use NativeStockListCacheDisposition as Cache;
     use NativeStockListInputClass as Class;
+    crate::install_surfaces();
     let operands = [InvocationWord::Dynamic];
     let (facts, jim) = selected("llength", &operands, "jim");
     let protocol = jim.native_object_length_protocol().unwrap();

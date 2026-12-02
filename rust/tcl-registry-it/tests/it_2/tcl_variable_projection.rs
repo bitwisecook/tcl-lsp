@@ -247,10 +247,10 @@ fn variable_write_projection_does_not_infer_roles_from_an_unrelated_resolver() {
 /// widens the frame.
 #[test]
 fn variable_read_projection_names_a_destroyers_targets() {
-    super::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     use tcl_registry::InvocationWord::{Dynamic, Literal};
+    super::install_surfaces();
     let reg = CommandRegistry::build_default();
     for (arguments, expected) in [
         (vec![Literal("x")], vec!["x"]),

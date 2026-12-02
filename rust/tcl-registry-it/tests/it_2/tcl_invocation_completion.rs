@@ -104,8 +104,8 @@ fn invocation_completion_is_registry_owned() {
 
 #[test]
 fn source_completion_preserves_dynamic_options_and_pending_return_depth() {
-    super::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Literal};
+    super::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let result = [Literal("-level"), Literal("1"), Dynamic];
     assert_eq!(
@@ -148,8 +148,8 @@ fn source_completion_preserves_dynamic_options_and_pending_return_depth() {
 
 #[test]
 fn exact_return_options_and_process_exit_are_registry_owned() {
-    super::install_surfaces();
     use tcl_registry::completion::CompletionCode;
+    super::install_surfaces();
 
     let reg = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     // Oracle (tclsh 8.6/9.0): the default -level 1 return is caught by
@@ -229,9 +229,9 @@ fn exact_return_options_and_process_exit_are_registry_owned() {
 
 #[test]
 fn exit_status_completion_follows_the_release_specific_tcl_oracle() {
-    super::install_surfaces();
     use tcl_registry::completion::CompletionCode;
     use tcl_registry::invocation_words::{InvocationArguments, InvocationWord};
+    super::install_surfaces();
 
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6"] {
         let reg = tcl_registry::model::ingress::static_context_for(dialect).commands();
@@ -322,8 +322,8 @@ fn exit_status_completion_follows_the_release_specific_tcl_oracle() {
 
 #[test]
 fn exact_return_option_shapes_follow_the_tcl86_and_tcl90_oracle() {
-    super::install_surfaces();
     use tcl_registry::completion::CompletionCode;
+    super::install_surfaces();
 
     // Tcl parses an option only when a following argv word can supply its
     // value. A lone option-shaped word is therefore return's sole result;
@@ -382,8 +382,8 @@ fn exact_return_option_shapes_follow_the_tcl86_and_tcl90_oracle() {
 
 #[test]
 fn exact_invalid_arity_of_known_terminators_is_tcl_error() {
-    super::install_surfaces();
     use tcl_registry::completion::CompletionCode;
+    super::install_surfaces();
 
     // The descriptor of a well-formed call must never hide Tcl's prior
     // arity validation.  This table covers every fixed-arity terminating
@@ -412,9 +412,9 @@ fn exact_invalid_arity_of_known_terminators_is_tcl_error() {
 
 #[test]
 fn exact_return_source_words_distinguish_literals_from_substitution() {
-    super::install_surfaces();
     use tcl_registry::completion::CompletionCode;
     use tcl_registry::invocation_words::{InvocationArguments, InvocationWord};
+    super::install_surfaces();
 
     // Tcl 8.6 and 9.0 oracle: braces keep `$code` and `\\x32` literal,
     // while a bare/quoted substitution remains unknown and a decoded bare
@@ -488,8 +488,8 @@ fn exact_return_source_words_distinguish_literals_from_substitution() {
 
 #[test]
 fn exact_completion_counts_positionals_after_known_selector_and_terminator() {
-    super::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Literal};
+    super::install_surfaces();
     let registry = CommandRegistry::build_default();
     let extra_names = [Literal("create"), Literal("--"), Dynamic, Dynamic];
     assert_eq!(

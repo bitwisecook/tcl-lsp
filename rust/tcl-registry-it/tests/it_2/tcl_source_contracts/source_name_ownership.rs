@@ -20,8 +20,8 @@ use tcl_registry::source_name_ownership::{SourceNameOwnershipPurpose, SourceRole
 
 #[test]
 fn trace_registration_source_exclusion_keeps_subject_ingress_and_existing_purposes() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, KnownBytes, Literal};
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
     let dialect = tcl_native_model::InvocationDialect::of_profile(profile);
@@ -102,8 +102,8 @@ fn trace_registration_source_exclusion_keeps_subject_ingress_and_existing_purpos
 
 #[test]
 fn nominal_command_hazards_keep_literal_source_ordinals_without_availability() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
+    crate::install_surfaces();
     let context = tcl_registry::model::ingress::static_context_for("f5-irules");
     for (arguments, expected) in [
         (
@@ -147,8 +147,8 @@ fn nominal_command_hazards_keep_literal_source_ordinals_without_availability() {
 
 #[test]
 fn nominal_alias_replacements_keep_original_target_and_prefix_ordinals() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
+    crate::install_surfaces();
     let context = tcl_registry::model::ingress::static_context_for("f5-irules");
     for (arguments, replacement) in [
         (

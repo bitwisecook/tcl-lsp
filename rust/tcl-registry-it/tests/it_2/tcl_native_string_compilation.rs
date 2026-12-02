@@ -24,8 +24,8 @@ use tcl_syntax::native_string::NativeStringProtocol;
 
 #[test]
 fn monolithic_member_refinement_uses_the_exact_rooted_registration_descriptor() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::NativeCompilationGrammar;
+    crate::install_surfaces();
     let mut registry = tcl_registry::CommandRegistry::build_default();
     let dialect = tcl_native_model::InvocationDialect::for_version(TclVersion::V8_4);
     let shipped = registry
@@ -74,8 +74,8 @@ fn monolithic_member_refinement_uses_the_exact_rooted_registration_descriptor() 
 
 #[test]
 fn monolithic_match_member_projection_preserves_registration_and_original_token_scope() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::NativeCompilationGrammar;
+    crate::install_surfaces();
     let registry = tcl_registry::CommandRegistry::build_default();
     for profile_name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let profile = tcl_dialect::DialectProfile::find(profile_name).unwrap();

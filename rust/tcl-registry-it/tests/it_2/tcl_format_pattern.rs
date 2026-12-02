@@ -29,8 +29,8 @@ use tcl_registry::{
 /// *family* from `format_string_type`.
 #[test]
 fn format_string_args_cover_every_family() {
-    super::install_surfaces();
     use tcl_registry::patterns::FormatType;
+    super::install_surfaces();
     let reg = tcl_registry::model::ingress::static_context_for("tcl9.1").commands();
     let found = |name: &str, args: &[&str]| -> Vec<(usize, FormatType, bool)> {
         reg.format_string_args(name, args)
@@ -96,9 +96,9 @@ fn format_string_args_cover_every_family() {
 
 #[test]
 fn source_aware_format_layouts_abstain_only_while_option_selection_is_dynamic() {
-    super::install_surfaces();
     use tcl_registry::invocation_words::{InvocationArguments, InvocationWord};
     use tcl_registry::patterns::FormatType;
+    super::install_surfaces();
 
     let dynamic_prefix = [
         InvocationWord::Dynamic,
@@ -170,9 +170,9 @@ fn source_aware_format_layouts_abstain_only_while_option_selection_is_dynamic() 
 
 #[test]
 fn clock_format_keeps_fixed_payload_and_option_selection_separate() {
-    super::install_surfaces();
     use tcl_registry::invocation_words::{InvocationArguments, InvocationWord};
     use tcl_registry::patterns::FormatType;
+    super::install_surfaces();
     let clock = [
         InvocationWord::Literal("format"),
         InvocationWord::Dynamic,
@@ -210,8 +210,8 @@ fn clock_format_keeps_fixed_payload_and_option_selection_separate() {
 
 #[test]
 fn source_aware_pattern_layouts_abstain_for_dynamic_leading_options() {
-    super::install_surfaces();
     use tcl_registry::invocation_words::{InvocationArguments, InvocationWord};
+    super::install_surfaces();
 
     let dynamic_prefix = [
         InvocationWord::Dynamic,
@@ -262,9 +262,9 @@ fn source_aware_pattern_layouts_abstain_for_dynamic_leading_options() {
 
 #[test]
 fn source_aware_pattern_layouts_accept_proven_options_and_terminators() {
-    super::install_surfaces();
     use tcl_registry::invocation_words::{InvocationArguments, InvocationWord};
     use tcl_registry::patterns::{PatternArg, PatternType};
+    super::install_surfaces();
 
     let regexp_start = [
         InvocationWord::Literal("-start"),
@@ -314,9 +314,9 @@ fn source_aware_pattern_layouts_accept_proven_options_and_terminators() {
 
 #[test]
 fn source_aware_pattern_layouts_respect_release_and_reserved_suffixes() {
-    super::install_surfaces();
     use tcl_registry::invocation_words::{InvocationArguments, InvocationWord};
     use tcl_registry::patterns::{PatternArg, PatternType};
+    super::install_surfaces();
 
     let strict_abbreviation = [
         InvocationWord::Literal("-sta"),
@@ -440,7 +440,6 @@ fn mutated_pattern_layout_roles(
 /// and all generic consumers receive the new answer unchanged.
 #[test]
 fn source_aware_pattern_and_format_queries_follow_mutated_descriptors() {
-    super::install_surfaces();
     const SPEC: CommandSpec = CommandSpec {
         name: "mutated-pattern-format-owner",
         options: MUTATED_PATTERN_OPTIONS,
@@ -452,6 +451,7 @@ fn source_aware_pattern_and_format_queries_follow_mutated_descriptors() {
     };
     use tcl_registry::invocation_words::{InvocationArguments, InvocationWord};
     use tcl_registry::patterns::{FormatType, PatternArg, PatternType};
+    super::install_surfaces();
 
     assert_eq!(
         mutated_pattern_literal_roles(&["-skip", "1", "a", "s", "replacement"]),
@@ -559,9 +559,9 @@ fn pattern_roles_follow_declared_option_prefixes() {
 
 #[test]
 fn source_aware_lsearch_pattern_layout_respects_outer_option_boundary() {
-    super::install_surfaces();
     use tcl_registry::invocation_words::{InvocationArguments, InvocationWord};
     use tcl_registry::patterns::{PatternArg, PatternType};
+    super::install_surfaces();
 
     // Tcl's `Tcl_LsearchObjCmd` has used `for (i = 1; i < objc - 2;
     // i++)` since 8.4: it stops scanning exactly when list and pattern
@@ -618,8 +618,8 @@ fn source_aware_lsearch_pattern_layout_respects_outer_option_boundary() {
 
 #[test]
 fn lsearch_pattern_resolver_uses_profiled_options_and_the_reserved_suffix() {
-    super::install_surfaces();
     use tcl_registry::patterns::{PatternArg, PatternType};
+    super::install_surfaces();
 
     // These are oracle-shaped against Tcl's `i < objc - 2` scanner.  The
     // first two words of the short form are list + pattern, even though
@@ -723,9 +723,9 @@ fn lsearch_pattern_resolver_uses_profiled_options_and_the_reserved_suffix() {
 
 #[test]
 fn source_aware_lsearch_dynamic_prefix_and_suffix_have_distinct_obligations() {
-    super::install_surfaces();
     use tcl_registry::invocation_words::{InvocationArguments, InvocationWord};
     use tcl_registry::patterns::{PatternArg, PatternType};
+    super::install_surfaces();
 
     for dialect in ["tcl8.6", "tcl9.0"] {
         let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();

@@ -178,11 +178,11 @@ fn selected_variable_receiver_form_keeps_array_argv_combined_and_aliases_separat
 
 #[test]
 fn authored_receiver_form_does_not_require_native_procedure_acceptance() {
-    crate::install_surfaces();
     // Implementation contract: naming.vendor.original-registry-metadata
     // docs/design/analysis/name-resolution-proofs/vendor-original-registry-metadata.md
     use VariableReceiverOperandForm::Combined;
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal, Opaque};
+    crate::install_surfaces();
     let mut registry = tcl_registry::CommandRegistry::build_default();
     registry.insert(CommandSpec {
         name: "authored-definer",
@@ -380,10 +380,10 @@ fn original_trace_receiver_forms_select_variable_grammar_ordinals_and_release() 
 
 #[test]
 fn original_trace_subject_extent_preserves_counted_original_and_independent_array_form() {
-    crate::install_surfaces();
     // Native proof: naming.variable.trace-subject-counted-zero-address
     // docs/design/analysis/name-resolution-proofs/trace-subject-counted-zero-address.md
     use tcl_syntax::naming::{NativeNameProtocol, NativeVariableInputForm};
+    crate::install_surfaces();
     for version in tcl_dialect::TclVersion::ALL {
         let protocol = NativeNameProtocol::C(version);
         let NativeVariableInputForm::Combined(selected) = VariableReceiverOperandForm::TraceSubject

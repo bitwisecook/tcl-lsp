@@ -22,10 +22,10 @@ use super::*;
 
 #[test]
 fn original_case_pattern_layout_keeps_unknown_payloads_and_actual_option_windows() {
-    crate::install_surfaces();
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
+    crate::install_surfaces();
     let current =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let older = tcl_registry::model::ingress::static_context_for("tcl8.4")
@@ -87,10 +87,10 @@ fn original_case_pattern_layout_keeps_unknown_payloads_and_actual_option_windows
 
 #[test]
 fn source_clause_roles_keep_resolver_roles_and_actual_availability() {
-    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     use tcl_registry::InvocationWord::{Expanded, Literal};
+    crate::install_surfaces();
     let current =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let older = tcl_registry::model::ingress::resolve_environment("tcl8.4")
@@ -257,8 +257,8 @@ fn authored_case_layout_retains_dynamic_subject_and_exact_control_words() {
 
 #[test]
 fn source_case_clause_projection_keeps_counted_bytes_and_unknown_option_selection() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Expanded, KnownBytes, Literal};
+    crate::install_surfaces();
     for environment in ["tcl8.4", "tcl8.6", "tcl9.1", "jim", "f5-irules"] {
         let context = tcl_registry::model::ingress::resolve_environment(environment)
             .default_context_registry();
@@ -342,10 +342,10 @@ fn source_case_clause_projection_keeps_counted_bytes_and_unknown_option_selectio
 
 #[test]
 fn authored_source_shape_advice_keeps_unknown_payloads_and_selected_dialect() {
-    crate::install_surfaces();
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
+    crate::install_surfaces();
     for environment in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let context = tcl_registry::model::ingress::resolve_environment(environment)
             .default_context_registry();

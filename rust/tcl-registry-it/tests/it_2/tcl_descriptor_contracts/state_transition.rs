@@ -228,11 +228,11 @@ fn dynamic_alias_cases() -> &'static [(
 /// their declared domain; a consumer never binds a name it cannot read.
 #[test]
 fn alias_and_binding_resolvers_abstain_on_a_dynamic_word() {
-    crate::install_surfaces();
     // Implementation contract: naming.invocation.effective-transition-operands
     // docs/design/analysis/name-resolution-proofs/effective-transition-operands.md
     use StateTransitionDomain::VariableCells;
     use tcl_registry::InvocationWord::{Dynamic, Literal};
+    crate::install_surfaces();
     let context = tcl_registry::model::ingress::static_context_for("tcl9.0");
     let registry = context.commands();
     let dialect = tcl_native_model::InvocationDialect::of_profile(registry.profile().unwrap());

@@ -177,10 +177,10 @@ fn hidden_invocation_global_takes_precedence_and_unknown_options_stay_unknown() 
 }
 #[test]
 fn completion_boundaries_distinguish_registration_from_later_procedure_entry() {
-    super::install_surfaces();
     use tcl_registry::completion::{
         CompletionBoundary, CompletionBoundarySite, CompletionConversion,
     };
+    super::install_surfaces();
     let registry = CommandRegistry::build_default();
     for (command, arguments, expected) in [
         ("catch", vec!["body"], CompletionBoundary::CATCH),
@@ -282,8 +282,8 @@ fn definition_namespaces_and_deferred_receiver_bodies_are_distinct() {
 }
 #[test]
 fn alias_target_owner_selects_global_and_current_namespace_coordinates() {
-    super::install_surfaces();
     use tcl_dialect::model::{Family, SurfaceQuery};
+    super::install_surfaces();
     let registry = CommandRegistry::build_default();
     for (command, frame) in [
         ("global", EvaluationFrame::Global),
@@ -305,8 +305,8 @@ fn alias_target_owner_selects_global_and_current_namespace_coordinates() {
 /// (`script-parameters-design.md`, tclsh 8.4.20 to 9.1.0).
 #[test]
 fn script_argument_context_places_each_measured_wrapper_shape() {
-    super::install_surfaces();
     use tcl_registry::hover::ScriptTiming;
+    super::install_surfaces();
     let registry = CommandRegistry::build_default();
     let dialect = Some(tcl_dialect::model::SurfaceQuery::core(
         tcl_dialect::model::Family::Tcl,

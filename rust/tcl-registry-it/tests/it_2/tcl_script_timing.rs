@@ -31,7 +31,6 @@ fn callback_metadata_registry() -> CommandRegistry {
 
 #[test]
 fn script_timing_is_exact_for_mixed_immediate_and_deferred_arguments() {
-    super::install_surfaces();
     use tcl_registry::hover::{OptionSpec, OptionValue, ScriptTiming};
 
     static OPTIONS: &[OptionSpec] = &[OptionSpec {
@@ -40,6 +39,7 @@ fn script_timing_is_exact_for_mixed_immediate_and_deferred_arguments() {
         detail: "stored callback",
         ..OptionSpec::DEFAULT
     }];
+    super::install_surfaces();
     let mut reg = CommandRegistry::build_default();
     reg.insert(CommandSpec {
         name: "mixed-script-timing",
@@ -66,9 +66,9 @@ fn script_timing_is_exact_for_mixed_immediate_and_deferred_arguments() {
 
 #[test]
 fn typed_callback_inputs_do_not_override_argument_sensitive_timing() {
-    super::install_surfaces();
     use tcl_registry::hover::ScriptTiming;
     use tcl_registry::{CallbackTaintInput, InvocationWord, InvocationWords};
+    super::install_surfaces();
     let mut registry = CommandRegistry::build_default();
     registry.insert(CommandSpec {
         name: "timed-callback",
@@ -104,8 +104,8 @@ fn typed_callback_inputs_do_not_override_argument_sensitive_timing() {
 
 #[test]
 fn legacy_trace_prefix_timing_requires_a_release_with_that_form() {
-    super::install_surfaces();
     use tcl_registry::hover::ScriptTiming;
+    super::install_surfaces();
     for (profile, available) in [
         ("tcl8.4", true),
         ("tcl8.5", true),
@@ -130,8 +130,8 @@ fn legacy_trace_prefix_timing_requires_a_release_with_that_form() {
 
 #[test]
 fn option_timing_resolver_overrides_static_default_for_bibtex_input_mode() {
-    super::install_surfaces();
     use tcl_registry::hover::ScriptTiming;
+    super::install_surfaces();
 
     let reg = callback_metadata_registry();
     let in_memory = ["-recordcommand", "record", "@book{x}"];

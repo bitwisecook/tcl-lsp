@@ -183,11 +183,11 @@ fn which_roles_use_the_selected_option_order_and_reserved_final_name() {
 
 #[test]
 fn namespace_basic_members_use_versioned_private_invocation_protocol() {
-    crate::install_test_surface();
     use tcl_registry::native_compilation::{
         NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
         NativeCompilationSelection, NativeCompilationWordShape,
     };
+    crate::install_test_surface();
     for version in tcl_dialect::TclVersion::ALL {
         let dialect = tcl_native_model::InvocationDialect::of_profile(
             tcl_dialect::DialectProfile::find(version.dialect_profile_name()).unwrap(),
@@ -270,10 +270,10 @@ fn namespace_path_keeps_its_tcl_list_operand_whole() {
 
 #[test]
 fn original_namespace_delete_roles_require_cardinality_without_requiring_text_values() {
-    crate::install_test_surface();
     // naming.namespace.original-fresh-namespace-deletion
     // docs/design/analysis/name-resolution-proofs/namespace-original-fresh-deletion.md
     use tcl_registry::{ArgRole, InvocationWord, InvocationWords};
+    crate::install_test_surface();
     for version in tcl_dialect::TclVersion::ALL {
         let dialect = tcl_native_model::InvocationDialect::for_version(version);
         let registry =
@@ -356,7 +356,6 @@ fn original_namespace_delete_effects_hand_only_legacy_state_to_the_recursive_tra
 
 #[test]
 fn original_namespace_delete_keeps_independent_policy_writes_and_trace_callbacks() {
-    crate::install_test_surface();
     // naming.namespace.original-fresh-namespace-deletion
     // docs/design/analysis/name-resolution-proofs/namespace-original-fresh-deletion.md
     use tcl_registry::world_effect::{
@@ -370,6 +369,7 @@ fn original_namespace_delete_keeps_independent_policy_writes_and_trace_callbacks
         StaticNamespaceScope::Current,
         StaticSubjectScope::Wildcard,
     )];
+    crate::install_test_surface();
     let mut registry = tcl_registry::CommandRegistry::build_default();
     registry.insert(tcl_registry::CommandSpec {
         world_effects: tcl_registry::knowledge::Knowledge::Partial(WorldEffectDescriptor {
@@ -405,9 +405,9 @@ fn original_namespace_delete_keeps_independent_policy_writes_and_trace_callbacks
 /// and rejects `-parameters`, which 8.6+ accept.
 #[test]
 fn only_a_literal_valid_ensemble_create_names_its_command() {
-    crate::install_test_surface();
     use tcl_dialect::TclVersion;
     use tcl_registry::state_transition::EnsembleCommandName;
+    crate::install_test_surface();
     let created = |version: Option<TclVersion>, words: &[&str]| {
         let arguments = InvocationArguments::literals(words);
         let arguments = match version {
@@ -483,9 +483,9 @@ fn only_a_literal_valid_ensemble_create_names_its_command() {
 /// lookup from it in 8.6+ (evidence/tcl/ensemble-call-dispatches-its-target.md).
 #[test]
 fn literal_ensemble_create_freezes_its_dispatch_table() {
-    crate::install_test_surface();
     use tcl_dialect::TclVersion;
     use tcl_registry::state_transition::EnsembleDispatchTarget::{Qualified, Relative};
+    crate::install_test_surface();
     let dispatch = |version: TclVersion, words: &[&str]| {
         super::literal_ensemble_dispatch(
             InvocationArguments::literals(words)
@@ -740,8 +740,8 @@ fn upvar_forms_own_the_release_specific_zero_pair_arity() {
 
 #[test]
 fn upvar_forms_preserve_namespace_and_repeated_local_roles() {
-    crate::install_test_surface();
     use tcl_registry::ArgRole;
+    crate::install_test_surface();
 
     let authored = spec();
     let upvar = authored

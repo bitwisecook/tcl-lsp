@@ -47,11 +47,11 @@ fn selection(
 
 #[test]
 fn string_and_list_append_compilers_preserve_native_release_and_frame_rules() {
-    crate::install_surfaces();
     use NativeCompilationFrame::{ProcedureCode, ScriptCode};
     use NativeCompilationSelection::{Generic, Inline};
     use NativeCompilationWordShape::{Literal, Substituted};
     use tcl_registry::InvocationWord::{Dynamic, Literal as Word};
+    crate::install_surfaces();
     for (version, modern, latest) in [
         (TclVersion::V8_4, false, false),
         (TclVersion::V8_5, false, false),
@@ -142,8 +142,8 @@ fn string_and_list_append_compilers_preserve_native_release_and_frame_rules() {
 
 #[test]
 fn expanded_list_append_requires_the_actual_tcl91_native_protocol() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Expanded, Literal};
+    crate::install_surfaces();
     let value_shapes = [
         NativeCompilationWordShape::Literal,
         NativeCompilationWordShape::Expanded,

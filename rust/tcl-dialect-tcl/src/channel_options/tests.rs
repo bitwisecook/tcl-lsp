@@ -120,7 +120,6 @@ fn channel_boolean_setters_use_the_strict_string_acceptor() {
 
 #[test]
 fn channel_boolean_setters_match_reference_tcl() {
-    crate::install_test_surface();
     const SCRIPT: &str = r"set original [fconfigure stdout -blocking]
 set results {}
 foreach value {0 1 true FALSE t of 2 -1 0x1 01 { 1} 1.0 o {}} {
@@ -129,6 +128,7 @@ foreach value {0 1 true FALSE t of 2 -1 0x1 01 { 1} 1.0 o {}} {
 fconfigure stdout -blocking $original
 puts [list [info patchlevel] $results]
 ";
+    crate::install_test_surface();
     for version in TclVersion::ALL {
         let Some(interpreter) = tcl_test_support::witness_tclsh(version) else {
             continue;
@@ -147,8 +147,8 @@ puts [list [info patchlevel] $results]
 
 #[test]
 fn channel_value_grammars_preserve_prefixes_lists_and_unknown_contexts() {
-    crate::install_test_surface();
     use ChannelValueValidation::{Invalid, Unknown, Valid};
+    crate::install_test_surface();
     let version = Some(TclVersion::V9_0);
     for value in ["f", "line", "n"] {
         assert_eq!(
@@ -282,8 +282,8 @@ fn configuration_validation_keeps_effective_offsets_and_driver_uncertainty() {
 
 #[test]
 fn unselected_list_reader_refusal_is_not_an_invalid_channel_value() {
-    crate::install_test_surface();
     use ChannelValueValidation::{Invalid, Unknown, Valid};
+    crate::install_test_surface();
     assert_eq!(
         ChannelValueGrammar::Translation.validate(r"\x6c\x66", None),
         Unknown
@@ -385,8 +385,8 @@ fn empty_channel_masks_preserve_create_release_and_postevent_constraints() {
 
 #[test]
 fn directionless_translation_preserves_only_provable_value_errors() {
-    crate::install_test_surface();
     use ChannelValueValidation::{Invalid, Unknown};
+    crate::install_test_surface();
     for version in TclVersion::ALL {
         for value in ["bad", "bad bad", "bad lf"] {
             assert_eq!(
@@ -419,7 +419,6 @@ fn directionless_translation_preserves_only_provable_value_errors() {
 
 #[test]
 fn channel_empty_masks_and_directionless_values_match_reference_tcl() {
-    crate::install_test_surface();
     const SCRIPT: &str = r#"if {![llength [info commands chan]]} {
     puts {chan unavailable}
     exit
@@ -448,6 +447,7 @@ foreach mode {{} read write {read write}} {
     close $c
 }
 "#;
+    crate::install_test_surface();
     for version in TclVersion::ALL {
         let Some(interpreter) = tcl_test_support::witness_tclsh(version) else {
             continue;

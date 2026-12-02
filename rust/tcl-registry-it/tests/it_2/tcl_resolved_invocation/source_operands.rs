@@ -173,10 +173,10 @@ fn source_enum_projection_keeps_literal_and_native_byte_facets_separate() {
 
 #[test]
 fn authored_source_patterns_keep_selected_context_and_option_languages() {
-    crate::install_surfaces();
     // naming.core.original-pattern-retained-context
     // docs/design/analysis/name-resolution-proofs/original-pattern-retained-context.md
     use tcl_registry::InvocationWord::{Dynamic, Literal};
+    crate::install_surfaces();
     let driver =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
     let older =
@@ -250,11 +250,11 @@ fn authored_source_patterns_keep_selected_context_and_option_languages() {
 
 #[test]
 fn authored_source_patterns_keep_payload_unknown_and_refuse_uncertain_layout() {
-    crate::install_surfaces();
     // naming.core.original-pattern-retained-context
     // docs/design/analysis/name-resolution-proofs/original-pattern-retained-context.md
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
     use tcl_registry::patterns::PatternType::{Glob, Regex};
+    crate::install_surfaces();
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
     let dialect =
@@ -333,10 +333,10 @@ fn authored_source_patterns_keep_payload_unknown_and_refuse_uncertain_layout() {
 
 #[test]
 fn authored_source_formats_keep_selected_context_and_effective_ordinals() {
-    crate::install_surfaces();
     // naming.core.original-inlay-retained-context
     // docs/design/analysis/name-resolution-proofs/original-inlay-retained-context.md
     use tcl_registry::InvocationWord::{Dynamic, Literal};
+    crate::install_surfaces();
     let driver =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
     let older =
@@ -410,10 +410,10 @@ fn authored_source_formats_keep_selected_context_and_effective_ordinals() {
 
 #[test]
 fn source_expression_roles_keep_selected_tail_and_unknown_cardinality() {
-    crate::install_surfaces();
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
+    crate::install_surfaces();
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
     for (head, arguments, expected, concatenates) in [
         ("if", vec![Dynamic, Literal("{}")], vec![0], false),

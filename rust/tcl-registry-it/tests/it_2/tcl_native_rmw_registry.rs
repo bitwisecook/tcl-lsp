@@ -21,12 +21,12 @@ use tcl_registry::native_rmw::*;
 
 #[test]
 fn increment_object_hooks_retain_actual_conversion_schedule() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::{
         NativeCompilationGuard, NativeCompilationSelection as Selection,
         NativeCompilationWordShape as Shape,
     };
     use tcl_registry::{InvocationArguments, InvocationWord, InvocationWords};
+    crate::install_surfaces();
     let operands = [InvocationWord::Literal("input"), InvocationWord::Dynamic];
     for environment in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let context = tcl_registry::model::ingress::static_context_for(environment);

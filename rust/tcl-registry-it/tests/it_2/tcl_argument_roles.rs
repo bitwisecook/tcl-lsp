@@ -199,8 +199,8 @@ fn dynamic_arg_role_resolution() {
 /// trailing body (block-expanded) from `start` / `next` (inline).
 #[test]
 fn for_declares_inline_presentation_for_start_and_next() {
-    super::install_surfaces();
     use tcl_registry::presentation::ArgPresentation;
+    super::install_surfaces();
     let reg = CommandRegistry::build_default();
     let args = ["{set i 0}", "{$i < 3}", "{incr i}", "{puts $i}"];
     // Semantics unchanged: all three scripts are still bodies.
@@ -413,8 +413,8 @@ fn repeated_layouts_answer_through_arg_indices_for_role() {
 
 #[test]
 fn representation_hint_requires_only_the_live_option_prefix() {
-    super::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Literal};
+    super::install_surfaces();
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let registry = context.commands();
     for (arguments, subject) in [

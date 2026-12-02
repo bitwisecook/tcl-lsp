@@ -64,7 +64,6 @@ fn selected_encoding_path_retains_each_original_dispatch_edge() {
 
 #[test]
 fn unknown_selector_cardinality_or_duplicate_path_cannot_supply_dependencies() {
-    super::install_surfaces();
     static DUPLICATE: NativeHandlerLookupPaths = NativeHandlerLookupPaths {
         argument: 0,
         alternatives: &[
@@ -78,6 +77,7 @@ fn unknown_selector_cardinality_or_duplicate_path_cannot_supply_dependencies() {
             },
         ],
     };
+    super::install_surfaces();
     let paths = encoding_paths();
     for words in [
         &[InvocationWord::Dynamic, InvocationWord::Literal("data")][..],

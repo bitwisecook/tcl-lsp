@@ -73,12 +73,12 @@ fn dynamic_subject_layout_keeps_options_and_authored_no_match_paths() {
 
 #[test]
 fn possible_case_subject_does_not_close_native_option_selection() {
-    super::install_surfaces();
     // naming.source.original-editor-body-structure
     // docs/design/analysis/name-resolution-proofs/original-editor-body-structure.md
     // The original subject branch is conditional; it cannot select an
     // unreadable option or provide a definite Native invocation layout.
     use tcl_registry::InvocationWord::{Dynamic, Literal};
+    super::install_surfaces();
     let registry = tcl_registry::CommandRegistry::build_default();
     let options = registry
         .get("switch")

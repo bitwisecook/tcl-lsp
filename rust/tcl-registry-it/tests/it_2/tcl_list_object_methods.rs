@@ -161,8 +161,8 @@ fn native_method_footprint_requires_actual_family_operation_and_cardinality() {
 
 #[test]
 fn range_and_index_method_footprints_keep_compiler_and_nested_residuals() {
-    super::install_surfaces();
     use NativeListMethod::{Duplicate, Elements, Index, Length, Slice};
+    super::install_surfaces();
     let operands = [
         InvocationWord::Dynamic,
         InvocationWord::Literal("0"),
@@ -232,8 +232,8 @@ fn range_and_index_method_footprints_keep_compiler_and_nested_residuals() {
 
 #[test]
 fn foreach_runtime_requirements_do_not_fabricate_compiled_variable_list_objects() {
-    super::install_surfaces();
     use NativeListMethod::{Duplicate, Elements, Index, Length};
+    super::install_surfaces();
     let operands = [
         InvocationWord::Literal("x"),
         InvocationWord::Dynamic,

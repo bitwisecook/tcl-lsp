@@ -515,9 +515,9 @@ mod tests {
 
     #[test]
     fn conversion_value_form_keeps_option_outputs_outside_its_normal_contract() {
-        crate::install_test_surface();
         use tcl_registry::InvocationWord::Literal;
         use tcl_registry::native_compilation::NormalHandlerImplementationLookup;
+        crate::install_test_surface();
         for version in [
             TclVersion::V8_4,
             TclVersion::V8_5,

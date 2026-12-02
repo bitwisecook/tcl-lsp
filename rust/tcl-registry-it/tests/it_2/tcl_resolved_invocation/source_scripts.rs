@@ -22,8 +22,8 @@ use super::*;
 
 #[test]
 fn frozen_source_retention_separates_ordinary_values_and_deferred_hooks() {
-    crate::install_surfaces();
     use tcl_registry::resolved_invocation::SourceCallbackRetention::{Absent, MayRetain};
+    crate::install_surfaces();
     let registry = tcl_registry::CommandRegistry::build_default();
     let cases: &[(
         &str,
@@ -69,9 +69,9 @@ fn frozen_source_retention_separates_ordinary_values_and_deferred_hooks() {
 
 #[test]
 fn frozen_source_retention_preserves_unknown_selection_and_prefix_layout() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
     use tcl_registry::resolved_invocation::SourceCallbackRetention::{MayRetain, Unproven};
+    crate::install_surfaces();
     let registry = tcl_registry::CommandRegistry::build_default();
     let cases: &[(
         &str,
@@ -107,9 +107,9 @@ fn frozen_source_retention_preserves_unknown_selection_and_prefix_layout() {
 
 #[test]
 fn selected_source_control_arms_require_actual_roles_and_complete_grammar() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
     use tcl_registry::registry::ControlArmSemantics as Arm;
+    crate::install_surfaces();
     let registry = tcl_registry::CommandRegistry::build_default();
     let dialect = tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);
     for (command, arguments, ordinal, expected) in [
@@ -211,7 +211,6 @@ fn selected_source_control_arms_require_actual_roles_and_complete_grammar() {
 
 #[test]
 fn selected_option_variable_scope_shares_availability_prefix_and_value_geometry() {
-    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     static OPTIONS: &[tcl_registry::hover::OptionSpec] = &[
@@ -227,6 +226,7 @@ fn selected_option_variable_scope_shares_availability_prefix_and_value_geometry(
             ..tcl_registry::hover::OptionSpec::DEFAULT
         },
     ];
+    crate::install_surfaces();
     let mut registry = CommandRegistry::build_default();
     registry.insert(tcl_registry::CommandSpec {
         name: "scope-owner",
@@ -310,10 +310,10 @@ fn selected_option_variable_scope_shares_availability_prefix_and_value_geometry(
 
 #[test]
 fn original_frame_script_advice_keeps_selected_and_logical_layouts_separate() {
-    crate::install_surfaces();
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let dialect = tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);
     for (arguments, expected) in [

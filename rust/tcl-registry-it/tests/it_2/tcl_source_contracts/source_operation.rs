@@ -35,8 +35,8 @@ fn select(arguments: &[InvocationWord<'_>]) -> Option<AuthoredSourceOperationCon
 }
 #[test]
 fn source_result_coverage_retains_raw_writes_residual_reads_and_unmet_premises() {
-    crate::install_surfaces();
     use InvocationWord::{Dynamic, Expanded, Literal};
+    crate::install_surfaces();
     let operation = select(&[
         Literal("add"),
         Literal("variable"),
@@ -112,8 +112,8 @@ fn source_result_coverage_retains_raw_writes_residual_reads_and_unmet_premises()
 
 #[test]
 fn source_coverage_never_drops_extra_effects_or_borrows_a_missing_hook() {
-    crate::install_surfaces();
     use InvocationWord::Literal;
+    crate::install_surfaces();
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let dialect =
         tcl_native_model::InvocationDialect::of_profile(context.commands().profile().unwrap());

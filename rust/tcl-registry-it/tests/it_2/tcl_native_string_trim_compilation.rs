@@ -20,9 +20,9 @@ use tcl_registry::native_string_trim_compilation::NativeStringTrimOperation;
 
 #[test]
 fn actual_trim_registration_keeps_jim_and_missing_engine_hooks_separate() {
-    super::install_surfaces();
     use tcl_native_model::InvocationDialect;
     use tcl_registry::model::ingress::resolve_environment;
+    super::install_surfaces();
     for engine in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let environment = resolve_environment(engine);
         let profile = environment.unit_profile();

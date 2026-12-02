@@ -230,7 +230,6 @@ fn original_namespace_no_hook_members_select_monolithic_and_private_registration
 
 #[test]
 fn no_hook_implementation_paths_keep_direct_body_and_reject_inconsistent_descriptors() {
-    crate::install_surfaces();
     // naming.namespace.original-counted-namespace-allocation
     // docs/design/analysis/name-resolution-proofs/namespace-original-counted-allocation.md
     const LOOKUPS: &[NativeCompilerImplementationLookup] = &[NativeCompilerImplementationLookup {
@@ -249,6 +248,7 @@ fn no_hook_implementation_paths_keep_direct_body_and_reject_inconsistent_descrip
         grammar: NativeCompilationGrammar::HookFrom(TclVersion::V8_6),
         ..DIRECT
     };
+    crate::install_surfaces();
     let direct = NativeCompilationSpec {
         grammar: NativeCompilationGrammar::WithImplementationPath {
             compiler: &DIRECT,

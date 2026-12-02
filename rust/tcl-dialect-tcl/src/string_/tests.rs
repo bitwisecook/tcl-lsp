@@ -443,8 +443,8 @@ fn original_class_type_projection_requires_its_own_family_and_release() {
 
 #[test]
 fn string_is_number_classes_are_version_aware() {
-    crate::install_test_surface();
     use TclVersion::{V8_4, V8_5, V8_6, V9_0};
+    crate::install_test_surface();
     let is = |class: &str, v: &str, ver| fold_is(&[class, v], ver);
 
     // `integer`: 8.x cap at 2^32-1, 9.0 unbounded.  All verified vs the

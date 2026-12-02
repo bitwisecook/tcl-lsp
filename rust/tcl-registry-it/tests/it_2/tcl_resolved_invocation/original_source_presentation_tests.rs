@@ -18,10 +18,10 @@
 
 #[test]
 fn original_source_presentation_uses_selected_roles_and_effective_ordinals() {
-    crate::install_surfaces();
     // naming.core.original-command-source-schema
     // docs/design/analysis/name-resolution-proofs/original-command-source-schema.md
     use tcl_registry::{ArgPresentation, InvocationWord};
+    crate::install_surfaces();
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let arguments = [
         InvocationWord::Literal("set i 0"),

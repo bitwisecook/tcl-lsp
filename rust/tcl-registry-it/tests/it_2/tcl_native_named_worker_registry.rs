@@ -27,8 +27,8 @@ use tcl_syntax::native_string::NativeStringProtocol;
 
 #[test]
 fn installed_named_worker_uses_original_post_selector_operands() {
-    crate::install_surfaces();
     use tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand as Operand;
+    crate::install_surfaces();
     let registry = tcl_registry::CommandRegistry::build_default();
     for version in [
         TclVersion::V8_5,

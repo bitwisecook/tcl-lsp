@@ -23,8 +23,8 @@ use tcl_registry::{InvocationWord, InvocationWords};
 
 #[test]
 fn finite_native_pairs_keep_order_padding_and_dynamic_withdrawals() {
-    super::install_surfaces();
     use InvocationWord::{Dynamic, Literal as L};
+    super::install_surfaces();
     for environment in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let profile = tcl_registry::model::ingress::resolve_environment(environment).unit_profile();
         let registry = tcl_registry::CommandRegistry::build_default();
@@ -73,8 +73,8 @@ fn finite_native_pairs_keep_order_padding_and_dynamic_withdrawals() {
 
 #[test]
 fn conditional_source_count_retains_only_known_paired_list_shape() {
-    super::install_surfaces();
     use InvocationWord::{Dynamic, Expanded, Literal as L};
+    super::install_surfaces();
     for environment in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let profile = tcl_registry::model::ingress::resolve_environment(environment).unit_profile();
         let dialect = tcl_native_model::InvocationDialect::of_profile(profile);
@@ -252,7 +252,6 @@ fn conditional_single_binder_declines_other_profiles_and_handlers() {
 
 #[test]
 fn conditional_paired_loop_refuses_effects_hidden_by_form_override() {
-    super::install_surfaces();
     use InvocationWord::Literal as L;
     use tcl_registry::side_effects::{SideEffect, SideEffectTarget};
     use tcl_registry::{ArgRole, Arity};
@@ -273,6 +272,7 @@ fn conditional_paired_loop_refuses_effects_hidden_by_form_override() {
         )),
         ..tcl_registry::forms::CommandForm::DEFAULT
     }];
+    super::install_surfaces();
     let mut registry = tcl_registry::CommandRegistry::build_default();
     let mut spec = registry.get("foreach").unwrap().clone();
     spec.name = "test-paired-loop";
@@ -323,9 +323,9 @@ fn entry(environment: &str, command: &str, values: &[InvocationWord<'_>]) -> Ite
 
 #[test]
 fn native_pairs_distinguish_required_empty_invalid_and_unknown_entry() {
-    super::install_surfaces();
     use InvocationWord::{Dynamic, Expanded, Literal as L};
     use IterationEntry::{Empty, Invalid, Required, Unknown};
+    super::install_surfaces();
     for environment in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         assert_eq!(
             entry(environment, "foreach", &[L("x"), L("a"), L("")]),

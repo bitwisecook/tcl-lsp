@@ -285,8 +285,8 @@ fn apply_index_effect_mutation(
 
 #[test]
 fn source_single_list_index_refuses_declared_noncallback_effects_and_transitions() {
-    super::install_surfaces();
     use tcl_registry::state_transition::StateTransitionDomain;
+    super::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_known_environment("tcl9.0")
         .unwrap()
         .unit_profile();
@@ -407,11 +407,11 @@ fn installed_index_descriptor_matches_private_mutation_fixture() {
             }
         )
     );
-    assert!(spec.side_effects.lower_bound().is_empty());
+    assert_eq!(spec.side_effects.lower_bound(), []);
     let world = spec.world_effects.stated().expect("closed world effects");
     let expected_world = tcl_registry::world_effect::WorldEffectDescriptor::EMPTY;
     assert_eq!(world.composition, expected_world.composition);
-    assert!(world.static_footprint.accesses.is_empty());
+    assert_eq!(world.static_footprint.accesses, []);
     assert_eq!(
         world.static_footprint.callback,
         expected_world.static_footprint.callback
@@ -435,7 +435,7 @@ fn installed_index_descriptor_matches_private_mutation_fixture() {
         transitions.argument_shape,
         expected_transitions.argument_shape
     );
-    assert!(transitions.dynamic_widening.is_empty());
-    assert!(transitions.effect_coverage.is_empty());
+    assert_eq!(transitions.dynamic_widening, []);
+    assert_eq!(transitions.effect_coverage, []);
     assert_eq!(transitions.commit, expected_transitions.commit);
 }

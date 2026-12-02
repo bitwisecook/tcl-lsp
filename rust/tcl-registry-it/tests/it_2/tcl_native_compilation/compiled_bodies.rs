@@ -22,8 +22,8 @@ use super::*;
 
 #[test]
 fn expanded_no_body_compilation_is_independent_of_runtime_argv_length() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Expanded, Literal};
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.1").commands();
     let dialect = InvocationDialect::for_version(TclVersion::V9_1);
     let arguments = [Literal("x"), Expanded];
@@ -107,8 +107,8 @@ fn compiled_arguments(head: &str, arguments: &[&str]) -> NativeCompiledBodies {
 
 #[test]
 fn compiled_bodies_use_literal_boolean_pruning_instead_of_runtime_folding() {
-    crate::install_surfaces();
     use NativeCompilationFailureScope::EnclosingChunk;
+    crate::install_surfaces();
     let known =
         |indices: &[usize], loops: &[usize], annotations: &[NativeCompiledBodyErrorContext]| {
             NativeCompiledBodies::Known(

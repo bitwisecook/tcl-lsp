@@ -86,8 +86,8 @@ fn selected_option_value_roles_reach_owned_facts_without_classifying_result_data
 
 #[test]
 fn selected_option_value_role_width_is_independent_of_unknown_payload() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Literal};
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let arguments = [
         Literal("name"),
@@ -148,11 +148,11 @@ fn structured_boundary_unknown_value() -> [tcl_registry::InvocationWord<'static>
 
 #[test]
 fn structured_option_boundary_shares_alias_abbreviation_and_value_span_rules() {
-    crate::install_surfaces();
     // Implementation contract: naming.studio.source-word-role-projection
     // docs/design/analysis/name-resolution-proofs/studio-source-word-role-projection.md
 
     use tcl_registry::InvocationWord::{Dynamic, Literal};
+    crate::install_surfaces();
     let options = structured_boundary_options();
     let available = options.iter().collect::<Vec<_>>();
     let selected = InvocationOptions {

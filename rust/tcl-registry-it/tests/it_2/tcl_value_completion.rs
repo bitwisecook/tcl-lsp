@@ -27,10 +27,10 @@ use tcl_syntax::number::NumberSyntax;
 
 #[test]
 fn registry_return_routes_keep_release_grammar_and_numerals_independent() {
-    super::install_surfaces();
     use tcl_registry::completion_route::{
         InvocationCompletionRoute as Route, ReturnCompletionRoute,
     };
+    super::install_surfaces();
 
     // naming.completion.return-option-pair-grammar
     // docs/design/analysis/name-resolution-proofs/completion-return-option-pair-grammar.md

@@ -187,8 +187,8 @@ fn native_registration_intrinsics_are_member_metadata_without_placeholder_argume
 
 #[test]
 fn string_repeat_registration_has_its_actual_basic_worker_compiler() {
-    super::install_surfaces();
     use tcl_dialect::TclVersion;
+    super::install_surfaces();
     let registry = CommandRegistry::build_default();
     for version in [
         TclVersion::V8_4,

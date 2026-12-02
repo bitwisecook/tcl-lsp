@@ -313,9 +313,9 @@ fn executable_lookup_scope_cases() -> [LookupScopeCase; 9] {
 
 #[test]
 fn selected_lookup_scopes_require_executable_positions_and_reference_timing() {
-    super::install_surfaces();
     // Implementation contract: naming.callback.lookup-scope-owner (docs/design/analysis/name-resolution-proofs/callback-lookup-scope-owner.md).
     use tcl_registry::ScriptLookupScope::TriggerFrame;
+    super::install_surfaces();
     for name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let registry = tcl_registry::model::ingress::static_context_for(name).commands();
         for (head, arguments, index, expected) in executable_lookup_scope_cases() {
@@ -393,12 +393,12 @@ fn selected_lookup_scopes_require_executable_positions_and_reference_timing() {
 
 #[test]
 fn original_unknown_handler_scopes_require_selected_supported_callback_operands() {
-    super::install_surfaces();
     // naming.callback.original-unknown-handler-lookup-scope
     // docs/design/analysis/name-resolution-proofs/callback-original-unknown-handler-lookup-scope.md
     // This asserts Registry projection. The linked public native controls
     // independently record the reached handler; no frame or lookup is issued.
     use tcl_registry::ScriptLookupScope::{GlobalFrame, TriggerFrame};
+    super::install_surfaces();
     for name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let context = tcl_registry::model::ingress::static_context_for(name);
         for (head, scope) in [
@@ -482,8 +482,8 @@ fn selected_deferred_positions_accept_unknown_values_without_invented_text() {
 
 #[test]
 fn self_dispatch_and_retained_callbacks_answer_from_selected_descriptors() {
-    super::install_surfaces();
     use tcl_registry::AuthoredSourceSelfDispatch::{Selector, Unproven};
+    super::install_surfaces();
     for name in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         let context = tcl_registry::model::ingress::static_context_for(name);
         let registry = context.commands();

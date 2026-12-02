@@ -22,9 +22,9 @@ use super::*;
 
 #[test]
 fn selected_operand_coercions_preserve_shared_object_hazards() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
     use tcl_registry::representation::RepresentationCoercionSelection as Coercions;
+    crate::install_surfaces();
     let context = tcl_registry::model::ingress::static_context_for("tcl9.0");
     let registry = context.commands();
     let dialect = tcl_native_model::InvocationDialect::of_profile(registry.profile().unwrap());
@@ -71,8 +71,8 @@ fn selected_operand_coercions_preserve_shared_object_hazards() {
 
 #[test]
 fn selected_regexp_result_uses_available_flags_before_unknown_values() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Literal};
+    crate::install_surfaces();
     for environment in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let profile = tcl_registry::model::ingress::static_context_for(environment)
             .commands()
@@ -118,8 +118,8 @@ fn selected_regexp_result_uses_available_flags_before_unknown_values() {
 
 #[test]
 fn selected_argument_hints_retain_member_options_and_transparency() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Literal};
+    crate::install_surfaces();
     let context = tcl_registry::model::ingress::static_context_for("tcl9.0");
     let registry = context.commands().clone();
     let dialect = tcl_native_model::InvocationDialect::of_profile(registry.profile().unwrap());
@@ -171,8 +171,8 @@ fn selected_argument_hints_retain_member_options_and_transparency() {
 
 #[test]
 fn selected_argument_hints_decline_unresolved_argv_and_rejected_arity() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
+    crate::install_surfaces();
     let context = tcl_registry::model::ingress::static_context_for("tcl9.0");
     let registry = context.commands();
     let dialect = tcl_native_model::InvocationDialect::of_profile(registry.profile().unwrap());
@@ -204,8 +204,8 @@ fn selected_argument_hints_decline_unresolved_argv_and_rejected_arity() {
 
 #[test]
 fn retained_result_types_respect_option_forms_and_unknown_slots() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Literal};
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     for (command, arguments, expected) in [
         (
@@ -490,8 +490,8 @@ fn native_list_length_numeric_result_requires_selected_contract_and_normal_ident
 
 #[test]
 fn ordinary_list_length_completion_requires_the_selected_operation_and_handler() {
-    crate::install_surfaces();
     use tcl_registry::representation::OrdinaryContainerRepresentation;
+    crate::install_surfaces();
     for environment in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let registry = tcl_registry::model::ingress::static_context_for(environment).commands();
         let profile = tcl_registry::model::ingress::resolve_environment(environment).unit_profile();
@@ -563,8 +563,8 @@ fn ordinary_list_length_completion_requires_the_selected_operation_and_handler()
 
 #[test]
 fn list_length_abstract_method_obligation_retains_native_axes() {
-    crate::install_surfaces();
     use tcl_registry::representation::ListLengthObjectProtocol as Protocol;
+    crate::install_surfaces();
     for environment in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let registry = tcl_registry::model::ingress::static_context_for(environment).commands();
         let profile = tcl_registry::model::ingress::resolve_environment(environment).unit_profile();

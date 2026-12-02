@@ -370,7 +370,6 @@ mod tests {
 
     #[test]
     fn class_creation_owns_installation_write_but_keeps_body_and_trace_callbacks() {
-        crate::install_test_surface();
         // Implementation contract: naming.tcloo.class-installation-effect-coverage-contract
         // docs/design/analysis/name-resolution-proofs/tcloo-class-installation-effect-coverage-contract.md
         use tcl_native_model::InvocationDialect;
@@ -378,6 +377,7 @@ mod tests {
             EffectAccessMode, InvocationWord, InvocationWords, StateTransitionDomain,
             WorldEffectWriteSource,
         };
+        crate::install_test_surface();
         let registry = CommandRegistry::build_default();
         for release in [
             tcl_dialect::TclVersion::V8_6,
@@ -450,13 +450,13 @@ mod tests {
 
     #[test]
     fn original_stock_metaclass_compilation_has_no_hook_without_factory_authority() {
-        crate::install_test_surface();
         // Implementation contract: naming.tcloo.original-stock-metaclass-no-hook-selection
         // docs/design/analysis/name-resolution-proofs/tcloo-original-stock-metaclass-no-hook-selection.md
         use tcl_registry::native_compilation::{
             NativeCompilationContext, NativeCompilationGrammar, NativeCompilationSelection,
             NativeCompilationWordShape,
         };
+        crate::install_test_surface();
         let registry = CommandRegistry::build_default();
         for version in tcl_dialect::TclVersion::ALL {
             let dialect = tcl_native_model::InvocationDialect::for_version(version);

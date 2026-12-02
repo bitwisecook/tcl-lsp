@@ -23,8 +23,8 @@ use tcl_registry::body_execution::{
 
 #[test]
 fn deferred_global_entry_requires_actual_native_scheduling_policy() {
-    crate::install_surfaces();
     use tcl_dialect::model::{DialectPoint, Release};
+    crate::install_surfaces();
     let timer =
         BodyExecutionSpec::Deferred(DeferredExecutionSpec::native_global(DeferredTrigger::Timer));
     let idle =

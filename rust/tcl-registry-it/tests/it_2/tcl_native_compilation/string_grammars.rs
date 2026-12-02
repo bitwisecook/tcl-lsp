@@ -170,8 +170,8 @@ fn regexp_capture_and_option_forms_decline_native_compilation() {
 // compiles to push "x"; push "y"; loadScalar; strmap, which stays unmodelled.
 #[test]
 fn regsub_invokes_every_form_its_compiler_declines() {
-    crate::install_surfaces();
     use NativeCompilationWordShape::{BracedLiteral, Literal, Substituted};
+    crate::install_surfaces();
     let registry = tcl_registry::CommandRegistry::build_default();
     let native = registry.get("regsub").unwrap().native_compilation.unwrap();
     let select = |version, arguments: &[&str], shapes: &[NativeCompilationWordShape]| {

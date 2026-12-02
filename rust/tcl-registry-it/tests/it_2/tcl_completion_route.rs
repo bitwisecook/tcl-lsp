@@ -35,9 +35,9 @@ mod tests {
 
     #[test]
     fn source_return_envelope_retains_original_grammar_without_native_admission() {
-        super::super::install_surfaces();
         use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
         use tcl_registry::world_effect::WorldStateDomain;
+        super::super::install_surfaces();
         let registry = CommandRegistry::build_default();
         for version in tcl_dialect::TclVersion::ALL {
             let profile =
@@ -102,10 +102,10 @@ mod tests {
 
     #[test]
     fn legacy_return_effects_keep_the_actual_availability_surface() {
-        super::super::install_surfaces();
         use tcl_registry::InvocationWord::{Dynamic, Literal};
         use tcl_registry::side_effects::SideEffectTarget;
         use tcl_registry::world_effect::WorldStateDomain;
+        super::super::install_surfaces();
         let registry = CommandRegistry::build_default();
         let arguments = [Dynamic];
         let words = tcl_registry::InvocationWords::structured(Literal("return"), &arguments);
@@ -164,10 +164,10 @@ mod tests {
 
     #[test]
     fn return_state_envelope_preserves_error_observers_and_dynamic_results() {
-        super::super::install_surfaces();
         use tcl_registry::InvocationWord::{Dynamic, Literal};
         use tcl_registry::registry::native_return_state_effect;
         use tcl_registry::world_effect::WorldStateDomain;
+        super::super::install_surfaces();
         // Implementation contract: naming.registry.return-identity-effect-coverage
         // docs/design/analysis/name-resolution-proofs/return-identity-effect-coverage.md
         let registry = CommandRegistry::build_default();
@@ -291,8 +291,8 @@ mod tests {
 
     #[test]
     fn tail_scheduling_uses_the_actual_native_code_and_activation() {
-        super::super::install_surfaces();
         use tcl_registry::{CommandRegistry, InvocationArguments, VariableAliasFrame};
+        super::super::install_surfaces();
         let registry = CommandRegistry::build_default();
         for (dialect, code, empty) in [
             (
@@ -462,8 +462,8 @@ mod tests {
 
     #[test]
     fn dynamic_level_or_option_names_preserve_normal_continuation() {
-        super::super::install_surfaces();
         use tcl_registry::InvocationWord::{Dynamic, Literal};
+        super::super::install_surfaces();
         let registry = CommandRegistry::build_default();
         let dialect = InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);
         for words in [

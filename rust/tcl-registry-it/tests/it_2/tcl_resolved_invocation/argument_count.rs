@@ -22,10 +22,10 @@ use super::*;
 
 #[test]
 fn source_arity_count_layout_keeps_axis_prefix_data_and_expansion_bounds() {
-    crate::install_surfaces();
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
+    crate::install_surfaces();
     let owner = tcl_registry::model::ingress::static_context_for("tcl8.6");
     for (head, arguments, minimum, indeterminate, operands) in [
         (
@@ -81,8 +81,8 @@ fn source_arity_count_layout_keeps_axis_prefix_data_and_expansion_bounds() {
 
 #[test]
 fn positional_arity_uses_proved_option_boundary_without_inventing_dynamic_values() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, DynamicNonOption, Expanded, Literal};
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let cases: &[(&[tcl_registry::InvocationWord<'_>], Option<u16>)] = &[
         (
@@ -147,8 +147,8 @@ fn positional_arity_uses_proved_option_boundary_without_inventing_dynamic_values
 
 #[test]
 fn leading_flags_are_not_positionals_and_the_final_word_never_is_one() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::Literal;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     // tclsh 8.4-9.0: a leading flag is not a positional, and the final
     // word never is a flag (`puts -nonewline` prints `-nonewline`).
@@ -208,8 +208,8 @@ fn leading_flags_are_not_positionals_and_the_final_word_never_is_one() {
 
 #[test]
 fn positional_count_preserves_native_reserved_tail_and_case_layout() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Literal};
+    crate::install_surfaces();
     for version in tcl_dialect::TclVersion::ALL {
         let dialect = tcl_native_model::InvocationDialect::for_version(version);
         let registry = tcl_registry::CommandRegistry::build_default();

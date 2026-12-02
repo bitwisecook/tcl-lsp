@@ -22,10 +22,10 @@ use super::*;
 
 #[test]
 fn original_logical_case_role_projection_keeps_selected_options_and_body_residuals() {
-    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     use tcl_registry::InvocationWord::{Dynamic, Expanded, KnownBytes, Literal};
+    crate::install_surfaces();
     let current =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     for (values, expected) in [
@@ -553,8 +553,8 @@ fn invocation_facts_keep_dynamic_resolver_roles_incomplete() {
 
 #[test]
 fn cardinality_roles_preserve_dynamic_foreach_operands_and_unknown_expansion() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     for (arguments, body, complete) in [
         (
@@ -598,8 +598,8 @@ fn cardinality_roles_preserve_dynamic_foreach_operands_and_unknown_expansion() {
 
 #[test]
 fn cardinality_scan_roles_preserve_unknown_values_and_expansion_uncertainty() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
+    crate::install_surfaces();
     for environment in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let registry = tcl_registry::model::ingress::static_context_for(environment).commands();
         let profile = tcl_registry::model::ingress::resolve_environment(environment).unit_profile();
