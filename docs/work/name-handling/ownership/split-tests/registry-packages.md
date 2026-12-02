@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 2,013 are in the 390 candidate packages below and 341 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 2,014 are in the 391 candidate packages below and 340 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 Proposed execution grouping R264-G1 combines 214 registry-core no-install unit candidates (209 a, 5 b) from P4, P5, P8, P12, P23, P55, P63, P96, P100, P127, P132, P133, P143, P152, P159, P162, P168, P171, P175, P179, P220, P231, P237, P239, P241, P254, P260, P272, P273, P280, P282, P286, P302, P305, P344 and P354. Each retains its source target; verify fixture parity, exports and overlaps. R264-G2 groups 117 Tcl-surface no-install unit candidates (46 a, 68 b, 3 b?): 37 TclOO grammar, 27 if, 8 interp, 7 subst, 7 variable and 31 command descriptor cases. Module layouts, public descriptor rewrites, captured fixtures and Jim environment seed remain unverified. Remaining cohorts are ungrouped.
 
@@ -388,3 +388,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P388 has 1 no-install iRules command-presence candidate; cross-context owner remains unverified.
 - R264-P389 has 1 no-install evidence/event-policy candidate; cross-owner boundary remains unverified.
 - R264-P390 has 3 no-install package protocol oracle candidates; test-support and witness availability remain unverified.
+- R264-P391 has 1 Tcl/Jim-installed range-fold rewrite candidate; live seeds and minimum closure remain unverified.
