@@ -557,3 +557,5 @@ R264-G1 adds four detached no-install value-transfer cases for cell writes, synt
 R264-G32 groups two no-install argparse descriptor unit rewrite candidates. Preserve the package gate, global switch names and exact takes-value controls. The future `tcl-lib-argparse` export/fixture is unverified; a companion `tcl-lib-argparse-it` harness may host registry-reading cases without a surface-to-catalogue dev edge.
 
 R264-G1 adds two no-install format-transfer cases with detached literal inputs and compiled release profiles. Preserve exact output, decline and release-ambiguity controls; no interpreter witness is executed by these bodies. Item-117b ownership remains separately recorded.
+
+R264-G33 groups two direct BPF descriptor unit candidates. Preserve the named BPF roster, surface tags and typed lowering-descriptor assertions; verify the full constructor chain and future `tcl-lib-bpf` export. The separate `when` hook cross-surface case stays outside. A companion integration harness remains a future target for installed reads.
