@@ -4558,8 +4558,12 @@ dependencies = [
 name = "tcl-catalogue"
 version = "0.1.0"
 dependencies = [
+ "tcl-dialect",
  "tcl-lib-argparse",
  "tcl-lib-bpf",
+ "tcl-lib-itcl",
+ "tcl-lib-spectcl",
+ "tcl-lib-sslictcl",
  "tcl-lib-thread",
  "tcl-lib-ticklecharts",
  "tcl-registry",
@@ -5083,6 +5087,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-lib-itcl"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-spectcl"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-sslictcl"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-lib-thread"
 version = "0.1.0"
 dependencies = [
@@ -5142,6 +5170,8 @@ dependencies = [
  "tcl-dialect",
  "tcl-irules",
  "tcl-lexer",
+ "tcl-lib-itcl",
+ "tcl-lib-sslictcl",
  "tcl-lsp-core",
  "tcl-names",
  "tcl-native-model",
@@ -5398,6 +5428,9 @@ dependencies = [
  "tcl-lexer",
  "tcl-lib-argparse",
  "tcl-lib-bpf",
+ "tcl-lib-itcl",
+ "tcl-lib-spectcl",
+ "tcl-lib-sslictcl",
  "tcl-lib-thread",
  "tcl-lib-ticklecharts",
  "tcl-native-model",
@@ -5520,6 +5553,7 @@ dependencies = [
  "tcl-compiler",
  "tcl-dialect",
  "tcl-lexer",
+ "tcl-lib-itcl",
  "tcl-registry",
  "tcl-spec-studio",
  "tcl-spectcl",
@@ -5562,6 +5596,9 @@ dependencies = [
  "tcl-engine-api",
  "tcl-engine-tclvm",
  "tcl-lexer",
+ "tcl-lib-itcl",
+ "tcl-lib-spectcl",
+ "tcl-lib-sslictcl",
  "tcl-lsp-core",
  "tcl-native-model",
  "tcl-pkg-model",

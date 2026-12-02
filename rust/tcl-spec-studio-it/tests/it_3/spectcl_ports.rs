@@ -1274,7 +1274,8 @@ fn the_inline_snit_grammar_matches_the_shipped_constant() {
 
 #[test]
 fn implicit_receiver_roles_round_trip_without_becoming_all_implicit_variables() {
-    use tcl_registry::definer::{DefinitionBodyGrammar, ITCL_GRAMMAR};
+    use tcl_lib_itcl::ITCL_GRAMMAR;
+    use tcl_registry::definer::DefinitionBodyGrammar;
     const GRAMMAR: DefinitionBodyGrammar = DefinitionBodyGrammar {
         implicit_vars: &["receiver", "options"],
         implicit_receiver_vars: &["receiver", "hidden"],

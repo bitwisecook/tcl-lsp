@@ -191,10 +191,10 @@ fn sslictcl_declaration_words_are_context_sensitive() {
     // is a member of `endpoint` and of nothing else, so an `hsts` body does
     // not accept it as one of its own rows.
     assert!(
-        !tcl_registry::definer::SSLICTCL_HSTS_GRAMMAR.is_member("hostname"),
+        !tcl_lib_sslictcl::SSLICTCL_HSTS_GRAMMAR.is_member("hostname"),
         "`hostname` belongs to `endpoint`, not to `hsts`"
     );
-    assert!(tcl_registry::definer::SSLICTCL_ENDPOINT_GRAMMAR.is_member("hostname"));
+    assert!(tcl_lib_sslictcl::SSLICTCL_ENDPOINT_GRAMMAR.is_member("hostname"));
 }
 
 /// A **misplaced** member row is not painted as a keyword.

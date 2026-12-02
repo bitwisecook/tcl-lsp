@@ -204,7 +204,8 @@ fn actual_implicit_self_colours_require_the_sole_original_variable_word() {
 
 #[test]
 fn implicit_receiver_colours_use_the_selected_explicit_variable_role() {
-    use tcl_registry::definer::{DefinitionBodyGrammar, ITCL_GRAMMAR};
+    use tcl_lib_itcl::ITCL_GRAMMAR;
+    use tcl_registry::definer::DefinitionBodyGrammar;
     const GRAMMAR: DefinitionBodyGrammar = DefinitionBodyGrammar {
         implicit_vars: &["receiver", "options"],
         implicit_receiver_vars: &["receiver", "hidden"],

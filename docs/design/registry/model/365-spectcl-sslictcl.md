@@ -23,8 +23,8 @@ import and `bigip-report-gen`. Every fact is written several times, by hand:
 | `DECLARATIONS` table | `tcl-sslictcl/src/vocabulary.rs:173` | 401 |
 | the loader's `match` per declaration and member | `tcl-sslictcl/src/dsl.rs:465`, `parse_*` | 1,534 |
 | emitter order | `tcl-sslictcl/src/emit.rs` | 504 |
-| registry specs, hover, value sets | `tcl-registry/src/commands/sslictcl/` | 1,046 |
-| block grammars | `tcl-registry/src/definer/sslictcl.rs` | 255 |
+| registry specs, hover, value sets | `tcl-lib-sslictcl/src/` | 1,046 |
+| block grammars | `tcl-lib-sslictcl/src/grammar.rs` | 255 |
 | drift test holding the copies together | `tcl-sslictcl/tests/registry_pack_drift.rs` | 445 |
 | header signature, profile, environment | `tcl-registry/src/dialects.rs:845`; `tcl-dialect/src/profile/catalog.rs:794`; `model/environment.rs:1547` | — |
 
