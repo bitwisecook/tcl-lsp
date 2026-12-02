@@ -2175,6 +2175,34 @@ fn e003_not_emitted_for_leading_switches() {
     }
 }
 
+/// #2233, #2247: a relative or rooted spelling of an ensemble's
+/// implementation command is the builtin, available wherever `dict` is.
+#[test]
+fn qualified_dict_implementation_spellings_are_available() {
+    for source in [
+        "set d {a 1}\ntcl::dict::set d k v\nputs $d",
+        "set d {a 1}\n::tcl::dict::with d {puts $a}",
+    ] {
+        assert!(!has_code(source, "tcl8.6", "W002"), "{source}");
+    }
+}
+
+/// #2260, #2350, #2351, #2412: stores a later read observes in a way the
+/// SSA does not record are neither dead nor unused.
+#[test]
+fn observed_stores_draw_no_dead_or_unused_hint() {
+    for source in [
+        "proc p {} {set {} 5; puts [set {}]}; p",
+        "set y 0; set y(c) 3; puts [array exists y]",
+        "proc p {} {catch {set y 1; set y(a) 2} m; return $m}\nputs [p]",
+        "proc init2 {} {variable ::cfg2; set cfg2 2}\ninit2\nputs $cfg2",
+    ] {
+        for code in ["W211", "W220"] {
+            assert!(!has_code(source, "tcl8.6", code), "{code}: {source}");
+        }
+    }
+}
+
 #[test]
 fn socket_server_form_counts_only_its_port_as_positional() {
     assert!(
