@@ -42,6 +42,9 @@ The client treats files on these schemes as read-only review views.
 - Definition, references, rename, and call and type hierarchy skip other
   review views. Requests from an open review can still return locations in
   that review. Workspace symbols exclude all review views.
+- The code-lens reference count still includes open review views. The
+  server counts them before the client filters results, so the list
+  that opens can be shorter than the count.
 
 The list excludes `file` and `untitled`. Remove `git` from the list to go
 back to plain TextMate colouring for Git revisions.
