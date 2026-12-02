@@ -232,3 +232,4 @@ rust/tcl-registry/src/value_transfer/reference_body.rs	analysis-memo	DERIVED:Onc
 rust/tcl-registry/src/value_transfer/reference_body.rs	analysis-memo	MEMO:Box	-	5
 rust/tcl-registry/src/value_transfer/reference_body.rs	analysis-memo	MEMO:Mutex	-	1
 rust/tcl-registry/src/value_transfer/reference_body.rs	analysis-memo	MEMO:OnceLock	-	1
+rust/tcl-registry/src/native_jim_info.rs	analysis-memo	TABLE:OnceLock	-	1
