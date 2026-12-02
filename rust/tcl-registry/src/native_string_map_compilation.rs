@@ -79,11 +79,10 @@ pub(crate) fn select(
     version: TclVersion,
 ) -> NativeCompilationSelection {
     use NativeCompilationSelection as Selection;
-    if !matches!(
-        version,
-        TclVersion::V8_6 | TclVersion::V9_0 | TclVersion::V9_1
-    ) {
-        return Selection::Unknown;
+    // C8.4's TclCompileStringCmd compiles `map` out of line, and C8.5's
+    // string ensemble has no member compiler; both invoke the command.
+    if version < TclVersion::V8_6 {
+        return Selection::Generic;
     }
     let public = scope == NativeScalarScope::PublicMember;
     let from = usize::from(public);
@@ -340,7 +339,7 @@ mod tests {
                     version,
                     NativeScalarScope::PublicMember
                 ),
-                NativeCompilationSelection::Unknown
+                NativeCompilationSelection::Generic
             );
         }
     }

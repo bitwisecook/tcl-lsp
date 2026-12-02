@@ -30,6 +30,7 @@ use crate::taint::{
     TaintSourceContext, instance_classes_for_function, propagate_taints, word_taint,
 };
 use std::collections::{HashMap, HashSet};
+use tcl_registry::completion_route::ProcedureResult;
 use tcl_registry::{Arity, CommandRegistry};
 
 // Return-taint collection
@@ -209,9 +210,39 @@ fn return_taint_is_constant(fu: &FunctionUnit) -> bool {
             Some(Terminator::Return {
                 value: Some(value), ..
             }) => !value.contains('$') && !value.contains('['),
+            Some(Terminator::Complete { route, span }) => match route.procedure_result() {
+                ProcedureResult::None => true,
+                ProcedureResult::Unknown => false,
+                ProcedureResult::InvocationWords => completing_invocation(block, *span)
+                    .is_some_and(|tokens| {
+                        tokens
+                            .argv_texts
+                            .iter()
+                            .skip(1)
+                            .all(|word| !word.contains('$') && !word.contains('['))
+                    }),
+            },
             _ => true,
         }
     })
+}
+
+/// The retained invocation a [`Terminator::Complete`] projects: the block's
+/// last written command at the completion's own source extent.
+fn completing_invocation(
+    block: &crate::cfg::Block,
+    span: Option<tcl_lexer::Span>,
+) -> Option<&crate::ir::CommandTokens> {
+    block
+        .statements
+        .iter()
+        .rev()
+        .filter(|statement| Some(statement.span()) == span)
+        .find_map(|statement| {
+            statement
+                .tokens()
+                .filter(|tokens| !tokens.argv_texts.is_empty())
+        })
 }
 
 /// Join the taint of every executable block's return value.
@@ -225,6 +256,17 @@ pub(super) fn collect_return_taint(
         let Some(block) = fu.cfg.blocks.get(bn) else {
             continue;
         };
+        if let Some(Terminator::Complete { route, span }) = &block.terminator {
+            ret = ret.join(completed_return_taint(
+                fu,
+                *bn,
+                block,
+                (*route, *span),
+                taints,
+                ctx,
+            ));
+            continue;
+        }
         let Some(Terminator::Return {
             tokens,
             value_word,
@@ -277,6 +319,53 @@ pub(super) fn collect_return_taint(
             });
         ret = ret
             .join(copied.unwrap_or_else(|| word_taint(value, &inventory.uses, taints, returned)));
+    }
+    ret
+}
+
+/// The result a body's abrupt completion hands its caller. A `return` the
+/// lowering could not prove keeps its invocation in the block; any of its
+/// argument words may be the value, so their taints are joined.
+fn completed_return_taint(
+    fu: &FunctionUnit,
+    bn: crate::cfg::BlockId,
+    block: &crate::cfg::Block,
+    (route, span): (
+        tcl_registry::completion_route::InvocationCompletionRoute,
+        Option<tcl_lexer::Span>,
+    ),
+    taints: &HashMap<ValueKey, TaintLattice>,
+    ctx: TaintCtx<'_>,
+) -> TaintLattice {
+    match route.procedure_result() {
+        ProcedureResult::None => return TaintLattice::clean(),
+        ProcedureResult::Unknown => return TaintLattice::tainted(),
+        ProcedureResult::InvocationWords => {}
+    }
+    let (Some(tokens), Some(ssa_block)) =
+        (completing_invocation(block, span), fu.ssa.blocks.get(&bn))
+    else {
+        return TaintLattice::tainted();
+    };
+    let mut ret = TaintLattice::clean();
+    for (text, word) in tokens.argv_texts.iter().zip(tokens.words()).skip(1) {
+        let inventory = original_return_word_uses(
+            text,
+            Some(word),
+            &ssa_block.exit_versions,
+            &fu.ssa,
+            ctx.lexer_config(),
+        );
+        if inventory.unknown {
+            return TaintLattice::tainted();
+        }
+        let argument = TaintCtx {
+            source_tokens: Some(tokens),
+            source_word: Some(word),
+            word_offset: Some(word.source().span.start()),
+            ..ctx.at(word.source().span.start())
+        };
+        ret = ret.join(word_taint(text, &inventory.uses, taints, argument));
     }
     ret
 }

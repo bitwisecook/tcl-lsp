@@ -221,7 +221,14 @@ pub(crate) fn exit_value(
                 reading,
             )?,
             None => fallthrough_value(fu, *bn, result, &preds, reading)?,
-            Some(_) => continue, // Goto / Branch — not an exit point
+            // An unlowered `return` the block retains as its invocation.
+            Some(Terminator::Complete { route, .. })
+                if route.procedure_result()
+                    != tcl_registry::completion_route::ProcedureResult::None =>
+            {
+                return None;
+            }
+            Some(_) => continue, // Goto / Branch / no-result completion
         };
         match &found {
             None => found = Some(value),

@@ -232,3 +232,41 @@ fn diag_honours_a_file_directive_on_an_abstaining_document() {
         "`disable=*` must silence it too"
     );
 }
+
+/// Design 393's bug 8 as `tcl diag` runs it: a procedure that deletes CR and
+/// LF with `string map` clears T101 at its call on every release and Jim,
+/// while a passthrough or case-folding procedure keeps the taint — Jim lowers
+/// those `return`s as invocations, and a one-argument `puts` must not hide them.
+#[test]
+fn diag_carries_a_procedure_sanitiser_through_its_summary_on_every_release() {
+    let call = |body: &str, tail: &str| {
+        format!("proc p {{s}} {{\n    {body}\n}}\nset x [gets stdin]\n{tail}")
+    };
+    let crlf = r#"return [string map {"\r" "" "\n" ""} $s]"#;
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        let diag = |source: &str| {
+            String::from_utf8(run_tcl_allow_failure(&[
+                "diag",
+                "--dialect",
+                dialect,
+                "--source",
+                source,
+            ]))
+            .expect("utf-8 output")
+        };
+        for tail in [
+            "puts [p $x]",
+            "set y [p $x]\nputs $y",
+            "set y [p $x]\nputs hi\nputs $y",
+        ] {
+            let output = diag(&call(crlf, tail));
+            assert!(!output.contains("T101"), "{dialect}: {tail}: {output}");
+        }
+        let output = diag(&call(crlf, "exec sh -c [p $x]"));
+        assert!(output.contains("T100"), "{dialect}: {output}");
+        for body in ["return $s", "return [string toupper $s]"] {
+            let output = diag(&call(body, "set y [p $x]\nputs hi\nputs $y"));
+            assert!(output.contains("T101"), "{dialect}: {body}: {output}");
+        }
+    }
+}

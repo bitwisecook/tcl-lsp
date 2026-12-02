@@ -205,13 +205,16 @@ fn procedure_sanitiser_is_carried_through_its_summary() {
     crate::install_surfaces();
     let oneline = "proc oneline {s} {\n    return [string map {\"\\r\" \"\" \"\\n\" \"\"} $s]\n}\n\
                    set x [gets stdin]\n";
-    // Under Jim and Tcl 8.4 this body's summary carries no transform yet, so
-    // the call keeps its taint there.
+    // Built without a supplied-source entry, a Jim body cannot prove `string`
+    // is the builtin, so the summary keeps its taint here; `tcl diag` proves
+    // it on Jim too (`tcl-cli`'s `diag_carries_a_procedure_sanitiser_through_
+    // its_summary_on_every_release`).
     for source in [
         format!("{oneline}puts [oneline $x]"),
         format!("{oneline}set y [oneline $x]\nputs $y"),
+        format!("{oneline}set y [oneline $x]\nputs hi\nputs $y"),
     ] {
-        assert_lacks(&TCL_RELEASES[1..], &source, DiagCode::T101);
+        assert_lacks(&TCL_RELEASES, &source, DiagCode::T101);
     }
     assert_has(
         &TCL_AND_JIM,
@@ -221,6 +224,48 @@ fn procedure_sanitiser_is_carried_through_its_summary() {
     let half = "proc half {s} {\n    return [string map {\"\\r\" \"\"} $s]\n}\n\
                 set x [gets stdin]\nputs [half $x]";
     assert_has(&TCL_AND_JIM, half, DiagCode::T101);
+}
+
+/// C8.4's `TclCompileStringCmd` compiles `string map` out of line, so its
+/// result inside a body is the command's own and carries no taint.
+#[test]
+fn string_map_in_a_tcl84_body_is_the_builtin() {
+    crate::install_surfaces();
+    for source in [
+        "if 1 { set y [string map {a b} abc]; puts $y }",
+        "proc p {} { set y [string map {a b} abc]; puts $y }",
+    ] {
+        assert_lacks(&TCL_AND_JIM, source, DiagCode::T101);
+    }
+}
+
+/// A `return` whose word substitutes, or one after which a one-argument
+/// `puts` may re-enter Jim's `stdout`, stays an invocation ending its block;
+/// its value still reaches the caller through the procedure's summary.
+#[test]
+fn an_unlowered_return_keeps_its_value_in_the_summary() {
+    crate::install_surfaces();
+    for body in [
+        "return $s",
+        "return [string toupper $s]",
+        "return [list $s]",
+    ] {
+        let proc = format!("proc p {{s}} {{ {body} }}\nset y [p [gets stdin]]\n");
+        for tail in [
+            "exec sh -c $y",
+            "exec sh -c $y\nputs hi",
+            "puts hi\nexec sh -c $y",
+        ] {
+            assert_has(&TCL_AND_JIM, &format!("{proc}{tail}"), DiagCode::T100);
+        }
+        assert_has(&TCL_AND_JIM, &format!("{proc}puts $y"), DiagCode::T101);
+    }
+    // A completion that hands the caller no value adds no taint.
+    assert_lacks(
+        &TCL_AND_JIM,
+        "proc p {s} { error $s }\nset y [p [gets stdin]]\nputs hi\nputs $y",
+        DiagCode::T101,
+    );
 }
 
 /// Item 9: `foreach` and `lmap` carry the iterated list's taint, and a sink

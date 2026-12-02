@@ -1264,3 +1264,12 @@ shown, which ran under `f5-irules`):
 - **No built-in HTML encoder.** 21.1's TMM command table, command grammar and man pages have four `HTML::` commands and no encoder, F5's HTML page agrees, and 21.1 refuses `HTML::encode`, so its row, three empty-sourced lookalikes, and `URI::encode_component` and `URI::escape` are removed; a literal `string map` of the five characters earns `html-escaped`, which does not imply `crlf-free` (bug 39).
 - **Sanitisers cite their command.** A sanitiser row needs a source for the command itself.
 
+
+## Review fixes (2 December 2026, bugs 1–11 re-run)
+
+Re-run on `b132951637` across 8.4–9.1, Jim and `f5-irules`: bugs 1–7 and 9–11 hold. Bug 8 held only on 8.5–9.1, for two reasons, both now fixed:
+
+- **8.4 lost `string map` in every body.** The C8.4 `string` compiler sends `map` out of line, but the registry's `string map` compiler selection answered `Unknown` below 8.6. The proof that `string` is the builtin was dropped inside `if`, `proc` and `namespace eval` bodies, and `string map` there tainted its result. The selection is `Generic` below 8.6, as `string range`'s already was.
+- **Jim summaries dropped unlowered returns.** A `return` the lowering cannot prove stays an invocation, and its block ends in a `Complete` terminator. On Jim this covers every `return [cmd …]`, and every `return` once a one-argument `puts` may re-enter `stdout`, because `jimsh`'s `puts` is `tclcompat.tcl`'s proc that runs `$chan puts`. Summaries read only `Return` terminators, so these procedures returned clean: `proc p {s} { return [string toupper $s] }; set y [p [gets stdin]]; eval $y` drew only W101 on Jim. `InvocationCompletionRoute::procedure_result` now says what such a completion hands the caller. Taint summaries join the taint of the retained invocation's words, and the exact-exit-value fold stops there.
+
+Jim's one-argument `puts` still withdraws the stock `stdout` proof that 8.4–9.1 keep. That is sound but costs precision: re-entry through `stdout` is possible until the walk can prove `::stdout` and `::puts` are the `jimsh` originals.

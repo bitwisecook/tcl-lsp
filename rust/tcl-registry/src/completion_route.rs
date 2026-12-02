@@ -30,6 +30,18 @@ pub struct ReturnCompletionRoute {
     pub remaining_level: u64,
 }
 
+/// What an abrupt completion that ends a procedure body hands its caller.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProcedureResult {
+    /// No result reaches the caller: an error, a loop exit or a process exit.
+    None,
+    /// A pending return, whose value is one of the completing invocation's
+    /// own argument words.
+    InvocationWords,
+    /// Another command's result (a tail invocation) or an unresolved code.
+    Unknown,
+}
+
 /// Completion of one proved invocation after its arguments have evaluated.
 /// Unknown is explicit and includes both normal and abrupt continuations.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -122,6 +134,46 @@ impl InvocationCompletionRoute {
             | Self::CatchableExitOrError
             | Self::Unknown
             | Self::UnknownAbrupt => None,
+        }
+    }
+
+    /// What this completion, ending a procedure body, can hand the caller as
+    /// the call's result.
+    #[must_use]
+    pub fn procedure_result(self) -> ProcedureResult {
+        const fn ends_without_result(code: CompletionCode) -> bool {
+            matches!(
+                code,
+                CompletionCode::Ok
+                    | CompletionCode::Error
+                    | CompletionCode::Break
+                    | CompletionCode::Continue
+            )
+        }
+        match self {
+            Self::Return(_) | Self::ReturnOrError | Self::Tcl(CompletionCode::Return) => {
+                ProcedureResult::InvocationWords
+            }
+            Self::Tcl(code) if ends_without_result(code) => ProcedureResult::None,
+            Self::TclAlternatives(codes) if codes.iter().all(|code| ends_without_result(*code)) => {
+                ProcedureResult::None
+            }
+            Self::TclAlternatives(codes)
+                if codes
+                    .iter()
+                    .all(|code| *code == CompletionCode::Return || ends_without_result(*code)) =>
+            {
+                ProcedureResult::InvocationWords
+            }
+            Self::ProcessExit | Self::ExitOrError | Self::CatchableExitOrError => {
+                ProcedureResult::None
+            }
+            Self::Tcl(_)
+            | Self::TclAlternatives(_)
+            | Self::Tailcall { .. }
+            | Self::TailcallOrError { .. }
+            | Self::Unknown
+            | Self::UnknownAbrupt => ProcedureResult::Unknown,
         }
     }
 
@@ -351,6 +403,40 @@ mod tests {
             });
             assert_eq!(configured.through_procedure_boundary_in(Some(c)), raw);
             assert_eq!(configured.through_procedure_boundary_in(Some(jim)), raw);
+        }
+    }
+
+    #[test]
+    fn procedure_result_names_what_reaches_the_caller() {
+        use super::ProcedureResult::{InvocationWords, None, Unknown};
+        use InvocationCompletionRoute as Route;
+        let pending = Route::Return(ReturnCompletionRoute {
+            eventual_code: CompletionCode::Ok,
+            remaining_level: 1,
+        });
+        for (route, expected) in [
+            (pending, InvocationWords),
+            (Route::ReturnOrError, InvocationWords),
+            (Route::Tcl(CompletionCode::Return), InvocationWords),
+            (
+                Route::TclAlternatives(&[CompletionCode::Return, CompletionCode::Error]),
+                InvocationWords,
+            ),
+            (Route::Tcl(CompletionCode::Error), None),
+            (Route::Tcl(CompletionCode::Break), None),
+            (Route::ProcessExit, None),
+            (Route::ExitOrError, None),
+            (Route::Tcl(CompletionCode::Other(5)), Unknown),
+            (
+                Route::Tailcall {
+                    code: CompletionCode::Return,
+                },
+                Unknown,
+            ),
+            (Route::Unknown, Unknown),
+            (Route::UnknownAbrupt, Unknown),
+        ] {
+            assert_eq!(route.procedure_result(), expected, "{route:?}");
         }
     }
 }
