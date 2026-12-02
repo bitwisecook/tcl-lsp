@@ -1857,7 +1857,10 @@ fn try_fold_static_proc_call(
     if !ctx.command_mutations.trusts_proc_binding(&qname) {
         return;
     }
-    if !summary.can_fold_static_calls {
+    if !summary.can_fold_static_calls
+        || returns_from_a_substitution(cu, &qname)
+        || uses_a_rebound_builtin(ctx, cu, &qname)
+    {
         return;
     }
     let literal_words = tokens.and_then(|tokens| {
@@ -1991,11 +1994,16 @@ fn try_fold_return_terminator(
         return;
     };
     let v = raw.trim();
-    // Only a word that is one plain `$name` reference folds: a quoted word
-    // holding more (`"$r [string length abc]"`) is not the variable's value
-    // alone (#2340), and a `${…}` reference's statement span can stop short
-    // of its closing brace (#2442).
-    let Some(name) = v.strip_prefix('$') else {
+    // Only a word that is one plain `$name` / `${name}` reference folds: a
+    // quoted word holding more (`"$r [string length abc]"`) is not the
+    // variable's value alone (#2340), and the statement span of a `${…}`
+    // reference to a name with other characters can stop short of its
+    // closing brace (#2442).
+    let Some(name) = v
+        .strip_prefix("${")
+        .and_then(|s| s.strip_suffix('}'))
+        .or_else(|| v.strip_prefix('$'))
+    else {
         return;
     };
     if name.is_empty()
@@ -2315,7 +2323,10 @@ fn try_o103_proc_fold(
     // Nor a proc whose bare name is later `rename`d over or `interp
     // alias`ed elsewhere in the module — see the sibling gate in
     // `try_fold_static_proc_call` for the miscompile this prevents.
-    if !ctx.command_mutations.trusts_proc_binding(&qname) {
+    if !ctx.command_mutations.trusts_proc_binding(&qname)
+        || returns_from_a_substitution(cu, &qname)
+        || uses_a_rebound_builtin(ctx, cu, &qname)
+    {
         return None;
     }
     let args = parse_static_call_args(ctx, inner, 1, constants);
@@ -2349,6 +2360,45 @@ fn try_o103_proc_fold(
         return None;
     };
     Some((summary.qualified_name.clone(), replacement))
+}
+
+/// Whether `qname`'s body returns from inside a command substitution
+/// (`set x [expr {[return 7] + 1}]`): the procedure leaves there, before
+/// the `return` its summary reads (#2394).
+fn returns_from_a_substitution(cu: &CompilationUnit, qname: &str) -> bool {
+    cu.ir_module
+        .procedures
+        .get(qname)
+        .and_then(|proc| proc.body_source.as_deref())
+        .is_some_and(|body| {
+            body.match_indices('[').any(|(at, _)| {
+                body[at + 1..]
+                    .trim_start()
+                    .strip_prefix("return")
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', '\t', '\n', ']']))
+            })
+        })
+}
+
+/// Whether `qname`'s body names a builtin the module rebinds somewhere
+/// (`proc ::n::expr` shadows `expr` inside `::n`): the summary's constant
+/// return was computed with builtin semantics (#2217).
+fn uses_a_rebound_builtin(ctx: &PassContext<'_>, cu: &CompilationUnit, qname: &str) -> bool {
+    let Some(registry) = ctx.registry else {
+        return false;
+    };
+    cu.ir_module
+        .procedures
+        .get(qname)
+        .and_then(|proc| proc.body_source.as_deref())
+        .is_some_and(|body| {
+            body.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == ':'))
+                .filter(|word| !word.is_empty())
+                .any(|word| {
+                    registry.get(word).is_some()
+                        && !ctx.command_mutations.observed_binding_is_the_builtin(word)
+                })
+        })
 }
 
 /// Whether a procedure's argument-independent constant return answers a
@@ -2445,7 +2495,9 @@ fn fold_builtin_cmd_subst_raw(
         defining_class: oo.map(|f| f.defining_class.as_str()),
         trusts: &trusts,
         lookup_var: &lookup,
-        availability: dialect.map(|profile| tcl_registry::model::ingress::static_context_for_profile(profile).context()),
+        availability: dialect.map(|profile| {
+            tcl_registry::model::ingress::static_context_for_profile(profile).context()
+        }),
     }
     .fold_cmd_subst(inner)
     .filter(|value| {
@@ -2478,7 +2530,9 @@ fn literal_words(
         defining_class: oo.map(|f| f.defining_class.as_str()),
         trusts: &trusts,
         lookup_var: &lookup,
-        availability: dialect.map(|profile| tcl_registry::model::ingress::static_context_for_profile(profile).context()),
+        availability: dialect.map(|profile| {
+            tcl_registry::model::ingress::static_context_for_profile(profile).context()
+        }),
     }
     .literal_words(inner)
 }
@@ -2583,10 +2637,14 @@ fn escape_would_absorb(prefix: &str, result: &str) -> bool {
         let reaches = match kind {
             b'x' => rest.iter().all(u8::is_ascii_hexdigit) && first.is_ascii_hexdigit(),
             b'u' => {
-                rest.len() < 4 && rest.iter().all(u8::is_ascii_hexdigit) && first.is_ascii_hexdigit()
+                rest.len() < 4
+                    && rest.iter().all(u8::is_ascii_hexdigit)
+                    && first.is_ascii_hexdigit()
             }
             b'U' => {
-                rest.len() < 8 && rest.iter().all(u8::is_ascii_hexdigit) && first.is_ascii_hexdigit()
+                rest.len() < 8
+                    && rest.iter().all(u8::is_ascii_hexdigit)
+                    && first.is_ascii_hexdigit()
             }
             b'0'..=b'7' => {
                 rest.len() < 2
