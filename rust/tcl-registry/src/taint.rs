@@ -1447,5 +1447,4 @@ mod tests {
         assert!(!info.is_code_sink);
         assert!(info.output_sink.is_none());
     }
-
 }

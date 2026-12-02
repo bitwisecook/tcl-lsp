@@ -73,11 +73,11 @@ mod tk_tk_cmd;
 
 mod tk_winfo;
 
+mod definition_grammar;
+mod tcl_namespaces;
 mod tk_script_timing;
 mod tk_ttk_treeview;
 mod tk_variable_projection;
-mod definition_grammar;
-mod tcl_namespaces;
 
 mod authored_math_functions;
 mod tcl_math_metadata;

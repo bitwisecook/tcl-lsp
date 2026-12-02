@@ -774,7 +774,6 @@ mod registry_snapshot_tests;
 #[cfg(test)]
 mod native_return_effect_ingress_tests;
 
-
 #[cfg(test)]
 mod instance_method_provider_tests;
 
