@@ -150,7 +150,7 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P143 has 4 no-install core taint descriptor candidates using local values.
 - R264-P144 has 4 installed taint lookup candidates; preserve Tcl, tcllib and iRules surface controls.
 - R264-P145 has 4 no-install Jim info descriptor candidates; compiled environment data requires no command-surface install and public exports remain unverified.
-- R264-P146 has 4 installed resolved-context surface candidates; preserve Tcl/Jim and synthetic insertion-order controls.
+- R264-P146 has five resolved-context candidates. Three Jim inheritance and shadowing tests use a detached Tcl-only registry with the existing synthetic Jim rows and insertion-order controls. The remaining two retain shipped-catalogue fixtures pending exact closure review.
 - R264-P147 has 3 no-install Tcl package option-layout rewrites; public resolver exports remain unverified.
 - R264-P148 has 4 installed native stock-list candidates; preserve Tcl/Jim and unknown controls and verify item 117a ownership.
 - R264-P149 has 3 installed Tcl package descriptor candidates; preserve per-release and callback/selection controls.
