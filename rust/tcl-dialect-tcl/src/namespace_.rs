@@ -19,7 +19,6 @@
 //! `namespace` — create and manipulate contexts for commands and variables.
 
 use tcl_dialect::model::SpecSurface;
-use tcl_dialect::surface;
 use tcl_registry::prelude::*;
 use tcl_registry::{InvocationArgument, InvocationWord};
 
@@ -379,34 +378,6 @@ const ENSEMBLE_SUB_SUBCOMMANDS: &[SubSubCommand] = &[
         ..SubSubCommand::DEFAULT
     },
 ];
-
-// Jim's loaded helper compares `create` exactly and forwards only the
-// original scripted factory's literal string-prefix option. The mutable
-// helper/factory binding supplies no C ensemble configuration or compiler fact.
-const JIM_ENSEMBLE_OPTIONS: &[OptionSpec] = &[OptionSpec {
-    name: "-automap",
-    value: OptionValue::value("prefix"),
-    detail: "Literal target command-name prefix concatenated with each requested subcommand; defaults to the current namespace followed by ::.",
-    surface: None,
-    effect: None,
-    aliases: &[],
-    lifecycle: Lifecycle::UNSPECIFIED,
-    min_abbrev: Some(8),
-}];
-
-const JIM_ENSEMBLE_OP_VALUES: &[ArgValue] = &[ArgValue {
-    value: "create",
-    detail: "Create a scripted ensemble procedure for the current namespace.",
-    ..ArgValue::DEFAULT
-}];
-
-const JIM_ENSEMBLE_SUB_SUBCOMMANDS: &[SubSubCommand] = &[SubSubCommand {
-    name: "create",
-    detail: "Create a scripted ensemble procedure for the current namespace.",
-    synopsis: "namespace ensemble create ?-automap prefix?",
-    options: Some(JIM_ENSEMBLE_OPTIONS),
-    ..SubSubCommand::DEFAULT
-}];
 
 /// `namespace export`'s only flag — present unchanged in the synopsis of
 /// every fetched version (8.4 through 9.1).
@@ -1826,70 +1797,6 @@ static SUBCOMMANDS: &[SubCommand] = &[
 
 /// Command spec for `namespace`.
 /// The measured Jim namespace helper surface, without C-only subcommands.
-pub fn jim_spec() -> CommandSpec {
-    static SUBCOMMANDS_JIM: std::sync::OnceLock<Box<[SubCommand]>> = std::sync::OnceLock::new();
-    let mut command = spec();
-    // Jim's namespace extension has no C namespace compiler worker.
-    command.native_compilation = None;
-    command.surface = Some(surface![SpecSurface::core_in(
-        tcl_dialect::model::Family::Jim,
-        &[("0.84", None)]
-    )]);
-    command.subcommands = SUBCOMMANDS_JIM
-        .get_or_init(|| {
-            let mut subcommands: Vec<_> = command
-                .subcommands
-                .iter()
-                .filter(|sub| {
-                    tcl_native_model::native_jim_lookup::namespace_subcommand_declarations()
-                        .iter()
-                        .any(|entry| entry.name() == sub.name)
-                })
-                .cloned()
-                .collect();
-            for subcommand in &mut subcommands {
-                if matches!(
-                    subcommand.name,
-                    "code" | "delete" | "ensemble" | "import" | "inscope" | "origin" | "which"
-                ) {
-                    subcommand.min_abbrev = Some(
-                        u8::try_from(subcommand.name.len()).expect("namespace subcommand length"),
-                    );
-                }
-                if subcommand.name == "ensemble" {
-                    *subcommand = SubCommand {
-                        name: "ensemble",
-                        arity: Arity::at_least(1),
-                        detail: "Creates a scripted ensemble procedure for the current namespace.",
-                        synopsis: "namespace ensemble create ?-automap prefix?",
-                        min_abbrev: Some(8),
-                        prefix_matching: tcl_registry::abbrev::PrefixMatching::Strict,
-                        options: JIM_ENSEMBLE_OPTIONS,
-                        arg_values: &[(0, JIM_ENSEMBLE_OP_VALUES)],
-                        closed_value_args: &[0],
-                        sub_subcommands: JIM_ENSEMBLE_SUB_SUBCOMMANDS,
-                        // This schema describes the original source library.
-                        // Current helper/factory resolution is independent;
-                        // do not inherit C publication/effect/compiler facts.
-                        ..SubCommand::DEFAULT
-                    };
-                }
-                if subcommand.name == "export" {
-                    subcommand.options = &[];
-                    subcommand.state_transitions = tcl_registry::knowledge::Knowledge::Unknown;
-                }
-            }
-            subcommands.push(SubCommand {
-                name: "canonical",
-                arity: Arity::new(0, 2),
-                synopsis: "namespace canonical ?namespace? ?name?",
-                ..SubCommand::DEFAULT
-            });
-            subcommands.into_boxed_slice()
-        })
-        .as_ref();
-    command
-}
 
 pub fn spec() -> CommandSpec {
     CommandSpec {

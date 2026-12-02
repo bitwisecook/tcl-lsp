@@ -283,30 +283,6 @@ pub fn spec() -> CommandSpec {
 }
 
 /// Current Jim reads one filename; native encoding and -nopkg options are absent.
-pub fn jim_spec() -> CommandSpec {
-    let mut command = spec();
-    command.surface = Some(tcl_dialect::surface![SpecSurface::core_in(
-        tcl_dialect::model::Family::Jim,
-        &[("0.84", None)]
-    )]);
-    command.arity = Arity::exact(1);
-    command.command_forms = &COMMAND_FORMS[..1];
-    command.forms = &[FormSpec {
-        synopsis: "source fileName",
-        ..FormSpec::DEFAULT
-    }];
-    command.options = &[];
-    command.option_relations = &[];
-    command.hover = Some(HoverSnippet {
-        summary: "Evaluate a file in the current frame",
-        synopsis: &["source fileName"],
-        snippet: "Reads and evaluates the selected file in the caller's variable frame. A return ends file evaluation; errors and other native completion codes propagate. Encoding and -nopkg options are not accepted.",
-        source: "Jim 0.84 Jim_SourceCoreCommand / Jim_EvalFile",
-        examples: "source library.tcl",
-        return_value: "Native command result",
-    });
-    command
-}
 
 #[cfg(test)]
 mod tests {

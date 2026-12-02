@@ -498,15 +498,26 @@ dependencies = [
 name = "tcl-catalogue"
 version = "0.1.0"
 dependencies = [
+ "tcl-dialect-jim",
  "tcl-dialect-tcl",
  "tcl-lib-argparse",
  "tcl-lib-bpf",
+ "tcl-lib-cookiejar",
  "tcl-lib-expect",
+ "tcl-lib-http",
  "tcl-lib-iapps",
  "tcl-lib-irules",
  "tcl-lib-itcl",
+ "tcl-lib-msgcat",
+ "tcl-lib-opt",
+ "tcl-lib-platform",
+ "tcl-lib-platform-shell",
+ "tcl-lib-safe",
  "tcl-lib-spectcl",
  "tcl-lib-sslictcl",
+ "tcl-lib-stdlib-core",
+ "tcl-lib-tcltest",
+ "tcl-lib-test-harness",
  "tcl-lib-thread",
  "tcl-lib-ticklecharts",
  "tcl-lib-tk",
@@ -590,6 +601,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-dialect-jim"
+version = "0.1.0"
+dependencies = [
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-dialect-tcl",
+ "tcl-native-model",
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-dialect-tcl"
 version = "0.1.0"
 dependencies = [
@@ -662,7 +684,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-lib-cookiejar"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-lib-expect"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-http"
 version = "0.1.0"
 dependencies = [
  "tcl-dialect",
@@ -696,6 +734,46 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-lib-msgcat"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-opt"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-platform"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-platform-shell"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-safe"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-lib-spectcl"
 version = "0.1.0"
 dependencies = [
@@ -705,6 +783,30 @@ dependencies = [
 
 [[package]]
 name = "tcl-lib-sslictcl"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-stdlib-core"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-tcltest"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-test-harness"
 version = "0.1.0"
 dependencies = [
  "tcl-dialect",

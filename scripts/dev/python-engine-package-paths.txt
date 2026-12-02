@@ -18,6 +18,7 @@ rust/tcl-core-types
 rust/tcl-diagram
 rust/tcl-diagram-it
 rust/tcl-dialect
+rust/tcl-dialect-jim
 rust/tcl-expr
 rust/tcl-f5mku
 rust/tcl-irules
@@ -26,6 +27,16 @@ rust/tcl-lexer
 rust/tcl-lib-argparse
 rust/tcl-lib-bpf
 rust/tcl-lib-expect
+rust/tcl-lib-cookiejar
+rust/tcl-lib-http
+rust/tcl-lib-msgcat
+rust/tcl-lib-opt
+rust/tcl-lib-platform
+rust/tcl-lib-platform-shell
+rust/tcl-lib-safe
+rust/tcl-lib-stdlib-core
+rust/tcl-lib-tcltest
+rust/tcl-lib-test-harness
 rust/tcl-lib-tk
 rust/tcl-lib-iapps
 rust/tcl-lib-tmsh

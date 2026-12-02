@@ -45,7 +45,8 @@ mod clay;
 mod jim_source_stock;
 pub use clay::CLAY_GRAMMAR;
 pub use jim_source_stock::{
-    SourceJimClassHelper, SourceJimObjectCommandFootprint, SourceJimStockClassRecipe,
+    SourceJimClassHelper, SourceJimClassRecipeData, SourceJimObjectCommandFootprint,
+    SourceJimStockClassRecipe,
 };
 
 use crate::arg_role::ArgRole;

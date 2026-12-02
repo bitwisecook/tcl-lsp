@@ -895,7 +895,8 @@ impl OriginalSourceCommandWorld {
         dispatcher: &super::jim_stock_class::OriginalJimStockName,
     ) -> Option<Vec<Arc<OriginalCommandPublication>>> {
         let mut publications = Vec::new();
-        for helper in tcl_registry::definer::SourceJimStockClassRecipe.publications() {
+        for helper in tcl_registry::definer::SourceJimStockClassRecipe::installed()?.publications()
+        {
             let mut matches = self.publications.iter().filter(|publication| {
                 let SignatureSourceNameInput::OriginalValue(value) = &publication.input else {
                     return false;

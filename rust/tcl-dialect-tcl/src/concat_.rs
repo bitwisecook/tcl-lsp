@@ -72,15 +72,3 @@ pub fn spec() -> CommandSpec {
         ..CommandSpec::CLOSED_REFERENTIALLY_TRANSPARENT
     }
 }
-
-/// Jim's native concat can depend on retained list representations.
-pub fn jim_spec() -> CommandSpec {
-    let mut command = spec();
-    command.surface = Some(tcl_dialect::surface![SpecSurface::core_in(
-        tcl_dialect::model::Family::Jim,
-        &[("0.84", None)]
-    )]);
-    command.const_fold = None;
-    command.native_result = None;
-    command
-}

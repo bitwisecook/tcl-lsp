@@ -61,7 +61,6 @@ mod hooks;
 pub(crate) use hooks::HOOKS;
 
 mod after_;
-mod alias_;
 mod append_;
 mod apply;
 mod array_;
@@ -96,7 +95,6 @@ mod eof_;
 mod error_;
 mod eval_;
 mod exec_;
-mod exists_;
 mod exit_;
 mod expr_;
 mod fblocked;
@@ -109,8 +107,6 @@ mod for_;
 mod foreach_;
 mod foreachline;
 mod format_;
-mod jim_arithmetic;
-mod jim_loop;
 pub(crate) use format_::fold_format;
 mod fpclassify;
 mod gets_;
@@ -119,7 +115,7 @@ mod global_;
 mod if_;
 mod incr_;
 mod info_;
-mod info_jim;
+pub use tcl_registry::native_tcloo_info::InfoOoEnsembleKind;
 mod interp;
 mod join_;
 mod lappend_;
@@ -238,6 +234,20 @@ mod zlib;
 
 use tcl_registry::spec::CommandSpec;
 
+/// Tcl command constructors reused by Jim's related rows.
+pub mod jim_base {
+    pub use super::catch_::spec as catch;
+    pub use super::concat_::spec as concat;
+    pub use super::error_::spec as error;
+    pub use super::expr_::spec as expr;
+    pub use super::interp::spec as interp;
+    pub use super::lappend_::spec as lappend;
+    pub use super::namespace_::spec as namespace;
+    pub use super::package_::{forget_transitions, package_descriptor, package_transition};
+    pub use super::regexp_::spec as regexp;
+    pub use super::source_::spec as source;
+}
+
 /// Return all Tcl core command specifications.
 // Flat declarative `vec![spec(), ...]` — splitting hurts
 // readability for a one-shot table.
@@ -253,8 +263,6 @@ pub fn tcl_command_specs() -> Vec<CommandSpec> {
 pub(crate) fn authored_tcl_command_specs() -> Vec<CommandSpec> {
     let mut specs = tcl_specs_a_through_l();
     specs.extend(tcl_specs_m_through_z());
-    // Jim's global `+ - * /` commands.
-    specs.extend(jim_arithmetic::specs());
     // The `tcl::mathop` operator ensemble (every spelling).
     specs.extend(mathop_generated::specs());
     // The `tcl::mathfunc` math-function ensemble (both qualified spellings).
@@ -305,7 +313,6 @@ fn tcl_specs_a_through_l() -> Vec<CommandSpec> {
         case_::spec(),
         catch_::spec(),
         catch_::legacy_spec(),
-        catch_::jim_spec(),
         cd::spec(),
         chan_::spec(),
         clock_::spec(),
@@ -314,7 +321,6 @@ fn tcl_specs_a_through_l() -> Vec<CommandSpec> {
         clock_::get_date_fields_spec(),
         close_::spec(),
         concat_::spec(),
-        concat_::jim_spec(),
         const_::spec(),
         continue_::spec(),
         coroinject::spec(),
@@ -324,12 +330,10 @@ fn tcl_specs_a_through_l() -> Vec<CommandSpec> {
         encoding_::spec(),
         eof_::spec(),
         error_::spec(),
-        error_::jim_spec(),
         eval_::spec(),
         exec_::spec(),
         exit_::spec(),
         expr_::spec(),
-        expr_::jim_spec(),
         fblocked::spec(),
         fconfigure_::spec(),
         fcopy::spec(),
@@ -346,14 +350,11 @@ fn tcl_specs_a_through_l() -> Vec<CommandSpec> {
         global_::spec(),
         if_::spec(),
         incr_::spec(),
-        info_jim::spec(),
         info_::spec(),
-        interp::jim_spec(),
         interp::spec(),
         interp::init_auto_path_spec(),
         join_::spec(),
         lappend_::spec(),
-        lappend_::jim_spec(),
         lassign::spec(),
         ledit::spec(),
         lfilter::spec(),
@@ -367,7 +368,6 @@ fn tcl_specs_a_through_l() -> Vec<CommandSpec> {
         llength::spec(),
         lmap_::spec(),
         load::spec(),
-        jim_loop::spec(),
         lpop::spec(),
         lrange::spec(),
         lremove::spec(),
@@ -385,7 +385,6 @@ fn tcl_specs_a_through_l() -> Vec<CommandSpec> {
 /// [`tcl_specs_a_through_l`].
 fn tcl_specs_m_through_z() -> Vec<CommandSpec> {
     vec![
-        namespace_::jim_spec(),
         namespace_::spec(),
         oo_abstract::spec(),
         oo_class::spec(),
@@ -405,7 +404,6 @@ fn tcl_specs_m_through_z() -> Vec<CommandSpec> {
         oo_self::spec(),
         oo_singleton::spec(),
         open_::spec(),
-        package_::jim_spec(),
         package_::spec(),
         parray::spec(),
         pid::spec(),
@@ -415,19 +413,15 @@ fn tcl_specs_m_through_z() -> Vec<CommandSpec> {
         read_::spec(),
         readfile::spec(),
         regexp_::spec(),
-        regexp_::jim_spec(),
         registry_::spec(),
         regsub_::spec(),
         rename_::spec(),
-        alias_::spec(),
-        exists_::spec(),
         return_::spec(),
         scan_::spec(),
         seek_::spec(),
         set_::spec(),
         socket_::spec(),
         source_::spec(),
-        source_::jim_spec(),
         split_::spec(),
         string_::spec(),
         subst_::spec(),

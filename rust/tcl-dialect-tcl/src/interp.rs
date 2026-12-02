@@ -18,7 +18,6 @@
 
 //! `interp` — create and manipulate Tcl interpreters.
 use tcl_dialect::model::SpecSurface;
-use tcl_dialect::surface;
 use tcl_registry::prelude::*;
 use tcl_registry::world_effect::{
     EffectAccess, EffectAccessMode, EffectFootprint, InterpreterScope, NamespaceScope,
@@ -1240,45 +1239,6 @@ static SUBCOMMANDS: &[SubCommand] = &[
         ..SubCommand::DEFAULT
     },
 ];
-
-fn jim_interp_create_transitions(arguments: InvocationArguments<'_>) -> StateTransitions {
-    let mut transitions = StateTransitions::default();
-    if arguments.exact_argv_len() == Some(0) {
-        transitions.push(StateTransition::Interpreter(
-            InterpreterTransition::Create {
-                interpreter: None,
-                safety: ChildInterpreterSafety::Inherited,
-            },
-        ));
-    }
-    transitions
-}
-
-/// Jim's interpreter command is a factory, rather than the C ensemble.
-pub fn jim_spec() -> CommandSpec {
-    CommandSpec {
-        native_compilation: Some(NATIVE_INTERP),
-        name: "interp",
-        surface: Some(surface![SpecSurface::core_in(
-            tcl_dialect::model::Family::Jim,
-            &[("0.84", None)]
-        )]),
-        arity: Arity::exact(0),
-        traits: Traits::NOT_PROC_FACTORY | Traits::REFLECTS_COMMAND_NAMES,
-        forms: &[FormSpec {
-            synopsis: "interp",
-            ..FormSpec::DEFAULT
-        }],
-        side_effects: tcl_registry::knowledge::Knowledge::declared(SIDE_EFFECTS),
-        state_transitions: tcl_registry::knowledge::Knowledge::Partial(StateTransitionDescriptor {
-            logical_source_resolver: None,
-            success_resolver: None,
-            resolver: Some(jim_interp_create_transitions),
-            ..StateTransitionDescriptor::EMPTY
-        }),
-        ..CommandSpec::DEFAULT
-    }
-}
 
 pub fn spec() -> CommandSpec {
     CommandSpec {

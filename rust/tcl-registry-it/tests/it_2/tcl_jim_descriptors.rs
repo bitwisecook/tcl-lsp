@@ -16,21 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_dialect::model::{Family, SpecProvider, SurfaceQuery};
+use tcl_dialect::model::{Family, SurfaceQuery};
 
 fn jim_spec(name: &str) -> &'static tcl_registry::CommandSpec {
-    tcl_registry::installed()
-        .surfaces()
-        .iter()
-        .flat_map(|surface| surface.specs())
-        .copied()
-        .find(|spec| {
-            spec.name == name
-                && spec.surface.is_some_and(|rows| {
-                    rows.iter()
-                        .any(|row| row.provider == SpecProvider::Core(Family::Jim))
-                })
-        })
+    let installed = tcl_registry::installed();
+    ["jim-rust-pre", "jim-rust"]
+        .into_iter()
+        .flat_map(|id| installed.specs_of(id).iter().copied())
+        .find(|spec| spec.name == name)
         .expect("installed Jim descriptor")
 }
 

@@ -52,26 +52,47 @@ pub enum SourceJimClassHelper {
 }
 
 impl SourceJimClassHelper {
-    /// Exact stock script suffix; omission denotes the class name itself.
+    /// Exact authored suffix, when the Jim recipe is installed.
     #[must_use]
-    pub const fn publication_suffix(self) -> Option<&'static [u8]> {
-        Some(match self {
-            Self::BaseClass => b"baseclass",
-            Self::Dispatcher => return None,
-            Self::New => b"new",
-            Self::Finalize => b"finalize",
-            Self::Method => b"method",
-            Self::Variables => b"vars",
-            Self::ClassVariables => b"classvars",
-            Self::ClassName => b"classname",
-            Self::Methods => b"methods",
-            Self::DefaultConstructor => b"defaultconstructor",
-            Self::ConstructorAlias => b"constructor",
-            Self::Destroy => b"destroy",
-            Self::Get => b"get",
-            Self::Evaluate => b"eval",
-        })
+    pub fn publication_suffix(self) -> Option<&'static [u8]> {
+        recipe()?
+            .suffixes
+            .iter()
+            .find(|(helper, _)| *helper == self)?
+            .1
     }
+}
+
+fn recipe() -> Option<&'static SourceJimClassRecipeData> {
+    crate::try_installed()?
+        .surfaces()
+        .iter()
+        .find_map(|surface| surface.hooks.jim_class_recipe)
+}
+
+/// Data supplied by the surface that owns the stock source recipe.
+#[derive(Debug, PartialEq, Eq, Hash)]
+pub struct SourceJimClassRecipeData {
+    /// Authored publication suffixes; None denotes the class itself.
+    pub suffixes: &'static [(SourceJimClassHelper, Option<&'static [u8]>)],
+    /// Empty-base publication order.
+    pub publications: &'static [SourceJimClassHelper],
+    /// Sorted inherited method inventory.
+    pub inherited_aliases: &'static [SourceJimClassHelper],
+    /// Whether publication leaves references untouched.
+    pub publication_preserves_references: bool,
+    /// Symbolic object command footprint.
+    pub object_command_footprint: SourceJimObjectCommandFootprint,
+    /// Calls required by inheritance.
+    pub inheritance_dependencies: &'static [&'static str],
+    /// Calls required by the object entry prelude.
+    pub method_entry_dependencies: &'static [&'static str],
+    /// Wrapper-local names.
+    pub method_entry_reserved_locals: &'static [&'static [u8]],
+    /// Wrapper-local receiver name.
+    pub method_entry_self_name: &'static str,
+    /// Calls required when installing the class.
+    pub direct_dependencies: &'static [&'static str],
 }
 
 /// Symbolic object-dispatch command produced by stock Jim construction.
@@ -98,9 +119,15 @@ impl SourceJimObjectCommandFootprint {
 /// Closed source-effect layout of the stock Jim class procedure. Selecting this
 /// layout supplies neither an installed provider nor successful execution.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct SourceJimStockClassRecipe;
+pub struct SourceJimStockClassRecipe(&'static SourceJimClassRecipeData);
 
 impl SourceJimStockClassRecipe {
+    /// The installed recipe, if a surface provides it.
+    #[must_use]
+    pub fn installed() -> Option<Self> {
+        recipe().map(Self)
+    }
+
     pub(crate) fn for_original_layout(
         layout: &crate::resolved_invocation::AuthoredSourceJimClassLists,
     ) -> Option<Self> {
@@ -109,97 +136,64 @@ impl SourceJimStockClassRecipe {
         (layout.grammar.profile.members_are_two_word_commands()
             && policy.authority() == NamePolicyAuthority::AuthoredSimulation
             && policy.recipe() == NativeNameProtocol::Jim084)
-            .then_some(Self)
+            .then(Self::installed)
+            .flatten()
     }
 
     /// Complete empty-base publication order, including the ordinary alias allocation.
     #[must_use]
-    pub const fn publications(self) -> &'static [SourceJimClassHelper] {
-        use SourceJimClassHelper as H;
-        &[
-            H::Dispatcher,
-            H::New,
-            H::Finalize,
-            H::Method,
-            H::Variables,
-            H::ClassVariables,
-            H::ClassName,
-            H::Methods,
-            H::DefaultConstructor,
-            H::ConstructorAlias,
-            H::Destroy,
-            H::Get,
-            H::Evaluate,
-        ]
+    pub fn publications(self) -> &'static [SourceJimClassHelper] {
+        self.0.publications
     }
 
     /// Sorted method suffixes returned by the complete empty-base stock inventory.
     #[must_use]
-    pub const fn inherited_aliases(self) -> &'static [SourceJimClassHelper] {
-        use SourceJimClassHelper as H;
-        &[
-            H::ClassName,
-            H::ClassVariables,
-            H::ConstructorAlias,
-            H::DefaultConstructor,
-            H::Destroy,
-            H::Evaluate,
-            H::Finalize,
-            H::Get,
-            H::Method,
-            H::Methods,
-            H::New,
-            H::Variables,
-        ]
+    pub fn inherited_aliases(self) -> &'static [SourceJimClassHelper] {
+        self.0.inherited_aliases
     }
 
     /// Additional current implementations used while inheriting this inventory.
     #[must_use]
-    pub const fn inheritance_dependencies(self) -> &'static [&'static str] {
-        &["lsort", "lmap", "info", "lindex", "split"]
+    pub fn inheritance_dependencies(self) -> &'static [&'static str] {
+        self.0.inheritance_dependencies
     }
 
     /// Class, supported single-base inheritance and method-creator calls only
     /// publish definitions. Their reference operations remain inside New.
     #[must_use]
     pub const fn publication_preserves_references(self) -> bool {
-        true
+        self.0.publication_preserves_references
     }
 
     /// Symbolic command name introduced by stock object construction.
     #[must_use]
     pub const fn object_command_footprint(self) -> SourceJimObjectCommandFootprint {
-        SourceJimObjectCommandFootprint::GlobalGeneratedReference
+        self.0.object_command_footprint
     }
 
     /// Core implementations used by the conditional stock object-call prelude.
     /// Their identity does not prove object construction or quiet GC effects.
     #[must_use]
-    pub const fn method_entry_dependencies(self) -> &'static [&'static str] {
-        &[
-            "exists", "uplevel", "lindex", "info", "set", "foreach", "upvar", "unset", "eval",
-            "lsort", "dict", "ref",
-        ]
+    pub fn method_entry_dependencies(self) -> &'static [&'static str] {
+        self.0.method_entry_dependencies
     }
 
     /// Wrapper locals that cannot also be an incoming formal or instance link.
     #[must_use]
-    pub const fn method_entry_reserved_locals(self) -> &'static [&'static [u8]] {
-        &[b"self", b"__", b"__body"]
+    pub fn method_entry_reserved_locals(self) -> &'static [&'static [u8]] {
+        self.0.method_entry_reserved_locals
     }
 
     /// Local written by the selected wrapper before its original body.
     #[must_use]
-    pub const fn method_entry_self_name(self) -> &'static str {
-        "self"
+    pub fn method_entry_self_name(self) -> &'static str {
+        self.0.method_entry_self_name
     }
 
     /// Direct stock commands called while installing an empty-base class.
     /// Consumers must prove their current selected implementations separately.
     #[must_use]
-    pub const fn direct_dependencies(self) -> &'static [&'static str] {
-        &[
-            "set", "foreach", "dict", "proc", "if", "exists", "tailcall", "alias", "return",
-        ]
+    pub fn direct_dependencies(self) -> &'static [&'static str] {
+        self.0.direct_dependencies
     }
 }
