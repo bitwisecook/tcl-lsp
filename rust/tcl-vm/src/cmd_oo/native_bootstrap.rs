@@ -105,9 +105,11 @@ pub(super) fn install(vm: &mut Vm) {
 }
 
 fn install_abstract_class(vm: &mut Vm, class_root: OoId) {
-    let Some(recipe) = tcl_registry::native_tcloo_bootstrap::NativeAbstractClassBootstrap::select(
-        vm.actual_native_invocation_dialect(),
-    ) else {
+    let Some(recipe) =
+        tcl_native_model::native_tcloo_bootstrap::NativeAbstractClassBootstrap::select(
+            vm.actual_native_invocation_dialect(),
+        )
+    else {
         return;
     };
     // This is an actual backend allocation and publication. The descriptor

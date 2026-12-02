@@ -46,7 +46,7 @@ No original Tcl parser final-token capture for this provider is attached.
 
 ## Consumer bindings
 
-- [rust/tcl-registry/src/native_namespace_binding_compilation.rs](../../../../rust/tcl-registry/src/native_namespace_binding_compilation.rs), `native_namespace_binding_compilation::tests::namespace_dynamic_tails_follow_original_variable_token_children` (linked): Checks the independent compiler recipe consumes the actual frozen scalar/index/suffix topology and retains release-specific admission; no Native Tcl_ParseCommand execution is asserted.
+- [rust/tcl-native-model/src/native_namespace_binding_compilation.rs](../../../../rust/tcl-native-model/src/native_namespace_binding_compilation.rs), `native_namespace_binding_compilation::tests::namespace_dynamic_tails_follow_original_variable_token_children` (linked): Checks the independent compiler recipe consumes the actual frozen scalar/index/suffix topology and retains release-specific admission; no Native Tcl_ParseCommand execution is asserted.
 
 ## Evidence
 

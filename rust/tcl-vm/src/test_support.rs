@@ -113,7 +113,7 @@ pub fn native_vm_for_profile_on_host(
     });
     // jimsh loads its static extensions before it reads a script; the C
     // releases have no scripted library in this roster.
-    for &library in tcl_registry::native_scripted_distribution::NativeScriptedLibrary::ALL {
+    for &library in tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::ALL {
         vm.install_scripted_library(library);
     }
     if vm

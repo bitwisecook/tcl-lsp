@@ -960,12 +960,12 @@ pub struct InterpState {
         HashMap<NsId, Vec<Weak<tcl_cmd_core::ensemble::EnsembleToken<EnsembleDef, NameBytes>>>>,
     /// Captured real Jim library generations; Some(empty) retains intentional deletion.
     scripted_distribution_libraries: HashMap<
-        tcl_registry::native_scripted_distribution::NativeScriptedLibrary,
+        tcl_native_model::native_scripted_distribution::NativeScriptedLibrary,
         Vec<(String, NativeRegisteredCommandToken)>,
     >,
     /// Reached source-extension selections, independent of automatic Distribution bootstrap.
     explicit_scripted_libraries:
-        Vec<tcl_registry::native_scripted_distribution::NativeScriptedLibrary>,
+        Vec<tcl_native_model::native_scripted_distribution::NativeScriptedLibrary>,
     /// Actual core-constructor purpose excludes subsequently loaded library scripts.
     bootstrap: NativeBootstrapPurpose,
     native_literal_world: Rc<RefCell<crate::literal_pool::NativeLiteralWorld>>,

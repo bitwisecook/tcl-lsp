@@ -28,10 +28,101 @@ use super::{
     NativeCompilationSpec, NativeCompilationWordShape,
 };
 use crate::InvocationWords;
+use crate::native_compilation::grammar_selection::GrammarSelection;
+use crate::native_dictionary::NativeDictionarySelection;
 use tcl_dialect::TclVersion;
 use tcl_native_model::InvocationDialect;
 
-impl NativeCompilationSpec {
+pub(crate) trait OriginalWordSelection {
+    fn select_original_string_slice_words(
+        self,
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        version: TclVersion,
+        context: NativeCompilationContext,
+    ) -> Option<NativeCompilationSelection>;
+    fn select_original_registered_words(
+        self,
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        shapes: &[NativeCompilationWordShape],
+        dialect: InvocationDialect,
+        context: NativeCompilationContext,
+        version: TclVersion,
+    ) -> NativeCompilationSelection;
+    /// Select over the vector `TclParseCommand` leaves after flattening each
+    /// pure-TEXT `{*}` literal into simple words. An expansion that survives
+    /// keeps `EXPAND_WORD`, so `CompileCommandTokens` skips the compileProc.
+    /// Only a grammar whose recipe reads the flattened operands is selected;
+    /// every other one still lacks that projection.
+    fn select_flattened_operand_words(
+        self,
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        context: NativeCompilationContext,
+        version: TclVersion,
+    ) -> NativeCompilationSelection;
+    fn select_original_value_words(
+        self,
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        version: TclVersion,
+        context: NativeCompilationContext,
+    ) -> Option<NativeCompilationSelection>;
+    fn select_original_string_words(
+        self,
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        version: TclVersion,
+        context: NativeCompilationContext,
+    ) -> Option<NativeCompilationSelection>;
+    fn select_original_binding_words(
+        self,
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        version: TclVersion,
+        context: NativeCompilationContext,
+    ) -> Option<NativeCompilationSelection>;
+    fn select_original_control_outcome<T>(
+        self,
+        outcome: &crate::native_control_compilation::NativeControlOutcome<T>,
+        version: TclVersion,
+    ) -> NativeCompilationSelection;
+    fn select_original_namespace_legacy(
+        self,
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        version: TclVersion,
+        context: NativeCompilationContext,
+    ) -> NativeCompilationSelection;
+    fn select_original_control_words(
+        self,
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        dialect: InvocationDialect,
+        context: NativeCompilationContext,
+        version: TclVersion,
+    ) -> NativeCompilationSelection;
+    fn select_original_special_words(
+        self,
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        shapes: &[NativeCompilationWordShape],
+        context: NativeCompilationContext,
+        version: TclVersion,
+    ) -> NativeCompilationSelection;
+    fn select_original_operand_words(
+        self,
+        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
+        operand_from: usize,
+        shapes: &[NativeCompilationWordShape],
+        dialect: InvocationDialect,
+        context: NativeCompilationContext,
+        version: TclVersion,
+    ) -> NativeCompilationSelection;
+}
+
+impl OriginalWordSelection for NativeCompilationSpec {
     fn select_original_string_slice_words(
         self,
         words: &crate::native_compiler_words::NativeCompilerWords<'_>,
@@ -76,8 +167,7 @@ impl NativeCompilationSpec {
             _ => None,
         }
     }
-
-    pub(super) fn select_original_registered_words(
+    fn select_original_registered_words(
         self,
         words: &crate::native_compiler_words::NativeCompilerWords<'_>,
         operand_from: usize,
@@ -135,12 +225,6 @@ impl NativeCompilationSpec {
         }
         self.select_original_operand_words(words, operand_from, shapes, dialect, context, version)
     }
-
-    /// Select over the vector `TclParseCommand` leaves after flattening each
-    /// pure-TEXT `{*}` literal into simple words. An expansion that survives
-    /// keeps `EXPAND_WORD`, so `CompileCommandTokens` skips the compileProc.
-    /// Only a grammar whose recipe reads the flattened operands is selected;
-    /// every other one still lacks that projection.
     fn select_flattened_operand_words(
         self,
         words: &crate::native_compiler_words::NativeCompilerWords<'_>,
@@ -193,7 +277,6 @@ impl NativeCompilationSpec {
             _ => Selection::Unknown,
         }
     }
-
     fn select_original_value_words(
         self,
         words: &crate::native_compiler_words::NativeCompilerWords<'_>,
@@ -299,7 +382,6 @@ impl NativeCompilationSpec {
 
         None
     }
-
     fn select_original_string_words(
         self,
         words: &crate::native_compiler_words::NativeCompilerWords<'_>,
@@ -380,7 +462,6 @@ impl NativeCompilationSpec {
 
         None
     }
-
     fn select_original_binding_words(
         self,
         words: &crate::native_compiler_words::NativeCompilerWords<'_>,
@@ -407,7 +488,7 @@ impl NativeCompilationSpec {
         }
 
         if self.grammar == NativeCompilationGrammar::ListIndex {
-            return Some(crate::native_list_index_compilation::select_original(
+            return Some(select_original_list_index(
                 words,
                 operand_from,
                 version,
@@ -465,7 +546,6 @@ impl NativeCompilationSpec {
         }
         None
     }
-
     fn select_original_control_outcome<T>(
         self,
         outcome: &crate::native_control_compilation::NativeControlOutcome<T>,
@@ -478,7 +558,6 @@ impl NativeCompilationSpec {
             NativeControlOutcome::Rejected(_) => NativeCompilationSelection::CompileError,
         }
     }
-
     fn select_original_namespace_legacy(
         self,
         words: &crate::native_compiler_words::NativeCompilerWords<'_>,
@@ -504,7 +583,6 @@ impl NativeCompilationSpec {
             Err(_) => NativeCompilationSelection::Unknown,
         }
     }
-
     fn select_original_control_words(
         self,
         words: &crate::native_compiler_words::NativeCompilerWords<'_>,
@@ -579,7 +657,6 @@ impl NativeCompilationSpec {
         }
         unreachable!("selected original control grammar")
     }
-
     fn select_original_special_words(
         self,
         words: &crate::native_compiler_words::NativeCompilerWords<'_>,
@@ -627,7 +704,6 @@ impl NativeCompilationSpec {
         }
         unreachable!("selected original special grammar")
     }
-
     fn select_original_operand_words(
         self,
         words: &crate::native_compiler_words::NativeCompilerWords<'_>,
@@ -732,5 +808,54 @@ fn flattened_word(
             .ok()
             .map(crate::InvocationWord::Literal),
         None => Some(crate::InvocationWord::Dynamic),
+    }
+}
+
+/// Select original `ListIndex` compilation after native parser expansion.
+/// Registration and compilation context remain independent caller obligations.
+#[must_use]
+fn select_original_list_index(
+    words: &tcl_native_model::native_compiler_words::NativeCompilerWords<'_>,
+    operand_from: usize,
+    version: TclVersion,
+    spec: crate::native_compilation::NativeCompilationSpec,
+) -> crate::native_compilation::NativeCompilationSelection {
+    use crate::native_compilation::NativeCompilationSelection as Selection;
+    let Ok(projected) =
+        tcl_native_model::native_compiler_word_projection::project_native_compiler_words(
+            words, version,
+        )
+    else {
+        return Selection::Unknown;
+    };
+    if operand_from == 0 {
+        return Selection::Unknown;
+    }
+    let Some(arguments) = projected.get(operand_from..) else {
+        return Selection::Unknown;
+    };
+    if arguments.is_empty() {
+        return Selection::Generic;
+    }
+    match tcl_native_model::native_list_index_compilation::compile_native_list_index(
+        words,
+        operand_from,
+        version,
+    ) {
+        Ok(_) => Selection::Inline {
+            operation: spec.operation,
+            guard: if version == TclVersion::V8_4 {
+                crate::native_compilation::NativeCompilationGuard::ChunkEntry
+            } else {
+                crate::native_compilation::NativeCompilationGuard::BeforeArguments
+            },
+        },
+        Err(
+            tcl_native_model::native_list_index_compilation::NativeListIndexUnavailable::Expansion,
+        ) => Selection::Generic,
+        Err(
+            tcl_native_model::native_list_index_compilation::NativeListIndexUnavailable::Geometry
+            | tcl_native_model::native_list_index_compilation::NativeListIndexUnavailable::Encoding,
+        ) => Selection::Unknown,
     }
 }

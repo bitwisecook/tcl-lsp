@@ -657,7 +657,7 @@ impl Vm {
         original: Option<&Value>,
         source_info: Option<&crate::value::NativeJimSourceInfo>,
     ) -> Result<tcl_syntax::expr::NativeExprNode, TclError> {
-        use tcl_registry::native_compilation::NativeMathFunctionResolution as Prepared;
+        use tcl_native_model::native_compilation::NativeMathFunctionResolution as Prepared;
         use tcl_registry::runtime_expr_validation::{
             RuntimeExpressionPreparation, prepare_fixed_function_expression_bytes_with_preparation,
         };
@@ -952,7 +952,7 @@ impl Vm {
         source: &str,
         context: &tcl_syntax::expr::parser::ExprParseContext,
     ) -> Result<tcl_syntax::expr::ExprNode, TclError> {
-        use tcl_registry::native_compilation::NativeMathFunctionResolution as Prepared;
+        use tcl_native_model::native_compilation::NativeMathFunctionResolution as Prepared;
         use tcl_registry::runtime_expr_validation::{
             RuntimeExpressionPreparation, prepare_fixed_function_expression,
         };

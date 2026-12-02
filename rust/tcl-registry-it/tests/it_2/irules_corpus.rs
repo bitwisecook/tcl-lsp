@@ -245,8 +245,7 @@ pub struct CommandClassVector {
 /// The citation is a shared associated constant rather than a per-row
 /// field: the whole matrix is one probe sweep
 /// (`results/07-event-context.tsv`), so 120 copies of the same literal
-/// would be noise rather than provenance. [`EventContextVector::SECTION`]
-/// supplies the citation for every row.
+/// would be noise rather than provenance.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EventContextVector {
     /// The command probed.

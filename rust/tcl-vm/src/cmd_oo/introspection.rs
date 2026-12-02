@@ -27,10 +27,10 @@ use crate::command::Param;
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 use std::collections::BTreeSet;
-use tcl_registry::native_tcloo_info::{
-    InfoOoEnsembleKind, InfoOoPropertiesOption, info_oo_subcommands,
-    resolve_info_oo_properties_option_original,
+use tcl_native_model::native_tcloo_info::{
+    InfoOoEnsembleKind, InfoOoPropertiesOption, resolve_info_oo_properties_option_original,
 };
+use tcl_registry::info_oo_subcommands;
 use tcl_runtime_api::{Code, Completion, OoId};
 
 /// Whether `name` (as written at the call site) resolves to a `TclOO` object —
@@ -135,12 +135,13 @@ fn variable_info_options(
     rest: &[Value],
 ) -> Result<bool, Completion<Value>> {
     original_name_operands::run_result(vm, None, |vm, original_names| {
-        let selected = tcl_registry::native_tcloo_info::NativeTclooVariableInfoProtocol::select(
-            vm.actual_native_invocation_dialect(),
-        )
-        .ok_or_else(|| {
-            vm.refuse_host_command("TclOO variable info protocol is unavailable".to_owned())
-        })?;
+        let selected =
+            tcl_native_model::native_tcloo_info::NativeTclooVariableInfoProtocol::select(
+                vm.actual_native_invocation_dialect(),
+            )
+            .ok_or_else(|| {
+                vm.refuse_host_command("TclOO variable info protocol is unavailable".to_owned())
+            })?;
         if !selected.accepts_count(rest.len()) {
             return Err(crate::command::native_wrong_args(vm, selected.usage(kind)));
         }
@@ -192,7 +193,7 @@ pub(crate) fn info_object(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             if sub == "methods" {
                 return crate::command::native_wrong_args(
                     vm,
-                    tcl_registry::native_tcloo_info::NativeTclooMethodInfoProtocol::usage(
+                    tcl_native_model::native_tcloo_info::NativeTclooMethodInfoProtocol::usage(
                         InfoOoEnsembleKind::Object,
                     ),
                 );
@@ -490,7 +491,7 @@ pub(crate) fn info_class(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             if sub == "methods" {
                 return crate::command::native_wrong_args(
                     vm,
-                    tcl_registry::native_tcloo_info::NativeTclooMethodInfoProtocol::usage(
+                    tcl_native_model::native_tcloo_info::NativeTclooMethodInfoProtocol::usage(
                         InfoOoEnsembleKind::Class,
                     ),
                 );
@@ -703,8 +704,9 @@ fn info_properties_options(
 fn method_info_options(
     vm: &mut Vm,
     extra: &[Value],
-) -> Result<tcl_registry::native_tcloo_info::NativeTclooMethodInfoSelection, Completion<Value>> {
-    let selected = tcl_registry::native_tcloo_info::NativeTclooMethodInfoProtocol::select(
+) -> Result<tcl_native_model::native_tcloo_info::NativeTclooMethodInfoSelection, Completion<Value>>
+{
+    let selected = tcl_native_model::native_tcloo_info::NativeTclooMethodInfoProtocol::select(
         vm.actual_native_invocation_dialect(),
     )
     .ok_or_else(|| vm.refuse_host_command("TclOO method info protocol is unavailable".into()))?;

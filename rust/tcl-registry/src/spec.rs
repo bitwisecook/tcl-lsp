@@ -1138,7 +1138,7 @@ pub struct CommandSpec {
     /// replacement command accepts the deprecated command's argument list
     /// unchanged, so a quick fix may mechanically swap the command head
     /// (`client_addr` → `IP::client_addr`). `false` for replacements that
-    /// restructure the arguments (`ip_addr` → `IP::addr … mask …`), change
+    /// restructure the arguments (`matchclass` → `class match`), change
     /// the surrounding syntax (`use pool` → `pool`), or are prose
     /// (`"(removed)"`) — those keep the message-only deprecation warning.
     pub deprecated_replacement_drop_in: bool,

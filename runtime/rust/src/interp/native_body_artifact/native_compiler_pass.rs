@@ -303,9 +303,9 @@ impl Operation {
             Self::Uplevel(..) => vec![Hazard::ScriptEvaluation],
             Self::Upvar(_) => vec![Hazard::Upvar],
             Self::NamespaceBindings(recipe) => vec![match recipe.kind {
-                tcl_registry::native_namespace_binding_compilation::NativeNamespaceBindingKind::Variable => Hazard::Variable,
-                tcl_registry::native_namespace_binding_compilation::NativeNamespaceBindingKind::Global => Hazard::NamespaceUpvar,
-                tcl_registry::native_namespace_binding_compilation::NativeNamespaceBindingKind::Upvar => Hazard::Upvar,
+                tcl_native_model::native_namespace_binding_compilation::NativeNamespaceBindingKind::Variable => Hazard::Variable,
+                tcl_native_model::native_namespace_binding_compilation::NativeNamespaceBindingKind::Global => Hazard::NamespaceUpvar,
+                tcl_native_model::native_namespace_binding_compilation::NativeNamespaceBindingKind::Upvar => Hazard::Upvar,
             }],
             Self::DictionaryScope(_) => vec![Hazard::ScriptEvaluation],
             Self::Array(recipe) => recipe.compaction_hazards(),

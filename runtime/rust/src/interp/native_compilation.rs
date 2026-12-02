@@ -25,12 +25,13 @@ use super::{
     Rc, RefCell, TclObj,
 };
 use std::collections::HashMap;
-use tcl_registry::native_compilation::{
+use tcl_native_model::native_compilation::{
     NativeCompilationContext as Context, NativeCompilationFrame, NativeCompilationMode,
-    NativeCompilationSelection as Selection, NativeCompilationSpec,
     NativeCompilationWordShape as Shape, NativeCompiledBodies,
 };
+use tcl_registry::NativeCompiledBodySelection;
 use tcl_registry::{ArgRole, InvocationFacts, InvocationWord, InvocationWords};
+use tcl_registry::{NativeCompilationSelection as Selection, NativeCompilationSpec};
 use tcl_runtime_api::{NativeCompilationAdmissionError, NativeCompilationError};
 
 #[cfg(test)]
@@ -433,7 +434,7 @@ impl Interp {
         let mut namespaces = self.namespaces.borrow_mut();
         for _ in 0..count {
             namespaces.note_native_compiler_mutation(None,
-                tcl_registry::native_procedure::NativeCompilerCacheMutation::EnsembleConfiguration { hook });
+                tcl_native_model::native_procedure::NativeCompilerCacheMutation::EnsembleConfiguration { hook });
         }
     }
 
@@ -892,7 +893,7 @@ impl Interp {
         &mut self,
         slot: &[u8],
         arguments_from: usize,
-        protocol: tcl_registry::native_compilation::NativeNamedInvocationProtocol,
+        protocol: tcl_native_model::native_compilation::NativeNamedInvocationProtocol,
         argv: &[*mut TclObj],
     ) -> Code {
         let originals = match super::native_arguments::OriginalArguments::enter(self, argv) {
@@ -909,7 +910,7 @@ impl Interp {
             let mut target = vec![head];
             target.extend_from_slice(arguments);
             let rewrites = protocol
-                == tcl_registry::native_compilation::NativeNamedInvocationProtocol::EnsembleRewrite;
+                == tcl_native_model::native_compilation::NativeNamedInvocationProtocol::EnsembleRewrite;
             let is_root = if rewrites {
                 self.begin_ensemble_rewrite(
                     argv.iter()

@@ -25,6 +25,7 @@ use super::{
 use crate::command_binding::SourceOriginLexical;
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use tcl_core_types::ByteCommandSlot;
+use tcl_registry::native_tcloo_bootstrap::NativeClassFactoryGrammar as _;
 use tcl_syntax::naming::NamePolicyProtocol;
 
 /// Closed modeled root world. An abrupt or merely partial source prefix can

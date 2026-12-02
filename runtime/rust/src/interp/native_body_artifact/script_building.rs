@@ -25,7 +25,7 @@ use super::{
 };
 use std::collections::HashMap;
 use tcl_lexer::Span;
-use tcl_registry::native_compiler_words::{NativeCompiledListRecipe, NativeCompilerWords};
+use tcl_native_model::native_compiler_words::{NativeCompiledListRecipe, NativeCompilerWords};
 use tcl_syntax::native_variable_words::NativeVariableWordOperand;
 use tcl_syntax::value::ValueError;
 
@@ -227,8 +227,8 @@ impl Builder<'_> {
                     Operation::NamespaceString(_) | Operation::MathOperator(_) | Operation::Scalar(_) | Operation::Introspection(_) | Operation::Array(_) => false,
                     Operation::Upvar(_) | Operation::InfoExists(_) => false,
                     Operation::Error(_) | Operation::Coroutine(_) | Operation::DictionaryLookup(_) | Operation::DictionaryScope(_) | Operation::DictionaryMutation(_) | Operation::Unset(_) => false,
-                    Operation::TclOoHelper(tcl_registry::native_tcloo_compilation::NativeTclOoInstruction::Next{words,..},_)=>words.iter().any(|word|matches!(word,tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand::Original(original) if index==*original)),
-                    Operation::TclOoHelper(tcl_registry::native_tcloo_compilation::NativeTclOoInstruction::ObjectInfo{operand,..},_)=>matches!(operand,tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand::Original(original) if index==*original),
+                    Operation::TclOoHelper(tcl_registry::native_tcloo_compilation::NativeTclOoInstruction::Next{words,..},_)=>words.iter().any(|word|matches!(word,tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand::Original(original) if index==*original)),
+                    Operation::TclOoHelper(tcl_registry::native_tcloo_compilation::NativeTclOoInstruction::ObjectInfo{operand,..},_)=>matches!(operand,tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand::Original(original) if index==*original),
                     Operation::Invoke => true,
                     Operation::Load(target) => {
                         index == 1
@@ -259,13 +259,13 @@ impl Builder<'_> {
                     Operation::Concat { operands, .. } | Operation::FormatStringConcat { operands, .. } | Operation::ListOperands { operands, .. } => operands.iter().any(|operand| matches!(operand, NamespaceOperand::Original(word) if index == *word)),
                     Operation::Switch(switch) => matches!(
                         switch.recipe.subject,
-                        tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand::Original(word)
+                        tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand::Original(word)
                             if index == word
                     ),
                     Operation::SelectedReturn(recipe,_,_) => {
                         Some(index)==recipe.value_word || match &recipe.options {
-                            tcl_registry::native_return_compilation::NativeReturnOptionsOperand::StackWord(word)=>index==*word,
-                            tcl_registry::native_return_compilation::NativeReturnOptionsOperand::StackPairs(range)=>range.contains(&index),
+                            tcl_native_model::native_return_compilation::NativeReturnOptionsOperand::StackWord(word)=>index==*word,
+                            tcl_native_model::native_return_compilation::NativeReturnOptionsOperand::StackPairs(range)=>range.contains(&index),
                             _=>false,
                         }
                     }
@@ -306,9 +306,9 @@ impl Builder<'_> {
                     *empty = Some(self.literals.intern_bytes(b""));
                 }
                 if recipe.exit
-                    == tcl_registry::native_return_compilation::NativeReturnExit::Immediate
+                    == tcl_native_model::native_return_compilation::NativeReturnExit::Immediate
                 {
-                    let tcl_registry::native_return_compilation::NativeReturnOptionsOperand::Static(
+                    let tcl_native_model::native_return_compilation::NativeReturnOptionsOperand::Static(
                         literal,
                     ) = &recipe.options
                     else {
@@ -334,7 +334,7 @@ impl Builder<'_> {
                         })
                 ))
                 .then(|| {
-                    tcl_registry::native_compilation::NativeCompilationGuard::for_native_dialect(
+                    tcl_native_model::native_compilation::NativeCompilationGuard::for_native_dialect(
                         self.interp.native_invocation_dialect(),
                     )
                 })

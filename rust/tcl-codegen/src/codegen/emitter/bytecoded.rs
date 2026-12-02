@@ -27,6 +27,7 @@
 //! codegen-hook resolution. The compiler still owns the per-variant
 //! emitter; the registry decides which variant applies.
 
+use tcl_registry::NativeOperandSelection;
 use tcl_registry::hooks::CodegenHookId;
 
 use tcl_compiler::ir::CommandTokens;

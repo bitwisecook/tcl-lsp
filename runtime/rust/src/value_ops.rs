@@ -869,7 +869,7 @@ mod tests {
         // docs/design/analysis/name-resolution-proofs/list.stock-length-same-original-storage.md
 
         use crate::obj;
-        use tcl_registry::native_stock_list::NativeStockListInputClass as Class;
+        use tcl_native_model::native_stock_list::NativeStockListInputClass as Class;
         use tcl_syntax::value::ValueOps;
         const FIXTURES: [&str; 6] = [
             include_str!(

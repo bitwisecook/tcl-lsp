@@ -18,76 +18,16 @@
 
 //! Grammars of the compiled `info` and `namespace` introspection commands and the implementations they name.
 
-use super::implementation_lookup::NativeCompilerImplementationLookup;
 use super::{
     NativeCompilationGuard, NativeCompilationSelection, NativeCompilationWordShape,
     NativeNamedInvocationProtocol, literal_shape, static_value_shape,
 };
 use crate::{InvocationWords, SemanticOperationId};
 use tcl_dialect::TclVersion;
-
-pub(super) const INFO_EXISTS_IMPLEMENTATION: NativeCompilerImplementationLookup =
-    NativeCompilerImplementationLookup {
-        ensemble: "::info",
-        member: "exists",
-        slot: "::tcl::info::exists",
-        command: "info",
-        prepended: &["exists"],
-    };
-
-pub(super) const INFO_COROUTINE_IMPLEMENTATION: NativeCompilerImplementationLookup =
-    NativeCompilerImplementationLookup {
-        ensemble: "::info",
-        member: "coroutine",
-        slot: "::tcl::info::coroutine",
-        command: "info",
-        prepended: &["coroutine"],
-    };
-
-pub(super) const INFO_LEVEL_IMPLEMENTATION: NativeCompilerImplementationLookup =
-    NativeCompilerImplementationLookup {
-        ensemble: "::info",
-        member: "level",
-        slot: "::tcl::info::level",
-        command: "info",
-        prepended: &["level"],
-    };
-
-pub(super) const NAMESPACE_WHICH_IMPLEMENTATION: NativeCompilerImplementationLookup =
-    NativeCompilerImplementationLookup {
-        ensemble: "::namespace",
-        member: "which",
-        slot: "::tcl::namespace::which",
-        command: "namespace",
-        prepended: &["which"],
-    };
-
-pub(super) const NAMESPACE_CURRENT_IMPLEMENTATION: NativeCompilerImplementationLookup =
-    NativeCompilerImplementationLookup {
-        ensemble: "::namespace",
-        member: "current",
-        slot: "::tcl::namespace::current",
-        command: "namespace",
-        prepended: &["current"],
-    };
-
-pub(super) const NAMESPACE_ORIGIN_IMPLEMENTATION: NativeCompilerImplementationLookup =
-    NativeCompilerImplementationLookup {
-        ensemble: "::namespace",
-        member: "origin",
-        slot: "::tcl::namespace::origin",
-        command: "namespace",
-        prepended: &["origin"],
-    };
-
-pub(super) const NAMESPACE_CODE_IMPLEMENTATION: NativeCompilerImplementationLookup =
-    NativeCompilerImplementationLookup {
-        ensemble: "::namespace",
-        member: "code",
-        slot: "::tcl::namespace::code",
-        command: "namespace",
-        prepended: &["code"],
-    };
+use tcl_native_model::native_compilation::{
+    INFO_LEVEL_IMPLEMENTATION, NAMESPACE_CODE_IMPLEMENTATION, NAMESPACE_CURRENT_IMPLEMENTATION,
+    NAMESPACE_ORIGIN_IMPLEMENTATION, NativeCompilerImplementationLookup,
+};
 
 pub(super) fn namespace_code_grammar(
     words: InvocationWords<'_>,

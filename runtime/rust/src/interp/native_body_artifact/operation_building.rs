@@ -24,9 +24,10 @@ use super::{
 };
 use std::collections::HashMap;
 use tcl_lexer::{ExecutablePart, NativeWord};
-use tcl_registry::native_compilation::NativeCompilationSelection;
-use tcl_registry::native_compiler_words::{NativeCompiledListRecipe, NativeCompilerWords};
+use tcl_native_model::native_compiler_words::{NativeCompiledListRecipe, NativeCompilerWords};
 use tcl_registry::native_instruction_plan::{native_instruction_plan, NativeInstructionPlan};
+use tcl_registry::NativeCompilationSelection;
+use tcl_registry::NativeWordSelection;
 
 impl Builder<'_> {
     pub(super) fn operation(
@@ -80,9 +81,9 @@ impl Builder<'_> {
                 .as_ref()
                 .expect("actual ensemble configuration");
             let selector =
-                tcl_registry::native_ensemble::original_ensemble_selector(&captured, dialect)
+                tcl_native_model::native_ensemble::original_ensemble_selector(&captured, dialect)
                     .map_err(|_| unavailable("native original ensemble selector geometry"))?;
-            let selection = tcl_registry::native_ensemble::select_worker_from_original_target(
+            let selection = tcl_native_model::native_ensemble::select_worker_from_original_target(
                 configuration,
                 selector.as_ref().and_then(|word| word.literal.as_deref()),
                 selector.as_ref().map(|word| word.shape),
@@ -135,7 +136,7 @@ impl Builder<'_> {
                     },
                     prerequisite,
                     |ensemble, configuration, member, shape| {
-                        tcl_registry::native_ensemble::select_worker_from_original_target(
+                        tcl_native_model::native_ensemble::select_worker_from_original_target(
                             configuration,
                             member,
                             shape,
@@ -259,10 +260,10 @@ impl Builder<'_> {
             |(selection, _)| *selection,
         );
         if let Some(kind) = spec.namespace_binding_kind() {
-            let recipe = tcl_registry::native_namespace_binding_compilation::compile_native_namespace_bindings(
+            let recipe = tcl_native_model::native_namespace_binding_compilation::compile_native_namespace_bindings(
                 &captured, arguments_from, self.stamp.physical, self.context, kind,
             ).map_err(|_| unavailable("native namespace binding compiler words"))?;
-            if recipe.outcome == tcl_registry::native_namespace_binding_compilation::NativeNamespaceBindingOutcome::Unknown {
+            if recipe.outcome == tcl_native_model::native_namespace_binding_compilation::NativeNamespaceBindingOutcome::Unknown {
                 return Ok(None);
             }
             return self
@@ -271,10 +272,10 @@ impl Builder<'_> {
         }
         if matches!(
             spec.grammar,
-            tcl_registry::native_compilation::NativeCompilationGrammar::Conditional
-                | tcl_registry::native_compilation::NativeCompilationGrammar::ForLoop
-                | tcl_registry::native_compilation::NativeCompilationGrammar::Catch
-                | tcl_registry::native_compilation::NativeCompilationGrammar::WhileLoop
+            tcl_registry::NativeCompilationGrammar::Conditional
+                | tcl_registry::NativeCompilationGrammar::ForLoop
+                | tcl_registry::NativeCompilationGrammar::Catch
+                | tcl_registry::NativeCompilationGrammar::WhileLoop
         ) {
             let recipe = tcl_registry::native_control_instructions::native_control_instruction(
                 spec.grammar,
@@ -285,7 +286,7 @@ impl Builder<'_> {
             )
             .map_err(|_| unavailable("native original control compiler"))?;
             if recipe.outcome
-                == tcl_registry::native_control_compilation::NativeControlOutcome::Generic
+                == tcl_native_model::native_control_compilation::NativeControlOutcome::Generic
             {
                 let _prepared =
                     self.prepare_control_steps(&captured, &recipe.preparations, depth)?;
@@ -296,12 +297,12 @@ impl Builder<'_> {
                 .control_operation(&captured, recipe, depth)
                 .map(|operation| {
                     Some(if operation.recipe.outcome
-                    == tcl_registry::native_control_compilation::NativeControlOutcome::Generic {
+                    == tcl_native_model::native_control_compilation::NativeControlOutcome::Generic {
                     Operation::Invoke
                 } else { Operation::Control(Box::new(operation)) })
                 });
         }
-        if spec.grammar == tcl_registry::native_compilation::NativeCompilationGrammar::Try {
+        if spec.grammar == tcl_registry::NativeCompilationGrammar::Try {
             let recipe = tcl_registry::native_try_compilation::compile_native_try(
                 &captured,
                 arguments_from,
@@ -311,8 +312,8 @@ impl Builder<'_> {
             .map_err(|_| unavailable("native original try compiler"))?;
             return self.try_operation(&captured, recipe, depth).map(Some);
         }
-        if spec.grammar == tcl_registry::native_compilation::NativeCompilationGrammar::Foreach {
-            let recipe = tcl_registry::native_each_compilation::compile_native_each(
+        if spec.grammar == tcl_registry::NativeCompilationGrammar::Foreach {
+            let recipe = tcl_native_model::native_each_compilation::compile_native_each(
                 &captured,
                 arguments_from,
                 self.stamp.physical,
@@ -323,12 +324,9 @@ impl Builder<'_> {
             .map_err(|_| unavailable("native original iterator compiler"))?;
             return self.each_operation(&captured, recipe, depth).map(Some);
         }
-        if let tcl_registry::native_compilation::NativeCompilationGrammar::Array {
-            command, ..
-        } = spec.grammar
-        {
+        if let tcl_registry::NativeCompilationGrammar::Array { command, .. } = spec.grammar {
             if selection == NativeCompilationSelection::Generic {
-                let recipe = tcl_registry::native_array_compilation::native_array_compilation(
+                let recipe = tcl_native_model::native_array_compilation::native_array_compilation(
                     &captured,
                     arguments_from,
                     command,
@@ -387,7 +385,7 @@ impl Builder<'_> {
                 Operation::InfoExists(self.info_exists_operation(&captured, recipe, depth)?)
             }
             NativeInstructionPlan::ListOperations(
-                tcl_registry::native_list_operations_compilation::NativeListOperationInstruction::Set {
+                tcl_native_model::native_list_operations_compilation::NativeListOperationInstruction::Set {
                     ..
                 },
             ) => return Ok(None),
@@ -436,8 +434,8 @@ impl Builder<'_> {
                 if recipe.steps.iter().any(|step| {
                     matches!(
                         step,
-                        tcl_registry::native_error_compilation::NativeErrorStep::Pop
-                            | tcl_registry::native_error_compilation::NativeErrorStep::ThrowTypeCheck
+                        tcl_native_model::native_error_compilation::NativeErrorStep::Pop
+                            | tcl_native_model::native_error_compilation::NativeErrorStep::ThrowTypeCheck
                     )
                 }) {
                     return Ok(None);
@@ -485,7 +483,7 @@ impl Builder<'_> {
                     Helper::SelfObject | Helper::SelfNamespace => &[],
                 };
                 let literals = operands.iter().map(|word|match word {
-                        tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand::LiteralExpansion{value,..}=>Some(self.literals.intern_bytes(value)),
+                        tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand::LiteralExpansion{value,..}=>Some(self.literals.intern_bytes(value)),
                         _=>None,
                     }).collect();
                 Operation::TclOoHelper(recipe, literals)
@@ -665,7 +663,7 @@ impl Builder<'_> {
                     Allocation::Registered => self.literals.intern_bytes(&bytes),
                     Allocation::PrivateString => self.literals.register_private_concat_string(&bytes),
                 }),
-                Piece::Value(word) => self.namespace_operand(captured, &tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand::Original(word), &mut prepared_words, depth)?,
+                Piece::Value(word) => self.namespace_operand(captured, &tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand::Original(word), &mut prepared_words, depth)?,
             });
         }
         Ok(Operation::FormatStringConcat {
@@ -677,11 +675,11 @@ impl Builder<'_> {
     pub(super) fn namespace_operand(
         &mut self,
         captured: &NativeCompilerWords<'_>,
-        operand: &tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand,
+        operand: &tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand,
         prepared_words: &mut HashMap<usize, WordInstruction>,
         depth: u32,
     ) -> Result<NamespaceOperand, tcl_cmd_core::CmdError> {
-        use tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand;
+        use tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand;
         match operand {
             NativeCompilerWordOperand::Original(index) => {
                 if !prepared_words.contains_key(index) {
@@ -710,10 +708,10 @@ impl Builder<'_> {
     fn namespace_operation(
         &mut self,
         captured: &NativeCompilerWords<'_>,
-        recipe: tcl_registry::native_namespace_binding_compilation::NativeNamespaceBindingCompilation,
+        recipe: tcl_native_model::native_namespace_binding_compilation::NativeNamespaceBindingCompilation,
         depth: u32,
     ) -> Result<NamespaceOperation, tcl_cmd_core::CmdError> {
-        use tcl_registry::native_namespace_binding_compilation::{
+        use tcl_native_model::native_namespace_binding_compilation::{
             NativeNamespaceBindingOutcome, NativeNamespaceBindingVisit,
         };
         let mut prepared_words = HashMap::new();
@@ -745,14 +743,14 @@ impl Builder<'_> {
         let mut bindings = Vec::new();
         let generic = if recipe.outcome == NativeNamespaceBindingOutcome::Generic {
             let projected =
-                tcl_registry::native_compiler_word_projection::project_native_compiler_words(
+                tcl_native_model::native_compiler_word_projection::project_native_compiler_words(
                     captured,
                     self.stamp.physical,
                 )
                 .map_err(|_| unavailable("native namespace fallback parser words"))?;
             let mut generic = Vec::with_capacity(projected.len());
             for word in projected {
-                if let tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand::Original(index) = &word.operand {
+                if let tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand::Original(index) = &word.operand {
                     if prepared_words.contains_key(index) {
                         self.rollback_word_publication(&captured.original_words()[*index]);
                         let prepared = self.namespace_word(captured, *index, *index == 0, depth)?;

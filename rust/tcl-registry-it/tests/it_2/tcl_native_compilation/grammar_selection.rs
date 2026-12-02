@@ -19,6 +19,8 @@
 //! Arity gates, guards and control-flow compilers: coroutine, uplevel, return and rejected selections.
 
 use super::*;
+use tcl_registry::NativeCompiledBodySelection;
+use tcl_registry::NativeWordSelection;
 
 #[test]
 fn coroutine_compilation_preserves_native_arity_and_expansion_gates() {

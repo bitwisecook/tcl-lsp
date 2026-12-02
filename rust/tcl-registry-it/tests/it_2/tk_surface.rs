@@ -231,13 +231,13 @@ mod tests {
 
     #[test]
     fn ttk_instate_script_arg_is_a_body_with_tight_arity() {
+        use tcl_registry::{ArgRole, Arity, Traits};
+        crate::install_surfaces();
         // A sibling case: `pathName instate
         // statespec ?script?` runs `script` as `if {[pathName instate
         // statespec]} script` per the ttk::widget manual page — a real body,
         // same shape as `console eval`, but was declared with an unbounded
         // `Arity::at_least(1)` and no `ArgRole::Body`.
-        use tcl_registry::{ArgRole, Arity, Traits};
-        crate::install_surfaces();
         let specs = tk_command_specs();
         for widget in ["ttk::treeview", "ttk::notebook"] {
             let spec = specs.iter().find(|s| s.name == widget).unwrap();

@@ -22,7 +22,6 @@ use super::{
     CapturedVariableUpdate, Local, ResolvedVar, Value, VarBinding, VarId, VarTableOwner, Vm,
 };
 use tcl_core_types::NameBytes;
-use tcl_registry::native_rmw::NativeRmwDialect;
 use tcl_runtime_api::Completion;
 
 impl Vm {
@@ -84,12 +83,12 @@ impl Vm {
         &mut self,
         slot: usize,
         value: Value,
-        storage: tcl_registry::native_each_compilation::NativeCompiledEachStorage,
+        storage: tcl_native_model::native_each_compilation::NativeCompiledEachStorage,
     ) -> Result<(), Completion<Value>> {
         let (name, resolved) = self.compiled_operand(slot, None)?;
         let captured = self.capture_selected_update(name.as_bytes(), None, &resolved)?;
         let pin = (storage
-            == tcl_registry::native_each_compilation::NativeCompiledEachStorage::LocalRefetch
+            == tcl_native_model::native_each_compilation::NativeCompiledEachStorage::LocalRefetch
             && self.original_variable_trace_requires_name(&captured.cell, false, "write"))
         .then(|| value.clone());
         let result = self.with_variable_operation(&captured.cell, |vm| {
@@ -848,7 +847,7 @@ impl Vm {
         id: Option<VarId>,
         amount: &Value,
     ) -> Option<tcl_runtime_api::VariableUpdateResult<Value>> {
-        use tcl_registry::native_rmw::NativeRmwOperation;
+        use tcl_native_model::native_rmw::NativeRmwOperation;
         let id = id?;
         let dialect = self.native_invocation_dialect();
         let string = dialect.native_string_protocol()?;

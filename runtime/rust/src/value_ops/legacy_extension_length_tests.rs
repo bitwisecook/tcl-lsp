@@ -18,7 +18,7 @@
 
 use super::*;
 use std::cell::Cell;
-use tcl_registry::native_stock_list::NativeStockListInputClass as Class;
+use tcl_native_model::native_stock_list::NativeStockListInputClass as Class;
 thread_local! { static READS: Cell<usize> = const { Cell::new(0) }; }
 extern "C" fn update(original: *mut TclObj) {
     READS.with(|reads| reads.set(reads.get() + 1));

@@ -322,7 +322,7 @@ fn original_jim_namespace_library_sources_match_all_native_provider_results() {
             .unwrap();
             crate::cmd_proc::install_stock_scripted_library(
                 &mut interp,
-                tcl_registry::native_scripted_distribution::NativeScriptedLibrary::NamespaceEnsemble,
+                tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::NamespaceEnsemble,
             );
             let context = format!("{engine}/namespace-library/{index}");
             assert_phase(&mut interp, source, rows, "ORIGINAL", &context);
@@ -396,7 +396,7 @@ fn original_jim_ensemble_sources_match_all_native_rooted_public_results() {
             .unwrap();
             crate::cmd_proc::install_stock_scripted_library(
                 &mut interp,
-                tcl_registry::native_scripted_distribution::NativeScriptedLibrary::NamespaceEnsemble,
+                tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::NamespaceEnsemble,
             );
             let context = format!("{engine}/namespace-factory/{index}");
             assert_phase(&mut interp, source, rows, "ORIGINAL", &context);

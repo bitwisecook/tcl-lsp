@@ -372,6 +372,5 @@ fn deferred_first_arg(args: tcl_registry::InvocationArguments<'_>) -> Vec<(u8, S
 }
 
 pub fn specs() -> Vec<CommandSpec> {
-    let specs = vec![generator_spec()];
-    specs
+    vec![generator_spec()]
 }

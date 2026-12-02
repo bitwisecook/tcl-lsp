@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use tcl_registry::NativeWordSelection;
 fn context() -> NativeCompilationContext {
     NativeCompilationContext {
         mode: NativeCompilationMode::BytecodeObject,

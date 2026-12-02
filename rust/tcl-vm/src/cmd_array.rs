@@ -22,8 +22,6 @@
 //! per-element write traces must fail the command) stays here. An unshared
 //! `array unset a` (no pattern) that iterates and unsets elements would leave
 //! an empty array instead of removing the whole array.
-
-use tcl_registry::native_dictionary::NativeDictionaryDialect;
 use tcl_registry::{ArgRole, InvocationWord, InvocationWords};
 use tcl_runtime_api::completion_options::{
     self as shared_options, ControlOptionPolicy, OptionValue,

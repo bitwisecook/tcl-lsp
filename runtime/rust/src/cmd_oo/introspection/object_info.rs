@@ -29,7 +29,8 @@ use crate::interp::{Code, Interp};
 use crate::obj;
 use crate::obj::TclObj;
 use tcl_core_types::OoId;
-use tcl_registry::native_tcloo_info::{info_oo_subcommands, InfoOoEnsembleKind};
+use tcl_native_model::native_tcloo_info::InfoOoEnsembleKind;
+use tcl_registry::info_oo_subcommands;
 use tcl_syntax::value::ValueOps;
 
 // info object / info class (called from cmd_info)
@@ -39,7 +40,7 @@ pub(super) fn variable_info_options(
     kind: InfoOoEnsembleKind,
     rest: &[*mut TclObj],
 ) -> Result<bool, Code> {
-    let selected = tcl_registry::native_tcloo_info::NativeTclooVariableInfoProtocol::select(
+    let selected = tcl_native_model::native_tcloo_info::NativeTclooVariableInfoProtocol::select(
         interp.native_invocation_dialect(),
     )
     .ok_or_else(|| {
@@ -64,8 +65,8 @@ pub(super) fn variable_info_options(
 pub(super) fn method_info_options(
     interp: &mut Interp,
     extra: &[*mut TclObj],
-) -> Result<tcl_registry::native_tcloo_info::NativeTclooMethodInfoSelection, Code> {
-    let Some(selected) = tcl_registry::native_tcloo_info::NativeTclooMethodInfoProtocol::select(
+) -> Result<tcl_native_model::native_tcloo_info::NativeTclooMethodInfoSelection, Code> {
+    let Some(selected) = tcl_native_model::native_tcloo_info::NativeTclooMethodInfoProtocol::select(
         interp.native_invocation_dialect(),
     ) else {
         return Err(interp.report_cmd_error(
@@ -117,7 +118,7 @@ pub(crate) fn info_object(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             if sub == b"methods" {
                 return wrong_args(
                     interp,
-                    tcl_registry::native_tcloo_info::NativeTclooMethodInfoProtocol::usage(
+                    tcl_native_model::native_tcloo_info::NativeTclooMethodInfoProtocol::usage(
                         InfoOoEnsembleKind::Object,
                     )
                     .as_bytes(),

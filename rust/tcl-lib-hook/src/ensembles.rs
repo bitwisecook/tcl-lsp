@@ -101,6 +101,5 @@ fn hook_bind_script_timing(args: tcl_registry::InvocationArguments<'_>) -> Vec<(
 }
 
 pub fn specs() -> Vec<CommandSpec> {
-    let specs = vec![hook_spec()];
-    specs
+    vec![hook_spec()]
 }

@@ -27,7 +27,6 @@ use crate::interp::constructor_diagnostics::Kind;
 use crate::obj::TclObj;
 use crate::{obj, parse};
 use std::rc::Rc;
-use tcl_registry::native_package::NativePackageDialect;
 
 impl Interp {
     // capability host
@@ -443,10 +442,10 @@ impl Interp {
         // the pre-provided entries were written against the *previous* pin —
         // re-derive them.
         match self.native_invocation_dialect().native_package_protocol() {
-            Some(tcl_registry::native_package::NativePackageProtocol::C(release)) => {
+            Some(tcl_native_model::native_package::NativePackageProtocol::C(release)) => {
                 self.packages.borrow_mut().provide_core(release)
             }
-            Some(tcl_registry::native_package::NativePackageProtocol::Jim084) | None => {
+            Some(tcl_native_model::native_package::NativePackageProtocol::Jim084) | None => {
                 self.packages.borrow_mut().clear_core()
             }
         }

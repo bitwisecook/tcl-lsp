@@ -21,6 +21,7 @@
 use tcl_dialect::model::SpecSurface;
 use tcl_registry::prelude::*;
 
+/// Current Jim reads one filename; native encoding and `-nopkg` options are absent.
 pub fn jim_spec() -> CommandSpec {
     let mut command = tcl_dialect_tcl::jim_base::source();
     command.surface = Some(tcl_dialect::surface![SpecSurface::core_in(

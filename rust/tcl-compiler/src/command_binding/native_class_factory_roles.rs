@@ -23,7 +23,7 @@ use crate::signature_scan::scope::SignatureSourceNameInput;
 use tcl_names::command::BindingKind;
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_registry::native_tcloo_bootstrap::{
-    NativeClassFactoryConstructor, NativeClassFactoryRecipe,
+    NativeClassFactoryConstructor, NativeClassFactoryGrammar, NativeClassFactoryRecipe,
 };
 use tcl_runtime_api::native_oo::{
     NativeOoBootstrapRole as Role, NativeOoClassObservation, NativeOoIntrinsicMethod as Intrinsic,

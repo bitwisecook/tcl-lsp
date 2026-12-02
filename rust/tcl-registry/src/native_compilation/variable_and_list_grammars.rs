@@ -18,7 +18,6 @@
 
 //! Grammars of the compiled variable and list commands: `unset`, `append`/`lappend`, `array`, `upvar`, `lassign`, `linsert` and `lrange`.
 
-use super::implementation_lookup::NativeCompilerImplementationLookup;
 use super::{
     NativeAppendKind, NativeArrayCommand, NativeCompilationContext, NativeCompilationFrame,
     NativeCompilationGuard, NativeCompilationSelection, NativeCompilationWordShape,
@@ -27,6 +26,7 @@ use super::{
 use crate::{InvocationWords, SemanticOperationId};
 use tcl_dialect::TclVersion;
 use tcl_native_model::InvocationDialect;
+use tcl_native_model::native_compilation::NativeCompilerImplementationLookup;
 
 pub(super) fn literal_unset_grammar(
     shapes: &[NativeCompilationWordShape],

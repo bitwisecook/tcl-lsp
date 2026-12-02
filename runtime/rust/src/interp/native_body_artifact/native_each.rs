@@ -23,8 +23,10 @@ use super::{
     Code, CommandInstruction, EvaluatedTarget, Interp, NativeBodyArtifact, NativeCompilerWords,
     NativeStringProtocol, Operation, PreparedControlOperands, TclObj, ValueError,
 };
-use tcl_registry::native_control_compilation::{NativeControlCompilation, NativeControlOutcome};
-use tcl_registry::native_each_compilation::{
+use tcl_native_model::native_control_compilation::{
+    NativeControlCompilation, NativeControlOutcome,
+};
+use tcl_native_model::native_each_compilation::{
     native_compiled_each_storage, NativeCompiledEachStorage as Storage, NativeEachCollection,
     NativeEachInstruction,
 };

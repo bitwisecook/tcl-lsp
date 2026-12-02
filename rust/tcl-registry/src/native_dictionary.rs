@@ -18,608 +18,35 @@
 
 //! Native dictionary argument preparation, separate from variable publication.
 
-use tcl_dialect::TclVersion;
-use tcl_syntax::native_string::NativeStringProtocol;
+pub use tcl_native_model::native_dictionary::*;
 
-/// Argument preprocessing selected by the actual dictionary command.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NativeDictionaryAppendInputs {
-    /// Append original operands in sequence to one prepared dictionary member.
-    PerOperand,
-    /// Concatenate original arguments before the one member append operation.
-    Concatenate(tcl_native_model::native_object_append::NativeObjectCatProtocol),
-}
-
-/// Construction of a dictionary member absent at the native lookup.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NativeDictionaryMissingAppendMember {
-    /// Tcl 8 appends into a fresh empty object rather than adopting its source.
-    FreshEmptyReceiver,
-    /// Tcl 9 adopts the original source or the prepared concatenation result.
-    AdoptPreparedInput,
-}
-
-/// Publication of an existing member when the caller supplies no append input.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NativeDictionaryEmptyAppend {
-    /// Select the member's native copy and put it into the prepared root.
-    CopyAndPut,
-    /// Keep the member and root representation; still publish the variable.
-    StoreOnly,
-}
-
-/// Actual C dictionary append behavior, independent of ordinary variable append.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct NativeDictionaryAppendPolicy {
-    /// Preparation of supplied original argument objects.
-    pub inputs: NativeDictionaryAppendInputs,
-    /// Initial member object selected after a missing key.
-    pub missing: NativeDictionaryMissingAppendMember,
-    /// Existing-member operation for an empty argument batch.
-    pub empty: NativeDictionaryEmptyAppend,
-}
-
-/// Initial generic dictionary variable lookup, before its read callbacks.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NativeDictionaryVariableLookup {
-    /// Existing roots only; create a missing element shell in an existing array.
-    /// The initial flags-zero read treats an ordinary scalar/element clash as
-    /// quiet absence; operational or name-protocol refusal remains terminal.
-    ExistingRootWithElementCreation,
-}
-
-/// Original path-mutator variable publication, independent of C append/scope reads.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NativeDictionaryPathPublication {
-    /// C dict set/unset use their primitive read, then resolve the written name again.
-    COriginalName,
-    /// Jim reads normally, publishes a missing empty variable before path work,
-    /// and stores the transformed root through that same original variable name.
-    JimOriginalVariable,
-}
-
-/// Actual original Jim root worker, independent of C dictionary receipts.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NativeDictionaryRootPurpose {
-    /// Jim array set converts an existing root before testing sharing.
-    ArraySet,
-    /// Jim generic dict set and dictionary substitution assignment.
-    VariableSet,
-    /// Jim generic dict unset publishes an absent empty root first.
-    VariableUnset,
-    /// Dictionary substitution unset requires the existing variable.
-    ExistingVariableUnset,
-}
-
-/// Sharing decision at the actual original conversion boundary.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NativeDictionaryRootSharing {
-    /// `Jim_SetDictKeysVector` tests the root before `SetDictFromAny`.
-    BeforeConversion,
-    /// Jim array set reaches `DictSize` before `Jim_IsShared`.
-    AfterConversion,
-}
-
-/// Missing-root action selected by the original worker.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NativeDictionaryMissingRoot {
-    /// Array set adopts its same original input List.
-    AdoptInput,
-    /// Generic path mutation publishes an empty dictionary before path work.
-    PublishEmpty,
-    /// The MUSTEXIST unset worker refuses before creating a variable.
-    RequireExisting,
-}
-
-/// Pure original Jim scheduling. It supplies no cell, header or live context.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct NativeDictionaryRootProtocol {
-    /// Actual root sharing boundary.
-    pub sharing: NativeDictionaryRootSharing,
-    /// Actual missing-root action.
-    pub missing: NativeDictionaryMissingRoot,
-    /// Existing children are copied before conversion and published immediately.
-    pub immediate_children: bool,
-}
-
-/// [`InvocationDialect`](tcl_native_model::InvocationDialect) selectors for this module's types. The types
-/// live in the registry core, so the selectors are an extension trait.
-pub trait NativeDictionaryDialect {
-    /// Native dictionary insertion order, removal order and result spelling.
-    #[must_use]
-    fn native_dictionary_layout(self) -> Option<tcl_syntax::value::NativeDictionaryLayout>;
-
-    /// Select only the actual Jim worker. C and unknown invocations abstain.
-    #[must_use]
-    fn native_dictionary_root_protocol(
-        self,
-        purpose: NativeDictionaryRootPurpose,
-    ) -> Option<NativeDictionaryRootProtocol>;
-
-    /// Select the actual set/unset path worker's publication order. This pure
-    /// recipe supplies no cell, successful read, alias, object or loaded wrapper.
-    #[must_use]
-    fn native_dictionary_path_publication(self) -> Option<NativeDictionaryPathPublication>;
-
-    /// Validate the already-produced Jim dictionary-variable root bytes.
-    /// This is pure list/cardinality knowledge, independently of a current
-    /// cell, successful read, representation conversion or native dispatch.
-    #[must_use]
-    fn dictionary_variable_root_valid(self, root: &[u8]) -> Option<bool>;
-
-    /// Original list-value ordinal selected by Jim's counted dictionary key.
-    /// A duplicate key selects its last value; malformed/odd roots and missing
-    /// members abstain. No value or normal-completion certificate is issued.
-    #[must_use]
-    fn dictionary_variable_value_ordinal(self, root: &[u8], index: &[u8]) -> Option<usize>;
-
-    /// Select the actual Tcl 9 array-default command independently of the
-    /// source grammar or a vendor's compatibility version.
-    #[must_use]
-    fn native_array_default_protocol(self) -> Option<tcl_runtime_api::NativeArrayDefaultProtocol>;
-
-    /// Select the native primitive GET frontier. Scripted Jim wrappers own
-    /// their normal Tcl reads rather than receiving this C primitive receipt.
-    #[must_use]
-    fn native_dictionary_variable_lookup(self) -> Option<NativeDictionaryVariableLookup>;
-
-    /// Select C primitive member ownership. Jim dictionary append is an actual
-    /// scripted procedure and grants no borrowed-member primitive capability.
-    #[must_use]
-    fn native_dictionary_append_policy(self) -> Option<NativeDictionaryAppendPolicy>;
-
-    /// Select the actual dictionary command's preprocessing owner. Vendor
-    /// simulation and C8.4 command absence provide no dictionary capability.
-    #[must_use]
-    fn native_dictionary_append_inputs(self) -> Option<NativeDictionaryAppendInputs>;
-}
-
-impl NativeDictionaryDialect for tcl_native_model::InvocationDialect {
-    fn native_dictionary_layout(self) -> Option<tcl_syntax::value::NativeDictionaryLayout> {
-        tcl_syntax::value::NativeDictionaryLayout::for_string_protocol(
-            self.native_string_protocol()?,
-        )
-    }
-
-    fn native_dictionary_root_protocol(
-        self,
-        purpose: NativeDictionaryRootPurpose,
-    ) -> Option<NativeDictionaryRootProtocol> {
-        (self.native_string_protocol()? == NativeStringProtocol::Jim084).then_some(())?;
-        let (sharing, missing, immediate_children) = match purpose {
-            NativeDictionaryRootPurpose::ArraySet => (
-                NativeDictionaryRootSharing::AfterConversion,
-                NativeDictionaryMissingRoot::AdoptInput,
-                false,
-            ),
-            NativeDictionaryRootPurpose::VariableSet
-            | NativeDictionaryRootPurpose::VariableUnset => (
-                NativeDictionaryRootSharing::BeforeConversion,
-                NativeDictionaryMissingRoot::PublishEmpty,
-                true,
-            ),
-            NativeDictionaryRootPurpose::ExistingVariableUnset => (
-                NativeDictionaryRootSharing::BeforeConversion,
-                NativeDictionaryMissingRoot::RequireExisting,
-                true,
-            ),
-        };
-        Some(NativeDictionaryRootProtocol {
-            sharing,
-            missing,
-            immediate_children,
-        })
-    }
-
-    fn native_dictionary_path_publication(self) -> Option<NativeDictionaryPathPublication> {
-        match self.native_string_protocol()? {
-            NativeStringProtocol::C(
-                TclVersion::V8_5 | TclVersion::V8_6 | TclVersion::V9_0 | TclVersion::V9_1,
-            ) => Some(NativeDictionaryPathPublication::COriginalName),
-            NativeStringProtocol::Jim084 => {
-                Some(NativeDictionaryPathPublication::JimOriginalVariable)
-            }
-            NativeStringProtocol::C(TclVersion::V8_4) => None,
-        }
-    }
-
-    fn dictionary_variable_root_valid(self, root: &[u8]) -> Option<bool> {
-        (self.native_string_protocol()? == NativeStringProtocol::Jim084).then_some(())?;
-        Some(
-            tcl_syntax::list::split_native_list_bytes(root, NativeStringProtocol::Jim084)
-                .is_ok_and(|elements| elements.len() % 2 == 0),
-        )
-    }
-
-    fn dictionary_variable_value_ordinal(self, root: &[u8], index: &[u8]) -> Option<usize> {
-        (self.native_string_protocol()? == NativeStringProtocol::Jim084).then_some(())?;
-        let elements =
-            tcl_syntax::list::split_native_list_bytes(root, NativeStringProtocol::Jim084).ok()?;
-        if elements.len() % 2 != 0 {
-            return None;
-        }
-        elements
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .enumerate()
-            .rev()
-            .find_map(|(ordinal, pair)| (pair[0].as_ref() == index).then_some(ordinal * 2 + 1))
-    }
-
-    fn native_array_default_protocol(self) -> Option<tcl_runtime_api::NativeArrayDefaultProtocol> {
-        match self.native_string_protocol()? {
-            NativeStringProtocol::C(TclVersion::V9_0 | TclVersion::V9_1) => {
-                Some(tcl_runtime_api::NativeArrayDefaultProtocol::Tcl9)
-            }
-            NativeStringProtocol::C(TclVersion::V8_4 | TclVersion::V8_5 | TclVersion::V8_6)
-            | NativeStringProtocol::Jim084 => None,
-        }
-    }
-
-    fn native_dictionary_variable_lookup(self) -> Option<NativeDictionaryVariableLookup> {
-        match self.native_string_protocol()? {
-            NativeStringProtocol::C(
-                TclVersion::V8_5 | TclVersion::V8_6 | TclVersion::V9_0 | TclVersion::V9_1,
-            ) => Some(NativeDictionaryVariableLookup::ExistingRootWithElementCreation),
-            NativeStringProtocol::C(TclVersion::V8_4) | NativeStringProtocol::Jim084 => None,
-        }
-    }
-
-    fn native_dictionary_append_policy(self) -> Option<NativeDictionaryAppendPolicy> {
-        let inputs = self.native_dictionary_append_inputs()?;
-        let (missing, empty) = match self.native_string_protocol()? {
-            NativeStringProtocol::C(TclVersion::V8_5 | TclVersion::V8_6) => (
-                NativeDictionaryMissingAppendMember::FreshEmptyReceiver,
-                NativeDictionaryEmptyAppend::CopyAndPut,
-            ),
-            NativeStringProtocol::C(TclVersion::V9_0 | TclVersion::V9_1) => (
-                NativeDictionaryMissingAppendMember::AdoptPreparedInput,
-                NativeDictionaryEmptyAppend::StoreOnly,
-            ),
-            NativeStringProtocol::C(TclVersion::V8_4) | NativeStringProtocol::Jim084 => {
-                return None;
-            }
-        };
-        Some(NativeDictionaryAppendPolicy {
-            inputs,
-            missing,
-            empty,
-        })
-    }
-
-    fn native_dictionary_append_inputs(self) -> Option<NativeDictionaryAppendInputs> {
-        match self.native_string_protocol()? {
-            NativeStringProtocol::C(TclVersion::V8_4) => None,
-            NativeStringProtocol::C(TclVersion::V8_5 | TclVersion::V8_6)
-            | NativeStringProtocol::Jim084 => Some(NativeDictionaryAppendInputs::PerOperand),
-            NativeStringProtocol::C(TclVersion::V9_0 | TclVersion::V9_1) => Some(
-                NativeDictionaryAppendInputs::Concatenate(self.native_object_cat_protocol()?),
-            ),
-        }
-    }
-}
-
-use crate::hooks::LoweringHookId;
+use crate::InvocationWords;
 use crate::native_compilation::{
-    NativeBodyCompilation, NativeCompilationContext, NativeCompilationFrame,
-    NativeCompilationGrammar, NativeCompilationGuard, NativeCompilationSelection,
-    NativeCompilationSpec, NativeCompilationWordShape, NativeCompilerImplementationLookup,
-    NativeNamedInvocationProtocol,
+    NativeCompilationContext, NativeCompilationFrame, NativeCompilationSelection,
+    NativeCompilationWordShape,
 };
-use crate::{IntrinsicId, InvocationWords, SemanticOperationId};
+use tcl_dialect::TclVersion;
 
-/// Original C dictionary compiler registration. This is compiler metadata;
-/// it does not attest a current interpreter slot or an evaluated handler.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum NativeDictionaryCommand {
-    /// Append string values to a dictionary member.
-    Append,
-    /// Construct a dictionary from key/value pairs.
-    Create,
-    /// Test a dictionary key path.
-    Exists,
-    /// Iterate dictionary key/value pairs.
-    For,
-    /// Fetch a dictionary key path.
-    Get,
-    /// Increment a dictionary member.
-    Incr,
-    /// Enumerate dictionary keys.
-    Keys,
-    /// Append one list value to a dictionary member.
-    Lappend,
-    /// Collect dictionary iteration results.
-    Map,
-    /// Merge dictionary values.
-    Merge,
-    /// Remove dictionary keys.
-    Remove,
-    /// Replace dictionary members.
-    Replace,
-    /// Store a dictionary key path.
-    Set,
-    /// Read the dictionary size.
-    Size,
-    /// Remove a key path in a dictionary variable.
-    Unset,
-    /// Bind dictionary members while executing a body.
-    Update,
-    /// Enumerate dictionary values.
-    Values,
-    /// Bind dictionary contents while executing a body.
-    With,
-    /// Report dictionary implementation information.
-    Info,
-    /// Fetch a key path with a default, using the short spelling.
-    GetDefault,
-    /// Fetch a key path with a default, using the long spelling.
-    GetWithDefault,
-}
-
-macro_rules! dictionary_lookup {
-    ($member:literal) => {
-        NativeCompilerImplementationLookup {
-            ensemble: "::dict",
-            member: $member,
-            slot: concat!("::tcl::dict::", $member),
-            command: "dict",
-            prepended: &[$member],
-        }
-    };
-}
-
-const IMPLEMENTATIONS: [NativeCompilerImplementationLookup; 21] = [
-    dictionary_lookup!("append"),
-    dictionary_lookup!("create"),
-    dictionary_lookup!("exists"),
-    dictionary_lookup!("for"),
-    dictionary_lookup!("get"),
-    dictionary_lookup!("incr"),
-    dictionary_lookup!("keys"),
-    dictionary_lookup!("lappend"),
-    dictionary_lookup!("map"),
-    dictionary_lookup!("merge"),
-    dictionary_lookup!("remove"),
-    dictionary_lookup!("replace"),
-    dictionary_lookup!("set"),
-    dictionary_lookup!("size"),
-    dictionary_lookup!("unset"),
-    dictionary_lookup!("update"),
-    dictionary_lookup!("values"),
-    dictionary_lookup!("with"),
-    dictionary_lookup!("info"),
-    dictionary_lookup!("getdef"),
-    dictionary_lookup!("getwithdefault"),
-];
-
-impl NativeDictionaryCommand {
-    /// Retain original dictionary compiler visits, including a declined prefix.
-    /// Missing geometry is distinct from a compiler decline.
-    #[must_use]
-    pub fn original_preparations(
-        self,
-        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
-        operand_from: usize,
-        version: TclVersion,
-        context: NativeCompilationContext,
-    ) -> Option<
-        Result<
-            Vec<crate::native_control_compilation::NativeControlPreparationStep>,
-            crate::native_dictionary_compilation::NativeDictionaryCompilationUnavailable,
-        >,
-    > {
-        use crate::native_dictionary_compilation::NativeDictionaryCompilationUnavailable as Error;
-        if matches!(self, Self::Update | Self::With) {
-            return Some(
-                crate::native_dictionary_scope_compilation::compile_native_dictionary_scope(
-                    self,
-                    words,
-                    operand_from,
-                    version,
-                    context,
-                )
-                .map(|recipe| recipe.preparations)
-                .map_err(|_| Error::Unavailable),
-            );
-        }
-        if matches!(
-            self,
-            Self::Set | Self::Unset | Self::Append | Self::Lappend | Self::Incr
-        ) {
-            return Some(
-                crate::native_dictionary_compilation::compile_native_dictionary_mutation(
-                    self,
-                    words,
-                    operand_from,
-                    version,
-                    context,
-                )
-                .map(|recipe| recipe.preparations),
-            );
-        }
-        None
-    }
-
-    /// Select actual original dictionary scope and mutation geometry.
-    #[must_use]
-    pub fn select_original_compilation(
-        self,
-        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
-        operand_from: usize,
-        ensemble: bool,
-        version: TclVersion,
-        context: NativeCompilationContext,
-    ) -> Option<NativeCompilationSelection> {
-        use crate::native_control_compilation::NativeControlOutcome as Outcome;
-        let from = operand_from.checked_add(usize::from(ensemble))?;
-        let selected = if matches!(self, Self::Update | Self::With) {
-            match crate::native_dictionary_scope_compilation::compile_native_dictionary_scope(
-                self, words, from, version, context,
-            ) {
-                Ok(recipe) => Some(matches!(recipe.outcome, Outcome::Inline(_))),
-                Err(_) => return Some(NativeCompilationSelection::Unknown),
-            }
-        } else if matches!(
-            self,
-            Self::Set | Self::Unset | Self::Append | Self::Lappend | Self::Incr
-        ) {
-            match crate::native_dictionary_compilation::compile_native_dictionary_mutation(
-                self, words, from, version, context,
-            ) {
-                Ok(recipe) => Some(matches!(recipe.outcome, Outcome::Inline(_))),
-                Err(_) => return Some(NativeCompilationSelection::Unknown),
-            }
-        } else {
-            None
-        };
-        let Some(inline) = selected else {
-            return self.select_original_lookup(words, operand_from, ensemble, version);
-        };
-        if inline {
-            return Some(self.inline());
-        }
-        if version < self.hook_from() {
-            return Some(NativeCompilationSelection::Generic);
-        }
-        let Ok(projected) =
-            crate::native_compiler_word_projection::project_native_compiler_words(words, version)
-        else {
-            return Some(NativeCompilationSelection::Unknown);
-        };
-        let operands = projected.get(from..)?;
-        if operands
-            .iter()
-            .any(|word| word.shape == NativeCompilationWordShape::Expanded)
-            || !self.valid_operand_count(operands.len())
-        {
-            return Some(NativeCompilationSelection::Generic);
-        }
-        let selectors = from.checked_sub(1)?;
-        Some(if self == Self::With {
-            self.named(selectors)
-        } else {
-            self.local_fallback(selectors, version)
-        })
-    }
-
-    /// Select value-independent dictionary compilers from original native words.
-    /// Opaque literal values remain original operands; no Unicode or getter is
-    /// required merely to establish native lookup arity and stack geometry.
-    #[must_use]
-    pub fn select_original_lookup(
-        self,
-        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
-        operand_from: usize,
-        ensemble: bool,
-        version: TclVersion,
-    ) -> Option<NativeCompilationSelection> {
-        use crate::native_dictionary_compilation::{
-            NativeDictionaryCompilationUnavailable, compile_native_dictionary_lookup,
-        };
-        let from = operand_from.checked_add(usize::from(ensemble))?;
-        if matches!(
-            self,
-            Self::Get | Self::Exists | Self::GetDefault | Self::GetWithDefault
-        ) {
-            return Some(
-                match compile_native_dictionary_lookup(self, words, from, version) {
-                    Ok(_) => self.inline(),
-                    Err(NativeDictionaryCompilationUnavailable::Generic) => {
-                        NativeCompilationSelection::Generic
-                    }
-                    Err(NativeDictionaryCompilationUnavailable::Unavailable) => {
-                        NativeCompilationSelection::Unknown
-                    }
-                },
-            );
-        }
-        if !matches!(self, Self::Keys | Self::Values | Self::Size | Self::Info) {
-            return None;
-        }
-        if version < self.hook_from() {
-            return Some(NativeCompilationSelection::Generic);
-        }
-        let Ok(projected) =
-            crate::native_compiler_word_projection::project_native_compiler_words(words, version)
-        else {
-            return Some(NativeCompilationSelection::Unknown);
-        };
-        let Some(operands) = projected.get(from..) else {
-            return Some(NativeCompilationSelection::Unknown);
-        };
-        if operands
-            .iter()
-            .any(|word| word.shape == NativeCompilationWordShape::Expanded)
-        {
-            return Some(NativeCompilationSelection::Generic);
-        }
-        let accepted = match self {
-            Self::Keys | Self::Values => (1..=2).contains(&operands.len()),
-            _ => operands.len() == 1,
-        };
-        Some(if accepted {
-            self.named(from.checked_sub(1)?)
-        } else {
-            NativeCompilationSelection::Generic
-        })
-    }
-    /// Exact original public mapping and private compiler implementation slot.
-    #[must_use]
-    pub const fn lookup(self) -> NativeCompilerImplementationLookup {
-        IMPLEMENTATIONS[self as usize]
-    }
-
-    /// First C release with this compiler, independently of handler availability.
-    #[must_use]
-    pub const fn hook_from(self) -> TclVersion {
-        match self {
-            Self::Append
-            | Self::For
-            | Self::Get
-            | Self::Incr
-            | Self::Lappend
-            | Self::Set
-            | Self::Update => TclVersion::V8_5,
-            Self::Create | Self::Exists | Self::Map | Self::Merge | Self::Unset | Self::With => {
-                TclVersion::V8_6
-            }
-            Self::GetDefault | Self::GetWithDefault => TclVersion::V9_0,
-            Self::Keys | Self::Remove | Self::Replace | Self::Size | Self::Values | Self::Info => {
-                TclVersion::V9_1
-            }
-        }
-    }
-
-    /// Compiler specification for an original ensemble or private worker call.
-    #[must_use]
-    pub const fn spec(self, ensemble: bool) -> NativeCompilationSpec {
-        let operation = match self {
-            Self::Get => SemanticOperationId::Intrinsic(IntrinsicId::DictGet),
-            Self::Set => SemanticOperationId::Intrinsic(IntrinsicId::DictSet),
-            Self::Unset => SemanticOperationId::Intrinsic(IntrinsicId::DictUnset),
-            Self::Incr => SemanticOperationId::Intrinsic(IntrinsicId::DictIncr),
-            Self::Append => SemanticOperationId::Intrinsic(IntrinsicId::DictAppend),
-            Self::Lappend => SemanticOperationId::Intrinsic(IntrinsicId::DictListAppend),
-            Self::For | Self::Update | Self::With => {
-                SemanticOperationId::StructuredLowering(LoweringHookId::Dict)
-            }
-            _ => SemanticOperationId::Invoke,
-        };
-        NativeCompilationSpec {
-            grammar: NativeCompilationGrammar::Dictionary {
-                command: self,
-                ensemble,
-            },
-            operation,
-            body: NativeBodyCompilation::Inherit,
-        }
-    }
-
+/// Dictionary compiler selection over a call's words, which reads the core's
+/// `InvocationWords`.
+pub trait NativeDictionarySelection: Sized {
     /// Select using original post-head words, their retained source shapes, and
     /// the actual C compiler environment. Missing source/value evidence abstains.
     #[must_use]
-    pub fn select(
+    fn select(
+        self,
+        ensemble: bool,
+        words: InvocationWords<'_>,
+        shapes: &[NativeCompilationWordShape],
+        version: TclVersion,
+        context: NativeCompilationContext,
+    ) -> NativeCompilationSelection;
+}
+
+impl NativeDictionarySelection for NativeDictionaryCommand {
+    /// Select using original post-head words, their retained source shapes, and
+    /// the actual C compiler environment. Missing source/value evidence abstains.
+    fn select(
         self,
         ensemble: bool,
         words: InvocationWords<'_>,
@@ -680,7 +107,7 @@ impl NativeDictionaryCommand {
         }
         if self == Self::Incr
             && count == 3
-            && let Some(selection) = self.select_increment_amount(from, args, operands[2], version)
+            && let Some(selection) = select_increment_amount(self, from, args, operands[2], version)
         {
             return selection;
         }
@@ -729,127 +156,41 @@ impl NativeDictionaryCommand {
         }
         self.inline()
     }
-
-    fn select_increment_amount(
-        self,
-        from: usize,
-        args: crate::InvocationArguments<'_>,
-        shape: NativeCompilationWordShape,
-        version: TclVersion,
-    ) -> Option<NativeCompilationSelection> {
-        if shape == NativeCompilationWordShape::BackslashLiteral {
-            return Some(NativeCompilationSelection::Unknown);
-        }
-        let Some(amount) = args.literal_at(2) else {
-            return Some(self.local_fallback(from, version));
-        };
-        // Tcl_GetIntFromObj uses native numeric syntax; do not borrow Rust
-        // integer parsing for a compiler constant whose conversion is unproved.
-        if !simple(shape)
-            || !amount.bytes().all(|byte| byte.is_ascii_digit())
-            || (amount.len() > 1 && amount.starts_with('0'))
-        {
-            return Some(NativeCompilationSelection::Unknown);
-        }
-        if amount.parse::<i32>().is_err() {
-            return Some(self.local_fallback(from, version));
-        }
-        None
-    }
-
-    fn valid_operand_count(self, count: usize) -> bool {
-        if u32::try_from(count).is_err() {
-            return false;
-        }
-        match self {
-            Self::Get | Self::Exists | Self::Unset | Self::Remove | Self::With => count >= 2,
-            Self::GetDefault | Self::GetWithDefault | Self::Set | Self::Replace => count >= 3,
-            Self::Append => (3..=99).contains(&count),
-            Self::Lappend | Self::For | Self::Map => count == 3,
-            Self::Incr => (2..=3).contains(&count),
-            Self::Create => count.is_multiple_of(2),
-            Self::Update => count >= 4 && count.is_multiple_of(2),
-            Self::Info | Self::Size => count == 1,
-            Self::Keys | Self::Values => (1..=2).contains(&count),
-            Self::Merge => true,
-        }
-    }
-
-    fn inline(self) -> NativeCompilationSelection {
-        NativeCompilationSelection::Inline {
-            operation: self.spec(false).operation,
-            guard: NativeCompilationGuard::BeforeArguments,
-        }
-    }
-
-    fn named(self, from: usize) -> NativeCompilationSelection {
-        NativeCompilationSelection::NamedInvocation {
-            lookup: &IMPLEMENTATIONS[self as usize],
-            arguments_from: from,
-            protocol: NativeNamedInvocationProtocol::Direct,
-        }
-    }
-
-    fn local_fallback(self, from: usize, version: TclVersion) -> NativeCompilationSelection {
-        if self == Self::Set || version == TclVersion::V8_5 {
-            NativeCompilationSelection::Generic
-        } else {
-            self.named(from)
-        }
-    }
-
-    fn select_iteration(
-        self,
-        from: usize,
-        variables: Option<&str>,
-        shapes: &[NativeCompilationWordShape],
-        version: TclVersion,
-        context: NativeCompilationContext,
-    ) -> NativeCompilationSelection {
-        if context.frame == NativeCompilationFrame::Unknown {
-            return NativeCompilationSelection::Unknown;
-        }
-        if context.frame != NativeCompilationFrame::ProcedureCode
-            || !simple(shapes[2])
-            || (!simple(shapes[0]) && version >= TclVersion::V8_6)
-        {
-            return self.local_fallback(from, version);
-        }
-        let Some(variables) = variables else {
-            return self.local_fallback(from, version);
-        };
-        if variables.as_bytes().contains(&0) {
-            return NativeCompilationSelection::Unknown;
-        }
-        let Ok(names) =
-            tcl_native_model::InvocationDialect::for_version(version).read_list(variables)
-        else {
-            return self.local_fallback(from, version);
-        };
-        if names.len() != 2 || !names.iter().all(|name| local_scalar(name)) {
-            return self.local_fallback(from, version);
-        }
-        self.inline()
-    }
 }
 
-fn simple(shape: NativeCompilationWordShape) -> bool {
-    matches!(
-        shape,
-        NativeCompilationWordShape::Literal
-            | NativeCompilationWordShape::QuotedLiteral
-            | NativeCompilationWordShape::BracedLiteral
-    )
-}
-
-fn local_scalar(name: &str) -> bool {
-    !tcl_syntax::naming::is_qualified(name.as_bytes())
-        && tcl_syntax::naming::split_element_ref(name).is_none()
+fn select_increment_amount(
+    command: NativeDictionaryCommand,
+    from: usize,
+    args: crate::InvocationArguments<'_>,
+    shape: NativeCompilationWordShape,
+    version: TclVersion,
+) -> Option<NativeCompilationSelection> {
+    if shape == NativeCompilationWordShape::BackslashLiteral {
+        return Some(NativeCompilationSelection::Unknown);
+    }
+    let Some(amount) = args.literal_at(2) else {
+        return Some(command.local_fallback(from, version));
+    };
+    // Tcl_GetIntFromObj uses native numeric syntax; do not borrow Rust
+    // integer parsing for a compiler constant whose conversion is unproved.
+    if !simple(shape)
+        || !amount.bytes().all(|byte| byte.is_ascii_digit())
+        || (amount.len() > 1 && amount.starts_with('0'))
+    {
+        return Some(NativeCompilationSelection::Unknown);
+    }
+    if amount.parse::<i32>().is_err() {
+        return Some(command.local_fallback(from, version));
+    }
+    None
 }
 
 #[cfg(test)]
 mod compiler_tests {
     use super::*;
+    use crate::native_compilation::{NativeNamedInvocationProtocol, NativeWordSelection};
+    use crate::native_compiler_words::NativeCompilerWords;
+    use crate::{IntrinsicId, SemanticOperationId};
 
     #[test]
     fn dictionary_variable_ordinal_matches_current_native_key_values() {
@@ -883,7 +224,7 @@ mod compiler_tests {
                     use std::fmt::Write;
                     let elements = tcl_syntax::list::split_native_list_bytes(
                         root,
-                        NativeStringProtocol::Jim084,
+                        tcl_syntax::native_string::NativeStringProtocol::Jim084,
                     )
                     .unwrap();
                     let mut hex = String::new();
@@ -1112,96 +453,66 @@ mod compiler_tests {
             NativeCompilationSelection::Unknown
         );
     }
-}
 
-#[cfg(test)]
-mod path_publication_tests {
-    use crate::native_dictionary::NativeDictionaryDialect;
     #[test]
-    fn original_path_publication_keeps_jim_worker_separate_from_c_lookup_frontier() {
-        // Source: Jim_SetDictKeysVector's ordinary variable lookup and initial
-        // missing-root store remain distinct from the C primitive GET frontier.
-        // Public proof: naming.dictionary.original-path-missing-variable-publication
-        // docs/design/analysis/name-resolution-proofs/dictionary-original-path-missing-variable-publication.md
-        use super::NativeDictionaryPathPublication as Publication;
-        for version in tcl_dialect::TclVersion::ALL {
-            let dialect = tcl_native_model::InvocationDialect::of_point(
-                tcl_dialect::model::DialectPoint::for_tcl_version(version),
-            );
-            assert_eq!(
-                dialect.native_dictionary_path_publication(),
-                (version >= tcl_dialect::TclVersion::V8_5).then_some(Publication::COriginalName)
-            );
-        }
-        let jim = tcl_native_model::InvocationDialect::of_point(
-            tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
-        );
-        assert_eq!(
-            jim.native_dictionary_path_publication(),
-            Some(Publication::JimOriginalVariable)
-        );
-        assert!(jim.native_dictionary_variable_lookup().is_none());
-        let mut authored_only = tcl_native_model::InvocationDialect::of_profile(
-            crate::native_test_provider::profile("jim"),
-        );
-        // Software premise: removing the actual core point withdraws the
-        // native worker recipe while preserving the independently chosen family.
-        authored_only.core_point = None;
-        assert!(authored_only.native_dictionary_path_publication().is_none());
-    }
-}
-
-#[cfg(test)]
-mod root_protocol_tests {
-    use super::*;
-    #[test]
-    fn original_jim_root_schedules_keep_path_array_and_required_unset_purposes_separate() {
-        // naming.embedding.original-host-publication-and-fact-transport
-        // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
-        // Pure selected source schedules do not grant an original cell/header.
-        let jim = tcl_native_model::InvocationDialect::of_point(
-            tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
-        );
-        for purpose in [
-            NativeDictionaryRootPurpose::ArraySet,
-            NativeDictionaryRootPurpose::VariableSet,
-            NativeDictionaryRootPurpose::VariableUnset,
-            NativeDictionaryRootPurpose::ExistingVariableUnset,
+    fn dictionary_fallback_retains_original_declarations_in_shared_instruction_receipt() {
+        use crate::native_compilation::NativeCompilationSelection;
+        use crate::native_compilation::NativeWordSelection;
+        use crate::native_control_compilation::NativeControlPreparationStep as Step;
+        use crate::native_instruction_plan::{NativeInstructionPlan, native_instruction_plan};
+        use tcl_lexer::{LexerConfig, SourceImage, Span, native_script_words_in};
+        use tcl_syntax::native_string::NativeStringProtocol;
+        for version in [
+            TclVersion::V8_5,
+            TclVersion::V8_6,
+            TclVersion::V9_0,
+            TclVersion::V9_1,
         ] {
-            let selected = jim.native_dictionary_root_protocol(purpose).unwrap();
+            let dialect = tcl_native_model::InvocationDialect::for_version(version);
+            let source = b"dict update d [key] a(x) {set never VALUE}";
+            let parsed = native_script_words_in(
+                SourceImage::native(source.as_slice()),
+                Span::new(0, u32::try_from(source.len()).unwrap()),
+                LexerConfig::from_grammar(dialect.lexer_grammar),
+            )
+            .unwrap();
+            let captured = NativeCompilerWords::capture(
+                &parsed.commands[0].words,
+                NativeStringProtocol::C(version),
+            )
+            .unwrap();
+            let context = NativeCompilationContext {
+                mode: crate::native_compilation::NativeCompilationMode::BytecodeObject,
+                frame: NativeCompilationFrame::ProcedureCode,
+                ..NativeCompilationContext::default()
+            };
+            let spec = NativeDictionaryCommand::Update.spec(true);
+            let selected = spec.select_native_words(&captured, 1, Some(dialect), context);
+            let plan =
+                native_instruction_plan(spec, selected, &captured, 1, dialect, context).unwrap();
+            let preparations = if version == TclVersion::V8_5 {
+                assert_eq!(selected, NativeCompilationSelection::Generic);
+                let NativeInstructionPlan::GenericPreparation(preparations) = plan else {
+                    panic!("original generic receipt")
+                };
+                preparations
+            } else {
+                assert!(matches!(
+                    selected,
+                    NativeCompilationSelection::NamedInvocation { .. }
+                ));
+                let NativeInstructionPlan::NamedInvocation(recipe) = plan else {
+                    panic!("original named receipt")
+                };
+                recipe.preparations
+            };
             assert_eq!(
-                selected.sharing,
-                if purpose == NativeDictionaryRootPurpose::ArraySet {
-                    NativeDictionaryRootSharing::AfterConversion
-                } else {
-                    NativeDictionaryRootSharing::BeforeConversion
-                }
+                preparations,
+                [
+                    Step::DeclareLocal(b"d".to_vec()),
+                    Step::DeclareLocal(b"a".to_vec())
+                ]
             );
-            assert_eq!(
-                selected.immediate_children,
-                purpose != NativeDictionaryRootPurpose::ArraySet
-            );
-            assert_eq!(
-                selected.missing,
-                match purpose {
-                    NativeDictionaryRootPurpose::ArraySet =>
-                        NativeDictionaryMissingRoot::AdoptInput,
-                    NativeDictionaryRootPurpose::VariableSet
-                    | NativeDictionaryRootPurpose::VariableUnset =>
-                        NativeDictionaryMissingRoot::PublishEmpty,
-                    NativeDictionaryRootPurpose::ExistingVariableUnset =>
-                        NativeDictionaryMissingRoot::RequireExisting,
-                }
-            );
-            for version in tcl_dialect::TclVersion::ALL {
-                let c = tcl_native_model::InvocationDialect::of_point(
-                    tcl_dialect::model::DialectPoint::for_tcl_version(version),
-                );
-                assert!(c.native_dictionary_root_protocol(purpose).is_none());
-            }
-            let mut unknown = jim;
-            unknown.core_point = None;
-            assert!(unknown.native_dictionary_root_protocol(purpose).is_none());
         }
     }
 }

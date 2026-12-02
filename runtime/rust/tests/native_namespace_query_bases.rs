@@ -41,7 +41,7 @@ fn namespace_queries_match_original_source_reports() {
             tcl_registry::special_vars::NativeBootstrapInputs::default(),
         ).expect("selected original core");
         // jimsh loads its static extensions before it reads a script.
-        for &library in tcl_registry::native_scripted_distribution::NativeScriptedLibrary::ALL {
+        for &library in tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::ALL {
             interp.install_scripted_library(library);
         }
         assert_eq!(interp.eval_str(source), Code::Ok, "{environment}: {:?}", interp.result_bytes());

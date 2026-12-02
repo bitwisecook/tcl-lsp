@@ -54,6 +54,7 @@ use tcl_registry::hooks::{AnalyserHookId, LoweringHookId};
 use super::ctx::ScanCtx;
 use super::handlers;
 use super::types::SignatureCommandInvocation;
+use tcl_registry::NativeProcedureDefinitionGrammar as _;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 use tcl_source::segment::segment_commands_with_recovery_and_config;

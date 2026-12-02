@@ -65,7 +65,7 @@ fn original_jim_which_helper_preserves_public_and_direct_cold_and_hot_getter_ord
         .unwrap();
         crate::cmd_proc::install_stock_scripted_library(
             &mut interp,
-            tcl_registry::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers,
+            tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers,
         );
         let context = interp.native_jim_object_context().unwrap();
         let namespace = obj::Owned::fresh(obj::new_wide_int_obj(42));
@@ -167,7 +167,7 @@ fn jim_namespace_which_dispatches_the_actual_replaceable_helper_allocation() {
     .unwrap();
     crate::cmd_proc::install_stock_scripted_library(
         &mut interp,
-        tcl_registry::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers,
+        tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers,
     );
     let helper = interp
         .resolve_cmd_token(b"namespace which")

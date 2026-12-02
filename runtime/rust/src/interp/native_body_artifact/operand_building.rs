@@ -22,8 +22,8 @@ use super::super::{obj, Code};
 use super::{unavailable, ArenaInstruction, Builder, SyntaxInstruction, Target};
 use std::collections::HashMap;
 use tcl_lexer::{ExecutablePart, ExecutablePartArena};
-use tcl_registry::native_compilation::NativeCompilationFrame;
-use tcl_registry::native_compiler_words::NativeCompilerWords;
+use tcl_native_model::native_compilation::NativeCompilationFrame;
+use tcl_native_model::native_compiler_words::NativeCompilerWords;
 use tcl_syntax::naming::{
     NativeCompiledVariableEnvironment as Environment, NativeCompiledVariableLookup as Lookup,
 };
@@ -33,7 +33,7 @@ use tcl_syntax::value::ValueError;
 impl Builder<'_> {
     pub(super) fn reject_native_compilation(
         &mut self,
-        failure: tcl_registry::native_compilation::NativeCompilationFailure,
+        failure: tcl_native_model::native_compilation::NativeCompilationFailure,
     ) -> ValueError {
         self.compilation_failure = Some(failure);
         unavailable("native registered compiler rejected original source")
@@ -139,7 +139,7 @@ impl Builder<'_> {
         };
         let (point, names, context, binding) = self.command_literal_lookup(head)?;
         let selected =
-            tcl_registry::native_command_literal::native_compiled_command_literal_from_lookup(
+            tcl_native_model::native_command_literal::native_compiled_command_literal_from_lookup(
                 point, names, context, words, binding,
             )
             .map_err(|_| unavailable("native command literal original lookup"))?;
@@ -231,7 +231,7 @@ impl Builder<'_> {
     pub(super) fn selected_command_literal(&mut self, bytes: &[u8]) -> Result<usize, ValueError> {
         let (point, names, context, binding) = self.command_literal_lookup(bytes)?;
         let selected =
-            tcl_registry::native_command_literal::native_compiled_command_name_literal_from_lookup(
+            tcl_native_model::native_command_literal::native_compiled_command_name_literal_from_lookup(
                 point, names, context, bytes, binding,
             )
             .map_err(|_| unavailable("native selected command literal original lookup"))?;
@@ -275,7 +275,7 @@ impl Builder<'_> {
                 .native_context_path(self.stamp.namespace)
                 .ok_or_else(|| unavailable("native selected command literal namespace"))?,
         };
-        let selected = tcl_registry::native_command_literal::native_compiled_selected_command_name_literal_from_lookup(
+        let selected = tcl_native_model::native_command_literal::native_compiled_selected_command_name_literal_from_lookup(
             point, names, context, bytes, prerequisite.clone(),
         ).map_err(|_| unavailable("native retained selected worker literal"))?;
         let index = self.literals.intern_native_command_bytes(

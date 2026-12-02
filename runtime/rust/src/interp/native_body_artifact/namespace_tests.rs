@@ -64,7 +64,7 @@ fn original_c85_namespace_upvar_artifact_preserves_native_pools_and_locals() {
         assert!(!interp.host_refusal_pending(), "{label}");
         let links: usize = artifact.scripts.values().flat_map(|script| &script.commands)
             .filter_map(|command| match &command.operation {
-                Operation::NamespaceBindings(scope) if scope.kind == tcl_registry::native_namespace_binding_compilation::NativeNamespaceBindingKind::Upvar
+                Operation::NamespaceBindings(scope) if scope.kind == tcl_native_model::native_namespace_binding_compilation::NativeNamespaceBindingKind::Upvar
                     && scope.generic.is_none() => Some(scope.bindings.len()),
                 _ => None,
             }).sum();
@@ -124,7 +124,7 @@ fn original_c85_namespace_upvar_artifact_matches_original_namespace_lifetimes() 
         let procedure = interp.proc_def(b"p").unwrap();
         let artifact = cache(procedure.body.as_ptr()).expect("genuine original procedure bytecode");
         assert!(artifact.scripts.values().flat_map(|script| &script.commands).any(|command|
-            matches!(&command.operation, Operation::NamespaceBindings(scope) if scope.kind == tcl_registry::native_namespace_binding_compilation::NativeNamespaceBindingKind::Upvar)), "{label}");
+            matches!(&command.operation, Operation::NamespaceBindings(scope) if scope.kind == tcl_native_model::native_namespace_binding_compilation::NativeNamespaceBindingKind::Upvar)), "{label}");
     }
 }
 
@@ -248,9 +248,9 @@ fn counts(artifact: &NativeBodyArtifact) -> (usize, usize) {
             if let Operation::NamespaceBindings(scope) = &command.operation {
                 if scope.generic.is_none() {
                     match scope.kind {
-                        tcl_registry::native_namespace_binding_compilation::NativeNamespaceBindingKind::Variable => variables += scope.bindings.len(),
-                        tcl_registry::native_namespace_binding_compilation::NativeNamespaceBindingKind::Global => globals += scope.bindings.len(),
-                        tcl_registry::native_namespace_binding_compilation::NativeNamespaceBindingKind::Upvar => {}
+                        tcl_native_model::native_namespace_binding_compilation::NativeNamespaceBindingKind::Variable => variables += scope.bindings.len(),
+                        tcl_native_model::native_namespace_binding_compilation::NativeNamespaceBindingKind::Global => globals += scope.bindings.len(),
+                        tcl_native_model::native_namespace_binding_compilation::NativeNamespaceBindingKind::Upvar => {}
                     }
                 }
             }

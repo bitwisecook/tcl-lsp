@@ -91,7 +91,7 @@ fn native_jim() -> Interp {
     .unwrap();
     crate::cmd_proc::install_stock_scripted_library(
         &mut interp,
-        tcl_registry::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers,
+        tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers,
     );
     assert!(interp.native_execution_refusal().is_none());
     interp

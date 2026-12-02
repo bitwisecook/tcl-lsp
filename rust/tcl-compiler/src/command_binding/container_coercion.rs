@@ -23,6 +23,7 @@ use super::{
 };
 use crate::native_numeric::ClosedContainerRepresentations;
 use tcl_names::place::Place;
+use tcl_registry::native_stock_list::NativeStockListCompletion as _;
 use tcl_registry::representation::{OrdinaryContainerCoercion, OrdinaryContainerRepresentation};
 use tcl_syntax::value::ValueRepresentation;
 

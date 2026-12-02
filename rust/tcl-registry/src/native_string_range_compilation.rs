@@ -18,10 +18,11 @@
 
 //! C9 String-range compiler coordinates over original compile-known indices.
 
+pub use tcl_native_model::native_string_range_compilation::*;
+
 use crate::native_compilation::{
     NativeBodyCompilation, NativeCompilationContext, NativeCompilationGuard, NativeCompilationMode,
     NativeCompilationSelection, NativeCompilationSpec, NativeCompilationWordShape as Shape,
-    NativeCompilerImplementationLookup,
 };
 use crate::native_compiler_word_projection::{
     NativeCompilerWordOperand, project_native_compiler_words,
@@ -30,15 +31,6 @@ use crate::native_compiler_words::NativeCompilerWords;
 use crate::native_scalar_compilation::NativeScalarScope;
 use tcl_dialect::TclVersion;
 use tcl_syntax::native_compiled_index::NativeCompiledListRange;
-
-pub(crate) const STRING_RANGE_IMPLEMENTATION: NativeCompilerImplementationLookup =
-    NativeCompilerImplementationLookup {
-        ensemble: "::string",
-        member: "range",
-        slot: "::tcl::string::range",
-        command: "string",
-        prepended: &["range"],
-    };
 
 /// Original compiler action after preparing the subject.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -200,6 +192,8 @@ fn index_token(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::native_compilation::NativeCompilerNameEffectSelection;
+    use crate::native_compilation::NativeWordSelection;
     use crate::native_compilation::{NativeCompilationFrame, NativeCompilationGrammar};
 
     fn original(

@@ -22,7 +22,6 @@ use super::namespace_command_lookup_error;
 use crate::command::err_with_code;
 use crate::interp::{Vm, ok};
 use crate::value::Value;
-use tcl_registry::native_scripted_distribution::ScriptedHelperDialect;
 use tcl_runtime_api::Completion;
 use tcl_syntax::native_namespace_name::NativeEnsembleNamespaceResultStage;
 

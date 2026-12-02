@@ -45,7 +45,7 @@ impl Vm {
         let cur = self.current_ns_id();
         self.note_native_namespace_cache_mutation(
             cur,
-            tcl_registry::native_procedure::NativeCompilerCacheMutation::NamespacePath,
+            tcl_native_model::native_procedure::NativeCompilerCacheMutation::NamespacePath,
         );
         let mut world = self.name_world.borrow_mut();
         let root = world.ns_deferral.owners.get(&cur).copied();

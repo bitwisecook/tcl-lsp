@@ -22,6 +22,7 @@ use tcl_lexer::word_parts::{ExecutablePart, NativeWord};
 use tcl_lexer::{SourceImage, Span, native_script_words_in};
 use tcl_native_model::InvocationDialect;
 use tcl_registry::CommandRegistry;
+use tcl_registry::NativeWordSelection;
 use tcl_registry::native_compilation::{
     NativeCompilationContext, NativeCompilationGrammar, NativeCompilationMode,
     NativeCompilationSelection, NativeCompilationSpec, NativeCompilationWordShape,

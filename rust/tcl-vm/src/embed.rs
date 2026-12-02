@@ -749,7 +749,7 @@ impl Vm {
                 native_parameters: (parameter_grammar == tcl_dialect::ParameterGrammar::Jim)
                     .then_some(parameter_value),
 
-                native_header: tcl_registry::native_procedure::procedure_header_compilation(
+                native_header: tcl_native_model::native_procedure::procedure_header_compilation(
                     self.native_invocation_dialect(),
                     Some(&parameter_source),
                     Some(body),

@@ -25,7 +25,6 @@ use tcl_names::place::{Place, PlaceKind};
 use tcl_registry::dictionary_scope::{
     DictionaryMissingKey, DictionaryScopeBindings, DictionaryScopePlan,
 };
-use tcl_registry::native_dictionary::NativeDictionaryDialect;
 use tcl_registry::{CommandRegistry, InvocationArguments};
 
 /// One wrapper source instruction in its actual variable activation.

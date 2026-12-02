@@ -174,7 +174,8 @@ impl Vm {
         invoked: &Value,
     ) -> Completion<Value> {
         let dialect = self.actual_native_invocation_dialect();
-        let Some(protocol) = tcl_registry::native_procedure::procedure_activation_protocol(dialect)
+        let Some(protocol) =
+            tcl_native_model::native_procedure::procedure_activation_protocol(dialect)
         else {
             return self.refuse_host_command(
                 "native procedure parse-failure protocol is unavailable".into(),

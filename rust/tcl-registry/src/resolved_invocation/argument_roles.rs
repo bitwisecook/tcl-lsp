@@ -22,6 +22,7 @@ use super::subcommand_resolution::SubcommandResolution;
 use super::{ResolvedInvocation, SelectedDescriptors};
 use crate::arg_role::ArgRole;
 use crate::invocation_words::{CommandPrefixArguments, InvocationWord};
+use crate::native_procedure::NativeProcedureDefinitionGrammar as _;
 use crate::spec::ArgRoleResolverInput;
 
 /// Readonly argument roles under a separately retained Logical source model.

@@ -23,8 +23,8 @@ use super::{
     Interp, NamespaceOperand, NativeBodyArtifact, NativeCompilerWords, NativeStringProtocol,
     NativeVariableWordOperand, Target, WordInstruction,
 };
-use tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand;
-use tcl_registry::native_list_operations_compilation::{
+use tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand;
+use tcl_native_model::native_list_operations_compilation::{
     NativeListOperationInstruction as Plan, NativeListVariableOperand,
 };
 use tcl_syntax::native_compiled_index::{
@@ -64,7 +64,7 @@ enum ListOperation {
         list: NamespaceOperand,
         index: NamespaceOperand,
         instruction:
-            tcl_registry::native_list_operations_compilation::NativeListInsertionInstruction,
+            tcl_native_model::native_list_operations_compilation::NativeListInsertionInstruction,
         elements: Vec<NamespaceOperand>,
     },
     Insert {
@@ -114,7 +114,7 @@ impl Builder<'_> {
             }
             Plan::Insert {
                 list,
-                index: tcl_registry::native_list_operations_compilation::NativeListInsertionIndex::Original { operand, instruction },
+                index: tcl_native_model::native_list_operations_compilation::NativeListInsertionIndex::Original { operand, instruction },
                 elements,
             } => {
                 let list = self.namespace_operand(words, &list, &mut prepared_words, depth)?;
@@ -130,9 +130,7 @@ impl Builder<'_> {
                 index,
                 elements,
             } => {
-                use tcl_registry::native_list_operations_compilation::{
-                    c86_list_insertion_steps, NativeListInsertionStep as Step,
-                };
+                use tcl_native_model::native_list_operations_compilation::{c86_list_insertion_steps, NativeListInsertionStep as Step};
                 let steps = c86_list_insertion_steps(list, index, elements)
                     .ok_or_else(|| unavailable("original list insertion instruction"))?;
                 let mut prepared = Vec::with_capacity(steps.len());
@@ -269,7 +267,7 @@ impl Interp {
                     instruction,
                     elements,
                 } => {
-                    use tcl_registry::native_list_operations_compilation::NativeListInsertionInstruction;
+                    use tcl_native_model::native_list_operations_compilation::NativeListInsertionInstruction;
                     let expected = match instruction {
                         NativeListInsertionInstruction::ReplaceFour => {
                             tcl_dialect::TclVersion::V9_0

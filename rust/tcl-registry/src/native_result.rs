@@ -19,7 +19,6 @@
 //! Authored native result dependencies, separate from completion and purity.
 
 use crate::InvocationArguments;
-use crate::native_dictionary::NativeDictionaryDialect;
 
 /// Internal numeric shape produced by a successful native store, before write
 /// callbacks. This carries no number, object identity or folding permission.

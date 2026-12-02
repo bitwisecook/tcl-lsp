@@ -19,7 +19,6 @@
 //! List builtins, reusing `tcl_syntax::list` for split/merge semantics.
 
 use tcl_cmd_core::list as list_core;
-use tcl_registry::native_list_assignment::ListAssignmentDialect;
 use tcl_runtime_api::Completion;
 
 use crate::command::err_with_code;
@@ -122,7 +121,7 @@ fn cmd_lappend(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return failure;
     }
     let value = match current {
-        Some(value) => match tcl_registry::native_compilation::NativeAppendKind::List
+        Some(value) => match tcl_native_model::native_compilation::NativeAppendKind::List
             .validates_empty_result(vm.native_invocation_dialect())
         {
             Some(false) => value,

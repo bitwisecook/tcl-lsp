@@ -243,7 +243,7 @@ struct ProcedurePublication<'a> {
     has_args: bool,
     pub(super) parameter_grammar: tcl_dialect::ParameterGrammar,
     pub(super) execution_namespace: Option<NsId>,
-    pub(super) result: tcl_registry::native_procedure::ProcedureDefinitionResult,
+    pub(super) result: tcl_native_model::native_procedure::ProcedureDefinitionResult,
 }
 
 fn publish_procedure(vm: &mut Vm, input: ProcedurePublication<'_>) -> Completion<Value> {
@@ -304,8 +304,8 @@ fn publish_procedure(vm: &mut Vm, input: ProcedurePublication<'_>) -> Completion
         report,
     );
     ok(match result {
-        tcl_registry::native_procedure::ProcedureDefinitionResult::Empty => Value::empty(),
-        tcl_registry::native_procedure::ProcedureDefinitionResult::NameArgument => name.clone(),
+        tcl_native_model::native_procedure::ProcedureDefinitionResult::Empty => Value::empty(),
+        tcl_native_model::native_procedure::ProcedureDefinitionResult::NameArgument => name.clone(),
     })
 }
 
@@ -314,14 +314,15 @@ fn define_procedure(
     args: &[Value],
     execution_namespace: Option<NsId>,
 ) -> Completion<Value> {
-    use tcl_registry::native_procedure::NativeProcedureDefinitionSelection;
-    let words = vec![tcl_registry::InvocationWord::Dynamic; args.len()];
+    use tcl_native_model::native_procedure::NativeProcedureDefinitionSelection;
     let dialect = vm.native_invocation_dialect();
-    let arguments = tcl_registry::InvocationArguments::structured(&words).with_dialect(dialect);
     let NativeProcedureDefinitionSelection::Valid(definition) =
-        tcl_registry::native_procedure::select_native_procedure_definition(arguments)
+        tcl_native_model::native_procedure::native_procedure_definition(
+            Some(dialect),
+            Some(args.len()),
+        )
     else {
-        let usage = tcl_registry::native_procedure::NativeProcedureDefinitionSpec::Core
+        let usage = tcl_native_model::native_procedure::NativeProcedureDefinitionSpec::Core
             .usage(Some(dialect))
             .unwrap_or("proc name args body");
         return native_wrong_args(vm, usage);
@@ -329,7 +330,7 @@ fn define_procedure(
     let name = &args[definition.name_at];
     let params = &args[definition.parameters_at];
     let body_text = &args[definition.body_at];
-    let Some(creation) = tcl_registry::native_procedure::procedure_activation_protocol(
+    let Some(creation) = tcl_native_model::native_procedure::procedure_activation_protocol(
         vm.actual_native_invocation_dialect(),
     ) else {
         return completion_from_cmd_error(
@@ -407,7 +408,7 @@ pub(super) fn procedure_header_compilation(
     body_text: &Value,
 ) -> Result<tcl_dialect::NativeProcedureHeaderCompilation, Completion<Value>> {
     let dialect = vm.actual_native_invocation_dialect();
-    let mut native_header = tcl_registry::native_procedure::procedure_header_compilation_bytes(
+    let mut native_header = tcl_native_model::native_procedure::procedure_header_compilation_bytes(
         dialect,
         None,
         None,
@@ -429,7 +430,7 @@ pub(super) fn procedure_header_compilation(
             Ok(bytes) => bytes,
             Err(error) => return Err(completion_from_cmd_error(vm, error)),
         };
-        native_header = tcl_registry::native_procedure::procedure_header_compilation_bytes(
+        native_header = tcl_native_model::native_procedure::procedure_header_compilation_bytes(
             dialect,
             Some(&parameter_bytes),
             None,
@@ -446,7 +447,7 @@ pub(super) fn procedure_header_compilation(
                 Ok(bytes) => bytes,
                 Err(error) => return Err(completion_from_cmd_error(vm, error)),
             };
-            native_header = tcl_registry::native_procedure::procedure_header_compilation_bytes(
+            native_header = tcl_native_model::native_procedure::procedure_header_compilation_bytes(
                 dialect,
                 Some(&parameter_bytes),
                 Some(&body_bytes),
@@ -465,7 +466,7 @@ fn validate_procedure_publication_name(
         Ok(true) => {}
         Ok(false) => {
             let Some((message, code)) =
-                tcl_registry::native_procedure::procedure_unknown_namespace_error(
+                tcl_native_model::native_procedure::procedure_unknown_namespace_error(
                     vm.native_invocation_dialect(),
                     written,
                 )
@@ -494,7 +495,7 @@ fn validate_procedure_publication_name(
             Ok(slot) => slot,
             Err(error) => return Err(vm.refuse_host_command(error.to_string())),
         };
-        match tcl_registry::native_procedure::procedure_name_creation_error_for_policy(
+        match tcl_native_model::native_procedure::procedure_name_creation_error_for_policy(
             policy,
             slot.namespace.as_segments().is_empty(),
             slot.simple.as_bytes(),

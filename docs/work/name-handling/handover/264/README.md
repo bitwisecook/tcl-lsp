@@ -102,6 +102,21 @@ literal arms against a pin of 0). That is the set every package must keep.
 | P12 | The catalogue installs 213 Tcllib package surfaces. Package descriptors, version trains, Snit and Clay grammars, native transfers and evidence tables follow their owners. The roster comparison preserves 1,644 Tcllib rows and six TclOO compatibility rows in `tcl-lib-oo-util`. Catalogue package tests pass 25/25. |
 | P13 | Removed the in-core command directory and the remaining test-only fallback. Studio exports use installed surface authoring directories. The retired-API scanner and nextest manifest proof pass. With fallback empty, all 849 core tests, 6 core doctests and 2 installation-contract tests pass. The Tcl fold oracle and 15 integration tests reproduce recorded failures. |
 
+
+At P13, the locked workspace dependency graph shows that an edit to
+either `tcl-lib-tk` or `tcl-lib-irules` affects 13 packages through normal
+and build dependencies, including the edited crate and the catalogue,
+plus 22 through dev dependencies. The generic
+compiler, code generator, VM, registry, source, SpecTcl, Studio and LSP core
+have no edge to the catalogue or any extracted surface, including through
+dev dependencies. The iRules, iApps and tmsh crates have no path to the
+BIG-IP schema. Item 259's wall-clock and binary-size measurements remain
+open.
+
+Studio passes 183 unit tests, the 20 renderer and 17 registry integration
+checks, and 127 web tests. The [registry baseline](../../ownership/split-tests/registry-current-baseline.md)
+describes the failures reproduced in the P13 run.
+
 ## Decisions
 
 - **Named grammars (P4).** The design says the grammar constants' readers

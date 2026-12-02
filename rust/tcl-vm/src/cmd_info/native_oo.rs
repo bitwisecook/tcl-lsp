@@ -20,7 +20,8 @@
 
 use crate::interp::Vm;
 use crate::value::Value;
-use tcl_registry::native_tcloo_info::{InfoOoEnsembleKind, info_oo_subcommands};
+use tcl_native_model::native_tcloo_info::InfoOoEnsembleKind;
+use tcl_registry::info_oo_subcommands;
 use tcl_runtime_api::Completion;
 
 pub(super) fn register(vm: &mut Vm) {

@@ -531,7 +531,7 @@ mod compiler_currency_tests {
             .borrow_mut()
             .note_native_compiler_mutation(
                 None,
-                tcl_registry::native_procedure::NativeCompilerCacheMutation::CommandToken {
+                tcl_native_model::native_procedure::NativeCompilerCacheMutation::CommandToken {
                     hook: tcl_runtime_api::native_compilation::NativeCompilerHookPresence::Unknown,
                 },
             );

@@ -91,7 +91,7 @@ impl Vm {
         }
         if first_execution_trace {
             self.note_native_compiler_cache_mutation(
-                tcl_registry::native_procedure::NativeCompilerCacheMutation::ExecutionTrace {
+                tcl_native_model::native_procedure::NativeCompilerCacheMutation::ExecutionTrace {
                     hook,
                 },
             );
@@ -160,7 +160,7 @@ impl Vm {
         self.publish_native_inline_trace_transition(step_compilation_was_disabled);
         if last_execution_trace_removed {
             self.note_native_compiler_cache_mutation(
-                tcl_registry::native_procedure::NativeCompilerCacheMutation::ExecutionTrace {
+                tcl_native_model::native_procedure::NativeCompilerCacheMutation::ExecutionTrace {
                     hook,
                 },
             );
@@ -467,7 +467,7 @@ impl Vm {
                     .insert(dying)
                 {
                     vm.note_native_compiler_cache_mutation(
-                        tcl_registry::native_procedure::NativeCompilerCacheMutation::CommandToken {
+                        tcl_native_model::native_procedure::NativeCompilerCacheMutation::CommandToken {
                             hook: native_hook,
                         },
                     );

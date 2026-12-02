@@ -632,7 +632,7 @@ const OWNED: &[OwnedPattern] = &[
     // consumer outside the registry that legitimately asks: a
     // fold skips the runtime availability gate, so it must; anything else
     // asking is a second availability rule.
-    // The Jim own-surface test asserts this owner's answer for a Jim document.
+    // The Jim and Tcl lookup tests assert the registry's own profile answer.
     OwnedPattern {
         needle: "has_command_in_this_dialect",
         owners: &[
@@ -640,6 +640,7 @@ const OWNED: &[OwnedPattern] = &[
             "rust/tcl-registry/src/",
             "rust/tcl-codegen/src/codegen/",
             "rust/tcl-spectcl-it/tests/jim/jim_own_surface.rs",
+            "rust/tcl-registry-it/tests/it_2/tcl_registry_lookup.rs",
         ],
     },
     OwnedPattern {
@@ -655,8 +656,8 @@ const OWNED: &[OwnedPattern] = &[
         needle: "is_closed_world_package",
         owners: &[
             "rust/tcl-registry/src/",
-            "rust/tcl-registry-it/tests/it_2/tcl_p13_model/legacy_profile.rs",
             "rust/tcl-catalogue/tests/tcllib_packages.rs",
+            "rust/tcl-registry-it/tests/it_2/tcl_p13_model/legacy_profile.rs",
         ],
     },
     // The bundled-manifest generator precompiles exactly this classification
@@ -669,6 +670,8 @@ const OWNED: &[OwnedPattern] = &[
             "rust/tcl-catalogue/tests/tcllib_packages.rs",
             "rust/tcl-registry/src/",
             "rust/xtask/src/gen_bundled_manifests.rs",
+            "rust/tcl-catalogue/tests/tcllib_packages.rs",
+            "rust/tcl-registry-it/tests/it_2/tcl_p13_model/mod.rs",
         ],
     },
     // **What did this call do to the command table?** — one
@@ -703,6 +706,7 @@ const OWNED: &[OwnedPattern] = &[
         owners: &[
             "rust/tcl-dialect-tcl/src/trace.rs",
             "rust/tcl-registry/",
+            "rust/tcl-dialect-tcl/src/trace.rs",
             // The registry sweep, hosted by `tcl-spectcl` because it loads
             // the shipped packs.
             "rust/tcl-spectcl-it/tests/it_5/registry_sweep.rs",
@@ -745,6 +749,8 @@ const OWNED: &[OwnedPattern] = &[
             "rust/tcl-registry-it/tests/it_2/tcl_model_context.rs",
             "rust/tcl-registry-it/tests/it_2/tcl_p13_model/mod.rs",
             "rust/tcl-registry/src/",
+            "rust/tcl-registry-it/tests/it_2/tcl_model_context.rs",
+            "rust/tcl-registry-it/tests/it_2/tcl_p13_model/mod.rs",
             "rust/tcl-compiler/src/command_binding/source_analysis_entry.rs",
             "rust/tcl-compiler/src/command_binding/retained_source.rs",
             "rust/tcl-compiler/src/compilation_unit/optimiser_source_owner.rs",

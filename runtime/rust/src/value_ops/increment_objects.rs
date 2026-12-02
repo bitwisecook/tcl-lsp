@@ -25,7 +25,6 @@ use crate::interp::Interp;
 use crate::obj;
 use crate::obj::TclObj;
 use std::rc::Rc;
-use tcl_registry::native_rmw::LegacyIncrementDialect;
 use tcl_syntax::number::Number;
 use tcl_syntax::value::ValueError;
 

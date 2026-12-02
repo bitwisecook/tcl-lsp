@@ -17,6 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_dialect::TclVersion;
+use tcl_registry::NativeCompiledBodySelection;
+use tcl_registry::NativeCompilerNameEffectSelection;
+use tcl_registry::NativeWordSelection;
 use tcl_registry::SemanticOperationId;
 use tcl_registry::native_compilation::{
     NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,

@@ -74,7 +74,7 @@ impl Interp {
         let reached = ValueOps::native_string_bytes(self, &parameters);
         current(self)?;
         let parameters = reached?;
-        let incomplete = tcl_registry::native_procedure::procedure_header_compilation_bytes(
+        let incomplete = tcl_native_model::native_procedure::procedure_header_compilation_bytes(
             dialect,
             Some(&parameters),
             None,
@@ -88,7 +88,7 @@ impl Interp {
         current(self)?;
         let body = reached?;
         Ok(
-            tcl_registry::native_procedure::procedure_header_compilation_bytes(
+            tcl_native_model::native_procedure::procedure_header_compilation_bytes(
                 dialect,
                 Some(&parameters),
                 Some(&body),

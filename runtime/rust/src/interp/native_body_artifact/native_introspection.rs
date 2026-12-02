@@ -22,7 +22,7 @@ use super::{
     obj, unavailable, BodyExecution, Builder, Code, CommandInstruction, HashMap, Interp,
     NamespaceOperand, NativeBodyArtifact, NativeCompilerWords, WordInstruction,
 };
-use tcl_registry::native_introspection_compilation::{
+use tcl_native_model::native_introspection_compilation::{
     NativeIntrospectionInstruction, NativeIntrospectionKind as Kind,
 };
 

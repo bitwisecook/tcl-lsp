@@ -403,7 +403,7 @@ impl ValueOps for Interp {
     }
 
     fn array_existence_result(&mut self, present: bool) -> Result<*mut TclObj, ValueError> {
-        use tcl_registry::native_array_compilation::{
+        use tcl_native_model::native_array_compilation::{
             native_array_existence_result, NativeArrayExistenceResult,
         };
         if self.observed_name_policy_selected() {

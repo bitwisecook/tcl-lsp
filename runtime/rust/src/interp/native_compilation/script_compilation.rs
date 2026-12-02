@@ -20,11 +20,13 @@
 
 use super::super::{line_of, parse, Interp, NsId, NATIVE_EVAL_DEPTH_LIMIT};
 use super::{source_word, CompiledChunk, CompilerEntry, SelectedInvocation};
-use tcl_registry::native_compilation::{
-    NativeCompilationContext as Context, NativeCompilationFailureScope,
-    NativeCompilationSelection as Selection, NativeCompilationStep, NativeCompilationSteps,
-    NativeExpressionCompilerStep, NativeMathFunctionResolution,
+use tcl_native_model::native_compilation::{
+    NativeCompilationContext as Context, NativeCompilationFailureScope, NativeCompilationStep,
+    NativeCompilationSteps, NativeExpressionCompilerStep, NativeMathFunctionResolution,
 };
+use tcl_registry::NativeCompilationSelection as Selection;
+use tcl_registry::NativeCompiledBodySelection;
+use tcl_registry::NativeWordSelection;
 use tcl_registry::{InvocationWord, InvocationWords};
 use tcl_runtime_api::{NativeCompilationError, NativeCompilationErrorCommand};
 

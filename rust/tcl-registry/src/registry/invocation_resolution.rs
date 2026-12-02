@@ -22,6 +22,7 @@ use super::CommandRegistry;
 use crate::arity::Arity;
 use crate::forms::CommandForm;
 use crate::hooks::{AnalyserHookId, CodegenHookId, InlineCodegenHookId, LoweringHookId};
+use crate::native_procedure::NativeProcedureDefinitionGrammar as _;
 use crate::resolved_invocation::{
     InvocationResolutionUnresolved, ResolvedInvocation, ResolvedSubcommand,
     StructuredInvocationResolution, SubcommandResolution,

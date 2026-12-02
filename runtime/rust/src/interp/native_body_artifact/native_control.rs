@@ -27,7 +27,9 @@ use super::{
 use std::rc::Rc;
 #[cfg(have_tommath)]
 use tcl_lexer::{ExecutablePart, SourceImage};
-use tcl_registry::native_control_compilation::{NativeControlCompilation, NativeControlOutcome};
+use tcl_native_model::native_control_compilation::{
+    NativeControlCompilation, NativeControlOutcome,
+};
 use tcl_registry::native_control_instructions::{
     NativeControlBody, NativeControlInstruction, NativeControlTest,
 };
@@ -228,7 +230,7 @@ impl Builder<'_> {
                 .operands
                 .iter()
                 .cloned()
-                .map(tcl_registry::native_control_compilation::NativeControlPreparationStep::Word)
+                .map(tcl_native_model::native_control_compilation::NativeControlPreparationStep::Word)
                 .collect::<Vec<_>>()
         };
         let prepared = self.prepare_control_steps(captured, &visits, depth)?;
@@ -266,7 +268,7 @@ impl Builder<'_> {
                     unreachable!()
                 };
                 return Err((self.reject_native_compilation(
-                    tcl_registry::native_compilation::NativeCompilationFailure {
+                    tcl_native_model::native_compilation::NativeCompilationFailure {
                         message: String::from_utf8(message.clone()).ok(),
                         error_code: error_code
                             .as_ref()
@@ -334,7 +336,7 @@ impl Builder<'_> {
         enum Preparation<'a> {
             Node(&'a tcl_syntax::expr::NativeExprNode),
             LogicalLeft84(&'a tcl_syntax::expr::NativeExprNode),
-            Failure(tcl_registry::native_compilation::NativeCompilationFailure),
+            Failure(tcl_native_model::native_compilation::NativeCompilationFailure),
         }
         let mut pending = vec![Preparation::Node(tree)];
         while let Some(preparation) = pending.pop() {
@@ -562,7 +564,7 @@ impl Builder<'_> {
                             .function_heads
                             .insert(*start, self.selected_command_literal(&head)?);
                     } else {
-                        use tcl_registry::native_compilation::NativeMathFunctionResolution as Compiler;
+                        use tcl_native_model::native_compilation::NativeMathFunctionResolution as Compiler;
                         use tcl_runtime_api::native_compilation::NativeMathFunctionResolution as Actual;
                         let table = self
                             .stamp
@@ -584,7 +586,7 @@ impl Builder<'_> {
                                 Actual::Absent => Compiler::Absent,
                                 Actual::Unknown => Compiler::Unknown,
                             }).into_iter().find_map(|step| match step {
-                                tcl_registry::native_compilation::NativeExpressionCompilerStep::Failure(failure) => Some(failure),
+                                tcl_native_model::native_compilation::NativeExpressionCompilerStep::Failure(failure) => Some(failure),
                                 _ => None,
                             }).ok_or_else(|| unavailable("native fixed-function compiler rejection"))?;
                             pending.push(Preparation::Failure(failure));
@@ -1093,11 +1095,11 @@ impl Interp {
         artifact: &NativeBodyArtifact,
         command: &CommandInstruction,
         prepared: &super::native_control_preparation::PreparedControlOperands,
-        operand: &tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand,
+        operand: &tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand,
         execution: &mut BodyExecution,
     ) -> Result<obj::Owned, Code> {
         match operand {
-            tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand::Original(
+            tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand::Original(
                 index,
             ) => self.body_word(artifact, &command.words[*index], execution),
             _ => Ok(obj::Owned::retain(

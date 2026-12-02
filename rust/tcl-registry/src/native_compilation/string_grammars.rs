@@ -18,7 +18,6 @@
 
 //! Grammars of the compiled `string` members, `subst` templates, `regexp` and `regsub`.
 
-use super::implementation_lookup::NativeCompilerImplementationLookup;
 use super::{
     NativeCompilationGuard, NativeCompilationSelection, NativeCompilationWordShape,
     NativeNamedInvocationProtocol, literal_shape,
@@ -26,6 +25,12 @@ use super::{
 use crate::{InvocationWords, SemanticOperationId};
 use tcl_dialect::TclVersion;
 use tcl_native_model::InvocationDialect;
+pub use tcl_native_model::native_compilation::NamedCompilerOperandView;
+use tcl_native_model::native_compilation::NativeCompilerImplementationLookup;
+use tcl_native_model::native_compiler_words::splits_into_text_tokens;
+pub(super) use tcl_native_model::native_scalar_compilation::{
+    STRING_EQUAL_IMPLEMENTATION, STRING_LENGTH_IMPLEMENTATION,
+};
 
 // TclCompileSubstCmd (C8.6–9.1): TclWordKnownAtCompileTime options are
 // considered only when the final template is the original SIMPLE_WORD.
@@ -129,20 +134,6 @@ pub(super) fn string_match_grammar(
     )
 }
 
-/// Metadata view of original named-compiler operands, without registration proof.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NamedCompilerOperandView {
-    /// The supplied slice begins at the actual selected worker's operands.
-    SelectedWorker,
-    /// Registry facts have projected synthetic members out of these arguments.
-    OriginalArguments {
-        /// Original selector words still retained before the worker operands.
-        selectors_retained: usize,
-    },
-    /// No producer has retained the original operand layout.
-    Unknown,
-}
-
 /// The operand count `version`'s member compiler accepts.
 #[must_use]
 pub fn named_arity_at(
@@ -188,24 +179,6 @@ pub(super) fn named_ensemble_grammar(
         protocol: NativeNamedInvocationProtocol::Direct,
     }
 }
-
-pub(super) const STRING_EQUAL_IMPLEMENTATION: NativeCompilerImplementationLookup =
-    NativeCompilerImplementationLookup {
-        ensemble: "::string",
-        member: "equal",
-        slot: "::tcl::string::equal",
-        command: "string",
-        prepended: &["equal"],
-    };
-
-pub(super) const STRING_LENGTH_IMPLEMENTATION: NativeCompilerImplementationLookup =
-    NativeCompilerImplementationLookup {
-        ensemble: "::string",
-        member: "length",
-        slot: "::tcl::string::length",
-        command: "string",
-        prepended: &["length"],
-    };
 
 pub(super) fn string_trim_grammar(
     shapes: &[NativeCompilationWordShape],
@@ -464,12 +437,4 @@ pub(super) fn regexp_compiler_pattern_index(
     } else {
         Err(Selection::Generic)
     }
-}
-
-/// `ParseTokens` gives a `$` that starts no variable a TEXT token of its
-/// own, so an unbraced word holding one beside other text has several
-/// components and is not a `SIMPLE_WORD`.
-#[must_use]
-pub fn splits_into_text_tokens(value: &[u8]) -> bool {
-    value.len() > 1 && value.contains(&b'$')
 }

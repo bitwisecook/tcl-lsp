@@ -62,7 +62,7 @@ impl Interp {
         binding: &NativeProcedureCommand,
         argv: &[*mut TclObj],
     ) -> Code {
-        use tcl_registry::native_procedure::{
+        use tcl_native_model::native_procedure::{
             NativeProcedureCompilationPurpose, NativeProcedureRecompileAction,
         };
         use tcl_runtime_api::native_procedure_roles::NativeProcedureRoleOwner;
@@ -73,9 +73,11 @@ impl Interp {
         if declaration.native.is_none()
             && !self.original_procedure_artifact_is_current(&declaration)
         {
-            if let Some(protocol) = tcl_registry::native_procedure::procedure_activation_protocol(
-                self.native_invocation_dialect(),
-            ) {
+            if let Some(protocol) =
+                tcl_native_model::native_procedure::procedure_activation_protocol(
+                    self.native_invocation_dialect(),
+                )
+            {
                 match protocol.recompilation_action(
                     NativeProcedureCompilationPurpose::CommandBody,
                     declaration.native_procedure_role_ledger().references(),
@@ -751,7 +753,7 @@ impl Interp {
             .ok_or(tcl_syntax::value::ValueError::CommandProtocolUnavailable(
                 "procedure usage",
             ))?;
-        let activation = tcl_registry::native_procedure::procedure_activation_protocol(
+        let activation = tcl_native_model::native_procedure::procedure_activation_protocol(
             self.native_invocation_dialect(),
         )
         .ok_or(tcl_syntax::value::ValueError::CommandProtocolUnavailable(

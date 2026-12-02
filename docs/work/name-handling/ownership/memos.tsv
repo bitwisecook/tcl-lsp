@@ -170,7 +170,7 @@ rust/tcl-registry/src/dialects.rs	analysis-memo	PACK_EXTENSION_DIALECTS:RwLock	-
 rust/tcl-registry/src/extension_host.rs	analysis-memo	evaluate:thread_local	-	1
 rust/tcl-registry/src/f5/evidence.rs	analysis-memo	BASE_RUNTIME_EVIDENCE:LazyLock	-	1
 rust/tcl-registry/src/f5/evidence.rs	analysis-memo	RESOLUTION_CONTEXT_ROWS:LazyLock	-	1
-rust/tcl-registry/src/intrinsic.rs	analysis-memo	HASH:OnceLock	-	1
+rust/tcl-native-model/src/intrinsic.rs	analysis-memo	HASH:OnceLock	-	1
 rust/tcl-registry/src/lib.rs	analysis-memo	ENABLED:OnceLock	-	1
 rust/tcl-registry/src/model/context.rs	analysis-memo	LADDERS:OnceLock	-	1
 rust/tcl-registry/src/model/ingress.rs	analysis-memo	CONTEXTS:Mutex	-	1

@@ -19,6 +19,8 @@
 //! Name effects of original-argument preparation.
 
 use super::*;
+use tcl_registry::NativeCompilerNameEffectSelection;
+use tcl_registry::NativeWordSelection;
 
 #[test]
 fn original_literal_set_compiler_effects_do_not_grant_opcode_admission() {

@@ -28,8 +28,6 @@
 //! growth through those capabilities. The VM retains exact
 //! string bytes independently of a checked Unicode projection; `as_bytes`
 //! uses that byte owner directly.
-
-use tcl_registry::native_rmw::LegacyIncrementDialect;
 #[path = "value_ops/native_concat.rs"]
 mod native_concat;
 #[path = "value_ops/native_indexed_append.rs"]
@@ -801,7 +799,7 @@ impl ValueOps for Vm {
     }
 
     fn array_existence_result(&mut self, present: bool) -> Result<Value, ValueError> {
-        use tcl_registry::native_array_compilation::{
+        use tcl_native_model::native_array_compilation::{
             NativeArrayExistenceResult, native_array_existence_result,
         };
         if crate::interp::InterpState::name_policy_protocol(self).is_some_and(|policy| {

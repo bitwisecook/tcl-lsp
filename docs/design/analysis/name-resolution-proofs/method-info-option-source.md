@@ -718,8 +718,8 @@ InfoClassMethodsCmd(
 
 ## Consumer bindings
 
-- [rust/tcl-registry/src/native_tcloo_info/methods.rs](../../../../rust/tcl-registry/src/native_tcloo_info/methods.rs), `NativeTclooMethodInfoSelection::matches_local`: Pure local flags mask, no method inventory or body/name object grant.
-- [rust/tcl-registry/src/native_tcloo_info/methods.rs](../../../../rust/tcl-registry/src/native_tcloo_info/methods.rs), `native_tcloo_info::methods::tests::method_options_keep_cstring_prefix_and_sequential_scope_selection` (linked): Pure selected CString prefix/ordering/filter recipe and unsupported release negatives, separate from original Index/cache and target authority.
+- [rust/tcl-native-model/src/native_tcloo_info/methods.rs](../../../../rust/tcl-native-model/src/native_tcloo_info/methods.rs), `NativeTclooMethodInfoSelection::matches_local`: Pure local flags mask, no method inventory or body/name object grant.
+- [rust/tcl-native-model/src/native_tcloo_info/methods.rs](../../../../rust/tcl-native-model/src/native_tcloo_info/methods.rs), `native_tcloo_info::methods::tests::method_options_keep_cstring_prefix_and_sequential_scope_selection` (linked): Pure selected CString prefix/ordering/filter recipe and unsupported release negatives, separate from original Index/cache and target authority.
 
 ## Evidence
 

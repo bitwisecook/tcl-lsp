@@ -24,7 +24,7 @@ use super::{
     native_list_conversion, unavailable, BodyExecution, CommandInstruction, EvaluatedTarget,
     NamespaceOperand, NamespaceOperation, NativeBodyArtifact, Operation,
 };
-use tcl_registry::native_compiler_words::NativeCompiledListRecipe;
+use tcl_native_model::native_compiler_words::NativeCompiledListRecipe;
 
 impl Interp {
     pub(super) fn execute_body_instruction(
@@ -380,7 +380,7 @@ impl Interp {
                 let actual = self.clone();
                 let stage = || original.check(&actual);
                 let reached = (|| {
-                    use tcl_registry::native_namespace_binding_compilation::NativeNamespaceBindingKind;
+                    use tcl_native_model::native_namespace_binding_compilation::NativeNamespaceBindingKind;
                     let prefix = scope.prefix.map(|index| {
                         obj::Owned::retain(
                             artifact
@@ -681,7 +681,7 @@ impl Interp {
                 let original_operation = native_list_conversion::BodyObjectOperation::capture(self)
                     .map_err(|error| self.report_cmd_error(error))?;
                 let reached = (|| {
-                    use tcl_registry::native_return_compilation::{
+                    use tcl_native_model::native_return_compilation::{
                         NativeReturnExit as Exit, NativeReturnOptionsOperand as Options,
                     };
                     let stack_options = match &recipe.options {

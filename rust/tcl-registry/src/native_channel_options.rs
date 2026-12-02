@@ -20,19 +20,7 @@
 
 use tcl_cmd_core::{CmdError, channel::ConfigOption, prefix::OptionTable};
 use tcl_dialect::{DialectProfile, model::SpecSurface};
-
-fn runtime_option(name: &str) -> Option<ConfigOption> {
-    match name {
-        "-blocking" => Some(ConfigOption::Blocking),
-        "-buffering" => Some(ConfigOption::Buffering),
-        "-buffersize" => Some(ConfigOption::BufferSize),
-        "-encoding" => Some(ConfigOption::Encoding),
-        "-eofchar" => Some(ConfigOption::EofChar),
-        "-profile" => Some(ConfigOption::Profile),
-        "-translation" => Some(ConfigOption::Translation),
-        _ => None,
-    }
-}
+use tcl_native_model::native_channel_options::fconfigure_runtime_option;
 
 /// Resolve an `fconfigure` option from the command registry's dialect-filtered
 /// descriptors, returning the typed operation consumed by both runtimes.
@@ -55,11 +43,12 @@ pub fn resolve_fconfigure_option(
         .into_iter()
         .flat_map(|spec| spec.options)
         .filter(|option| {
-            runtime_option(option.name).is_some()
+            fconfigure_runtime_option(option.name).is_some()
                 && option.supports_dialect(query, Some(SpecSurface::ALL_TCL))
         })
         .map(|option| option.name)
         .collect();
     let index = OptionTable::abbreviating("option", &available).index_of_str(word)?;
-    Ok(runtime_option(available[index]).expect("runtime option list was filtered by this mapping"))
+    Ok(fconfigure_runtime_option(available[index])
+        .expect("runtime option list was filtered by this mapping"))
 }

@@ -41,6 +41,5 @@ fn soundex_cmd() -> CommandSpec {
 }
 
 pub fn specs() -> Vec<CommandSpec> {
-    let specs = vec![soundex_cmd()];
-    specs
+    vec![soundex_cmd()]
 }

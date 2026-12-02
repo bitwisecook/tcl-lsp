@@ -28,7 +28,6 @@ use super::{
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, CellOwner, IndexKind, Place, PlaceKind};
 use tcl_registry::CommandRegistry;
-use tcl_registry::native_dictionary::NativeDictionaryDialect;
 
 impl ResolveContext {
     /// Last proved contents write to this binding, independently of root recreation.

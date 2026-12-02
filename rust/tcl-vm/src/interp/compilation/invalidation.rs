@@ -241,11 +241,11 @@ impl Vm {
     pub(in super::super) fn note_native_namespace_cache_mutation(
         &mut self,
         namespace: NsId,
-        mutation: tcl_registry::native_procedure::NativeCompilerCacheMutation,
+        mutation: tcl_native_model::native_procedure::NativeCompilerCacheMutation,
     ) {
         self.advance_binding_epoch();
         if self.compilation_epochs.command_semantics.get() != CommandSemantics::Tracking
-            || tcl_registry::native_procedure::native_compiler_cache_invalidated(
+            || tcl_native_model::native_procedure::native_compiler_cache_invalidated(
                 self.native_invocation_dialect(),
                 mutation,
             ) == Some(false)
@@ -296,7 +296,7 @@ impl Vm {
                     self.note_native_command_path_dependents(namespace);
                     let hook = self.native_hook_at_sidecar(&CommandSidecarKey::visible(shadowed));
                     self.note_native_namespace_cache_mutation(namespace,
-                        tcl_registry::native_procedure::NativeCompilerCacheMutation::NamespaceCommandShadow { hook });
+                        tcl_native_model::native_procedure::NativeCompilerCacheMutation::NamespaceCommandShadow { hook });
                 }
             }
             let Some(parent) = self
@@ -325,13 +325,13 @@ impl Vm {
 
     pub(in super::super) fn note_native_compiler_cache_mutation(
         &self,
-        mutation: tcl_registry::native_procedure::NativeCompilerCacheMutation,
+        mutation: tcl_native_model::native_procedure::NativeCompilerCacheMutation,
     ) {
         self.advance_binding_epoch();
         if self.compilation_epochs.command_semantics.get() != CommandSemantics::Tracking {
             return;
         }
-        if tcl_registry::native_procedure::native_compiler_cache_invalidated(
+        if tcl_native_model::native_procedure::native_compiler_cache_invalidated(
             self.native_invocation_dialect(),
             mutation,
         ) != Some(false)
@@ -393,7 +393,7 @@ impl Vm {
             return;
         }
         self.note_native_compiler_cache_mutation(
-            tcl_registry::native_procedure::NativeCompilerCacheMutation::CommandToken {
+            tcl_native_model::native_procedure::NativeCompilerCacheMutation::CommandToken {
                 hook: self.native_hook_at_sidecar(key),
             },
         );
@@ -421,7 +421,7 @@ impl Vm {
         ) {
             for _ in 0..count {
                 self.note_native_compiler_cache_mutation(
-                    tcl_registry::native_procedure::NativeCompilerCacheMutation::EnsembleConfiguration {
+                    tcl_native_model::native_procedure::NativeCompilerCacheMutation::EnsembleConfiguration {
                         hook: token.compiler_hook(),
                     },
                 );

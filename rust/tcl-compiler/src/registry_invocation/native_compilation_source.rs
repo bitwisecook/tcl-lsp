@@ -21,6 +21,7 @@
 use crate::ir::CommandTokens;
 use tcl_lexer::word_parts::NativeWord;
 use tcl_lexer::{LexerConfig, SourceImage, SourceMap, Span};
+use tcl_registry::NativeWordSelection;
 use tcl_registry::native_compilation::{
     NativeCompilationContext, NativeCompilationSelection, NativeCompilationSpec,
     NativeCompilationWordShape,

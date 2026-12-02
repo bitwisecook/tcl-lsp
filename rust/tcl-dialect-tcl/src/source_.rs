@@ -283,7 +283,6 @@ pub fn spec() -> CommandSpec {
     }
 }
 
-/// Current Jim reads one filename; native encoding and -nopkg options are absent.
 #[cfg(test)]
 mod tests {
     use super::*;

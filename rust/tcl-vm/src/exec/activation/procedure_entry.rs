@@ -60,7 +60,7 @@ fn formal_usage_suffix(
     parameters: &[tcl_syntax::formal_params::ByteFormalParameter],
     grammar: tcl_dialect::ParameterGrammar,
 ) -> Result<Vec<u8>, Completion<Value>> {
-    let activation = tcl_registry::native_procedure::procedure_activation_protocol(
+    let activation = tcl_native_model::native_procedure::procedure_activation_protocol(
         vm.actual_native_invocation_dialect(),
     )
     .ok_or_else(|| {
@@ -143,7 +143,7 @@ impl Vm {
         argv: &[Value],
         usage: impl FnOnce(&mut Self) -> Result<Vec<u8>, Completion<Value>>,
     ) -> Result<Option<Completion<Value>>, Completion<Value>> {
-        let Some(protocol) = tcl_registry::native_procedure::procedure_activation_protocol(
+        let Some(protocol) = tcl_native_model::native_procedure::procedure_activation_protocol(
             self.actual_native_invocation_dialect(),
         ) else {
             return Err(self.refuse_host_command(
@@ -219,7 +219,7 @@ impl Vm {
                 .map_err(|error| crate::command::completion_from_cmd_error(self, error))?;
             return Err(self.raise_native_compilation_failure(failure, Some(&name)));
         }
-        let Some(protocol) = tcl_registry::native_procedure::procedure_activation_protocol(
+        let Some(protocol) = tcl_native_model::native_procedure::procedure_activation_protocol(
             self.actual_native_invocation_dialect(),
         ) else {
             return Err(self.refuse_host_command(

@@ -20,7 +20,7 @@
 
 use super::{ForeachState, Frame, Tick, Value, Vm};
 use tcl_bytecode::{CompiledVariableTarget, NativeEachAuxiliary};
-use tcl_registry::native_each_compilation::{
+use tcl_native_model::native_each_compilation::{
     NativeCompiledEachStorage, native_compiled_each_storage,
 };
 use tcl_syntax::native_string::NativeStringProtocol;

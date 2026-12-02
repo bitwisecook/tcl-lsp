@@ -25,7 +25,6 @@ use super::{
 use crate::ensemble::EnsembleConfig;
 use std::collections::HashMap;
 use tcl_native_model::EnsembleImplementationFamily;
-use tcl_registry::native_scripted_distribution::ScriptedHelperDialect;
 
 #[derive(Default)]
 pub(super) struct StockEnsembles {
@@ -904,14 +903,19 @@ impl Interp {
                 continue;
             }
             let expression = stock.stock.get(&root).is_some_and(|identity| {
-                matches!(self.raw_command_by_generation(root), Some(Command::Builtin(_)))
-                    && std::str::from_utf8(identity).ok().is_some_and(|identity| {
-                        registry.native_compilation_for_registration(
-                            identity, self.native_invocation_dialect(),
-                        ).is_some_and(|spec| {
-                            spec.grammar == tcl_registry::native_compilation::NativeCompilationGrammar::Expression
+                matches!(
+                    self.raw_command_by_generation(root),
+                    Some(Command::Builtin(_))
+                ) && std::str::from_utf8(identity).ok().is_some_and(|identity| {
+                    registry
+                        .native_compilation_for_registration(
+                            identity,
+                            self.native_invocation_dialect(),
+                        )
+                        .is_some_and(|spec| {
+                            spec.grammar == tcl_registry::NativeCompilationGrammar::Expression
                         })
-                    })
+                })
             });
             if expression {
                 for (&generation, identity) in &stock.stock {
@@ -1309,7 +1313,7 @@ impl Interp {
     pub(super) fn native_implementation_path_holds(
         &self,
         generation: u64,
-        path: &[tcl_registry::native_compilation::NativeCompilerImplementationLookup],
+        path: &[tcl_native_model::native_compilation::NativeCompilerImplementationLookup],
     ) -> bool {
         if !matches!(
             self.command_by_generation(generation),
@@ -1435,7 +1439,7 @@ mod tests {
             .unwrap();
             crate::cmd_proc::install_stock_scripted_library(
                 &mut interpreter,
-                tcl_registry::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers,
+                tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers,
             );
             assert!(interpreter.native_execution_refusal().is_none());
             if moved {
@@ -1479,7 +1483,7 @@ mod tests {
         .unwrap();
         crate::cmd_proc::install_stock_scripted_library(
             &mut interpreter,
-            tcl_registry::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers,
+            tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers,
         );
         assert!(interpreter.native_execution_refusal().is_none());
         let context = interpreter.native_jim_object_context().unwrap();

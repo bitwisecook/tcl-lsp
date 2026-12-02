@@ -20,7 +20,7 @@
 
 use crate::interp::{new_string, Code, Interp};
 use crate::obj::{Owned, TclObj};
-use tcl_registry::native_jim_info::{NativeJimInfoProtocol, NativeJimInfoReport};
+use tcl_registry::{NativeJimInfoProtocol, NativeJimInfoReport};
 use tcl_syntax::value::ValueOps;
 
 pub(super) fn report(

@@ -288,7 +288,7 @@ impl Vm {
         if additions.is_empty()
             && let Some(current) = current.as_ref()
         {
-            match tcl_registry::native_compilation::NativeAppendKind::List
+            match tcl_native_model::native_compilation::NativeAppendKind::List
                 .validates_empty_result(self.native_invocation_dialect())
             {
                 Some(true) => {

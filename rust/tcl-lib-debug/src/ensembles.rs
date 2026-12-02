@@ -152,6 +152,5 @@ const DEBUG_SUBS: &[SubCommand] = &[
 ];
 
 pub fn specs() -> Vec<CommandSpec> {
-    let specs = vec![debug_spec()];
-    specs
+    vec![debug_spec()]
 }

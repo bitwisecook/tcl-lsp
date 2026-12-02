@@ -26,7 +26,9 @@ use super::{
 };
 use crate::value_ops::RuntimeAppendValue;
 use tcl_cmd_core::native_dictionary::NativeDictionaryObjects;
-use tcl_registry::native_control_compilation::{NativeControlCompilation, NativeControlOutcome};
+use tcl_native_model::native_control_compilation::{
+    NativeControlCompilation, NativeControlOutcome,
+};
 use tcl_registry::native_control_instructions::NativeControlBody;
 use tcl_registry::native_dictionary_scope_compilation::{
     NativeDictionaryScopeInstruction, NativeDictionaryScopeKind as Kind,

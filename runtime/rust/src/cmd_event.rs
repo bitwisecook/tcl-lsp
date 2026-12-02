@@ -24,8 +24,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 use tcl_cmd_core::event::EventKind;
-use tcl_registry::native_event::NativeEventDialect;
-use tcl_registry::native_event::{NativeEventProtocol, NativeEventWait};
+use tcl_native_model::native_event::{NativeEventProtocol, NativeEventWait};
 use tcl_runtime_api::native_variable_trace::{
     NativeVariableObserver, NativeVariableTraceAccess, NativeVariableTraceOperation,
 };
@@ -372,14 +371,14 @@ fn vwait_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Err(error) => return failure(interp, error),
     };
     match form {
-        tcl_registry::native_vwait::NativeVwaitForm::Basic => {}
-        tcl_registry::native_vwait::NativeVwaitForm::Extended => {
+        tcl_native_model::native_vwait::NativeVwaitForm::Basic => {}
+        tcl_native_model::native_vwait::NativeVwaitForm::Extended => {
             return failure(
                 interp,
                 ValueError::CommandProtocolUnavailable("extended native vwait grammar"),
             );
         }
-        tcl_registry::native_vwait::NativeVwaitForm::WrongArity => {
+        tcl_native_model::native_vwait::NativeVwaitForm::WrongArity => {
             return interp.wrong_arguments_message(p.vwait().wrong_arguments().as_bytes());
         }
     }

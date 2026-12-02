@@ -26,7 +26,6 @@
 
 use tcl_cmd_core::index::IndexCompiler;
 use tcl_cmd_core::list as list_core;
-use tcl_registry::native_list_assignment::ListAssignmentDialect;
 
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::list;
@@ -142,7 +141,7 @@ pub(crate) fn lappend(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // container protocol decides whether malformed list bytes are rejected;
     // an unset variable is created as an empty list.
     if values.is_empty() {
-        let Some(validate) = tcl_registry::native_compilation::NativeAppendKind::List
+        let Some(validate) = tcl_native_model::native_compilation::NativeAppendKind::List
             .validates_empty_result(interp.native_invocation_dialect())
         else {
             return interp.error(b"native list append policy is not selected");

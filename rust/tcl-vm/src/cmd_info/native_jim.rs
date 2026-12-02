@@ -20,15 +20,15 @@
 
 use crate::interp::{Vm, ok};
 use crate::value::Value;
-use tcl_registry::native_jim_info::{NativeJimInfoProtocol, NativeJimInfoReport};
+use tcl_registry::{NativeJimInfoProtocol, NativeJimInfoReport};
 use tcl_runtime_api::Completion;
 use tcl_syntax::value::ValueOps;
 
 pub(super) fn command_inventory(
     vm: &mut Vm,
-    scope: tcl_registry::native_jim_info::NativeJimInfoScope,
+    scope: tcl_native_model::native_jim_info::NativeJimInfoScope,
     original: &[Value],
-    kind: tcl_registry::native_jim_info::NativeJimCommandInventoryKind,
+    kind: tcl_native_model::native_jim_info::NativeJimCommandInventoryKind,
 ) -> Completion<Value> {
     let original_names =
         match crate::interp::native_name_consumers::OriginalNameConsumerScope::enter(vm) {
@@ -55,12 +55,12 @@ pub(super) fn command_inventory(
             Err(error) => return crate::command::completion_from_cmd_error(vm, error),
         };
         match scope.command_inventory(original.len() - 1, first_operand.as_deref(), &namespace) {
-            tcl_registry::native_jim_info::NativeJimCommandInventory::NamespaceHelper => vm
+            tcl_native_model::native_jim_info::NativeJimCommandInventory::NamespaceHelper => vm
                 .invoke_host_original_object_vector(
                     &Value::new_native_string_bytes(b"namespace info".as_slice()),
                     original,
                 ),
-            tcl_registry::native_jim_info::NativeJimCommandInventory::Flat {
+            tcl_native_model::native_jim_info::NativeJimCommandInventory::Flat {
                 pattern,
                 include_spaces,
             } => {
@@ -74,7 +74,7 @@ pub(super) fn command_inventory(
                     Err(error) => crate::command::completion_from_cmd_error(vm, error),
                 }
             }
-            tcl_registry::native_jim_info::NativeJimCommandInventory::WrongArguments => {
+            tcl_native_model::native_jim_info::NativeJimCommandInventory::WrongArguments => {
                 let selector = match original_names.read(vm, &original[0]) {
                     Ok(selector) => selector,
                     Err(error) => return crate::command::completion_from_cmd_error(vm, error),
@@ -82,7 +82,7 @@ pub(super) fn command_inventory(
                 crate::command::completion_from_cmd_error(
                 vm,
                 tcl_cmd_core::CmdError::new_bytes(
-                    tcl_registry::native_jim_info::NativeJimCommandInventory::wrong_arguments_message(
+                    tcl_native_model::native_jim_info::NativeJimCommandInventory::wrong_arguments_message(
                         &selector,
                     ),
                 )

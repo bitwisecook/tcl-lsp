@@ -21,6 +21,9 @@
 use tcl_dialect::model::SpecSurface;
 use tcl_registry::prelude::*;
 
+/// Jim's actual switch table omits C Tcl's `-about`, independently of its
+/// inherited Tcl 8.4 vocabulary. The nearest native row prevents that inherited
+/// option from altering role, hazard or output layout selection.
 pub fn jim_spec() -> CommandSpec {
     static OPTIONS: std::sync::OnceLock<Vec<OptionSpec>> = std::sync::OnceLock::new();
     let mut command = tcl_dialect_tcl::jim_base::regexp();

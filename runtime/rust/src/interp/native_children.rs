@@ -272,7 +272,7 @@ impl Interp {
         // are selected here in the original static-extension order.
         crate::cmd_proc::install_stock_scripted_library(
             child,
-            tcl_registry::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers,
+            tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers,
         );
         crate::cmd_binary::install(child);
         for name in initialisation.copied_parent_variables() {

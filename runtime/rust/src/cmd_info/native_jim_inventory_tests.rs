@@ -247,7 +247,7 @@ fn original_jim_inventory_and_current_helper_sources_match_all_native_columns() 
             )
             .unwrap();
             crate::cmd_proc::install_stock_scripted_library(&mut interp,
-                tcl_registry::native_scripted_distribution::NativeScriptedLibrary::NamespaceEnsemble);
+                tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::NamespaceEnsemble);
             let code = interp.eval_str(source);
             assert_eq!(
                 code.as_int(),

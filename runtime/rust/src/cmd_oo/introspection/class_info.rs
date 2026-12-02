@@ -31,7 +31,8 @@ use super::{
 use crate::interp::{Code, Interp};
 use crate::obj;
 use crate::obj::TclObj;
-use tcl_registry::native_tcloo_info::{info_oo_subcommands, InfoOoEnsembleKind};
+use tcl_native_model::native_tcloo_info::InfoOoEnsembleKind;
+use tcl_registry::info_oo_subcommands;
 
 /// `info class subcommand class ?arg?`.
 pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
@@ -59,7 +60,7 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             if sub == b"methods" {
                 return wrong_args(
                     interp,
-                    tcl_registry::native_tcloo_info::NativeTclooMethodInfoProtocol::usage(
+                    tcl_native_model::native_tcloo_info::NativeTclooMethodInfoProtocol::usage(
                         InfoOoEnsembleKind::Class,
                     )
                     .as_bytes(),

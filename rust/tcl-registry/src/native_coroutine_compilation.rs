@@ -525,6 +525,7 @@ mod injection_tests {
 #[cfg(test)]
 mod coroutine_name_tests {
     use super::*;
+    use crate::native_compilation::NativeWordSelection;
     use tcl_lexer::{LexerConfig, SourceImage, Span, native_script_words_in};
 
     #[test]

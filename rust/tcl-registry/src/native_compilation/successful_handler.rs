@@ -18,12 +18,12 @@
 
 //! What a command's handler does once it has succeeded: the worker it reaches, variable outputs, user-procedure calls and possible body flow.
 
-use super::implementation_lookup::NativeCompilerImplementationLookup;
 use super::{NativeCompilationGrammar, NativeCompilationSpec};
 use crate::SemanticOperationId;
 use tcl_dialect::TclVersion;
 use tcl_dialect::model::Family;
 use tcl_native_model::InvocationDialect;
+use tcl_native_model::native_compilation::NativeCompilerImplementationLookup;
 
 /// A vendor-owned value-handler contract independent of C compiler workers.
 /// The caller must still prove the original converged public implementation.
@@ -623,7 +623,8 @@ pub struct SuccessfulHandlerEffects {
     pub operation: SemanticOperationId,
 }
 
-impl NativeCompilationSpec {
+/// The successful handler's effects over a call's arguments.
+pub trait NativeSuccessfulHandlerSelection {
     /// Prove only successful handler effects when every possible compiler
     /// protocol reaches the same original handler and frozen argv. The caller
     /// must prove that identity convergence independently before using this.
@@ -633,7 +634,15 @@ impl NativeCompilationSpec {
     /// the actual physical frame and literal selected name. This never grants
     /// executable lowering, opcode eligibility or successful compilation.
     #[must_use]
-    pub fn successful_handler_effects(
+    fn successful_handler_effects(
+        self,
+        arguments: crate::InvocationArguments<'_>,
+        frame: crate::VariableAliasFrame,
+    ) -> Option<SuccessfulHandlerEffects>;
+}
+
+impl NativeSuccessfulHandlerSelection for NativeCompilationSpec {
+    fn successful_handler_effects(
         self,
         arguments: crate::InvocationArguments<'_>,
         frame: crate::VariableAliasFrame,

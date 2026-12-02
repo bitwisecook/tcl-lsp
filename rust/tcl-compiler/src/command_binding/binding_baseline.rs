@@ -23,6 +23,7 @@ use super::source_analysis_entry::native_compilation_dialect;
 use std::collections::BTreeMap;
 use std::hash::Hash;
 use std::sync::{Arc, OnceLock};
+use tcl_registry::NativeCompiledBodySelection;
 use tcl_registry::{CommandRegistry, EffectiveRegistrySemantics};
 
 impl PartialEq for BindingBaseline {

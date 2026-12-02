@@ -84,10 +84,10 @@ No appliance observation for this question.
 
 ## Consumer bindings
 
-- [rust/tcl-registry/src/native_namespace_upvar_compilation.rs](../../../../rust/tcl-registry/src/native_namespace_upvar_compilation.rs), `original_c85_namespace_upvar_matches_15_native_compiler_frontiers`: Independent current Rust comparison at the stated semantic boundary.
-- [rust/tcl-registry/src/native_namespace_upvar_compilation.rs](../../../../rust/tcl-registry/src/native_namespace_upvar_compilation.rs), `original_modern_namespace_upvar_matches_45_native_compiler_frontiers`: Independent current Rust comparison at the stated semantic boundary.
-- [rust/tcl-registry/src/native_namespace_upvar_compilation.rs](../../../../rust/tcl-registry/src/native_namespace_upvar_compilation.rs), `native_namespace_upvar_compilation::tests::original_c85_namespace_upvar_matches_15_native_compiler_frontiers` (linked): Checks C8.5 complete original compiler acceptance/decline frontiers.
-- [rust/tcl-registry/src/native_namespace_upvar_compilation.rs](../../../../rust/tcl-registry/src/native_namespace_upvar_compilation.rs), `native_namespace_upvar_compilation::tests::original_modern_namespace_upvar_matches_45_native_compiler_frontiers` (linked): Checks modern independently selected workers and original word vectors.
+- [rust/tcl-native-model/src/native_namespace_upvar_compilation.rs](../../../../rust/tcl-native-model/src/native_namespace_upvar_compilation.rs), `original_c85_namespace_upvar_matches_15_native_compiler_frontiers`: Independent current Rust comparison at the stated semantic boundary.
+- [rust/tcl-native-model/src/native_namespace_upvar_compilation.rs](../../../../rust/tcl-native-model/src/native_namespace_upvar_compilation.rs), `original_modern_namespace_upvar_matches_45_native_compiler_frontiers`: Independent current Rust comparison at the stated semantic boundary.
+- [rust/tcl-native-model/src/native_namespace_upvar_compilation.rs](../../../../rust/tcl-native-model/src/native_namespace_upvar_compilation.rs), `native_namespace_upvar_compilation::tests::original_c85_namespace_upvar_matches_15_native_compiler_frontiers` (linked): Checks C8.5 complete original compiler acceptance/decline frontiers.
+- [rust/tcl-native-model/src/native_namespace_upvar_compilation.rs](../../../../rust/tcl-native-model/src/native_namespace_upvar_compilation.rs), `native_namespace_upvar_compilation::tests::original_modern_namespace_upvar_matches_45_native_compiler_frontiers` (linked): Checks modern independently selected workers and original word vectors.
 
 ## Evidence
 

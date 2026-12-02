@@ -52,7 +52,7 @@ pub fn install(interp: &mut Interp) {
 
 /// Install audited distribution wrappers without replacing host or user commands.
 pub(crate) fn install_stock_scripted_wrappers(interp: &mut Interp) {
-    use tcl_registry::native_scripted_distribution::NativeScriptedLibrary;
+    use tcl_native_model::native_scripted_distribution::NativeScriptedLibrary;
     for &library in NativeScriptedLibrary::ALL {
         install_stock_scripted_library(interp, library);
     }
@@ -65,7 +65,7 @@ impl Interp {
     /// already defined are kept. The C releases have no such library.
     pub fn install_scripted_library(
         &mut self,
-        library: tcl_registry::native_scripted_distribution::NativeScriptedLibrary,
+        library: tcl_native_model::native_scripted_distribution::NativeScriptedLibrary,
     ) {
         install_stock_scripted_library(self, library);
     }
@@ -75,15 +75,15 @@ impl Interp {
 /// host or user bindings are preserved; calls keep using mutable lookup.
 pub(crate) fn install_stock_scripted_library(
     interp: &mut Interp,
-    library: tcl_registry::native_scripted_distribution::NativeScriptedLibrary,
+    library: tcl_native_model::native_scripted_distribution::NativeScriptedLibrary,
 ) {
     if library
-        == tcl_registry::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers
+        == tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers
     {
         interp.install_stock_jim_namespace_helpers();
         return;
     }
-    for wrapper in tcl_registry::native_scripted_distribution::procedures(
+    for wrapper in tcl_native_model::native_scripted_distribution::procedures(
         interp.native_invocation_dialect(),
         library,
     ) {
@@ -151,7 +151,7 @@ fn proc_cmd_original(
     native: Option<crate::interp::NativeProcEntry>,
     future_i64_add: Option<crate::interp::native_i64_body::FutureNativeI64AddPlan>,
 ) -> Code {
-    use tcl_registry::native_procedure::{
+    use tcl_native_model::native_procedure::{
         NativeProcedureDefinitionSelection, NativeProcedureDefinitionSpec,
         ProcedureDefinitionResult,
     };
@@ -159,9 +159,8 @@ fn proc_cmd_original(
     let argument_count = argv.len().saturating_sub(1);
     // This selected definition grammar needs cardinality only. Its name,
     // parameter bytes and body remain their actual evaluated values.
-    let words = vec![tcl_registry::InvocationWord::Dynamic; argument_count];
-    let selected = NativeProcedureDefinitionSpec::Core
-        .select(tcl_registry::InvocationArguments::structured(&words).with_dialect(dialect));
+    let selected =
+        NativeProcedureDefinitionSpec::Core.select_count(Some(dialect), Some(argument_count));
     let NativeProcedureDefinitionSelection::Valid(definition) = selected else {
         return interp.wrong_args(
             NativeProcedureDefinitionSpec::Core
@@ -170,7 +169,7 @@ fn proc_cmd_original(
                 .as_bytes(),
         );
     };
-    let Some(creation) = tcl_registry::native_procedure::procedure_activation_protocol(dialect)
+    let Some(creation) = tcl_native_model::native_procedure::procedure_activation_protocol(dialect)
     else {
         return interp.report_cmd_error(
             tcl_syntax::value::ValueError::CommandProtocolUnavailable(
@@ -256,7 +255,9 @@ fn proc_cmd_original(
         };
         let Some((holder, simple)) = selected_holder else {
             let Some((message, code)) =
-                tcl_registry::native_procedure::procedure_unknown_namespace_error(dialect, &name)
+                tcl_native_model::native_procedure::procedure_unknown_namespace_error(
+                    dialect, &name,
+                )
             else {
                 return interp.report_cmd_error(
                     tcl_syntax::value::ValueError::CommandProtocolUnavailable(
@@ -270,7 +271,7 @@ fn proc_cmd_original(
                 None => CmdError::new_bytes(message),
             });
         };
-        match tcl_registry::native_procedure::procedure_name_creation_error(
+        match tcl_native_model::native_procedure::procedure_name_creation_error(
             dialect,
             holder == crate::namespace::GLOBAL,
             &simple,
@@ -373,7 +374,7 @@ fn prepare_static_variables(
 ) -> Result<crate::frame::StaticVariables, CmdError> {
     // naming.procedure-static.original-member-object-boundaries
     // docs/design/analysis/name-resolution-proofs/procedure-static-original-member-object-boundaries.md
-    use tcl_registry::native_procedure::{
+    use tcl_native_model::native_procedure::{
         StaticVariableValueError as Error, StaticVariableValueInitialiser as Initialiser,
     };
     let dialect = interp.native_invocation_dialect();
@@ -396,7 +397,7 @@ fn prepare_static_variables(
             return Err(CmdError::new_bytes(Error::Fields.message(&bytes)));
         }
         let bytes = interp.native_object_string_bytes(fields[0])?;
-        let declaration = tcl_registry::native_procedure::static_variable_value_specifier(
+        let declaration = tcl_native_model::native_procedure::static_variable_value_specifier(
             dialect,
             fields.len(),
             Some(&bytes),
