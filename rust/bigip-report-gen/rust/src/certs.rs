@@ -128,7 +128,8 @@ fn epoch(iso: &str) -> String {
     if iso.is_empty() {
         return String::new();
     }
-    chrono::DateTime::parse_from_rfc3339(iso).map_or_default(|d| d.timestamp().to_string())
+    iso.parse::<jiff::Timestamp>()
+        .map_or_default(|d| d.as_nanosecond().div_euclid(1_000_000_000).to_string())
 }
 
 /// ISO-8601 → `Aug 13 2026 12:47 UTC`, or `""`.
@@ -136,8 +137,15 @@ fn human_date(iso: &str) -> String {
     if iso.is_empty() {
         return String::new();
     }
-    chrono::DateTime::parse_from_rfc3339(iso)
-        .map_or_default(|d| d.format("%b %d %Y %H:%M UTC").to_string())
+    if iso.parse::<jiff::Timestamp>().is_err() {
+        return String::new();
+    }
+    let civil_input = iso
+        .strip_suffix(['Z', 'z'])
+        .map_or_else(|| iso.to_owned(), |prefix| format!("{prefix}+00:00"));
+    jiff::fmt::temporal::DateTimeParser::new()
+        .parse_datetime(civil_input)
+        .map_or_default(|date| date.strftime("%b %d %Y %H:%M UTC").to_string())
 }
 
 /// `RSAPublicKey` → `rsa`; `EC` → `ec` — matches the config wording.
@@ -211,8 +219,9 @@ fn resolve_chain(leaf: &Certificate, pool: &[Certificate], unix_time: i64) -> (J
                         .cloned()
                         .unwrap_or_default(),
                     issuer_cn: cn(&certificate.issuer),
-                    not_after: chrono::DateTime::from_timestamp(certificate.not_after, 0)
-                        .map_or_default(|date| date.to_rfc3339()),
+                    not_after: jiff::Timestamp::from_second(certificate.not_after).map_or_default(
+                        |date| date.display_with_offset(jiff::tz::Offset::UTC).to_string(),
+                    ),
                     self_signed: certificate.is_self_issued(),
                 },
             )
@@ -606,7 +615,20 @@ pub(crate) fn collect_certs(
 
 #[cfg(test)]
 mod tests {
-    use super::cn;
+    use super::{cn, epoch, human_date};
+
+    #[test]
+    fn certificate_dates_preserve_offsets_and_pre_epoch_seconds() {
+        assert_eq!(epoch("1969-12-31T23:59:59.5Z"), "-1");
+        assert_eq!(epoch("1970-01-01T01:00:00+01:00"), "0");
+        assert_eq!(
+            human_date("2026-08-13T12:47:21+01:00"),
+            "Aug 13 2026 12:47 UTC"
+        );
+        assert_eq!(human_date("2026-08-13T12:47:21Z"), "Aug 13 2026 12:47 UTC");
+        assert_eq!(epoch("invalid"), "");
+        assert_eq!(human_date("invalid"), "");
+    }
 
     #[test]
     fn cn_basic() {

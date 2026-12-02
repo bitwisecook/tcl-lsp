@@ -28,7 +28,7 @@
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
-use chrono::Utc;
+use jiff::Timestamp;
 
 use crate::errors::TclPkgError;
 
@@ -248,7 +248,7 @@ pub fn create_venv(venv_path: &Path, opts: &CreateOptions) -> Result<PathBuf, Tc
         ("venv_tool".to_owned(), "tcl-lsp".to_owned()),
         (
             "created".to_owned(),
-            Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
+            Timestamp::now().strftime("%Y-%m-%dT%H:%M:%SZ").to_string(),
         ),
         ("prompt".to_owned(), prompt_label),
         (
