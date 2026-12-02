@@ -262,9 +262,6 @@ namespace eval ::itest::cmd {
     cmd_findstr {toplevel findstr}
     cmd_forward {toplevel forward}
     cmd_getfield {toplevel getfield}
-    cmd_html_encode {toplevel html_encode}
-    cmd_html_escape {toplevel html_escape}
-    cmd_htmlencode {toplevel htmlencode}
     cmd_htonl {toplevel htonl}
     cmd_htons {toplevel htons}
     cmd_http_client_ip {toplevel http_client_ip}
@@ -492,7 +489,6 @@ namespace eval ::itest::cmd {
     html_comment {html comment}
     html_disable {html disable}
     html_enable {html enable}
-    html_encode {html encode}
     html_tag {html tag}
     http2_active {http2 active}
     http2_concurrency {http2 concurrency}
@@ -905,8 +901,6 @@ namespace eval ::itest::cmd {
     uri_compare {uri compare}
     uri_decode {uri decode}
     uri_encode {uri encode}
-    uri_encode_component {uri encode_component}
-    uri_escape {uri escape}
     uri_host {uri host}
     uri_path {uri path}
     uri_port {uri port}
@@ -970,4 +964,4 @@ namespace eval ::itest::cmd {
     }
 }
 
-# Total stub actions generated: 933
+# Total stub actions generated: 927

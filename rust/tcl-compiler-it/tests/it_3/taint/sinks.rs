@@ -505,7 +505,7 @@ mod irule3004_open_redirect {
         crate::install_surfaces();
         // Dialect build: a standalone unit without an invocation dialect stays opaque.
         // HTML_ESCAPED is the wrong encoding for a redirect target.
-        let source = "set raw [HTTP::query]\nset safe [HTML::encode $raw]\nHTTP::redirect $safe";
+        let source = "set raw [HTTP::query]\nset safe [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nHTTP::redirect $safe";
         assert_ne!(
             dialect_of_code(source, IR, "IRULE3004"),
             [] as [tcl_compiler::taint::TaintWarning; 0]

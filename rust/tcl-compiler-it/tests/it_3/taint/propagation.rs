@@ -179,11 +179,11 @@ mod interprocedural_colours {
     }
 
     #[test]
-    fn helper_returning_html_encode_suppresses_irule3001() {
+    fn helper_returning_html_escape_suppresses_irule3001() {
         crate::install_surfaces();
-        // A proc returning `[HTML::encode $x]` returns HTML_ESCAPED →
+        // A proc returning an HTML-escaping `string map` returns HTML_ESCAPED →
         // caller's HTTP::respond is IRULE3001-suppressed.
-        let source = "proc html_safe {x} { return [HTML::encode $x] }\nset raw [HTTP::query]\nset safe [html_safe $raw]\nHTTP::respond 200 content $safe\n";
+        let source = "proc html_safe {x} { return [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $x] }\nset raw [HTTP::query]\nset safe [html_safe $raw]\nHTTP::respond 200 content $safe\n";
         // FIXED (lattice-join identity): the HTML_ESCAPED return scenario now
         // survives the summary join into the caller, so IRULE3001 stays
         // suppressed.

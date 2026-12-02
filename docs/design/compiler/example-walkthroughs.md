@@ -2680,13 +2680,14 @@ TaintWarning {
 
 ### How to suppress the warning
 
-Add `HTML::encode` before interpolation — this adds the `HTML_ESCAPED`
-colour, which satisfies the IRULE3001 sink:
+Escape with a literal `string map` before interpolation — a mapping that
+escapes `& < > " '` adds the `HTML_ESCAPED` colour, which satisfies the
+IRULE3001 sink (BIG-IP has no `HTML::encode`):
 
 ```tcl
 when HTTP_REQUEST {
     set host [HTTP::header value Host]
-    set safe [HTML::encode [string tolower $host]]
+    set safe [string map {& &amp; < &lt; > &gt; {"} &quot; ' &#39;} [string tolower $host]]
     HTTP::respond 200 content "<h1>Welcome to $safe</h1>"
 }
 ```
