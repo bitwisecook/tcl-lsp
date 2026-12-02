@@ -23,6 +23,7 @@
 
 mod argparse_surface;
 mod bpf_surface;
+mod expect_surface;
 mod itcl_surface;
 mod name_lookup_issue_witnesses;
 mod provider_relation;

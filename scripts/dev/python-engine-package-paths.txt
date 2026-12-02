@@ -25,6 +25,7 @@ rust/tcl-irules-it
 rust/tcl-lexer
 rust/tcl-lib-argparse
 rust/tcl-lib-bpf
+rust/tcl-lib-expect
 rust/tcl-lib-itcl
 rust/tcl-lib-spectcl
 rust/tcl-lib-sslictcl

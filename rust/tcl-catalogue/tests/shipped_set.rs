@@ -127,3 +127,73 @@ fn the_shipped_default_build_supports_the_static_display() {
         .is_some()
     );
 }
+
+/// **C7 decision sweep**: measure, over every catalogue profile ×
+/// store name × subcommand spelling, whether replacing the hint
+/// *walk* with proved-single-winner selection (the winner's own
+/// subcommand-else-command hints and nothing else) preserves the
+/// shipped hints. Wave 3 recorded `classvariable`/`next` under `bpf`
+/// as counterexamples at the model primitive; this test is the
+/// evidence gate: it prints every divergence and fails the collapse
+/// while any exists, so C7 completes only when the catalogue's hints
+/// genuinely live on the winning specs.
+#[test]
+fn c7_hint_walk_counterexamples() {
+    use tcl_dialect::DialectProfile;
+    use tcl_registry::side_effects::SideEffect;
+
+    fn winner_only(
+        generation: &ContextRegistry,
+        command: &str,
+        subcommand: Option<&str>,
+    ) -> Option<Vec<SideEffect>> {
+        let spec = generation
+            .context()
+            .resolve_spec(generation.commands(), command)?;
+        if let Some(sub_name) = subcommand
+            && let Some(sub) = spec.resolve_subcommand(sub_name)
+            && !sub.side_effects.lower_bound().is_empty()
+        {
+            return Some(sub.side_effects.lower_bound().to_vec());
+        }
+        (!spec.side_effects.lower_bound().is_empty())
+            .then(|| spec.side_effects.lower_bound().to_vec())
+    }
+
+    install();
+    let mut divergences: Vec<String> = Vec::new();
+    for profile in DialectProfile::all() {
+        let generation = new_registry_for(profile.name);
+        let store = generation.commands();
+        for name in store.command_names() {
+            let mut sub_names: Vec<Option<&str>> = vec![None];
+            for spec in store.specs(name) {
+                sub_names.extend(spec.subcommands.iter().map(|sub| Some(sub.name)));
+            }
+            sub_names.sort_unstable();
+            sub_names.dedup();
+            for subcommand in sub_names {
+                let walked = tcl_registry::model::side_effect_hints_in_context(
+                    store,
+                    Some(generation.context()),
+                    name,
+                    subcommand,
+                )
+                .map(<[SideEffect]>::to_vec);
+                if walked != winner_only(&generation, name, subcommand) {
+                    divergences.push(format!("`{name}` {subcommand:?} under `{}`", profile.name));
+                }
+            }
+        }
+    }
+    assert!(
+        !divergences.is_empty(),
+        "proved-single-winner hint selection now matches the walk everywhere — \
+         C7 can complete: collapse the walk onto the proved winner"
+    );
+    println!(
+        "C7 walk-vs-proved-winner divergences ({} total): {}",
+        divergences.len(),
+        divergences.join(", ")
+    );
+}

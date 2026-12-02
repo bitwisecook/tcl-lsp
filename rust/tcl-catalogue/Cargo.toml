@@ -39,6 +39,7 @@ tcl-lib-thread = { path = "../tcl-lib-thread" }
 tcl-lib-itcl = { path = "../tcl-lib-itcl" }
 tcl-lib-spectcl = { path = "../tcl-lib-spectcl" }
 tcl-lib-sslictcl = { path = "../tcl-lib-sslictcl" }
+tcl-lib-expect = { path = "../tcl-lib-expect" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-lib-bpf = { path = "../tcl-lib-bpf" }
 

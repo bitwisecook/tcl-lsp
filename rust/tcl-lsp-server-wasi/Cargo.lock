@@ -1585,6 +1585,7 @@ version = "0.1.0"
 dependencies = [
  "tcl-lib-argparse",
  "tcl-lib-bpf",
+ "tcl-lib-expect",
  "tcl-lib-itcl",
  "tcl-lib-spectcl",
  "tcl-lib-sslictcl",
@@ -1790,6 +1791,14 @@ dependencies = [
 
 [[package]]
 name = "tcl-lib-bpf"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-expect"
 version = "0.1.0"
 dependencies = [
  "tcl-dialect",

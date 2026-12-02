@@ -66,6 +66,7 @@ members = [
     "rust/tcl-registry",
     "rust/tcl-registry-it",
     "rust/tcl-catalogue",
+    "rust/tcl-lib-expect",
     "rust/tcl-lib-sslictcl",
     "rust/tcl-lib-spectcl",
     "rust/tcl-lib-itcl",

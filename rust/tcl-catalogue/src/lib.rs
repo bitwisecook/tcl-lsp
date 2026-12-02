@@ -36,7 +36,7 @@ pub static SHIPPED: &[&Surface] = &[
     &tcl_lib_itcl::SURFACE,
     &tcl_lib_thread::SURFACE,
     &tcl_registry::commands::tk::SURFACE,
-    &tcl_registry::commands::expect::SURFACE,
+    &tcl_lib_expect::SURFACE,
     &tcl_lib_bpf::SURFACE,
     &tcl_registry::commands::irules::SURFACE,
     &tcl_registry::commands::iapps::SURFACE,

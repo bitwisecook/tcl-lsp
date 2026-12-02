@@ -386,10 +386,3 @@ fn load_iapps_dialect() {
     reg.load_surface(SurfaceLayer::Package("iapps"));
     assert!(reg.len() > 100);
 }
-
-#[test]
-fn load_expect_dialect() {
-    let mut reg = CommandRegistry::build_default();
-    reg.load_surface(SurfaceLayer::Package("expect"));
-    assert!(reg.get("expect").is_some() || reg.get("spawn").is_some());
-}

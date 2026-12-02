@@ -23,6 +23,7 @@
 @exclude	tcl-fuzz
 @exclude	tcl-engine-wasm
 @exclude	tcl-lib-bpf
+@exclude	tcl-lib-expect
 @exclude	tcl-lib-sslictcl
 @exclude	tcl-lib-spectcl
 @exclude	tcl-lib-itcl

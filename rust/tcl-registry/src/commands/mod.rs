@@ -25,7 +25,6 @@
 //! production from day one").
 
 mod closed_evidence;
-pub mod expect;
 pub mod iapps;
 pub mod irules;
 pub mod stdlib;
@@ -43,7 +42,6 @@ pub(crate) static IN_TREE: &[&crate::Surface] = &[
     &stdlib::SURFACE,
     &tcllib::SURFACE,
     &tk::SURFACE,
-    &expect::SURFACE,
     &irules::SURFACE,
     &iapps::SURFACE,
 ];
