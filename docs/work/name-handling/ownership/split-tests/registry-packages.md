@@ -318,7 +318,7 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P303 has 3 no-install snit handle descriptor candidates; surface ownership and exports remain unverified.
 - R264-P304 has 4 no-install native StringIs unit candidates; item 117a owner remains unverified.
 - R264-P305 has 3 no-install core pattern vocabulary candidates; test helper portability remains unverified.
-- R264-P306 has 2 no-install SpecTcl grammar candidates; exact source destination remains unverified.
+- R264-P306/G39 groups two no-install unit candidates in `rust/tcl-lib-spectcl/src/grammar.rs`. Keep the public grammar and canonical-spelling assertions and drop the disconnected it_4 installer when moving them. Both historical fallback modes passed.
 - R264-P307 has 4 no-install Tcl trace descriptor candidates; public fixture remains unverified.
 - R264-P308 has 2 no-install Tcl array descriptor candidates; public fixture remains unverified.
 - R264-P309 has 2 no-install Tcl prefix descriptor candidates; public fixture remains unverified.
@@ -618,3 +618,5 @@ P4 did not relocate registry tests in dbce08557. In the taint surface survey, th
 The snapshot fixture trace supports detached registry candidates for the four private cache/interner checks and the public descriptor-coordinate collision check. Use one shared static synthetic descriptor where equality between independent nonempty stores matters, since snapshot keys encode descriptor addresses. The public coordinate collision test already inserts all the descriptors it asserts. Keep the private cold-cache and forced fingerprint checks owner-local, and preserve public hash/key, old-generation and result assertions. These fixture rewrites remain unexecuted.
 
 The cache retirement case has a public installed-harness plan using Arc and Weak ownership. Keep that case isolated so the refcounts are meaningful. The synthetic pruning case uses a detached store and stays beside the private pruning function. The epoch case separates real installation from a detached retirement sweep. Keep each historical baseline result pending replay.
+
+Keep the combined Expect profile membership assertion at `rust/tcl-registry-it/tests/it_3/registry_commands/dialect_membership.rs`. It verifies Expect and Tcl presence plus iRules exclusion in one registry profile. Retain the shipped fixture until a reduced provider set can reproduce all three controls. The Expect descriptor cases moved in P5 remain separate.
