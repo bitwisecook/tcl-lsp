@@ -879,6 +879,13 @@ fn record_invocation(
             continue;
         };
         match args {
+            // A procedure's call to itself is no evidence of what its outside
+            // callers pass: when it is the only call in the file, the real
+            // callers are elsewhere and its literals would seed the body with
+            // values no outside call gives (#2522).
+            IndirectArgs::Words(_) if target == caller.scope => {
+                out.record_opaque_caller(&target);
+            }
             IndirectArgs::Words(words) => out.record_call(target, words),
             IndirectArgs::Unknowable => out.record_opaque_caller(&target),
         }
