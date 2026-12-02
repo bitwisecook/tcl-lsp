@@ -1253,10 +1253,7 @@ fn escaping_names(
     owned: Option<&HashSet<String>>,
 ) -> HashSet<String> {
     let mut escaping = crate::var_observability::analyse_var_observability(cfg, trace.registry)
-        .escaping_var_names();
-    if let Some(owned) = owned {
-        escaping.retain(|name| !owned.contains(name));
-    }
+        .escaping_var_names_with_owned(owned);
     escaping.extend(extra_escaping.iter().cloned());
     trace.extend_module_escaping(&mut escaping);
     escaping
@@ -6175,6 +6172,26 @@ mod tests {
             "set done 0\nproc p {} {namespace eval :: {set done 1}}\np\nif {$done eq 0} {puts zero} else {puts changed}",
         );
         assert!(cu.top_level.sccp.constant_branches.is_empty());
+    }
+
+    #[test]
+    fn a_same_frame_upvar_alias_can_change_a_branch_or_loop_condition() {
+        let procedure = cu(
+            "proc p {} {set go 1; upvar 0 go alias; set alias 0; if {$go} {puts a} else {puts b}}\np",
+        );
+        assert!(
+            procedure
+                .function("::p")
+                .expect("procedure analysed")
+                .sccp
+                .constant_branches
+                .is_empty()
+        );
+
+        let top = cu(
+            "set go 1\nif {[gets stdin] eq \"q\"} {upvar 0 go alias; set alias 0}\nwhile {$go} {puts x}",
+        );
+        assert!(top.top_level.sccp.constant_branches.is_empty());
     }
 
     /// A call to a command the module cannot see may create or destroy a plain

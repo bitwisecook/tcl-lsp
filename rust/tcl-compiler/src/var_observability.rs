@@ -48,6 +48,7 @@
 use std::collections::HashMap;
 
 use bitflags::bitflags;
+use tcl_registry::frame_effect::FrameLevel;
 use tcl_registry::{CallerFrameSelection, CommandRegistry, StateTransition, VariableAliasTarget};
 
 use crate::cfg::{BlockId, Function as CfgFunction};
@@ -71,6 +72,8 @@ bitflags! {
         const UPVAR = 1 << 2;
         /// Under a `trace` — every access is observable.
         const TRACED = 1 << 3;
+        /// A same-frame alias can write this target without naming it.
+        const SAME_FRAME_TARGET = 1 << 4;
     }
 }
 
@@ -133,8 +136,7 @@ fn alias_flag(
         VariableAliasTarget::CallerSelectedFrame { frame, .. } => match frame {
             CallerFrameSelection::Explicit(level)
                 if level.literal().is_some_and(|level| {
-                    tcl_registry::frame_effect::FrameLevel::parse_in(level, registry)
-                        .is_some_and(tcl_registry::frame_effect::FrameLevel::is_global_frame)
+                    FrameLevel::parse_in(level, registry).is_some_and(FrameLevel::is_global_frame)
                 }) =>
             {
                 EscapeFlag::GLOBAL
@@ -201,6 +203,16 @@ fn stmt_gen_direct(stmt: &Statement, state: &mut State, registry: &CommandRegist
             };
             if let Some(local) = alias.local.literal() {
                 mark_name(state, local, alias_flag(&alias.target, registry));
+            }
+            if let VariableAliasTarget::CallerSelectedFrame {
+                frame: CallerFrameSelection::Explicit(level),
+                variable,
+            } = &alias.target
+                && let Some(level) = level.literal()
+                && FrameLevel::parse_in(level, registry).is_some_and(FrameLevel::is_current_frame)
+                && let Some(target) = variable.literal()
+            {
+                mark_name(state, target, EscapeFlag::SAME_FRAME_TARGET);
             }
         }
     }
@@ -275,14 +287,23 @@ impl VarObservability<'_> {
     /// at any point in the body.  The flow-insensitive view.
     #[must_use]
     pub fn escaping_var_names(&self) -> std::collections::HashSet<String> {
+        self.escaping_var_names_with_owned(None)
+    }
+
+    /// A transfer run may own a caller-linked name, but writes through a
+    /// same-frame alias still bypass that name's SSA definitions.
+    pub(crate) fn escaping_var_names_with_owned(
+        &self,
+        owned: Option<&std::collections::HashSet<String>>,
+    ) -> std::collections::HashSet<String> {
         let mut names = std::collections::HashSet::new();
         for block in &self.ordered_blocks {
             let mut state = self.block_entry.get(block).cloned().unwrap_or_default();
-            collect_escaping(&state, &mut names);
+            collect_escaping(&state, owned, &mut names);
             if let Some(blk) = self.cfg.blocks.get(block) {
                 for stmt in &blk.statements {
                     stmt_gen(stmt, &mut state, self.registry);
-                    collect_escaping(&state, &mut names);
+                    collect_escaping(&state, owned, &mut names);
                 }
             }
         }
@@ -321,9 +342,16 @@ fn collect_traced(state: &State, names: &mut std::collections::HashSet<String>) 
     }
 }
 
-fn collect_escaping(state: &State, names: &mut std::collections::HashSet<String>) {
+fn collect_escaping(
+    state: &State,
+    owned: Option<&std::collections::HashSet<String>>,
+    names: &mut std::collections::HashSet<String>,
+) {
     for (name, flag) in state {
-        if !flag.is_empty() {
+        if !flag.is_empty()
+            && (flag.contains(EscapeFlag::SAME_FRAME_TARGET)
+                || owned.is_none_or(|owned| !owned.contains(name)))
+        {
             names.insert(name.clone());
         }
     }
