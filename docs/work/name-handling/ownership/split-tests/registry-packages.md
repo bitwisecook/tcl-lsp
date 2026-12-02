@@ -533,7 +533,7 @@ R264-G1 includes seventeen no-install native-result contract units for item 264.
 
 R264-G29 holds four no-install HTTP descriptor unit candidates (b?). Their current local `spec()` fixture checks callback timing/arity, options, release gates and security fields; the `tcl-lib-http` path and owner-local fixture portability remain unverified. A future `tcl-lib-http-it` companion may host registry-reading cases; no new public aggregate export or dev-edge is implied.
 
-R264-G30 groups five `tcl-catalogue/tests/` candidates whose assertions sweep the assembled base or the explicitly loaded iRules view. Retain SHIPPED, the existing explicit layer loads, exact materialized-view checks and nonvacuous controls; do not infer that these fixtures cover every possible overlay. Extracted catalogue fixture parity remains unverified.
+R264-G30 groups six `tcl-catalogue/tests/` candidates whose assertions sweep the assembled base or the explicitly loaded iRules view. Retain SHIPPED, the existing explicit layer loads, exact materialized-view checks and nonvacuous controls; do not infer that these fixtures cover every possible overlay. Extracted catalogue fixture parity remains unverified.
 
 R264-G1 adds thirteen no-install intrinsic-catalogue candidates (12 a, 1 b). Preserve public ID, family, guard and version-axis checks; the hash case needs the named public digest rewrite and existing sha2 dependency verified. Later intrinsic/native-model ownership remains cross-inventory and does not add tests.
 
@@ -620,3 +620,7 @@ The snapshot fixture trace supports detached registry candidates for the four pr
 The cache retirement case has a public installed-harness plan using Arc and Weak ownership. Keep that case isolated so the refcounts are meaningful. The synthetic pruning case uses a detached store and stays beside the private pruning function. The epoch case separates real installation from a detached retirement sweep. Keep each historical baseline result pending replay.
 
 Keep the combined Expect profile membership assertion at `rust/tcl-registry-it/tests/it_3/registry_commands/dialect_membership.rs`. It verifies Expect and Tcl presence plus iRules exclusion in one registry profile. Retain the shipped fixture until a reduced provider set can reproduce all three controls. The Expect descriptor cases moved in P5 remain separate.
+
+R264-G40 groups four category-a registry query cases in `rust/tcl-registry-it/tests/it_2/profile_query_contracts.rs` using the shipped catalogue. The regex cases assert a generic public query over both Tcl and Jim. The other two keep the exact release/profile controls for numeral grammar and selected regsub option filtering. Provider data feeds the queries without adding a dependency to core.
+
+G30 includes the default Tk/idempotent-load check in `rust/tcl-catalogue/tests/shipped_set.rs`. G41 holds one b rewrite in `rust/tcl-dialect-tcl/tests/release_visibility.rs`. Replace the Tcl 9 command lookup with the same five directly constructed Tcl descriptors, then retain all version and F5 filter controls. The six existing library IDs pass both post-P5 modes. Planned fixture changes still need extraction replay.
