@@ -1241,6 +1241,7 @@ impl Analyser {
             defining_class: defining_class.as_deref(),
             trusts: &trusts,
             lookup_var: &lookup,
+            availability: None,
         }
         .fold_cmd_subst(inner)
     }

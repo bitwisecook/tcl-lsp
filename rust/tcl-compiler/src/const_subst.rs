@@ -101,6 +101,10 @@ pub struct ConstSubstCtx<'a> {
     /// variable's proven compile-time value, or `None` to abstain. The
     /// engine queries both the raw written name and its normalised form.
     pub lookup_var: &'a dyn Fn(&str) -> Option<String>,
+    /// The target release's command surface, when the consumer has one: a
+    /// command or subcommand it lacks (`string cat` under 8.4) raises there,
+    /// so it never folds (#2430). `None` folds surface-blind.
+    pub availability: Option<&'a tcl_registry::model::ResolvedContext>,
 }
 
 /// A registry-resolved constant command substitution.
@@ -185,6 +189,18 @@ impl ConstSubstCtx<'_> {
             self.registry
                 .resolve_call(head, &arg_refs, self.registry.own_surface_query())?;
         let spec = resolved.spec;
+        if let Some(context) = self.availability {
+            let query = context.authoring_query();
+            let available = match resolved.sub {
+                Some(sub) => context.subcommand_available(spec, sub),
+                None => spec
+                    .surface
+                    .is_none_or(|gate| tcl_dialect::model::surface_admits(gate, Some(&query))),
+            };
+            if !available {
+                return None;
+            }
+        }
         // A keyword whose value the enclosing `TclOO` method frame fixes
         // (`[self class]`) answers from the frame rather than from its
         // arguments — it has no `const_fold`, because the value is not a
@@ -506,6 +522,7 @@ mod tests {
             defining_class: None,
             trusts,
             lookup_var: lookup,
+            availability: None,
         }
     }
 

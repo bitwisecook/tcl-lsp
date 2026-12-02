@@ -2426,6 +2426,7 @@ fn fold_builtin_cmd_subst_raw(
         defining_class: oo.map(|f| f.defining_class.as_str()),
         trusts: &trusts,
         lookup_var: &lookup,
+        availability: dialect.map(|profile| tcl_registry::model::ingress::static_context_for_profile(profile).context()),
     }
     .fold_cmd_subst(inner)
     .filter(|value| {
@@ -2458,6 +2459,7 @@ fn literal_words(
         defining_class: oo.map(|f| f.defining_class.as_str()),
         trusts: &trusts,
         lookup_var: &lookup,
+        availability: dialect.map(|profile| tcl_registry::model::ingress::static_context_for_profile(profile).context()),
     }
     .literal_words(inner)
 }
@@ -2540,6 +2542,48 @@ fn is_whole_word_cmd_subst(inside: &str) -> bool {
 /// carrying `$`, `[`, `]`, `\`, or `"` is left unfolded.  `$var`
 /// substitutions and any non-foldable `[cmd]` are kept verbatim; at
 /// least one successful fold is required to emit.
+/// Whether splicing `result` directly after `prefix` would let a
+/// variable-width backslash escape ending `prefix` (`\x41`, `\u4`, `\12`)
+/// read the result's leading digits as more of its own: the substitution
+/// boundary ends the escape, the spliced text would not (#2434).
+fn escape_would_absorb(prefix: &str, result: &str) -> bool {
+    let Some(&first) = result.as_bytes().first() else {
+        return false;
+    };
+    let bytes = prefix.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] != b'\\' {
+            i += 1;
+            continue;
+        }
+        let Some(&kind) = bytes.get(i + 1) else {
+            return false;
+        };
+        let rest = &bytes[i + 2..];
+        let reaches = match kind {
+            b'x' => rest.iter().all(u8::is_ascii_hexdigit) && first.is_ascii_hexdigit(),
+            b'u' => {
+                rest.len() < 4 && rest.iter().all(u8::is_ascii_hexdigit) && first.is_ascii_hexdigit()
+            }
+            b'U' => {
+                rest.len() < 8 && rest.iter().all(u8::is_ascii_hexdigit) && first.is_ascii_hexdigit()
+            }
+            b'0'..=b'7' => {
+                rest.len() < 2
+                    && rest.iter().all(|b| matches!(b, b'0'..=b'7'))
+                    && matches!(first, b'0'..=b'7')
+            }
+            _ => false,
+        };
+        if reaches {
+            return true;
+        }
+        i += 2;
+    }
+    false
+}
+
 fn visit_string_interpolation_cmd_subs(
     ctx: &mut PassContext<'_>,
     span: tcl_lexer::Span,
@@ -2613,6 +2657,7 @@ fn visit_string_interpolation_cmd_subs(
                     if !result
                         .bytes()
                         .any(|b| matches!(b, b'$' | b'[' | b']' | b'\\' | b'"'))
+                        && !escape_would_absorb(&inside[last..start], &result)
                     {
                         out.push_str(&inside[last..start]);
                         out.push_str(&result);
@@ -4515,6 +4560,30 @@ mod tests {
         assert!(!has_o115("proc ::f {x} { puts [expr {[someproc]}] }"));
     }
 
+    /// #2430: `string cat` arrives in 8.6 and `string reverse` in 8.5;
+    /// tclsh 8.4.20 / 8.5.19 raise `bad option` for the missing one, so the
+    /// fold declines under those releases and takes the value from 8.6 on.
+    #[test]
+    fn o129_declines_a_string_subcommand_the_release_lacks() {
+        let folds = |release: &str, src: &str| -> Vec<String> {
+            let context = tcl_registry::model::ingress::static_context_for(release);
+            let profile =
+                tcl_registry::model::ingress::resolve_environment(release).analyser_profile();
+            crate::optimiser::manager::optimise_with_dialect(src, context.commands(), Some(profile))
+                .into_iter()
+                .filter(|o| o.code == DiagCode::O129 && !o.hint_only)
+                .map(|o| o.replacement)
+                .collect()
+        };
+        let cat = "puts [string cat a b c]";
+        let reverse = "puts [string reverse abc]";
+        assert!(folds("tcl8.4", cat).is_empty());
+        assert!(folds("tcl8.5", cat).is_empty());
+        assert!(folds("tcl8.4", reverse).is_empty());
+        assert_eq!(folds("tcl8.5", reverse), vec!["cba".to_string()]);
+        assert_eq!(folds("tcl8.6", cat), vec!["abc".to_string()]);
+    }
+
     #[test]
     fn o129_folds_pure_builtin_cmd_subst() {
         // A pure-builtin cmd-sub with constant
@@ -4766,6 +4835,19 @@ mod tests {
         // Soundness guard: a result that would re-introduce a `$`
         // substitution into the `\"…\"` is not spliced.
         assert!(fold("puts \"v=[string cat {$} x]\"").is_empty());
+        // #2434: a digit spliced after a variable-width escape would be read
+        // as part of it, so the fold declines; a complete escape does not.
+        for src in [
+            "puts \"\\x41[string length abc]\"",
+            "puts \"\\u4[string length abc]\"",
+            "puts \"\\1[string length abc]\"",
+        ] {
+            assert!(fold(src).is_empty(), "{src}");
+        }
+        assert_eq!(
+            fold("puts \"\\u0041[string length abc]\""),
+            vec!["\"\\u00413\"".to_string()],
+        );
     }
 
     #[test]
