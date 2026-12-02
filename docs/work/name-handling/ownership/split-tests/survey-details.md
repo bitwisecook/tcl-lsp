@@ -1,5 +1,7 @@
 # Detailed survey snapshot
 
+Status update: 264a completed on 2 December 2026. References below to paused P04–P12 packages describe the historical survey snapshot; their moves remain outside this task, and both recorded alternatives stay unselected pending individual reconciliation.
+
 This preserves the detailed notes from the earlier README. Source locations are historical where later commits moved tests; in particular `e0cce729` subsequently moved P08 lowering tests, and `c109f597` completed the P07 remainder. Consult the per-test ledgers for current overlap evidence.
 
 # Crate split test survey — incomplete draft

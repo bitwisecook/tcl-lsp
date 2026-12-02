@@ -28,50 +28,97 @@ Each call is then put through two layers, on BIG-IP 21.1.0.1 build 0.0.26 (lab V
 
 1,022 commands, 6,629 generated calls. Coverage has three tiers:
 
-- **All 1,022** — parameters verified at the loader layer (the authoritative checker grammar), and every call carries an
-  explicit recorded run-time outcome. No command is left verified only by a crash record.
-- **898 / 1,022** — *genuinely exercised* at run time in their real protocol context: the command's own parser ran
-  (a value returned, or an argument/type error from the command itself). This followed a per-family campaign that
-  built each protocol's context — HTTP/SSL, DIAMETER (CER), APM access policy, ASM (owner's compiled policy),
-  GTM `gtm rule`, AFM FLOW/IP-intelligence, DOSL7 (L7 DoS profile), classification, MQTT (message-routing),
-  SIP, HTTP/2 (TLS+ALPN, renegotiation disabled), BOTDEFENSE (`BOTDEFENSE_REQUEST`), etc.
-- **124 / 1,022** — not genuinely exercised; each has a recorded outcome and loader-verified parameters, in four groups
-  (below).
+- **All 1,022**: parameters verified at the loader layer, against the authoritative checker grammar. Every call carries an
+  explicit recorded run-time outcome.
+- **939 / 1,022** are *genuinely exercised* in TMM: 901 of 984 rule commands and all 38 `gtm rule` commands. Counted
+  strictly (`bq/argspec_coverage.py`), a command qualifies only when some call ran (rc 0) or was rejected by the
+  command's own argument checking (arity, type, value or object, or its own option check such as `-payload and -key
+  are mandatory options`). These do not count: context or state errors (`Operation not supported`, `from this
+  context`, `not initialized`, plugin `Unknown error`), errors with an empty message, loader-only outcomes and missing
+  results. An earlier, looser count (898, and 891 later) also counted some of those, so it overstated coverage.
+- **83 / 1,022** are not genuinely exercised. Each still has loader-verified parameters and a recorded outcome. They
+  fall into the groups below.
 
-**The 124 not genuinely exercised:**
+### Per-family run-time contexts (`bq/argspec_proto.py`, families in `bq/fams_slot*.py`)
 
-1. **~10 are not run-time iRule commands**, confirmed against the checker source and the live TMM command inventory —
-   `invalid command name` at run time is their correct, complete characterisation, but they are distinct things:
-   - **Rule structure** — `when` (the event declaration) and its modifiers `priority` / `timing`; parsed by the loader,
-     never live in TMM.
-   - **A checker pragma** — `check` is `BIGIP::setValidationLevel` in `f5Cmds_tcl.tcl`: a compile-time directive that
-     sets the rule checker's validation level while parsing, not an iRule command at all.
-   - **A dropped hash** — `md4` is in the checker grammar (restricted to `RULE_INIT`, like `md5`) but TMM registers no
-     `md4` command, while `md5`, `sha1`, `sha256` are live; a grammar leftover for a hash the data plane no longer has.
-   - **Context-scoped bare getters** — `local_addr`, `remote_addr` are defined in the PEM (`pemCmds_tcl.tcl`) and f5
-     command checkers and exist only inside their context (PEM subscriber, GTM-rule bare forms); no top-level TMM command.
-   - **RADIUS AAA** — `radius_authenticate`, `radius_avp` (`jet_tcl.tcl`) need a RADIUS AAA context, not the plain
-     rule interpreter; and `imid` similarly is context-scoped.
-2. **Licensed features not available on this VE** — their events cannot fire here: `ANTIFRAUD::*` (20; the Websafe/FPS
-   anti-fraud profile cannot be created via any CLI path) and `TAP::score`/`TAP::insight` (the F5 TAP/Shape
-   Account-Protection integration, unlicensed and egress-dependent). Parameters loader-verified.
-3. **Sub-events needing a specific trigger** — the family's main event was exercised but these commands belong to a
-   sub-event that needs an action/attack/response: `BOTDEFENSE::*` getters that need `BOTDEFENSE_ACTION` (a blocked
-   bot), `DIAMETER::route_status`/`retransmission_reason` (need `DIAMETER_EGRESS` with a responding peer),
-   `AM::*` (web-acceleration, absent on the data plane).
-4. **Protocol contexts not yet built** — reachable with more setup, not yet done: `CACHE` (web-acceleration +
-   `CACHE_RESPONSE`), `PSC` (PEM subscriber session), `DHCPv6` (DHCPv6 virtual), `UDP` data events, `ECA` (Kerberos
-   front-end), `SSL::payload`/data events, `STREAM::match`/`replace` (`STREAM_MATCHED`), `ICAP`, `TDS` (MSSQL),
-   `RTSP`, `QOE`, `DEMANGLE`, `LINE`, `HTML::comment`, `GENERICMESSAGE::peer`, `MR`, `REWRITE`, `XLAT::src_*`.
+Each case's call is inlined in the handler, one rule per case, on a virtual that has the family's profiles, and the
+family's traffic is sent through it. Five parallel lab slots ran this (prefix `bnc<N>_`, port 19920+N).
+`bq/argspec_proto_merge.py` folds the results in and keeps each case's best outcome.
 
-Two commands first crashed TMM when a generated call reached them through `eval` in `HTTP_REQUEST` — the wrong context —
-and were investigated rather than left as crashes:
+| Commands | Context that reaches the command |
+|---|---|
+| `HTML::enable/disable` | `http` + `html` profile, `HTTP_RESPONSE`, text/html body |
+| `XML::enable/disable` | `http` + `xml` profile, `HTTP_REQUEST`, POST of a text/xml body |
+| `NTLM::enable/disable` | `http` + `ntlm` + `oneconnect`, `HTTP_REQUEST` |
+| `COMPRESS::enable/disable` | `http` + `httpcompression`, `HTTP_RESPONSE`, client sends `Accept-Encoding: gzip` |
+| `CACHE::accept_encoding priority statskey uri useragent userkey` | `http` + `webacceleration`, `HTTP_REQUEST`. The loader refuses them in `CACHE_REQUEST`/`CACHE_RESPONSE`. `CACHE::priority` range is 1–10 |
+| `REWRITE::enable/disable`, `DEMANGLE::*`, `REWRITE::post_process` | APM portal mode only: `clientssl`, `http`, access profile, a child `connectivity` profile, `rewrite-portal`. URI-translation mode returns `Unknown error` because the filter is not in the chain. `post_process` needs a Portal Access resource and webtop so that `REWRITE_REQUEST_DONE` fires |
+| `VDI::enable/disable` | the same APM stack plus an `apm profile vdi`, `HTTP_REQUEST` |
+| `PSM::FTP/SMTP/HTTP::enable/disable` | `ftp` / `smtp` profile with `security enabled`, `CLIENT_ACCEPTED`. HTTP: plain `http`, `HTTP_REQUEST` |
+| `POP3::enable/disable` | `pop3` profile, client-ssl and server-ssl with `ssl-forward-proxy` + `ssl-forward-proxy-verified-handshake` |
+| `PEM::enable/disable` | PEM provisioned (temporarily), spm profile + `classification_pem`, `HTTP_REQUEST` |
+| `PSC::*`, `RADIUS::subscriber` | PEM provisioned, `udp` + `radiusLB-subscriber-aware`, `CLIENT_DATA` on a RADIUS Accounting-Request Start |
+| `AVR::enable/disable` | AVR provisioned (temporarily), analytics profile. Without it mcpd refuses the virtual |
+| `DOSL7::enable <profile>` | the argument must name a DoS profile that has an L7 application. The stock `/Common/dos` is refused |
+| `MR::equivalent_transport` | generic message-routing virtual, `CLIENT_ACCEPTED` |
+| `MQTT::return_code_list` / `MQTT::release` | MQTT router. The SUBACK appears in `MQTT_CLIENT_EGRESS`; `release` runs in `MQTT_CLIENT_DATA` after `MQTT::collect` |
+| `SOCKS::version` | socks profile with its own (empty) `net dns-resolver`, `SOCKS_REQUEST`, `curl --socks5` |
+| `SDP::session_id` | SIP router, INVITE with an `application/sdp` body, `SIP_REQUEST` |
+| `DIAMETER::session` | Diameter router, `DIAMETER_INGRESS`. Accepts and ignores an extra argument |
+| `DHCPv4::drop/reject`, `DHCPv6::drop/reject` | `dhcpv4_fwd` / `dhcpv6_fwd` (IPv6 virtual), `CLIENT_DATA` |
+| `DATAGRAM::ip6` | IPv6 `udp` virtual, `CLIENT_DATA` |
+| `ACL::action` | `fastL4`, `FLOW_INIT` (no AFM needed) |
+| `HTTP2::*`, `BOTDEFENSE::*`, `SIP::*`, `MQTT::*`, `ICAP::*`, `ADAPT::*`, `WS::*`, `RTSP::*`, `SSL::*` data events | each in its own profile stack and event (`fams_slot1-3.py`) |
 
-- `DOSL7::is_ip_slowdown` (and `DOSL7::is_mitigated`, `DOSL7::profile`) require a DOSL7 (application / L7) DoS profile on
-  the virtual; the loader rejects the rule without one. With a `security dos profile … application { … }` attached they
-  execute in `HTTP_REQUEST` (`is_ip_slowdown` → `0`, `profile` → the profile name) and do not crash. The crash was
-  calling them with no DoS context at all. **Resolved — executes.**
-- `TAP::score` is valid only in `TAP_REQUEST` (checker: `jet_checkEvent {{allow TAP_REQUEST}}`). It loads cleanly there
+**The hudfilter rule.** Plugin commands such as `X::enable`/`X::disable` and `DEMANGLE::*` send a control message
+down the connection's filter chain. If the plugin's filter is not in the chain, the command fails with `Unknown error`
+or `<X> hudfilter not reached or not in chain`. The matching profile has to be attached before the command counts as
+exercised. For example, `PEM::enable` returns `Unknown error` on plain `tcp http` and rc 0 with a PEM profile.
+
+### The 83 not genuinely exercised
+
+1. **Not run-time commands (10).** All are confirmed against the checker source and the live TMM inventory:
+   - Rule structure: `when` and its modifiers `priority` and `timing`.
+   - A checker pragma: `check` (`BIGIP::setValidationLevel`).
+   - A dropped hash: `md4`. It is in the grammar for `RULE_INIT`, but TMM registers no `md4`.
+   - Deprecated or context-scoped bare getters: `local_addr`, `remote_addr`.
+   - RADIUS-AAA-only commands: `radius_authenticate`, `radius_avp`.
+   - `imid`.
+2. **No data-plane command in TMM 21.1 (18).** The loader checks their arguments, but TMM has no handler (`invalid
+   command name`), or the profile cannot exist:
+   - `AM::*` (7), `HTTPLOG::enable/disable`, `DIAG::test`, `SSL::nextproto`, and `IP::ingress_drop_rate` /
+     `ingress_rate_limit`, which are absent even with AFM provisioned.
+   - `WAM::enable/disable`: there is no WAM module to provision.
+   - `QOE::enable/disable/video`: the module is deprecated, and mcpd strips the qoe profile and detaches any rule that
+     uses `QOE::*`.
+3. **Unlicensed or egress-dependent (26).**
+   - `ANTIFRAUD::*` (22): the anti-fraud profile cannot be created.
+   - `TAP::action/insight/insight_requested/score`: `TAP_REQUEST` needs a TAP token from the cloud service, and the
+     lab has no egress.
+4. **External infrastructure not in the lab (21).**
+   - `ECA::*` (7): needs a domain-joined NTLM machine account.
+   - `TDS::*` (2): needs an MSSQL profile, which 21.1 no longer has.
+   - `IKE::*` (12): needs an IPsec IKE peer.
+5. **Context not reached (8).**
+   - `LINE::get`: no profile tried inserts the LINE hudfilter, including tcp, ftp, fix, rtsp, smtps, and imap/pop3 with
+     verified SSL forward proxy. The result stays `LINE hudfilter not reached or not in chain`.
+   - `PROTOCOL_INSPECTION::id` / `disable`: with AFM provisioned and a protocol-inspection profile attached, TMM reset every
+     connection with `protocol inspection initializing` for the whole time box. Only factory signatures are installed.
+   - `CLASSIFICATION::enable`: always `Operation not supported`, although `disable` runs.
+   - `ACCESS2::access2_proc`: only valid in `ACCESS2_POLICY_EXPRESSION_EVAL`, which needs a per-request policy
+     expression.
+   - `ASM::raise`: reaches the plugin in `ASM_REQUEST_DONE` but returns `plugin_tcl_command_execute: Command error.` for
+     an undefined violation name. A custom violation was not created to confirm.
+   - `XLAT::listen` and `FLOW::create_related` were reached only with loader-rejected arguments (`abc is invalid
+     integer`, `unknown command abc.`). Their run-time checks (`no client flow`, `Peer flow not present`) need a real
+     flow to be set up.
+
+**Crashes.** TMM restarted during some `GENERICMESSAGE::route add` cases (`add none`, `add host abc`) on a generic
+message-routing virtual. `route add dst abc` ran (rc 0). Earlier, the bad-context `eval` variants of `DOSL7::is_*` and
+`TAP::score` also ended TMM. Only the fact of each crash is recorded (19 calls). Both DOSL7 and TAP were resolved in
+context; see below.
+
+Earlier crash investigation, kept for reference:
 
 Two commands first crashed TMM when a generated call reached them through `eval` in `HTTP_REQUEST` — the wrong context —
 and were investigated rather than left as crashes:
@@ -134,10 +181,10 @@ Results: [`results/21.1-argument-processing.json`](../../scripts/dev/bigip-probe
    C parser. 466 commands emit a `wrong # args: should be "<signature>"` usage string at run time — a second, often
    fuller signature than the checker's (for example `AAA::acct_send abc <ivs_name> [user-name <string>] …`). Both are
    recorded per command.
-2. **The loader is stricter about arity than TMM.** In 213 calls the loader refused and TMM accepted; almost all are a
+2. **The loader is stricter about arity than TMM.** In 215 calls the loader refused and TMM accepted; almost all are a
    trailing extra argument the checker rejects (`unexpected extra argument`, `unexpected token(s)`, `The command does
    not expect argument`) but TMM ignores.
-3. **TMM is stricter about arguments than the loader.** In 549 calls the loader accepted and TMM rejected the arguments
+3. **TMM is stricter about arguments than the loader.** In 543 calls the loader accepted and TMM rejected the arguments
    with an arity or type error (`wrong # args`, `expected integer but got "x"`): the checker's form is looser than the
    command's real parser, chiefly where an option's own arguments or repeat counts are not modelled in the grammar.
 4. **28 commands the checker knows are not live commands in the iRule interpreter.** The structural keywords (`when`,
@@ -156,4 +203,7 @@ Results: [`results/21.1-argument-processing.json`](../../scripts/dev/bigip-probe
 - Arity is enforced at two layers with the loader stricter on extra arguments and TMM stricter on an option's own
   arguments; a diagnostic should follow the loader for load-time validity and may note the run-time usage string.
 - The 28 context-only commands should be marked as requiring their event or profile, not flagged as unknown.
-- All five families (LTM, GTM, ASM, AFM, APM) are verified at both the loader and run-time layers; the ASM request-done getter context and a GTM resolution-ending handful are the only gaps, both documented above.
+- All five families (LTM, GTM, ASM, AFM, APM) are verified at the loader layer for every command. 939 of 1,022 are
+  exercised in TMM in their real context; the 83 that are not are listed above with the reason.
+- Plugin enable/disable commands should be tied to the profile that inserts their filter (the hudfilter rule above);
+  without it they fail at run time even though the loader accepts them.
