@@ -73,7 +73,7 @@ pub(super) fn self_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     return Code::Ok;
                 }
                 if argv.len() == 1 {
-                    if tcl_registry::native_tcloo_bootstrap::class_definition_self_returns_name(
+                    if tcl_native_model::native_tcloo_bootstrap::class_definition_self_returns_name(
                         interp.native_invocation_dialect(),
                     ) == Some(true)
                     {

@@ -24,7 +24,6 @@
 //! completion.
 
 use std::rc::Rc;
-use tcl_registry::native_jim_exists::JimExistsDialect;
 use tcl_registry::special_vars::BootstrapDialect;
 
 use tcl_cmd_core::CmdError;
@@ -563,7 +562,7 @@ fn cmd_jim_exists(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
     let (kind, name) = match args {
         [name] => (
-            tcl_registry::native_jim_exists::NativeJimExistsKind::Variable,
+            tcl_native_model::native_jim_exists::NativeJimExistsKind::Variable,
             name,
         ),
         [option, name] => match jim_exists_kind(vm, option) {
@@ -572,7 +571,7 @@ fn cmd_jim_exists(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         },
         _ => return native_wrong_args(vm, "?-command|-proc|-alias|-channel|-var? name"),
     };
-    if kind != tcl_registry::native_jim_exists::NativeJimExistsKind::Variable {
+    if kind != tcl_native_model::native_jim_exists::NativeJimExistsKind::Variable {
         return jim_command_exists(vm, kind, name);
     }
     let name = match vm.native_name_operand_bytes_checked(name) {
@@ -590,7 +589,7 @@ fn cmd_jim_exists(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 fn jim_exists_kind(
     vm: &mut Vm,
     option: &Value,
-) -> Result<tcl_registry::native_jim_exists::NativeJimExistsKind, Completion<Value>> {
+) -> Result<tcl_native_model::native_jim_exists::NativeJimExistsKind, Completion<Value>> {
     let Some(protocol) = vm.native_invocation_dialect().native_jim_exists_protocol() else {
         return Err(vm.refuse_host_command("Jim exists selector protocol is unavailable".into()));
     };
@@ -614,10 +613,10 @@ fn jim_exists_kind(
 /// Jim's command-record flags: any command, a procedure, or an alias.
 fn jim_command_exists(
     vm: &mut Vm,
-    kind: tcl_registry::native_jim_exists::NativeJimExistsKind,
+    kind: tcl_native_model::native_jim_exists::NativeJimExistsKind,
     name: &Value,
 ) -> Completion<Value> {
-    use tcl_registry::native_jim_exists::NativeJimExistsKind as Kind;
+    use tcl_native_model::native_jim_exists::NativeJimExistsKind as Kind;
     let name = match vm.native_name_operand_bytes_checked(name) {
         Ok(name) => name,
         Err(error) => return completion_from_cmd_error(vm, error),

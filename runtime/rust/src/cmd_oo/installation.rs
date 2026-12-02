@@ -292,9 +292,11 @@ pub(super) fn install_abstract_singleton(interp: &mut Interp) {
     let _ = interp.eval_str(b"oo::class create ::oo::SingletonInstance {}");
     // The shared release recipe describes the C9 class initializer only.
     // The existing script workers still create and publish its genuine class.
-    if let Some(recipe) = tcl_registry::native_tcloo_bootstrap::NativeAbstractClassBootstrap::select(
-        interp.native_invocation_dialect(),
-    ) {
+    if let Some(recipe) =
+        tcl_native_model::native_tcloo_bootstrap::NativeAbstractClassBootstrap::select(
+            interp.native_invocation_dialect(),
+        )
+    {
         let _ = interp.eval_str(recipe.initialization_script());
     }
 }

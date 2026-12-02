@@ -52,6 +52,7 @@ pub mod native_ensemble_rewrite;
 pub mod native_error_log;
 pub mod native_error_objects;
 pub mod native_eval_object;
+pub mod native_event;
 pub mod native_expression_error;
 pub mod native_index_lookup;
 /// Independent native info version-reporting sources.
@@ -60,11 +61,13 @@ pub mod native_info_version;
 pub mod native_interpreter_options;
 /// Jim Enum and immediate-string original cache recipes.
 pub mod native_jim_enum;
+pub mod native_jim_exists;
 pub mod native_jim_local;
 /// Selected variable-table hash and entry-order policy.
 pub mod native_jim_lookup;
 pub mod native_jim_switch;
 pub mod native_lambda;
+pub mod native_list_assignment;
 pub mod native_list_index;
 pub mod native_namespace_code;
 /// Authenticated native C namespace-name primary semantics.
@@ -79,6 +82,7 @@ pub mod native_regex;
 pub mod native_return_options;
 pub mod native_string_length;
 pub mod native_string_materialization;
+pub mod native_tcloo_bootstrap;
 pub mod native_tcloo_method_cache;
 pub mod native_tcloo_method_definition;
 pub mod native_unset_options;
@@ -89,6 +93,7 @@ pub mod native_variable_name;
 pub mod native_variable_table;
 /// Actual direct C variable trace registration policy.
 pub mod native_variable_trace;
+pub mod native_vwait;
 /// Selected native and explicitly authored logical argument-count error metadata.
 pub mod native_wrong_arguments;
 pub mod source_file;

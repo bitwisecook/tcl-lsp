@@ -44,14 +44,7 @@ pub enum NativeInheritedClassKind {
     Mixin,
 }
 
-/// Native definition receiver whose method table a declaration modifies.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DefinitionReceiver {
-    /// Methods on manufactured instances.
-    Instance,
-    /// Methods on the class object's own object dispatch table.
-    Class,
-}
+pub use tcl_native_model::native_tcloo_bootstrap::DefinitionReceiver;
 
 /// Audited deferred method layout in original definition words.
 #[derive(Debug, Clone, Copy)]

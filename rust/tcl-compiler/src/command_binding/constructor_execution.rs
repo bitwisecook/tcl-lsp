@@ -23,6 +23,7 @@ use super::{
     SourceConstructorEntry, SourceExecutionContext, SourceObjectInstanceProof, SourceOutcomes,
 };
 use crate::registry_invocation::EffectiveInvocationWord;
+use tcl_registry::native_tcloo_bootstrap::NativeClassFactoryGrammar as _;
 use tcl_registry::{
     CompletionCode,
     completion_route::InvocationCompletionRoute as Route,

@@ -28,6 +28,7 @@ use super::{
     SourceReceiverMethodEntry,
 };
 use tcl_core_types::NameBytes;
+use tcl_registry::native_tcloo_bootstrap::NativeClassFactoryGrammar as _;
 
 impl ModuleCommandBindings {
     /// A native classmethod body belongs to the original delegated receiver.

@@ -21,7 +21,7 @@
 use super::{
     ModuleCommandBindings, SourceCommandTarget, SourceExecutionContext, SourceNativeInvocation,
 };
-use tcl_registry::native_tcloo_bootstrap::NativeClassFactoryRecipe;
+use tcl_registry::native_tcloo_bootstrap::{NativeClassFactoryGrammar, NativeClassFactoryRecipe};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(super) struct OriginalClassFactoryState {

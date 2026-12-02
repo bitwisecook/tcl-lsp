@@ -43,7 +43,7 @@ and is pushed on its own.
 
 | Package | Modules | State |
 |---|---|---|
-| P1 runtime leaves | `native_event`, `native_vwait`, `native_jim_exists`, `native_test_provider`, `native_handler_path`, `native_list_assignment`, `native_tcloo_bootstrap` | pending |
+| P1 runtime leaves | `native_event` and `native_jim_exists` whole; `native_vwait`, `native_list_assignment` and `native_tcloo_bootstrap` split (`DefinitionReceiver` moved down with them); `native_test_provider`, `native_handler_path` and `native_argument_role_hook` stay as spec vocabulary | done: 535 → 507 |
 | P2 compile vocabulary | the types of `native_compilation` (`NativeCompilationSpec`, `NativeCompilationGrammar`, `NativeBodyCompilation`, `SuccessfulHandlerSpec`, the context, mode, frame and failure enums), `native_compiler_words`, `native_compiler_word_projection`, `native_control_compilation`, `native_lowering`'s `NativeLowering`/`CellUpdate`; the selectors over specs and `InvocationWords` stay in the core | pending |
 | P3 compile recipes | the 39 `*_compilation` modules, `native_instruction_plan`, `native_control_instructions`, `native_expression_program`, `native_selected_worker` | pending |
 | P4 coupled runtime | `native_procedure`, `native_package`, `native_scripted_distribution`, `native_dictionary`, `native_rmw`, `native_stock_list`, `native_result`, `native_numeric_conversion`, `native_tcloo_info`, `native_tcloo_registration`, `native_try` | pending |

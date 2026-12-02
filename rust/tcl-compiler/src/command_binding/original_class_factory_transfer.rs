@@ -24,6 +24,7 @@ use super::{
 };
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use tcl_names::command::{BindingKind, CommandAllocationSite, SourceCommandKey};
+use tcl_registry::native_tcloo_bootstrap::NativeClassFactoryGrammar as _;
 use tcl_registry::{
     CommandBindingDefinitionKind, CommandBindingTransition, InvocationFacts, ObjectDispatchKind,
     ObjectDispatchTarget, ObjectDispatchTransition, ObjectPrivateNamespace, StateTransition,

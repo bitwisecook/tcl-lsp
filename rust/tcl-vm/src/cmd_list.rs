@@ -19,7 +19,6 @@
 //! List builtins, reusing `tcl_syntax::list` for split/merge semantics.
 
 use tcl_cmd_core::list as list_core;
-use tcl_registry::native_list_assignment::ListAssignmentDialect;
 use tcl_runtime_api::Completion;
 
 use crate::command::err_with_code;

@@ -26,7 +26,6 @@
 
 use tcl_cmd_core::index::IndexCompiler;
 use tcl_cmd_core::list as list_core;
-use tcl_registry::native_list_assignment::ListAssignmentDialect;
 
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::list;

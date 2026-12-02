@@ -59,7 +59,7 @@ native_command_literal	NativeCommandNameProtocol, NativeCompiledCommandLiteral, 
 native_command_literal	literal selection over NativeCompilerWords	tcl-registry	stays until native_compiler_words moves
 native_variable_trace	NativeVariableTraceProtocol::callback_compilation	tcl-registry::native_compilation::trace_callback_compilation	inverted: returns the compile vocabulary
 invocation_words	InvocationDialect::catch_positional_arity	tcl-registry::catch_invocation::catch_positional_arity	inverted: returns Arity
-native_argument_role_hook	*	pending	runtime model
+native_argument_role_hook	*	tcl-registry	stays: spec vocabulary over ArgRole resolvers; no engine names it
 native_array_compilation	*	pending	compile recipe
 native_compilation	*	pending	compile recipe
 native_compiler_word_projection	*	pending	compile recipe
@@ -74,14 +74,14 @@ native_dictionary_scope_compilation	*	pending	compile recipe
 native_each_compilation	*	pending	compile recipe
 native_each_try_compilation_tests	*	pending	compile recipe
 native_error_compilation	*	pending	compile recipe
-native_event	*	pending	runtime model
+native_event	*	tcl-native-model	moved; its NativeEventDialect selector is an inherent InvocationDialect method
 native_expression_program	*	pending	runtime model
 native_format_compilation	*	pending	compile recipe
-native_handler_path	*	pending	runtime model
+native_handler_path	*	tcl-registry	stays: spec vocabulary over InvocationArguments; no engine names it
 native_info_exists_compilation	*	pending	compile recipe
 native_instruction_plan	*	pending	compile recipe
 native_introspection_compilation	*	pending	compile recipe
-native_list_assignment	*	pending	runtime model
+native_list_assignment	NativeListAssignmentInvocation, list_assignment_invocation	tcl-native-model::native_list_assignment	split; arity() became minimum()
 native_list_index_compilation	*	pending	compile recipe
 native_list_operations_compilation	*	pending	compile recipe
 native_list_replace_compilation	*	pending	compile recipe
@@ -111,16 +111,16 @@ native_string_range_compilation	*	pending	compile recipe
 native_string_replace_compilation	*	pending	compile recipe
 native_string_trim_compilation	*	pending	compile recipe
 native_switch_compilation	*	pending	compile recipe
-native_tcloo_bootstrap	*	pending	runtime model
+native_tcloo_bootstrap	*, DefinitionReceiver	tcl-native-model::native_tcloo_bootstrap	split; the core module re-exports it
 native_tcloo_compilation	*	pending	compile recipe
 native_tcloo_info	*	pending	runtime model
 native_tcloo_registration	*	pending	runtime model
-native_test_provider	*	pending	runtime model
+native_test_provider	*	tcl-registry	stays: the core's cfg(test) profile helper
 native_try	*	pending	runtime model
 native_try_compilation	*	pending	compile recipe
 native_unset_compilation	*	pending	compile recipe
 native_upvar_compilation	*	pending	compile recipe
-native_vwait	*	pending	runtime model
+native_vwait	NativeVwaitProtocol, NativeVwaitForm, NativeVwaitOperand, native_vwait_protocol	tcl-native-model::native_vwait	split; operand roles are bytes in, NativeVwaitOperand out
 command_lookup	InvocationDialect selectors as EnsembleDispatchDialect	tcl-registry	extension trait: its types stay in the core
 commands::tcl::exists_	InvocationDialect selectors as JimExistsDialect	tcl-registry	extension trait: its types stay in the core
 commands::tcl::info_jim	InvocationDialect selectors as JimInfoDialect	tcl-registry	extension trait: its types stay in the core
@@ -128,16 +128,16 @@ completion	InvocationDialect selectors as CompletionCodeDialect	tcl-registry	ext
 completion_route	InvocationDialect selectors as ProcedureCompletionDialect	tcl-registry	extension trait: its types stay in the core
 frame_effect	InvocationDialect selectors as FrameLevelDialect	tcl-registry	extension trait: its types stay in the core
 native_dictionary	InvocationDialect selectors as NativeDictionaryDialect	tcl-registry	extension trait: its types stay in the core
-native_event	InvocationDialect selectors as NativeEventDialect	tcl-registry	extension trait: its types stay in the core
-native_list_assignment	InvocationDialect selectors as ListAssignmentDialect	tcl-registry	extension trait: its types stay in the core
+native_list_assignment	operation_arity	tcl-registry	stays: returns Arity for a SemanticOperationId
 native_package	InvocationDialect selectors as NativePackageDialect	tcl-registry	extension trait: its types stay in the core
 native_rmw	InvocationDialect selectors as LegacyIncrementDialect, NativeRmwDialect	tcl-registry	extension trait: its types stay in the core
 native_scripted_distribution	InvocationDialect selectors as ScriptedHelperDialect	tcl-registry	extension trait: its types stay in the core
 native_stock_list	InvocationDialect selectors as ObjectLengthDialect	tcl-registry	extension trait: its types stay in the core
 native_try	InvocationDialect selectors as JimTryDialect	tcl-registry	extension trait: its types stay in the core
-native_vwait	InvocationDialect selectors as NativeVwaitDialect	tcl-registry	extension trait: its types stay in the core
+native_vwait	NativeVwaitDialect::source_roles	tcl-registry	stays: maps operand roles to ArgRole over InvocationArguments; extension trait on NativeVwaitProtocol, named by tcl-dialect-tcl
 special_vars	InvocationDialect selectors as ErrorVariableDialect, BootstrapDialect	tcl-registry	extension trait: its types stay in the core
 native_channel_options	*	pending	spec reader: installed fconfigure descriptors
 native_exec_options	*	pending	spec reader: installed exec descriptors
-native_jim_exists	*	pending	runtime model
+native_jim_exists	*	tcl-native-model	moved; JimExistsDialect is an inherent InvocationDialect method; the core re-exports the module for tcl-dialect-jim
 native_jim_info	*	pending	spec reader: installed info hooks
+native_tcloo_bootstrap	NativeClassFactoryGrammar::grammar	tcl-registry	stays: reads the authored definer grammar

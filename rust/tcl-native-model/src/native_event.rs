@@ -283,16 +283,10 @@ impl NativeEventProtocol {
         }
     }
 }
-/// [`InvocationDialect`](tcl_native_model::InvocationDialect) selectors for this module's types. The types
-/// live in the registry core, so the selectors are an extension trait.
-pub trait NativeEventDialect {
+impl crate::InvocationDialect {
     /// Select actual C84–C91 or pinned Jim event purposes; unknown axes decline.
     #[must_use]
-    fn native_event_protocol(self) -> Option<NativeEventProtocol>;
-}
-
-impl NativeEventDialect for tcl_native_model::InvocationDialect {
-    fn native_event_protocol(self) -> Option<NativeEventProtocol> {
+    pub fn native_event_protocol(self) -> Option<NativeEventProtocol> {
         self.native_scalar_getter_protocol()
             .map(|p| NativeEventProtocol {
                 version: p.tcl_version(),
@@ -304,7 +298,7 @@ impl NativeEventDialect for tcl_native_model::InvocationDialect {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tcl_native_model::InvocationDialect;
+    use crate::InvocationDialect;
     #[test]
     fn event_wait_and_script_purposes_keep_actual_providers_separate() {
         for version in TclVersion::ALL {
@@ -331,7 +325,7 @@ mod tests {
         assert_eq!(c.after_id(b"after#0\xc0\x80tail", Some(abi)).unwrap(), None);
         assert!(c.after_id(b"after#0", None).is_err());
         let jim = InvocationDialect::of_profile(
-            crate::model::ingress::resolve_environment("jim").unit_profile(),
+            crate::test_profiles::resolve_environment("jim").unit_profile(),
         );
         let p = jim.native_event_protocol().unwrap();
         assert_eq!(p.wait(), NativeEventWait::GlobalValueComparison);

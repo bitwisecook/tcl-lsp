@@ -51,7 +51,7 @@ pub(super) fn install_configurable(interp: &mut Interp) {
             interp.native_invocation_dialect(),
             tcl_dialect::model::InvocationRealm::default(),
         )
-        .and_then(tcl_registry::native_tcloo_bootstrap::NativeClassFactoryRecipe::support)
+        .and_then(tcl_native_model::native_tcloo_bootstrap::NativeClassFactoryRecipe::support)
     {
         for receiver in [
             tcl_registry::definer::DefinitionReceiver::Instance,
@@ -128,9 +128,11 @@ pub(super) fn install_configurable(interp: &mut Interp) {
     // so the release gate hides them below their introducing release the way
     // it hides a builtin — real tclsh 8.6.16 has no `oo::configurable`.
     let mut roots = vec![b"::oo::configurable".as_slice(), b"::oo::singleton"];
-    if let Some(recipe) = tcl_registry::native_tcloo_bootstrap::NativeAbstractClassBootstrap::select(
-        interp.native_invocation_dialect(),
-    ) {
+    if let Some(recipe) =
+        tcl_native_model::native_tcloo_bootstrap::NativeAbstractClassBootstrap::select(
+            interp.native_invocation_dialect(),
+        )
+    {
         roots.push(recipe.command().as_bytes());
     }
     for root in roots {

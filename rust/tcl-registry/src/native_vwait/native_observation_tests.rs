@@ -18,11 +18,11 @@
 
 //! Finite ASCII source observations, independent of event runtime capability.
 
-use super::{
-    ArgRole, InvocationArguments, InvocationDialect, NativeVwaitForm, NativeVwaitProtocol,
-};
+use super::{ArgRole, InvocationArguments, NativeVwaitProtocol};
 use crate::native_vwait::NativeVwaitDialect;
 use tcl_dialect::TclVersion;
+use tcl_native_model::InvocationDialect;
+use tcl_native_model::native_vwait::NativeVwaitForm;
 
 fn providers() -> Vec<(&'static str, &'static str, InvocationDialect)> {
     TclVersion::ALL

@@ -29,7 +29,6 @@ use crate::value::Value;
 use std::rc::Rc;
 use tcl_core_types::NameBytes;
 use tcl_dialect::PackagePrefer;
-use tcl_registry::native_event::NativeEventDialect;
 use tcl_registry::special_vars::BootstrapDialect;
 use tcl_runtime_api::{Code, Completion, ROOT_NS};
 
@@ -433,7 +432,7 @@ impl Vm {
                 if let Some(code) = self
                     .actual_native_invocation_dialect()
                     .native_event_protocol()
-                    .and_then(tcl_registry::native_event::NativeEventProtocol::background_prefix_format_code)
+                    .and_then(tcl_native_model::native_event::NativeEventProtocol::background_prefix_format_code)
                 {
                     detail.error_code = tcl_cmd_core::CmdErrorCodeUpdate::Set(code.to_vec());
                 }

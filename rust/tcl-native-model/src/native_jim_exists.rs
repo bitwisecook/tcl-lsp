@@ -41,8 +41,8 @@ pub struct NativeJimExistsProtocol;
 impl NativeJimExistsProtocol {
     /// Original declaration identity for the shared same-object enum cache.
     #[must_use]
-    pub fn table(self) -> tcl_native_model::native_index_lookup::NativeStaticIndexTable {
-        tcl_native_model::native_index_lookup::NativeStaticIndexTable::supported_backend(OPTIONS)
+    pub fn table(self) -> crate::native_index_lookup::NativeStaticIndexTable {
+        crate::native_index_lookup::NativeStaticIndexTable::supported_backend(OPTIONS)
     }
     /// Meaning of the ordinal returned by the actual original enum lookup.
     #[must_use]
@@ -62,16 +62,10 @@ impl NativeJimExistsProtocol {
         b"?-command|-proc|-alias|-channel|-var? name"
     }
 }
-/// [`InvocationDialect`](tcl_native_model::InvocationDialect) selectors for this module's types. The types
-/// live in the registry core, so the selectors are an extension trait.
-pub trait JimExistsDialect {
+impl crate::InvocationDialect {
     /// Actual Jim enum backend selects the matching core existence worker.
     #[must_use]
-    fn native_jim_exists_protocol(self) -> Option<NativeJimExistsProtocol>;
-}
-
-impl JimExistsDialect for tcl_native_model::InvocationDialect {
-    fn native_jim_exists_protocol(self) -> Option<NativeJimExistsProtocol> {
+    pub fn native_jim_exists_protocol(self) -> Option<NativeJimExistsProtocol> {
         self.native_jim_enum_protocol()
             .map(|_| NativeJimExistsProtocol)
     }

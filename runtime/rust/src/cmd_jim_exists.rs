@@ -20,8 +20,7 @@
 use crate::interp::native_arguments::OriginalArguments;
 use crate::interp::{Code, Command, Interp};
 use crate::obj::TclObj;
-use tcl_registry::native_jim_exists::JimExistsDialect;
-use tcl_registry::native_jim_exists::NativeJimExistsKind;
+use tcl_native_model::native_jim_exists::NativeJimExistsKind;
 
 pub(crate) fn install(interpreter: &mut Interp) {
     if interpreter
