@@ -528,10 +528,18 @@ file; this call falls through to the 'unknown' handler."
                 | crate::ir::Statement::ExprEval { expr, .. } = stmt
                 {
                     collect_expr_command_texts(expr, &mut cmd_texts);
+                    cmd_texts.extend(
+                        crate::ir_helpers::expression_command_substitutions(expr, registry, None)
+                            .in_frame_texts,
+                    );
                 }
             }
             if let Some(crate::cfg::Terminator::Branch { condition, .. }) = &block.terminator {
                 collect_expr_command_texts(condition, &mut cmd_texts);
+                cmd_texts.extend(
+                    crate::ir_helpers::expression_command_substitutions(condition, registry, None)
+                        .in_frame_texts,
+                );
             }
         }
         for text in &cmd_texts {
@@ -638,18 +646,13 @@ file; this call falls through to the 'unknown' handler."
             if !var.contains('(') && def_is_element_write(fu, &chain.definition) {
                 continue;
             }
-            // Scope-aliased vars (introduced via ``global`` or
-            // ``upvar``) write through to a different scope — the
-            // local "no use" verdict is unsafe. Policy sets hold *base*
-            // names, so an element symbol (`a(k)`) checks its base too.
+            // Aliases and cross-event names can be read outside this scope.
             let var_base = crate::naming::normalise_var_name(var);
-            if scope_aliases.contains(var) || scope_aliases.contains(var_base) {
-                continue;
-            }
-            // Cross-event vars (iRules ``::when::*`` defs/imports
-            // or ``pkgIndex.tcl`` ``$dir``) may be read in
-            // another event/scope at runtime.
-            if cross_event_vars.contains(var) || cross_event_vars.contains(var_base) {
+            if [var.as_str(), var_base].into_iter().any(|name| {
+                scope_aliases.contains(name)
+                    || fu.cfg.alias_observed_vars.contains(name)
+                    || cross_event_vars.contains(name)
+            }) {
                 continue;
             }
             // Suppress dead stores in SCCP-unreachable blocks —

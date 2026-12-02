@@ -326,6 +326,7 @@ struct RaiseProof<'a> {
     /// Names a scope alias binds, which another frame may unset.
     scope_aliases: HashSet<String>,
     /// Names a module-wide trace guards; a read trace may raise.
+    deferred_reads: Option<&'a crate::ir::DeferredWrites>,
     module_traced: Option<&'a std::collections::BTreeSet<String>>,
     /// Whether every release the profile names creates the cell an `incr`
     /// of an absent place reads (8.5 onwards); 8.4 raises `can't read`.
@@ -454,6 +455,11 @@ impl<'a> RaiseProof<'a> {
             fu,
             scope_aliases: scan_scope_aliases(&fu.cfg, registry),
             module_traced: ctx.ir_module.map(|m| &m.traced_variables),
+            deferred_reads: ctx.ir_module.and_then(|module| {
+                module
+                    .top_level_deferred_reads()
+                    .filter(|_| fu.name == "::top")
+            }),
             incr_creates_absent: ctx
                 .registry
                 .is_some_and(crate::value_transfer::typed_incr_creates_absent),
@@ -1097,6 +1103,12 @@ fn emit_dead_stores_and_unused(
         if store_is_seen_elsewhere(fu, chain, &scope_aliases) {
             continue;
         }
+        if raise_proof
+            .deferred_reads
+            .is_some_and(|reads| reads.may_read(var))
+        {
+            continue;
+        }
         // Traced anywhere in the module, under the canonical `::`-stripped
         // spelling — the store is observed by the trace
         // callback, so it is neither dead nor unused.
@@ -1120,16 +1132,6 @@ fn emit_dead_stores_and_unused(
         // Skip a caller-local passed by name to an upvar
         // callee — the callee consumes it through the alias (O109 / O126).
         if call_by_name.contains(var) || call_by_name.contains(var_base) {
-            continue;
-        }
-        // Skip a caller-local a callee touches through an upvar alias whose
-        // caller-side name is spelled in the CALLEE (`upvar 1 callervar m;
-        // return $m`) or written through `uplevel` — the alias hands the
-        // callee both directions, so no store to it is provably dead
-        // — deleting `set callervar 5` before a `get` that upvar-reads it
-        // changes the program's behaviour.
-        if fu.cfg.alias_observed_vars.contains(var) || fu.cfg.alias_observed_vars.contains(var_base)
-        {
             continue;
         }
         let Some((code, msg)) = dead_chain_code(fu, chain, is_top_level, &textually_referenced)
@@ -1169,6 +1171,8 @@ pub(super) fn store_is_seen_elsewhere(
         var,
     ) || scope_aliases.contains(var)
         || scope_aliases.contains(var_base)
+        || fu.cfg.alias_observed_vars.contains(var)
+        || fu.cfg.alias_observed_vars.contains(var_base)
         || fu.ssa.name_is_observed_by_unseen_call(var, *version)
 }
 
@@ -1423,7 +1427,12 @@ fn run_adce_fixpoint(
                 continue;
             }
             let key = &chain.key;
-            if removed.contains(key) || keep_forever.contains(key) {
+            if removed.contains(key)
+                || keep_forever.contains(key)
+                || raise_proof
+                    .deferred_reads
+                    .is_some_and(|reads| reads.may_read(&key.0))
+            {
                 continue;
             }
             let Some(def_block) = fu.cfg.block_id(&chain.definition.block) else {
@@ -2417,6 +2426,62 @@ mod tests {
                     opt.code,
                     DiagCode::O108 | DiagCode::O109 | DiagCode::O126
                 )),
+                "{source}: {opts:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn qualified_foreach_keeps_body_writes_visible() {
+        for (source, stale_read) in [
+            (
+                "set i 0\nforeach ::x {1 2} { incr i $::x }\nputs $i\n",
+                "puts 0",
+            ),
+            ("set x 42\nforeach ::x {1 2} {}\nputs $x\n", "puts 42"),
+            ("foreach {x ::x} {1 2} {}\nputs $x\n", "puts 1"),
+        ] {
+            let opts = crate::optimiser::optimise(source, &registry());
+            let rewritten = crate::optimiser::apply_optimisations(source, &opts);
+            assert!(!rewritten.contains(stale_read), "{rewritten}");
+            if source.starts_with("set i") {
+                assert!(rewritten.contains("set i 0"), "{rewritten}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_procedure_call_observes_read_only_globals() {
+        for body in [
+            "global g; return $g",
+            "return $::g",
+            "return [set ::g]",
+            "upvar #0 g v; return $v",
+            "return [info exists ::g]",
+        ] {
+            let source = format!(
+                "proc p {{}} {{{body}}}\nset g 6\nset r [p]; puts \"<$r>\"\nset g 123\nset r [p]; puts \"<$r>\"\nunset g\n"
+            );
+            let opts = crate::optimiser::optimise(&source, &registry());
+            assert!(
+                opts.iter().all(|opt| opt.code != DiagCode::O109
+                    || !source[opt.span.start() as usize..opt.span.end() as usize]
+                        .contains("set g 6")),
+                "{source}: {opts:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_deferred_callback_can_read_an_earlier_store() {
+        for source in [
+            "set x 5\nafter 0 {incr x}\nvwait x\nputs $x\n",
+            "set x 5\nafter 0 {puts $x}\nupdate\nset x 6\nputs $x\n",
+        ] {
+            let opts = crate::optimiser::optimise(source, &registry());
+            assert!(
+                opts.iter()
+                    .all(|opt| opt.code != DiagCode::O109 || opt.span.start() != 0),
                 "{source}: {opts:?}"
             );
         }

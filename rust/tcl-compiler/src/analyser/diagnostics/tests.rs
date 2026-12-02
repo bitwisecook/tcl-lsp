@@ -200,6 +200,24 @@ fn w121_flags_noncontiguous_subnet_mask() {
 }
 
 #[test]
+fn nested_welded_brace_reports_e204() {
+    assert!(has_code("puts [list {a b}c]\n", "tcl8.6", "E204"));
+}
+
+#[test]
+fn procedure_body_does_not_duplicate_subnet_warning() {
+    let source = "proc p {} { set m 255.0.255.0; return $m }\n";
+    let diagnostics = Analyser::new().analyse(source, "tcl8.6").diagnostics;
+    assert_eq!(
+        diagnostics
+            .iter()
+            .filter(|diagnostic| diagnostic.code == DiagCode::W121)
+            .count(),
+        2
+    );
+}
+
+#[test]
 fn subnet_mask_helpers() {
     assert!(is_valid_subnet_mask(255, 255, 255, 0));
     assert!(is_valid_subnet_mask(0, 0, 0, 0));
@@ -5507,6 +5525,7 @@ fn emit_cfg_ssa_diagnostics_w220_suppressed_for_substitution_hidden_reads() {
     for src in [
         // read in an `if` condition substitution
         "proc f {} { set x 1\nif {[string length $x]} { puts hi } }",
+        "proc q {} { set s abc; if {[expr {[string length $s] * 2}] == 6} {return yes}; return no }",
         // read in an expr value substitution
         "proc f {} { set x 1\nset y [expr {[string length $x]}]\nreturn $y }",
         // read-modify-write buried in a substitution keeps the feed alive
@@ -5554,6 +5573,13 @@ fn emit_cfg_ssa_diagnostics_w220_dead_store_overwritten() {
 }
 
 #[test]
+fn w220_counts_computed_array_index_reads() {
+    let src = "array set a {x 1}\nset k x\nputs $a($k)";
+    assert!(!has_code(src, "tcl8.6", "W220"));
+    assert!(!has_code(src, "tcl8.6", "W211"));
+}
+
+#[test]
 fn w220_array_element_overwrite_not_dead() {
     // `set a(k) 1` is NOT a dead store even
     // though the later `set a(j) 2` bumps the name-level SSA version of the
@@ -5568,6 +5594,20 @@ fn w220_array_element_overwrite_not_dead() {
         "no W220 expected — a(k) is read by `puts $a(k)`; got {:?}",
         r.diagnostics,
     );
+}
+
+#[test]
+fn w220_counts_caller_frame_reads_through_upvar() {
+    let src = "proc p {} {upvar 1 go go; while {$go} {set go 0}}\nset go 1\np";
+    assert!(!has_code(src, "tcl8.6", "W220"));
+}
+
+#[test]
+fn w220_keeps_local_read_after_same_named_namespace_write() {
+    let src = "namespace eval ns {variable n 0; proc inc {} {variable n; incr n}}\n\
+               proc q {} {set n 1; ns::inc; return $n}\n\
+               puts [q]";
+    assert!(!has_code(src, "tcl8.6", "W220"));
 }
 
 #[test]

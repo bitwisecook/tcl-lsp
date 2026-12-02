@@ -1253,10 +1253,7 @@ fn escaping_names(
     owned: Option<&HashSet<String>>,
 ) -> HashSet<String> {
     let mut escaping = crate::var_observability::analyse_var_observability(cfg, trace.registry)
-        .escaping_var_names();
-    if let Some(owned) = owned {
-        escaping.retain(|name| !owned.contains(name));
-    }
+        .escaping_var_names_with_owned(owned);
     escaping.extend(extra_escaping.iter().cloned());
     trace.extend_module_escaping(&mut escaping);
     escaping
@@ -6169,6 +6166,34 @@ mod tests {
         assert_eq!(values.get(&(x, 2)), Some(&LatticeValue::Overdefined));
     }
 
+    #[test]
+    fn a_callees_namespace_eval_can_change_a_global_branch() {
+        let cu = cu(
+            "set done 0\nproc p {} {namespace eval :: {set done 1}}\np\nif {$done eq 0} {puts zero} else {puts changed}",
+        );
+        assert!(cu.top_level.sccp.constant_branches.is_empty());
+    }
+
+    #[test]
+    fn a_same_frame_upvar_alias_can_change_a_branch_or_loop_condition() {
+        let procedure = cu(
+            "proc p {} {set go 1; upvar 0 go alias; set alias 0; if {$go} {puts a} else {puts b}}\np",
+        );
+        assert!(
+            procedure
+                .function("::p")
+                .expect("procedure analysed")
+                .sccp
+                .constant_branches
+                .is_empty()
+        );
+
+        let top = cu(
+            "set go 1\nif {[gets stdin] eq \"q\"} {upvar 0 go alias; set alias 0}\nwhile {$go} {puts x}",
+        );
+        assert!(top.top_level.sccp.constant_branches.is_empty());
+    }
+
     /// A call to a command the module cannot see may create or destroy a plain
     /// top-level name as it may a `::` one, and a procedure's local through
     /// `upvar 1`, so `[info exists]` after it decides nothing; a call the
@@ -7431,10 +7456,17 @@ mod tests {
         // assigned, so over `a b` the first binder, `v`, holds `a`.
         let mut ssa = bare_ssa();
         let mut stmt = foreach_stmt(&mut ssa, "v", "a b", 1);
-        let Statement::Call { defs, .. } = &mut stmt.statement else {
+        let Statement::Call {
+            defs,
+            foreach_groups,
+            ..
+        } = &mut stmt.statement
+        else {
             panic!();
         };
         defs.push("w".into());
+        *foreach_groups = Some(vec![2]);
+        stmt.defs.insert(ssa.intern_var("w"), 1);
         let result = evaluate_pristine(&stmt, &HashMap::new(), &ssa, FoldPolicy::default());
         assert_eq!(result, LatticeValue::Const(ConstValue::String("a".into())));
     }

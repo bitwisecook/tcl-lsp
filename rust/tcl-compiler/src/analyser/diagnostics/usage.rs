@@ -524,11 +524,23 @@ Use braces: {{ \u{2026} }}"
     /// almost certainly a mistake.
     pub(in crate::analyser) fn emit_w121_invalid_subnet_mask(
         &mut self,
+        command: &str,
         args: &[String],
         arg_tokens: &[tcl_lexer::Token],
     ) {
+        let body_args = self.registry.as_ref().map_or_default(|registry| {
+            let args: Vec<_> = args.iter().map(String::as_str).collect();
+            self.command_surface(registry).arg_indices_for_role(
+                command,
+                &args,
+                tcl_registry::ArgRole::Body,
+            )
+        });
         let mut seen: FxHashSet<u32> = FxHashSet::default();
-        for (tok, text) in arg_tokens.iter().zip(args.iter()) {
+        for (index, (tok, text)) in arg_tokens.iter().zip(args.iter()).enumerate() {
+            if body_args.contains(&index) {
+                continue;
+            }
             if seen.contains(&tok.span.start()) {
                 continue;
             }

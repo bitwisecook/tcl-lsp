@@ -1896,9 +1896,20 @@ pub struct DeferredWrites {
     /// A callback writes, destroys or binds a name computed at run time, so
     /// any variable may change at any time.
     pub any: bool,
+    /// The base names callbacks may observe in their global frame.
+    pub reads: std::collections::BTreeSet<String>,
+    /// A callback observes a name computed at run time.
+    pub reads_any: bool,
 }
 
 impl DeferredWrites {
+    /// Whether a callback may observe the given variable.
+    #[must_use]
+    pub fn may_read(&self, name: &str) -> bool {
+        let base = crate::sccp::place_base(name).trim_start_matches("::");
+        self.any || self.reads_any || self.reads.contains(base)
+    }
+
     /// Whether no callback script of the module writes anything.
     #[must_use]
     pub fn is_clear(&self) -> bool {
@@ -1910,6 +1921,8 @@ impl DeferredWrites {
 pub static NO_DEFERRED_WRITES: DeferredWrites = DeferredWrites {
     names: std::collections::BTreeSet::new(),
     any: false,
+    reads: std::collections::BTreeSet::new(),
+    reads_any: false,
 };
 
 /// A top-level module: procedures + top-level script.
@@ -2143,6 +2156,10 @@ fn execution_namespace_for_qname(qname: &str) -> String {
 }
 
 impl Module {
+    pub(crate) fn top_level_deferred_reads(&self) -> Option<&DeferredWrites> {
+        (self.top_level_kind == TopLevelKind::Script).then_some(&self.deferred_writes)
+    }
+
     /// The source text the module was lowered from, without the definitions
     /// the inliner appended ([`ReferenceBodies`]).
     #[must_use]

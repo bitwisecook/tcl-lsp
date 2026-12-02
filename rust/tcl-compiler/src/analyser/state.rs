@@ -2414,7 +2414,7 @@ impl Analyser {
             ),
             self.lexer_config(),
         );
-        let Ok((_tokens, warnings)) = lexer.tokenise_all_with_warnings() else {
+        let Ok((tokens, warnings)) = lexer.tokenise_all_with_warnings() else {
             return;
         };
         for w in warnings {
@@ -2433,6 +2433,35 @@ impl Analyser {
                     code,
                     Span::new(w.offset, w.offset),
                     w.message,
+                    super::types::Severity::Error,
+                ));
+        }
+        // The flat warning stream does not descend into command substitutions.
+        // Parse cuts do, while retaining the document's original offsets.
+        let commands = tcl_lexer::group_commands(&tokens, &self.source, self.file_lexer_config());
+        let cuts =
+            tcl_lexer::parse_cuts_in(&commands, &tokens, &self.source, self.file_lexer_config());
+        let mut emitted: HashSet<_> = self
+            .result
+            .diagnostics
+            .iter()
+            .map(|diagnostic| (diagnostic.code, diagnostic.span.start()))
+            .collect();
+        for cut in cuts {
+            let code = match cut.message {
+                tcl_lexer::EXTRA_AFTER_CLOSE_BRACE => DiagCode::E204,
+                tcl_lexer::EXTRA_AFTER_CLOSE_QUOTE => DiagCode::E205,
+                _ => continue,
+            };
+            if !emitted.insert((code, cut.offset)) {
+                continue;
+            }
+            self.result
+                .diagnostics
+                .push(crate::analyser::types::Diagnostic::new(
+                    code,
+                    Span::new(cut.offset, cut.offset),
+                    cut.message.to_owned(),
                     super::types::Severity::Error,
                 ));
         }

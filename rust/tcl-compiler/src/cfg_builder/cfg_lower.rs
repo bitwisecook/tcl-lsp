@@ -628,7 +628,7 @@ impl CfgBuilder<'_> {
         // group's vars; ``foreach_groups`` records the size of
         // each group so the codegen can reconstruct the original
         // ``var-list`` ↔ ``list-arg`` pairing.
-        let all_vars: Vec<String> = iterators.iter().flat_map(|it| it.vars.clone()).collect();
+        let all_vars = self.foreach_definitions(iterators);
         let group_sizes: Vec<usize> = iterators.iter().map(|it| it.vars.len()).collect();
         let list_args: Vec<String> = iterators.iter().map(|it| it.list_arg.clone()).collect();
 
@@ -732,6 +732,26 @@ impl CfgBuilder<'_> {
 
         self.record_loop(stmt, block_name, &end_block);
         end_block
+    }
+
+    fn foreach_definitions(&self, iterators: &[crate::ir::ForeachIterator]) -> Vec<String> {
+        let mut all_vars: Vec<String> = iterators.iter().flat_map(|it| it.vars.clone()).collect();
+        if self.faithful_exceptions
+            && !self.is_proc_body
+            && let crate::ir::ExecutionNamespace::Exact(namespace) = &self.invocation_namespace
+        {
+            // In the namespace frame, a binder qualified into that namespace
+            // also changes the same cell's bare spelling.
+            let aliases: std::collections::BTreeSet<_> = all_vars
+                .iter()
+                .filter(|name| name.starts_with("::"))
+                .map(|name| tcl_syntax::naming::key_holder_and_tail(name))
+                .filter(|(holder, tail)| *holder == namespace.as_str() && !tail.is_empty())
+                .map(|(_, tail)| tail.to_owned())
+                .collect();
+            all_vars.extend(aliases);
+        }
+        all_vars
     }
 
     // switch
