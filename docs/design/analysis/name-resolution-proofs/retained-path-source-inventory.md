@@ -110,4 +110,4 @@ The ordinary446 regression is the unchanged `document_links::tests::original_nam
 - [rust/tcl-registry/src/value_transfer](../../../../rust/tcl-registry/src/value_transfer)
 - [rust/tcl-registry/src/value_transfer/path](../../../../rust/tcl-registry/src/value_transfer/path)
 - [rust/tcl-compiler/src/auto_path_eval](../../../../rust/tcl-compiler/src/auto_path_eval)
-- [rust/tcl-compiler/src/auto_path_eval/source_expression](../../../../rust/tcl-compiler/src/auto_path_eval/source_expression)
+- [rust/tcl-compiler/src/auto_path_eval/source_expression](https://github.com/bitwisecook/tcl-lsp/tree/a85965e777483be435e84de8d13809f078a6443c/rust/tcl-compiler/src/auto_path_eval/source_expression) (historical source; current coverage may differ)
