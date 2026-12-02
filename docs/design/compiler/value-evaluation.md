@@ -238,7 +238,7 @@ default it was not asked for.
   byte array has no lossless spelling and 8.x reads text in the system
   encoding; a command that declares no route keeps its `const_fold`
   callback.
-- **The oracle.** `rust/tcl-registry/tests/it_4/differential_fold.rs` runs every
+- **The oracle.** `rust/tcl-registry-it/tests/it_4/differential_fold.rs` runs every
   fold against a real `tclsh`; the fuzzer pairs `tclvm`, `runtime-rust`,
   and `tclsh`, with the rule that a two-way native pair has no oracle
   ([differential-fuzzing.md](../contracts/differential-fuzzing.md)).
@@ -2229,7 +2229,7 @@ implementation against the library's real behaviour.
 
 ## Test anchors
 
-- `rust/tcl-registry/tests/it_4/differential_fold.rs` — every fold against a real `tclsh`, per release found on `PATH`
+- `rust/tcl-registry-it/tests/it_4/differential_fold.rs` — every fold against a real `tclsh`, per release found on `PATH`
 - `rust/tcl-spec-hooks-it/tests/it_3/const_fold_e2e.rs` — O129 driven by a `.tclspec` body
 - `rust/tcl-spec-hooks-it/tests/it_3/containment_e2e.rs` — the budget, quarantine, and poison paths the route's isolation rule extends
 - `rust/tcl-spectcl-it/tests/spec_corpus.rs` — every shipped pack's hooks through the sandboxed host at budget: a loading and containment gate, not a value oracle

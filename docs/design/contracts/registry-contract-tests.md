@@ -29,7 +29,7 @@ through the registry.
 
 Presence is asserted **directly against the in-process registry** — no JSON
 wire, no golden dump to regenerate — in
-`rust/tcl-registry/tests/it_3/registry_commands.rs` and
+`rust/tcl-registry-it/tests/it_3/registry_commands.rs` and
 `rust/tcl-spectcl-it/tests/it_5/registry_sweep.rs`.
 
 A golden-CSV safety net is deliberately *not* used. Comparing the live

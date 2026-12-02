@@ -409,7 +409,7 @@ BPF lowering-time measurement was not taken.
 
 **Verification.**
 
-- *Contract tests on the public API* (`tcl-registry/tests/it_5/surface_hooks.rs`):
+- *Contract tests on the public API* (`tcl-registry-it/tests/it_5/surface_hooks.rs`):
   the `try` registration matches every `try` spec and selects a literal
   `try` call's clauses; the `if` registrations agree with the `if` spec's
   clause check, give the C 8.4 compile message and BPF's condition/body

@@ -20,6 +20,7 @@ rust/tcl-bigip-query-it
 rust/tcl-bigip-schema
 rust/tcl-bytecode
 rust/tcl-bytecode-tables
+rust/tcl-catalogue
 rust/tcl-cli
 rust/tcl-cli-support
 rust/tcl-cli-support-it
@@ -66,6 +67,7 @@ rust/tcl-pkg-model
 rust/tcl-platform
 rust/tcl-regex
 rust/tcl-registry
+rust/tcl-registry-it
 rust/tcl-runtime-api
 rust/tcl-sandbox
 rust/tcl-source

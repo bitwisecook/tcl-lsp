@@ -1514,7 +1514,7 @@ that every option with an `effect` names a declared family
 (`every_option_effect_names_a_declared_family`) and that a family's `base`
 mentions only axes its options mention
 (`a_family_base_mentions_only_axes_its_options_mention`);
-`rust/tcl-registry/tests/it_5/tcl91_dialect.rs` pins the positive family's
+`rust/tcl-registry-it/tests/it_5/tcl91_dialect.rs` pins the positive family's
 availability; and `rust/tcl-compiler/src/analyser/diagnostics/tests.rs`'s
 `w147_reports_mixed_subst_switch_families` pins the mixed-family error
 tclsh 9.1 raises.
@@ -2494,7 +2494,7 @@ flowchart LR
 - `rust/tcl-spec-studio-it/tests/it_4/spectcl_roundtrip.rs` — the round trip that carries `semantic_operation`, `definition_body` and `alias_of` (`alias_of_survives_the_round_trip`) with no `GAPS` row
 - `rust/tcl-spec-studio-it/tests/it_4/option_row_editing.rs` — the option-row form with `-effect` and `option_effect_family`
 - `rust/tcl-spectcl-it/tests/it_5/registry_sweep.rs` — the descriptor agreement rules, beside `repeated_arg_layouts_never_pair_conditional_binding_with_an_ssa_def_role`, and `the_extension_default_is_at_the_top_of_every_axis`
-- `rust/tcl-registry/tests/it_5/tcl91_dialect.rs` — the availability of `subst`'s positive option family
+- `rust/tcl-registry-it/tests/it_5/tcl91_dialect.rs` — the availability of `subst`'s positive option family
 - `rust/tcl-compiler-it/tests/it_4/mro_lattice_adversarial.rs`, `analyser.rs`, `cfg.rs` — the hierarchy, member, and clause behavioural parity gates
 - `rust/tcl-lsp-server/tests/preview_tickets_e2e.rs` — the definer spelling that reaches every provider with no consumer edit
 - `rust/tcl-cshim-it/tests/it_5/pkga_e2e.rs` — the byte-for-byte expectations captured against Tcl 9.0.4's own `tcl.h`, the shared conformance vectors for both C legs, `the_loaded_report_bridges_to_the_default_fact`, the shim's report declared at the extension default, and `load_through_the_host_bridge_defines_the_commands` with `the_same_vectors_run_through_the_host_load_bridge`, the host's `load`

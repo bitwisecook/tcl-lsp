@@ -468,7 +468,7 @@ and the doctests of `tcl-registry`, `tcl-compiler` and `tcl-lsp-core` a hidden
   `known_in_any_dialect`, `providers_in_any_dialect`, `taint_source` and
   `spec_packs_of`, plus the hidden list. Base and this step differ only in
   decision 7's five lines (53,671 lines compared).
-- *Loud failure:* `tcl-registry/tests/install_contract.rs` (no harness
+- *Loud failure:* `tcl-catalogue/tests/install_contract.rs` (no harness
   install) checks the panic message, `from_surfaces` without an install,
   idempotence and `InstallConflict`.
 - *Entry points:* `tests/installs_surfaces.rs` in `tcl-cli`, `f5-cli`,
@@ -524,11 +524,11 @@ hosts of the server, the explorer and Spec Studio (which gain a direct
 process that links `tcl-spectcl` but installs `SHIPPED` has no Jim commands
 and no Jim rosters; that is the entry point's choice, not a reader's.
 
-**The Jim tests install their own list.** `tcl-spectcl/tests/jim/` and
+**The Jim tests install their own list.** `tcl-spectcl-it/tests/jim/` and
 `tcl-compiler-it/tests/jim/` are harnesses with no start-up install: each test
 installs `SURFACES` first. The `tcl-spectcl` Jim modules moved there from
 `it_2` and `it_4`; the `tcl-compiler-it` `spectcl_seeded_tests!` bodies moved
-from `it_4`. `tcl-registry/tests/family_surface.rs` installs `SHIPPED` plus a
+from `it_4`. `tcl-registry-it/tests/family_surface.rs` installs `SHIPPED` plus a
 probe family surface and replaces the registry's own core-surface unit tests
 (the pack-row ranking test stays a unit test over the store builder).
 
@@ -573,7 +573,7 @@ with nothing.
 - *The checks still see a missing install.* Every `installs_surfaces` test
   starts its binary with the variable removed (checked: with `xtask-backing`'s
   install taken out its test fails with `NOT_INSTALLED`, as does `tcl`'s).
-  `tcl-registry/tests/install_contract.rs` runs each case in a child process
+  `tcl-catalogue/tests/install_contract.rs` runs each case in a child process
   of its own harness, with the variable removed and with it set.
 - *`cargo run` falls back too.* A binary run through cargo (`cargo run`,
   `cargo xtask`) installs `SHIPPED` on an uninstalled read, so in everyday
