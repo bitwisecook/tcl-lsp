@@ -29,23 +29,6 @@
 
 use tcl_lexer::Span;
 
-/// Opening minus closing braces in `text`, skipping backslash-escaped ones.
-fn brace_balance(text: &str) -> i64 {
-    let mut balance = 0i64;
-    let mut bytes = text.bytes();
-    while let Some(byte) = bytes.next() {
-        match byte {
-            b'\\' => {
-                bytes.next();
-            }
-            b'{' => balance += 1,
-            b'}' => balance -= 1,
-            _ => {}
-        }
-    }
-    balance
-}
-
 /// Return the source text enclosed by `body_span`, stripped of
 /// its outer braces, leading newline, trailing whitespace, and
 /// re-indented to match `stmt_span`'s column.
@@ -75,13 +58,12 @@ pub fn extract_body_text(source: &str, body_span: Span, stmt_span: Span) -> Stri
 
     // Strip one level of braces. The span may stop at the body's last inner
     // character rather than on its closer, so a trailing `}` is the outer
-    // closer only when the text after the opener is one `}` short of
-    // balanced: `{for … {}}` ending at the inner `}` keeps it (#2383).
-    if let Some(inner) = text.strip_prefix('{') {
+    // closer only when the whole text is one braced word: `{for … {}}` ending
+    // at the inner `}` keeps it (#2383).
+    if let Some(inner) = tcl_syntax::word_rules::whole_braced_word(text) {
         text = inner;
-        if text.ends_with('}') && brace_balance(text) < 0 {
-            text = &text[..text.len() - 1];
-        }
+    } else if let Some(inner) = text.strip_prefix('{') {
+        text = inner;
     }
 
     // Strip a single leading newline.

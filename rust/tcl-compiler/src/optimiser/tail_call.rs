@@ -91,7 +91,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         let self_names = self_name_variants(qname);
         // `tailcall` replaces the frame, so a body that reaches its caller's
         // frame would reach a different one (#2522).
-        let emit_o121 = emit_o121 && !reaches_caller_frame(proc);
+        let emit_o121 = emit_o121 && !reaches_caller_frame(ctx, proc);
         let mut sites: Vec<TailSite> = Vec::new();
         collect_tail_sites(ctx, &proc.body, &self_names, proc, &mut sites, emit_o121, 0);
 
@@ -181,7 +181,7 @@ fn emit_loop_conversion(
     // again instead of leaving the procedure (#2411); and a body that
     // reaches its caller's frame sees a different frame once its recursion
     // is a loop (#2522).
-    if !always_leaves(&proc.body, sites) || reaches_caller_frame(proc) {
+    if !always_leaves(&proc.body, sites) || reaches_caller_frame(ctx, proc) {
         return;
     }
     // Every tail-call site must pass exactly `params.len()` args
@@ -262,14 +262,14 @@ fn emit_loop_conversion(
     ));
 }
 
-/// Whether `proc`'s body names its caller's frame or its own depth, which
-/// a loop or a `tailcall` changes.
-fn reaches_caller_frame(proc: &Procedure) -> bool {
-    proc.body_source.as_deref().is_some_and(|body| {
-        ["upvar", "uplevel", "info level", "info frame"]
-            .iter()
-            .any(|word| body.contains(word))
-    })
+/// Whether `proc`'s body reaches a frame other than its own or asks its
+/// depth (`upvar`, `uplevel`, `info level`, …, as the registry's frame-reach
+/// traits say), which a loop or a `tailcall` changes.
+fn reaches_caller_frame(ctx: &PassContext<'_>, proc: &Procedure) -> bool {
+    let registry = ctx
+        .registry
+        .unwrap_or_else(|| tcl_registry::default_registry());
+    crate::inline_uplevel::body_has_frame_reach(&proc.body, registry)
 }
 
 /// Whether every path through `script` ends in a `return` or one of the

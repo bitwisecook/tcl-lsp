@@ -2615,50 +2615,40 @@ fn is_whole_word_cmd_subst(inside: &str) -> bool {
 /// carrying `$`, `[`, `]`, `\`, or `"` is left unfolded.  `$var`
 /// substitutions and any non-foldable `[cmd]` are kept verbatim; at
 /// least one successful fold is required to emit.
-/// Whether splicing `result` directly after `prefix` would let a
-/// variable-width backslash escape ending `prefix` (`\x41`, `\u4`, `\12`)
-/// read the result's leading digits as more of its own: the substitution
-/// boundary ends the escape, the spliced text would not (#2434).
-fn escape_would_absorb(prefix: &str, result: &str) -> bool {
-    let Some(&first) = result.as_bytes().first() else {
-        return false;
+/// Whether splicing `result` directly after `prefix` would let a backslash
+/// escape in `prefix` (`\x41` under 8.4/8.5, `\u4`, `\12`) read the result's
+/// leading characters as more of its own: the substitution boundary ends the
+/// escape, the spliced text would not (#2434). Measured by the lexer's escape
+/// extents under the target release, or under every grammar when the target
+/// names none.
+fn escape_would_absorb(
+    prefix: &str,
+    result: &str,
+    config: tcl_lexer::LexerConfig,
+    dialect: Option<&tcl_dialect::DialectProfile>,
+) -> bool {
+    let pinned = [config.escapes];
+    let grammars = if dialect
+        .and_then(tcl_dialect::DialectProfile::runtime_version)
+        .is_some()
+    {
+        pinned.as_slice()
+    } else {
+        tcl_dialect::EscapeSyntax::ALL
     };
-    let bytes = prefix.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] != b'\\' {
-            i += 1;
-            continue;
+    let joined = format!("{prefix}{result}");
+    grammars.iter().any(|&escapes| {
+        let mut i = 0;
+        while let Some(offset) = prefix.get(i..).and_then(|rest| rest.find('\\')) {
+            let start = i + offset;
+            let end = tcl_lexer::backslash_escape_end_in(&joined, start, escapes);
+            if end > prefix.len() {
+                return true;
+            }
+            i = end.max(start + 1);
         }
-        let Some(&kind) = bytes.get(i + 1) else {
-            return false;
-        };
-        let rest = &bytes[i + 2..];
-        let reaches = match kind {
-            b'x' => rest.iter().all(u8::is_ascii_hexdigit) && first.is_ascii_hexdigit(),
-            b'u' => {
-                rest.len() < 4
-                    && rest.iter().all(u8::is_ascii_hexdigit)
-                    && first.is_ascii_hexdigit()
-            }
-            b'U' => {
-                rest.len() < 8
-                    && rest.iter().all(u8::is_ascii_hexdigit)
-                    && first.is_ascii_hexdigit()
-            }
-            b'0'..=b'7' => {
-                rest.len() < 2
-                    && rest.iter().all(|b| matches!(b, b'0'..=b'7'))
-                    && matches!(first, b'0'..=b'7')
-            }
-            _ => false,
-        };
-        if reaches {
-            return true;
-        }
-        i += 2;
-    }
-    false
+        false
+    })
 }
 
 fn visit_string_interpolation_cmd_subs(
@@ -2734,7 +2724,12 @@ fn visit_string_interpolation_cmd_subs(
                     if !result
                         .bytes()
                         .any(|b| matches!(b, b'$' | b'[' | b']' | b'\\' | b'"'))
-                        && !escape_would_absorb(&inside[last..start], &result)
+                        && !escape_would_absorb(
+                            &inside[last..start],
+                            &result,
+                            tcl_lexer::LexerConfig::for_profile(ctx.dialect),
+                            ctx.dialect,
+                        )
                     {
                         out.push_str(&inside[last..start]);
                         out.push_str(&result);
@@ -4659,6 +4654,10 @@ mod tests {
         assert!(folds("tcl8.4", reverse).is_empty());
         assert_eq!(folds("tcl8.5", reverse), vec!["cba".to_string()]);
         assert_eq!(folds("tcl8.6", cat), vec!["abc".to_string()]);
+        // #2434: 8.4 and 8.5 read every hex digit after `\x`; 8.6 reads two.
+        let escaped = "puts \"\\x41[string length abc]\"";
+        assert!(folds("tcl8.4", escaped).is_empty());
+        assert_eq!(folds("tcl8.6", escaped), vec!["\"\\x413\"".to_string()]);
     }
 
     #[test]
