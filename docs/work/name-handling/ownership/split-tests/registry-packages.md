@@ -565,3 +565,5 @@ R264-G1 adds two no-install handler-chain cases with public detached links and c
 R264-G6 adds three tcltest lifecycle selection cases. Preserve SHIPPED, exact option-value/invalid/dynamic controls and selected operand positions; narrower installation and the extracted helper remain unverified.
 
 R264-G3 includes four generic provider-relation cases. Preserve SHIPPED, the installed provider universe and exact Tcl/Jim/Tk/Expect/F5 context controls; package metadata is input to the relationship query. The no-install package-hosting sibling remains separate.
+
+R264-G34 groups two installed Jim descriptor candidates in a proposed `tcl-dialect-jim-it` harness. Preserve SHIPPED, Jim arithmetic arities, package inventory and list/names controls. The narrower closure and extracted public fixture remain unverified; compiled InvocationDialect metadata does not itself require installation.
