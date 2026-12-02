@@ -31,7 +31,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
 use anyhow::{Context, Result, bail};
-use jiff::Timestamp;
+use jiff::{RoundMode, Span, SpanRound, Timestamp, Unit};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -194,8 +194,19 @@ fn validate_manifest(root: &Path, manifest: &Value, max_age_days: Option<u64>) -
     }
     if let Some(max_age_days) = max_age_days {
         let oldest = oldest_retrieval.expect("sources is non-empty");
-        let age_days = Timestamp::now().duration_since(oldest).as_secs() / 86_400;
-        if age_days > i64::try_from(max_age_days).unwrap_or(i64::MAX) {
+        let elapsed = Span::try_from(Timestamp::now().duration_since(oldest))
+            .and_then(|span| {
+                span.round(
+                    SpanRound::new()
+                        .largest(Unit::Day)
+                        .smallest(Unit::Day)
+                        .mode(RoundMode::Trunc)
+                        .days_are_24_hours(),
+                )
+            })
+            .context("measuring the source data's age")?;
+        let age_days = elapsed.get_days();
+        if i64::from(age_days) > i64::try_from(max_age_days).unwrap_or(i64::MAX) {
             bail!(
                 "SslicTcl source data is {age_days} days old (oldest retrieval {oldest}); refresh it with make update-source-data, or set SSLICTCL_SOURCE_DATA_WAIVER with a documented reason"
             );
