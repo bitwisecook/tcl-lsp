@@ -942,7 +942,6 @@ impl BodyExecutionSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::CommandRegistry;
 
     #[test]
     fn deferred_global_entry_keeps_the_authored_native_family() {
