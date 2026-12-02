@@ -138,6 +138,14 @@ fn transforms_are_populated() {
         ),
         Some(TaintColour::CRLF_FREE.union(TaintColour::HTML_ESCAPED))
     );
+    // Tcl folds `\<newline>` in a braced word to one space, shifting the
+    // pairs: this mapping turns `&amp;svg/onload=alert()&lt;` back into
+    // `<svg/onload=alert()>` (tclsh 8.4 and 9.1), so it proves nothing.
+    let shifted = "{0\\\n1 2 & &amp; < &lt; > &gt; {\"} &quot; ' &#39; 3\\\n4 5}";
+    assert_eq!(
+        taint_transform_for_call(&registry, "string", &["map", shifted, "$x"]),
+        None
+    );
     for partial in [
         "{< &lt; > &gt;}",
         r#"{& & < &lt; > &gt; {"} &quot; ' &#39;}"#,

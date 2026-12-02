@@ -1017,9 +1017,14 @@ fn braced_mapping<'a>(args: &[&'a str]) -> Option<&'a str> {
     if rest.len() != mapping_idx + 2 {
         return None;
     }
-    rest[mapping_idx]
+    let inner = rest[mapping_idx]
         .strip_prefix('{')
-        .and_then(|w| w.strip_suffix('}'))
+        .and_then(|w| w.strip_suffix('}'))?;
+    // C Tcl folds each backslash-newline in a braced word to one space before
+    // the command sees it, which can split an element and shift every later
+    // key/value pair; Jim keeps the bytes. Neither reading is the raw text
+    // list-parsed here, so a mapping with a continuation proves nothing.
+    (!inner.contains("\\\n")).then_some(inner)
 }
 
 /// The `string map` colours an evaluated mapping list proves.
