@@ -1357,6 +1357,7 @@ impl crate::ir::Module {
     /// cannot select its purpose; Native entries still need a separate token
     /// owner before any trace absence is usable.
     #[doc(hidden)]
+    #[must_use]
     pub fn original_invocation_source_purpose(
         &self,
         registry: tcl_registry::facts::FactView<'_>,

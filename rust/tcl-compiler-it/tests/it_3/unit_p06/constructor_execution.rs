@@ -160,8 +160,8 @@ fn inherited_lifecycle_uses_declaring_provider_and_actual_receiver() {
             let invocation = bindings.invocation_at_source("C", factory);
             let (provider, entry, _) = invocation
                 .constructor_entry(
-                    (&tcl_registry::CommandRegistry::build_default()
-                        .project_for_profile(tcl_dialect::DialectProfile::find(profile).unwrap()))
+                    tcl_registry::CommandRegistry::build_default()
+                        .project_for_profile(tcl_dialect::DialectProfile::find(profile).unwrap())
                         .facts(),
                 )
                 .expect(&source);

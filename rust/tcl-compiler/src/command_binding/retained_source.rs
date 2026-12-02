@@ -511,6 +511,7 @@ impl RetainedSourceModuleBindings {
     /// Check the same exact original Module inputs without deriving a clone.
     /// This is a source-owner join, independently of any reached dispatch.
     #[doc(hidden)]
+    #[must_use]
     pub fn matches_module(&self, module: &Module, registry: FactView<'_>) -> bool {
         self.source == module.source
             && self.entry == module.source_entry
@@ -527,6 +528,7 @@ impl RetainedSourceModuleBindings {
     /// Original top-level source namespace for artifact geometry. Reporting
     /// labels cannot select it; runtime admission remains independent.
     #[doc(hidden)]
+    #[must_use]
     pub fn original_top_namespace_for_module(
         &self,
         module: &Module,

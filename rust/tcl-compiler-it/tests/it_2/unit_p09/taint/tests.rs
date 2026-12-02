@@ -846,8 +846,8 @@ mod apply_module_variable_traces_tests {
         crate::install_surfaces();
         let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
             "proc p {} { trace add variable t write cb\nset t 1\nputs $t }",
-            (&CommandRegistry::build_default()
-                .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap()))
+            CommandRegistry::build_default()
+                .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap())
                 .facts(),
             false,
         );

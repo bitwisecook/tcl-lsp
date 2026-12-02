@@ -129,53 +129,24 @@ fn original_name_data_refuses_foreign_or_changed_whole_source_owners() {
     crate::install_surfaces();
     let (context, module) = original_module("set {a($key)} 1");
     let original = tokens(&module);
+    let facts = context.commands().facts();
     assert_eq!(
-        original_literal_argument_data_for_module(context.commands().facts(), &module, original, 0,)
-            .as_deref(),
+        original_literal_argument_data_for_module(facts, &module, original, 0,).as_deref(),
         Some("a($key)")
     );
     let mut missing = module.clone();
     missing.retained_source_bindings = None;
-    assert!(
-        original_literal_argument_data_for_module(
-            context.commands().facts(),
-            &missing,
-            original,
-            0
-        )
-        .is_none()
-    );
+    assert!(original_literal_argument_data_for_module(facts, &missing, original, 0).is_none());
     let mut changed = module.clone();
     changed.source = tcl_lexer::SourceImage::document("set other 1");
-    assert!(
-        original_literal_argument_data_for_module(
-            context.commands().facts(),
-            &changed,
-            original,
-            0
-        )
-        .is_none()
-    );
+    assert!(original_literal_argument_data_for_module(facts, &changed, original, 0).is_none());
     let mut grammar = module.clone();
     grammar.lexer_config.strict_quoting = !grammar.lexer_config.strict_quoting;
-    assert!(
-        original_literal_argument_data_for_module(
-            context.commands().facts(),
-            &grammar,
-            original,
-            0
-        )
-        .is_none()
-    );
+    assert!(original_literal_argument_data_for_module(facts, &grammar, original, 0).is_none());
     let (_, foreign_module) = original_module("set {a($key)} 1");
     assert!(
-        original_literal_argument_data_for_module(
-            context.commands().facts(),
-            &module,
-            tokens(&foreign_module),
-            0
-        )
-        .is_none()
+        original_literal_argument_data_for_module(facts, &module, tokens(&foreign_module), 0)
+            .is_none()
     );
     let foreign_registry = CommandRegistry::build_default();
     assert!(
@@ -184,51 +155,18 @@ fn original_name_data_refuses_foreign_or_changed_whole_source_owners() {
     );
     let mut no_input = module.clone();
     no_input.source_metadata_input = None;
-    assert!(
-        original_literal_argument_data_for_module(
-            context.commands().facts(),
-            &no_input,
-            original,
-            0
-        )
-        .is_none()
-    );
+    assert!(original_literal_argument_data_for_module(facts, &no_input, original, 0).is_none());
     let mut synthetic = original.clone();
     synthetic.synthetic = Some(tcl_compiler::ir::SyntheticMarker::EvaluatedWrapper);
-    assert!(
-        original_literal_argument_data_for_module(
-            context.commands().facts(),
-            &module,
-            &synthetic,
-            0
-        )
-        .is_none()
-    );
+    assert!(original_literal_argument_data_for_module(facts, &module, &synthetic, 0).is_none());
     let mut detached = original.clone();
     detached.source_binding = None;
-    assert!(
-        original_literal_argument_data_for_module(
-            context.commands().facts(),
-            &module,
-            &detached,
-            0
-        )
-        .is_none()
-    );
+    assert!(original_literal_argument_data_for_module(facts, &module, &detached, 0).is_none());
     let mut stale = original.clone();
     stale.argv_texts[1] = "OTHER".to_owned();
+    assert!(original_literal_argument_data_for_module(facts, &module, &stale, 0).is_none());
     assert!(
-        original_literal_argument_data_for_module(context.commands().facts(), &module, &stale, 0)
-            .is_none()
-    );
-    assert!(
-        original_literal_argument_data_for_module(
-            context.commands().facts(),
-            &module,
-            original,
-            usize::MAX
-        )
-        .is_none()
+        original_literal_argument_data_for_module(facts, &module, original, usize::MAX).is_none()
     );
 }
 

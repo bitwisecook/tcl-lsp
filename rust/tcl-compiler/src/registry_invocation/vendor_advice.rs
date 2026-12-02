@@ -131,6 +131,7 @@ impl VendorRegistryInvocationShape {
     /// Available option descriptors from this exact hosted source selection.
     /// The complete input, configuration, context, Registry and original word
     /// vector are rechecked before projecting source advice, never acceptance.
+    #[must_use]
     pub fn source_completion_options(
         &self,
         registry: tcl_registry::facts::FactView<'_>,

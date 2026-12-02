@@ -128,9 +128,10 @@ fn lower_set_preserves_leading_zeros() {
     // `parse_decimal_int`.
     let m = tcl_compiler::lowering::lower_to_ir(
         "set arg 0005",
-        (&CommandRegistry::build_default().project_for_profile(
-            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        ))
+        CommandRegistry::build_default()
+            .project_for_profile(
+                tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+            )
             .facts(),
     );
     let value = match &m.top_level.statements[0] {
@@ -154,9 +155,10 @@ fn lower_set_preserves_leading_whitespace_in_value() {
     // literal text through without trimming on its end.
     let m = tcl_compiler::lowering::lower_to_ir(
         "set arg { 5}",
-        (&CommandRegistry::build_default().project_for_profile(
-            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        ))
+        CommandRegistry::build_default()
+            .project_for_profile(
+                tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+            )
             .facts(),
     );
     let value = match &m.top_level.statements[0] {
@@ -178,9 +180,10 @@ fn lower_set_folds_canonical_decimal_form() {
     // can fold without losing repr fidelity.
     let m = tcl_compiler::lowering::lower_to_ir(
         "set arg 5",
-        (&CommandRegistry::build_default().project_for_profile(
-            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        ))
+        CommandRegistry::build_default()
+            .project_for_profile(
+                tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+            )
             .facts(),
     );
     if let Statement::AssignConst { value, .. } = &m.top_level.statements[0] {
@@ -194,9 +197,10 @@ fn lower_set_folds_canonical_decimal_form() {
 fn first_stmt_defs(src: &str) -> Vec<String> {
     let m = tcl_compiler::lowering::lower_to_ir(
         src,
-        (&CommandRegistry::build_default().project_for_profile(
-            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        ))
+        CommandRegistry::build_default()
+            .project_for_profile(
+                tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+            )
             .facts(),
     );
     match &m.top_level.statements[0] {
@@ -436,9 +440,10 @@ fn conditional_original_expression_topology_is_analysis_only() {
 fn lowered(source: &str, environment: &str) -> Vec<Statement> {
     tcl_compiler::lowering::lower_to_ir(
         source,
-        (&CommandRegistry::build_default().project_for_profile(
-            tcl_registry::model::ingress::resolve_environment(environment).analyser_profile(),
-        ))
+        CommandRegistry::build_default()
+            .project_for_profile(
+                tcl_registry::model::ingress::resolve_environment(environment).analyser_profile(),
+            )
             .facts(),
     )
     .top_level

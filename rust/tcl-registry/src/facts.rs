@@ -201,7 +201,7 @@ impl HookDispatch<'static> {
     }
 }
 
-impl<'g> HookDispatch<'g> {
+impl HookDispatch<'_> {
     /// Answer one pack hook call: its tabulated answer, else the host's,
     /// else [`HookAnswer::Abstain`].
     #[must_use]
@@ -220,8 +220,7 @@ impl<'g> HookDispatch<'g> {
     #[must_use]
     pub fn native_ids<T>(&self, family: HookFamilyRows<T>) -> Vec<&'static str> {
         self.surfaces
-            .map(|surfaces| surfaces.native_hook_ids(family))
-            .unwrap_or_default()
+            .map_or_else(Vec::new, |surfaces| surfaces.native_hook_ids(family))
     }
 
     /// The evaluators this dispatch answers with: a memo of hook answers

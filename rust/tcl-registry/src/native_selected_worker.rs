@@ -94,8 +94,8 @@ pub fn compile_original_selected_worker_path(
         Option<crate::native_compilation::NativeCompilationWordShape>,
     ) -> tcl_native_model::native_ensemble::NativeEnsembleWorkerSelection,
 ) -> OriginalSelectedWorkerPathCompilation {
-    let registry = registry.registry();
     use tcl_native_model::native_ensemble::NativeEnsembleWorkerSelection;
+    let registry = registry.registry();
     let mut worker = worker.clone();
     let mut operand_from = invocation.operand_from;
     let mut replacements = invocation.replacements.to_vec();

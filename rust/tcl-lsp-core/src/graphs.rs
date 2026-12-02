@@ -560,7 +560,7 @@ fn document_unit(
     CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: registry,
+            registry,
             defer_top_level: false,
             config: input.lexer_config(),
             dialect: Some(input.unit_profile()),

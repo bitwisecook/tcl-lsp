@@ -537,7 +537,7 @@ fn assignment_candidate_unit(
     CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry: registry,
+            registry,
             config,
             dialect: Some(input.unit_profile()),
             defer_top_level: false,

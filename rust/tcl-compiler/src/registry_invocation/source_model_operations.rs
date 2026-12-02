@@ -89,6 +89,7 @@ pub(crate) fn conditional_option_arguments_with_metadata_context(
 /// declaration owner. This grants no Native handler, Normal completion,
 /// compiler entry, variable allocation or executable erasure permission.
 #[doc(hidden)]
+#[must_use]
 pub fn original_logical_operation_invocation_with_metadata_context(
     registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,

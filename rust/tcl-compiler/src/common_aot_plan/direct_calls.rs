@@ -618,6 +618,7 @@ pub(super) fn direct_formal_bindings(
 /// This selects metadata only; binding, frame, compiler and result-equivalence
 /// premises belong to the caller's independent admission checks.
 #[doc(hidden)]
+#[must_use]
 pub fn original_direct_expression_body_operations(
     registry: tcl_registry::facts::FactView<'_>,
     metadata: Option<InvocationMetadataContext<'_>>,

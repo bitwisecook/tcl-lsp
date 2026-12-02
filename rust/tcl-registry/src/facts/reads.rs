@@ -201,7 +201,6 @@ impl<'g> FactView<'g> {
     }
 
     /// [`crate::CommandRegistry::command_descriptor_keys`] under this view.
-    #[must_use]
     pub fn command_descriptor_keys(
         self,
     ) -> impl Iterator<Item = crate::CanonicalCommandDescriptorKey<'g>> {
@@ -209,13 +208,11 @@ impl<'g> FactView<'g> {
     }
 
     /// [`crate::CommandRegistry::command_names`] under this view.
-    #[must_use]
     pub fn command_names(self) -> impl Iterator<Item = &'g str> {
         self.registry.command_names()
     }
 
     /// [`crate::CommandRegistry::command_names_for_semantic_operation`] under this view.
-    #[must_use]
     pub fn command_names_for_semantic_operation(
         self,
         operation: crate::SemanticOperationId,
@@ -798,7 +795,6 @@ impl<'g> FactView<'g> {
     }
 
     /// [`crate::CommandRegistry::special_vars_for_dialect`] under this view.
-    #[must_use]
     pub fn special_vars_for_dialect<'a>(
         self,
         dialect: Option<SurfaceQuery<'a>>,
@@ -961,7 +957,6 @@ impl<'g> FactView<'g> {
     }
 
     /// [`crate::CommandRegistry::command_names_in_any_dialect`] under this view.
-    #[must_use]
     pub fn command_names_in_any_dialect(self) -> impl Iterator<Item = &'static str> {
         self.registry.command_names_in_any_dialect()
     }
@@ -995,7 +990,6 @@ impl<'g> FactView<'g> {
     }
 
     /// [`crate::CommandRegistry::instance_method_providers_for_descriptor_in_context`] under this view.
-    #[must_use]
     pub fn instance_method_providers_for_descriptor_in_context(
         self,
         class_spec: &CommandSpec,
@@ -1007,7 +1001,6 @@ impl<'g> FactView<'g> {
     }
 
     /// [`crate::CommandRegistry::instance_method_selection_for_descriptor_in_context`] under this view.
-    #[must_use]
     pub fn instance_method_selection_for_descriptor_in_context(
         self,
         class_spec: &CommandSpec,
@@ -1111,7 +1104,6 @@ impl<'g> FactView<'g> {
     }
 
     /// [`crate::CommandRegistry::resolve_structured_instance_invocation_for_descriptor_in_context`] under this view.
-    #[must_use]
     pub fn resolve_structured_instance_invocation_for_descriptor_in_context<'w>(
         self,
         class_spec: &'g CommandSpec,
@@ -1243,7 +1235,6 @@ impl<'g> FactView<'g> {
     }
 
     /// [`crate::CommandRegistry::reference_bodies`] under this view.
-    #[must_use]
     pub fn reference_bodies(self) -> impl Iterator<Item = (&'static CommandSpec, &'g str)> {
         self.registry.reference_bodies()
     }

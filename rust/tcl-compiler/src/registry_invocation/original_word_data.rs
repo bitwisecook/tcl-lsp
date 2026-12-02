@@ -29,6 +29,7 @@ use tcl_source::words::WordExpr;
 /// This carries syntax data only, independently of target selection, Native
 /// entry, variable lookup, physical storage and Normal completion.
 #[doc(hidden)]
+#[must_use]
 pub fn original_literal_argument_data_for_module(
     registry: FactView<'_>,
     module: &Module,
@@ -77,6 +78,7 @@ impl<'a> OriginalSourceArgument<'a> {
 }
 
 #[doc(hidden)]
+#[must_use]
 pub fn original_source_argument_for_module<'a>(
     registry: FactView<'_>,
     module: &Module,
@@ -239,6 +241,7 @@ pub fn original_lowered_expression_syntax(
 /// Complete unchanged source words under their actual Module attachment.
 /// These lexical operands grant no evaluation, lookup, frame or read authority.
 #[doc(hidden)]
+#[must_use]
 pub fn original_command_words_for_module(
     registry: FactView<'_>,
     module: &Module,

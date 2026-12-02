@@ -415,7 +415,7 @@ pub(crate) fn source_compilation_unit(
         tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
             source,
             tcl_compiler::compilation_unit::UnitBuildOptions {
-                registry: registry,
+                registry,
                 defer_top_level: false,
                 config,
                 dialect: Some(input.unit_profile()),

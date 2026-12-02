@@ -1038,6 +1038,7 @@ pub(crate) fn make_call(cmd: &LoweringCommand<'_>) -> Statement {
 /// proof. Compatibility snapshots without any source query retain the legacy
 /// entry; queried snapshots require the exact nested command identity.
 #[doc(hidden)]
+#[must_use]
 pub fn extract_proved_expr_arg(
     source_word: (Option<&crate::ir::CommandTokens>, usize),
     text: &str,

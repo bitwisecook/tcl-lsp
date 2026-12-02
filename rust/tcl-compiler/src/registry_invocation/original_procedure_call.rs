@@ -76,6 +76,7 @@ impl<'a> OriginalSourceProcedureCall<'a> {
 /// equal source offset select a declaration. Captured operands use the shared
 /// post-binding argv owner; their values are not re-evaluated at this call.
 #[doc(hidden)]
+#[must_use]
 pub fn original_logical_procedure_calls_for_module<'a>(
     tokens: &CommandTokens,
     module: &'a Module,
@@ -101,6 +102,7 @@ pub fn original_logical_procedure_calls_for_module<'a>(
 /// A source calling template under an explicitly authored naming simulation.
 /// It never selects Native dispatch, compiler entry, a frame or completion.
 #[doc(hidden)]
+#[must_use]
 pub fn original_authored_procedure_calls_for_module<'a>(
     tokens: &CommandTokens,
     module: &'a Module,
@@ -179,6 +181,7 @@ impl<'a> OriginalAuthoredBodyProcedureCalls<'a> {
 /// original source formals supply arity independently of Native formal slots.
 /// No reached lookup, successful activation, frame or observer closure follows.
 #[doc(hidden)]
+#[must_use]
 pub fn original_authored_body_procedure_calls_for_module<'a>(
     tokens: &CommandTokens,
     module: &'a Module,
@@ -274,6 +277,7 @@ pub fn original_authored_body_procedure_calls_for_module<'a>(
 /// Possible body identities from the original invocation's checked source lookup.
 /// This supplies source reachability only, never dispatch, argument or Native grants.
 #[doc(hidden)]
+#[must_use]
 pub fn original_source_procedure_ids_for_word_for_module(
     tokens: &CommandTokens,
     word: &str,
@@ -305,6 +309,7 @@ pub fn original_source_procedure_ids_for_word_for_module(
 
 /// Source-selected body calls with the same original captured argv; no Native grant.
 #[doc(hidden)]
+#[must_use]
 pub fn original_source_procedure_calls_for_word_for_module<'a>(
     tokens: &CommandTokens,
     word: &str,
@@ -355,6 +360,7 @@ fn original_procedure_calls_for_targets<'a>(
 /// independently selected parameter/list grammar. This supplies no argument
 /// values, local cells, activation or successful procedure completion.
 #[doc(hidden)]
+#[must_use]
 pub fn original_procedure_formal_count_shape(
     module: &Module,
     procedure: &Procedure,
@@ -377,6 +383,7 @@ pub fn original_procedure_formal_count_shape(
 /// defaults/rest names and caller links; links and nonlocal/element destinations
 /// cannot borrow this scalar no-error model. Native activation stays separate.
 #[doc(hidden)]
+#[must_use]
 pub fn original_procedure_scalar_bindings(
     module: &Module,
     procedure: &Procedure,
@@ -430,6 +437,7 @@ pub fn original_procedure_scalar_bindings(
 }
 
 #[doc(hidden)]
+#[must_use]
 pub fn original_procedure_parameters(
     module: &Module,
     procedure: &Procedure,
@@ -505,6 +513,7 @@ fn original_logical_summary_body_purpose_matches(
 /// Namespace/name coordinates select only current Module-issued source bodies;
 /// unknown alternatives remain and no argv binder, call or return is supplied.
 #[doc(hidden)]
+#[must_use]
 pub fn original_logical_procedure_may_dependencies_for_module(
     tokens: &CommandTokens,
     module: &Module,
@@ -614,6 +623,7 @@ pub fn original_logical_procedure_may_dependencies_for_module(
 /// Implementation-backed selection keeps its stronger existing owner; Native
 /// source cards retain other handler/alias possibilities independently.
 #[doc(hidden)]
+#[must_use]
 pub fn original_procedure_may_dependencies_for_word_for_module(
     tokens: &CommandTokens,
     word: &str,

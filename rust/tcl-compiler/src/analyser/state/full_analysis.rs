@@ -24,6 +24,7 @@ use super::super::types::AnalysisResult;
 use super::super::utils::parse_provides_directives;
 use super::{Analyser, compute_line_offsets, merge_noqa_line_suppressions};
 use std::sync::Arc;
+use tcl_registry::CommandRegistry;
 
 impl Analyser {
     /// Analyse exactly one issued conditional suffix, reusing its kernel world.
@@ -330,9 +331,8 @@ impl Analyser {
             return AnalysisResult::default();
         }
         if self.structure_only {
-            if let Some(registry) = self.registry.as_deref() {
-                self.result
-                    .retain_logical_class_source_factories(registry.facts());
+            if let Some(facts) = self.registry.as_deref().map(CommandRegistry::facts) {
+                self.result.retain_logical_class_source_factories(facts);
             }
         } else {
             self.run_diagnostic_emitters(source);

@@ -122,6 +122,7 @@ impl OriginalLiteralArgumentContents {
 /// Decode only a literal written argument under its retained Module and point
 /// input. Missing ownership, substitutions, opaque bytes and NUL decline.
 #[doc(hidden)]
+#[must_use]
 pub fn original_literal_argument_contents(
     registry: FactView<'_>,
     module: &crate::ir::Module,

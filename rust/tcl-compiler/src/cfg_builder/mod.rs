@@ -944,6 +944,7 @@ pub fn build_cfg_codegen_with_registry_and_config(
 /// Build code-generation CFGs from an already-prepared registry-owned module
 /// context.
 #[doc(hidden)]
+#[must_use]
 pub fn build_cfg_codegen_with_registry_and_context(
     module: &Module,
     defer_top_level: bool,

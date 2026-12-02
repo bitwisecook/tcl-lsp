@@ -140,6 +140,7 @@ impl super::super::SourceInvocationBinding {
     /// A reached point retains its terminal invocation checks; only its absence
     /// permits the existing exact declaration/compiler source correspondence.
     #[doc(hidden)]
+    #[must_use]
     pub fn original_source_advice_purpose(
         &self,
         tokens: &crate::ir::CommandTokens,

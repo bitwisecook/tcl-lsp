@@ -300,13 +300,13 @@ fn event_function_owner_uses_actual_body_identity_and_ignores_report_names() {
     let source =
         "proc ordinary {} {set static::fake 1}\nwhen HTTP_REQUEST {set static::counter 1}\n";
     let unit = build_unit(source, std::sync::Arc::clone(&context));
+    let facts = context.commands().facts();
     let (id, original) = unit
         .procedures
         .iter()
         .find(|(id, _)| unit.ir_module.irules_event_bodies.contains_key(id))
         .unwrap();
-    let event =
-        event_body_for_function(&unit.ir_module, id, original, context.commands().facts()).unwrap();
+    let event = event_body_for_function(&unit.ir_module, id, original, facts).unwrap();
     assert_eq!(event.event(), "HTTP_REQUEST");
     let mut forged = original.clone();
     forged.name = "::when::RULE_INIT".into();
@@ -324,23 +324,10 @@ fn event_function_owner_uses_actual_body_identity_and_ignores_report_names() {
     let mut ordinary = ordinary.clone();
     ordinary.name = "::when::RULE_INIT".into();
     assert!(
-        hosted_procedure_body_for_function(
-            &unit.ir_module,
-            ordinary_id,
-            &ordinary,
-            context.commands().facts()
-        )
-        .is_some()
+        hosted_procedure_body_for_function(&unit.ir_module, ordinary_id, &ordinary, facts)
+            .is_some()
     );
-    assert!(
-        event_body_for_function(
-            &unit.ir_module,
-            ordinary_id,
-            &ordinary,
-            context.commands().facts()
-        )
-        .is_none()
-    );
+    assert!(event_body_for_function(&unit.ir_module, ordinary_id, &ordinary, facts).is_none());
     let mut wrong_entry = unit.ir_module.clone();
     wrong_entry.source_entry.invocation_realm =
         tcl_dialect::model::InvocationRealm::InterpreterRuntime;
@@ -371,33 +358,18 @@ fn event_function_owner_uses_actual_body_identity_and_ignores_report_names() {
         .unwrap()
         .body_kind = tcl_compiler::ir::ProcedureBodyKind::Named;
     assert_wrong_kind(&wrong_kind, ordinary_id, &ordinary, &context);
-    assert!(
-        hosted_procedure_body_for_function(
-            &unit.ir_module,
-            id,
-            &ordinary,
-            context.commands().facts()
-        )
-        .is_none()
-    );
+    assert!(hosted_procedure_body_for_function(&unit.ir_module, id, &ordinary, facts).is_none());
     assert_foreign_registry_body(&unit, ordinary_id, &ordinary);
     ordinary.original_hosted_procedure_body = ordinary
         .original_hosted_procedure_body
         .map(|card| std::sync::Arc::from(card.as_ref().clone()));
     assert!(
-        hosted_procedure_body_for_function(
-            &unit.ir_module,
-            ordinary_id,
-            &ordinary,
-            context.commands().facts()
-        )
-        .is_none()
+        hosted_procedure_body_for_function(&unit.ir_module, ordinary_id, &ordinary, facts)
+            .is_none()
     );
     forged.irules_event_body = forged
         .irules_event_body
         .map(|event| std::sync::Arc::from(event.as_ref().clone()));
-    assert!(
-        event_body_for_function(&unit.ir_module, id, &forged, context.commands().facts()).is_none()
-    );
+    assert!(event_body_for_function(&unit.ir_module, id, &forged, facts).is_none());
     assert_reissued_body_owners(&unit, id, original, &context, source);
 }

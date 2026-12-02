@@ -221,7 +221,7 @@ fn original_logical_source_call_edges_keep_body_ids_without_execution_grants() {
     crate::install_surfaces();
     let environment = tcl_registry::model::ingress::resolve_environment("tcl");
     let context = environment.default_context_registry();
-    let registry = context.commands();
+    let registry = context.commands().facts();
     let profile = environment.unit_profile();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
     let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
@@ -232,7 +232,7 @@ fn original_logical_source_call_edges_keep_body_ids_without_execution_grants() {
     );
     assert!(input.has_logical_source_name_context());
     let source = "proc target {} {return OK}; proc caller {} {target}";
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry.facts(), config)
+    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry, config)
         .with_resolved_analysis_input(input);
     lowerer.lower(source);
     let module = lowerer.finish_module(source);
@@ -266,9 +266,7 @@ fn original_logical_source_call_edges_keep_body_ids_without_execution_grants() {
         .retained_source_tokens_for_statement(&caller_body.body.statements[0])
         .unwrap();
     let calls = tcl_compiler::registry_invocation::original_logical_procedure_calls_for_module(
-        tokens,
-        &module,
-        registry.facts(),
+        tokens, &module, registry,
     )
     .expect("actual conditional original call and declaration owners");
     assert_eq!(calls.len(), 1);
@@ -276,17 +274,15 @@ fn original_logical_source_call_edges_keep_body_ids_without_execution_grants() {
     assert!(calls[0].accepts_arguments());
     assert!(
         tcl_compiler::registry_invocation::normal_representation_invocation_with_metadata_context(
-            registry.facts(),
-            None,
-            tokens,
+            registry, None, tokens,
         )
         .is_none()
     );
     let identities =
-        tcl_compiler::realm::document_realm_bindings_for_module(&module, registry.facts()).unwrap();
+        tcl_compiler::realm::document_realm_bindings_for_module(&module, registry).unwrap();
     let analysis = build_interprocedural_analysis(
         &module,
-        registry.facts(),
+        registry,
         Some(profile),
         ObjectTypeMap::none(),
         &identities,
@@ -303,9 +299,7 @@ fn original_logical_source_call_edges_keep_body_ids_without_execution_grants() {
     changed.argv_texts[0] = "different".to_owned();
     assert!(
         tcl_compiler::registry_invocation::original_logical_procedure_calls_for_module(
-            &changed,
-            &module,
-            registry.facts(),
+            &changed, &module, registry,
         )
         .is_none()
     );
@@ -313,9 +307,7 @@ fn original_logical_source_call_edges_keep_body_ids_without_execution_grants() {
     stale.source = tcl_lexer::SourceImage::document("proc different {} {return OK}");
     assert!(
         tcl_compiler::registry_invocation::original_logical_procedure_calls_for_module(
-            tokens,
-            &stale,
-            registry.facts(),
+            tokens, &stale, registry,
         )
         .is_none()
     );
