@@ -5578,6 +5578,12 @@ fn w220_array_element_overwrite_not_dead() {
 }
 
 #[test]
+fn w220_counts_caller_frame_reads_through_upvar() {
+    let src = "proc p {} {upvar 1 go go; while {$go} {set go 0}}\nset go 1\np";
+    assert!(!has_code(src, "tcl8.6", "W220"));
+}
+
+#[test]
 fn w220_scalar_overwrite_still_fires_via_analyse() {
     // Regression guard for the element-granular scope of the suppression:
     // a genuine *scalar* overwrite must still fire W220 with the place
