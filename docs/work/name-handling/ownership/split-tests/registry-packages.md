@@ -537,3 +537,5 @@ R264-G3 includes two generic instance-method lookup cases using synthetic object
 R264-G1 adds fourteen no-install declaration-model candidates (13 a, 1 b) using synthetic declarations. The replacement test needs its documented public iteration rewrite; the separate catalogue/document comparison remains outside.
 
 R264-G3 includes two generic argument-query cases. Preserve SHIPPED, the synthetic resolver mutation and the Tk entry descriptor input; the latter does not select Tcl 8.6. Narrower closure and extracted fixture remain unverified.
+
+R264-G31 groups three public family-placement integration candidates in a separate `tcl-registry-it/tests/family_surface.rs` binary. Their one process-global installation combines SHIPPED and the synthetic Jim probe; it must not follow a separate SHIPPED install. Preserve the family, universe and base-extension controls. The fourth pointer-identity case remains separate pending its item-499 public-contract review; future fixture parity remains unverified.
