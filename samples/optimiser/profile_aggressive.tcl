@@ -128,8 +128,7 @@ proc sum_list {lst} {
 
 
 # -------------
-# optimised: 44 rewrite(s)
-# O102  Forward literal load of 'count' from its single reaching definition
+# optimised: 33 rewrite(s)
 # O114  Use incr instead of set/expr
 # O100  Inline the constant value of 'count' proved at this read
 # O117  Simplify string length zero-check
@@ -138,9 +137,7 @@ proc sum_list {lst} {
 # O100  Fold return of constant variable
 # O109  Eliminate dead store
 # O100  Propagate constant and fold
-# O102  Forward literal load of 'timeout' from its single reaching definition
 # O100  Propagate constant and fold
-# O102  Forward literal load of 'timeout' from its single reaching definition
 # O103  Fold pure-proc call to '::passthrough' to its constant return
 # O116  Fold constant list command
 # O118  Fold constant lindex command
@@ -158,18 +155,10 @@ proc sum_list {lst} {
 # O102  Forward literal load of 'stale' from its single reaching definition
 # O112  Eliminate dead if (all conditions are always false)
 # O108  Eliminate transitively dead code
-# O102  Forward literal load of 'rolling' from its single reaching definition
 # O109  Eliminate dead store
 # O102  Forward literal load of 'rolling' from its single reaching definition
 # O122  Convert tail-recursive 'factorial' to iterative loop
-# O123  Proc 'sum_list' is a candidate for accumulator-style rewriting
 # O108  Eliminate transitively dead code
 # O109  Eliminate dead store
 # O100  Fold return of constant variable
-# O101  Fold constant expression
-# O123  Proc 'sum_list' is a candidate for accumulator-style rewriting
 # O126  Remove unused variable assignment
-# O101  Fold constant expression
-# O123  Proc 'sum_list' is a candidate for accumulator-style rewriting
-# O101  Fold constant expression
-# O123  Proc 'sum_list' is a candidate for accumulator-style rewriting

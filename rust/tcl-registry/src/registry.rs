@@ -2140,11 +2140,15 @@ impl CommandRegistry {
         if let Some(spec) = self.by_name.get(name).and_then(|v| v.last().copied()) {
             return Some(spec);
         }
+        // A relative spelling reaches the global command only where this
+        // registry's own profile has it; elsewhere it stays unknown, as the
+        // spelling Tcl would fail to resolve.
         if let Some(rooted) = relative_qualified_rooted(name) {
-            return self
-                .by_name
-                .get(rooted.as_str())
-                .and_then(|v| v.last().copied());
+            let specs = self.by_name.get(rooted.as_str())?;
+            return match self.own_surface_query() {
+                Some(query) => self.best_visible(specs, Some(query)),
+                None => specs.last().copied(),
+            };
         }
         let unrooted = name.strip_prefix("::")?;
         let spec = self.by_name.get(unrooted)?.last().copied()?;
