@@ -24,8 +24,7 @@ use crate::Value;
 use std::rc::Rc;
 use tcl_cmd_core::CmdError;
 use tcl_core_types::{Completion, NameBytes};
-use tcl_registry::native_package::NativePackageDialect;
-use tcl_registry::native_package::{AuthoredPackageProvider, NativePackageProtocol};
+use tcl_native_model::native_package::{AuthoredPackageProvider, NativePackageProtocol};
 use tcl_syntax::raw_string::NativeValueAccessRefusal;
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -333,7 +332,7 @@ fn namespace_member_in_original(
         Err(error) => return crate::command::completion_from_cmd_error(vm, error),
     };
     let words = names.iter().map(AsRef::as_ref).collect::<Vec<&str>>();
-    match tcl_registry::native_package::select_authored_keyword(&original, &words) {
+    match tcl_native_model::native_package::select_authored_keyword(&original, &words) {
         Ok(index) => ok(Value::from_native_string_bytes(words[index].as_bytes())),
         Err(message) => crate::command::completion_from_cmd_error(
             vm,

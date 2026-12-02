@@ -24,8 +24,8 @@ use super::{
 };
 use std::collections::HashMap;
 use tcl_lexer::{ExecutablePart, NativeWord};
+use tcl_native_model::native_compiler_words::{NativeCompiledListRecipe, NativeCompilerWords};
 use tcl_registry::native_compilation::NativeCompilationSelection;
-use tcl_registry::native_compiler_words::{NativeCompiledListRecipe, NativeCompilerWords};
 use tcl_registry::native_instruction_plan::{native_instruction_plan, NativeInstructionPlan};
 
 impl Builder<'_> {
@@ -485,7 +485,7 @@ impl Builder<'_> {
                     Helper::SelfObject | Helper::SelfNamespace => &[],
                 };
                 let literals = operands.iter().map(|word|match word {
-                        tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand::LiteralExpansion{value,..}=>Some(self.literals.intern_bytes(value)),
+                        tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand::LiteralExpansion{value,..}=>Some(self.literals.intern_bytes(value)),
                         _=>None,
                     }).collect();
                 Operation::TclOoHelper(recipe, literals)
@@ -665,7 +665,7 @@ impl Builder<'_> {
                     Allocation::Registered => self.literals.intern_bytes(&bytes),
                     Allocation::PrivateString => self.literals.register_private_concat_string(&bytes),
                 }),
-                Piece::Value(word) => self.namespace_operand(captured, &tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand::Original(word), &mut prepared_words, depth)?,
+                Piece::Value(word) => self.namespace_operand(captured, &tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand::Original(word), &mut prepared_words, depth)?,
             });
         }
         Ok(Operation::FormatStringConcat {
@@ -677,11 +677,11 @@ impl Builder<'_> {
     pub(super) fn namespace_operand(
         &mut self,
         captured: &NativeCompilerWords<'_>,
-        operand: &tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand,
+        operand: &tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand,
         prepared_words: &mut HashMap<usize, WordInstruction>,
         depth: u32,
     ) -> Result<NamespaceOperand, tcl_cmd_core::CmdError> {
-        use tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand;
+        use tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand;
         match operand {
             NativeCompilerWordOperand::Original(index) => {
                 if !prepared_words.contains_key(index) {
@@ -745,14 +745,14 @@ impl Builder<'_> {
         let mut bindings = Vec::new();
         let generic = if recipe.outcome == NativeNamespaceBindingOutcome::Generic {
             let projected =
-                tcl_registry::native_compiler_word_projection::project_native_compiler_words(
+                tcl_native_model::native_compiler_word_projection::project_native_compiler_words(
                     captured,
                     self.stamp.physical,
                 )
                 .map_err(|_| unavailable("native namespace fallback parser words"))?;
             let mut generic = Vec::with_capacity(projected.len());
             for word in projected {
-                if let tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand::Original(index) = &word.operand {
+                if let tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand::Original(index) = &word.operand {
                     if prepared_words.contains_key(index) {
                         self.rollback_word_publication(&captured.original_words()[*index]);
                         let prepared = self.namespace_word(captured, *index, *index == 0, depth)?;

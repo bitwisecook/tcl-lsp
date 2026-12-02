@@ -45,7 +45,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
-use tcl_registry::native_package::NativePackageDialect;
 
 use tcl_bytecode::ModuleAsm;
 use tcl_runtime_api::{CompileService, Completion};
@@ -292,7 +291,7 @@ fn thread_release(vm: &Vm) -> Option<tcl_dialect::TclVersion> {
         .actual_native_invocation_dialect()
         .native_package_protocol()
     {
-        Some(tcl_registry::native_package::NativePackageProtocol::C(release)) => Some(release),
+        Some(tcl_native_model::native_package::NativePackageProtocol::C(release)) => Some(release),
         _ => None,
     }
 }

@@ -60,10 +60,9 @@ impl Vm {
     }
 
     pub(crate) fn begin_package_initialization(&mut self) -> bool {
-        let Some(name) = self
-            .selected_package_protocol()
-            .and_then(tcl_registry::native_package::NativePackageProtocol::initialization_package)
-        else {
+        let Some(name) = self.selected_package_protocol().and_then(
+            tcl_native_model::native_package::NativePackageProtocol::initialization_package,
+        ) else {
             return false;
         };
         self.selected_package_state_mut()
@@ -117,7 +116,7 @@ impl Vm {
     pub(crate) fn record_package_source_file(&mut self, filename: &[u8]) -> Result<(), ValueError> {
         if !self
             .selected_package_protocol()
-            .is_some_and(tcl_registry::native_package::NativePackageProtocol::tracks_files)
+            .is_some_and(tcl_native_model::native_package::NativePackageProtocol::tracks_files)
         {
             return Ok(());
         }

@@ -161,7 +161,7 @@ mod physical_tests {
                 tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             )
             .unwrap();
-            let capture = tcl_registry::native_compiler_words::NativeCompilerWords::capture(
+            let capture = tcl_native_model::native_compiler_words::NativeCompilerWords::capture(
                 &script.commands[0].words,
                 tcl_syntax::native_string::NativeStringProtocol::C(version),
             )
@@ -218,11 +218,12 @@ mod physical_tests {
                     tcl_lexer::LexerConfig::from_grammar(profile.grammar),
                 )
                 .unwrap();
-                let capture = tcl_registry::native_compiler_words::NativeCompilerWords::capture(
-                    &script.commands[0].words,
-                    tcl_syntax::native_string::NativeStringProtocol::C(version),
-                )
-                .unwrap();
+                let capture =
+                    tcl_native_model::native_compiler_words::NativeCompilerWords::capture(
+                        &script.commands[0].words,
+                        tcl_syntax::native_string::NativeStringProtocol::C(version),
+                    )
+                    .unwrap();
                 let mut ops = NativeReturnOps::for_c(version).unwrap();
                 let objects = RuntimeAppendObjects {
                     dialect: ops.dialect,

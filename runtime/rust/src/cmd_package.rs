@@ -27,18 +27,17 @@ use tcl_dialect::{
     validate_version_bytes_for, version_matches_exact_bytes_for, version_satisfies_bytes_for,
     PackagePrefer, TclVersion,
 };
-use tcl_registry::native_package::NativePackageDialect;
-use tcl_registry::native_package::{NativePackageProtocol, PackageDispatch};
+use tcl_native_model::native_package::{NativePackageProtocol, PackageDispatch};
 use tcl_syntax::value::ValueOps;
 
 fn package_error_effect(
     interp: &mut Interp,
     message: &[u8],
-    effect: tcl_registry::native_package::NativePackageErrorCode,
+    effect: tcl_native_model::native_package::NativePackageErrorCode,
 ) -> Code {
     match effect {
-        tcl_registry::native_package::NativePackageErrorCode::Default => interp.error(message),
-        tcl_registry::native_package::NativePackageErrorCode::Set(code) => {
+        tcl_native_model::native_package::NativePackageErrorCode::Default => interp.error(message),
+        tcl_native_model::native_package::NativePackageErrorCode::Set(code) => {
             interp.error_with_code(message, &code)
         }
     }
@@ -598,7 +597,7 @@ fn package_lookup(
                 interp,
                 &[b"package ".as_slice(), &name, b" is not present"].concat(),
                 protocol.failure_error_code_update(
-                    tcl_registry::native_package::NativePackageFailure::PresentMissing,
+                    tcl_native_model::native_package::NativePackageFailure::PresentMissing,
                     &name,
                 ),
             );
@@ -631,7 +630,7 @@ fn package_lookup(
             interp,
             &message,
             protocol.failure_error_code_update(
-                tcl_registry::native_package::NativePackageFailure::Circularity,
+                tcl_native_model::native_package::NativePackageFailure::Circularity,
                 &name,
             ),
         );
@@ -685,7 +684,7 @@ fn package_lookup(
                         interp,
                         &message,
                         protocol.failure_error_code_update(
-                            tcl_registry::native_package::NativePackageFailure::LoaderCompletion,
+                            tcl_native_model::native_package::NativePackageFailure::LoaderCompletion,
                             &name,
                         ),
                     );
@@ -724,7 +723,7 @@ fn package_lookup(
                         ]
                         .concat(),
                         protocol.failure_error_code_update(
-                            tcl_registry::native_package::NativePackageFailure::LoaderWrongVersion,
+                            tcl_native_model::native_package::NativePackageFailure::LoaderWrongVersion,
                             &name,
                         ),
                     );
@@ -743,7 +742,7 @@ fn package_lookup(
                         ]
                         .concat(),
                         protocol.failure_error_code_update(
-                            tcl_registry::native_package::NativePackageFailure::LoaderMissing,
+                            tcl_native_model::native_package::NativePackageFailure::LoaderMissing,
                             &name,
                         ),
                     );
@@ -790,7 +789,7 @@ fn package_lookup(
                         interp,
                         format!("bad return code: {}", code.as_int()).as_bytes(),
                         protocol.failure_error_code_update(
-                            tcl_registry::native_package::NativePackageFailure::LoaderCompletion,
+                            tcl_native_model::native_package::NativePackageFailure::LoaderCompletion,
                             &name,
                         ),
                     );
@@ -805,7 +804,7 @@ fn package_lookup(
         interp,
         &message,
         protocol.failure_error_code_update(
-            tcl_registry::native_package::NativePackageFailure::RequireMissing,
+            tcl_native_model::native_package::NativePackageFailure::RequireMissing,
             &name,
         ),
     )
@@ -892,7 +891,7 @@ fn check_provided(
             interp,
             &message,
             protocol.failure_error_code_update(
-                tcl_registry::native_package::NativePackageFailure::PresentMissing,
+                tcl_native_model::native_package::NativePackageFailure::PresentMissing,
                 name,
             ),
         )

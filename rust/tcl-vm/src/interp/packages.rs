@@ -76,7 +76,7 @@ impl Vm {
             return Value::empty();
         };
         if self.selected_package_protocol().is_some_and(
-            tcl_registry::native_package::NativePackageProtocol::retains_version_object,
+            tcl_native_model::native_package::NativePackageProtocol::retains_version_object,
         ) {
             self.selected_package_state_mut()
                 .version_objects
@@ -250,7 +250,7 @@ impl Vm {
     ) {
         if self
             .selected_package_protocol()
-            .is_some_and(tcl_registry::native_package::NativePackageProtocol::tracks_files)
+            .is_some_and(tcl_native_model::native_package::NativePackageProtocol::tracks_files)
         {
             self.selected_package_state_mut()
                 .package_file_inventory_active = true;
@@ -310,7 +310,7 @@ impl Vm {
     ) {
         let tracks_files = self
             .selected_package_protocol()
-            .is_some_and(tcl_registry::native_package::NativePackageProtocol::tracks_files);
+            .is_some_and(tcl_native_model::native_package::NativePackageProtocol::tracks_files);
         self.end_package_loading_using(name, version, tracks_files);
     }
 
@@ -323,7 +323,7 @@ impl Vm {
     ) {
         let tracks_files = self
             .selected_package_protocol()
-            .is_some_and(tcl_registry::native_package::NativePackageProtocol::tracks_files);
+            .is_some_and(tcl_native_model::native_package::NativePackageProtocol::tracks_files);
         self.end_package_loading_using(name, version, tracks_files);
         // The version the loader provided before it was suspended is
         // withdrawn, as a failed loader's is.

@@ -537,13 +537,13 @@ impl Interp {
         &mut self,
         artifact: &NativeBodyArtifact,
         command: &CommandInstruction,
-        words: &[tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand],
+        words: &[tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand],
         literal_slots: &[Option<usize>],
         index: usize,
         execution: &mut BodyExecution,
     ) -> Result<obj::Owned, Code> {
         match &words[index] {
-            tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand::Original(
+            tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand::Original(
                 original,
             ) => self.body_word(artifact, &command.words[*original], execution),
             _ => Ok(obj::Owned::retain(

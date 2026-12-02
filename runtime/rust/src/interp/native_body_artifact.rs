@@ -90,10 +90,10 @@ use tcl_bytecode_tables::{
     LiteralTable, LocalVarTable, NativeLiteralAction, NativeLiteralAllocation,
 };
 use tcl_lexer::{ExecutablePart, ExecutablePartArena, NativeWord, PartListId, SourceImage, Span};
+use tcl_native_model::native_compiler_words::{NativeCompiledListRecipe, NativeCompilerWords};
 use tcl_registry::native_compilation::{
     NativeCompilationContext as Context, NativeCompilationFrame, NativeCompilationMode,
 };
-use tcl_registry::native_compiler_words::{NativeCompiledListRecipe, NativeCompilerWords};
 use tcl_registry::native_instruction_plan::{
     NativeAppendInstruction, NativeAppendOperands, NativeArgumentListStep,
 };

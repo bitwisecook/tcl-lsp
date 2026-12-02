@@ -26,6 +26,8 @@ use tcl_dialect::TclVersion;
 use tcl_dialect::model::Family;
 use tcl_native_model::InvocationDialect;
 
+pub use tcl_native_model::native_compiler_words::NativeCompilationWordShape;
+
 mod compiled_bodies;
 mod expression_compilation;
 mod grammar_selection;
@@ -53,12 +55,13 @@ pub use name_effects::NativeOriginalCompilerNameEffects;
 #[cfg(test)]
 use string_grammars::named_ensemble_grammar;
 use string_grammars::regexp_compiler_pattern_index;
-pub use string_grammars::{NamedCompilerOperandView, named_arity_at, splits_into_text_tokens};
+pub use string_grammars::{NamedCompilerOperandView, named_arity_at};
 pub use successful_handler::{
     NormalHandlerImplementationLookup, NormalValueLeafProvider, PossibleBodyTopology,
     PossibleHandlerBodyFlow, SuccessfulHandlerEffects, SuccessfulHandlerSpec,
     UserProcedureInvocation, VariableOperandBindingPhase, VariableOutputLookup,
 };
+pub use tcl_native_model::native_compiler_words::splits_into_text_tokens;
 pub use variable_and_list_grammars::original_upvar_level_width;
 
 /// How the native interpreter evaluates this script object.
@@ -129,45 +132,6 @@ impl NativeCompilationGuard {
     #[must_use]
     pub const fn revalidate_source(self, captured: (u64, u64), current: (u64, u64)) -> bool {
         self.requires_current_epochs() && (captured.0 != current.0 || captured.1 != current.1)
-    }
-}
-
-/// Source shape retained before any argument was substituted.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum NativeCompilationWordShape {
-    /// A bare substitution-free source word.
-    Literal,
-    /// A quoted substitution-free `SIMPLE_WORD`, retaining its source delimiter.
-    QuotedLiteral,
-    /// Text and backslash components only; its value is static but it is not `SIMPLE_WORD`.
-    BackslashLiteral,
-    /// A braced substitution-free source word whose script can be compiled inline.
-    BracedLiteral,
-    /// A word with normal substitutions, yielding one argv entry.
-    Substituted,
-    /// A word expanding a runtime list into argv entries.
-    Expanded,
-    /// Native source shape was not retained.
-    Opaque,
-}
-
-impl NativeCompilationWordShape {
-    /// Whether this original head can select a native command compiler.
-    /// C8.6 added static backslash-word simplification at the command-head boundary.
-    #[must_use]
-    pub fn compiler_head(self, dialect: Option<InvocationDialect>) -> Option<bool> {
-        match self {
-            Self::Literal | Self::QuotedLiteral | Self::BracedLiteral => Some(true),
-            Self::BackslashLiteral => {
-                let dialect = dialect?;
-                match dialect.family()? {
-                    Family::Tcl => Some(dialect.tcl_version? >= TclVersion::V8_6),
-                    Family::Jim => Some(false),
-                    _ => None,
-                }
-            }
-            Self::Substituted | Self::Expanded | Self::Opaque => Some(false),
-        }
     }
 }
 
@@ -988,3 +952,6 @@ mod simple_word_split_tests;
 
 #[cfg(test)]
 mod clock_reading_compiler_tests;
+
+#[cfg(test)]
+mod compiler_words_tests;

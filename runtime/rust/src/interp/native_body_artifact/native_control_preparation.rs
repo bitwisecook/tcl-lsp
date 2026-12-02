@@ -21,7 +21,7 @@ use super::{
     native_control, obj, unavailable, Builder, Context, HashMap, NativeCompilerWords, ValueError,
     WordInstruction,
 };
-use tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand as Operand;
+use tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand as Operand;
 use tcl_registry::native_control_compilation::NativeControlPreparationStep as Visit;
 
 #[derive(Default)]

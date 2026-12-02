@@ -70,7 +70,7 @@ impl Builder<'_> {
         let mut operands = Vec::with_capacity(recipe.words.len());
         for word in &recipe.words {
             operands.push(match word {
-                NativeNamedInvocationWord::Original(tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand::Original(0)) => {
+                NativeNamedInvocationWord::Original(tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand::Original(0)) => {
                     prepared_words.insert(0, self.namespace_word(captured, 0, false, depth)?);
                     NamespaceOperand::Original(0)
                 }

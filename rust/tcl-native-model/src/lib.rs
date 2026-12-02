@@ -32,6 +32,7 @@ pub use invocation_dialect::{
     NativeErrorArguments, NativeScriptParseTiming, NativeTailcallProtocol, TemplateParseErrors,
 };
 
+pub mod invocation_word;
 pub mod logical_core_simulation;
 pub mod native_alias_registration;
 pub mod native_array;
@@ -44,6 +45,8 @@ pub mod native_command_creation;
 pub mod native_command_literal;
 pub mod native_compiled_variables;
 pub mod native_compiler_pass;
+pub mod native_compiler_word_projection;
+pub mod native_compiler_words;
 pub mod native_each_loop;
 pub mod native_encoding;
 pub mod native_ensemble;
@@ -76,6 +79,7 @@ pub mod native_namespace_upvar;
 pub mod native_numeric_error;
 pub mod native_object_append;
 pub mod native_object_vector;
+pub mod native_package;
 pub mod native_procedure_body;
 pub mod native_property_lookup;
 pub mod native_regex;

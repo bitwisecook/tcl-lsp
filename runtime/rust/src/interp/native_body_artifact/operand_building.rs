@@ -22,8 +22,8 @@ use super::super::{obj, Code};
 use super::{unavailable, ArenaInstruction, Builder, SyntaxInstruction, Target};
 use std::collections::HashMap;
 use tcl_lexer::{ExecutablePart, ExecutablePartArena};
+use tcl_native_model::native_compiler_words::NativeCompilerWords;
 use tcl_registry::native_compilation::NativeCompilationFrame;
-use tcl_registry::native_compiler_words::NativeCompilerWords;
 use tcl_syntax::naming::{
     NativeCompiledVariableEnvironment as Environment, NativeCompiledVariableLookup as Lookup,
 };

@@ -23,7 +23,7 @@ use super::{
     Interp, NativeBodyArtifact, NativeCompilerWords, NativeVariableWordOperand, Target,
     WordInstruction,
 };
-use tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand;
+use tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand;
 use tcl_registry::native_info_exists_compilation::{
     NativeInfoExistsInstruction, NativeInfoExistsReceiver,
 };

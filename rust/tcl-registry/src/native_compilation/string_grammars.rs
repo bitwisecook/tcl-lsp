@@ -26,6 +26,7 @@ use super::{
 use crate::{InvocationWords, SemanticOperationId};
 use tcl_dialect::TclVersion;
 use tcl_native_model::InvocationDialect;
+use tcl_native_model::native_compiler_words::splits_into_text_tokens;
 
 // TclCompileSubstCmd (C8.6–9.1): TclWordKnownAtCompileTime options are
 // considered only when the final template is the original SIMPLE_WORD.
@@ -464,12 +465,4 @@ pub(super) fn regexp_compiler_pattern_index(
     } else {
         Err(Selection::Generic)
     }
-}
-
-/// `ParseTokens` gives a `$` that starts no variable a TEXT token of its
-/// own, so an unbraced word holding one beside other text has several
-/// components and is not a `SIMPLE_WORD`.
-#[must_use]
-pub fn splits_into_text_tokens(value: &[u8]) -> bool {
-    value.len() > 1 && value.contains(&b'$')
 }

@@ -24,7 +24,7 @@ use super::{
     native_list_conversion, unavailable, BodyExecution, CommandInstruction, EvaluatedTarget,
     NamespaceOperand, NamespaceOperation, NativeBodyArtifact, Operation,
 };
-use tcl_registry::native_compiler_words::NativeCompiledListRecipe;
+use tcl_native_model::native_compiler_words::NativeCompiledListRecipe;
 
 impl Interp {
     pub(super) fn execute_body_instruction(

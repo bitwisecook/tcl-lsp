@@ -21,7 +21,7 @@
 //! A projected member keeps its original word and exact source value span.
 //! This provides compiler token geometry only, without runtime object authority.
 
-use crate::native_compilation::NativeCompilationWordShape;
+use crate::native_compiler_words::NativeCompilationWordShape;
 use crate::native_compiler_words::NativeCompilerWords;
 use tcl_dialect::TclVersion;
 use tcl_lexer::{ExecutablePart, ExecutableText, Span, WordKind};

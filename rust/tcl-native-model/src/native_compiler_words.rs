@@ -18,9 +18,10 @@
 
 //! Original byte words for native compiler descriptors, independent of argv.
 
-use crate::InvocationWord;
-use crate::native_compilation::NativeCompilationWordShape;
+use crate::InvocationDialect;
+use crate::invocation_word::InvocationWord;
 use tcl_dialect::TclVersion;
+use tcl_dialect::model::Family;
 use tcl_lexer::{ExecutablePart, ExecutableText, NativeWord, NativeWordError, WordKind};
 use tcl_syntax::backslash::NativeArenaTextUnavailable;
 use tcl_syntax::native_string::NativeStringProtocol;
@@ -406,7 +407,10 @@ impl<'w> NativeCompilerWords<'w> {
         }
     }
 
-    pub(super) fn checked_words(&self) -> Option<Vec<InvocationWord<'_>>> {
+    /// Each captured word as an invocation word: expanded, a UTF-8 literal or
+    /// dynamic. `None` when a literal is not UTF-8.
+    #[must_use]
+    pub fn checked_words(&self) -> Option<Vec<InvocationWord<'_>>> {
         self.shapes
             .iter()
             .zip(&self.literals)
@@ -497,8 +501,7 @@ fn capture_word(
         let shape = if parts
             .iter()
             .any(|part| matches!(part.part, ExecutablePart::Text(ExecutableText::Decoded(_))))
-            || (matches!(protocol, NativeStringProtocol::C(_))
-                && crate::native_compilation::splits_into_text_tokens(&value))
+            || (matches!(protocol, NativeStringProtocol::C(_)) && splits_into_text_tokens(&value))
         {
             Shape::BackslashLiteral
         } else if word.group().kind == WordKind::Quoted {
@@ -514,14 +517,56 @@ fn capture_word(
     Ok((shape, Some(value)))
 }
 
+/// Source shape retained before any argument was substituted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum NativeCompilationWordShape {
+    /// A bare substitution-free source word.
+    Literal,
+    /// A quoted substitution-free `SIMPLE_WORD`, retaining its source delimiter.
+    QuotedLiteral,
+    /// Text and backslash components only; its value is static but it is not `SIMPLE_WORD`.
+    BackslashLiteral,
+    /// A braced substitution-free source word whose script can be compiled inline.
+    BracedLiteral,
+    /// A word with normal substitutions, yielding one argv entry.
+    Substituted,
+    /// A word expanding a runtime list into argv entries.
+    Expanded,
+    /// Native source shape was not retained.
+    Opaque,
+}
+
+impl NativeCompilationWordShape {
+    /// Whether this original head can select a native command compiler.
+    /// C8.6 added static backslash-word simplification at the command-head boundary.
+    #[must_use]
+    pub fn compiler_head(self, dialect: Option<InvocationDialect>) -> Option<bool> {
+        match self {
+            Self::Literal | Self::QuotedLiteral | Self::BracedLiteral => Some(true),
+            Self::BackslashLiteral => {
+                let dialect = dialect?;
+                match dialect.family()? {
+                    Family::Tcl => Some(dialect.tcl_version? >= TclVersion::V8_6),
+                    Family::Jim => Some(false),
+                    _ => None,
+                }
+            }
+            Self::Substituted | Self::Expanded | Self::Opaque => Some(false),
+        }
+    }
+}
+
+/// `ParseTokens` gives a `$` that starts no variable a TEXT token of its
+/// own, so an unbraced word holding one beside other text has several
+/// components and is not a `SIMPLE_WORD`.
+#[must_use]
+pub fn splits_into_text_tokens(value: &[u8]) -> bool {
+    value.len() > 1 && value.contains(&b'$')
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::native_compilation::{
-        NativeBodyCompilation, NativeCompilationContext, NativeCompilationFrame,
-        NativeCompilationGrammar, NativeCompilationMode, NativeCompilationSelection,
-        NativeCompilationSpec,
-    };
     use crate::native_compiler_word_projection::NativeCompilerWordOperand;
     use tcl_lexer::{LexerConfig, SourceImage, Span, native_script_words_in};
 
@@ -608,7 +653,6 @@ mod tests {
             }
         }
     }
-
     #[test]
     fn byte_literals_remain_static_and_source_shapes_remain_original() {
         let original = words(b"list \xff\0tail \\u0000 $x {*}[get]");
@@ -630,7 +674,6 @@ mod tests {
         );
         assert_eq!(captured.original_words()[4].written_bytes(), b"{*}[get]");
     }
-
     #[test]
     fn original_literal_extents_preserve_grouping_escapes_and_channel_units() {
         // Implementation contract: naming.source.native-string-original-extents
@@ -716,146 +759,6 @@ mod tests {
             Some(b"\0".as_slice())
         );
     }
-
-    #[test]
-    fn shape_only_compiler_accepts_opaque_values_without_granting_other_grammars() {
-        let original = words(b"list \xff\0tail");
-        let captured =
-            NativeCompilerWords::capture(&original, NativeStringProtocol::C(TclVersion::V9_0))
-                .unwrap();
-        let context = NativeCompilationContext {
-            mode: NativeCompilationMode::BytecodeObject,
-            frame: NativeCompilationFrame::ProcedureCode,
-            ..Default::default()
-        };
-        let spec = NativeCompilationSpec {
-            grammar: NativeCompilationGrammar::ArgumentList,
-            operation: crate::SemanticOperationId::Intrinsic(crate::IntrinsicId::ListConstruct),
-            body: NativeBodyCompilation::Inherit,
-        };
-        let dialect = Some(tcl_native_model::InvocationDialect::for_version(
-            TclVersion::V9_0,
-        ));
-        assert!(matches!(
-            spec.select_native_words(&captured, 1, dialect, context),
-            NativeCompilationSelection::Inline { .. }
-        ));
-        assert_eq!(
-            NativeCompilationSpec {
-                grammar: NativeCompilationGrammar::Return,
-                ..spec
-            }
-            .select_native_words(&captured, 1, dialect, context),
-            NativeCompilationSelection::Unknown
-        );
-        assert_eq!(
-            spec.select_native_words(&captured, 0, dialect, context),
-            NativeCompilationSelection::Unknown
-        );
-        // TclParseCommand flattens a pure-TEXT literal before TclCompileListCmd
-        // runs; a member it cannot split leaves EXPAND_WORD, which the generic
-        // invocation evaluates.
-        for (source, flattened) in [
-            (b"list {*}{A B}".as_slice(), true),
-            (b"list x {*}{A {B C}} $y".as_slice(), true),
-            (br"list {*}{A \x41}".as_slice(), false),
-        ] {
-            let expanded = words(source);
-            let expanded =
-                NativeCompilerWords::capture(&expanded, captured.source_protocol()).unwrap();
-            let selected = spec.select_native_words(&expanded, 1, dialect, context);
-            if flattened {
-                assert!(
-                    matches!(selected, NativeCompilationSelection::Inline { .. }),
-                    "{selected:?}"
-                );
-            } else {
-                assert_eq!(selected, NativeCompilationSelection::Generic);
-            }
-        }
-    }
-    #[test]
-    fn list_recipes_retain_version_frame_and_original_member_values() {
-        let spec = NativeCompilationSpec {
-            grammar: NativeCompilationGrammar::ArgumentList,
-            operation: crate::SemanticOperationId::Intrinsic(crate::IntrinsicId::ListConstruct),
-            body: NativeBodyCompilation::Inherit,
-        };
-        for version in [
-            TclVersion::V8_4,
-            TclVersion::V8_5,
-            TclVersion::V8_6,
-            TclVersion::V9_0,
-            TclVersion::V9_1,
-        ] {
-            for source in [b"list".as_slice(), b"list A\xff {}", b"list $x"] {
-                let original = words_for_version(source, version);
-                let view =
-                    NativeCompilerWords::capture(&original, NativeStringProtocol::C(version))
-                        .unwrap();
-                let recipe = view.list_recipe(1, version).unwrap();
-                assert_eq!(
-                    recipe,
-                    if source == b"list" {
-                        NativeCompiledListRecipe::EmptyString
-                    } else if source == b"list $x" || version <= TclVersion::V8_5 {
-                        NativeCompiledListRecipe::DynamicElements { from: 1 }
-                    } else {
-                        NativeCompiledListRecipe::PrivateConstant {
-                            members: vec![b"A\xff".to_vec(), vec![]],
-                        }
-                    }
-                );
-                for frame in [
-                    NativeCompilationFrame::ScriptCode,
-                    NativeCompilationFrame::ProcedureCode,
-                    NativeCompilationFrame::Unknown,
-                ] {
-                    let selected = spec.select_native_words(
-                        &view,
-                        1,
-                        Some(tcl_native_model::InvocationDialect::for_version(version)),
-                        NativeCompilationContext {
-                            mode: NativeCompilationMode::BytecodeObject,
-                            frame,
-                            ..Default::default()
-                        },
-                    );
-                    if version <= TclVersion::V8_5 && frame != NativeCompilationFrame::ProcedureCode
-                    {
-                        assert_eq!(
-                            selected,
-                            if frame == NativeCompilationFrame::Unknown {
-                                NativeCompilationSelection::Unknown
-                            } else {
-                                NativeCompilationSelection::Generic
-                            }
-                        );
-                    } else {
-                        assert!(matches!(
-                            selected,
-                            NativeCompilationSelection::Inline { .. }
-                        ));
-                    }
-                }
-            }
-        }
-        let original = words(b"list {*}{A B}");
-        let view =
-            NativeCompilerWords::capture(&original, NativeStringProtocol::C(TclVersion::V9_1))
-                .unwrap();
-        assert_eq!(
-            view.list_recipe(1, TclVersion::V9_1),
-            Ok(NativeCompiledListRecipe::PrivateConstant {
-                members: vec![b"A".to_vec(), b"B".to_vec()],
-            })
-        );
-        assert_eq!(
-            view.list_recipe(0, TclVersion::V9_1),
-            Err(NativeCompiledListUnavailable::OperandGeometry)
-        );
-    }
-
     /// `TclParseCommand` splits a pure-TEXT `{*}` literal before
     /// `TclCompileListCmd` runs; an expansion it leaves is evaluated at run time.
     #[test]
@@ -897,7 +800,6 @@ mod tests {
             );
         }
     }
-
     #[test]
     fn increment_immediates_follow_original_token_and_native_getter_rules() {
         for version in [

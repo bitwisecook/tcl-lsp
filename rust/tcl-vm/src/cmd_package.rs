@@ -21,8 +21,7 @@
 
 use std::cmp::Ordering;
 use tcl_core_types::NameBytes;
-use tcl_registry::native_package::NativePackageDialect;
-use tcl_registry::native_package::NativePackageErrorCode;
+use tcl_native_model::native_package::NativePackageErrorCode;
 
 use tcl_dialect::{
     PackagePrefer, compare_versions_bytes_for as cmp_version, select_package_version_bytes_for,
@@ -59,7 +58,7 @@ fn name_key(vm: &mut OriginalPackage<'_>, operand: &Value) -> Result<NameBytes, 
 
 fn package_protocol(
     vm: &mut OriginalPackage<'_>,
-) -> Result<tcl_registry::native_package::NativePackageProtocol, Completion<Value>> {
+) -> Result<tcl_native_model::native_package::NativePackageProtocol, Completion<Value>> {
     vm.check()
         .map_err(|error| crate::command::completion_from_cmd_error(vm, error))?;
     vm.selected_package_protocol()
@@ -184,7 +183,7 @@ pub(crate) fn provide_core_packages(vm: &mut Vm) {
             }
         }
     }
-    if let Some(tcl_registry::native_package::NativePackageProtocol::C(release)) = vm
+    if let Some(tcl_native_model::native_package::NativePackageProtocol::C(release)) = vm
         .actual_native_invocation_dialect()
         .native_package_protocol()
     {
@@ -237,14 +236,14 @@ pub(crate) fn cmd_authored_package(vm: &mut Vm, args: &[Value]) -> Completion<Va
 fn package_subcommand(
     vm: &mut OriginalPackage<'_>,
     original: &Value,
-    protocol: tcl_registry::native_package::NativePackageProtocol,
+    protocol: tcl_native_model::native_package::NativePackageProtocol,
     options: &'static [&'static str],
 ) -> Result<&'static str, Completion<Value>> {
     let table =
         tcl_native_model::native_index_lookup::NativeStaticIndexTable::supported_backend(options);
     let selection = if vm.package_table_is_authored() {
         let bytes = package_operand_bytes(vm, original)?;
-        Ok(tcl_registry::native_package::select_authored_keyword(
+        Ok(tcl_native_model::native_package::select_authored_keyword(
             &bytes, options,
         ))
     } else {
@@ -277,7 +276,7 @@ fn dispatch_package(vm: &mut OriginalPackage<'_>, args: &[Value]) -> Completion<
     let Some((sub, rest)) = args.split_first() else {
         return crate::command::native_wrong_args(vm, protocol.command_usage());
     };
-    let tcl_registry::native_package::NativePackageProtocol::C(release) = protocol else {
+    let tcl_native_model::native_package::NativePackageProtocol::C(release) = protocol else {
         return jim_package(vm, protocol, sub, rest);
     };
     let options = protocol.c_members().expect("selected C package table");
@@ -357,7 +356,7 @@ fn dispatch_package(vm: &mut OriginalPackage<'_>, args: &[Value]) -> Completion<
 
 fn jim_package(
     vm: &mut OriginalPackage<'_>,
-    protocol: tcl_registry::native_package::NativePackageProtocol,
+    protocol: tcl_native_model::native_package::NativePackageProtocol,
     sub: &Value,
     rest: &[Value],
 ) -> Completion<Value> {
@@ -378,11 +377,11 @@ fn jim_package(
         None
     };
     let member = match protocol.jim_dispatch(&bytes, help_target.as_deref()) {
-        Some(tcl_registry::native_package::PackageDispatch::Invoke(member)) => member,
-        Some(tcl_registry::native_package::PackageDispatch::Result(bytes)) => {
+        Some(tcl_native_model::native_package::PackageDispatch::Invoke(member)) => member,
+        Some(tcl_native_model::native_package::PackageDispatch::Result(bytes)) => {
             return ok(Value::from_native_string_bytes(bytes));
         }
-        Some(tcl_registry::native_package::PackageDispatch::Error(message)) => {
+        Some(tcl_native_model::native_package::PackageDispatch::Error(message)) => {
             return package_error(&[message.as_slice()], NativePackageErrorCode::Default, vm);
         }
         None => {
@@ -574,7 +573,7 @@ pub(crate) fn pkg_provide(
 ) -> Completion<Value> {
     OriginalPackage::run(vm, false, rest, |original| {
         match package_protocol(original) {
-            Ok(tcl_registry::native_package::NativePackageProtocol::C(actual)) => {
+            Ok(tcl_native_model::native_package::NativePackageProtocol::C(actual)) => {
                 pkg_provide_original(original, rest, actual)
             }
             Ok(_) if (1..=2).contains(&rest.len()) => jim_provide(original, rest),
@@ -905,7 +904,7 @@ fn pkg_require(
         return package_error(
             &message,
             protocol.failure_error_code_update(
-                tcl_registry::native_package::NativePackageFailure::PresentMissing,
+                tcl_native_model::native_package::NativePackageFailure::PresentMissing,
                 name.as_bytes(),
             ),
             vm,
@@ -1107,7 +1106,7 @@ fn after_package_unknown(
         package_protocol(vm)
             .expect("selected package protocol")
             .failure_error_code_update(
-                tcl_registry::native_package::NativePackageFailure::RequireMissing,
+                tcl_native_model::native_package::NativePackageFailure::RequireMissing,
                 name.as_bytes(),
             ),
         vm,
@@ -1309,7 +1308,7 @@ fn circular_dependency(
         package_protocol(vm)
             .expect("selected package protocol")
             .failure_error_code_update(
-                tcl_registry::native_package::NativePackageFailure::Circularity,
+                tcl_native_model::native_package::NativePackageFailure::Circularity,
                 name.as_bytes(),
             ),
         vm,
@@ -1434,7 +1433,7 @@ fn bad_return_code(
         Err(refused) => return refused,
     };
     let code = protocol.failure_error_code_update(
-        tcl_registry::native_package::NativePackageFailure::LoaderCompletion,
+        tcl_native_model::native_package::NativePackageFailure::LoaderCompletion,
         loader.map_or(b"".as_slice(), |(name, _)| name.as_bytes()),
     );
     let mut failure = package_error(&[&message], code, vm);
@@ -1591,7 +1590,7 @@ fn finish_loader(
             let code = package_protocol(vm)
                 .expect("selected package protocol")
                 .failure_error_code_update(
-                    tcl_registry::native_package::NativePackageFailure::LoaderWrongVersion,
+                    tcl_native_model::native_package::NativePackageFailure::LoaderWrongVersion,
                     name.as_bytes(),
                 );
             let failure = package_error(&[&message], code, vm);
@@ -1612,7 +1611,7 @@ fn finish_loader(
             let code = package_protocol(vm)
                 .expect("selected package protocol")
                 .failure_error_code_update(
-                    tcl_registry::native_package::NativePackageFailure::LoaderMissing,
+                    tcl_native_model::native_package::NativePackageFailure::LoaderMissing,
                     name.as_bytes(),
                 );
             let failure = package_error(&[&message], code, vm);

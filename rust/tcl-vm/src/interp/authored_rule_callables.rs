@@ -224,7 +224,7 @@ fn string_member_in_original(
     };
     let table = spec.subcommand_table(Some(crate::environment::surface_point(profile)), None, None);
     let members = table.names().collect::<Vec<_>>();
-    match tcl_registry::native_package::select_authored_keyword(&bytes, &members) {
+    match tcl_native_model::native_package::select_authored_keyword(&bytes, &members) {
         Ok(index) => ok(Value::string(members[index])),
         Err(message) => crate::command::completion_from_cmd_error(
             vm,

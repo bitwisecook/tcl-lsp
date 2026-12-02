@@ -48,7 +48,7 @@ native_variable_table	*	tcl-native-model	moved
 native_variable_trace	*	tcl-native-model	moved
 native_wrong_arguments	*	tcl-native-model	moved
 invocation_words	InvocationDialect and its policy enums	tcl-native-model::invocation_dialect	moved
-invocation_words	InvocationWords, InvocationArguments, InvocationWord	tcl-registry	stays: the core's word view
+invocation_words	InvocationWords, InvocationArguments	tcl-registry	stays: the core's word view
 substitution	TemplateParseErrors	tcl-native-model::invocation_dialect	moved
 source_file	SourceFileGrammar, LogicalSourceFile*, SourceFileOperands, SourceFileSelection, InvocationDialect::source_file_grammar	tcl-native-model::source_file	moved
 source_file	select, path_candidate, AuthoredSourceFileLayoutAbstention	tcl-registry	stays: reads InvocationArguments and ResolvedInvocation
@@ -62,8 +62,8 @@ invocation_words	InvocationDialect::catch_positional_arity	tcl-registry::catch_i
 native_argument_role_hook	*	tcl-registry	stays: spec vocabulary over ArgRole resolvers; no engine names it
 native_array_compilation	*	pending	compile recipe
 native_compilation	*	pending	compile recipe
-native_compiler_word_projection	*	pending	compile recipe
-native_compiler_words	*	pending	compile recipe
+native_compiler_word_projection	*	tcl-native-model	moved; the core re-exports the module
+native_compiler_words	*, NativeCompilationWordShape, splits_into_text_tokens	tcl-native-model	moved; the core re-exports the module; the two tests that select a NativeCompilationSpec stay in native_compilation/compiler_words_tests.rs
 native_control_compilation	*	pending	compile recipe
 native_control_instructions	*	pending	compile recipe
 native_coroutine_compilation	*	pending	compile recipe
@@ -91,7 +91,7 @@ native_namespace_binding_compilation	*	pending	compile recipe
 native_namespace_string_compilation	*	pending	compile recipe
 native_namespace_upvar_compilation	*	pending	compile recipe
 native_numeric_conversion	*	pending	runtime model
-native_package	*	pending	runtime model
+native_package	*	tcl-native-model	moved; NativePackageDialect is an inherent InvocationDialect method; the core re-exports the module
 native_procedure	*	pending	runtime model
 native_regexp_compilation	*	pending	compile recipe
 native_result	*	pending	runtime model
@@ -129,7 +129,6 @@ completion_route	InvocationDialect selectors as ProcedureCompletionDialect	tcl-r
 frame_effect	InvocationDialect selectors as FrameLevelDialect	tcl-registry	extension trait: its types stay in the core
 native_dictionary	InvocationDialect selectors as NativeDictionaryDialect	tcl-registry	extension trait: its types stay in the core
 native_list_assignment	operation_arity	tcl-registry	stays: returns Arity for a SemanticOperationId
-native_package	InvocationDialect selectors as NativePackageDialect	tcl-registry	extension trait: its types stay in the core
 native_rmw	InvocationDialect selectors as LegacyIncrementDialect, NativeRmwDialect	tcl-registry	extension trait: its types stay in the core
 native_scripted_distribution	InvocationDialect selectors as ScriptedHelperDialect	tcl-registry	extension trait: its types stay in the core
 native_stock_list	InvocationDialect selectors as ObjectLengthDialect	tcl-registry	extension trait: its types stay in the core
@@ -141,3 +140,4 @@ native_exec_options	*	pending	spec reader: installed exec descriptors
 native_jim_exists	*	tcl-native-model	moved; JimExistsDialect is an inherent InvocationDialect method; the core re-exports the module for tcl-dialect-jim
 native_jim_info	*	pending	spec reader: installed info hooks
 native_tcloo_bootstrap	NativeClassFactoryGrammar::grammar	tcl-registry	stays: reads the authored definer grammar
+invocation_words	InvocationWord, InvocationWordKind	tcl-native-model::invocation_word	moved: one word's value knowledge, which NativeCompilerWords::checked_words returns; invocation_words re-exports it

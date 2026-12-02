@@ -1093,11 +1093,11 @@ impl Interp {
         artifact: &NativeBodyArtifact,
         command: &CommandInstruction,
         prepared: &super::native_control_preparation::PreparedControlOperands,
-        operand: &tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand,
+        operand: &tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand,
         execution: &mut BodyExecution,
     ) -> Result<obj::Owned, Code> {
         match operand {
-            tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand::Original(
+            tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand::Original(
                 index,
             ) => self.body_word(artifact, &command.words[*index], execution),
             _ => Ok(obj::Owned::retain(

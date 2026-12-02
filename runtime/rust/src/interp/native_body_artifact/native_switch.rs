@@ -28,7 +28,7 @@ impl Builder<'_> {
         switch: &mut SwitchOperation,
         depth: u32,
     ) -> Result<(), tcl_cmd_core::CmdError> {
-        if let tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand::LiteralExpansion {value,..} = &switch.recipe.subject {
+        if let tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand::LiteralExpansion {value,..} = &switch.recipe.subject {
             switch.subject_literal = Some(self.literals.intern_bytes(value));
         }
         for (index, arm) in switch.recipe.arms.iter().enumerate() {
@@ -63,7 +63,7 @@ impl Interp {
         switch: &SwitchOperation,
         execution: &mut BodyExecution,
     ) -> Result<Code, Code> {
-        use tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand;
+        use tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand;
         let operation = native_list_conversion::BodyObjectOperation::capture(self)
             .map_err(|error| self.report_cmd_error(error))?;
         let reached = (|| {
