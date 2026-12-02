@@ -25,8 +25,10 @@ use tcl_codegen::compile_service::BytecodeCompileService;
 fn declare_jim_library(vm: &mut tcl_vm::Vm, profile: &'static tcl_dialect::DialectProfile) {
     let dialect = tcl_native_model::InvocationDialect::of_profile(profile);
     let mut declared = std::collections::HashSet::new();
-    for &library in tcl_registry::native_scripted_distribution::NativeScriptedLibrary::ALL {
-        for procedure in tcl_registry::native_scripted_distribution::procedures(dialect, library) {
+    for &library in tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::ALL {
+        for procedure in
+            tcl_native_model::native_scripted_distribution::procedures(dialect, library)
+        {
             if !declared.insert(procedure.command) {
                 continue;
             }

@@ -25,7 +25,6 @@ use super::{
 use crate::ensemble::EnsembleConfig;
 use std::collections::HashMap;
 use tcl_native_model::EnsembleImplementationFamily;
-use tcl_registry::native_scripted_distribution::ScriptedHelperDialect;
 
 #[derive(Default)]
 pub(super) struct StockEnsembles {
@@ -1435,7 +1434,7 @@ mod tests {
             .unwrap();
             crate::cmd_proc::install_stock_scripted_library(
                 &mut interpreter,
-                tcl_registry::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers,
+                tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers,
             );
             assert!(interpreter.native_execution_refusal().is_none());
             if moved {
@@ -1479,7 +1478,7 @@ mod tests {
         .unwrap();
         crate::cmd_proc::install_stock_scripted_library(
             &mut interpreter,
-            tcl_registry::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers,
+            tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers,
         );
         assert!(interpreter.native_execution_refusal().is_none());
         let context = interpreter.native_jim_object_context().unwrap();

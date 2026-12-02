@@ -29,7 +29,7 @@ Separate selected pure recipe/port implementation contract; actual native answer
 ## Consumer bindings
 
 - [rust/tcl-cmd-core/src/event.rs](../../../../rust/tcl-cmd-core/src/event.rs), `EventQueue`: Generic original-handle retention and turn topology.
-- [rust/tcl-registry/src/native_event.rs](../../../../rust/tcl-registry/src/native_event.rs), `NativeEventProtocol`: Independently selected C/Jim event recipes.
+- [rust/tcl-native-model/src/native_event.rs](../../../../rust/tcl-native-model/src/native_event.rs), `NativeEventProtocol`: Independently selected C/Jim event recipes.
 - [rust/tcl-vm/src/interp/native_event_context.rs](../../../../rust/tcl-vm/src/interp/native_event_context.rs), `Vm::with_event_global_frame`: Actual VM global-frame selection and restoration.
 - [runtime/rust/src/interp/native_event_context.rs](../../../../runtime/rust/src/interp/native_event_context.rs), `Interp::with_event_global_frame`: Actual Runtime global-frame selection and restoration.
 - [runtime/rust/src/interp.rs](../../../../runtime/rust/src/interp.rs), `Interp::bgerror_apply`: Retain the original valid prefix and release the replaced owning handle after the prefix RefCell borrow ends; no callback-free, ordinary-release or Normal grant.
@@ -39,7 +39,7 @@ Separate selected pure recipe/port implementation contract; actual native answer
 ## Evidence
 
 - [rust/tcl-cmd-core/src/event.rs](../../../../rust/tcl-cmd-core/src/event.rs)
-- [rust/tcl-registry/src/native_event.rs](../../../../rust/tcl-registry/src/native_event.rs)
+- [rust/tcl-native-model/src/native_event.rs](../../../../rust/tcl-native-model/src/native_event.rs)
 - [rust/tcl-vm/src/cmd_event.rs](../../../../rust/tcl-vm/src/cmd_event.rs)
 - [runtime/rust/src/cmd_event.rs](../../../../runtime/rust/src/cmd_event.rs)
 - [rust/tcl-vm/src/interp/native_event_context.rs](../../../../rust/tcl-vm/src/interp/native_event_context.rs)

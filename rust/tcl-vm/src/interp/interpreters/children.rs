@@ -155,7 +155,7 @@ impl Vm {
                     .initialises_jim_static_extensions()
                 {
                     for &library in
-                        tcl_registry::native_scripted_distribution::NativeScriptedLibrary::ALL
+                        tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::ALL
                     {
                         vm.install_scripted_library(library);
                         scope.check_native(vm)?;

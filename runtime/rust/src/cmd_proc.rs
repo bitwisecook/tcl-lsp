@@ -52,7 +52,7 @@ pub fn install(interp: &mut Interp) {
 
 /// Install audited distribution wrappers without replacing host or user commands.
 pub(crate) fn install_stock_scripted_wrappers(interp: &mut Interp) {
-    use tcl_registry::native_scripted_distribution::NativeScriptedLibrary;
+    use tcl_native_model::native_scripted_distribution::NativeScriptedLibrary;
     for &library in NativeScriptedLibrary::ALL {
         install_stock_scripted_library(interp, library);
     }
@@ -65,7 +65,7 @@ impl Interp {
     /// already defined are kept. The C releases have no such library.
     pub fn install_scripted_library(
         &mut self,
-        library: tcl_registry::native_scripted_distribution::NativeScriptedLibrary,
+        library: tcl_native_model::native_scripted_distribution::NativeScriptedLibrary,
     ) {
         install_stock_scripted_library(self, library);
     }
@@ -75,15 +75,15 @@ impl Interp {
 /// host or user bindings are preserved; calls keep using mutable lookup.
 pub(crate) fn install_stock_scripted_library(
     interp: &mut Interp,
-    library: tcl_registry::native_scripted_distribution::NativeScriptedLibrary,
+    library: tcl_native_model::native_scripted_distribution::NativeScriptedLibrary,
 ) {
     if library
-        == tcl_registry::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers
+        == tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::NamespaceHelpers
     {
         interp.install_stock_jim_namespace_helpers();
         return;
     }
-    for wrapper in tcl_registry::native_scripted_distribution::procedures(
+    for wrapper in tcl_native_model::native_scripted_distribution::procedures(
         interp.native_invocation_dialect(),
         library,
     ) {

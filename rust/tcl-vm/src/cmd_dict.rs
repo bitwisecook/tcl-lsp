@@ -298,12 +298,14 @@ fn cmd_dict(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 b"::tcl::dict",
             ));
         };
-        if let Some(dispatch) = tcl_registry::dictionary_scope::scripted_dictionary_dispatch(
-            vm.native_invocation_dialect(),
-            subs[index],
-            &word,
-            rest.len(),
-        ) {
+        if let Some(dispatch) =
+            tcl_native_model::native_scripted_distribution::scripted_dictionary_dispatch(
+                vm.native_invocation_dialect(),
+                subs[index],
+                &word,
+                rest.len(),
+            )
+        {
             let Some(count) = dispatch.arguments() else {
                 return crate::command::native_wrong_args_bytes(vm, dispatch.usage());
             };

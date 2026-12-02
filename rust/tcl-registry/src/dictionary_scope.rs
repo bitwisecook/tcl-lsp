@@ -23,6 +23,10 @@ use crate::catch_invocation::{CatchInvocation, CatchInvocationSelection, select_
 use crate::completion_route::InvocationCompletionRoute;
 use tcl_dialect::model::Family;
 use tcl_native_model::InvocationDialect;
+pub use tcl_native_model::native_scripted_distribution::{
+    JIM_DICT_UPDATE, ScriptedDictionaryDispatch, ScriptedDictionaryWrapper,
+    scripted_dictionary_dispatch, stock_scripted_wrappers,
+};
 
 /// Authored body scope grammar, independent of the native compiler hook.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -386,235 +390,13 @@ mod tests {
     }
 }
 
-/// Audited stock scripted implementation installed by the selected native distribution.
-/// Command lookup remains mutable after bootstrap; consumers must not replace
-/// calls to this procedure with a primitive based on its public name.
-#[derive(Debug, Clone, Copy)]
-pub struct ScriptedDictionaryWrapper {
-    /// Tcl command name, including spaces when the distribution uses a multiword command.
-    pub command: &'static str,
-    /// Core dictionary selector whose native worker delegates to this procedure.
-    pub subcommand: &'static str,
-    /// Native formal parameter declaration.
-    pub parameters: &'static str,
-    /// Exact audited implementation script.
-    pub body: &'static str,
-    minimum_arguments: usize,
-    maximum_arguments: Option<usize>,
-    usage: &'static str,
-}
-
-const JIM_UPDATE: ScriptedDictionaryWrapper = ScriptedDictionaryWrapper {
-    command: "dict update",
-    subcommand: "update",
-    parameters: "&varName args script",
-    body: include_str!("native_scripts/jim_dict_update.tcl"),
-    minimum_arguments: 2,
-    maximum_arguments: None,
-    usage: "varName ?arg ...? script",
-};
-
-const JIM_REPLACE: ScriptedDictionaryWrapper = ScriptedDictionaryWrapper {
-    command: "dict replace",
-    subcommand: "replace",
-    parameters: "dictionary {args {key value}}",
-    body: include_str!("native_scripts/jim_dict_replace.tcl"),
-    minimum_arguments: 1,
-    maximum_arguments: None,
-    usage: "dictionary ?key value ...?",
-};
-
-const JIM_LAPPEND: ScriptedDictionaryWrapper = ScriptedDictionaryWrapper {
-    command: "dict lappend",
-    subcommand: "lappend",
-    parameters: "varName key {args value}",
-    body: include_str!("native_scripts/jim_dict_lappend.tcl"),
-    minimum_arguments: 2,
-    maximum_arguments: None,
-    usage: "varName key ?value ...?",
-};
-
-const JIM_APPEND: ScriptedDictionaryWrapper = ScriptedDictionaryWrapper {
-    command: "dict append",
-    subcommand: "append",
-    parameters: "varName key {args value}",
-    body: include_str!("native_scripts/jim_dict_append.tcl"),
-    minimum_arguments: 2,
-    maximum_arguments: None,
-    usage: "varName key ?value ...?",
-};
-
-const JIM_INCR: ScriptedDictionaryWrapper = ScriptedDictionaryWrapper {
-    command: "dict incr",
-    subcommand: "incr",
-    parameters: "varName key {increment 1}",
-    body: include_str!("native_scripts/jim_dict_incr.tcl"),
-    minimum_arguments: 2,
-    maximum_arguments: Some(3),
-    usage: "varName key ?increment?",
-};
-
-const JIM_REMOVE: ScriptedDictionaryWrapper = ScriptedDictionaryWrapper {
-    command: "dict remove",
-    subcommand: "remove",
-    parameters: "dictionary {args key}",
-    body: include_str!("native_scripts/jim_dict_remove.tcl"),
-    minimum_arguments: 1,
-    maximum_arguments: None,
-    usage: "dictionary ?key ...?",
-};
-
-const JIM_FOR: ScriptedDictionaryWrapper = ScriptedDictionaryWrapper {
-    command: "dict for",
-    subcommand: "for",
-    parameters: "vars dictionary script",
-    body: include_str!("native_scripts/jim_dict_for.tcl"),
-    minimum_arguments: 3,
-    maximum_arguments: Some(3),
-    usage: "vars dictionary script",
-};
-
 impl DictionaryScopePlan {
     /// Authored scripted implementation, separate from proof it remains installed.
     #[must_use]
     pub const fn scripted_wrapper(&self) -> Option<&'static ScriptedDictionaryWrapper> {
         match self.implementation {
-            DictionaryScopeImplementation::ScriptedWrapper => Some(&JIM_UPDATE),
+            DictionaryScopeImplementation::ScriptedWrapper => Some(&JIM_DICT_UPDATE),
             DictionaryScopeImplementation::NativePrimitive => None,
         }
-    }
-}
-
-/// Wrappers bundled with the exact audited Jim distribution. This metadata
-/// authorises native bootstrap only, never a source compiler stock-handler proof.
-#[must_use]
-pub fn stock_scripted_wrappers(dialect: InvocationDialect) -> &'static [ScriptedDictionaryWrapper] {
-    if dialect
-        .native_name_protocol()
-        .is_some_and(tcl_syntax::naming::NativeNameProtocol::is_jim084)
-    {
-        &[
-            JIM_UPDATE,
-            JIM_REPLACE,
-            JIM_LAPPEND,
-            JIM_APPEND,
-            JIM_INCR,
-            JIM_REMOVE,
-            JIM_FOR,
-        ]
-    } else {
-        &[]
-    }
-}
-
-/// Actual Jim dictionary core forwarding, independent of the wrapper's live binding.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ScriptedDictionaryDispatch {
-    command: Vec<u8>,
-    arguments: Option<usize>,
-    usage: Vec<u8>,
-}
-
-impl ScriptedDictionaryDispatch {
-    /// Original subcommand `CString` appended to the core's literal ensemble prefix.
-    #[must_use]
-    pub fn command(&self) -> &[u8] {
-        &self.command
-    }
-    /// Number of original arguments forwarded; absence is core arity rejection.
-    #[must_use]
-    pub const fn arguments(&self) -> Option<usize> {
-        self.arguments
-    }
-    /// Core usage for rejected argv, retaining the original selector spelling.
-    #[must_use]
-    pub fn usage(&self) -> &[u8] {
-        &self.usage
-    }
-}
-
-/// Select the native scripted worker schedule. A selected wrapper is metadata;
-/// callers must resolve the generated command against the current command table.
-#[must_use]
-pub fn scripted_dictionary_dispatch(
-    dialect: InvocationDialect,
-    selected: &str,
-    original: &[u8],
-    count: usize,
-) -> Option<ScriptedDictionaryDispatch> {
-    let wrapper = stock_scripted_wrappers(dialect)
-        .iter()
-        .find(|wrapper| wrapper.subcommand == selected)?;
-    // Jim_EvalEnsemble receives Jim_String(argv[1]) as a const char*.
-    let original = &original[..original
-        .iter()
-        .position(|byte| *byte == 0)
-        .unwrap_or(original.len())];
-    let mut command = b"dict ".to_vec();
-    command.extend_from_slice(original);
-    let mut usage = command.clone();
-    usage.push(b' ');
-    usage.extend_from_slice(wrapper.usage.as_bytes());
-    let arguments = if count < wrapper.minimum_arguments
-        || wrapper
-            .maximum_arguments
-            .is_some_and(|maximum| count > maximum)
-    {
-        None
-    } else if selected == "update" && (count < 4 || !count.is_multiple_of(2)) {
-        Some(0)
-    } else {
-        Some(count)
-    };
-    Some(ScriptedDictionaryDispatch {
-        command,
-        arguments,
-        usage,
-    })
-}
-
-#[cfg(test)]
-mod scripted_tests {
-    use super::*;
-
-    fn jim() -> InvocationDialect {
-        InvocationDialect::of_profile(
-            crate::model::ingress::resolve_environment("jim").unit_profile(),
-        )
-    }
-
-    #[test]
-    fn scripted_workers_require_actual_jim_and_preserve_native_forwarding() {
-        assert_eq!(stock_scripted_wrappers(jim()).len(), 7);
-        for profile in ["tcl8.4", "tcl8.6", "tcl9.0", "f5"] {
-            let profile = crate::model::ingress::resolve_environment(profile).unit_profile();
-            assert!(stock_scripted_wrappers(InvocationDialect::of_profile(profile)).is_empty());
-        }
-        let abbreviated = scripted_dictionary_dispatch(jim(), "update", b"up", 4).unwrap();
-        assert_eq!(abbreviated.command(), b"dict up");
-        assert_eq!(abbreviated.arguments(), Some(4));
-        let cstring = scripted_dictionary_dispatch(jim(), "update", b"update\0suffix", 4).unwrap();
-        assert_eq!(cstring.command(), b"dict update");
-        for count in [2, 3, 5] {
-            assert_eq!(
-                scripted_dictionary_dispatch(jim(), "update", b"update", count)
-                    .unwrap()
-                    .arguments(),
-                Some(0)
-            );
-        }
-        assert_eq!(
-            scripted_dictionary_dispatch(jim(), "update", b"update", 1)
-                .unwrap()
-                .arguments(),
-            None
-        );
-        assert_eq!(
-            scripted_dictionary_dispatch(jim(), "incr", b"incr", 4)
-                .unwrap()
-                .arguments(),
-            None
-        );
-        assert!(scripted_dictionary_dispatch(jim(), "with", b"with", 2).is_none());
     }
 }

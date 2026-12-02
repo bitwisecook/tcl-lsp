@@ -56,9 +56,9 @@ pub fn vm_output(source: &str, environment: &str) -> String {
         .is_some_and(tcl_compiler::naming::NativeNameProtocol::is_jim084)
     {
         let mut declared = std::collections::HashSet::new();
-        for &library in tcl_registry::native_scripted_distribution::NativeScriptedLibrary::ALL {
+        for &library in tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::ALL {
             for procedure in
-                tcl_registry::native_scripted_distribution::procedures(dialect, library)
+                tcl_native_model::native_scripted_distribution::procedures(dialect, library)
             {
                 if !declared.insert(procedure.command) {
                     continue;

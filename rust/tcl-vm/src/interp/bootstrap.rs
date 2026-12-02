@@ -1025,10 +1025,10 @@ impl Vm {
     /// registered generations, independently of core registration and lookup.
     pub(crate) fn install_scripted_library(
         &mut self,
-        library: tcl_registry::native_scripted_distribution::NativeScriptedLibrary,
+        library: tcl_native_model::native_scripted_distribution::NativeScriptedLibrary,
     ) {
         if !self.explicit_scripted_libraries.contains(&library)
-            && tcl_registry::native_scripted_distribution::procedures(
+            && tcl_native_model::native_scripted_distribution::procedures(
                 self.actual_native_invocation_dialect(),
                 library,
             )
@@ -1042,9 +1042,9 @@ impl Vm {
 
     fn install_selected_scripted_library(
         &mut self,
-        library: tcl_registry::native_scripted_distribution::NativeScriptedLibrary,
+        library: tcl_native_model::native_scripted_distribution::NativeScriptedLibrary,
     ) {
-        let procedures: Vec<_> = tcl_registry::native_scripted_distribution::procedures(
+        let procedures: Vec<_> = tcl_native_model::native_scripted_distribution::procedures(
             self.actual_native_invocation_dialect(),
             library,
         )

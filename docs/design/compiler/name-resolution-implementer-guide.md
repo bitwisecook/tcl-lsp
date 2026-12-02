@@ -10418,7 +10418,7 @@ rename and fresh publication select their own name purposes. Neither reported
 spelling nor matching bytes supplies a private original object or generation.
 Distribution bootstrap consumes the common `NativeScriptedLibrary::ALL`
 roster. Core-only entry and explicit single-library fixtures remain separate
-purposes. The [native scripted-library consumer guide](../../../rust/tcl-registry/src/native_scripts/README.md)
+purposes. The [native scripted-library consumer guide](../../../rust/tcl-native-model/src/native_scripts/README.md)
 provides the current installer and forwarding APIs and links their independent
 public observations. The [scalar source-emitter contract](../analysis/name-resolution-proofs/expression-scalar-reference-constant-source-projection.md)
 records its exact parsing and constant-key bounds.

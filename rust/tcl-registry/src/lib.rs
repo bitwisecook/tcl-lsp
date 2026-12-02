@@ -187,7 +187,6 @@ pub mod native_procedure;
 pub mod native_result;
 pub mod native_return_compilation;
 pub mod native_rmw;
-pub mod native_scripted_distribution;
 pub mod native_selected_worker;
 pub mod native_stock_list;
 mod native_try;

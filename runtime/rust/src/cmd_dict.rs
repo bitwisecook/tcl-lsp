@@ -205,12 +205,14 @@ fn dict_cmd_entered(
     };
     let sub = subs[index];
     if let Ok(selected) = std::str::from_utf8(sub) {
-        if let Some(dispatch) = tcl_registry::dictionary_scope::scripted_dictionary_dispatch(
-            interp.native_invocation_dialect(),
-            selected,
-            &word,
-            argv.len() - 2,
-        ) {
+        if let Some(dispatch) =
+            tcl_native_model::native_scripted_distribution::scripted_dictionary_dispatch(
+                interp.native_invocation_dialect(),
+                selected,
+                &word,
+                argv.len() - 2,
+            )
+        {
             let Some(count) = dispatch.arguments() else {
                 return interp.wrong_args(dispatch.usage());
             };

@@ -48,10 +48,10 @@ An additional marked source-renderer definition reads the exact independently re
 - `rust/tcl-syntax/src/backslash.rs`: `native_source_literal_bytes` — Native source-channel value production.
 - `rust/tcl-syntax/src/backslash.rs`: `native_source_braced_word_bytes` — Source braced value production.
 - `rust/tcl-syntax/src/backslash.rs`: `native_source_escape_channel_in` — Original source/native escape extent correspondence.
-- `rust/tcl-registry/src/native_compiler_words.rs`: `NativeCompilerWords::capture` — Original compiler word/static byte values.
+- `rust/tcl-native-model/src/native_compiler_words.rs`: `NativeCompilerWords::capture` — Original compiler word/static byte values.
 - `rust/tcl-syntax/src/backslash.rs`: `backslash::tests::document_native_ingress_matches_readchars_and_preserves_counted_source`. Compare both input channels and escape/braced values to captured C rows; refuse invalid Unicode Document and keep original escape extent.
-- `rust/tcl-registry/src/native_compiler_words.rs`: `native_compiler_words::tests::original_document_words_match_native_character_channel_values`. Every original set operand agrees with actual native evaluation while retaining original image/channel and independent string protocol.
-- `rust/tcl-registry/src/native_compiler_word_projection.rs`: `native_compiler_word_projection::tests::document_expansion_preserves_source_spans_and_native_produced_units`. Static expansion retains original member source spans while the selected channel value matches the native unit fixture.
+- `rust/tcl-native-model/src/native_compiler_words.rs`: `native_compiler_words::tests::original_document_words_match_native_character_channel_values`. Every original set operand agrees with actual native evaluation while retaining original image/channel and independent string protocol.
+- `rust/tcl-native-model/src/native_compiler_word_projection.rs`: `native_compiler_word_projection::tests::document_expansion_preserves_source_spans_and_native_produced_units`. Static expansion retains original member source spans while the selected channel value matches the native unit fixture.
 
 Native output is evidence for the interpreter operation. Rust tests must independently pass to establish implementation correspondence.
 

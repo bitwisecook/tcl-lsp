@@ -29,6 +29,6 @@ This question specifies a Rust implementation contract; no native provider obser
 ## Consumer bindings
 
 - [rust/tcl-syntax/src/backslash.rs](../../../../rust/tcl-syntax/src/backslash.rs), `native_source_string_extent`: Projects decoded text through the existing native escape decoder and literal channel boundary owner.
-- [rust/tcl-registry/src/native_compiler_words.rs](../../../../rust/tcl-registry/src/native_compiler_words.rs), `original_literal_extent`: Attaches shared literal/escaped unit extents to the original retained whole word.
+- [rust/tcl-native-model/src/native_compiler_words.rs](../../../../rust/tcl-native-model/src/native_compiler_words.rs), `original_literal_extent`: Attaches shared literal/escaped unit extents to the original retained whole word.
 - [rust/tcl-syntax/src/backslash.rs](../../../../rust/tcl-syntax/src/backslash.rs), `backslash::executable_text_tests::escaped_text_extents_keep_complete_escapes_and_channel_unit_boundaries` (linked): Checks complete surrogate escape extents, rejects interior and out-of-bounds native ranges, and preserves channel-specific zero-unit boundaries.
-- [rust/tcl-registry/src/native_compiler_words.rs](../../../../rust/tcl-registry/src/native_compiler_words.rs), `native_compiler_words::tests::original_literal_extents_preserve_grouping_escapes_and_channel_units` (linked): Checks captured word grouping and escaped native ranges against the exact original source image.
+- [rust/tcl-native-model/src/native_compiler_words.rs](../../../../rust/tcl-native-model/src/native_compiler_words.rs), `native_compiler_words::tests::original_literal_extents_preserve_grouping_escapes_and_channel_units` (linked): Checks captured word grouping and escaped native ranges against the exact original source image.

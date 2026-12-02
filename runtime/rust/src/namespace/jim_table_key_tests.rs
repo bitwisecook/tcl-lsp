@@ -80,7 +80,7 @@ fn original_jim_table_key_public_results_match_replacement_rename_and_namespace_
             )
             .unwrap();
             crate::cmd_proc::install_stock_scripted_library(&mut interp,
-                tcl_registry::native_scripted_distribution::NativeScriptedLibrary::NamespaceEnsemble);
+                tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::NamespaceEnsemble);
             let code = interp.eval_str(source);
             assert_eq!(
                 code.as_int(),

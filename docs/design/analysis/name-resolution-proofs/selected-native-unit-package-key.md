@@ -28,6 +28,6 @@ This is a Rust implementation invariant; no native-language observation for this
 
 ## Consumer bindings
 
-- [rust/tcl-registry/src/native_package.rs](../../../../rust/tcl-registry/src/native_package.rs), `from_native_units`: Project package identity through the independently retained package naming recipe.
-- [rust/tcl-registry/src/native_package.rs](../../../../rust/tcl-registry/src/native_package.rs), `matches_ascii`: Match explicitly authored ASCII Registry metadata without a display conversion.
-- [rust/tcl-registry/src/native_package.rs](../../../../rust/tcl-registry/src/native_package.rs), `native_package::tests::package_name_keys_keep_native_units_and_package_extent_separate` (linked): Keep raw-zero extent separate from modified zero, opaque units and distinct producer policies.
+- [rust/tcl-native-model/src/native_package.rs](../../../../rust/tcl-native-model/src/native_package.rs), `from_native_units`: Project package identity through the independently retained package naming recipe.
+- [rust/tcl-native-model/src/native_package.rs](../../../../rust/tcl-native-model/src/native_package.rs), `matches_ascii`: Match explicitly authored ASCII Registry metadata without a display conversion.
+- [rust/tcl-native-model/src/native_package.rs](../../../../rust/tcl-native-model/src/native_package.rs), `native_package::tests::package_name_keys_keep_native_units_and_package_extent_separate` (linked): Keep raw-zero extent separate from modified zero, opaque units and distinct producer policies.
