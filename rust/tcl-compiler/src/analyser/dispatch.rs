@@ -108,6 +108,10 @@ pub struct CommandSig {
     /// name, from [`tcl_registry::SubCommand::min_abbrev`]. `None` (the norm)
     /// = uniqueness is the only constraint on an abbreviated spelling.
     pub min_abbrev: Option<u8>,
+
+    /// The command's invocation forms; a form a literal argument prefix
+    /// selects states its own arity (`socket -server cmd port`).
+    pub command_forms: &'static [tcl_registry::forms::CommandForm],
 }
 
 /// Signature for a command that dispatches on a subcommand word.
@@ -294,6 +298,7 @@ pub fn signature_for_command(
                     option_placement: sub.option_placement,
                     synopsis: sub.primary_synopsis(),
                     min_abbrev: sub.min_abbrev,
+                    command_forms: &[],
                 },
             );
         }
@@ -347,6 +352,7 @@ pub fn signature_for_command(
         // A command name is never prefix-matched, so a simple command's
         // signature carries no abbreviation floor.
         min_abbrev: None,
+        command_forms: spec.command_forms,
     }))
 }
 
@@ -397,6 +403,7 @@ pub fn signature_for_command_any_dialect(
                     option_placement: sub.option_placement,
                     synopsis: sub.primary_synopsis(),
                     min_abbrev: sub.min_abbrev,
+                    command_forms: &[],
                 },
             );
         }
@@ -446,6 +453,7 @@ pub fn signature_for_command_any_dialect(
         // A command name is never prefix-matched, so a simple command's
         // signature carries no abbreviation floor.
         min_abbrev: None,
+        command_forms: spec.command_forms,
     }))
 }
 
@@ -482,6 +490,7 @@ pub fn signature_for_scoped_command(scoped: &ScopedCommand) -> CommandSignature 
                     option_placement: sub.option_placement,
                     synopsis: sub.primary_synopsis(),
                     min_abbrev: sub.min_abbrev,
+                    command_forms: &[],
                 },
             );
         }
@@ -519,6 +528,7 @@ pub fn signature_for_scoped_command(scoped: &ScopedCommand) -> CommandSignature 
             .as_ref()
             .and_then(|h| h.synopsis.iter().copied().find(|s| !s.is_empty())),
         min_abbrev: None,
+        command_forms: &[],
     })
 }
 
