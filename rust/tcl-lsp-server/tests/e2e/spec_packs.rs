@@ -1779,3 +1779,194 @@ fn the_diagnostics_master_switch_clears_a_packs_notices() {
 
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A workspace pack command owned by a required package publishes the same
+/// subcommand arity error over the protocol that `tcl lint` reports (#2242).
+#[test]
+fn a_workspace_pack_subcommand_arity_error_is_published() {
+    let root = workspace("pack-arity");
+    write(
+        &root.join(".tcl-lsp/cad.tclspec"),
+        "speclib cad 2.0 {\n  default dialects all-tcl\n  default required_package cad\n  \
+         command cad {\n    arity 1..\n    arg 0 -role Keyword\n    \
+         allow_unknown_subcommands no\n    subcommand box {\n      arity 3\n      \
+         arg 0 -role Value -type Double\n      arg 1 -role Value -type Double\n      \
+         arg 2 -role Value -type Double\n      synopsis {cad box x y z}\n    }\n  }\n}\n",
+    );
+    let source = "package require cad 0.4\n\ncad box 10 20\ncad box 1 2 3\n";
+    let doc = root.join("bad.tcl");
+    write(&doc, source);
+
+    let mut lsp = Lsp::with_config_at_root(json!({}), &root);
+    let uri = file_uri(&doc);
+    await_pack_named(&mut lsp, "cad");
+    lsp.open_ready(&uri, source);
+    let diagnostics =
+        lsp.await_diagnostics_settled(&uri, std::time::Duration::from_secs(5), |diagnostics| {
+            diagnostics
+                .iter()
+                .any(|d| d["code"] == "E002" && d["range"]["start"]["line"] == 2)
+        });
+    let arity: Vec<&Value> = diagnostics
+        .iter()
+        .filter(|d| {
+            d.get("message")
+                .and_then(Value::as_str)
+                .is_some_and(|m| m.contains("'cad box'"))
+        })
+        .collect();
+    assert_eq!(arity.len(), 1, "{diagnostics:#?}");
+    assert_eq!(arity[0]["range"]["start"]["line"], 2, "{arity:#?}");
+
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A pack keyword-definer whose implementation is an ordinary workspace proc.
+const KEYWORD_DEFINER_PACK: &str = r"
+speclib definer 1.0 {
+    command MyDef {
+        arity 1..3
+        traits {LANGUAGE_KEYWORD DEFINES_PROCEDURE}
+        defines_command_at 0
+        arg 0 -role Name
+        arg 1 -role ParamList
+        arg 2 -role Body
+    }
+}
+";
+
+/// #2532: a workspace procedure implementing a pack command must not replace
+/// the pack's spec once indexing publishes it to other documents — the head
+/// stays a keyword and the body keeps its `Body` role, before and after.
+#[test]
+fn a_workspace_proc_implementing_a_pack_command_keeps_the_pack_spec() {
+    let root = workspace("pack-implementation");
+    write(&root.join(".tcl-lsp/definer.tclspec"), KEYWORD_DEFINER_PACK);
+    let library = "namespace eval ::impl {namespace export MyDef; proc MyDef {name args body} {}}\nnamespace eval :: {namespace import ::impl::MyDef}\n";
+    write(&root.join("lib.tcl"), library);
+    let source = "MyDef foo {a} { puts $a }\n";
+    let doc = root.join("use.tcl");
+    write(&doc, source);
+
+    let mut lsp = Lsp::with_config_at_root(json!({}), &root);
+    await_pack_named(&mut lsp, "definer");
+    let legend: Vec<String> =
+        lsp.initialize_result()["capabilities"]["semanticTokensProvider"]["legend"]["tokenTypes"]
+            .as_array()
+            .expect("semantic-token legend")
+            .iter()
+            .filter_map(Value::as_str)
+            .map(ToOwned::to_owned)
+            .collect();
+    let uri = file_uri(&doc);
+    lsp.open_ready(&uri, source);
+    let assert_pack_tokens = |lsp: &mut Lsp, when: &str| {
+        let tokens = decode_semantic_tokens(&lsp.semantic_tokens_settled(&uri));
+        let kind_at = |char: i64| {
+            tokens
+                .iter()
+                .find(|token| token.line == 0 && token.char == char)
+                .map(|token| legend[usize::try_from(token.ttype).unwrap()].as_str())
+        };
+        assert_eq!(kind_at(0), Some("keyword"), "{when}: {tokens:?}");
+        assert_eq!(kind_at(16), Some("function"), "{when}: {tokens:?}");
+    };
+    assert_pack_tokens(&mut lsp, "before the library is open");
+    lsp.open_ready(&file_uri(&root.join("lib.tcl")), library);
+    assert_pack_tokens(&mut lsp, "after the library is indexed");
+
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn pack_environment_roles_survive_document_edits() {
+    let root = workspace("environment-edit-roles");
+    write(
+        &root.join(".tcl-lsp/bugrepro.tclspec"),
+        "speclib bugrepro 2.0 {\n  environment bugrepro {\n    display_name {Bug Repro}\n    core tcl 9.0\n    file_extension brp -name {Bug repro file}\n  }\n  command myblock {\n    arity 1\n    arg 0 -role Body\n  }\n  command other {\n    arity 1\n    arg 0 -role Expr\n  }\n}\n",
+    );
+    let body = "myblock {\n    myblock {\n        set x 1\n    }\n    other {$x > 1}\n}\n";
+    let mut lsp = Lsp::with_config_at_root(json!({}), &root);
+    await_pack_named(&mut lsp, "bugrepro");
+    let legend: Vec<String> =
+        lsp.initialize_result()["capabilities"]["semanticTokensProvider"]["legend"]["tokenTypes"]
+            .as_array()
+            .expect("semantic-token legend")
+            .iter()
+            .filter_map(Value::as_str)
+            .map(ToOwned::to_owned)
+            .collect();
+
+    for (name, directive) in [
+        ("directive.tcl", true),
+        ("extension.brp", false),
+        ("control.tcl", false),
+    ] {
+        let source = if directive {
+            format!("# tcl-dialect: bugrepro\n{body}")
+        } else {
+            body.to_owned()
+        };
+        let doc = root.join(name);
+        write(&doc, &source);
+        let uri = file_uri(&doc);
+        let line = if directive { 3 } else { 2 };
+        let mut diagnostics = lsp.open_ready(&uri, &source);
+        let dialect = lsp.effective_config(&uri)["dialect"].clone();
+        if name == "control.tcl" {
+            assert_ne!(dialect, "bugrepro", "control must use a shipped dialect");
+        } else {
+            assert_eq!(dialect, "bugrepro", "pack dialect must route {name}");
+        }
+        for version in [1, 2] {
+            if version == 2 {
+                lsp.replace_document(&uri, 2, &format!("{source}\n"));
+                diagnostics = lsp.await_diagnostics_version(
+                    &uri,
+                    Some(2),
+                    std::time::Duration::from_secs(30),
+                );
+            }
+            assert!(
+                !diagnostics.iter().any(|diagnostic| {
+                    diagnostic["code"] == "W123"
+                        && diagnostic["message"].as_str().is_some_and(|message| {
+                            message.contains("myblock") || message.contains("other")
+                        })
+                }),
+                "pack commands became unknown for {name} version {version}: {diagnostics:#?}"
+            );
+            let tokens = decode_semantic_tokens(&lsp.semantic_tokens_settled(&uri));
+            assert!(
+                tokens.iter().any(|token| token.line == line
+                    && token.char == 8
+                    && token.length == 3
+                    && legend[usize::try_from(token.ttype).unwrap()] == "function"),
+                "nested set lost its function token for {name} version {version}: {tokens:?}"
+            );
+        }
+        lsp.close_document(&uri);
+        lsp.open_document_lang(&uri, &source, "tcl", 3);
+        let reopened =
+            lsp.await_diagnostics_version(&uri, Some(3), std::time::Duration::from_secs(30));
+        assert!(
+            !reopened.iter().any(|diagnostic| {
+                diagnostic["code"] == "W123"
+                    && diagnostic["message"].as_str().is_some_and(|message| {
+                        message.contains("myblock") || message.contains("other")
+                    })
+            }),
+            "pack commands became unknown when {name} reopened: {reopened:#?}"
+        );
+        let tokens = decode_semantic_tokens(&lsp.semantic_tokens_settled(&uri));
+        assert!(
+            tokens.iter().any(|token| token.line == line
+                && token.char == 8
+                && token.length == 3
+                && legend[usize::try_from(token.ttype).unwrap()] == "function"),
+            "nested set lost its function token when {name} reopened: {tokens:?}"
+        );
+        lsp.close_document(&uri);
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}

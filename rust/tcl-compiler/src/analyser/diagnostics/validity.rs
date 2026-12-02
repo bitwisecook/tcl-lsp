@@ -1365,9 +1365,12 @@ impl Analyser {
         {
             return Some(super::dispatch::signature_for_scoped_command(scoped));
         }
-        let registry = self.registry.as_deref()?;
         let generation = self.analysis_context();
-        super::dispatch::signature_for_command(registry, cmd_name, generation.context())
+        super::dispatch::signature_for_command(
+            generation.commands(),
+            cmd_name,
+            generation.context(),
+        )
     }
 
     /// **W001.** Emit "Unknown subcommand" warning for commands

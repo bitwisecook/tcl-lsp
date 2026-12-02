@@ -4971,8 +4971,19 @@ fn realm_head_binding_of<'a>(
     if ctx.head_identities.is_empty() {
         return tcl_compiler::realm::RealmBinding::Command(head_text);
     }
-    ctx.head_identities
-        .resolve(head_text, head_tok.span.start())
+    let binding = ctx
+        .head_identities
+        .resolve(head_text, head_tok.span.start());
+    if ctx.registry.get(binding.spec_name()).is_none()
+        && ctx.registry.get_exact(head_text).is_some_and(|spec| {
+            spec.traits.contains(tcl_registry::Traits::LANGUAGE_KEYWORD)
+                && ctx.registry.pack_origin(spec).is_some()
+        })
+    {
+        // A workspace implementation can supply a pack keyword's runtime binding.
+        return tcl_compiler::realm::RealmBinding::Command(head_text);
+    }
+    binding
 }
 
 /// Emit the command-head token for a *static* head word — a resolvable command
@@ -5484,12 +5495,17 @@ fn collect_expr(ctx: ScriptCtx<'_>, tok: Token, entries: &mut Vec<Entry>, depth:
             E::Command => {
                 // `[cmd …]` inside the expression — recurse into the inner
                 // script (strip the surrounding `[` / `]`).
-                let has_open = et.text.starts_with('[');
-                let body = et.text.trim_start_matches('[').trim_end_matches(']');
+                let Some(body) = et
+                    .text
+                    .strip_prefix('[')
+                    .and_then(|text| text.strip_suffix(']'))
+                else {
+                    continue;
+                };
                 collect_script(
                     ctx,
                     body,
-                    u32::try_from(abs_start + usize::from(has_open)).unwrap_or(0),
+                    u32::try_from(abs_start + 1).unwrap_or(0),
                     entries,
                     depth + 1,
                     false,
@@ -6806,6 +6822,21 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn nested_command_head_keeps_argument_extents_2265() {
+        let source = "if {[[list string] length abcdef] > 1} {}\n";
+        let tokens = decode_full(source, tcl(), &reg());
+        for (start, length) in [(19, 6), (26, 6)] {
+            assert!(
+                tokens.iter().any(|&(line, column, len, _, _)| line == 0
+                    && column == start
+                    && len == length),
+                "{tokens:?}"
+            );
+        }
+        assert_non_overlapping(source, &reg());
     }
 
     #[test]
