@@ -464,9 +464,9 @@ Correction after direct-body recheck: `descriptor_coordinate_cache_preserves_byt
 
 Owner decision 3 recheck withdrew 18 generic registry-query tests from the Tcl surface cohort: Tcl descriptors are fixtures, while the asserted contract is core selection/resolution. They remain ungrouped registry-it candidates pending their per-test install class. One exact shipped reverse-index assertion is a catalogue own-tests candidate. Preserve all controls and existing installs.
 
-R264-G11 is a 54-test registry-it candidate package (54 a), retaining SHIPPED and original parent/leaf fixtures; exports, split build and any narrower named-surface install remain unverified. It has no identified P04–P12 overlap.
+R264-G11 is a 57-test registry-it candidate package (57 a), retaining SHIPPED and original parent/leaf fixtures; exports, split build and any narrower named-surface install remain unverified. It has no identified P04–P12 overlap.
 
-Provisional work package **R264-CORE1** is exactly G1, G11, G12 and G13: 378 tests (371 a, 7 b). Its registry-core own tests use no surface installation; its separate `rust/tcl-registry-it` harness retains SHIPPED for 54 value-transfer, 15 invocation and 36 core-query cases. No P04–P12 overlap is identified in these rows. Public rewrites, helper parity and split-build dependencies are unverified; the group is not a mechanical move instruction. Per-test `execution_group` membership defines the union without adding tests.
+Provisional work package **R264-CORE1** is exactly G1, G11, G12 and G13: 381 tests (374 a, 7 b). Its registry-core own tests use no surface installation; its separate `rust/tcl-registry-it` harness retains SHIPPED for 57 value-transfer, 15 invocation and 36 core-query cases. No P04–P12 overlap is identified in these rows. Public rewrites, helper parity and split-build dependencies are unverified; the group is not a mechanical move instruction. Per-test `execution_group` membership defines the union without adding tests.
 
 R264-G12 adds 15 core invocation-resolution tests to CORE1. Preserve SHIPPED in the integration harness; a named Tcl core install is a narrower unverified follow-up.
 
@@ -507,3 +507,5 @@ R264-G28 groups twelve no-install Tk descriptor unit candidates. Provisional **R
 R264-G3 includes three public same-frame body-role query cases. Retain SHIPPED and the exact Tcl structural, same-frame and unknown-command controls; the narrower install and extracted integration fixture remain unverified.
 
 R264-G4 adds three installed Tcl body-kind, for-loop and set arity descriptor cases. Preserve SHIPPED and the exact public metadata checks; the body-kind case does not itself select Tcl 8.6.
+
+R264-G11 adds three selected lindex value-transfer cases using Tcl release profiles as inputs to the registry-core relation. Preserve operand IDs and exact byte, malformed, unavailable and dynamic-input controls. Retain SHIPPED until the narrower closure and extracted helper/exports are verified.
