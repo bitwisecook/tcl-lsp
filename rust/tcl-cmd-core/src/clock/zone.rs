@@ -84,7 +84,11 @@ impl Zone {
 
     /// The zone for this call's options: `-gmt` wins, then `-timezone`, then
     /// the host's local zone.
-    pub fn for_call(gmt: bool, timezone: Option<&str>, clock: &dyn Clock) -> Result<Self, CmdError> {
+    pub fn for_call(
+        gmt: bool,
+        timezone: Option<&str>,
+        clock: &dyn Clock,
+    ) -> Result<Self, CmdError> {
         if gmt {
             return Ok(Self::gmt());
         }
@@ -155,7 +159,11 @@ impl Zone {
     pub fn to_utc(&self, local: i64) -> Result<Resolved, CmdError> {
         let ts = Timestamp::from_second(local);
         let (offset, in_gap) = match ts {
-            Ok(ts) => match self.tz.to_ambiguous_timestamp(Offset::UTC.to_datetime(ts)).offset() {
+            Ok(ts) => match self
+                .tz
+                .to_ambiguous_timestamp(Offset::UTC.to_datetime(ts))
+                .offset()
+            {
                 AmbiguousOffset::Unambiguous { offset } => (offset.seconds(), false),
                 AmbiguousOffset::Gap { before, .. } => (before.seconds(), true),
                 AmbiguousOffset::Fold { before, .. } => (before.seconds(), false),
@@ -192,7 +200,11 @@ fn fixed_offset(spec: &str) -> Option<i32> {
     };
     // An optional `:` then two digits, returning the value and the next index.
     let field = |at: usize| {
-        let start = if bytes.get(at) == Some(&b':') { at + 1 } else { at };
+        let start = if bytes.get(at) == Some(&b':') {
+            at + 1
+        } else {
+            at
+        };
         two(start).map(|value| (value, start + 2))
     };
     let hours = two(1)?;
@@ -265,14 +277,20 @@ mod tests {
     /// tclsh 8.6.18 / 9.0.4 at 1700000000 and 1690000000.
     #[test]
     fn named_and_posix_zones_match_tclsh() {
-        assert_eq!(reading(":America/New_York", 1_700_000_000), (-18_000, "EST".into()));
+        assert_eq!(
+            reading(":America/New_York", 1_700_000_000),
+            (-18_000, "EST".into())
+        );
         assert_eq!(reading("America/Chicago", 0), (-21_600, "CST".into()));
         assert_eq!(reading(":Europe/Dublin", 0), (3600, "IST".into()));
         assert_eq!(reading(":UTC", 0), (0, "UTC".into()));
         assert_eq!(reading("EST5EDT", 1_700_000_000), (-18_000, "EST".into()));
         assert_eq!(reading("EST5EDT", 1_690_000_000), (-14_400, "EDT".into()));
         assert_eq!(reading("<+03>-3", 0), (10_800, "+03".into()));
-        assert_eq!(reading(":America/New_York", -20_000_000_000), (-17_762, "LMT".into()));
+        assert_eq!(
+            reading(":America/New_York", -20_000_000_000),
+            (-17_762, "LMT".into())
+        );
         assert_eq!(format_offset(-17_762), "-045602");
     }
 
@@ -281,7 +299,10 @@ mod tests {
         for spec in ["Foo/Bar", ":Foo/Bar"] {
             let err = Zone::parse(spec, &utc_host()).unwrap_err();
             assert_eq!(err.message().unwrap(), "time zone \":Foo/Bar\" not found");
-            assert_eq!(err.error_code().unwrap(), Some("CLOCK badTimeZone :Foo/Bar"));
+            assert_eq!(
+                err.error_code().unwrap(),
+                Some("CLOCK badTimeZone :Foo/Bar")
+            );
         }
     }
 
@@ -305,6 +326,9 @@ mod tests {
         assert_eq!((gap.utc, gap.in_gap), (1_678_606_200, true));
         let fold = ny.to_utc(1_699_147_800).unwrap();
         assert_eq!((fold.utc, fold.in_gap), (1_699_162_200, false));
-        assert_eq!(ny.to_utc(i64::MAX).unwrap_err().message().unwrap(), "integer value too large to represent");
+        assert_eq!(
+            ny.to_utc(i64::MAX).unwrap_err().message().unwrap(),
+            "integer value too large to represent"
+        );
     }
 }
