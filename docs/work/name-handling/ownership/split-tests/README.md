@@ -4,7 +4,7 @@ Decisions on the survey's open questions, 1 December 2026: [decisions.md](decisi
 
 These inventories are not yet mechanical move lists. Counts are survey snapshots; `b?` means a candidate public rewrite whose equivalence or destination is unproved. Source/test files were not changed. Each linked per-test TSV records observations, candidate paths, baseline flags and risks; the corresponding module TSV has the same name without `-tests`.
 
-Diagnostics audit: the 3,704 ledger rows include 3,606 surveyed tests and 98 historical names not located. Of the 2,540 rows outside D257 candidate cohorts, 1,095 explicitly mention a P04–P12 overlap and remain unselected. After excluding every P04–P12 overlap and any additional `paused` or `open` row, 1,445 outside rows remain: 25 a, 10 b, 897 b?, 421 ?, and 92 unreviewed. These are review queues, not approved moves; baseline-result unknowns remain unknown. P77–P114 total 515 candidates, but 407 have unresolved or pending targets; the count alone does not establish a single-owner move package.
+Diagnostics audit: the 3,704 ledger rows include 3,606 surveyed tests and 98 historical names not located. Of the 2,540 rows outside D257 candidate cohorts, 1,098 explicitly mention a P04–P12 overlap and remain unselected. After excluding every P04–P12 overlap and any additional `paused` or `open` row, 1,442 outside rows remain: 22 a, 10 b, 897 b?, 421 ?, and 92 unreviewed. These are review queues, not approved moves; baseline-result unknowns remain unknown. P77–P114 total 515 candidates, but 407 have unresolved or pending targets; the count alone does not establish a single-owner move package.
 
 | Extraction | Count and a/b/c split | Proposed packages or open boundary |
 |---|---|---|
