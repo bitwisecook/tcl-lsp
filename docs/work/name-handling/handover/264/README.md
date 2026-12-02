@@ -67,7 +67,7 @@ test.
 
 ## Method
 
-Each library move used one script: `git mv` the module to `rust/<crate>/src` (its `mod.rs` becomes `lib.rs`), rewrite `crate::` to `tcl_registry::` and `$crate::commands::<m>::` to `$crate::`, point `source_dir` at the new path, write a rows-only `Cargo.toml` (`[lib] test = false`, `doctest = false`), drop the module and its `IN_TREE` row from the core, name the crate in `tcl-catalogue` (and as a `tcl-registry-it` dev-dependency), add it to the workspace, `rust-tests-package-paths.txt`, `python-engine-package-paths.txt`, `ci.yml`'s Python path filter and an `@exclude` row of `rust-test-binary-shards.tsv` (the nextest verifier needs a lib or bin harness per package), then refresh the host lockfiles (`cargo metadata --offline` in each). The module's tests go to `tcl-registry-it` (`it_2::<m>_surface`), rewritten against public API where they named a private item. Then `cargo test -p tcl-registry --lib` and `-p tcl-registry-it -p tcl-catalogue` are compared with the previous package's failure set; a new failure is a core test that read the moved rows.
+Each library move used one script: `git mv` the module to `rust/<crate>/src` (its `mod.rs` becomes `lib.rs`), rewrite `crate::` to `tcl_registry::`, `$crate::commands::<m>::` to `$crate::` and every other `$crate::` (a core path inside a macro body, as in `commands/tk/common.rs`) to `tcl_registry::`, point `source_dir` at the new path, move a `definer/<m>.rs` grammar in as `grammar.rs` (re-exported at the crate root, its readers re-pointed), write a rows-only `Cargo.toml` (`[lib] test = false`, `doctest = false`), drop the module and its `IN_TREE` row from the core, name the crate in `tcl-catalogue` (and as a `tcl-registry-it` dev-dependency), add it to the workspace, `rust-tests-package-paths.txt`, `python-engine-package-paths.txt`, `ci.yml`'s Python path filter and an `@exclude` row of `rust-test-binary-shards.tsv` (the nextest verifier needs a lib or bin harness per package), then refresh the host lockfiles (`cargo metadata --offline` in each). The module's tests, including any `cfg(test)` module that came with it (a `test = false` crate never runs one), go to `tcl-registry-it` (`it_2::<m>_surface`), rewritten against public API where they named a private item. Then `cargo test -p tcl-registry --lib` and `-p tcl-registry-it -p tcl-catalogue` are compared with the previous package's failure set; a new failure is a core test that read the moved rows.
 
 ## How the rebuild set is measured
 
@@ -136,6 +136,35 @@ literal arms against a pin of 0). That is the set every package must keep.
   `xtask-backing` name nothing P4 moved. `docs/generated/value-transfers.md`
   and `semantics-coverage.md` were stale for an upstream iRules row edit and
   are regenerated with P4.
+
+## The six harnesses not run at P3 (2 December 2026, at P5)
+
+Run once at `8a01b388ba` (P5 pushed) and at the base `75e28a6821`, each
+harness alone (`--no-fail-fast`, 4 threads, `RUST_MIN_STACK` 64 MiB,
+`TCL_LIBRARY` unset), and compared by test name:
+
+| Harness | Failing lines (head) | Only at head | Only at base |
+|---|---|---|---|
+| `tcl-lsp-db-it` | 56 | 1 | 0 |
+| `tcl-codegen-it` | 114 | 0 | 0 |
+| `tcl-vm-it` | 69 | 0 | 0 |
+| `tcl-lsp-core-it` | 1,370 (`core_units` 373, as 264a recorded) | 0 | 0 |
+| `tcl-compiler-it` | 1,587 | 2 | 1 |
+| `tcl-lsp-server-it` | 48 | 3 | 2 |
+
+None is 264's. `tcl-compiler-it`: `helper_returning_html_escape_suppresses_irule3001`
+is the base's `..._html_encode_...` renamed by `c9ed12bcab`, and
+`unit_p01::irule2002_drop_in_fix::non_mechanical_replacements_get_no_fix`
+expects `ip_addr`, a row `83ef5f7079` removed (BIG-IP 21.1 does not implement
+it). Rerun alone at head, `tcl-lsp-db-it`'s
+`dialect_seam::the_compilation_unit_sees_the_packs_commands` and
+`tcl-lsp-server-it`'s `bare_autoload_head_repeatedly_reaches_a_closed_library_definition`
+and `opened_workspace_symbols_use_live_text_1854` pass (load-dependent in the
+full run). `document_features::a_pack_declared_configuration_member_declares_no_method`
+fails alone at head and at `f44744ef63` (before P4), and at the base, alone,
+its twin `a_pack_declared_member_spelling_reaches_every_provider` fails
+instead: the two load packs with the same name and command into one process,
+and the second sees the first's grammar (item 556).
 
 ## Checks at the end of this session (2 December 2026, at P3)
 
