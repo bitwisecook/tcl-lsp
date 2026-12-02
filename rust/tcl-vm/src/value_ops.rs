@@ -28,8 +28,6 @@
 //! growth through those capabilities. The VM retains exact
 //! string bytes independently of a checked Unicode projection; `as_bytes`
 //! uses that byte owner directly.
-
-use tcl_registry::native_rmw::LegacyIncrementDialect;
 #[path = "value_ops/native_concat.rs"]
 mod native_concat;
 #[path = "value_ops/native_indexed_append.rs"]

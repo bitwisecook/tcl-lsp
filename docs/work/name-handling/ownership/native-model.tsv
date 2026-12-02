@@ -96,7 +96,7 @@ native_procedure	*, native_procedure_definition, NativeProcedureDefinitionSpec::
 native_regexp_compilation	*	pending	compile recipe
 native_result	*	pending	runtime model
 native_return_compilation	*	pending	compile recipe
-native_rmw	*	pending	runtime model
+native_rmw	*, native_increment_object_protocol	tcl-native-model::native_rmw	split; LegacyIncrementDialect and NativeRmwDialect are inherent InvocationDialect methods; the core module re-exports it
 native_scalar_compilation	*	pending	compile recipe
 native_scripted_distribution	*, ScriptedDictionaryWrapper, stock_scripted_wrappers, scripted_dictionary_dispatch	tcl-native-model	moved with the Jim dictionary and ensemble bodies from native_scripts; ScriptedHelperDialect is an inherent InvocationDialect method; dictionary_scope re-exports the wrapper items
 native_scripts	*	tcl-native-model::native_scripts	moved: the dictionary and ensemble bodies join the namespace helper bodies
@@ -129,7 +129,7 @@ completion_route	InvocationDialect selectors as ProcedureCompletionDialect	tcl-r
 frame_effect	InvocationDialect selectors as FrameLevelDialect	tcl-registry	extension trait: its types stay in the core
 native_dictionary	InvocationDialect selectors as NativeDictionaryDialect	tcl-registry	extension trait: its types stay in the core
 native_list_assignment	operation_arity	tcl-registry	stays: returns Arity for a SemanticOperationId
-native_rmw	InvocationDialect selectors as LegacyIncrementDialect, NativeRmwDialect	tcl-registry	extension trait: its types stay in the core
+native_rmw	InvocationFacts::increment_object_protocol, NativeIncrementAmountEmbedding::embeds_amount	tcl-registry	stays: reads InvocationFacts, InvocationArguments and the compile selection
 native_stock_list	InvocationDialect selectors as ObjectLengthDialect	tcl-registry	extension trait: its types stay in the core
 native_try	InvocationDialect selectors as JimTryDialect	tcl-registry	extension trait: its types stay in the core
 native_vwait	NativeVwaitDialect::source_roles	tcl-registry	stays: maps operand roles to ArgRole over InvocationArguments; extension trait on NativeVwaitProtocol, named by tcl-dialect-tcl

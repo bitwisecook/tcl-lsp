@@ -88,6 +88,7 @@ pub mod native_procedure_body;
 pub mod native_property_lookup;
 pub mod native_regex;
 pub mod native_return_options;
+pub mod native_rmw;
 pub mod native_scripted_distribution;
 pub mod native_string_length;
 pub mod native_string_materialization;

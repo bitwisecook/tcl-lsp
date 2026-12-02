@@ -21,9 +21,7 @@
 use super::super::{CapturedVariableUpdate, PreparedIncrementAmount, ResolvedVar, Vm};
 use crate::value::Value;
 use crate::vars::VarState as Local;
-use tcl_registry::native_rmw::LegacyIncrementDialect;
-use tcl_registry::native_rmw::NativeRmwDialect;
-use tcl_registry::native_rmw::{NativeRmwAmountError, NativeRmwOperation};
+use tcl_native_model::native_rmw::{NativeRmwAmountError, NativeRmwOperation};
 use tcl_runtime_api::Completion;
 
 impl Vm {
@@ -41,12 +39,12 @@ impl Vm {
         amount: &Value,
     ) -> Result<
         (
-            tcl_registry::native_rmw::NativeRmwReadPolicy,
+            tcl_native_model::native_rmw::NativeRmwReadPolicy,
             Option<PreparedIncrementAmount>,
         ),
         Completion<Value>,
     > {
-        use tcl_registry::native_rmw::{NativeRmwAmountValidation, NativeRmwOperation};
+        use tcl_native_model::native_rmw::{NativeRmwAmountValidation, NativeRmwOperation};
         let policy = self
             .native_invocation_dialect()
             .native_rmw_read_policy(NativeRmwOperation::Increment)
@@ -130,7 +128,7 @@ impl Vm {
             self.variable_access_error_at(
                 "read",
                 input,
-                if policy == tcl_registry::native_rmw::NativeRmwReadPolicy::RequireContents {
+                if policy == tcl_native_model::native_rmw::NativeRmwReadPolicy::RequireContents {
                     "no such variable"
                 } else {
                     "parent namespace doesn't exist"
@@ -248,9 +246,9 @@ impl Vm {
         name: &[u8],
         key: Option<&[u8]>,
         captured: &CapturedVariableUpdate,
-        policy: tcl_registry::native_rmw::NativeRmwReadPolicy,
+        policy: tcl_native_model::native_rmw::NativeRmwReadPolicy,
     ) -> Result<(bool, Value, bool), Completion<Value>> {
-        use tcl_registry::native_rmw::NativeRmwReadPolicy;
+        use tcl_native_model::native_rmw::NativeRmwReadPolicy;
         let cell = &captured.cell;
         let trace = if let Some(key) = key {
             self.variable_trace_guest_or_unwind(|vm| {
@@ -317,7 +315,7 @@ impl Vm {
         captured: &CapturedVariableUpdate,
         amount: &Value,
         prepared_amount: Option<&PreparedIncrementAmount>,
-        policy: tcl_registry::native_rmw::NativeRmwReadPolicy,
+        policy: tcl_native_model::native_rmw::NativeRmwReadPolicy,
     ) -> Result<tcl_runtime_api::VariableUpdateResult<Value>, Completion<Value>> {
         let cell = &captured.cell;
         let (has_current, read_options, modern) =

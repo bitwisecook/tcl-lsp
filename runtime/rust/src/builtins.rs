@@ -25,9 +25,6 @@
 //!
 //! Each handler matches the [`BuiltinFn`](crate::interp::BuiltinFn) shape:
 //! `argv[0]` is the command name (Tcl's `objv` convention).
-
-use tcl_registry::native_rmw::LegacyIncrementDialect;
-use tcl_registry::native_rmw::NativeRmwDialect;
 use tcl_syntax::expr::operators::{ALL_BIN_OPS, ALL_UNARY_OPS};
 
 use crate::frame::VarError;
@@ -548,11 +545,11 @@ fn incr_original(
         argv.get(2),
         interp
             .native_invocation_dialect()
-            .native_rmw_amount_grammar(tcl_registry::native_rmw::NativeRmwOperation::Increment),
+            .native_rmw_amount_grammar(tcl_native_model::native_rmw::NativeRmwOperation::Increment),
     ) {
         (
             Some(&amount),
-            Some(grammar @ tcl_registry::native_rmw::NativeRmwAmountGrammar::SafeIntegerExpression),
+            Some(grammar @ tcl_native_model::native_rmw::NativeRmwAmountGrammar::SafeIntegerExpression),
         ) => match grammar.prepare(interp, &amount) {
             Ok(value) => Some(crate::obj::Owned::fresh(value)),
             Err(error) => {
@@ -590,8 +587,8 @@ fn incr_original(
 
     if interp
         .native_invocation_dialect()
-        .native_rmw_amount_validation(tcl_registry::native_rmw::NativeRmwOperation::Increment)
-        == Some(tcl_registry::native_rmw::NativeRmwAmountValidation::BeforeRead)
+        .native_rmw_amount_validation(tcl_native_model::native_rmw::NativeRmwOperation::Increment)
+        == Some(tcl_native_model::native_rmw::NativeRmwAmountValidation::BeforeRead)
     {
         if let Some(amount) = selected_amount {
             match tcl_syntax::value::ValueOps::int_add(interp, None, &amount) {

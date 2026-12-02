@@ -24,9 +24,7 @@ use crate::{
     obj::Owned,
     obj::{self, TclObj},
 };
-use tcl_registry::native_rmw::LegacyIncrementDialect;
-use tcl_registry::native_rmw::NativeRmwDialect;
-use tcl_registry::native_rmw::{NativeRmwOperation, NativeRmwReadFailure, NativeRmwReadPolicy};
+use tcl_native_model::native_rmw::{NativeRmwOperation, NativeRmwReadFailure, NativeRmwReadPolicy};
 
 struct IncrementTarget<'a> {
     cached_sum: Option<(i64, i64)>,
@@ -189,7 +187,7 @@ impl Interp {
             None
         };
         if dialect.native_rmw_amount_validation(NativeRmwOperation::Increment)
-            == Some(tcl_registry::native_rmw::NativeRmwAmountValidation::BeforeRead)
+            == Some(tcl_native_model::native_rmw::NativeRmwAmountValidation::BeforeRead)
             && legacy.is_none()
         {
             match tcl_syntax::value::ValueOps::int_add(self, None, &amount) {
@@ -559,9 +557,9 @@ impl Interp {
 
 fn rmw_error_code(
     interp: &Interp,
-    code: tcl_registry::native_rmw::NativeRmwFailureErrorCode,
+    code: tcl_native_model::native_rmw::NativeRmwFailureErrorCode,
 ) -> Vec<u8> {
-    use tcl_registry::native_rmw::NativeRmwFailureErrorCode as Code;
+    use tcl_native_model::native_rmw::NativeRmwFailureErrorCode as Code;
     match code {
         Code::None => b"NONE".to_vec(),
         Code::WriteVariable => b"TCL WRITE VARNAME".to_vec(),

@@ -22,7 +22,7 @@ use super::{
     Arc, ModuleCommandBindings, SourceCommandBindings, SourceExecutionContext, SourceOutcomes,
 };
 use tcl_names::place::Place;
-use tcl_registry::native_rmw::NativeRmwDialect;
+use tcl_registry::native_rmw::NativeIncrementAmountEmbedding as _;
 use tcl_registry::{
     TraceOperation, completion::CompletionCode,
     completion_route::InvocationCompletionRoute as Route,

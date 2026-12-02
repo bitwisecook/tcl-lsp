@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_native_model::InvocationDialect;
+use tcl_registry::native_rmw::NativeIncrementAmountEmbedding as _;
 use tcl_registry::native_rmw::*;
 
 #[test]

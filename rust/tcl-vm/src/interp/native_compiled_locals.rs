@@ -22,7 +22,6 @@ use super::{
     CapturedVariableUpdate, Local, ResolvedVar, Value, VarBinding, VarId, VarTableOwner, Vm,
 };
 use tcl_core_types::NameBytes;
-use tcl_registry::native_rmw::NativeRmwDialect;
 use tcl_runtime_api::Completion;
 
 impl Vm {
@@ -840,7 +839,7 @@ impl Vm {
         id: Option<VarId>,
         amount: &Value,
     ) -> Option<tcl_runtime_api::VariableUpdateResult<Value>> {
-        use tcl_registry::native_rmw::NativeRmwOperation;
+        use tcl_native_model::native_rmw::NativeRmwOperation;
         let id = id?;
         let dialect = self.native_invocation_dialect();
         let string = dialect.native_string_protocol()?;

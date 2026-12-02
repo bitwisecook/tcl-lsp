@@ -36,7 +36,6 @@ use super::variable_traces::apply_trace_with_original;
 use crate::var_resolve::{ResolveContext, cell_key, project_access};
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, Place, PlaceKind};
-use tcl_registry::native_rmw::NativeRmwDialect;
 use tcl_registry::{
     CommandRegistry, NamespaceTransition, NamespaceTransitionTarget, StateTransition,
     StateTransitionKnowledge, Traits,
