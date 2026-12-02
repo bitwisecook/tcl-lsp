@@ -23,9 +23,11 @@
 
 mod argparse_surface;
 mod bpf_surface;
+mod itcl_surface;
 mod name_lookup_issue_witnesses;
 mod provider_relation;
 mod snapshot;
+mod spectcl_surface;
 mod tabulation_plan;
 mod thread_surface;
 mod ticklecharts_surface;

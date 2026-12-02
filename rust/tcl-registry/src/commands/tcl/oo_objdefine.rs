@@ -276,11 +276,5 @@ mod source_target_role_tests {
             bodies(&["object target", "method", "greet", "{}", "puts hello"]),
             Some(vec![(4, ArgRole::Body)])
         );
-        assert!(
-            crate::source_navigation::static_tcl_source_display(
-                &crate::CommandRegistry::build_default()
-            )
-            .is_some()
-        );
     }
 }

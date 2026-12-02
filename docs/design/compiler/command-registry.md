@@ -1854,7 +1854,7 @@ The primary non-Rust authoring format is **SpecTcl**: a `.tclspec` file,
 written in a Tcl dialect built for exactly this, that declares the same
 facts this page describes as `speclib` / `command` / `option` / `arg`
 statements instead of a `CommandSpec` literal. It is its own compiled-in
-command pack (`rust/tcl-registry/src/commands/spectcl/`), so a `.tclspec`
+command pack (`rust/tcl-lib-spectcl/src/`), so a `.tclspec`
 file gets full editor support — highlighting, completion, and diagnostics
 for a misspelled trait or role — with no extra tooling. The frozen syntax
 is [`spec-dsl-examples/README.md`](../spec-dsl-examples/README.md); the

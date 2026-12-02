@@ -25,7 +25,7 @@
 //! lists, and which coded diagnostics appear over which exact characters.
 //!
 //! Two facts about the dialect shape almost every assertion below. The
-//! vocabulary is *registry data* (`tcl_registry::commands::sslictcl` plus the
+//! vocabulary is *registry data* (`tcl_lib_sslictcl` plus the
 //! `SSLICTCL_*` definition-body grammars), so the editor surfaces come from
 //! the same machinery every shipped Tcl command uses. And the document is
 //! **never evaluated**, which is why the loader — not the analyser — owns the

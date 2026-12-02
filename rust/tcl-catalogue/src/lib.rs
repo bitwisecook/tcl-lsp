@@ -33,15 +33,15 @@ pub static SHIPPED: &[&Surface] = &[
     &tcl_registry::commands::tcllib::SURFACE,
     &tcl_lib_argparse::SURFACE,
     &tcl_lib_ticklecharts::SURFACE,
-    &tcl_registry::commands::itcl::SURFACE,
+    &tcl_lib_itcl::SURFACE,
     &tcl_lib_thread::SURFACE,
     &tcl_registry::commands::tk::SURFACE,
     &tcl_registry::commands::expect::SURFACE,
     &tcl_lib_bpf::SURFACE,
     &tcl_registry::commands::irules::SURFACE,
     &tcl_registry::commands::iapps::SURFACE,
-    &tcl_registry::commands::spectcl::SURFACE,
-    &tcl_registry::commands::sslictcl::SURFACE,
+    &tcl_lib_spectcl::SURFACE,
+    &tcl_lib_sslictcl::SURFACE,
 ];
 
 /// Install [`SHIPPED`].

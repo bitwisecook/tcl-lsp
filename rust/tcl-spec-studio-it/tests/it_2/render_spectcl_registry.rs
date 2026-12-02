@@ -356,7 +356,8 @@ fn tk_form_refinements_round_trip_through_the_pack_dsl() {
 
 #[test]
 fn independent_profile_facts_are_retained_or_reported_as_an_explicit_loss() {
-    use tcl_registry::definer::{DefinitionBodyGrammar, ITCL_GRAMMAR, SNIT_PROFILE};
+    use tcl_lib_itcl::ITCL_GRAMMAR;
+    use tcl_registry::definer::{DefinitionBodyGrammar, SNIT_PROFILE};
     const CUSTOM: DefinitionBodyGrammar = DefinitionBodyGrammar {
         profile: SNIT_PROFILE,
         ..ITCL_GRAMMAR
