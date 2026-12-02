@@ -1034,11 +1034,6 @@ mod t105_cross_interp {
 mod t106_double_encode_breadth {
     use super::*;
 
-
-
-
-
-
     #[test]
     fn requoting_regsub_double_warns_with_label() {
         crate::install_surfaces();

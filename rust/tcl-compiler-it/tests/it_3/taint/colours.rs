@@ -546,9 +546,6 @@ mod html_escaped {
         );
         assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
     }
-
-
-
 }
 
 // URI::encode produces URL_ENCODED
@@ -566,8 +563,6 @@ mod url_encoded {
         );
         assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
     }
-
-
 
     #[test]
     fn interpolation_invalidates_url_encoded() {

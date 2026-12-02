@@ -1086,7 +1086,7 @@ fn html_safe_value(value: &str) -> bool {
         let name_len = tail[1..]
             .find(|c: char| !(c.is_ascii_alphanumeric() || c == '#'))
             .unwrap_or(tail.len() - 1);
-        if name_len == 0 || tail[1 + name_len..].chars().next() != Some(';') {
+        if name_len == 0 || !tail[1 + name_len..].starts_with(';') {
             return false;
         }
         rest = &tail[2 + name_len..];

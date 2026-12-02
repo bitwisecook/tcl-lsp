@@ -85,8 +85,7 @@ mod sink_suppression_matrix {
     #[test]
     fn irule3001_suppressed_by_html_escaped() {
         crate::install_surfaces();
-        let source =
-            "set raw [HTTP::query]\nset enc [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nHTTP::respond 200 content $enc";
+        let source = "set raw [HTTP::query]\nset enc [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nHTTP::respond 200 content $enc";
         assert_eq!(
             of_code(source, IR, "IRULE3001"),
             [] as [tcl_compiler::taint::TaintWarning; 0]
@@ -401,7 +400,6 @@ mod t103_regexp_pattern_injection {
 // cross-encode / first-encode / untainted do not. f5-dialect encoders.
 mod t106_double_encoding {
     use super::super::*;
-
 
     #[test]
     fn double_uri_encode() {
