@@ -901,6 +901,18 @@ fn emit_unreachable(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
             if encloses_live_code(stmt.span(), &live) {
                 continue;
             }
+            // An empty script word (`for {} {0} {} {}`'s step or body) is
+            // the word itself, not a command in it: deleting it would leave
+            // the loop a word short (#2307, #2403).
+            if ctx
+                .source
+                .get(span.start() as usize..span.end() as usize)
+                .and_then(|text| text.trim().strip_prefix('{'))
+                .and_then(|text| text.strip_suffix('}'))
+                .is_some_and(|inner| inner.trim().is_empty())
+            {
+                continue;
+            }
             ctx.report(Optimisation::new(
                 DiagCode::O107,
                 "Eliminate unreachable dead code",
