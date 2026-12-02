@@ -19,6 +19,7 @@
 //! Actual installed worker selection from unchanged original compiler words.
 
 use crate::CommandRegistry;
+use crate::native_compilation::NativeWordSelection;
 use crate::native_compilation::{
     NativeCompilationContext, NativeCompilationSelection, NativeCompilationSpec,
     NativeNamedInvocationProtocol,

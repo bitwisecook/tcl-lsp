@@ -23,9 +23,10 @@
 //! index words and the replacement (or `""`) for `STR_REPLACE`. Any other
 //! word count fails the member compiler.
 
+pub use tcl_native_model::native_string_replace_compilation::*;
+
 use crate::native_compilation::{
-    NativeCompilationSelection, NativeCompilationWordShape as Shape,
-    NativeCompilerImplementationLookup, NativeNamedInvocationProtocol,
+    NativeCompilationSelection, NativeCompilationWordShape as Shape, NativeNamedInvocationProtocol,
 };
 use crate::native_compiler_word_projection::{
     NativeCompilerWordOperand, NativeProjectedCompilerWord, project_native_compiler_words,
@@ -36,15 +37,6 @@ use tcl_dialect::TclVersion;
 use tcl_syntax::native_compiled_index::{
     NativeCompiledListIndex as Index, NativeCompiledListRange,
 };
-
-pub(crate) const STRING_REPLACE_IMPLEMENTATION: NativeCompilerImplementationLookup =
-    NativeCompilerImplementationLookup {
-        ensemble: "::string",
-        member: "replace",
-        slot: "::tcl::string::replace",
-        command: "string",
-        prepended: &["replace"],
-    };
 
 const START: i32 = 0;
 const END: i32 = -2;

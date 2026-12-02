@@ -18,6 +18,7 @@
 
 use tcl_dialect::TclVersion;
 use tcl_lexer::{LexerConfig, SourceImage, Span, native_script_words_in};
+use tcl_registry::NativeWordSelection;
 use tcl_registry::native_compilation::{
     NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
     NativeCompilationSelection,

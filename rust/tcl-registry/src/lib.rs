@@ -136,8 +136,8 @@ pub use tcl_native_model::{native_compiler_word_projection, native_compiler_word
 pub mod native_control_instructions;
 pub mod native_coroutine_compilation;
 pub mod native_dictionary;
-pub mod native_dictionary_compilation;
-pub mod native_dictionary_scope_compilation;
+pub use tcl_native_model::native_dictionary_compilation;
+pub use tcl_native_model::native_dictionary_scope_compilation;
 pub use tcl_native_model::native_each_compilation;
 #[cfg(test)]
 mod native_each_try_compilation_tests;
@@ -158,13 +158,13 @@ pub mod native_string_compilation;
 pub mod native_string_insert_compilation;
 pub mod native_string_is_compilation;
 pub mod native_string_map_compilation;
-pub mod native_string_operand_compilation;
+pub use tcl_native_model::native_string_operand_compilation;
 pub mod native_string_range_compilation;
 pub mod native_string_replace_compilation;
-pub mod native_string_trim_compilation;
+pub use tcl_native_model::native_string_trim_compilation;
 pub use tcl_native_model::native_switch_compilation;
 pub mod native_tcloo_bootstrap;
-pub mod native_tcloo_compilation;
+pub use tcl_native_model::native_tcloo_compilation;
 pub mod native_tcloo_info;
 pub mod native_tcloo_registration;
 pub mod native_try_compilation;
@@ -196,6 +196,8 @@ pub mod native_vwait;
 pub use native_channel_options::resolve_fconfigure_option;
 pub use native_compilation::{
     NativeCompilationGrammar, NativeCompilationSelection, NativeCompilationSpec,
+    NativeCompiledBodySelection, NativeCompilerNameEffectSelection, NativeOperandSelection,
+    NativeSuccessfulHandlerSelection, NativeWordSelection,
 };
 pub use native_exec_options::resolve_exec_switch;
 pub use native_jim_info::{
@@ -335,7 +337,13 @@ pub mod prelude {
         LiteralArgumentIssue, LiteralArgumentIssueReason, LiteralArgumentValidation,
         LiteralValidationDecline,
     };
+    pub use crate::native_compilation::{
+        NativeCompiledBodySelection, NativeCompilerNameEffectSelection, NativeOperandSelection,
+        NativeSuccessfulHandlerSelection, NativeWordSelection,
+    };
+    pub use crate::native_dictionary::NativeDictionarySelection;
     pub use crate::native_lowering::{ArityRule, CellUpdate, NativeLowering, ScopeKind};
+    pub use crate::native_scalar_compilation::NativeScalarCompiledConstant;
     pub use crate::option_effect::{
         EffectAxis, FamilyBase, FamilyCombine, OptionEffect, OptionEffectFamily, OptionEffectKind,
         OptionEffects, SubstitutionKind,

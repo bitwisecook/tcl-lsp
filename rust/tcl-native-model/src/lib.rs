@@ -29,12 +29,15 @@ pub mod hooks;
 pub mod intrinsic;
 pub mod invocation_dialect;
 pub mod semantic_operation;
+pub use arity::Arity;
+pub use intrinsic::IntrinsicId;
 pub use invocation_dialect::{
     CompletionOptionsPolicy, EnsembleImplementationFamily, ExpressionQuoteControl,
     InvocationDialect, LogicalExpressionParseProvider, LogicalExpressionQuoteProvider,
     LogicalSourceWordProvider, NativeArgumentUsageHeader, NativeEnsembleBootstrap,
     NativeErrorArguments, NativeScriptParseTiming, NativeTailcallProtocol, TemplateParseErrors,
 };
+pub use semantic_operation::SemanticOperationId;
 
 pub mod invocation_word;
 pub mod logical_core_simulation;
@@ -56,7 +59,9 @@ pub mod native_compiler_word_projection;
 pub mod native_compiler_words;
 pub mod native_control_compilation;
 pub mod native_dictionary;
+pub mod native_dictionary_compilation;
 pub mod native_dictionary_each_compilation;
+pub mod native_dictionary_scope_compilation;
 pub mod native_each_compilation;
 pub mod native_each_loop;
 pub mod native_encoding;
@@ -74,6 +79,7 @@ pub mod native_index_lookup;
 pub mod native_info_exists_compilation;
 /// Independent native info version-reporting sources.
 pub mod native_info_version;
+pub mod native_instruction_plan;
 /// Actual interpreter option declarations and two-stage native lookup.
 pub mod native_interpreter_options;
 pub mod native_introspection_compilation;
@@ -109,12 +115,22 @@ pub mod native_regex;
 pub mod native_return_compilation;
 pub mod native_return_options;
 pub mod native_rmw;
+pub mod native_scalar_compilation;
 pub mod native_scripted_distribution;
 pub mod native_stock_list;
+pub mod native_string_compilation;
+pub mod native_string_insert_compilation;
+pub mod native_string_is_compilation;
 pub mod native_string_length;
+pub mod native_string_map_compilation;
 pub mod native_string_materialization;
+pub mod native_string_operand_compilation;
+pub mod native_string_range_compilation;
+pub mod native_string_replace_compilation;
+pub mod native_string_trim_compilation;
 pub mod native_switch_compilation;
 pub mod native_tcloo_bootstrap;
+pub mod native_tcloo_compilation;
 pub mod native_tcloo_info;
 pub mod native_tcloo_method_cache;
 pub mod native_tcloo_method_definition;

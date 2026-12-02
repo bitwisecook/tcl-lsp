@@ -19,6 +19,7 @@
 //! The `namespace` and `info` introspection compilers.
 
 use super::*;
+use tcl_registry::NativeWordSelection;
 
 #[test]
 fn namespace_code_distinguishes_original_literal_builder_and_worker_fallback() {

@@ -21,6 +21,7 @@
 use super::{Arc, ModuleCommandBindings, SourceCommandTarget, SourceInvocationBinding};
 use crate::command_binding::SourceOriginLexical;
 use tcl_names::command::CommandAllocationSite;
+use tcl_registry::NativeCompiledBodySelection;
 use tcl_registry::native_compilation::{
     NativeCompilationContext, NativeCompilationGuard, NativeCompilationMode,
     NativeCompilationSelection, NativeCompilationWordShape,

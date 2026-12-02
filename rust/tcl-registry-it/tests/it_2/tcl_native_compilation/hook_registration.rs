@@ -19,6 +19,8 @@
 //! Which stock commands register a compiler hook, and what a command without one keeps.
 
 use super::*;
+use tcl_registry::NativeCompilerNameEffectSelection;
+use tcl_registry::NativeWordSelection;
 
 #[test]
 fn selected_no_hook_registration_keeps_generic_argv_under_unknown_mode() {

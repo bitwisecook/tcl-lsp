@@ -18,6 +18,7 @@
 
 use tcl_dialect::TclVersion;
 use tcl_native_model::InvocationDialect;
+use tcl_registry::NativeWordSelection;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::native_compilation::{
     NamedCompilerOperandView, NativeAppendKind, NativeBodyCompilation, NativeCompilationContext,

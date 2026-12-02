@@ -193,7 +193,7 @@ mod tests {
             (TclVersion::V9_0, "tcl9.0"),
             (TclVersion::V9_1, "tcl9.1"),
         ] {
-            let environment = crate::model::ingress::resolve_environment(engine);
+            let environment = crate::test_profiles::resolve_environment(engine);
             let profile = environment.unit_profile();
             for operation in [
                 NativeStringTrimOperation::Both,

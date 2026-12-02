@@ -21,10 +21,11 @@
 //! The subject is compiled once, followed by the class branch's test. A
 //! dynamic class, `-failindex` and other options stay unknown here.
 
+pub use tcl_native_model::native_string_is_compilation::*;
+
 use crate::SemanticOperationId;
 use crate::native_compilation::{
     NativeCompilationGuard, NativeCompilationSelection, NativeCompilationWordShape as Shape,
-    NativeCompilerImplementationLookup,
 };
 use crate::native_compiler_word_projection::project_native_compiler_words;
 use crate::native_compiler_words::NativeCompilerWords;
@@ -32,16 +33,6 @@ use crate::native_scalar_compilation::{
     NativeScalarInstruction, NativeScalarOperation, NativeScalarScope,
 };
 use tcl_dialect::TclVersion;
-
-/// The real C8.5+ private worker; its compiler hook arrives in C8.6.
-pub const STRING_IS_IMPLEMENTATION: NativeCompilerImplementationLookup =
-    NativeCompilerImplementationLookup {
-        ensemble: "::string",
-        member: "is",
-        slot: "::tcl::string::is",
-        command: "string",
-        prepended: &["is"],
-    };
 
 fn simple(shape: Shape) -> bool {
     matches!(
@@ -504,6 +495,8 @@ pub fn instruction(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::native_compilation::NativeCompilerNameEffectSelection;
+    use crate::native_compilation::NativeWordSelection;
     use crate::native_compilation::{
         NativeCompilationContext, NativeCompilationGrammar, NativeCompilationMode,
     };

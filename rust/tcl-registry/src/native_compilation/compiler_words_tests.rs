@@ -18,6 +18,7 @@
 
 //! Compile selection over captured compiler words.
 
+use crate::native_compilation::word_selection::NativeWordSelection;
 use crate::native_compilation::{
     NativeBodyCompilation, NativeCompilationContext, NativeCompilationFrame,
     NativeCompilationGrammar, NativeCompilationMode, NativeCompilationSelection,

@@ -20,327 +20,33 @@
 
 pub use tcl_native_model::native_dictionary::*;
 
-use crate::hooks::LoweringHookId;
+use crate::InvocationWords;
 use crate::native_compilation::{
-    NativeBodyCompilation, NativeCompilationContext, NativeCompilationFrame,
-    NativeCompilationGrammar, NativeCompilationGuard, NativeCompilationSelection,
-    NativeCompilationSpec, NativeCompilationWordShape, NativeCompilerImplementationLookup,
-    NativeNamedInvocationProtocol,
+    NativeCompilationContext, NativeCompilationFrame, NativeCompilationSelection,
+    NativeCompilationWordShape,
 };
-use crate::{IntrinsicId, InvocationWords, SemanticOperationId};
 use tcl_dialect::TclVersion;
 
-/// Original C dictionary compiler registration. This is compiler metadata;
-/// it does not attest a current interpreter slot or an evaluated handler.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum NativeDictionaryCommand {
-    /// Append string values to a dictionary member.
-    Append,
-    /// Construct a dictionary from key/value pairs.
-    Create,
-    /// Test a dictionary key path.
-    Exists,
-    /// Iterate dictionary key/value pairs.
-    For,
-    /// Fetch a dictionary key path.
-    Get,
-    /// Increment a dictionary member.
-    Incr,
-    /// Enumerate dictionary keys.
-    Keys,
-    /// Append one list value to a dictionary member.
-    Lappend,
-    /// Collect dictionary iteration results.
-    Map,
-    /// Merge dictionary values.
-    Merge,
-    /// Remove dictionary keys.
-    Remove,
-    /// Replace dictionary members.
-    Replace,
-    /// Store a dictionary key path.
-    Set,
-    /// Read the dictionary size.
-    Size,
-    /// Remove a key path in a dictionary variable.
-    Unset,
-    /// Bind dictionary members while executing a body.
-    Update,
-    /// Enumerate dictionary values.
-    Values,
-    /// Bind dictionary contents while executing a body.
-    With,
-    /// Report dictionary implementation information.
-    Info,
-    /// Fetch a key path with a default, using the short spelling.
-    GetDefault,
-    /// Fetch a key path with a default, using the long spelling.
-    GetWithDefault,
-}
-
-macro_rules! dictionary_lookup {
-    ($member:literal) => {
-        NativeCompilerImplementationLookup {
-            ensemble: "::dict",
-            member: $member,
-            slot: concat!("::tcl::dict::", $member),
-            command: "dict",
-            prepended: &[$member],
-        }
-    };
-}
-
-const IMPLEMENTATIONS: [NativeCompilerImplementationLookup; 21] = [
-    dictionary_lookup!("append"),
-    dictionary_lookup!("create"),
-    dictionary_lookup!("exists"),
-    dictionary_lookup!("for"),
-    dictionary_lookup!("get"),
-    dictionary_lookup!("incr"),
-    dictionary_lookup!("keys"),
-    dictionary_lookup!("lappend"),
-    dictionary_lookup!("map"),
-    dictionary_lookup!("merge"),
-    dictionary_lookup!("remove"),
-    dictionary_lookup!("replace"),
-    dictionary_lookup!("set"),
-    dictionary_lookup!("size"),
-    dictionary_lookup!("unset"),
-    dictionary_lookup!("update"),
-    dictionary_lookup!("values"),
-    dictionary_lookup!("with"),
-    dictionary_lookup!("info"),
-    dictionary_lookup!("getdef"),
-    dictionary_lookup!("getwithdefault"),
-];
-
-impl NativeDictionaryCommand {
-    /// Retain original dictionary compiler visits, including a declined prefix.
-    /// Missing geometry is distinct from a compiler decline.
-    #[must_use]
-    pub fn original_preparations(
-        self,
-        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
-        operand_from: usize,
-        version: TclVersion,
-        context: NativeCompilationContext,
-    ) -> Option<
-        Result<
-            Vec<crate::native_control_compilation::NativeControlPreparationStep>,
-            crate::native_dictionary_compilation::NativeDictionaryCompilationUnavailable,
-        >,
-    > {
-        use crate::native_dictionary_compilation::NativeDictionaryCompilationUnavailable as Error;
-        if matches!(self, Self::Update | Self::With) {
-            return Some(
-                crate::native_dictionary_scope_compilation::compile_native_dictionary_scope(
-                    self,
-                    words,
-                    operand_from,
-                    version,
-                    context,
-                )
-                .map(|recipe| recipe.preparations)
-                .map_err(|_| Error::Unavailable),
-            );
-        }
-        if matches!(
-            self,
-            Self::Set | Self::Unset | Self::Append | Self::Lappend | Self::Incr
-        ) {
-            return Some(
-                crate::native_dictionary_compilation::compile_native_dictionary_mutation(
-                    self,
-                    words,
-                    operand_from,
-                    version,
-                    context,
-                )
-                .map(|recipe| recipe.preparations),
-            );
-        }
-        None
-    }
-
-    /// Select actual original dictionary scope and mutation geometry.
-    #[must_use]
-    pub fn select_original_compilation(
-        self,
-        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
-        operand_from: usize,
-        ensemble: bool,
-        version: TclVersion,
-        context: NativeCompilationContext,
-    ) -> Option<NativeCompilationSelection> {
-        use crate::native_control_compilation::NativeControlOutcome as Outcome;
-        let from = operand_from.checked_add(usize::from(ensemble))?;
-        let selected = if matches!(self, Self::Update | Self::With) {
-            match crate::native_dictionary_scope_compilation::compile_native_dictionary_scope(
-                self, words, from, version, context,
-            ) {
-                Ok(recipe) => Some(matches!(recipe.outcome, Outcome::Inline(_))),
-                Err(_) => return Some(NativeCompilationSelection::Unknown),
-            }
-        } else if matches!(
-            self,
-            Self::Set | Self::Unset | Self::Append | Self::Lappend | Self::Incr
-        ) {
-            match crate::native_dictionary_compilation::compile_native_dictionary_mutation(
-                self, words, from, version, context,
-            ) {
-                Ok(recipe) => Some(matches!(recipe.outcome, Outcome::Inline(_))),
-                Err(_) => return Some(NativeCompilationSelection::Unknown),
-            }
-        } else {
-            None
-        };
-        let Some(inline) = selected else {
-            return self.select_original_lookup(words, operand_from, ensemble, version);
-        };
-        if inline {
-            return Some(self.inline());
-        }
-        if version < self.hook_from() {
-            return Some(NativeCompilationSelection::Generic);
-        }
-        let Ok(projected) =
-            crate::native_compiler_word_projection::project_native_compiler_words(words, version)
-        else {
-            return Some(NativeCompilationSelection::Unknown);
-        };
-        let operands = projected.get(from..)?;
-        if operands
-            .iter()
-            .any(|word| word.shape == NativeCompilationWordShape::Expanded)
-            || !self.valid_operand_count(operands.len())
-        {
-            return Some(NativeCompilationSelection::Generic);
-        }
-        let selectors = from.checked_sub(1)?;
-        Some(if self == Self::With {
-            self.named(selectors)
-        } else {
-            self.local_fallback(selectors, version)
-        })
-    }
-
-    /// Select value-independent dictionary compilers from original native words.
-    /// Opaque literal values remain original operands; no Unicode or getter is
-    /// required merely to establish native lookup arity and stack geometry.
-    #[must_use]
-    pub fn select_original_lookup(
-        self,
-        words: &crate::native_compiler_words::NativeCompilerWords<'_>,
-        operand_from: usize,
-        ensemble: bool,
-        version: TclVersion,
-    ) -> Option<NativeCompilationSelection> {
-        use crate::native_dictionary_compilation::{
-            NativeDictionaryCompilationUnavailable, compile_native_dictionary_lookup,
-        };
-        let from = operand_from.checked_add(usize::from(ensemble))?;
-        if matches!(
-            self,
-            Self::Get | Self::Exists | Self::GetDefault | Self::GetWithDefault
-        ) {
-            return Some(
-                match compile_native_dictionary_lookup(self, words, from, version) {
-                    Ok(_) => self.inline(),
-                    Err(NativeDictionaryCompilationUnavailable::Generic) => {
-                        NativeCompilationSelection::Generic
-                    }
-                    Err(NativeDictionaryCompilationUnavailable::Unavailable) => {
-                        NativeCompilationSelection::Unknown
-                    }
-                },
-            );
-        }
-        if !matches!(self, Self::Keys | Self::Values | Self::Size | Self::Info) {
-            return None;
-        }
-        if version < self.hook_from() {
-            return Some(NativeCompilationSelection::Generic);
-        }
-        let Ok(projected) =
-            crate::native_compiler_word_projection::project_native_compiler_words(words, version)
-        else {
-            return Some(NativeCompilationSelection::Unknown);
-        };
-        let Some(operands) = projected.get(from..) else {
-            return Some(NativeCompilationSelection::Unknown);
-        };
-        if operands
-            .iter()
-            .any(|word| word.shape == NativeCompilationWordShape::Expanded)
-        {
-            return Some(NativeCompilationSelection::Generic);
-        }
-        let accepted = match self {
-            Self::Keys | Self::Values => (1..=2).contains(&operands.len()),
-            _ => operands.len() == 1,
-        };
-        Some(if accepted {
-            self.named(from.checked_sub(1)?)
-        } else {
-            NativeCompilationSelection::Generic
-        })
-    }
-    /// Exact original public mapping and private compiler implementation slot.
-    #[must_use]
-    pub const fn lookup(self) -> NativeCompilerImplementationLookup {
-        IMPLEMENTATIONS[self as usize]
-    }
-
-    /// First C release with this compiler, independently of handler availability.
-    #[must_use]
-    pub const fn hook_from(self) -> TclVersion {
-        match self {
-            Self::Append
-            | Self::For
-            | Self::Get
-            | Self::Incr
-            | Self::Lappend
-            | Self::Set
-            | Self::Update => TclVersion::V8_5,
-            Self::Create | Self::Exists | Self::Map | Self::Merge | Self::Unset | Self::With => {
-                TclVersion::V8_6
-            }
-            Self::GetDefault | Self::GetWithDefault => TclVersion::V9_0,
-            Self::Keys | Self::Remove | Self::Replace | Self::Size | Self::Values | Self::Info => {
-                TclVersion::V9_1
-            }
-        }
-    }
-
-    /// Compiler specification for an original ensemble or private worker call.
-    #[must_use]
-    pub const fn spec(self, ensemble: bool) -> NativeCompilationSpec {
-        let operation = match self {
-            Self::Get => SemanticOperationId::Intrinsic(IntrinsicId::DictGet),
-            Self::Set => SemanticOperationId::Intrinsic(IntrinsicId::DictSet),
-            Self::Unset => SemanticOperationId::Intrinsic(IntrinsicId::DictUnset),
-            Self::Incr => SemanticOperationId::Intrinsic(IntrinsicId::DictIncr),
-            Self::Append => SemanticOperationId::Intrinsic(IntrinsicId::DictAppend),
-            Self::Lappend => SemanticOperationId::Intrinsic(IntrinsicId::DictListAppend),
-            Self::For | Self::Update | Self::With => {
-                SemanticOperationId::StructuredLowering(LoweringHookId::Dict)
-            }
-            _ => SemanticOperationId::Invoke,
-        };
-        NativeCompilationSpec {
-            grammar: NativeCompilationGrammar::Dictionary {
-                command: self,
-                ensemble,
-            },
-            operation,
-            body: NativeBodyCompilation::Inherit,
-        }
-    }
-
+/// Dictionary compiler selection over a call's words, which reads the core's
+/// `InvocationWords`.
+pub trait NativeDictionarySelection: Sized {
     /// Select using original post-head words, their retained source shapes, and
     /// the actual C compiler environment. Missing source/value evidence abstains.
     #[must_use]
-    pub fn select(
+    fn select(
+        self,
+        ensemble: bool,
+        words: InvocationWords<'_>,
+        shapes: &[NativeCompilationWordShape],
+        version: TclVersion,
+        context: NativeCompilationContext,
+    ) -> NativeCompilationSelection;
+}
+
+impl NativeDictionarySelection for NativeDictionaryCommand {
+    /// Select using original post-head words, their retained source shapes, and
+    /// the actual C compiler environment. Missing source/value evidence abstains.
+    fn select(
         self,
         ensemble: bool,
         words: InvocationWords<'_>,
@@ -401,7 +107,7 @@ impl NativeDictionaryCommand {
         }
         if self == Self::Incr
             && count == 3
-            && let Some(selection) = self.select_increment_amount(from, args, operands[2], version)
+            && let Some(selection) = select_increment_amount(self, from, args, operands[2], version)
         {
             return selection;
         }
@@ -450,127 +156,41 @@ impl NativeDictionaryCommand {
         }
         self.inline()
     }
-
-    fn select_increment_amount(
-        self,
-        from: usize,
-        args: crate::InvocationArguments<'_>,
-        shape: NativeCompilationWordShape,
-        version: TclVersion,
-    ) -> Option<NativeCompilationSelection> {
-        if shape == NativeCompilationWordShape::BackslashLiteral {
-            return Some(NativeCompilationSelection::Unknown);
-        }
-        let Some(amount) = args.literal_at(2) else {
-            return Some(self.local_fallback(from, version));
-        };
-        // Tcl_GetIntFromObj uses native numeric syntax; do not borrow Rust
-        // integer parsing for a compiler constant whose conversion is unproved.
-        if !simple(shape)
-            || !amount.bytes().all(|byte| byte.is_ascii_digit())
-            || (amount.len() > 1 && amount.starts_with('0'))
-        {
-            return Some(NativeCompilationSelection::Unknown);
-        }
-        if amount.parse::<i32>().is_err() {
-            return Some(self.local_fallback(from, version));
-        }
-        None
-    }
-
-    fn valid_operand_count(self, count: usize) -> bool {
-        if u32::try_from(count).is_err() {
-            return false;
-        }
-        match self {
-            Self::Get | Self::Exists | Self::Unset | Self::Remove | Self::With => count >= 2,
-            Self::GetDefault | Self::GetWithDefault | Self::Set | Self::Replace => count >= 3,
-            Self::Append => (3..=99).contains(&count),
-            Self::Lappend | Self::For | Self::Map => count == 3,
-            Self::Incr => (2..=3).contains(&count),
-            Self::Create => count.is_multiple_of(2),
-            Self::Update => count >= 4 && count.is_multiple_of(2),
-            Self::Info | Self::Size => count == 1,
-            Self::Keys | Self::Values => (1..=2).contains(&count),
-            Self::Merge => true,
-        }
-    }
-
-    fn inline(self) -> NativeCompilationSelection {
-        NativeCompilationSelection::Inline {
-            operation: self.spec(false).operation,
-            guard: NativeCompilationGuard::BeforeArguments,
-        }
-    }
-
-    fn named(self, from: usize) -> NativeCompilationSelection {
-        NativeCompilationSelection::NamedInvocation {
-            lookup: &IMPLEMENTATIONS[self as usize],
-            arguments_from: from,
-            protocol: NativeNamedInvocationProtocol::Direct,
-        }
-    }
-
-    fn local_fallback(self, from: usize, version: TclVersion) -> NativeCompilationSelection {
-        if self == Self::Set || version == TclVersion::V8_5 {
-            NativeCompilationSelection::Generic
-        } else {
-            self.named(from)
-        }
-    }
-
-    fn select_iteration(
-        self,
-        from: usize,
-        variables: Option<&str>,
-        shapes: &[NativeCompilationWordShape],
-        version: TclVersion,
-        context: NativeCompilationContext,
-    ) -> NativeCompilationSelection {
-        if context.frame == NativeCompilationFrame::Unknown {
-            return NativeCompilationSelection::Unknown;
-        }
-        if context.frame != NativeCompilationFrame::ProcedureCode
-            || !simple(shapes[2])
-            || (!simple(shapes[0]) && version >= TclVersion::V8_6)
-        {
-            return self.local_fallback(from, version);
-        }
-        let Some(variables) = variables else {
-            return self.local_fallback(from, version);
-        };
-        if variables.as_bytes().contains(&0) {
-            return NativeCompilationSelection::Unknown;
-        }
-        let Ok(names) =
-            tcl_native_model::InvocationDialect::for_version(version).read_list(variables)
-        else {
-            return self.local_fallback(from, version);
-        };
-        if names.len() != 2 || !names.iter().all(|name| local_scalar(name)) {
-            return self.local_fallback(from, version);
-        }
-        self.inline()
-    }
 }
 
-fn simple(shape: NativeCompilationWordShape) -> bool {
-    matches!(
-        shape,
-        NativeCompilationWordShape::Literal
-            | NativeCompilationWordShape::QuotedLiteral
-            | NativeCompilationWordShape::BracedLiteral
-    )
-}
-
-fn local_scalar(name: &str) -> bool {
-    !tcl_syntax::naming::is_qualified(name.as_bytes())
-        && tcl_syntax::naming::split_element_ref(name).is_none()
+fn select_increment_amount(
+    command: NativeDictionaryCommand,
+    from: usize,
+    args: crate::InvocationArguments<'_>,
+    shape: NativeCompilationWordShape,
+    version: TclVersion,
+) -> Option<NativeCompilationSelection> {
+    if shape == NativeCompilationWordShape::BackslashLiteral {
+        return Some(NativeCompilationSelection::Unknown);
+    }
+    let Some(amount) = args.literal_at(2) else {
+        return Some(command.local_fallback(from, version));
+    };
+    // Tcl_GetIntFromObj uses native numeric syntax; do not borrow Rust
+    // integer parsing for a compiler constant whose conversion is unproved.
+    if !simple(shape)
+        || !amount.bytes().all(|byte| byte.is_ascii_digit())
+        || (amount.len() > 1 && amount.starts_with('0'))
+    {
+        return Some(NativeCompilationSelection::Unknown);
+    }
+    if amount.parse::<i32>().is_err() {
+        return Some(command.local_fallback(from, version));
+    }
+    None
 }
 
 #[cfg(test)]
 mod compiler_tests {
     use super::*;
+    use crate::native_compilation::{NativeNamedInvocationProtocol, NativeWordSelection};
+    use crate::native_compiler_words::NativeCompilerWords;
+    use crate::{IntrinsicId, SemanticOperationId};
 
     #[test]
     fn dictionary_variable_ordinal_matches_current_native_key_values() {
@@ -832,5 +452,67 @@ mod compiler_tests {
             ),
             NativeCompilationSelection::Unknown
         );
+    }
+
+    #[test]
+    fn dictionary_fallback_retains_original_declarations_in_shared_instruction_receipt() {
+        use crate::native_compilation::NativeCompilationSelection;
+        use crate::native_compilation::NativeWordSelection;
+        use crate::native_control_compilation::NativeControlPreparationStep as Step;
+        use crate::native_instruction_plan::{NativeInstructionPlan, native_instruction_plan};
+        use tcl_lexer::{LexerConfig, SourceImage, Span, native_script_words_in};
+        use tcl_syntax::native_string::NativeStringProtocol;
+        for version in [
+            TclVersion::V8_5,
+            TclVersion::V8_6,
+            TclVersion::V9_0,
+            TclVersion::V9_1,
+        ] {
+            let dialect = tcl_native_model::InvocationDialect::for_version(version);
+            let source = b"dict update d [key] a(x) {set never VALUE}";
+            let parsed = native_script_words_in(
+                SourceImage::native(source.as_slice()),
+                Span::new(0, u32::try_from(source.len()).unwrap()),
+                LexerConfig::from_grammar(dialect.lexer_grammar),
+            )
+            .unwrap();
+            let captured = NativeCompilerWords::capture(
+                &parsed.commands[0].words,
+                NativeStringProtocol::C(version),
+            )
+            .unwrap();
+            let context = NativeCompilationContext {
+                mode: crate::native_compilation::NativeCompilationMode::BytecodeObject,
+                frame: NativeCompilationFrame::ProcedureCode,
+                ..NativeCompilationContext::default()
+            };
+            let spec = NativeDictionaryCommand::Update.spec(true);
+            let selected = spec.select_native_words(&captured, 1, Some(dialect), context);
+            let plan =
+                native_instruction_plan(spec, selected, &captured, 1, dialect, context).unwrap();
+            let preparations = if version == TclVersion::V8_5 {
+                assert_eq!(selected, NativeCompilationSelection::Generic);
+                let NativeInstructionPlan::GenericPreparation(preparations) = plan else {
+                    panic!("original generic receipt")
+                };
+                preparations
+            } else {
+                assert!(matches!(
+                    selected,
+                    NativeCompilationSelection::NamedInvocation { .. }
+                ));
+                let NativeInstructionPlan::NamedInvocation(recipe) = plan else {
+                    panic!("original named receipt")
+                };
+                recipe.preparations
+            };
+            assert_eq!(
+                preparations,
+                [
+                    Step::DeclareLocal(b"d".to_vec()),
+                    Step::DeclareLocal(b"a".to_vec())
+                ]
+            );
+        }
     }
 }

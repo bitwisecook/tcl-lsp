@@ -25,23 +25,15 @@
 //! invokes the implementation through `INVOKE_REPLACE`, while a direct call
 //! of the private worker compiles as an ordinary invocation.
 
+pub use tcl_native_model::native_string_map_compilation::*;
+
 use crate::native_compilation::{
-    NativeCompilationSelection, NativeCompilationWordShape as Shape,
-    NativeCompilerImplementationLookup, NativeNamedInvocationProtocol,
+    NativeCompilationSelection, NativeCompilationWordShape as Shape, NativeNamedInvocationProtocol,
 };
 use crate::native_compiler_word_projection::NativeCompilerWordOperand;
 use crate::native_compiler_words::NativeCompilerWords;
 use crate::native_scalar_compilation::NativeScalarScope;
 use tcl_dialect::TclVersion;
-
-pub(crate) const STRING_MAP_IMPLEMENTATION: NativeCompilerImplementationLookup =
-    NativeCompilerImplementationLookup {
-        ensemble: "::string",
-        member: "map",
-        slot: "::tcl::string::map",
-        command: "string",
-        prepended: &["map"],
-    };
 
 /// The inline outcome of a compile-known two-element map.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -196,6 +188,7 @@ pub(crate) fn instruction(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::native_compilation::NativeCompilerNameEffectSelection;
     use crate::native_compilation::{
         NativeCompilationContext, NativeCompilationSpec, NativeOriginalCompilerNameEffects,
     };

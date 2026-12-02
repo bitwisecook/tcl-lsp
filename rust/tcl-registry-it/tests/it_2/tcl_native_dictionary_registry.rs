@@ -18,6 +18,7 @@
 
 use tcl_dialect::TclVersion;
 use tcl_registry::InvocationWords;
+use tcl_registry::NativeWordSelection;
 use tcl_registry::native_compilation::{
     NativeCompilationContext, NativeCompilationFrame, NativeCompilationSelection,
     NativeCompilationSpec,

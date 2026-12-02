@@ -623,7 +623,8 @@ pub struct SuccessfulHandlerEffects {
     pub operation: SemanticOperationId,
 }
 
-impl NativeCompilationSpec {
+/// The successful handler's effects over a call's arguments.
+pub trait NativeSuccessfulHandlerSelection {
     /// Prove only successful handler effects when every possible compiler
     /// protocol reaches the same original handler and frozen argv. The caller
     /// must prove that identity convergence independently before using this.
@@ -633,7 +634,15 @@ impl NativeCompilationSpec {
     /// the actual physical frame and literal selected name. This never grants
     /// executable lowering, opcode eligibility or successful compilation.
     #[must_use]
-    pub fn successful_handler_effects(
+    fn successful_handler_effects(
+        self,
+        arguments: crate::InvocationArguments<'_>,
+        frame: crate::VariableAliasFrame,
+    ) -> Option<SuccessfulHandlerEffects>;
+}
+
+impl NativeSuccessfulHandlerSelection for NativeCompilationSpec {
+    fn successful_handler_effects(
         self,
         arguments: crate::InvocationArguments<'_>,
         frame: crate::VariableAliasFrame,

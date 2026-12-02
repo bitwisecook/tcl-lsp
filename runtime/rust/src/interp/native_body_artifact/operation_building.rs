@@ -27,6 +27,7 @@ use tcl_lexer::{ExecutablePart, NativeWord};
 use tcl_native_model::native_compiler_words::{NativeCompiledListRecipe, NativeCompilerWords};
 use tcl_registry::native_instruction_plan::{native_instruction_plan, NativeInstructionPlan};
 use tcl_registry::NativeCompilationSelection;
+use tcl_registry::NativeWordSelection;
 
 impl Builder<'_> {
     pub(super) fn operation(

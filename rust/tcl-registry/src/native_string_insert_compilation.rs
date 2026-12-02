@@ -22,9 +22,10 @@
 //! string and the insertion. A dynamic index, or any word count but three
 //! operands, fails the member compiler.
 
+pub use tcl_native_model::native_string_insert_compilation::*;
+
 use crate::native_compilation::{
-    NativeCompilationSelection, NativeCompilationWordShape as Shape,
-    NativeCompilerImplementationLookup, NativeNamedInvocationProtocol,
+    NativeCompilationSelection, NativeCompilationWordShape as Shape, NativeNamedInvocationProtocol,
 };
 use crate::native_compiler_word_projection::{
     NativeCompilerWordOperand, project_native_compiler_words,
@@ -32,15 +33,6 @@ use crate::native_compiler_word_projection::{
 use crate::native_compiler_words::NativeCompilerWords;
 use crate::native_scalar_compilation::NativeScalarScope;
 use tcl_dialect::TclVersion;
-
-pub(crate) const STRING_INSERT_IMPLEMENTATION: NativeCompilerImplementationLookup =
-    NativeCompilerImplementationLookup {
-        ensemble: "::string",
-        member: "insert",
-        slot: "::tcl::string::insert",
-        command: "string",
-        prepended: &["insert"],
-    };
 
 const START: i32 = 0;
 const END: i32 = -2;
