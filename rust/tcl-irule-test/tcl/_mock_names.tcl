@@ -369,7 +369,6 @@ namespace eval ::itest::cmd {
         HTML::comment ::itest::cmd::html_comment
         HTML::disable ::itest::cmd::html_disable
         HTML::enable ::itest::cmd::html_enable
-        HTML::encode ::itest::cmd::html_encode
         HTML::tag ::itest::cmd::html_tag
         HTTP2::active ::itest::cmd::http2_active
         HTTP2::concurrency ::itest::cmd::http2_concurrency
@@ -848,8 +847,6 @@ namespace eval ::itest::cmd {
         URI::compare ::itest::cmd::uri_compare
         URI::decode ::itest::cmd::uri_decode
         URI::encode ::itest::cmd::uri_encode
-        URI::encode_component ::itest::cmd::uri_encode_component
-        URI::escape ::itest::cmd::uri_escape
         URI::host ::itest::cmd::uri_host
         URI::path ::itest::cmd::uri_path
         URI::port ::itest::cmd::uri_port
@@ -1023,9 +1020,6 @@ namespace eval ::itest::cmd {
         history ::itest::cmd::cmd_history
         html::html_entities ::itest::cmd::html_html_entities
         html::tagstrip ::itest::cmd::html_tagstrip
-        html_encode ::itest::cmd::cmd_html_encode
-        html_escape ::itest::cmd::cmd_html_escape
-        htmlencode ::itest::cmd::cmd_htmlencode
         htonl ::itest::cmd::cmd_htonl
         htons ::itest::cmd::cmd_htons
         http::cleanup ::itest::cmd::http_cleanup

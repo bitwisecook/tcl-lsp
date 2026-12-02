@@ -773,7 +773,6 @@ namespace eval ::itest::cmd {
         {HTML::comment}
         {HTML::disable}
         {HTML::enable}
-        {HTML::encode}
         {HTML::tag}
 
         # HTTP2::
@@ -1372,8 +1371,6 @@ namespace eval ::itest::cmd {
         {URI::compare}
         {URI::decode}
         {URI::encode}
-        {URI::encode_component}
-        {URI::escape}
         {URI::host}
         {URI::path}
         {URI::port}
@@ -1879,9 +1876,6 @@ namespace eval ::itest::cmd {
         gettimes
         global
         history
-        html_encode
-        html_escape
-        htmlencode
         htonl
         htons
         http_client_ip

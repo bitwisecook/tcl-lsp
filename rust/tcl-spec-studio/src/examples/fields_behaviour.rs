@@ -1222,12 +1222,12 @@ append log $line",
     (
         "taint_transform",
         Example {
-            code: "set name [HTTP::header X-User]\nset safe [HTML::encode $name]\nHTTP::respond 200 content \"<p>$safe</p>\"",
+            code: "set name [HTTP::header X-User]\nset safe [string map {& &amp; < &lt; > &gt; {\"} &quot; ' &#39;} $name]\nHTTP::respond 200 content \"<p>$safe</p>\"",
             focuses: &[
                 focus(
                     1,
-                    "[HTML::encode $name]",
-                    "adds HTML_ESCAPED to the tainted value passing through",
+                    "[string map {& &amp; < &lt; > &gt; {\"} &quot; ' &#39;} $name]",
+                    "a literal escaping mapping adds HTML_ESCAPED to the tainted value passing through",
                 ),
                 focus(
                     2,
