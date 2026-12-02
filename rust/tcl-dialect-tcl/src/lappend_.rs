@@ -56,6 +56,7 @@ const READ_OR_CREATE: tcl_registry::forms::CommandForm = tcl_registry::forms::Co
 const COMMAND_FORMS: &[tcl_registry::forms::CommandForm] = &[READ_OR_CREATE];
 
 /// Command spec for `lappend`.
+#[must_use]
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "lappend",

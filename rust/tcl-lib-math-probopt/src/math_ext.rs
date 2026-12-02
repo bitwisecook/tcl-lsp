@@ -19,27 +19,17 @@
 use tcl_registry::prelude::*;
 
 /// (package, command-table) pairs.
-
 const GROUPS: &[(&str, &[Row])] = &[("math::probopt", MATH__PROBOPT_CMDS)];
 
 /// Command-prefix callback positions for the numerical packages.  The flat
-
 /// [`Row`] tables above cannot carry a `command_prefixes` field, so these are
-
 /// applied by name in [`specs`].  Index is relative to the args after the
-
 /// command name (these are full command names, not sub-commands).
-
 ///
-
 /// Ground truth: the `math::calculus`, `math::optimize`, and `math::probopt`
-
 /// man pages, each of which pins the `func` argument's signature (a procedure
-
 /// taking a fixed number of arguments) — so these are `Exactly(n)`, unlike the
-
 /// variadic/ambiguous callbacks elsewhere that stay `Unknown`.
-
 const PREFIX_OVERRIDES: &[(&str, &[(u8, AppendedArity)])] = &[
     ("math::probopt::pso", &[(0, AppendedArity::Exactly(1))]),
     ("math::probopt::sce", &[(0, AppendedArity::Exactly(1))]),
@@ -52,7 +42,6 @@ const PREFIX_OVERRIDES: &[(&str, &[(u8, AppendedArity)])] = &[
 ];
 
 /// Build command specs for a package from its table.
-
 fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
     table
         .iter()
@@ -68,7 +57,6 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
 }
 
 /// The `math::probopt` package.
-
 const MATH__PROBOPT_CMDS: &[Row] = &[
     (
         "math::probopt::pso",
@@ -103,7 +91,6 @@ const MATH__PROBOPT_CMDS: &[Row] = &[
 ];
 
 /// A row in a package command table: name, arity, synopsis, and summary.
-
 type Row = (&'static str, Arity, &'static [&'static str], &'static str);
 
 pub fn specs() -> Vec<CommandSpec> {

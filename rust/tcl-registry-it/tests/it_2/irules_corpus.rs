@@ -245,8 +245,8 @@ pub struct CommandClassVector {
 /// The citation is a shared associated constant rather than a per-row
 /// field: the whole matrix is one probe sweep
 /// (`results/07-event-context.tsv`), so 120 copies of the same literal
-/// would be noise rather than provenance. [`EventContextVector::section`]
-/// answers it per row all the same.
+/// would be noise rather than provenance. [`EventContextVector::SECTION`]
+/// supplies the citation for every row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EventContextVector {
     /// The command probed.
@@ -264,12 +264,6 @@ impl EventContextVector {
     pub const SECTION: &'static str = "§8";
     /// The probe set every row came from.
     pub const PROBE_SET: ProbeSetId = ProbeSetId::EVENT_CONTEXT;
-
-    /// This row's measurements citation.
-    #[must_use]
-    pub const fn section(self) -> &'static str {
-        Self::SECTION
-    }
 }
 
 /// One measured fact about `when` handler priority (§6/§8).

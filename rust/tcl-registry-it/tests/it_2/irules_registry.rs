@@ -26,9 +26,9 @@ use tcl_registry::{Arity, CommandRegistry, InvocationWord};
 
 #[test]
 fn irules_command_legality_matrix() {
-    crate::install_surfaces();
     use tcl_registry::events::EventRegistry;
     use tcl_registry::profiles::ProfileRegistry;
+    crate::install_surfaces();
     let mut reg = CommandRegistry::build_default();
     reg.load_surface(SurfaceLayer::Core(Family::F5Irules, ""));
     let events = EventRegistry::build();
@@ -69,10 +69,10 @@ fn irules_command_legality_matrix() {
 
 #[test]
 fn irules_placement_contract_owns_declaration_and_execution_contexts() {
-    crate::install_surfaces();
     use tcl_registry::events::{
         IrulesCommandPlacement as Placement, IrulesExecutionContext as Ctx,
     };
+    crate::install_surfaces();
 
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     for declaration in ["when", "proc", "timing", "priority"] {
@@ -111,8 +111,8 @@ fn irules_placement_contract_owns_declaration_and_execution_contexts() {
 
 #[test]
 fn irules_declaration_owner_requires_braced_source_bodies() {
-    crate::install_surfaces();
     use tcl_registry::events::IrulesTopLevelDeclaration as Declaration;
+    crate::install_surfaces();
 
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let events = tcl_registry::events::EventRegistry::build();
@@ -496,8 +496,8 @@ fn declares_command_at_is_dialect_specific() {
 /// iRules `when` event handler bodies are structural.
 #[test]
 fn body_kind_irules_when_structural() {
-    crate::install_surfaces();
     use tcl_registry::body_kind::BodyKind;
+    crate::install_surfaces();
     let mut reg = CommandRegistry::build_default();
     reg.load_irules();
     assert_eq!(reg.get("when").unwrap().body_kind, BodyKind::Structural);
@@ -539,10 +539,10 @@ fn platform_bindings_require_the_selected_native_ambient_profile() {
 
 #[test]
 fn a_shipped_hook_is_found_on_the_surface_that_ships_its_command() {
-    crate::install_surfaces();
     use tcl_registry::native_argument_role_hook::{
         NativeArgumentRoleHook, shipped_native_argument_role_hook,
     };
+    crate::install_surfaces();
     // `when` is the iRules pack's own; the default registry has no such
     // command, and `binary scan` is in it.
     assert!(CommandRegistry::build_default().get("when").is_none());
@@ -704,8 +704,8 @@ fn project(args: &[InvocationWord<'_>]) -> Option<AuthoredSourceConfigurationRef
 
 #[test]
 fn selected_configuration_layout_keeps_unknown_item_and_original_ordinal() {
-    crate::install_surfaces();
     use InvocationWord::{Dynamic, DynamicNonOption, Literal};
+    crate::install_surfaces();
     for (args, argument, selection_unknown) in [
         (
             vec![Literal("match"), Dynamic, Literal("equals"), Literal("dg")],
@@ -778,10 +778,10 @@ fn selected_configuration_layout_keeps_unknown_item_and_original_ordinal() {
 
 #[test]
 fn lookup_layout_keeps_literal_group_after_dynamic_key() {
-    crate::install_surfaces();
     // Implementation contract: naming.consumer.original-source-attachment-candidates
     // docs/design/analysis/name-resolution-proofs/original-source-attachment-candidates.md
     use InvocationWord::{Dynamic, Literal};
+    crate::install_surfaces();
     assert_eq!(
         project(&[Literal("lookup"), Dynamic, Literal("uri_redirect_map")]),
         Some(AuthoredSourceConfigurationReference {
@@ -820,8 +820,8 @@ fn lookup_layout_keeps_literal_group_after_dynamic_key() {
 
 #[test]
 fn selected_configuration_layout_declines_unknown_control_and_cardinality() {
-    crate::install_surfaces();
     use InvocationWord::{Dynamic, Expanded, Literal, Opaque};
+    crate::install_surfaces();
     for args in [
         vec![Dynamic, Literal("x"), Literal("equals"), Literal("dg")],
         vec![Literal("search"), Dynamic, Literal("equals"), Literal("dg")],

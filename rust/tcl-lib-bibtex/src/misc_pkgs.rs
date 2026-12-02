@@ -19,11 +19,8 @@
 use tcl_registry::prelude::*;
 
 /// The `bibtex` package.  `bibtex::parse` is modelled separately
-
 /// ([`bibtex_parse_spec`]) because its callback options carry command
-
 /// prefixes.
-
 const BIBTEX_CMDS: &[Row] = &[
     (
         "bibtex::wait",
@@ -46,7 +43,6 @@ const BIBTEX_CMDS: &[Row] = &[
 ];
 
 /// `bibtex::parse` — structured so its callback options carry command prefixes.
-
 fn bibtex_parse_spec() -> CommandSpec {
     CommandSpec {
         name: "bibtex::parse",
@@ -66,7 +62,6 @@ fn bibtex_parse_spec() -> CommandSpec {
 }
 
 /// Build (non-pure) command specs for a package from its table.
-
 fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
     table
         .iter()
@@ -82,17 +77,11 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
 }
 
 /// Options for `bibtex::parse`.  Every callback is dispatched through the one
-
 /// `::bibtex::Callback token type args` proc (bibtex.tcl 265-272), which fires
-
 /// `eval $cmd [linsert $args 0 $token]` — so each prefix is invoked with the
-
 /// parser `token` first, then that callback's own payload words (verified vs
-
 /// the default-callback signatures `AddRecord {token type key recdata}` /
-
 /// `addStrings {token strings}` and re-run in tclsh).
-
 const BIBTEX_PARSE_OPTIONS: &[OptionSpec] = &[
     OptionSpec {
         name: "-command",
@@ -149,41 +138,23 @@ const BIBTEX_PARSE_OPTIONS: &[OptionSpec] = &[
 ];
 
 /// `bibtex::parse`'s option relations (E-R14).
-
 ///
-
 /// `bibtex.tcl:196-211` computes `sax` as "any of the five `-TYPEcommand`
-
 /// options is present" and `bg` as "`-command` is present", then raises
-
 /// *"The options `-command` and `-TYPEcommand` exclude each other"* when
-
 /// both hold.  That is five pairwise exclusions, one per SAX callback.
-
 ///
-
 /// The three rows after them capture relations a plain option-conflict list
-
 /// cannot express: an option's relation to a positional argument, and a
-
 /// one-directional requirement.  All three are the same site,
-
 /// `bibtex.tcl:213-241`:
-
 ///
-
 /// - `-channel` present ⇒ *"Option -channel and text exclude each other"*, an
-
 ///   exclusion between an option and a **positional argument**;
-
 /// - no `-channel` ⇒ *"Option -command and text exclude each other"*, i.e.
-
 ///   `-command` **requires** `-channel`;
-
 /// - no `-channel` and no text ⇒ *"Neither -channel nor text specified"*, an
-
 ///   unconditional **requires-one-of** over an option and an argument.
-
 const BIBTEX_PARSE_RELATIONS: &[OptionRelation] = &[
     OptionRelation::conflict(&[
         OptionTerm::Option("-command"),
@@ -232,21 +203,14 @@ const BIBTEX_PARSE_RELATIONS: &[OptionRelation] = &[
 ];
 
 /// A row in a package command table: name, arity, synopsis, and summary.
-
 type Row = (&'static str, Arity, &'static [&'static str], &'static str);
 
 /// Resolve the phase of `bibtex::parse` callbacks from its input mode.
-
 ///
-
 /// `-command` is the completion callback and is only valid with `-channel`,
-
 /// hence always deferred. The SAX-style callbacks run inline for an in-memory
-
 /// text argument, but `-channel` makes the parser install a `fileevent` and
-
 /// return a token before any of them run.
-
 fn bibtex_parse_script_timing(
     args: tcl_registry::InvocationArguments<'_>,
 ) -> Vec<(u8, ScriptTiming)> {

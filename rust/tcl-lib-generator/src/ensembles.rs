@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `generator` ensemble command.
-
 fn generator_spec() -> CommandSpec {
     CommandSpec {
         name: "generator",
@@ -37,7 +36,6 @@ fn generator_spec() -> CommandSpec {
 }
 
 /// The `generator` ensemble's sub-commands.
-
 const GENERATOR_SUBS: &[SubCommand] = &[
     SubCommand {
         name: "define",

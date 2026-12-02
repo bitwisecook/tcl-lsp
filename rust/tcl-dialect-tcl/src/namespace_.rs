@@ -1797,7 +1797,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
 
 /// Command spec for `namespace`.
 /// The measured Jim namespace helper surface, without C-only subcommands.
-
+#[must_use]
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "namespace",

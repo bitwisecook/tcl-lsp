@@ -492,7 +492,6 @@ mod oo_helpers {
     fn qualified_link_has_both_a_core_90_and_an_ooutil_86_entry() {
         crate::install_surfaces();
         let links: Vec<&CommandSpec> = qualified_specs()
-            .into_iter()
             .filter(|s| s.name == "oo::Helpers::link")
             .collect();
         assert_eq!(links.len(), 2, "one core 9.0 entry, one ooutil 8.6 entry");

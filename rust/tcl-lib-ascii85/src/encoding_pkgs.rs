@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// Options for `ascii85::encode`.
-
 const ASCII85_OPTS: &[OptionSpec] = &[
     OptionSpec {
         name: "-maxlen",
@@ -36,7 +35,6 @@ const ASCII85_OPTS: &[OptionSpec] = &[
 ];
 
 /// A pure single-argument codec (`::pkg::encode` / `::pkg::decode`).
-
 fn codec(
     name: &'static str,
     pkg: &'static str,

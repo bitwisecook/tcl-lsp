@@ -60,26 +60,26 @@ use tcl_registry::spec::CommandSpec;
 /// Return the command specifications for this surface.
 #[must_use]
 pub fn command_specs() -> Vec<CommandSpec> {
-    let mut specs = Vec::new();
-    specs.push(msgcat_mc::spec());
-    specs.push(msgcat_mcexists::spec());
-    specs.push(msgcat_mcflmset::spec());
-    specs.push(msgcat_mcflset::spec());
-    specs.push(msgcat_mcforgetpackage::spec());
-    specs.push(msgcat_mcload::spec());
-    specs.push(msgcat_mcloadedlocales::spec());
-    specs.push(msgcat_mclocale::spec());
-    specs.push(msgcat_mcmax::spec());
-    specs.push(msgcat_mcmset::spec());
-    specs.push(msgcat_mcn::spec());
-    specs.push(msgcat_mcpackageconfig::spec());
-    specs.push(msgcat_mcpackagelocale::spec());
-    specs.push(msgcat_mcpackagenamespaceget::spec());
-    specs.push(msgcat_mcpreferences::spec());
-    specs.push(msgcat_mcset::spec());
-    specs.push(msgcat_mcunknown::spec());
-    specs.push(msgcat_mcutil::spec());
-    specs
+    vec![
+        msgcat_mc::spec(),
+        msgcat_mcexists::spec(),
+        msgcat_mcflmset::spec(),
+        msgcat_mcflset::spec(),
+        msgcat_mcforgetpackage::spec(),
+        msgcat_mcload::spec(),
+        msgcat_mcloadedlocales::spec(),
+        msgcat_mclocale::spec(),
+        msgcat_mcmax::spec(),
+        msgcat_mcmset::spec(),
+        msgcat_mcn::spec(),
+        msgcat_mcpackageconfig::spec(),
+        msgcat_mcpackagelocale::spec(),
+        msgcat_mcpackagenamespaceget::spec(),
+        msgcat_mcpreferences::spec(),
+        msgcat_mcset::spec(),
+        msgcat_mcunknown::spec(),
+        msgcat_mcutil::spec(),
+    ]
 }
 
 /// The bundled library surface.

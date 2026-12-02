@@ -29,15 +29,10 @@ static STRUCT_GRAPH_CLASS: ObjectClassSpec = ObjectClassSpec {
 };
 
 /// Like [`creator`] but binds the created object command to an
-
 /// [`ObjectClassSpec`] whose instance methods carry command-prefix callbacks.
-
 /// `struct::graph name` / `struct::tree name` name the new object command
-
 /// positionally (index 0 — the `?name?`), so `creates_instance_at` types it and
-
 /// a later `name walk … -command cb` resolves the callback through the class.
-
 fn object_creator(
     name: &'static str,
     synopsis: &'static [&'static str],
@@ -62,9 +57,7 @@ const STRUCT_GRAPH_METHODS: &[SubCommand] = &[SubCommand {
 }];
 
 /// A `struct::*` container creator command.  The package name is the command
-
 /// name (matching the `struct::list` / `struct::queue` convention).
-
 fn creator(
     name: &'static str,
     synopsis: &'static [&'static str],
@@ -87,13 +80,9 @@ fn creator(
 }
 
 /// `struct::graph` instance `walk node … -command cmd` (`graph_tcl.tcl` `_walk`,
-
 /// 2675).  At each visited node it runs `lappend cmdcpy <enter|leave> $name
-
 /// $node; uplevel 1 $cmdcpy`, appending three words — the action keyword, the
-
 /// graph name, and the node — so `-command` is a prefix of `Exactly(3)`.
-
 const STRUCT_GRAPH_WALK_OPTIONS: &[OptionSpec] = &[
     OptionSpec {
         name: "-dir",

@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `soundex` package — a single `soundex::knuth` command.
-
 fn soundex_cmd() -> CommandSpec {
     CommandSpec {
         name: "soundex::knuth",

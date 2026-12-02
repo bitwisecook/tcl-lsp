@@ -30,11 +30,11 @@ use tcl_registry::spec::CommandSpec;
 /// Return the command specifications for this surface.
 #[must_use]
 pub fn command_specs() -> Vec<CommandSpec> {
-    let mut specs = Vec::new();
-    specs.push(platform_generic::spec());
-    specs.push(platform_identify::spec());
-    specs.push(platform_patterns::spec());
-    specs
+    vec![
+        platform_generic::spec(),
+        platform_identify::spec(),
+        platform_patterns::spec(),
+    ]
 }
 
 /// The bundled library surface.

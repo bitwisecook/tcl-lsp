@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `crc32` package — one-shot command plus the incremental token API.
-
 fn crc32_family() -> Vec<CommandSpec> {
     vec![
         CommandSpec {
@@ -69,7 +68,6 @@ fn crc32_family() -> Vec<CommandSpec> {
 }
 
 /// Options for the `crc32` package command.
-
 const CRC32_OPTS: &[OptionSpec] = &[
     OptionSpec {
         name: "-format",
@@ -98,14 +96,12 @@ const CRC32_OPTS: &[OptionSpec] = &[
 ];
 
 /// `-channel` / `-filename` inputs read external data.
-
 const READS: &[SideEffect] = &[SideEffect {
     reads: true,
     ..SideEffect::DEFAULT
 }];
 
 /// An incremental token-API command (`Crc32Init`/`Update`/`Final`, etc.).
-
 fn token_cmd(
     name: &'static str,
     pkg: &'static str,

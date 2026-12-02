@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `pop3` package.
-
 const POP3_CMDS: &[Row] = &[
     (
         "pop3::open",
@@ -90,23 +89,15 @@ const POP3_CMDS: &[Row] = &[
 ];
 
 /// Command-prefix callback positions for commands in the flat [`Row`] tables
-
 /// above (which cannot carry a `command_prefixes` field), applied by name in
-
 /// [`specs`].  Index is relative to the args after the command name.
-
 ///
-
 /// Ground truth: the `log` man page pins the message-writer command to
-
 /// `cmd level text` (Exactly(2)); `uevent::bind`'s handler is triggered as
-
 /// `command tag event ?details?` — details is optional, so AtLeast(2).
-
 const PREFIX_OVERRIDES: &[(&str, &[(u8, AppendedArity)])] = &[];
 
 /// Build (non-pure) command specs for a package from its table.
-
 fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
     table
         .iter()
@@ -122,7 +113,6 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
 }
 
 /// A row in a package command table: name, arity, synopsis, and summary.
-
 type Row = (&'static str, Arity, &'static [&'static str], &'static str);
 
 pub fn specs() -> Vec<CommandSpec> {

@@ -123,8 +123,8 @@ mod tests {
 
     #[test]
     fn an_explicit_range_maps_to_its_packs_oldest_first() {
-        crate::install(&[]).expect("empty test surface");
         const FROM_85: &[&str] = &["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"];
+        crate::install(&[]).expect("empty test surface");
         let names = core_releases_in(FROM_85);
         assert_eq!(names, FROM_85);
         assert_eq!(registries_over_range(FROM_85).len(), names.len());

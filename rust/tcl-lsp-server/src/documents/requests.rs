@@ -56,8 +56,7 @@ impl Backend {
             .await;
         let uri = params.text_document.uri.clone();
         let text = params.text_document.text.clone();
-        let version = params.text_document.version;
-        let dialect_for_diags = dialect.clone();
+        let (version, dialect_for_diags) = (params.text_document.version, dialect.clone());
         // Make the authoritative live buffer visible in arrival order, then
         // release the *global* request barrier before waiting on either shared
         // store. Retaining this turn while suspended on a shared store blocks

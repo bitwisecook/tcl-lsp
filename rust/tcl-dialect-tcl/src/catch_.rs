@@ -98,6 +98,7 @@ pub const GRAMMAR: ClauseGrammarSpec = ClauseGrammarSpec {
 };
 
 /// Command spec for `catch`.
+#[must_use]
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "catch",

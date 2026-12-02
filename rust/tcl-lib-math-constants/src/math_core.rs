@@ -19,32 +19,32 @@
 use tcl_registry::prelude::*;
 
 pub fn specs() -> Vec<CommandSpec> {
-    let mut specs = Vec::new();
-    specs.push(CommandSpec {
-        name: "math::constants::constants",
-        traits: Traits::empty(),
-        arity: Arity::any(),
-        hover: Some(HoverSnippet::brief(
-            "Import named mathematical constants (pi, e, …) into the caller.",
-            &["math::constants::constants ?name ...?"],
-            "tcllib math::constants package",
-        )),
-        tcllib_package: Some("math::constants"),
-        required_package: Some("math::constants"),
-        ..CommandSpec::DEFAULT
-    });
-    specs.push(CommandSpec {
-        name: "math::constants::print-constants",
-        traits: Traits::empty(),
-        arity: Arity::any(),
-        hover: Some(HoverSnippet::brief(
-            "Print the named mathematical constants and their values.",
-            &["math::constants::print-constants ?name ...?"],
-            "tcllib math::constants package",
-        )),
-        tcllib_package: Some("math::constants"),
-        required_package: Some("math::constants"),
-        ..CommandSpec::DEFAULT
-    });
-    specs
+    vec![
+        CommandSpec {
+            name: "math::constants::constants",
+            traits: Traits::empty(),
+            arity: Arity::any(),
+            hover: Some(HoverSnippet::brief(
+                "Import named mathematical constants (pi, e, …) into the caller.",
+                &["math::constants::constants ?name ...?"],
+                "tcllib math::constants package",
+            )),
+            tcllib_package: Some("math::constants"),
+            required_package: Some("math::constants"),
+            ..CommandSpec::DEFAULT
+        },
+        CommandSpec {
+            name: "math::constants::print-constants",
+            traits: Traits::empty(),
+            arity: Arity::any(),
+            hover: Some(HoverSnippet::brief(
+                "Print the named mathematical constants and their values.",
+                &["math::constants::print-constants ?name ...?"],
+                "tcllib math::constants package",
+            )),
+            tcllib_package: Some("math::constants"),
+            required_package: Some("math::constants"),
+            ..CommandSpec::DEFAULT
+        },
+    ]
 }

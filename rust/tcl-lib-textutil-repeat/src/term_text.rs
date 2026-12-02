@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `textutil::repeat` package.
-
 const TU_REPEAT_CMDS: &[Row] = &[
     (
         "textutil::repeat::strRepeat",
@@ -36,7 +35,6 @@ const TU_REPEAT_CMDS: &[Row] = &[
 ];
 
 /// Build command specs for a package from its table.
-
 fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
     table
         .iter()
@@ -52,7 +50,6 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
 }
 
 /// A row in a package command table: name, arity, synopsis, and summary.
-
 type Row = (&'static str, Arity, &'static [&'static str], &'static str);
 
 pub fn specs() -> Vec<CommandSpec> {

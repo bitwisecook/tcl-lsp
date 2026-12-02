@@ -25,6 +25,7 @@ const FORMS: &[FormSpec] = &[FormSpec {
     ..FormSpec::DEFAULT
 }];
 
+#[must_use]
 pub fn spec() -> CommandSpec {
     CommandSpec {
         // Reached native value handler has no callbacks or variable-name writes.

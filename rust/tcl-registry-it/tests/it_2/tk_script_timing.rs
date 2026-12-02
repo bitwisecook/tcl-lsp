@@ -30,8 +30,8 @@ fn callback_metadata_registry() -> CommandRegistry {
 
 #[test]
 fn shipped_script_options_distinguish_tk_callbacks_from_tcltest_bodies() {
-    crate::install_surfaces();
     use tcl_registry::hover::ScriptTiming;
+    crate::install_surfaces();
 
     let reg = callback_metadata_registry();
     let button = [".b", "-command", "{return}"];
@@ -62,8 +62,8 @@ fn shipped_script_options_distinguish_tk_callbacks_from_tcltest_bodies() {
 
 #[test]
 fn callback_taint_inputs_are_exact_and_exclude_tk_bookkeeping() {
-    crate::install_surfaces();
     use tcl_registry::CallbackTaintInput;
+    crate::install_surfaces();
 
     let reg = callback_metadata_registry();
     let validation = [".entry", "-validatecommand", "{eval %P}"];
@@ -126,8 +126,8 @@ fn callback_taint_inputs_are_exact_and_exclude_tk_bookkeeping() {
 
 #[test]
 fn classic_entry_callback_synonyms_and_spinbox_command_carry_user_text() {
-    crate::install_surfaces();
     use tcl_registry::CallbackTaintInput;
+    crate::install_surfaces();
 
     let validation = [
         CallbackTaintInput::TK_PROPOSED_VALUE,
@@ -221,8 +221,8 @@ fn callback_scripts_are_the_deferred_words_of_a_command_that_stores_no_definitio
 
 #[test]
 fn typed_callback_inputs_preserve_unknown_prefix_slots_and_decline_expansion() {
-    crate::install_surfaces();
     use tcl_registry::{CallbackTaintInput, InvocationWord, InvocationWords};
+    crate::install_surfaces();
     let registry = callback_metadata_registry();
     let unknown_window = [
         InvocationWord::Dynamic,
@@ -303,8 +303,8 @@ fn typed_callback_inputs_preserve_unknown_prefix_slots_and_decline_expansion() {
 
 #[test]
 fn argument_sensitive_timing_distinguishes_registration_and_send_forms() {
-    crate::install_surfaces();
     use tcl_registry::hover::ScriptTiming;
+    crate::install_surfaces();
 
     let reg = callback_metadata_registry();
     assert_eq!(
@@ -384,8 +384,8 @@ fn argument_sensitive_timing_distinguishes_registration_and_send_forms() {
 #[test]
 #[allow(clippy::too_many_lines)]
 fn command_prefix_hosts_report_their_exact_phase() {
-    crate::install_surfaces();
     use tcl_registry::hover::ScriptTiming;
+    crate::install_surfaces();
 
     let reg = callback_metadata_registry();
     let cases: &[(&str, &[&str], usize, ScriptTiming)] = &[
@@ -531,8 +531,8 @@ fn command_prefix_hosts_report_their_exact_phase() {
 
 #[test]
 fn instance_timing_requires_the_selected_provider_and_method() {
-    crate::install_surfaces();
     use tcl_registry::hover::ScriptTiming;
+    crate::install_surfaces();
 
     let provided = callback_metadata_registry();
     let arguments = ["dump", "-command", "visit", "1.0"];
@@ -559,8 +559,8 @@ fn instance_timing_requires_the_selected_provider_and_method() {
 
 #[test]
 fn constructor_option_callbacks_keep_their_original_argument_positions() {
-    crate::install_surfaces();
     use tcl_registry::hover::ScriptTiming;
+    crate::install_surfaces();
     let registry = callback_metadata_registry();
     let constructor = [".canvas", "-xscrollcommand", "visit"];
     assert_eq!(
@@ -622,8 +622,8 @@ fn constructor_option_callbacks_keep_their_original_argument_positions() {
 
 #[test]
 fn known_stored_tk_command_prefixes_are_deferred() {
-    crate::install_surfaces();
     use tcl_registry::hover::ScriptTiming;
+    crate::install_surfaces();
 
     let reg = callback_metadata_registry();
     let stored = [
@@ -1020,11 +1020,11 @@ fn text_tag_bind_script_is_a_body() {
 
 #[test]
 fn source_executable_value_absence_keeps_data_role_ambiguity_separate() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Literal};
     use tcl_registry::resolved_invocation::SourceExecutableValueCapability::{
         Absent, MayContain, Unproven,
     };
+    crate::install_surfaces();
     let mut registry = tcl_registry::CommandRegistry::build_default();
     let single_payload = [Dynamic];
     let single = registry
@@ -1098,8 +1098,8 @@ fn source_executable_value_absence_keeps_data_role_ambiguity_separate() {
 
 #[test]
 fn frozen_source_retention_does_not_drop_body_valued_callback_options() {
-    crate::install_surfaces();
     use tcl_registry::resolved_invocation::SourceCallbackRetention::Unproven;
+    crate::install_surfaces();
     let registry = tcl_registry::CommandRegistry::build_default();
     let selected = registry
         .resolve_invocation("button", &[".b", "-command", "puts hi"], None)
@@ -1208,8 +1208,8 @@ fn arg_indices_for_role_command_prefix_matches_command_prefixes() {
 
 #[test]
 fn original_teardown_source_layout_uses_selected_effective_argv() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Expanded, Literal};
+    crate::install_surfaces();
     let owner = tcl_registry::model::ingress::resolve_environment("tk").default_context_registry();
     let selected =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(

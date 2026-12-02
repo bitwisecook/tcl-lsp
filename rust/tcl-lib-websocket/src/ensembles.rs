@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The flat `websocket` package.
-
 const WEBSOCKET_CMDS: &[Row] = &[
     (
         "websocket::open",
@@ -96,7 +95,6 @@ const WEBSOCKET_CMDS: &[Row] = &[
 ];
 
 /// A row in the flat `websocket` table: name, arity, synopsis, summary.
-
 type Row = (&'static str, Arity, &'static [&'static str], &'static str);
 
 pub fn specs() -> Vec<CommandSpec> {

@@ -32,6 +32,7 @@ const COMPLETION_CODES: &[CompletionCode] = &[CompletionCode::Error];
 /// Tcl Error accepts a message and optional error information and code.
 /// C8.4 presents error globals; C8.5+ also exposes return options. C8.6+
 /// registers the Error compiler, with C9.1 Dictionary option construction.
+#[must_use]
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "error",

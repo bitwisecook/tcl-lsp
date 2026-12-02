@@ -36,8 +36,8 @@ impl CommandHeadResolver for WrittenHeadResolver {
 
 #[test]
 fn source_flow_actions_keep_exact_original_event_control_operands() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
+    crate::install_surfaces();
     let context = tcl_registry::model::ingress::static_context_for("f5-irules");
     let registry = context.commands();
     let descriptor = registry.get("event").unwrap();
@@ -487,8 +487,8 @@ fn event_boundary_keeps_full_input_and_nested_bom_purposes_distinct() {
 /// `irules_event_declaration_shape` validates.
 #[test]
 fn declaration_slots_follow_the_declaration_layout() {
-    crate::install_surfaces();
     use tcl_registry::events::IrulesDeclarationSlot as Slot;
+    crate::install_surfaces();
     let context = tcl_registry::model::ingress::static_context_for("f5-irules");
     let registry = context.commands();
     let when = registry.get("when").expect("when");
@@ -555,8 +555,8 @@ fn declaration_slots_follow_the_declaration_layout() {
 /// the body exactly where the shape puts it: the two read one layout.
 #[test]
 fn declaration_slots_agree_with_the_complete_shape() {
-    crate::install_surfaces();
     use tcl_registry::events::IrulesDeclarationSlot as Slot;
+    crate::install_surfaces();
     let context = tcl_registry::model::ingress::static_context_for("f5-irules");
     let registry = context.commands();
     let when = registry.get("when").expect("when");
@@ -591,8 +591,8 @@ fn declaration_slots_agree_with_the_complete_shape() {
 
 #[test]
 fn source_body_roles_require_cardinality_and_preserve_unknown_values() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
+    crate::install_surfaces();
     let context = tcl_registry::model::ingress::static_context_for("f5-irules");
     for arguments in [
         vec![Literal("HTTP_REQUEST"), Dynamic],

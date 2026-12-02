@@ -19,9 +19,7 @@
 use tcl_registry::prelude::*;
 
 /// `tcl::chan::halfpipe` — structured so its callback options carry command
-
 /// prefixes.
-
 fn halfpipe_spec() -> CommandSpec {
     CommandSpec {
         name: "tcl::chan::halfpipe",
@@ -39,15 +37,10 @@ fn halfpipe_spec() -> CommandSpec {
 }
 
 /// Options for `tcl::chan::halfpipe`.  All three fire through the one
-
 /// `method Call {o args} { uplevel #0 [list {*}$options($o) {*}$args] }`
-
 /// (halfpipe.tcl 189-192), the clean `[list {*}prefix {*}args]` idiom, so the
-
 /// appended-word count equals the number of args passed at each call site.
-
 /// There is no `-read-command`.
-
 const HALFPIPE_OPTIONS: &[OptionSpec] = &[
     OptionSpec {
         name: "-write-command",
@@ -73,7 +66,5 @@ const HALFPIPE_OPTIONS: &[OptionSpec] = &[
 ];
 
 pub fn specs() -> Vec<CommandSpec> {
-    let mut specs = Vec::new();
-    specs.push(halfpipe_spec());
-    specs
+    vec![halfpipe_spec()]
 }

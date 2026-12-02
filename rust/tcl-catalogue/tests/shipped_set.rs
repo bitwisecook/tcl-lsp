@@ -219,8 +219,8 @@ fn c7_hint_walk_counterexamples() {
 /// which is what this test checks.
 #[test]
 fn defers_body_marks_only_stored_bodies() {
-    install();
     use tcl_registry::body_kind::BodyKind;
+    install();
     let mut reg = CommandRegistry::build_default();
     assert!(
         reg.get("proc")
@@ -535,8 +535,8 @@ fn no_command_both_defers_a_body_and_types_it_as_a_control_arm() {
 
 #[test]
 fn shipped_vendor_profiles_report_their_command_surfaces() {
-    tcl_catalogue::install().unwrap();
     use tcl_registry::model::ingress::static_context_for;
+    tcl_catalogue::install().unwrap();
     for profile in ["f5-irules", "f5-iapps", "f5-tmsh"] {
         let owner = static_context_for(profile);
         let surface = owner

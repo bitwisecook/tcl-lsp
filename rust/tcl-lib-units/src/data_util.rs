@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `units::*` commands.
-
 const UNITS_CMDS: &[Row] = &[
     (
         "units::convert",
@@ -45,9 +44,7 @@ const UNITS_CMDS: &[Row] = &[
 ];
 
 /// Build specs for a package from its command table, its pure commands
-
 /// declaring pure.
-
 fn rows(pkg: &'static str, table: &'static [Row], pure: SemanticsDeclaration) -> Vec<CommandSpec> {
     table
         .iter()
@@ -58,9 +55,7 @@ fn rows(pkg: &'static str, table: &'static [Row], pure: SemanticsDeclaration) ->
 }
 
 /// A row in a package's command table: name, arity, synopsis, summary, and
-
 /// whether the command mutates state.
-
 type Row = (
     &'static str,
     Arity,
@@ -70,11 +65,8 @@ type Row = (
 );
 
 /// One command in a flat tcllib package.  `stateful` marks a state-mutating
-
 /// command (file / counter side effects); otherwise the command is pure, and
-
 /// declares pure: why no route evaluates it.
-
 fn cmd(
     name: &'static str,
     pkg: &'static str,
@@ -105,7 +97,6 @@ fn cmd(
 }
 
 /// Commands that touch persistent state (file handles, counters).
-
 const STATEFUL: &[SideEffect] = &[SideEffect {
     reads: true,
     writes: true,

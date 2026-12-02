@@ -121,7 +121,7 @@ impl Backend {
     /// Borrow the per-URI caches as one group, classifying every other
     /// `Backend` field on the way past.
     ///
-    /// The `let BackendState { … }` below names **every** shared field, so adding one to
+    /// The `let BackendState { … }` in `classify_per_uri_caches` names **every** shared field, so adding one to
     /// `BackendState` is a compile error here until the author has decided whether it
     /// is keyed by a document URI.  That is deliberately stronger than grouping
     /// the caches into an owned nested struct (the `DocumentRecords::clear`
@@ -157,13 +157,24 @@ impl Backend {
     /// - **Not keyed by a URI at all** — session configuration, gates, salsa
     ///   inputs, and workspace-wide caches: everything else.
     fn per_uri_caches(&self) -> PerUriCaches<'_> {
+        Self::classify_per_uri_caches(self.state.as_ref());
+        PerUriCaches {
+            autoloaded_library_uris: &self.state.autoloaded_library_uris,
+            rehomed_source_seeds: &self.state.rehomed_source_seeds,
+            last_semantic_tokens: &self.state.last_semantic_tokens,
+            semantic_tokens_refresh_asked: &self.state.semantic_tokens_refresh_asked,
+            workspace_class_analyses: &self.state.workspace_class_analyses,
+        }
+    }
+
+    fn classify_per_uri_caches(state: &BackendState) {
         let BackendState {
             // The group.
-            autoloaded_library_uris,
-            rehomed_source_seeds,
-            last_semantic_tokens,
-            semantic_tokens_refresh_asked,
-            workspace_class_analyses,
+            autoloaded_library_uris: _,
+            rehomed_source_seeds: _,
+            last_semantic_tokens: _,
+            semantic_tokens_refresh_asked: _,
+            workspace_class_analyses: _,
             // Per-URI, owned by a dedicated path (see the doc comment).
             documents: _,
             diag_slots: _,
@@ -263,14 +274,7 @@ impl Backend {
             live_publication_uri_generations: _,
             live_publication_gate: _,
             store: _,
-        } = self.state.as_ref();
-        PerUriCaches {
-            autoloaded_library_uris,
-            rehomed_source_seeds,
-            last_semantic_tokens,
-            semantic_tokens_refresh_asked,
-            workspace_class_analyses,
-        }
+        } = state;
     }
 
     /// Forget every piece of per-URI state keyed on `uris` — the single entry

@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `defer` package — run scripts on scope exit.
-
 fn defer_specs() -> Vec<CommandSpec> {
     vec![
         defer_cmd(
@@ -59,7 +58,6 @@ fn defer_specs() -> Vec<CommandSpec> {
 }
 
 /// A `defer::*` command whose trailing argument is a deferred script body.
-
 fn defer_cmd(
     name: &'static str,
     arity: Arity,

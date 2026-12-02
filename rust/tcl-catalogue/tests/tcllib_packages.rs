@@ -302,11 +302,11 @@ fn generator_ensemble_has_subcommands() {
 
 #[test]
 fn lambda_body_and_param_roles_recurse() {
-    tcl_catalogue::install().unwrap();
     // `lambda arguments body` — the argument list is a param list and the
     // body is a Tcl script, so both drive semantic-token recursion like a
     // bare `proc` / `apply`.
     use tcl_registry::ArgRole;
+    tcl_catalogue::install().unwrap();
     let reg = tcl_registry::registry::CommandRegistry::build_default();
     let args = ["{x y}", "{return [expr {$x + $y}]}"];
     let bodies = reg.arg_indices_for_role("lambda", &args, ArgRole::Body);
@@ -372,11 +372,11 @@ fn control_package_maps_to_control() {
 
 #[test]
 fn control_do_recurses_body_expr_and_keyword() {
-    tcl_catalogue::install().unwrap();
     // `control::do body ?option test?` — the body is a script, the
     // option word (`while`/`until`) is a keyword, and the test is an
     // expression.  These roles drive semantic-token recursion.
     use tcl_registry::ArgRole;
+    tcl_catalogue::install().unwrap();
     let reg = tcl_registry::registry::CommandRegistry::build_default();
     let args = ["{body}", "while", "{$x < 10}"];
     let bodies = reg.arg_indices_for_role("control::do", &args, ArgRole::Body);
@@ -389,11 +389,11 @@ fn control_do_recurses_body_expr_and_keyword() {
 
 #[test]
 fn control_do_option_roles_only_apply_to_full_form() {
-    tcl_catalogue::install().unwrap();
     // `?option test?` is only meaningful as a complete pair — a lone
     // `option` (the malformed two-word form) must NOT be highlighted as
     // a keyword just because it sits at that position.
     use tcl_registry::ArgRole;
+    tcl_catalogue::install().unwrap();
     let reg = tcl_registry::registry::CommandRegistry::build_default();
     // body-only form: just the body recurses, no keyword/expr.
     let one = ["{body}"];
@@ -422,8 +422,8 @@ fn control_do_option_roles_only_apply_to_full_form() {
 
 #[test]
 fn control_assert_recurses_expr() {
-    tcl_catalogue::install().unwrap();
     use tcl_registry::ArgRole;
+    tcl_catalogue::install().unwrap();
     let reg = tcl_registry::registry::CommandRegistry::build_default();
     let args = ["{$x == 10}", "msg"];
     let exprs = reg.arg_indices_for_role("control::assert", &args, ArgRole::Expr);
@@ -432,10 +432,10 @@ fn control_assert_recurses_expr() {
 
 #[test]
 fn struct_list_foreachperm_recurses_body() {
-    tcl_catalogue::install().unwrap();
     // `struct::list foreachperm var sequence body` — subcommand-level
     // body/var roles (indices are +1 for the subcommand word).
     use tcl_registry::ArgRole;
+    tcl_catalogue::install().unwrap();
     let reg = tcl_registry::registry::CommandRegistry::build_default();
     let args = ["foreachperm", "p", "{a b c}", "{body}"];
     let bodies = reg.arg_indices_for_role("struct::list", &args, ArgRole::Body);
@@ -446,10 +446,10 @@ fn struct_list_foreachperm_recurses_body() {
 
 #[test]
 fn struct_list_mapfor_is_body_filterfor_is_expr() {
-    tcl_catalogue::install().unwrap();
     // `mapfor`'s third argument is a Tcl script (body); `filterfor`'s
     // is an expression — they must not be conflated.
     use tcl_registry::ArgRole;
+    tcl_catalogue::install().unwrap();
     let reg = tcl_registry::registry::CommandRegistry::build_default();
     let mapfor = ["mapfor", "x", "{1 2 3}", "{body}"];
     let filterfor = ["filterfor", "x", "{1 2 3}", "{$x > 1}"];

@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `ripemd160` package's eight commands.
-
 fn ripemd160_specs() -> Vec<CommandSpec> {
     vec![
         digest(
@@ -82,7 +81,6 @@ fn ripemd160_specs() -> Vec<CommandSpec> {
 }
 
 /// The one-shot digest / HMAC command (`ripemd128`, `hmac128`, …).
-
 fn digest(
     name: &'static str,
     pkg: &'static str,
@@ -160,7 +158,6 @@ fn digest(
 }
 
 /// An incremental token-API command.
-
 fn token_cmd(
     name: &'static str,
     pkg: &'static str,
@@ -184,7 +181,6 @@ fn token_cmd(
 }
 
 /// `-file` / `-channel` inputs read external data.
-
 const READS: &[SideEffect] = &[SideEffect {
     reads: true,
     ..SideEffect::DEFAULT

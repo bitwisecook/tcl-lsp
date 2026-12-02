@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `doctools` package-level commands.
-
 const DOCTOOLS_CMDS: &[Row] = &[
     (
         "doctools::new",
@@ -42,7 +41,6 @@ const DOCTOOLS_CMDS: &[Row] = &[
 ];
 
 /// Build command specs whose package is a single shared name.
-
 fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
     table
         .iter()
@@ -58,10 +56,8 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
 }
 
 /// A row in a flat package command table: name, arity, synopsis, and summary.
-
 type Row = (&'static str, Arity, &'static [&'static str], &'static str);
 
 pub fn specs() -> Vec<CommandSpec> {
-    let specs = rows("doctools", DOCTOOLS_CMDS);
-    specs
+    rows("doctools", DOCTOOLS_CMDS)
 }

@@ -19,23 +19,18 @@
 use tcl_registry::prelude::*;
 
 /// Output formatters, each provided by its own package.
-
 const BENCH__OUT_CMDS: &[Row] = &[];
 
 /// (package, command-table) pairs.
-
 const GROUPS: &[(&str, &[Row])] = &[("textutil::string", TEXTUTIL__STRING_CMDS)];
 
 /// Normalisers, each provided by its own package.
-
 const PAGE__UTIL__NORM_CMDS: &[Row] = &[];
 
 /// Reflected channel support packages, each named after its command.
-
 const TCL__CHAN_CMDS: &[Row] = &[];
 
 /// Build command specs for a package from its table.
-
 fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
     table
         .iter()
@@ -59,19 +54,13 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
 }
 
 /// Apply [`textutil_submodule_trait_sources`]'s canonical traits onto their
-
 /// matching `specs` entries in place. A missing name is a silent no-op — the
-
 /// pairing is exhaustively checked by the `registry_commands.rs` contract
-
 /// test instead of panicking here.
-
 /// A row in a package command table: name, arity, synopsis, and summary.
-
 type Row = (&'static str, Arity, &'static [&'static str], &'static str);
 
 /// The `textutil::string` package.
-
 const TEXTUTIL__STRING_CMDS: &[Row] = &[
     (
         "textutil::string::chop",
@@ -118,7 +107,6 @@ const TEXTUTIL__STRING_CMDS: &[Row] = &[
 ];
 
 /// `(submodule-qualified name, that command's canonical spec)` pairs: every
-
 pub fn specs() -> Vec<CommandSpec> {
     let specs: Vec<CommandSpec> = GROUPS
         .iter()

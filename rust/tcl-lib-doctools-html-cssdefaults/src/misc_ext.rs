@@ -19,26 +19,21 @@
 use tcl_registry::prelude::*;
 
 /// Output formatters, each provided by its own package.
-
 const BENCH__OUT_CMDS: &[Row] = &[];
 
 /// (package, command-table) pairs.
-
 const GROUPS: &[(&str, &[Row])] = &[(
     "doctools::html::cssdefaults",
     DOCTOOLS__HTML__CSSDEFAULTS_CMDS,
 )];
 
 /// Normalisers, each provided by its own package.
-
 const PAGE__UTIL__NORM_CMDS: &[Row] = &[];
 
 /// Reflected channel support packages, each named after its command.
-
 const TCL__CHAN_CMDS: &[Row] = &[];
 
 /// Build command specs for a package from its table.
-
 fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
     table
         .iter()
@@ -54,7 +49,6 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
 }
 
 /// The `doctools::html::cssdefaults` package.
-
 const DOCTOOLS__HTML__CSSDEFAULTS_CMDS: &[Row] = &[(
     "doctools::html::cssdefaults::contents",
     Arity::exact(0),
@@ -63,7 +57,6 @@ const DOCTOOLS__HTML__CSSDEFAULTS_CMDS: &[Row] = &[(
 )];
 
 /// A row in a package command table: name, arity, synopsis, and summary.
-
 type Row = (&'static str, Arity, &'static [&'static str], &'static str);
 
 pub fn specs() -> Vec<CommandSpec> {

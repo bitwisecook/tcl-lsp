@@ -91,8 +91,8 @@ fn the_split_is_sixteen_plus_fifteen_and_disjoint() {
 
 #[test]
 fn explicit_runtime_phase_admits_only_the_measured_native_table() {
-    crate::install_surfaces();
     use tcl_dialect::model::InvocationRealm;
+    crate::install_surfaces();
     let context = tcl_registry::model::semantic::SemanticContext::for_environment("f5-irules");
     let registry = context.commands();
     let loader = context.context().authoring_query();
@@ -199,7 +199,6 @@ fn the_classes_refine_the_spec_level_exclusion() {
 #[test]
 fn a_pack_binds_exactly_the_evaluators_it_may_name() {
     use tcl_registry::value_transfer::{EvalRoute, NativeEvalId, pack_direct_evaluator};
-    crate::install_surfaces();
     const PACK_DIRECT_EVALUATORS: &[NativeEvalId] = &[
         NativeEvalId::ListOfArgs,
         NativeEvalId::ListLength,
@@ -233,6 +232,7 @@ fn a_pack_binds_exactly_the_evaluators_it_may_name() {
         NativeEvalId::UriCompare,
         NativeEvalId::IpAddrEquals,
     ];
+    crate::install_surfaces();
     for &id in NativeEvalId::ALL {
         let bound = pack_direct_evaluator(id);
         assert_eq!(
@@ -248,9 +248,9 @@ fn a_pack_binds_exactly_the_evaluators_it_may_name() {
 
 #[test]
 fn excluded_command_metadata_uses_related_providers_and_actual_realm() {
-    crate::install_surfaces();
     use tcl_dialect::model::InvocationRealm;
     use tcl_registry::model::CommandSourceUnavailabilityKind;
+    crate::install_surfaces();
     // naming.diagnostic.original-command-source-unavailability
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-command-source-unavailability.md
     let old = tcl_registry::model::ingress::static_context_for("tcl8.4");

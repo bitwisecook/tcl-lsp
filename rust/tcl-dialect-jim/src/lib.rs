@@ -18,7 +18,7 @@
 
 //! Jim Tcl's native command rows.
 //!
-//! The Jim roster loaded from SpecTcl remains owned by `tcl-spectcl`; this
+//! The Jim roster loaded from `SpecTcl` remains owned by `tcl-spectcl`; this
 //! crate contains only the Rust-authored rows and source-class recipe.
 
 mod alias_;

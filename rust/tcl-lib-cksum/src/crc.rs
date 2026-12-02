@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `cksum` package — one-shot command plus the incremental token API.
-
 fn cksum_family() -> Vec<CommandSpec> {
     vec![
         CommandSpec {
@@ -69,7 +68,6 @@ fn cksum_family() -> Vec<CommandSpec> {
 }
 
 /// Options for the `cksum` package command.
-
 const CKSUM_OPTS: &[OptionSpec] = &[
     OptionSpec {
         name: "-format",
@@ -98,14 +96,12 @@ const CKSUM_OPTS: &[OptionSpec] = &[
 ];
 
 /// `-channel` / `-filename` inputs read external data.
-
 const READS: &[SideEffect] = &[SideEffect {
     reads: true,
     ..SideEffect::DEFAULT
 }];
 
 /// An incremental token-API command (`Crc32Init`/`Update`/`Final`, etc.).
-
 fn token_cmd(
     name: &'static str,
     pkg: &'static str,

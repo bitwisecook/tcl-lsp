@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// `-in` / `-out` channels perform I/O on the one-shot command.
-
 const IO: &[SideEffect] = &[SideEffect {
     reads: true,
     writes: true,
@@ -27,7 +26,6 @@ const IO: &[SideEffect] = &[SideEffect {
 }];
 
 /// Options for the one-shot `rc4::rc4` command.
-
 const RC4_OPTS: &[OptionSpec] = &[
     OptionSpec {
         name: "-hex",

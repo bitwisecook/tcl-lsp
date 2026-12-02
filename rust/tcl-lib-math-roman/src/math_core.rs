@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `math::roman` numeral commands.
-
 const ROMAN_CMDS: &[Row] = &[
     (
         "math::roman::toroman",
@@ -48,7 +47,6 @@ const ROMAN_CMDS: &[Row] = &[
 ];
 
 /// Build pure command specs for a package from its table.
-
 fn pure_rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
     table
         .iter()
@@ -71,7 +69,6 @@ fn pure_rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
 }
 
 /// A row in a math package's command table: name, arity, synopsis, summary.
-
 type Row = (&'static str, Arity, &'static [&'static str], &'static str);
 
 pub fn specs() -> Vec<CommandSpec> {

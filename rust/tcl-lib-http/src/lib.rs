@@ -82,37 +82,37 @@ use tcl_registry::spec::CommandSpec;
 /// Return the command specifications for this surface.
 #[must_use]
 pub fn command_specs() -> Vec<CommandSpec> {
-    let mut specs = Vec::new();
-    specs.push(http_cleanup::spec());
-    specs.push(http_code::spec());
-    specs.push(http_config::spec());
-    specs.push(http_data::spec());
-    specs.push(http_error::spec());
-    specs.push(http_formatquery::spec());
-    specs.push(http_geturl::spec());
-    specs.push(http_meta::spec());
-    specs.push(http_ncode::spec());
-    specs.push(http_posterror::spec());
-    specs.push(http_quotestring::spec());
-    specs.push(http_reasonphrase::spec());
-    specs.push(http_register::spec());
-    specs.push(http_registererror::spec());
-    specs.push(http_requestheaders::spec());
-    specs.push(http_requestheadervalue::spec());
-    specs.push(http_requestline::spec());
-    specs.push(http_reset::spec());
-    specs.push(http_responsebody::spec());
-    specs.push(http_responsecode::spec());
-    specs.push(http_responseheaders::spec());
-    specs.push(http_responseheadervalue::spec());
-    specs.push(http_responseinfo::spec());
-    specs.push(http_responseline::spec());
-    specs.push(http_size::spec());
-    specs.push(http_status::spec());
-    specs.push(http_unregister::spec());
-    specs.push(http_wait::spec());
-    specs.push(reference_library_helpers::spec());
-    specs
+    vec![
+        http_cleanup::spec(),
+        http_code::spec(),
+        http_config::spec(),
+        http_data::spec(),
+        http_error::spec(),
+        http_formatquery::spec(),
+        http_geturl::spec(),
+        http_meta::spec(),
+        http_ncode::spec(),
+        http_posterror::spec(),
+        http_quotestring::spec(),
+        http_reasonphrase::spec(),
+        http_register::spec(),
+        http_registererror::spec(),
+        http_requestheaders::spec(),
+        http_requestheadervalue::spec(),
+        http_requestline::spec(),
+        http_reset::spec(),
+        http_responsebody::spec(),
+        http_responsecode::spec(),
+        http_responseheaders::spec(),
+        http_responseheadervalue::spec(),
+        http_responseinfo::spec(),
+        http_responseline::spec(),
+        http_size::spec(),
+        http_status::spec(),
+        http_unregister::spec(),
+        http_wait::spec(),
+        reference_library_helpers::spec(),
+    ]
 }
 
 /// The bundled library surface.

@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `unicode` package — code-point conversion and normalisation.
-
 fn unicode_specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec {
@@ -72,7 +71,6 @@ fn unicode_specs() -> Vec<CommandSpec> {
 }
 
 /// A `unicode` normalisation command taking a `form` then a list.
-
 fn normalize(
     name: &'static str,
     synopsis: &'static [&'static str],
@@ -102,9 +100,7 @@ fn normalize(
 }
 
 /// Unicode normalisation forms accepted by `unicode::normalize` /
-
 /// `unicode::normalizeS`.
-
 const NORMAL_FORMS: &[ArgValue] = &[
     ArgValue {
         value: "D",

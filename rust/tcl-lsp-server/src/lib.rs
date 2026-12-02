@@ -1154,9 +1154,7 @@ impl Backend {
         Self::from_state(BackendState {
             client,
             diagnostic_publisher: initial.diagnostic_publisher,
-            document_transforms: std::sync::Mutex::new(
-                document_transform::TransformLedger::default(),
-            ),
+            document_transforms: std::sync::Mutex::default(),
             documents: Arc::new(DocumentStore::default()),
             diag_slots: Arc::new(Mutex::new(HashMap::new())),
             diagnostics_admission: diagnostics::AnalysisAdmission::shared(),

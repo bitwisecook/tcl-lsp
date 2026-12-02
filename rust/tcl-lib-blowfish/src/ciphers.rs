@@ -72,15 +72,10 @@ const BLOWFISH_OPTS: CipherOpts = CipherOpts {
 };
 
 /// Build one block cipher's five-command surface.
-
 ///
-
 /// `ns` is the command namespace (`aes`, `blowfish`, `DES`); `pkg` is the
-
 /// `package require` name.  `primary` names the high-level command word and
-
 /// carries the full documented option table.
-
 struct Cipher {
     ns: &'static str,
     pkg: &'static str,
@@ -192,7 +187,6 @@ fn cipher_specs(c: &Cipher) -> Vec<CommandSpec> {
 }
 
 /// `aes` cipher modes.
-
 const AES_MODES: &[ArgValue] = &[
     ArgValue {
         value: "ecb",
@@ -207,13 +201,11 @@ const AES_MODES: &[ArgValue] = &[
 ];
 
 /// The static option table for one block cipher's high-level command.
-
 struct CipherOpts {
     primary: &'static [OptionSpec],
 }
 
 /// Direction values, shared by every block cipher.
-
 const DIR_VALUES: &[ArgValue] = &[
     ArgValue {
         value: "encrypt",

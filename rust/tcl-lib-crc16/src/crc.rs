@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `crc16` package (18 named 16-bit CRC variants).
-
 fn crc16_family() -> Vec<CommandSpec> {
     CRC16_VARIANTS
         .iter()
@@ -28,9 +27,7 @@ fn crc16_family() -> Vec<CommandSpec> {
 }
 
 /// The 18 named 16-bit CRC variants exposed by the `crc16` package, each with
-
 /// its own polynomial / seed but the same calling convention.
-
 const CRC16_VARIANTS: &[&str] = &[
     "crc16",
     "crc-ccitt",
@@ -53,7 +50,6 @@ const CRC16_VARIANTS: &[&str] = &[
 ];
 
 /// One `crc16`-family checksum command.
-
 fn crc16_cmd(variant: &'static str, synopsis: &'static [&'static str]) -> CommandSpec {
     CommandSpec {
         name: match variant {
@@ -98,7 +94,6 @@ fn crc16_cmd(variant: &'static str, synopsis: &'static [&'static str]) -> Comman
 }
 
 /// Static per-variant synopsis strings (one owned slice per variant).
-
 fn crc16_synopsis(variant: &str) -> &'static [&'static str] {
     match variant {
         "crc16" => &[
@@ -160,7 +155,6 @@ fn crc16_synopsis(variant: &str) -> &'static [&'static str] {
 }
 
 /// Options shared by every `crc16`-family checksum command.
-
 const CRC16_OPTS: &[OptionSpec] = &[
     OptionSpec {
         name: "-format",
@@ -189,13 +183,11 @@ const CRC16_OPTS: &[OptionSpec] = &[
 ];
 
 /// `-channel` / `-filename` inputs read external data.
-
 const READS: &[SideEffect] = &[SideEffect {
     reads: true,
     ..SideEffect::DEFAULT
 }];
 
 pub fn specs() -> Vec<CommandSpec> {
-    let specs = crc16_family();
-    specs
+    crc16_family()
 }
