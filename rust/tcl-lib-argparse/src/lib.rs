@@ -18,7 +18,7 @@
 
 //! The `argparse` package command definitions.
 
-use crate::spec::CommandSpec;
+use tcl_registry::spec::CommandSpec;
 
 // The `argparse` command itself lives in `argparse/command.rs`; naming the
 // submodule for its contents (rather than repeating the package name) lets the
@@ -35,17 +35,17 @@ pub fn argparse_command_specs() -> Vec<CommandSpec> {
 }
 
 /// The `argparse` command surface.
-pub static SURFACE: crate::Surface = crate::Surface {
+pub static SURFACE: tcl_registry::Surface = tcl_registry::Surface {
     id: "argparse",
     label: "argparse",
     blurb: "The argparse option-parsing package.",
-    source_dir: "rust/tcl-registry/src/commands/argparse",
-    specs: crate::SpecSource::Built(argparse_command_specs),
-    placement: crate::Placement::Base,
+    source_dir: "rust/tcl-lib-argparse/src",
+    specs: tcl_registry::SpecSource::Built(argparse_command_specs),
+    placement: tcl_registry::Placement::Base,
     views: &[],
-    hooks: &crate::HookTable::EMPTY,
+    hooks: &tcl_registry::HookTable::EMPTY,
     document_grammar: None,
     in_universe: true,
     on_install: None,
-    cell: crate::SpecCell::new(),
+    cell: tcl_registry::SpecCell::new(),
 };

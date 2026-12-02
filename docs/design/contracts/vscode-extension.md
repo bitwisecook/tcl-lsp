@@ -9,15 +9,30 @@ own tests pass.
 
 1. The extension renders what the server advertises; it never assumes a
    capability or a command the server did not declare at `initialize`.
-2. A client-side filter or renderer never drops a diagnostic the server
-   published — masking one here hides a server bug.
+2. The client renders published diagnostics for workspace documents by
+   default. The explicit diff and review display settings described below
+   control where those diagnostics appear.
 3. An extension change goes through `make lint-ts`, `make typecheck-ts`, and
    `make test-ext` (plus `npm run test:web` in `editors/vscode` when it
    touches the browser host).
-4. Settings and command contributions in `package.json` are **generated**
-   (`cargo xtask gen-vscode-package` / `gen-editor-settings` /
-   `gen-editor-catalogs`) from the server-side declarations, so a new setting
-   is one edit on the Rust side, not two that can drift.
+4. Server settings and generated command contributions in `package.json`
+   come from the server-side declarations (`cargo xtask gen-vscode-package`,
+   `gen-editor-settings`, and `gen-editor-catalogs`). The manifest owns
+   VS Code display settings such as `tclLsp.viewOnlySchemes`.
+
+## Diff and review documents
+
+`clientCore.ts` adds the configured review schemes to the desktop document
+selector at startup. The browser selector already accepts any scheme. Shared
+middleware clears diagnostics for review schemes and filters foreign review
+URIs from navigation and rename results. Requests from inside a revision can
+still return locations in that revision. `showReferences.ts` applies the same
+filter to code lens results, which bypass the middleware.
+
+The server still analyses open revisions to supply semantic tokens and hover.
+They can affect server-side cross-file analysis and code lens reference counts.
+`tclLsp.suppressDiagnosticsInDiffEditors` separately controls diagnostics for
+working files displayed only in a diff editor.
 
 ## File-path anchors
 
@@ -45,6 +60,7 @@ own tests pass.
 ## Discoverability
 
 - [Design doc index](../README.md)
+- [Highlight Tcl in Git and review views](../../kcs/kcs-howto-highlight-tcl-in-git-and-review-views.md)
 - [LSP diagnostics publication model](lsp-diagnostics-publication.md)
 - [LSP feature providers](lsp-feature-providers.md)
 - [release and publish](release-and-publish.md)

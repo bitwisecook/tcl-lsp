@@ -45,7 +45,7 @@ command ::SpiceGenTcl::Ngspice::BasicDevices::Resistor {
     # `manufacturer` rows saying where the instance name and the constructor
     # arguments start -- the ratified shape (../README.md, "Rulings on the
     # census drafts"), matching the shipped ticklecharts class factories at
-    # rust/tcl-registry/src/commands/ticklecharts/mod.rs:409-457.  The first
+    # rust/tcl-lib-ticklecharts/src/lib.rs.  The first
     # draft of this file put `arity 3..` and three `arg` rows directly on the
     # class command, which reads `new` as the device name.
     arity 1..

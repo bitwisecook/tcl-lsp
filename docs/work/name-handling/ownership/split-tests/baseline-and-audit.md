@@ -470,3 +470,5 @@ The commands used `CARGO_INCREMENTAL=0`, an isolated target, and
 commands::closed_evidence::tests::no_closed_row_overrides_an_authored_fact
 -- --exact`; the empty-fallback run added `--color never` to avoid the
 environment-insensitive failset cache.
+
+The direct probe `expr {18446744073709551615 + 0}` returned `-1` in pinned Tcl 8.4.20 and Jim 0.84-15-g2f8e155. Tcl 8.5.19, 8.6.18, 9.0.4 and 9.1.0 returned `18446744073709551615`. This confirms the Tcl 8.4 native result behind the recorded declined-fold failure. The Rust C Tcl test stops at that failure, so its later releases still lack an evaluator result from that run.

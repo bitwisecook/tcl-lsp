@@ -27,8 +27,8 @@
 //! kept as [`ELEMENT_SWITCHES`] data for definition-aware tooling rather than
 //! command `OptionSpec` entries.
 
-use crate::prelude::*;
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 /// Element-definition switches valid *inside* a definition element (not as
 /// command switches).  Data for definition-aware completion / harvesting.
@@ -250,7 +250,7 @@ pub fn spec() -> CommandSpec {
         }),
         forms: FORMS,
         options: OPTIONS,
-        side_effects: crate::knowledge::Knowledge::declared(SIDE_EFFECTS),
+        side_effects: tcl_registry::knowledge::Knowledge::declared(SIDE_EFFECTS),
         // `argparse` creates one local per recognised element **in the frame
         // that called it** — `argparse.tcl:964` runs
         // `uplevel 1 [list ::upvar … $val $key]` for `-upvar` elements and
@@ -268,54 +268,5 @@ pub fn spec() -> CommandSpec {
         }),
         required_package: Some("argparse"),
         ..CommandSpec::DEFAULT
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn argparse_is_gated_and_has_global_switches() {
-        let s = spec();
-        assert_eq!(s.required_package, Some("argparse"));
-        let names = s.switch_names(None);
-        for expected in [
-            "-inline",
-            "-mixed",
-            "-pfirst",
-            "-boolean",
-            "-template",
-            "--",
-        ] {
-            assert!(
-                names.contains(&expected),
-                "missing global switch {expected}"
-            );
-        }
-    }
-
-    #[test]
-    fn value_taking_switches_are_marked() {
-        let s = spec();
-        let takes = |name: &str| {
-            s.options
-                .iter()
-                .find(|o| o.name == name)
-                .is_some_and(OptionSpec::takes_value)
-        };
-        for v in [
-            "-level",
-            "-template",
-            "-pass",
-            "-validate",
-            "-enum",
-            "-help",
-            "-helplevel",
-        ] {
-            assert!(takes(v), "{v} should take a value");
-        }
-        assert!(!takes("-inline"));
-        assert!(!takes("-mixed"));
     }
 }

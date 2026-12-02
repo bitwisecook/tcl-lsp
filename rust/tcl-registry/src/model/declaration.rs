@@ -1295,12 +1295,6 @@ mod tests {
                 layout: FrameArgLayout::OpaqueCallerVars,
             })))
         );
-        // `argparse`'s own effect is the vocabulary `caller` names.
-        let registry = crate::cache::registry_for_profile(tcl_dialect::DialectProfile::plain_tcl());
-        assert_eq!(
-            registry.frame_effect("argparse"),
-            Some(DeclaredFrameEffect::CALLER)
-        );
         assert_eq!(DeclaredFrameEffect::from_stub_word("Own"), None);
         assert_eq!(DeclaredFrameEffect::from_stub_word(""), None);
         // In a flag run, the last `-frame` word wins and an unknown one, or
