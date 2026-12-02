@@ -52,7 +52,7 @@ pub(super) fn points() -> [(&'static str, Option<SurfaceQuery<'static>>); 5] {
 fn a_stamp_window_is_selected_at_the_primary_release_and_declines_where_it_is_not_settled() {
     use crate::hooks::{CodegenHookId, InlineCodegenHookId};
 
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert(CommandSpec {
         name: "stamp::probe",
         codegen_hook_windows: HOOK_FROM_9,
@@ -78,7 +78,7 @@ fn a_stamp_window_is_selected_at_the_primary_release_and_declines_where_it_is_no
 fn the_plain_stamp_stands_where_no_window_covers_and_a_window_wins_where_one_does() {
     use crate::hooks::CodegenHookId;
 
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert(CommandSpec {
         name: "stamp::beside",
         codegen_hook: Some(CodegenHookId::Llength),
@@ -109,7 +109,7 @@ fn a_subcommand_inherits_where_its_windows_are_silent_and_does_not_where_they_de
         codegen_hook_windows: HOOK_FROM_9,
         ..SubCommand::DEFAULT
     };
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert(CommandSpec {
         name: "stamp::ensemble",
         codegen_hook: Some(CodegenHookId::Dict),
@@ -144,7 +144,7 @@ fn a_semantic_operation_window_decides_the_operation_a_resolved_invocation_has()
         lifecycle: crate::lifecycle::Lifecycle::introduced_in("9.0"),
         value: SemanticOperationId::Intrinsic(IntrinsicId::StringLength),
     }];
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert(CommandSpec {
         name: "stamp::length",
         semantic_operation_windows: LENGTH_FROM_9,
@@ -190,7 +190,7 @@ fn a_subcommand_operation_inherits_where_silent_and_is_plain_where_it_declines()
         semantic_operation_windows: LENGTH_FROM_9,
         ..SubCommand::DEFAULT
     };
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert(CommandSpec {
         name: "stamp::inherits",
         semantic_operation: Some(concat),
@@ -248,7 +248,7 @@ fn the_operation_a_windowed_hook_names_is_selected_and_declined_like_the_hook() 
         inline_codegen_hook_windows: LINDEX_FROM_9,
         ..SubCommand::DEFAULT
     };
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert(CommandSpec {
         name: "stamp::hooked",
         semantic_operation: Some(concat),
@@ -343,7 +343,7 @@ fn native_lowering_descriptor_metadata_keeps_exact_keys_and_supplied_stamp_windo
         native_lowering: Some(NativeLowering::Completion(CompletionCode::Continue)),
         ..CommandSpec::DEFAULT
     };
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert(selected.clone());
     assert_eq!(
         registry.native_lowering_for_descriptor(rooted.descriptor_key(), None),
@@ -381,7 +381,7 @@ fn a_windowed_operation_is_counted_by_the_questions_that_ask_no_release() {
         ..CommandSpec::DEFAULT
     };
     assert!(spec.intrinsic_ids().contains(&IntrinsicId::StringLength));
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert(spec);
     assert!(
         registry

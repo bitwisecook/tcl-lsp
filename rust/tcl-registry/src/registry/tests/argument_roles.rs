@@ -20,8 +20,6 @@
 
 use super::*;
 
-mod command_prefixes;
-
 // The complement of `arg_indices_for_role`: what the *next* words would
 // mean, which is the question a splice-a-trailing-argument quick fix asks.
 

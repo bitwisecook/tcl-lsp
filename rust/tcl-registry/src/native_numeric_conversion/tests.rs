@@ -38,8 +38,10 @@ const FIXTURES: [&str; 5] = [
 ];
 
 fn witness(profile: &str, source: &str) -> PreparedExpressionWitness {
-    let context = crate::model::ingress::static_context_for(profile);
-    let syntax = ExprParseContext::for_profile(context.commands().profile().unwrap());
+    let profile_spec = crate::model::ingress::resolve_known_environment(profile)
+        .unwrap()
+        .unit_profile();
+    let syntax = ExprParseContext::for_profile(profile_spec);
     let ExpressionPreparationProof::Prepared(witness) =
         prepare_expression_witness(source, &syntax, None)
     else {

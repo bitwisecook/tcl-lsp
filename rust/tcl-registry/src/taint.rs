@@ -1441,11 +1441,10 @@ mod tests {
     /// unknown command rather than panicking.
     #[test]
     fn classify_unknown_command_is_clear() {
-        let registry = CommandRegistry::build_default();
+        let registry = CommandRegistry::from_surfaces(&[]);
         let info = classify_taint_sinks(&registry, "no_such_cmd", None, None);
         assert_eq!(info, TaintSinkInfo::default());
         assert!(!info.is_code_sink);
         assert!(info.output_sink.is_none());
     }
-
 }

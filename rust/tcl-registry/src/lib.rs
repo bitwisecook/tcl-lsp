@@ -56,15 +56,6 @@ macro_rules! eprintln {
     };
 }
 
-#[cfg(test)]
-macro_rules! println {
-    ($($arg:tt)*) => {
-        if ::tcl_runtime_api::diagnostic_output::host_diagnostics_enabled() {
-            ::std::println!($($arg)*);
-        }
-    };
-}
-
 /// Whether `TCL_LSP_TRACE_DEFERRED_WRITES_ANY` asks for metadata-availability
 /// tracing. Read once: resolution consults it on every lookup.
 #[must_use]

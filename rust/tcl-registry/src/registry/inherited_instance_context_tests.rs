@@ -65,7 +65,7 @@ fn context(
         allow_unknown_methods: false,
         method_prefix_matching: PrefixMatching::Strict,
     };
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     for (class, package) in [(&CHILD, factory_package), (&PARENT, provider_package)] {
         registry.insert(CommandSpec {
             name: class.class_name,
@@ -79,6 +79,7 @@ fn context(
 
 #[test]
 fn inherited_context_method_prefix_form_and_options_keep_provider_axis() {
+    crate::install(&[]).expect("empty surface set installs");
     for (factory_package, provider_package, later_available) in
         [("Itcl", "Tk", true), ("Tk", "Itcl", false)]
     {
@@ -156,7 +157,7 @@ fn inherited_context_method_prefix_form_and_options_keep_provider_axis() {
             Err(InstanceMethodContextUnavailable::FactorySelection)
         ));
         assert!(matches!(
-            CommandRegistry::build_default()
+            CommandRegistry::from_surfaces(&[])
                 .instance_method_providers_for_descriptor_in_context(factory, &context),
             Err(InstanceMethodContextUnavailable::RegistryMismatch)
         ));
@@ -165,6 +166,7 @@ fn inherited_context_method_prefix_form_and_options_keep_provider_axis() {
 
 #[test]
 fn inherited_context_unavailable_table_is_not_unknown_and_mixed_option_axes_refuse() {
+    crate::install(&[]).expect("empty surface set installs");
     static MISSING: ObjectClassSpec = ObjectClassSpec {
         class_name: "IncompleteChild",
         instance_methods: &[],
@@ -205,7 +207,7 @@ fn inherited_context_unavailable_table_is_not_unknown_and_mixed_option_axes_refu
         allow_unknown_methods: false,
         method_prefix_matching: PrefixMatching::Strict,
     };
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert(CommandSpec {
         name: "IncompleteChild",
         object_class: Some(&MISSING),

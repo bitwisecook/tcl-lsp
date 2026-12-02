@@ -396,3 +396,38 @@ fn structured_resolution_keeps_dynamic_subcommands_indeterminate() {
         "a dynamic subcommand cannot select specialised subcommand metadata"
     );
 }
+
+#[test]
+fn resolve_call_dialect_filter_blocks_tcl84_dict() {
+    super::install_surfaces();
+    let reg = CommandRegistry::build_default();
+    // dict is tcl8.5+; resolving against tcl8.4 must fail.
+    assert!(
+        reg.resolve_call(
+            "dict",
+            &["create"],
+            Some(SurfaceQuery::core(Family::Tcl, "8.4"))
+        )
+        .is_none()
+    );
+}
+
+#[test]
+fn resolve_option_terminator_returns_none_for_command_without_terminator() {
+    super::install_surfaces();
+    let reg = CommandRegistry::build_default();
+    // ``set`` does not declare a ``--`` terminator option.
+    assert!(
+        reg.resolve_option_terminator("set", &["x", "1"], None)
+            .is_none()
+    );
+}
+
+#[test]
+fn resolve_option_terminator_subcommand_without_terminator_returns_none() {
+    super::install_surfaces();
+    let reg = CommandRegistry::build_default();
+    // ``file mtime`` has no ``--`` terminator.
+    let profile = reg.resolve_option_terminator("file", &["mtime", "$p"], None);
+    assert!(profile.is_none(), "got {profile:?}");
+}

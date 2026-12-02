@@ -21,7 +21,7 @@ use crate::{Arity, CommandRegistry, CommandSpec, InvocationWord};
 
 #[test]
 fn missing_context_is_unknown_and_never_inferred_from_body_role() {
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert(CommandSpec {
         name: "unmodelled",
         arity: Arity::exact(1),
@@ -107,7 +107,7 @@ caller-loop continue {before1 before2}";
 #[test]
 fn authored_deferral_derives_resolved_compatibility_facts() {
     use crate::body_execution::{BodyExecutionSpec, DeferredExecutionSpec, DeferredTrigger};
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert(CommandSpec {
         name: "deferred-probe",
         arity: Arity::exact(1),
@@ -175,7 +175,7 @@ fn global_variable_option_scope_overrides_a_broader_caller_context() {
         value: OptionValue::global_var_name(),
         ..OptionSpec::DEFAULT
     }];
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert(CommandSpec {
         name: "scoped-option-probe",
         arity: Arity::at_least(0),

@@ -72,7 +72,7 @@ fn instance_method_walks_superclasses_breadth_first() {
         method_prefix_matching: PrefixMatching::Strict,
     };
 
-    let mut reg = CommandRegistry::build_default();
+    let mut reg = CommandRegistry::from_surfaces(&[]);
     for oc in [&DIAMOND, &LEFT, &RIGHT, &BASE] {
         reg.insert(CommandSpec {
             name: oc.class_name,
@@ -108,7 +108,7 @@ fn instance_method_at_honours_explicit_package_and_dialect_gates() {
         method_prefix_matching: PrefixMatching::Strict,
     };
 
-    let mut reg = CommandRegistry::build_default();
+    let mut reg = CommandRegistry::from_surfaces(&[]);
     reg.insert(CommandSpec {
         name: CLASS.class_name,
         required_package: Some("Demo"),

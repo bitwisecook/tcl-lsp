@@ -64,32 +64,6 @@ use crate::registry::ResolvedCall;
 use crate::resolved_invocation::ResolvedInvocation;
 use crate::spec::CommandSpec;
 
-/// The compiled spec universe: every group `build_default` and
-/// `load_surface` can reach, loaded once behind the same shared `&'static`
-/// spec slices the old per-profile registries use.
-///
-/// The `TMSH` layer is deliberately not loaded: it is a view of the specs
-/// the `iapps` surface already registers, so loading both would double-enter
-/// them.
-#[cfg(test)]
-pub(crate) fn universe() -> &'static CommandRegistry {
-    static CELL: OnceLock<CommandRegistry> = OnceLock::new();
-    CELL.get_or_init(|| {
-        use tcl_dialect::model::{Family, SurfaceLayer};
-        let mut registry = CommandRegistry::build_default();
-        for layer in [
-            SurfaceLayer::Package("bpf"),
-            SurfaceLayer::Core(Family::F5Irules, ""),
-            SurfaceLayer::Package("iapps"),
-            SurfaceLayer::Package("expect"),
-            SurfaceLayer::Package("spectcl"),
-        ] {
-            registry.load_surface(layer);
-        }
-        registry
-    })
-}
-
 /// One admitted spec with its translated declarations and precomputed
 /// specificity breadth. Position in the per-name list is the registration
 /// index — the last-registered-wins tiebreak, as in the old multimap.
@@ -884,14 +858,10 @@ pub fn side_effect_hints_in_context<'r>(
 }
 
 #[cfg(test)]
-pub(crate) mod tests {
+mod tests {
     use super::*;
-    use crate::cache::registry_for_profile;
-    use crate::profile_queries::ProfileQueries;
-    use std::collections::BTreeSet;
     use tcl_dialect::DialectProfile;
     use tcl_dialect::model::EnvironmentRegistry;
-    use tcl_dialect::model::SpecSurface;
 
     /// A host installs a pack overlay under [`store_profiles`], so every key
     /// [`store_profile`] can produce has to be on that list: a catalogue
@@ -925,6 +895,7 @@ pub(crate) mod tests {
     #[test]
     fn a_core_dialect_of_its_own_reads_its_own_pack_store() {
         const OVERLAY: u64 = 0x0071_1F00;
+        crate::install(&[]).expect("empty generation test surface set installs");
         let environment = crate::model::ingress::resolve_environment("jim");
         let profile = environment.unit_profile();
         assert!(std::ptr::eq(store_profile(&environment), profile));
@@ -950,282 +921,9 @@ pub(crate) mod tests {
         assert!(Arc::ptr_eq(generation.commands(), &installed));
     }
 
-    fn new_registry_for(profile_name: &str) -> Arc<ContextRegistry> {
-        let environments = EnvironmentRegistry::compiled();
-        let definition = environments.resolve(profile_name).expect(profile_name);
-        let identity = environments.identity_of(&definition);
-        registry_for_environment(&definition, &identity, &KeyedVersions::default())
-    }
-
-    /// The old model's availability answer, **minus the enumerated
-    /// package-gate delta**: a world that is not **open** no longer resolves a
-    /// package-gated spec the environment neither ships nor requires. The old
-    /// profile point admitted such specs because the spec's Tcl surface unions
-    /// the whole ladder and the old package gate only subtracted *other*
-    /// environments' ambient surfaces.
-    ///
-    /// Two policies land in the delta, for two reasons. `package require`
-    /// is not part of the language in `bpf`, `spectcl` or `f5-irules`, so
-    /// a *placed* package (Tk) is unreachable there. An iApp or tmsh
-    /// script gets only what it requires (Q7), so every hosted pack is
-    /// unreachable there until the source asks for it — and the sweeps
-    /// analyse no source, so nothing is ever required.
-    ///
-    /// This is the only divergence in the acceptance sweeps; every
-    /// open world (the five plain-Tcl releases, the lenient sink, the EDA
-    /// shells, `expect`) answers exactly as before.
-    /// `tk_needs_an_open_world_or_an_explicit_require` pins the new answer
-    /// directly.
-    pub(crate) fn old_available_after_p3(profile: &DialectProfile, spec: &CommandSpec) -> bool {
-        profile.is_available(spec) && !unrequired_package_delta(profile.name, spec)
-    }
-
-    /// Whether `(environment, spec)` is one of the enumerated rows: a
-    /// package-gated spec whose package the environment does not ship
-    /// ambient, under a world that is not [`WorldPolicy::Open`].
-    fn unrequired_package_delta(environment: &str, spec: &CommandSpec) -> bool {
-        use tcl_dialect::model::WorldPolicy;
-        let Some(package) = spec.required_package else {
-            return false;
-        };
-        EnvironmentRegistry::compiled()
-            .resolve(environment)
-            .is_some_and(|definition| {
-                let shipped = crate::model::surface::vendor_surface_package(environment)
-                    == Some(package)
-                    || definition.expected_packages.iter().any(|placement| {
-                        placement.ambient && placement.package.as_ref() == package
-                    });
-                !shipped
-                    && match definition.policy_defaults.closed_world {
-                        WorldPolicy::Open => false,
-                        WorldPolicy::AmbientPlusRequire => true,
-                        WorldPolicy::Closed => {
-                            crate::model::surface::is_placement_gated_package(package)
-                        }
-                    }
-            })
-    }
-
-    /// The identity facts two same-shaped spec copies share (the tmsh
-    /// pack re-collects specs the iapps group also registers, so pointer
-    /// identity alone cannot compare across the two models there).
-    fn identity_of(
-        spec: &'static CommandSpec,
-    ) -> (
-        &'static str,
-        Option<&'static [SpecSurface]>,
-        Option<&'static str>,
-        Option<&'static str>,
-    ) {
-        (
-            spec.name,
-            spec.surface,
-            spec.required_package,
-            spec.tcllib_package,
-        )
-    }
-
-    /// **Acceptance gate 1**: for EVERY spec in the compiled
-    /// universe and EVERY old catalogue profile, old-model visibility
-    /// (`ProfileQueries::is_available` — mask ∧ operator exclusion ∧
-    /// package gate) equals new-model availability over the translated
-    /// declarations. Divergence allowlist: none.
-    #[test]
-    fn per_spec_visibility_matches_the_old_model_for_every_profile() {
-        let universe = universe();
-        let environments = EnvironmentRegistry::compiled();
-        let keyed = KeyedVersions::default();
-        let translated: Vec<(&'static str, &'static CommandSpec, Vec<SurfaceDeclaration>)> =
-            universe
-                .command_names()
-                .flat_map(|name| {
-                    universe
-                        .specs(name)
-                        .iter()
-                        .map(move |spec| (name, *spec, declarations_for_spec(spec).into_vec()))
-                        .collect::<Vec<_>>()
-                })
-                .collect();
-        let mut checks = 0usize;
-        for profile in DialectProfile::all() {
-            let definition = environments.resolve(profile.name).expect(profile.name);
-            let context = ResolvedContext::resolve(definition, &keyed);
-            for (name, spec, declarations) in &translated {
-                let old = old_available_after_p3(profile, spec);
-                let new = context.is_available(declarations);
-                assert_eq!(
-                    old, new,
-                    "`{name}` (gate {:?}, requires {:?}) under `{}`: old {old} vs new {new}",
-                    spec.surface, spec.required_package, profile.name
-                );
-                checks += 1;
-            }
-        }
-        println!(
-            "per-spec equivalence sweep: {} specs x {} profiles = {checks} checks, 0 divergences",
-            translated.len(),
-            DialectProfile::all().len(),
-        );
-    }
-
-    /// **Acceptance gate 2**: for each old profile, the
-    /// corresponding environment's assembled registry has exactly the old
-    /// `registry_for_profile` visible command-name set, and resolves every
-    /// visible name to the same spec `best_visible` picked. Divergence
-    /// allowlist: none.
-    #[test]
-    fn per_environment_visibility_reproduces_the_old_registries() {
-        let mut names_checked = 0usize;
-        for profile in DialectProfile::all() {
-            let old_registry = registry_for_profile(profile);
-            let old_visible: BTreeSet<&str> = old_registry
-                .command_names()
-                .filter(|name| {
-                    profile
-                        .resolve_command(old_registry, name)
-                        .is_some_and(|spec| !unrequired_package_delta(profile.name, spec))
-                })
-                .collect();
-            let new_registry = new_registry_for(profile.name);
-            let new_visible: BTreeSet<&str> =
-                new_registry.visible_command_names().into_iter().collect();
-            let only_old: Vec<&&str> = old_visible.difference(&new_visible).collect();
-            let only_new: Vec<&&str> = new_visible.difference(&old_visible).collect();
-            assert!(
-                only_old.is_empty() && only_new.is_empty(),
-                "`{}`: only-old {only_old:?}; only-new {only_new:?}",
-                profile.name
-            );
-            for name in &old_visible {
-                let old = profile
-                    .resolve_command(old_registry, name)
-                    .expect("visible name resolves");
-                let new = new_registry
-                    .resolve_command(name)
-                    .expect("visible name resolves in the new model");
-                assert!(
-                    std::ptr::eq(old, new) || identity_of(old) == identity_of(new),
-                    "`{name}` under `{}` resolves differently: old {:?} vs new {:?}",
-                    profile.name,
-                    identity_of(old),
-                    identity_of(new),
-                );
-                names_checked += 1;
-            }
-            println!(
-                "`{}`: {} visible names match the old registry",
-                profile.name,
-                old_visible.len()
-            );
-        }
-        println!(
-            "per-environment sweep: {} profiles, {names_checked} resolved names, 0 divergences",
-            DialectProfile::all().len()
-        );
-    }
-
-    /// **C7 retirement gate** (I4-amended): for every head that
-    /// **resolves** under the context, the compiler's hand-rolled
-    /// side-effect spec selection (newest-first over `specs(name)`,
-    /// availability filter, first spec with a subcommand- or
-    /// command-level hint) picks the same hints as the model-owned
-    /// [`side_effect_hints_in_context`] primitive — for every store name,
-    /// every catalogue profile, no subcommand and every declared
-    /// subcommand spelling. For a head the context does **not** resolve,
-    /// the primitive now answers `None` by the binding-proof rule
-    /// (I4/R-e: `Absent` ⇒ no hints; the caller widens to the
-    /// conservative unknown write) — the one enumerated delta from the
-    /// old walk. (A single-winner selection is proven *not* equivalent
-    /// within a resolved head: see [`c7_hint_walk_counterexamples`].)
-    #[test]
-    fn side_effect_hint_selection_matches_the_hand_rolled_rule() {
-        use crate::side_effects::SideEffect;
-        use tcl_dialect::DialectProfile;
-
-        fn hand_rolled(
-            registry: &CommandRegistry,
-            profile: &DialectProfile,
-            command: &str,
-            subcommand: Option<&str>,
-        ) -> Option<Vec<SideEffect>> {
-            for spec in registry.specs(command).iter().rev() {
-                if !old_available_after_p3(profile, spec) {
-                    continue;
-                }
-                if let Some(sub_name) = subcommand
-                    && let Some(sub) = spec.resolve_subcommand(sub_name)
-                    && !sub.side_effects.lower_bound().is_empty()
-                {
-                    return Some(sub.side_effects.lower_bound().to_vec());
-                }
-                if !spec.side_effects.lower_bound().is_empty() {
-                    return Some(spec.side_effects.lower_bound().to_vec());
-                }
-            }
-            None
-        }
-
-        fn via_primitive(
-            generation: &ContextRegistry,
-            command: &str,
-            subcommand: Option<&str>,
-        ) -> Option<Vec<SideEffect>> {
-            side_effect_hints_in_context(
-                generation.commands(),
-                Some(generation.context()),
-                command,
-                subcommand,
-            )
-            .map(<[SideEffect]>::to_vec)
-        }
-
-        let mut checks = 0usize;
-        let mut proof_gated = 0usize;
-        for profile in DialectProfile::all() {
-            let generation = new_registry_for(profile.name);
-            let store = generation.commands();
-            for name in store.command_names() {
-                let mut sub_names: Vec<Option<&str>> = vec![None];
-                for spec in store.specs(name) {
-                    sub_names.extend(spec.subcommands.iter().map(|sub| Some(sub.name)));
-                }
-                sub_names.sort_unstable();
-                sub_names.dedup();
-                let head_resolves = generation.context().resolve_spec(store, name).is_some();
-                for subcommand in sub_names {
-                    let new = via_primitive(&generation, name, subcommand);
-                    if head_resolves {
-                        assert_eq!(
-                            hand_rolled(store, profile, name, subcommand),
-                            new,
-                            "`{name}` {subcommand:?} under `{}`",
-                            profile.name
-                        );
-                    } else {
-                        // I4/R-e: an Absent head yields no hints; the
-                        // caller's unknown-write fallback widens instead.
-                        assert_eq!(
-                            new, None,
-                            "`{name}` {subcommand:?} under `{}` must be proof-gated",
-                            profile.name
-                        );
-                        if hand_rolled(store, profile, name, subcommand).is_some() {
-                            proof_gated += 1;
-                        }
-                    }
-                    checks += 1;
-                }
-            }
-        }
-        println!(
-            "side-effect selection sweep: {checks} checks, 0 divergences within resolved \
-             heads; {proof_gated} unresolvable-head hint selections widened by the I4 proof gate"
-        );
-    }
-
     #[test]
     fn generations_cache_by_identity_and_keyed_hash() {
+        crate::install(&[]).expect("empty generation test surface set installs");
         let environments = EnvironmentRegistry::compiled();
         let definition = environments.resolve("f5-irules").expect("irules");
         let identity = environments.identity_of(&definition);
@@ -1250,6 +948,7 @@ pub(crate) mod tests {
     /// drift between the two models while both exist.
     #[test]
     fn generations_share_the_old_caches_command_store() {
+        crate::install(&[]).expect("empty generation test surface set installs");
         let environments = EnvironmentRegistry::compiled();
         for name in ["tcl9.0", "f5-irules", "f5-iapps", "tk", "tcl"] {
             let definition = environments.resolve(name).expect(name);
@@ -1278,7 +977,7 @@ pub(crate) mod tests {
         const JIM_ROW: &[SpecSurface] = &[SpecSurface::core(Family::Jim)];
         const TCL_ROW: &[SpecSurface] =
             &[SpecSurface::core_in(Family::Tcl, &[("8.6", Some("9.0"))])];
-        let mut store = CommandRegistry::build_default();
+        let mut store = CommandRegistry::from_surfaces(&[]);
         for surface in [JIM_ROW, TCL_ROW] {
             store.insert(CommandSpec {
                 name: "nearest-probe",
@@ -1321,6 +1020,7 @@ pub(crate) mod tests {
     #[test]
     fn pack_overlays_thread_through_the_generation_door() {
         const OVERLAY: u64 = 0x00F1_F00D;
+        crate::install(&[]).expect("empty generation test surface set installs");
         let environments = EnvironmentRegistry::compiled();
         let definition = environments.resolve("tcl8.6").expect("tcl8.6");
         let identity = environments.identity_of(&definition);

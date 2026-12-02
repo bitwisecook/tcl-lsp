@@ -807,6 +807,7 @@ mod tests {
     /// context *is* the document context.
     #[test]
     fn the_document_point_matches_the_threaded_profile() {
+        crate::install(&[]).expect("empty generation test surface set installs");
         let names: Vec<&str> = DialectProfile::all()
             .iter()
             .map(|profile| profile.name)
@@ -890,6 +891,7 @@ mod tests {
 
     #[test]
     fn context_registries_carry_the_expected_stores() {
+        crate::install(&[]).expect("empty generation test surface set installs");
         let environment = resolve_environment("tcl8.5");
         let generation = environment.default_context_registry();
         assert_eq!(
@@ -906,6 +908,7 @@ mod tests {
     #[test]
     fn an_uninstalled_overlay_is_an_error_not_the_plain_generation() {
         const OVERLAY: u64 = 0x0DEA_DBEE;
+        crate::install(&[]).expect("empty generation test surface set installs");
         let environment = resolve_environment("tcl8.5");
         let keyed = KeyedVersions::default();
         assert_eq!(
@@ -1041,6 +1044,7 @@ mod explicit_profile_snapshot_tests {
 
     #[test]
     fn explicit_same_name_profiles_keep_their_point_and_registry_policies() {
+        crate::install(&[]).expect("empty generation test surface set installs");
         for point in [
             DialectPoint::canonical(Release::JIM_0_80),
             DialectPoint::canonical(Release::JIM_0_84),
@@ -1077,6 +1081,7 @@ mod explicit_profile_snapshot_tests {
 
     #[test]
     fn canonical_profile_contexts_retain_the_shared_allocation() {
+        crate::install(&[]).expect("empty generation test surface set installs");
         let profile = DialectProfile::find("tcl8.6").unwrap();
         assert!(Arc::ptr_eq(
             &context_for_profile(profile),
@@ -1110,6 +1115,7 @@ mod held_environment_observation_tests {
 
     #[test]
     fn profile_arc_and_static_paths_share_one_held_generation_recipe() {
+        crate::install(&[]).expect("empty generation test surface set installs");
         let environment = resolve_environment("jim");
         let profile = environment.unit_profile();
         let generation = promotion_key(&environment);

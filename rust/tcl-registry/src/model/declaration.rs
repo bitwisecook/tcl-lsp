@@ -842,7 +842,6 @@ impl<'a> DocumentCommandSurface<'a> {
 mod tests {
     use super::*;
     use crate::model::context::ContextQueries;
-    use crate::model::ingress::static_context_for_profile;
 
     fn declared(name: &str, args: &[(&str, ArgRole)]) -> DeclaredCommand {
         declared_with_optionals(
@@ -962,28 +961,6 @@ mod tests {
         assert_eq!(command.arg_indices_for_role(ArgRole::Body, 1).len(), 0);
     }
 
-    /// The one door answers the catalogue for a shipped name and the
-    /// document for a declared one, without the caller unioning anything.
-    #[test]
-    fn one_door_answers_catalogue_and_document() {
-        let registry = crate::cache::registry_for_profile(tcl_dialect::DialectProfile::plain_tcl());
-        let mut surface = DeclaredSurface::new();
-        surface.declare(declared("my_eval", &[("script", ArgRole::Body)]));
-        let view = DocumentCommandSurface::new(registry, Some(&surface));
-
-        assert_eq!(
-            view.arg_indices_for_role("my_eval", &["{...}"], ArgRole::Body),
-            vec![0],
-        );
-        assert!(view.declares("my_eval"));
-        assert!(!view.declares("while"));
-        // `while cond body` — the catalogue's own answer, unchanged.
-        assert_eq!(
-            view.arg_indices_for_role("while", &["1", "{...}"], ArgRole::Body),
-            registry.arg_indices_for_role("while", &["1", "{...}"], ArgRole::Body),
-        );
-    }
-
     /// A loaded procedure is the command its name calls, a built-in's, a
     /// package's or a vendor pack's included, so its inferred declaration
     /// stands. A pack the user wrote answers instead when it covers every
@@ -994,7 +971,14 @@ mod tests {
     fn workspace_procedures_yield_only_to_a_covering_user_pack() {
         use crate::arity::Arity;
         use tcl_dialect::model::Provenance;
-        let mut registry = crate::registry::CommandRegistry::build_default();
+        let mut registry = crate::CommandRegistry::from_surfaces(&[]);
+        for name in ["after", "lassign", "http::geturl"] {
+            registry.insert(crate::CommandSpec {
+                name,
+                arity: Arity::new(1, Arity::UNLIMITED),
+                ..crate::CommandSpec::DEFAULT
+            });
+        }
         for (name, arity, provenance) in [
             ("MyDef", Arity::new(1, 3), Provenance::WorkspaceTrusted),
             (
@@ -1068,25 +1052,13 @@ mod tests {
         assert!(view.declares("lassign"));
     }
 
-    /// A surface with no declarations is exactly the catalogue.
-    #[test]
-    fn an_undeclaring_document_is_the_catalogue() {
-        let registry = crate::cache::registry_for_profile(tcl_dialect::DialectProfile::plain_tcl());
-        let view = DocumentCommandSurface::new(registry, None);
-        assert!(view.declared_names().next().is_none());
-        assert_eq!(
-            view.arg_indices_for_role("while", &["1", "{...}"], ArgRole::Body),
-            registry.arg_indices_for_role("while", &["1", "{...}"], ArgRole::Body),
-        );
-    }
-
     /// The module docs claim a document row is unconditional under the
     /// ordinary availability queries. Pin it against the real ones rather
     /// than asserting it in prose.
     #[test]
     fn declared_rows_are_available_under_the_ordinary_queries() {
-        let generation = static_context_for_profile(tcl_dialect::DialectProfile::plain_tcl());
-        let context = generation.context();
+        let environment = crate::model::ingress::resolve_environment("tcl");
+        let context = environment.document_context();
         for provenance in [Provenance::Document, Provenance::WorkspaceUntrusted] {
             let command = DeclaredCommand::new("my_eval".to_owned(), Vec::new(), provenance);
             let rows = [command.declaration.clone()];
@@ -1308,7 +1280,7 @@ mod tests {
 
     #[test]
     fn the_surface_lists_the_plain_calls_it_declares() {
-        let registry = crate::cache::registry_for_profile(tcl_dialect::DialectProfile::plain_tcl());
+        let registry = crate::CommandRegistry::from_surfaces(&[]);
         let mut surface = DeclaredSurface::new();
         surface.declare(
             declared("db_query", &[("sql", ArgRole::Value)])
@@ -1327,7 +1299,7 @@ mod tests {
             )
             .with_frame_effect(DeclaredFrameEffect::Stated(None)),
         );
-        let document = DocumentCommandSurface::new(registry, Some(&surface));
+        let document = DocumentCommandSurface::new(&registry, Some(&surface));
         assert_eq!(
             document.plain_call_frame_effects().collect::<Vec<_>>(),
             vec![
@@ -1343,7 +1315,7 @@ mod tests {
             document.plain_call_frame_effects().collect::<Vec<_>>()
         );
         assert_eq!(
-            DocumentCommandSurface::new(registry, None)
+            DocumentCommandSurface::new(&registry, None)
                 .plain_call_frame_effects()
                 .count(),
             0

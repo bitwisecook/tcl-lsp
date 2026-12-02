@@ -40,7 +40,7 @@ fn form_selection_counts_available_options_on_the_declared_axis() {
         options: &OPTIONS,
         ..crate::forms::CommandForm::DEFAULT
     }];
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert(crate::CommandSpec {
         name: "counted",
         required_package: Some("Counted"),
@@ -96,7 +96,7 @@ fn default_form_integer_uses_the_retained_invocation_grammar() {
         arity: crate::Arity::exact(1),
         ..crate::forms::CommandForm::DEFAULT
     }];
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert(crate::CommandSpec {
         name: "payload_fixture",
         default_form_first_word: Some(crate::spec::DefaultFormFirstWord::Integer),
@@ -142,13 +142,13 @@ fn default_form_integer_uses_the_retained_invocation_grammar() {
 
 #[test]
 fn resolve_call_unknown_command_returns_none() {
-    let reg = CommandRegistry::build_default();
+    let reg = CommandRegistry::from_surfaces(&[]);
     assert!(reg.resolve_call("no_such_cmd", &[], None).is_none());
 }
 
 #[test]
 fn structured_resolution_reports_computed_and_unknown_command_heads() {
-    let reg = CommandRegistry::build_default();
+    let reg = CommandRegistry::from_surfaces(&[]);
     let no_arguments: [crate::InvocationWord<'_>; 0] = [];
 
     let computed = reg.resolve_structured_invocation(
@@ -204,7 +204,7 @@ fn literal_form_selectors_choose_the_longest_static_match() {
         ..CommandSpec::DEFAULT
     };
 
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert(SPEC);
     let form = |args: &[&str]| {
         registry
@@ -273,7 +273,7 @@ fn unresolved_subcommands_never_fall_back_to_a_top_level_form() {
         ..CommandSpec::DEFAULT
     };
 
-    let mut reg = CommandRegistry::build_default();
+    let mut reg = CommandRegistry::from_surfaces(&[]);
     reg.insert(SPEC);
     let dynamic_arguments = [crate::InvocationWord::Dynamic];
     let dynamic = reg
@@ -354,7 +354,7 @@ fn semantic_operation_resolution_prefers_form_then_subcommand_then_command() {
         ..CommandSpec::DEFAULT
     };
 
-    let mut reg = CommandRegistry::build_default();
+    let mut reg = CommandRegistry::from_surfaces(&[]);
     reg.insert(SPEC);
 
     let command = reg
@@ -382,20 +382,6 @@ fn semantic_operation_resolution_prefers_form_then_subcommand_then_command() {
     );
 }
 
-#[test]
-fn resolve_call_dialect_filter_blocks_tcl84_dict() {
-    let reg = CommandRegistry::build_default();
-    // dict is tcl8.5+; resolving against tcl8.4 must fail.
-    assert!(
-        reg.resolve_call(
-            "dict",
-            &["create"],
-            Some(SurfaceQuery::core(Family::Tcl, "8.4"))
-        )
-        .is_none()
-    );
-}
-
 // -- ``resolve_option_terminator`` (W304 driver)
 //
 // Exercises option-terminator resolution for each command.
@@ -406,27 +392,9 @@ fn resolve_call_dialect_filter_blocks_tcl84_dict() {
 
 #[test]
 fn resolve_option_terminator_returns_none_for_unknown_command() {
-    let reg = CommandRegistry::build_default();
+    let reg = CommandRegistry::from_surfaces(&[]);
     assert!(
         reg.resolve_option_terminator("unknownthing", &[], None)
             .is_none()
     );
-}
-
-#[test]
-fn resolve_option_terminator_returns_none_for_command_without_terminator() {
-    let reg = CommandRegistry::build_default();
-    // ``set`` does not declare a ``--`` terminator option.
-    assert!(
-        reg.resolve_option_terminator("set", &["x", "1"], None)
-            .is_none()
-    );
-}
-
-#[test]
-fn resolve_option_terminator_subcommand_without_terminator_returns_none() {
-    let reg = CommandRegistry::build_default();
-    // ``file mtime`` has no ``--`` terminator.
-    let profile = reg.resolve_option_terminator("file", &["mtime", "$p"], None);
-    assert!(profile.is_none(), "got {profile:?}");
 }

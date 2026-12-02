@@ -246,10 +246,11 @@ mod tests {
             contract.normal_scoped_prefix_operand(InvocationArguments::structured(&operands), 1),
             None
         );
-        let jim = crate::model::ingress::static_context_for("jim");
-        let args = InvocationArguments::structured(&operands).with_dialect(
-            tcl_native_model::InvocationDialect::of_profile(jim.commands().profile().unwrap()),
-        );
+        let jim = crate::model::ingress::resolve_known_environment("jim")
+            .unwrap()
+            .unit_profile();
+        let args = InvocationArguments::structured(&operands)
+            .with_dialect(tcl_native_model::InvocationDialect::of_profile(jim));
         assert_eq!(contract.normal_scoped_prefix_operand(args, 1), None);
         let expanded = [
             crate::InvocationWord::Literal("code"),
@@ -303,10 +304,9 @@ mod tests {
                 .list_constructor_completion_code(InvocationArguments::structured(&operands), 0),
             None
         );
-        let hosted = crate::model::ingress::static_context_for("f5-irules").commands();
-        let args = InvocationArguments::structured(&operands).with_dialect(
-            tcl_native_model::InvocationDialect::of_profile(hosted.profile().unwrap()),
-        );
+        let hosted = tcl_dialect::DialectProfile::find("f5-irules").unwrap();
+        let args = InvocationArguments::structured(&operands)
+            .with_dialect(tcl_native_model::InvocationDialect::of_profile(hosted));
         assert_eq!(contract.list_constructor_completion_code(args, 0), None);
     }
 

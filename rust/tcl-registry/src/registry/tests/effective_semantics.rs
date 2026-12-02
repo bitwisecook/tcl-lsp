@@ -22,7 +22,7 @@ use super::*;
 
 #[test]
 fn snapshot_and_ingress_share_the_lazy_semantic_index() {
-    let registry = CommandRegistry::build_default();
+    let registry = CommandRegistry::from_surfaces(&[]);
     let snapshot = registry.snapshot();
     assert!(Arc::ptr_eq(
         &registry.effective_semantics(),
@@ -32,7 +32,8 @@ fn snapshot_and_ingress_share_the_lazy_semantic_index() {
 
 #[test]
 fn binding_rosters_preserve_exact_custom_descriptor_components() {
-    let mut registry = CommandRegistry::build_default();
+    crate::install(&[]).expect("empty surface set installs");
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     let rows = [
         ("NAME_BINDING::", "::NAME_BINDING::"),
         ("NAME_BINDING:::member", "::NAME_BINDING:::member"),
@@ -156,7 +157,7 @@ fn assert_effective_semantics_match_uncached_queries(registry: &CommandRegistry)
 
 #[test]
 fn effective_semantics_cache_is_invalidated_by_profile_stamp() {
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     let before = registry.effective_semantics();
     let profile = tcl_dialect::DialectProfile::find("tcl8.4").expect("tcl8.4 profile");
     registry.set_profile(profile);

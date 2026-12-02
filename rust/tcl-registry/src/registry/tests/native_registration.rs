@@ -121,7 +121,7 @@ fn conflicting_private_registration_mappings_retain_uncertainty() {
         command: "beta",
         prepended: &[],
     };
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     for (name, lookup) in [("alpha", &FIRST), ("beta", &SECOND)] {
         registry.insert_static(Box::leak(Box::new(crate::CommandSpec {
             name,
@@ -159,7 +159,7 @@ fn conflicting_private_registration_mappings_retain_uncertainty() {
 
 #[test]
 fn native_registration_lookup_rejects_extra_root_markers() {
-    let registry = CommandRegistry::build_default();
+    let registry = CommandRegistry::from_surfaces(&[]);
     for version in tcl_dialect::TclVersion::ALL {
         let dialect = tcl_native_model::InvocationDialect::for_version(version);
         for label in [

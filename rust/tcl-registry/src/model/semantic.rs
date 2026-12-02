@@ -207,6 +207,7 @@ mod tests {
         // and registry tests exercise that channel concurrently.  Sample both
         // handles inside one stable generation so this test measures the
         // promotion invariant rather than racing a legitimate reload.
+        crate::install(&[]).expect("empty generation test surface set installs");
         let stable_pair = |left: &str, right: &str| loop {
             let before = crate::model::ingress::environments().generation();
             let a = SemanticContext::for_environment(left);
@@ -231,70 +232,13 @@ mod tests {
         // The ingress contract: unknown and unstated names resolve to `tcl`.
         // Under the retired mask vocabulary they produced `None`
         // and the bundle declined outright; here they name a real context.
+        crate::install(&[]).expect("empty generation test surface set installs");
         for name in ["", "tcl", "no-such-dialect"] {
             assert_eq!(
                 SemanticContext::for_environment(name).environment_id(),
                 "tcl",
                 "{name}"
             );
-        }
-    }
-
-    /// **The D1 re-key equivalence sweep** (ledger C1). The retired semantic
-    /// key was `tcl_dialect::DialectProfile::find(profile.name).map(tcl_dialect::DialectProfile::surface_query)` — the *exact* bit a profile's
-    /// canonical name parses to, not the wider set of releases that dialect
-    /// can reach. This pins what changed when the executable-IR path moved
-    /// onto the resolved context, over every command name in every catalogue
-    /// environment's store:
-    ///
-    /// - **nothing is ever lost.** No environment resolves fewer names than
-    ///   the retired bit did, so no executable fact the old key produced can
-    ///   disappear;
-    /// - **the single-bit environments are byte-identical.** For the five
-    ///   `tclN.N` ladder environments plus `f5-irules` and `f5-bigip` — whose
-    ///   authoring mask *is* the bit their name parses to — the two answers
-    ///   agree name for name. `tcl8.6` is the session default, so the
-    ///   mainline LSP path is unchanged;
-    /// - everything else **widens**, and the enumeration lives in the
-    ///   redesign's §11.2 D1 row.
-    #[test]
-    fn context_resolution_refines_the_point_and_agrees_on_the_single_surface_ladder() {
-        const IDENTICAL: &[&str] = &[
-            "tcl8.4",
-            "tcl8.5",
-            "tcl8.6",
-            "tcl9.0",
-            "tcl9.1",
-            "f5-irules",
-            "f5-bigip",
-        ];
-        for profile in DialectProfile::all() {
-            let context = SemanticContext::for_environment(profile.name);
-            let commands = context.commands();
-            let point = Some(profile.surface_query());
-            let identical = IDENTICAL.contains(&profile.name);
-            let names: Vec<&'static str> = commands.command_names().collect();
-            for name in names {
-                let by_point = commands.get_for_surface(name, point);
-                let in_context = context.context().resolve_spec(commands, name);
-                // The context *refines* the point: it also proves the
-                // command's package can be hosted here, so it may refuse
-                // what the point alone admits (`tk_popup` under `bpf`) but
-                // can never admit what the point refuses.
-                assert!(
-                    in_context.is_none() || by_point.is_some(),
-                    "{}: `{name}` resolved in context but not at the environment's point",
-                    profile.name
-                );
-                if identical {
-                    assert_eq!(
-                        by_point.map(std::ptr::from_ref),
-                        in_context.map(std::ptr::from_ref),
-                        "{}: `{name}` must select the same spec either way",
-                        profile.name
-                    );
-                }
-            }
         }
     }
 }

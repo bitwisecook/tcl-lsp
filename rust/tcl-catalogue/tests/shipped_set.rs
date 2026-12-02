@@ -565,3 +565,61 @@ fn shipped_vendor_profiles_report_their_command_surfaces() {
         );
     }
 }
+
+#[test]
+fn default_includes_stdlib_and_tcllib() {
+    install();
+    let reg = tcl_registry::registry::CommandRegistry::build_default();
+    // stdlib and tcllib are loaded by default
+    assert!(reg.len() > 200);
+}
+
+#[test]
+fn commands_naming_a_cmdprefix_declare_a_command_prefix() {
+    // Drift guard: any command whose synopsis literally names a `cmdprefix`
+    // argument must declare a `CommandPrefix` (static table, resolver, or
+    // command-prefix option) so callbacks light up references / call-graph /
+    // W123 / arity.  The allowlist holds genuinely-deferred callbacks that
+    // still need modelling; it is empty now that the option-value
+    // callbacks (`mime::getbody -command`, …) carry `OptionSpec` arrays.
+    const DEFERRED_OPTION_PREFIX: &[&str] = &[];
+    install();
+    let reg = tcl_registry::registry::CommandRegistry::build_default();
+    let mut gaps = Vec::new();
+    for name in reg.command_names() {
+        if DEFERRED_OPTION_PREFIX.contains(&name) {
+            continue;
+        }
+        let spec = reg.get(name).expect("registered");
+        let mut synopses: Vec<&str> = Vec::new();
+        if let Some(h) = &spec.hover {
+            synopses.extend(h.synopsis.iter().copied());
+        }
+        synopses.extend(spec.forms.iter().map(|f| f.synopsis));
+        synopses.extend(spec.subcommands.iter().map(|s| s.synopsis));
+        for syn in synopses {
+            if !syn.to_ascii_lowercase().contains("cmdprefix") {
+                continue;
+            }
+            // Probe with the synopsis words after the command name; a
+            // declared prefix yields a non-empty result.  Strip the `?…?`
+            // optionality markers so an option-value prefix
+            // (`?-command cmdprefix?`) presents its bare `-command` /
+            // `cmdprefix` words to the option scanner.
+            let args: Vec<&str> = syn
+                .split_whitespace()
+                .skip(1)
+                .map(|w| w.trim_matches('?'))
+                .collect();
+            if reg.command_prefixes(name, &args).is_empty() {
+                gaps.push(format!("{name}: {syn}"));
+            }
+        }
+    }
+    gaps.sort();
+    assert!(
+        gaps.is_empty(),
+        "commands whose synopsis names a cmdprefix but declare no CommandPrefix:\n{}",
+        gaps.join("\n"),
+    );
+}

@@ -18,7 +18,7 @@
 
 //! Reference-body callback contract.
 
-use tcl_registry::value_transfer::reference_body::{Inexpressible, hook_of};
+use tcl_registry::value_transfer::reference_body::{Inexpressible, SANDBOX_WORDS, hook_of};
 
 fn derived(
     definition: &str,
@@ -72,6 +72,64 @@ fn a_callback_is_found_under_any_abbreviation_the_command_accepts() {
             derived(&body(plain)).is_ok(),
             "{plain}: {:?}",
             derived(&body(plain))
+        );
+    }
+}
+
+#[test]
+fn what_the_scan_cannot_read_to_the_end_derives_nothing() {
+    super::install_surfaces();
+    let refused =
+        |body: &str| derived(&format!("proc vendor::f {{x}} {{{body}}}")).expect_err(body);
+    assert_eq!(refused("$x a b"), Inexpressible::ComputedCommand);
+    assert_eq!(refused("[set x set] y 1"), Inexpressible::ComputedCommand);
+    assert_eq!(refused("{*}$x"), Inexpressible::ComputedCommand);
+    assert!(matches!(refused("if {$x} $x"), Inexpressible::Script(_)));
+    assert!(matches!(
+        refused("dict for {k v} $x {set y $v}"),
+        Inexpressible::Script(_)
+    ));
+    assert!(matches!(
+        refused("lsort -command cmp $x"),
+        Inexpressible::Script(_)
+    ));
+    assert_eq!(
+        refused("if {$x} {return 1}; return 2"),
+        Inexpressible::EarlyReturn
+    );
+    assert_eq!(refused("return 1; set y 2"), Inexpressible::EarlyReturn);
+    assert_eq!(
+        refused("return -code error oops"),
+        Inexpressible::ReturnOptions
+    );
+}
+
+#[test]
+fn every_command_the_registry_knows_is_refused_unless_the_whitelist_lists_it() {
+    super::install_surfaces();
+    let registry = tcl_registry::CommandRegistry::build_default();
+    let mut refused = 0;
+    for name in registry.command_names() {
+        if SANDBOX_WORDS.contains(&name)
+            || name
+                .chars()
+                .any(|c| c.is_whitespace() || "{}[]\"$;\\#".contains(c))
+        {
+            continue;
+        }
+        let outcome = derived(&format!("proc vendor::f {{x}} {{{name} $x}}"));
+        assert!(
+            matches!(&outcome, Err(Inexpressible::Command { word, .. }) if word == name),
+            "{name}: {outcome:?}"
+        );
+        refused += 1;
+    }
+    assert!(refused > 100, "the registry's own commands: {refused}");
+    for word in SANDBOX_WORDS {
+        let outcome = derived(&format!("proc vendor::f {{x}} {{{word}}}"));
+        assert!(
+            !matches!(outcome, Err(Inexpressible::Command { .. })),
+            "{word}: {outcome:?}"
         );
     }
 }

@@ -136,21 +136,20 @@ mod tests {
                 Family::Tcl,
                 &[("8.6", None)],
             )];
-        let mut store = crate::CommandRegistry::build_default();
+        let mut store = crate::CommandRegistry::from_surfaces(&[]);
         store.insert(crate::CommandSpec {
             name: "availability_overlay_probe",
             surface: Some(LATER),
             ..crate::CommandSpec::DEFAULT
         });
-        let old = crate::model::ingress::static_context_for("tcl8.4");
-        let new = crate::model::ingress::static_context_for("tcl8.6");
+        let old = crate::model::ingress::resolve_environment("tcl8.4").document_context();
+        let new = crate::model::ingress::resolve_environment("tcl8.6").document_context();
         assert!(
             store
                 .command_names_in_any_dialect()
                 .any(|name| name == "availability_overlay_probe")
         );
         let advice = old
-            .context()
             .command_source_unavailability(
                 &store,
                 "availability_overlay_probe",
@@ -160,13 +159,12 @@ mod tests {
         assert_eq!(advice.command(), "availability_overlay_probe");
         assert_eq!(advice.providers().rows, LATER);
         assert!(
-            new.context()
-                .command_source_unavailability(
-                    &store,
-                    "availability_overlay_probe",
-                    InvocationRealm::RuleLoader
-                )
-                .is_none()
+            new.command_source_unavailability(
+                &store,
+                "availability_overlay_probe",
+                InvocationRealm::RuleLoader
+            )
+            .is_none()
         );
     }
 }

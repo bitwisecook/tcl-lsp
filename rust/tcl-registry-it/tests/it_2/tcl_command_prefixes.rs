@@ -203,3 +203,139 @@ fn command_prefixes_cover_deferred_core_commands() {
         )],
     );
 }
+
+#[test]
+fn command_prefixes_cover_option_value_callbacks() {
+    super::install_surfaces();
+    // Option-value callbacks — the prefix is the value of a named `-flag`,
+    // resolved through each command's `OptionSpec` array.  Arities are
+    // ground-truthed against tcllib source (verified by re-running the exact
+    // `uplevel`/`eval`/`{*}` idioms in tclsh — `uplevel`/`eval` re-split a
+    // `[list …]` word, `[list {*}pfx {*}args]` keeps one word per element).
+    let reg = CommandRegistry::build_default();
+
+    // `mime::getbody token -command cb` — async body callback.  uplevel
+    // re-splits `[list end]` → 1 word, `[list data $c]` → 2 ⇒ AtLeast(1).
+    assert_eq!(
+        reg.command_prefixes("mime::getbody", &["tok", "-command", "cb"]),
+        vec![(2, AppendedArity::AtLeast(1))],
+    );
+    // `-decode` before `-command` is a value-less flag: the scan skips it
+    // without swallowing the callback.
+    assert_eq!(
+        reg.command_prefixes("mime::getbody", &["tok", "-decode", "-command", "cb"]),
+        vec![(3, AppendedArity::AtLeast(1))],
+    );
+
+    // `smtp::sendmessage tok -tlspolicy pol` — `eval $pol [list $code]
+    // [list $diag]` ⇒ Exactly(2).  A preceding value-taking option's value
+    // is skipped, not mistaken for the callback.
+    assert_eq!(
+        reg.command_prefixes("smtp::sendmessage", &["tok", "-tlspolicy", "pol"]),
+        vec![(2, AppendedArity::Exactly(2))],
+    );
+    assert_eq!(
+        reg.command_prefixes(
+            "smtp::sendmessage",
+            &["tok", "-servers", "mail.x", "-tlspolicy", "pol"],
+        ),
+        vec![(4, AppendedArity::Exactly(2))],
+    );
+
+    // `comm::comm send -command cb id cmd` — 7 `-key value` reply pairs ⇒
+    // Exactly(14).  Subcommand-relative option scan offsets by 1.
+    assert_eq!(
+        reg.command_prefixes("comm::comm", &["send", "-command", "cb", "id", "cmd"]),
+        vec![(2, AppendedArity::Exactly(14))],
+    );
+
+    // `bibtex::parse` — every callback prepends the parser token, then its
+    // own payload words: `-command`/`-*command` ⇒ Exactly(2), except
+    // `-recordcommand` ⇒ Exactly(4) (token type key recdata).
+    assert_eq!(
+        reg.command_prefixes("bibtex::parse", &["-recordcommand", "cb", "text"]),
+        vec![(1, AppendedArity::Exactly(4))],
+    );
+    assert_eq!(
+        reg.command_prefixes("bibtex::parse", &["-command", "cb"]),
+        vec![(1, AppendedArity::Exactly(2))],
+    );
+    assert_eq!(
+        reg.command_prefixes("bibtex::parse", &["-progresscommand", "cb"]),
+        vec![(1, AppendedArity::Exactly(2))],
+    );
+
+    // `tcl::chan::halfpipe` — clean `[list {*}pfx {*}args]` idiom: write
+    // appends (chan bytes) ⇒ 2, empty/close append (chan) ⇒ 1.  No
+    // `-read-command` exists.
+    assert_eq!(
+        reg.command_prefixes("tcl::chan::halfpipe", &["-write-command", "cb"]),
+        vec![(1, AppendedArity::Exactly(2))],
+    );
+    assert_eq!(
+        reg.command_prefixes("tcl::chan::halfpipe", &["-close-command", "cb"]),
+        vec![(1, AppendedArity::Exactly(1))],
+    );
+    assert_eq!(
+        reg.command_prefixes("tcl::chan::halfpipe", &["-empty-command", "cb"]),
+        vec![(1, AppendedArity::Exactly(1))],
+    );
+    assert!(
+        reg.command_prefixes("tcl::chan::halfpipe", &["-read-command", "cb"])
+            .is_empty(),
+        "halfpipe has no -read-command",
+    );
+}
+
+#[test]
+fn instance_method_command_prefixes_cover_struct_graph_and_tree() {
+    super::install_surfaces();
+    // Object-instance method callbacks — the prefix is on a method of a
+    // created object command (`$g walk … -command cb`, `$t walkproc … cb`),
+    // resolved through the class's ObjectClassSpec.  Indices are relative to
+    // the words after the method name.
+    let reg = CommandRegistry::build_default();
+
+    // struct::graph `walk node … -command cb` — option-value prefix,
+    // Exactly(3) (action graphName node).
+    assert_eq!(
+        reg.instance_method_command_prefixes(
+            "struct::graph",
+            "walk",
+            &["root", "-order", "pre", "-command", "cb"],
+        ),
+        vec![(4, AppendedArity::Exactly(3))],
+    );
+    assert_eq!(
+        reg.instance_method_command_prefixes("struct::graph", "walk", &["root", "-command", "cb"]),
+        vec![(2, AppendedArity::Exactly(3))],
+    );
+
+    // struct::tree `walkproc node … cmdprefix` — trailing positional prefix
+    // (resolver), Exactly(3) (tree node action).  The prefix is the final
+    // word regardless of intervening `-order`/`-type` options.
+    assert_eq!(
+        reg.instance_method_command_prefixes("struct::tree", "walkproc", &["root", "cb"]),
+        vec![(1, AppendedArity::Exactly(3))],
+    );
+    assert_eq!(
+        reg.instance_method_command_prefixes(
+            "struct::tree",
+            "walkproc",
+            &["root", "-type", "dfs", "cb"],
+        ),
+        vec![(3, AppendedArity::Exactly(3))],
+    );
+    // `walkproc node` with no prefix word yet names none.
+    assert!(
+        reg.instance_method_command_prefixes("struct::tree", "walkproc", &["root"])
+            .is_empty(),
+        "a walkproc with only the node names no prefix",
+    );
+    // An unmodelled method / class resolves to nothing.
+    assert!(
+        reg.instance_method_command_prefixes("struct::graph", "get", &["x"])
+            .is_empty(),
+        "an unmodelled instance method has no command prefix",
+    );
+}

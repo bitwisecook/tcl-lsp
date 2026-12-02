@@ -803,31 +803,6 @@ mod tests {
     }
 
     #[test]
-    fn every_compiled_lifecycle_release_parses() {
-        // `item_history` may drop only unparseable strings; prove there
-        // are none in the compiled catalogue, so the conversion is
-        // lossless in practice.
-        let universe = crate::model::assembly::universe();
-        for name in universe.command_names() {
-            for spec in universe.specs(name) {
-                for release in [
-                    spec.lifecycle.introduced,
-                    spec.lifecycle.deprecated,
-                    spec.lifecycle.retired,
-                ]
-                .into_iter()
-                .flatten()
-                {
-                    assert!(
-                        Version::parse(release).is_ok(),
-                        "{name}: lifecycle release `{release}` must parse"
-                    );
-                }
-            }
-        }
-    }
-
-    #[test]
     fn the_bridge_and_bit_vocabularies_agree() {
         // Every bridged surface package is also an authoring-vocabulary
         // name, and the one such name outside the bridge is the hosted Tk.

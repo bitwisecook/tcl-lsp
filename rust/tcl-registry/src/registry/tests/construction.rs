@@ -40,13 +40,14 @@ fn text_backing(text: &'static str) -> crate::RuntimeBacking {
 /// insertion shadowed.
 #[test]
 fn a_registry_offers_the_live_pack_installed_bodies_it_holds_text_for() {
+    crate::install(&[]).expect("empty surface set installs");
     let installed = |registry: &mut CommandRegistry, spec: crate::CommandSpec| {
         let spec: &'static crate::CommandSpec = Box::leak(Box::new(spec));
         registry.insert_static(spec);
         registry.insert_pack_origin(spec, origin());
         spec
     };
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     let in_text = installed(
         &mut registry,
         body_backed("vendor::text", text_backing("proc vendor::text {} {}")),
@@ -126,7 +127,7 @@ fn a_registry_offers_the_live_pack_installed_bodies_it_holds_text_for() {
 /// would make the answer depend on pack load order.
 #[test]
 fn the_highest_declared_ambient_version_is_the_floor() {
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     assert_eq!(
         registry.ambient_package_floor("Tk"),
         None,
@@ -141,15 +142,8 @@ fn the_highest_declared_ambient_version_is_the_floor() {
     assert_eq!(registry.ambient_package_floor("Expect"), None);
 
     // Order-independent: declaring the higher one last changes nothing.
-    let mut reversed = CommandRegistry::build_default();
+    let mut reversed = CommandRegistry::from_surfaces(&[]);
     reversed.insert_ambient_package("Tk", "8.5");
     reversed.insert_ambient_package("Tk", "8.6");
     assert_eq!(reversed.ambient_package_floor("Tk"), Some("8.6"));
-}
-
-#[test]
-fn default_includes_stdlib_and_tcllib() {
-    let reg = CommandRegistry::build_default();
-    // stdlib and tcllib are loaded by default
-    assert!(reg.len() > 200);
 }

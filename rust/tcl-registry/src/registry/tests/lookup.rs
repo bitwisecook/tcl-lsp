@@ -28,7 +28,7 @@ fn get_for_dialect_picks_the_most_specific_visible_spec() {
     //   1. a TCL86-scoped spec (tightest),
     //   2. a wider TCL86|TCL90 spec,
     //   3. a catch-all (`surface: None`).
-    let mut reg = CommandRegistry::build_default();
+    let mut reg = CommandRegistry::from_surfaces(&[]);
     reg.insert(CommandSpec {
         name: "d6_probe",
         surface: Some(SpecSurface::TCL86),
@@ -71,7 +71,7 @@ fn get_for_dialect_breaks_specificity_ties_by_last_registration() {
     // Curated pack overrides re-register a name at the same scope; the
     // later registration must keep winning (the old `.rev()` guarantee,
     // preserved as the D6 tie-break).
-    let mut reg = CommandRegistry::build_default();
+    let mut reg = CommandRegistry::from_surfaces(&[]);
     reg.insert(CommandSpec {
         name: "d6_tie",
         surface: Some(SpecSurface::TCL86),
@@ -146,7 +146,7 @@ fn assert_best_visible_matches_reference(
 
 #[test]
 fn best_visible_matches_reference_for_surface_and_registration_cases() {
-    let registry = CommandRegistry::build_default();
+    let registry = CommandRegistry::from_surfaces(&[]);
     let scoped = synthetic_spec(
         "d6_scoped_singleton",
         Some(SpecSurface::TCL86),
@@ -192,7 +192,7 @@ fn best_visible_matches_reference_for_surface_and_registration_cases() {
 
 #[test]
 fn an_unscoped_pack_override_beats_a_scoped_shipped_spec() {
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     let shipped = synthetic_spec(
         "d6_pack_override_precedence",
         Some(SpecSurface::TCL86),
@@ -230,7 +230,7 @@ fn an_unscoped_pack_override_beats_a_scoped_shipped_spec() {
 fn best_visible_prefers_the_nearer_core_point() {
     use tcl_dialect::model::CorePoints;
 
-    let registry = CommandRegistry::build_default();
+    let registry = CommandRegistry::from_surfaces(&[]);
     let jim_rows = surface![SpecSurface::core_in(Family::Jim, &[("0.80", None)])];
     let own = synthetic_spec("near_own", Some(jim_rows), Traits::empty());
     let inherited = synthetic_spec("near_inherited", Some(SpecSurface::TCL86), Traits::empty());
@@ -278,7 +278,7 @@ fn best_visible_prefers_the_nearer_core_point() {
 
 #[test]
 fn best_visible_matches_reference_for_package_rows() {
-    let registry = CommandRegistry::build_default();
+    let registry = CommandRegistry::from_surfaces(&[]);
     let package = synthetic_spec("d6_package", Some(SpecSurface::EXPECT), Traits::empty());
     let core = synthetic_spec("d6_core", Some(SpecSurface::ALL_TCL), Traits::empty());
     let packages = [PackageFloor::named("expect")];
@@ -303,6 +303,7 @@ fn best_visible_matches_reference_for_package_rows() {
 
 #[test]
 fn best_visible_matches_reference_for_profile_operator_visibility() {
+    crate::install(&[]).expect("empty surface set installs");
     let operator_and_core = surface![
         SpecSurface::core(Family::Tcl),
         SpecSurface::core(Family::F5Irules),
@@ -323,10 +324,12 @@ fn best_visible_matches_reference_for_profile_operator_visibility() {
     // earlier ordinary row must remain selected despite the operator row
     // being registered later. Plain Tcl permits those heads, preserving
     // the later-registration tie-break.
-    let irules = crate::cache::registry_for_profile(tcl_dialect::DialectProfile::irules());
-    assert_best_visible_matches_reference(irules, &specs, irules.own_surface_query());
-    let plain = crate::cache::registry_for_profile(tcl_dialect::DialectProfile::plain_tcl());
-    assert_best_visible_matches_reference(plain, &specs, plain.own_surface_query());
+    let irules = CommandRegistry::from_surfaces(&[])
+        .project_for_profile(tcl_dialect::DialectProfile::irules());
+    assert_best_visible_matches_reference(&irules, &specs, irules.own_surface_query());
+    let plain = CommandRegistry::from_surfaces(&[])
+        .project_for_profile(tcl_dialect::DialectProfile::plain_tcl());
+    assert_best_visible_matches_reference(&plain, &specs, plain.own_surface_query());
     assert_eq!(
         irules
             .best_visible(&specs, irules.own_surface_query())
@@ -346,11 +349,12 @@ fn best_visible_matches_reference_for_profile_operator_visibility() {
 /// profile's own point, so the profile's operator exclusion applies to it.
 #[test]
 fn a_floor_on_the_own_query_leaves_it_the_profiles_own_point() {
+    crate::install(&[]).expect("empty surface set installs");
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let iapps = tcl_dialect::DialectProfile::find("f5-iapps").expect("catalogue profile");
     assert!(!iapps.operators_as_commands);
-    let mut registry = CommandRegistry::build_default().project_for_profile(iapps);
+    let mut registry = CommandRegistry::from_surfaces(&[]).project_for_profile(iapps);
     registry.insert_ambient_package("iapps", "1.0");
     let own = registry.own_surface_query();
     let query = own.expect("a profiled registry has a point");
@@ -375,6 +379,7 @@ fn a_floor_on_the_own_query_leaves_it_the_profiles_own_point() {
 /// the point the registry's floors make, however late a floor arrives.
 #[test]
 fn a_command_is_known_here_only_where_the_floored_point_admits_it() {
+    crate::install(&[]).expect("empty surface set installs");
     // The `tk` environment runs on its 8.6 core and ships the Tk that
     // tracks it: its own Tk 8.6 floor admits a Tk 8.6 command whatever
     // weaker floor is declared, and its core never admits a Tk 9 one.
@@ -393,7 +398,7 @@ fn a_command_is_known_here_only_where_the_floored_point_admits_it() {
         ),
     ];
     for floor in [None, Some("8.5"), Some("9.0")] {
-        let mut authored = CommandRegistry::build_default();
+        let mut authored = CommandRegistry::from_surfaces(&[]);
         for probe in probes {
             authored.insert_static(probe);
         }

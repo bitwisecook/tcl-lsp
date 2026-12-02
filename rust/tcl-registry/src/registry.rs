@@ -35,8 +35,6 @@ use rustc_hash::FxHashMap;
 use crate::InvocationWords;
 #[cfg(test)]
 use crate::abbrev::PrefixMatching;
-#[cfg(test)]
-use crate::arg_role::AppendedArity;
 use crate::arg_role::ArgRole;
 #[cfg(test)]
 use crate::arity::Arity;
@@ -773,7 +771,6 @@ mod registry_snapshot_tests;
 
 #[cfg(test)]
 mod native_return_effect_ingress_tests;
-
 
 #[cfg(test)]
 mod instance_method_provider_tests;

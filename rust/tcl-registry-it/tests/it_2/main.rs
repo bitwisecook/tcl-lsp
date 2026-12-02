@@ -158,3 +158,6 @@ mod tcl_native_upvar_registry;
 mod tcl_fallback_projection_compiler;
 
 mod tcl_expr_surface;
+mod tcl_expression_contracts;
+
+mod tcl_p13_model;

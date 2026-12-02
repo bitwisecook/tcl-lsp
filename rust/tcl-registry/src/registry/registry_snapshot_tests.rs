@@ -23,7 +23,7 @@ fn registry_with_snapshot_fixture() -> CommandRegistry {
         name: "set",
         ..crate::CommandSpec::DEFAULT
     };
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert_static(&SPEC);
     registry
 }
@@ -82,7 +82,7 @@ fn descriptor_coordinates_reuse_only_their_actual_snapshot_and_keep_identity() {
 
 #[test]
 fn descriptor_coordinate_cache_preserves_bytes_collisions_and_old_generations() {
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     for name in [
         "snapshot_coordinate_probe",
         "snapshot::",
@@ -220,13 +220,13 @@ fn snapshot_retains_original_surface_across_every_mutation_kind() {
 
 #[test]
 fn equal_live_snapshots_share_one_semantic_key() {
-    let first = CommandRegistry::build_default().snapshot();
-    let second = CommandRegistry::build_default().snapshot();
+    let first = CommandRegistry::from_surfaces(&[]).snapshot();
+    let second = CommandRegistry::from_surfaces(&[]).snapshot();
     assert!(Arc::ptr_eq(
         &first.0.semantic_key.0,
         &second.0.semantic_key.0
     ));
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert_ambient_package("SnapshotShare", "1.0");
     let different = registry.snapshot();
     assert!(!Arc::ptr_eq(
@@ -238,8 +238,8 @@ fn equal_live_snapshots_share_one_semantic_key() {
 
 #[test]
 fn equal_hashes_never_make_different_snapshot_contents_equal() {
-    let first = CommandRegistry::build_default().snapshot();
-    let mut registry = CommandRegistry::build_default();
+    let first = CommandRegistry::from_surfaces(&[]).snapshot();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert_ambient_package("SnapshotCollision", "2.0");
     let mut second = registry.snapshot();
     drop(registry);
@@ -255,8 +255,8 @@ fn equal_hashes_never_make_different_snapshot_contents_equal() {
 
 #[test]
 fn independently_built_equal_stores_share_one_semantic_key() {
-    let first = CommandRegistry::build_default().snapshot();
-    let second = CommandRegistry::build_default().snapshot();
+    let first = CommandRegistry::from_surfaces(&[]).snapshot();
+    let second = CommandRegistry::from_surfaces(&[]).snapshot();
     assert!(!Arc::ptr_eq(&first.0, &second.0));
     assert!(Arc::ptr_eq(
         &first.semantic_key().0,

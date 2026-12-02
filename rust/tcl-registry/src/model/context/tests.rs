@@ -41,52 +41,10 @@ fn rows(surface: Option<&'static [SpecSurface]>) -> Vec<SurfaceDeclaration> {
 }
 
 #[test]
-fn selected_surface_reuses_the_same_admission_without_changing_resolution() {
-    use tcl_dialect::model::InvocationRealm;
-    let registry = crate::model::assembly::universe();
-    let mut checks = 0usize;
-    for profile in tcl_dialect::DialectProfile::all() {
-        let ctx = context(profile.name);
-        for realm in [
-            InvocationRealm::RuleLoader,
-            InvocationRealm::InterpreterRuntime,
-        ] {
-            let query = ctx.authoring_query().with_realm(realm);
-            for name in registry
-                .command_names()
-                .chain(std::iter::once("not_a_surface_command"))
-            {
-                for spelling in [name.to_owned(), format!("::{name}")] {
-                    let selected = registry.get_for_surface(&spelling, Some(query));
-                    if let Some(spec) = selected {
-                        assert!(crate::irules_policy::runtime_surface_admits(spec, query));
-                    }
-                    let full = selected.filter(|spec| {
-                        ctx.spec_available_under(spec, query) && ctx.roster_admits(spec, &query)
-                    });
-                    let actual = ctx.resolve_spec_in_realm(registry, &spelling, realm);
-                    assert!(
-                        match (full, actual) {
-                            (Some(left), Some(right)) => std::ptr::eq(left, right),
-                            (None, None) => true,
-                            _ => false,
-                        },
-                        "profile={} realm={realm:?} name={spelling}",
-                        profile.name
-                    );
-                    checks += 1;
-                }
-            }
-        }
-    }
-    assert!(checks > 1000);
-}
-
-#[test]
 fn selected_surface_still_refuses_missing_package_without_wider_fallback() {
     // A hosted library (`Tk`) is assumed present in an open world, so the
     // missing package is one a vendor surface owns.
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     for (surface, required_package) in [(None, None), (Some(SpecSurface::TCL86), Some("expect"))] {
         registry.insert(CommandSpec {
             name: "post-surface-package-control",
@@ -119,7 +77,7 @@ fn selected_surface_still_refuses_missing_package_without_wider_fallback() {
 
 #[test]
 fn catalogue_case_advice_keeps_exact_names_availability_and_ambiguity() {
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     for (name, surface) in [
         ("CaseItem", None),
         ("CASEITEM", Some(SpecSurface::TCL90_PLUS)),
@@ -639,7 +597,7 @@ fn a_jim_context_inherits_the_tcl_core_surface() {
     // Keep this unit test independent of the process-wide installed catalogue:
     // the assertion is about context admission, so a small public descriptor
     // fixture is the exact observation needed here.
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     for name in ["set", "if", "proc", "lassign", "lmap", "dict"] {
         registry.insert(CommandSpec {
             name,
@@ -654,10 +612,9 @@ fn a_jim_context_inherits_the_tcl_core_surface() {
 
 const JIM_FROM_080: &[SpecSurface] = &[SpecSurface::core_in(Family::Jim, &[("0.80", None)])];
 
-/// A registry holding the shipped surface plus a spec of `name` for each
-/// of `surfaces`, registered in that order.
+/// A registry holding a spec of `name` for each of `surfaces`, registered in order.
 fn registry_with(name: &'static str, surfaces: &[&'static [SpecSurface]]) -> CommandRegistry {
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     for surface in surfaces {
         registry.insert(CommandSpec {
             name,
@@ -673,9 +630,8 @@ fn registry_with(name: &'static str, surfaces: &[&'static [SpecSurface]]) -> Com
 /// surface still resolves there.
 #[test]
 fn a_jim_context_resolves_a_command_only_jim_provides() {
-    let registry = registry_with("loop", &[JIM_FROM_080]);
+    let mut registry = registry_with("loop", &[JIM_FROM_080]);
     let jim = context("jim");
-    let mut registry = registry;
     registry.insert(CommandSpec {
         name: "puts",
         surface: Some(SpecSurface::ALL_TCL),
@@ -710,7 +666,7 @@ fn a_jim_row_shadows_the_inherited_tcl_row_for_a_jim_context() {
     let jim = context("jim");
     let tcl = context("tcl8.6");
 
-    // `proc` has an inherited Tcl row in the shipped surface.
+    // The inherited Tcl row comes after the Jim row.
     let mut registry = registry_with("proc", &[JIM_FROM_080]);
     registry.insert(CommandSpec {
         name: "proc",
@@ -1067,128 +1023,6 @@ fn a_pack_declared_floor_is_the_floor_of_a_carried_package_only() {
     plain.record_pack_ambient("Tk", "9.0");
     assert!(!plain.authoring_query().carries("Tk"));
     assert!(!plain.spec_available(&gated));
-}
-
-/// **Parity sweep 2**: the spec/subcommand/option availability
-/// queries answer exactly as the old `ProfileQueries` for every spec
-/// in the compiled universe under every catalogue profile — commands,
-/// each subcommand, each sub-subcommand (at no version and at a pinned
-/// one), and every option at its inherited parent gate.
-#[test]
-fn spec_queries_reproduce_profile_queries_for_every_profile() {
-    use crate::profile_queries::{LegacyProfileOracle, ProfileQueries};
-    use tcl_dialect::DialectProfile;
-    let universe = crate::model::assembly::universe();
-    let mut checks = 0usize;
-    for profile in DialectProfile::all() {
-        let ctx = context(profile.name);
-        for name in universe.command_names() {
-            for spec in universe.specs(name) {
-                assert_eq!(
-                    ctx.spec_available(spec),
-                    crate::model::assembly::tests::old_available_after_p3(profile, spec),
-                    "`{name}` under `{}`",
-                    profile.name
-                );
-                assert_eq!(
-                    ctx.keyed_ambient_placement(spec)
-                        .map(|placement| placement.package.as_ref().to_owned()),
-                    profile
-                        .keyed_pin_for(spec)
-                        .map(|pin| pin.package.to_owned()),
-                    "`{name}` keyed pin under `{}`",
-                    profile.name
-                );
-                assert_eq!(
-                    ctx.keyed_version_range(spec),
-                    profile.keyed_version_range(spec),
-                    "`{name}` keyed range under `{}`",
-                    profile.name
-                );
-                for sub in spec.subcommands {
-                    assert_eq!(
-                        ctx.subcommand_available(spec, sub),
-                        profile.is_subcommand_available(spec, sub),
-                        "`{name} {}` under `{}`",
-                        sub.name,
-                        profile.name
-                    );
-                    for sub_sub in sub.sub_subcommands {
-                        for version in [None, Some("1.0"), Some("99.0")] {
-                            assert_eq!(
-                                ctx.sub_subcommand_available(spec, sub, sub_sub, version),
-                                profile.is_sub_subcommand_available(spec, sub, sub_sub, version),
-                                "`{name} {} {}` under `{}` at {version:?}",
-                                sub.name,
-                                sub_sub.name,
-                                profile.name
-                            );
-                        }
-                    }
-                    assert_eq!(
-                        ctx.available_sub_option_names(spec, sub),
-                        profile.available_sub_option_names(spec, sub),
-                        "`{name} {}` options under `{}`",
-                        sub.name,
-                        profile.name
-                    );
-                    checks += 1;
-                }
-                let parent = spec.surface;
-                for opt in spec
-                    .options
-                    .iter()
-                    .chain(spec.command_forms.iter().flat_map(|form| form.options))
-                {
-                    assert_eq!(
-                        ctx.option_available(opt, parent),
-                        profile.is_option_available(opt, parent),
-                        "`{name} {}` under `{}`",
-                        opt.name,
-                        profile.name
-                    );
-                    checks += 1;
-                }
-                assert_eq!(
-                    ctx.available_option_names(spec),
-                    profile.available_option_names(spec),
-                    "`{name}` option names under `{}`",
-                    profile.name
-                );
-                checks += 1;
-            }
-        }
-    }
-    println!("profile-query parity sweep: {checks} item checks, 0 divergences");
-}
-
-/// **Wave-4 parity pin**: the context's vendor-surface summary
-/// reproduces `ProfileQueries::vendor_surface` for every catalogue
-/// profile, over that profile's own registry generation — the store
-/// the generated AI prompt has always read it from. At least one
-/// profile must actually have a surface, or the sweep would pass
-/// vacuously on a pair of `None`s.
-#[test]
-fn vendor_surface_groups_constructed_rooted_descriptors() {
-    use crate::profile_queries::LegacyProfileOracle;
-    let mut registry = crate::CommandRegistry::build_default();
-    registry.insert(CommandSpec {
-        name: "::VENDOR_ADAPTER::nested::command",
-        surface: Some(SpecSurface::IRULES),
-        ..CommandSpec::DEFAULT
-    });
-    let summary = context("f5-irules")
-        .vendor_command_surface(&registry)
-        .unwrap();
-    assert_eq!(
-        summary
-            .namespaces
-            .iter()
-            .find(|(namespace, _)| namespace == "VENDOR_ADAPTER"),
-        Some(&("VENDOR_ADAPTER".to_owned(), 1))
-    );
-    let profile = tcl_dialect::DialectProfile::find("f5-irules").unwrap();
-    assert_eq!(Some(summary), profile.vendor_surface(&registry));
 }
 
 /// §5.4 range targeting: the targets grammar, the window/gate
