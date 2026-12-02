@@ -66,6 +66,15 @@ fn groups() -> Vec<(&'static str, Vec<&'static CommandSpec>)> {
     GROUPS
         .iter()
         .map(|&id| {
+            if id == "tcllib" {
+                let specs = installed
+                    .surfaces()
+                    .iter()
+                    .filter(|surface| surface.id.starts_with("tcllib:"))
+                    .flat_map(|surface| surface.specs().iter().copied())
+                    .collect();
+                return (id, specs);
+            }
             let ids: &[&str] = if id == "stdlib" {
                 &[
                     "stdlib-core",

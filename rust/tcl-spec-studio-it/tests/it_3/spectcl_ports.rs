@@ -1197,7 +1197,7 @@ fn the_inline_snit_grammar_matches_the_shipped_constant() {
         .spec
         .definition_body
         .expect("the inline definition_body");
-    let shipped = &tcl_registry::definer::SNIT_GRAMMAR;
+    let shipped = tcl_registry::definer::named_grammar("snit").expect("installed Snit grammar");
 
     // The port's own claim, spelled out so a silently-empty grammar cannot
     // pass the field comparisons below by matching nothing against nothing.

@@ -396,15 +396,14 @@ fn snit_install_is_a_member_body_binding_not_a_global_command() {
 #[test]
 fn bare_word_construction_is_declared_per_definer_family() {
     use tcl_lib_itcl::ITCL_GRAMMAR;
-    use tcl_registry::definer::{SNIT_GRAMMAR, SNIT_WIDGET_GRAMMAR};
     crate::install_surfaces();
 
     // snit(n), "The Type Command": `$type name ?args?` implies `create`;
     // tclsh 9.0.4: `oo::class create ::C {}; ::C x` -> `unknown method "x"`,
     // so only the snit family constructs by bare word.
     let families = [
-        ("snit::type", &SNIT_GRAMMAR, true),
-        ("snit::widget", &SNIT_WIDGET_GRAMMAR, true),
+        ("snit::type", snit_grammar("snit::type"), true),
+        ("snit::widget", snit_grammar("snit::widget"), true),
         (
             "TclOO",
             tcl_registry::definer::tcloo_grammar().unwrap(),
@@ -434,7 +433,6 @@ fn bare_word_construction_is_declared_per_definer_family() {
 /// homonymous method creates an ordinary instance and has no definition body.
 #[test]
 fn manufacturer_layout_is_declared_per_definer_family() {
-    use tcl_registry::definer::SNIT_GRAMMAR;
     crate::install_surfaces();
 
     let create = tcl_registry::definer::tcloo_grammar()
@@ -461,7 +459,7 @@ fn manufacturer_layout_is_declared_per_definer_family() {
     assert_eq!(with_ns.definition_body_at, Some(3));
     assert_eq!(with_ns.constructor_args_from, 3);
 
-    let snit_create = SNIT_GRAMMAR.manufacturer("create").unwrap();
+    let snit_create = snit_grammar("snit::type").manufacturer("create").unwrap();
     assert_eq!(snit_create.names_instance_at, Some(1));
     assert_eq!(snit_create.definition_body_at, None);
     assert_eq!(snit_create.constructor_args_from, 2);
@@ -564,7 +562,7 @@ fn registered_metaclass_manufacturer_surface_matches_c_tcl() {
 #[test]
 fn builtin_object_methods_are_reach_gated() {
     use tcl_lib_itcl::ITCL_GRAMMAR;
-    use tcl_registry::definer::{BuiltinMethodReceiver, MethodReach, SNIT_GRAMMAR};
+    use tcl_registry::definer::{BuiltinMethodReceiver, MethodReach};
     crate::install_surfaces();
 
     // `destroy` is the one exported member every TclOO object has: both
@@ -617,7 +615,7 @@ fn builtin_object_methods_are_reach_gated() {
     // A word no class system supplies answers for nobody.
     for grammar in [
         tcl_registry::definer::tcloo_grammar().unwrap(),
-        &SNIT_GRAMMAR,
+        snit_grammar("snit::type"),
         &ITCL_GRAMMAR,
     ] {
         assert!(
@@ -632,7 +630,7 @@ fn builtin_object_methods_are_reach_gated() {
     for (what, grammar, names) in [
         (
             "snit",
-            &SNIT_GRAMMAR,
+            snit_grammar("snit::type"),
             &["configure", "configurelist", "cget", "destroy", "info"][..],
         ),
         (
@@ -657,4 +655,11 @@ fn builtin_object_methods_are_reach_gated() {
             "{what} constructs through its own type command, never `new`"
         );
     }
+}
+
+fn snit_grammar(name: &str) -> &'static tcl_registry::definer::DefinitionBodyGrammar {
+    tcl_registry::CommandRegistry::build_default()
+        .get(name)
+        .and_then(|spec| spec.definition_body)
+        .expect("installed Snit definer")
 }

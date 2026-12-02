@@ -239,17 +239,13 @@ pub enum DeclaredEvaluation {
 /// specialisation whose route is `id`, when it is available to packs.
 #[must_use]
 pub fn pack_direct_evaluator(id: NativeEvalId) -> Option<&'static dyn CommandSemantics> {
-    use super::{builtins, tcllib};
+    use super::builtins;
     let semantics: &'static dyn CommandSemantics = match id {
         NativeEvalId::ListOfArgs => &builtins::LIST_OF_ARGS,
         NativeEvalId::ListLength => &builtins::LIST_LENGTH,
         NativeEvalId::ListSplit => &builtins::SPLIT,
         NativeEvalId::FormatTemplate => &builtins::FORMAT_TEMPLATE,
         NativeEvalId::BinaryFormat => &builtins::BINARY_FORMAT,
-        NativeEvalId::Base32Encode => &tcllib::BASE32_ENCODE,
-        NativeEvalId::Base32Decode => &tcllib::BASE32_DECODE,
-        NativeEvalId::Base32HexEncode => &tcllib::BASE32_HEX_ENCODE,
-        NativeEvalId::Base32HexDecode => &tcllib::BASE32_HEX_DECODE,
         _ => crate::try_installed()?
             .surfaces()
             .iter()

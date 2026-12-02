@@ -88,22 +88,13 @@ fn family() -> Vec<(&'static str, CommandSpec)> {
     vec![
         ("oo::Helpers::callback", super::oo_callback::spec()),
         ("oo::Helpers::mymethod", super::oo_callback::mymethod_spec()),
-        (
-            "oo::Helpers::mymethod",
-            super::oo_callback::mymethod_spec_ooutil_86(),
-        ),
         ("oo::Helpers::link", super::oo_link::spec()),
-        ("oo::Helpers::link", super::oo_link::spec_ooutil_86()),
         ("oo::Helpers::next", super::oo_next::spec()),
         ("oo::Helpers::nextto", super::nextto::spec()),
         ("oo::Helpers::self", super::oo_self::spec()),
         (
             "oo::Helpers::classvariable",
             super::oo_classvariable::spec(),
-        ),
-        (
-            "oo::Helpers::classvariable",
-            super::oo_classvariable::spec_ooutil_86(),
         ),
     ]
 }
@@ -160,7 +151,6 @@ const QUALIFIED_SPELLING_EXCLUDED: Traits = Traits::TCLOO_METHOD_CONTEXT
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tcl_dialect::model::SpecSurface;
 
     /// tclsh 9.0.4: `info commands ::oo::Helpers::*` lists exactly
     /// `callback classvariable link mymethod next nextto self` — all seven
@@ -197,58 +187,5 @@ mod tests {
                 spec.name
             );
         }
-    }
-
-    /// Each qualified spec inherits its bare twin's dialect **and package**
-    /// gate, so `next` / `nextto` / `self` stay 8.6+, `callback` stays
-    /// 9.0-only, and `link` / `mymethod` / `classvariable` each keep both
-    /// of their entries — 9.0 core plus the 8.6/8.7 `ooutil` one —
-    /// matching `info commands ::oo::Helpers::*` on both interpreters.
-    ///
-    /// Compared pairwise against `family()`'s own order rather than by
-    /// name lookup, so the two `link` rows cannot alias onto each other.
-    #[test]
-    fn qualified_spelling_inherits_the_bare_dialect_and_package_gate() {
-        crate::install_test_surface();
-        let derived = qualified_specs();
-        assert_eq!(derived.len(), family().len());
-        for ((qualified, bare), found) in family().into_iter().zip(derived) {
-            assert_eq!(found.name, qualified);
-            assert_eq!(found.surface, bare.surface, "{qualified} dialects");
-            assert_eq!(
-                found.required_package, bare.required_package,
-                "{qualified} required_package"
-            );
-            assert_eq!(
-                found.tcllib_package, bare.tcllib_package,
-                "{qualified} tcllib_package"
-            );
-        }
-    }
-
-    /// tclsh 8.6.14 core has no `::oo::Helpers::link` at all, but Tcllib's
-    /// `ooutil` installs one — so the qualified spelling needs the same
-    /// two-entry treatment the bare word has, and the `ooutil` entry must
-    /// keep the package gate that makes W120 fire without the
-    /// `package require` and stay silent with it.
-    #[test]
-    fn qualified_link_has_both_a_core_90_and_an_ooutil_86_entry() {
-        crate::install_test_surface();
-        let links: Vec<CommandSpec> = qualified_specs()
-            .into_iter()
-            .filter(|s| s.name == "oo::Helpers::link")
-            .collect();
-        assert_eq!(links.len(), 2, "one core 9.0 entry, one ooutil 8.6 entry");
-        let core = links
-            .iter()
-            .find(|s| s.required_package.is_none())
-            .expect("a core entry");
-        assert_eq!(core.surface, Some(SpecSurface::TCL90_PLUS));
-        let ooutil = links
-            .iter()
-            .find(|s| s.required_package == Some("oo::util"))
-            .expect("an ooutil entry");
-        assert_eq!(ooutil.surface, Some(SpecSurface::TCL86));
-        assert_eq!(ooutil.tcllib_package, Some("oo::util"));
     }
 }

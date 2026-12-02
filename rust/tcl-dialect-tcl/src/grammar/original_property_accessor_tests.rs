@@ -75,11 +75,6 @@ fn original_property_accessor_layout_keeps_selector_names_and_values_separate() 
                 .source_property_accessor_layout(b"configure", recipe, 1)
                 .is_none()
         );
-        assert!(
-            SNIT_GRAMMAR
-                .source_property_accessor_layout(b"configure", recipe, 1)
-                .is_none()
-        );
     }
     for recipe in [
         tcl_syntax::naming::NativeNameProtocol::C(TclVersion::V8_6),

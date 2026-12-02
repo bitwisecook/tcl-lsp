@@ -236,7 +236,12 @@ impl Analyser {
         // filtered; a widget's injected `win`/`hull` (the extra names its
         // own grammar adds on top of the base set) are kept — they are real
         // per-instance variables worth surfacing on the class record.
-        let base_implicits = tcl_registry::definer::SNIT_GRAMMAR.implicit_vars;
+        let base_implicits = self
+            .definition_grammar("snit::type")
+            .or_else(|| {
+                tcl_registry::installed().native_hook("snit", |hooks| hooks.definition_body)
+            })
+            .map_or(&[][..], |base| base.implicit_vars);
         class_def.variables = instance_vars
             .iter()
             .filter(|v| !base_implicits.contains(&v.as_str()))

@@ -181,6 +181,8 @@ pub struct HookTable {
     pub info_functions_script: Option<&'static [u8]>,
     /// Fixed arity facts for the explicitly authored Tcl 8.4 function simulation.
     pub authored_fixed_math_arity: Option<fn(&str) -> Option<usize>>,
+    /// Version trains and source evidence for an installed Tcllib package.
+    pub library: Option<&'static crate::model::TcllibModule>,
     /// The clause grammar the native `try` compiler
     /// ([`NativeCompilationGrammar::Try`]) walks.
     ///
@@ -225,6 +227,7 @@ impl HookTable {
         channel_protocols: &[],
         info_functions_script: None,
         authored_fixed_math_arity: None,
+        library: None,
         try_clauses: None,
         conditional: None,
         native_transfer: None,
@@ -333,6 +336,7 @@ impl Surface {
 pub struct SurfaceSet {
     surfaces: &'static [&'static Surface],
     universe: OnceLock<AllDialectCommandNames>,
+    libraries: OnceLock<FxHashMap<&'static str, &'static crate::model::TcllibModule>>,
     pack_by_identity: OnceLock<FxHashMap<usize, &'static str>>,
     packs_by_name: OnceLock<FxHashMap<&'static str, Vec<&'static str>>>,
     taint_sources: OnceLock<FxHashMap<&'static str, TaintColour>>,
@@ -353,6 +357,7 @@ impl SurfaceSet {
         Self {
             surfaces,
             universe: OnceLock::new(),
+            libraries: OnceLock::new(),
             pack_by_identity: OnceLock::new(),
             packs_by_name: OnceLock::new(),
             taint_sources: OnceLock::new(),
@@ -365,6 +370,20 @@ impl SurfaceSet {
     #[must_use]
     pub const fn surfaces(&self) -> &'static [&'static Surface] {
         self.surfaces
+    }
+
+    /// The package's installed identity and version trains.
+    pub(crate) fn library(&self, package: &str) -> Option<&'static crate::model::TcllibModule> {
+        self.libraries
+            .get_or_init(|| {
+                self.surfaces
+                    .iter()
+                    .filter_map(|surface| surface.hooks.library)
+                    .map(|module| (module.package, module))
+                    .collect()
+            })
+            .get(package)
+            .copied()
     }
 
     /// The surfaces every default build loads, in install order.

@@ -335,7 +335,16 @@ fn every_exclusion_carries_a_reason() {
 /// command, which snit's does.
 #[test]
 fn the_definition_body_types_are_fully_surfaced() {
-    use tcl_registry::definer::{MethodReach, SNIT_GRAMMAR};
+    use tcl_registry::definer::{DefinitionBodyGrammar, MemberBodyCommand, MethodReach};
+    const COMMAND: MemberBodyCommand = MemberBodyCommand {
+        name: "install",
+        detail: "Install a component",
+        binds_handle: None,
+    };
+    let grammar = DefinitionBodyGrammar {
+        member_body_commands: &[COMMAND],
+        ..*oo_grammar()
+    };
     witness_definition_body_grammar(oo_grammar());
     let method = oo_grammar().member("method").expect("method");
     witness_member_spec(method);
@@ -352,7 +361,7 @@ fn the_definition_body_types_are_fully_surfaced() {
             .expect("`my variable` reaches oo::object's unexported member"),
     );
     witness_member_body_command(
-        SNIT_GRAMMAR
+        grammar
             .member_body_command("install")
             .expect("snit injects `install` into every member body"),
     );
@@ -406,7 +415,7 @@ fn the_definition_body_types_are_fully_surfaced() {
         BUILTIN_OBJECT_METHOD,
         &object_keys("BuiltinObjectMethod", &tcloo["builtin_object_methods"][0]),
     );
-    let snit = draft::definition_body_block(&SNIT_GRAMMAR);
+    let snit = draft::definition_body_block(&grammar);
     assert_carried(
         "MemberBodyCommand",
         MEMBER_BODY_COMMAND,

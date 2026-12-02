@@ -56,6 +56,7 @@ mod tcl_registry_lookup;
 mod tcl_script_timing;
 mod tcl_trait_queries;
 mod tcl_variable_projection;
+mod tcllib_surface;
 mod tcltest_lifecycle;
 mod thread_surface;
 mod ticklecharts_surface;

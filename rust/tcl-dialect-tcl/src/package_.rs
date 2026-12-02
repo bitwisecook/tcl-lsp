@@ -874,87 +874,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn package_transition_grammar_is_contextual_and_queries_do_not_mutate() {
-        use tcl_native_model::InvocationDialect;
-        use tcl_registry::model::binding::PackageTransition;
-        use tcl_registry::{InvocationWords, StateTransition, TransitionSubject};
-        crate::install_test_surface();
-        let registry = CommandRegistry::build_default();
-        for release in tcl_dialect::TclVersion::ALL {
-            let require = registry
-                .resolve_structured_invocation(
-                    InvocationWords::literals("package", &["require", "p", "1", "2"])
-                        .with_dialect(InvocationDialect::for_version(release)),
-                    Some(SurfaceQuery::core(Family::Tcl, release.version_string())),
-                )
-                .resolved()
-                .expect("package require resolves")
-                .facts();
-            let loads = require
-                .state_transitions
-                .declared()
-                .expect("declared package transitions")
-                .facts()
-                .iter()
-                .map(|fact| &fact.transition)
-                .any(|transition| {
-                    matches!(
-                        transition,
-                        StateTransition::Package(PackageTransition::Require { .. })
-                    )
-                });
-            assert_eq!(loads, release >= tcl_dialect::TclVersion::V8_5);
-        }
-        for words in [
-            &["provide", "p"][..],
-            &["ifneeded", "p", "1"][..],
-            &["unknown"][..],
-        ] {
-            let facts = registry
-                .resolve_invocation("package", words, None)
-                .expect("query resolves")
-                .facts();
-            assert_eq!(
-                facts
-                    .state_transitions
-                    .declared()
-                    .expect("declared package transitions")
-                    .facts()
-                    .len(),
-                0
-            );
-        }
-        let facts = registry
-            .resolve_invocation("package", &["ifneeded", "p", "1", "set ::loaded 1"], None)
-            .expect("registration resolves")
-            .facts();
-        assert!(facts.state_transitions.declared().expect("declared package transitions").facts().iter().map(|fact| &fact.transition).any(|transition| matches!(transition, StateTransition::Package(PackageTransition::Ifneeded { script: Some(TransitionSubject::LocatedLiteral { value: script, .. }), .. }) if script == "set ::loaded 1")));
-        let jim = Box::leak(Box::new(tcl_dialect::DialectProfile::projected_from_point(
-            "jim",
-            &[],
-            "Jim",
-            tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
-        )));
-        let registry = registry.project_for_profile(jim);
-        assert!(
-            registry
-                .get("package")
-                .expect("Jim package")
-                .subcommand("ifneeded")
-                .is_none()
-        );
-        assert!(
-            registry
-                .get("package")
-                .expect("Jim package")
-                .subcommand("require")
-                .expect("require")
-                .arity
-                .accepts(2)
-        );
-    }
-
     /// `generic/tclPkg.c` 8.4.20 to 9.1.0: `package provide NAME` is a hash
     /// lookup that returns the provided version or nothing, and
     /// `package vsatisfies` only compares; `package provide NAME VERSION`
@@ -1050,43 +969,6 @@ mod tests {
                     .len(),
                 0
             );
-        }
-    }
-
-    #[test]
-    fn jim_package_inventory_keeps_hidden_list_and_excludes_ifneeded() {
-        crate::install_test_surface();
-        // naming.package.jim-source-operation-table
-        // docs/design/analysis/name-resolution-proofs/package-jim-source-operation-table.md
-        // naming.package.jim-hidden-list
-        // docs/design/analysis/name-resolution-proofs/package-jim-hidden-list.md
-        // naming.package.ifneeded-native-entry-frame
-        // docs/design/analysis/name-resolution-proofs/package-ifneeded-native-entry-frame.md
-        // Authored catalogue coverage; this does not execute the native provider.
-        let dialect = tcl_native_model::InvocationDialect::of_point(
-            tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
-        );
-        let registry = CommandRegistry::build_default();
-        let package = registry
-            .get_for_surface("package", dialect.authoring_query())
-            .expect("genuine Jim package catalogue");
-        let names = package
-            .subcommands
-            .iter()
-            .map(|operation| operation.name)
-            .collect::<std::collections::BTreeSet<_>>();
-        assert_eq!(
-            names,
-            std::collections::BTreeSet::from(["forget", "provide", "require", "list", "names"])
-        );
-        assert!(package.subcommand("ifneeded").is_none());
-        for name in ["list", "names"] {
-            let operation = package.subcommand(name).expect("supported operation");
-            assert!(operation.arity.accepts(0));
-            assert!(!operation.arity.accepts(1));
-            assert_eq!(operation.return_type, Some(tcl_registry::TclType::List));
-            assert_eq!(operation.arg_roles.len(), 0);
-            assert!(operation.body_execution.is_none());
         }
     }
 

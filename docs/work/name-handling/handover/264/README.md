@@ -99,7 +99,8 @@ literal arms against a pin of 0). That is the set every package must keep.
 | P9 | `tcl-dialect-tcl` owns the Tcl command rows, hooks, TclOO grammars, closed evidence and standard Tcl data. Generic compiler and runtime consumers query the installed descriptors. Public cases run through the registry integration or catalogue suites, and core-only tests use explicit synthetic descriptors where needed. |
 | P10 | `tcl-dialect-jim` owns the Rust rows and the typed source-stock recipe. Two catalogue entries preserve existing same-name Tcl and Jim precedence. Jim’s SpecTcl roster stays with `tcl-spectcl`. The Jim unit suite passes all 10 tests and the integrated shard reproduces the recorded P9 failures. |
 | P11 | Ten `tcl-lib-*` crates own bundled Tcl library descriptors. Core script helpers and the C test harness have their own surfaces. The catalogue installs the individual surfaces, and xtask retains the stdlib group for its reports. The registry integration shard preserves the existing baseline. |
-| P12–P13 | not started |
+| P12 | The catalogue installs 213 Tcllib package surfaces. Package descriptors, version trains, Snit and Clay grammars, native transfers and evidence tables follow their owners. The roster comparison preserves 1,644 Tcllib rows and six TclOO compatibility rows in `tcl-lib-oo-util`. Catalogue package tests pass 25/25. |
+| P13–P13 | not started |
 
 ## Decisions
 

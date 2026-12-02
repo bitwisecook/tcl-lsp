@@ -38,6 +38,7 @@
 //! (`docs/design/compiler/value-evaluation.md`).
 
 pub mod answers;
+pub mod base32;
 pub mod body;
 pub mod builtins;
 pub mod cell_update;
@@ -65,7 +66,6 @@ pub mod regex;
 pub mod route;
 pub mod scope_alias;
 pub mod selection;
-pub mod tcllib;
 pub mod template;
 pub mod unbind;
 

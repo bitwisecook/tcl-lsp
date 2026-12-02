@@ -112,7 +112,7 @@ pub use runtime_context::{
     PinError, PinnedContext, pin, runtime_context_for_profile, runtime_context_of,
 };
 pub use semantic::{SemanticContext, resolve_structured_invocation_in_context};
-pub use tcllib::{TCLLIB_MODULES, TcllibModule, module_version_set, tcllib_module};
+pub use tcllib::{TcllibModule, module_version_set, tcllib_module};
 
 pub use registration::{
     EnvironmentExtension, EnvironmentRegistrationError, EnvironmentSource, RejectedSource,

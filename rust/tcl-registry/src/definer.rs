@@ -41,9 +41,7 @@ pub use object_system_profile::{
     CLAY_PROFILE, DECLARATION_PROFILE, DefinitionShape, ITCL_PROFILE, JIM_PROFILE,
     MemberExportRule, MemberStorage, ObjectSystemProfile, SNIT_PROFILE, TCLOO_PROFILE,
 };
-mod clay;
 mod jim_source_stock;
-pub use clay::CLAY_GRAMMAR;
 pub use jim_source_stock::{
     SourceJimClassHelper, SourceJimClassRecipeData, SourceJimObjectCommandFootprint,
     SourceJimStockClassRecipe,
@@ -237,7 +235,6 @@ mod member_effect;
 mod native_declarations;
 mod property_accessors;
 mod slots;
-mod snit;
 mod tcloo;
 
 pub use builtin_methods::{
@@ -267,7 +264,6 @@ pub use property_accessors::{
     TclOoPropertyOption, resolve_tcloo_property_kind, resolve_tcloo_property_option,
 };
 pub use slots::{SlotOp, SlotSpec};
-pub use snit::{SNIT_GRAMMAR, SNIT_WIDGET_GRAMMAR};
 pub use tcloo::{
     TCLOO_MEMBER_BODY_NAMESPACE_PATH, TCLOO_METHOD_VISIBILITY_ARGUMENT,
     TCLOO_RECEIVER_NAMESPACE_COMMANDS,
@@ -625,7 +621,7 @@ impl MemberSpec {
     /// A name-reference / keyword-only member carrying nothing to recurse or
     /// declare (`superclass A B`, `inherit Base`, `option …`).
     #[must_use]
-    const fn keyword_only(keyword: &'static str, effect: MemberEffect) -> Self {
+    pub const fn keyword_only(keyword: &'static str, effect: MemberEffect) -> Self {
         Self {
             keyword,
             arg_roles: NO_ROLES,
@@ -1208,7 +1204,8 @@ pub const BODY0_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::Body)];
 /// command name at 1 (a command reference the walker follows for navigation).
 pub const FORWARD_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::Name), (1, ArgRole::CommandName)];
 /// A single declared variable name (`typevariable v`, `component c`).
-const VAR0_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::VarWrite)];
+/// First argument declares a named variable.
+pub const VAR0_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::VarWrite)];
 /// A member keyword that carries no recursable body / parameter list /
 /// variable declaration — only a class/method name reference the walker leaves
 /// to the default classifier (`superclass A B`, `mixin M`, `export foo`, …).
@@ -1227,7 +1224,8 @@ pub const TYPE_METHOD: MemberEffect = callable(
 /// snit's `proc NAME PARAMS BODY`: a procedure in the type's namespace that
 /// sees the type's state and is reached by name, never by dispatch
 /// ([`CallableRole::Procedure`]).
-const TYPE_PROCEDURE: MemberEffect = callable(
+/// Type-scoped procedure declaration.
+pub const TYPE_PROCEDURE: MemberEffect = callable(
     MemberReceiver::TypeObject,
     CallableRole::Procedure,
     METHOD_SLOTS,
@@ -1255,7 +1253,8 @@ const METHOD_SLOTS: (Option<u8>, Option<u8>, Option<u8>) = (Some(0), Some(1), So
 
 /// A [`MemberEffect::Callable`] from its receiver, role and
 /// `(name, params, body)` slots.
-const fn callable(
+#[must_use]
+pub const fn callable(
     receiver: MemberReceiver,
     role: CallableRole,
     (name_slot, params_slot, body_slot): (Option<u8>, Option<u8>, Option<u8>),

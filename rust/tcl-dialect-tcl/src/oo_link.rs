@@ -79,25 +79,3 @@ pub fn spec() -> CommandSpec {
         ..CommandSpec::DEFAULT
     }
 }
-
-/// The Tcllib `ooutil` package's own `::oo::Helpers::link`, the only way
-/// to get this spelling under Tcl 8.6/8.7 (core `TclOO` gained it only in
-/// 9.0 — see the module doc).
-#[must_use]
-pub fn spec_ooutil_86() -> CommandSpec {
-    CommandSpec {
-        name: "link",
-        traits: Traits::LANGUAGE_KEYWORD
-            .union(Traits::TCLOO_METHOD_CONTEXT)
-            .union(Traits::TCLOO_REQUIRES_METHOD_FRAME)
-            .union(Traits::TCLOO_BINDS_METHOD_ALIAS),
-        surface: Some(SpecSurface::TCL86),
-        arity: Arity::any(),
-        return_type: Some(TclType::String),
-        hover: Some(HOVER),
-        forms: FORMS,
-        tcllib_package: Some("oo::util"),
-        required_package: Some("oo::util"),
-        ..CommandSpec::DEFAULT
-    }
-}

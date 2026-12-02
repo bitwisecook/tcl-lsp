@@ -198,7 +198,6 @@ mod descriptor_indices {
         member_body_indices, member_body_indices_in, member_namespace_indices_in,
         member_option_indices_in, member_param_indices, member_var_indices,
     };
-    use tcl_registry::definer::SNIT_GRAMMAR;
 
     #[test]
     fn tcloo_member_body_indices_cover_every_shape() {
@@ -352,7 +351,7 @@ mod descriptor_indices {
     #[test]
     fn snit_member_shapes() {
         super::super::install_surfaces();
-        let g = &SNIT_GRAMMAR;
+        let g = tcl_registry::definer::named_grammar("snit").expect("installed Snit grammar");
         assert_eq!(
             member_body_indices(g, "typemethod", &["n", "{a}", "body"]),
             vec![2]

@@ -21,10 +21,7 @@
 
 use tcl_lib_itcl::ITCL_GRAMMAR;
 use tcl_registry::InvocationArguments;
-use tcl_registry::definer::{
-    DeclaredMemberVisibility, DefinitionBodyGrammar, MemberReceiver, SNIT_GRAMMAR,
-    SNIT_WIDGET_GRAMMAR,
-};
+use tcl_registry::definer::{DeclaredMemberVisibility, DefinitionBodyGrammar, MemberReceiver};
 
 #[test]
 fn receiver_variables_require_the_explicit_role_and_implicit_binding() {
@@ -33,7 +30,13 @@ fn receiver_variables_require_the_explicit_role_and_implicit_binding() {
         implicit_receiver_vars: &["receiver", "hidden"],
         ..ITCL_GRAMMAR
     };
-    for grammar in [&SNIT_GRAMMAR, &SNIT_WIDGET_GRAMMAR] {
+    crate::install_surfaces();
+    let registry = tcl_registry::CommandRegistry::build_default();
+    for name in ["snit::type", "snit::widget"] {
+        let grammar = registry
+            .get(name)
+            .and_then(|spec| spec.definition_body)
+            .expect("installed Snit definer");
         assert!(grammar.is_implicit_receiver_variable("self"));
         for name in ["selfns", "type", "options", "win", "hull", "this"] {
             assert!(!grammar.is_implicit_receiver_variable(name));
@@ -71,4 +74,22 @@ fn member_row_reads_itcl_members() {
         None,
         "itcl's modifiers have no block form"
     );
+}
+
+#[test]
+fn snit_has_no_tcloo_property_accessor_layout() {
+    crate::install_surfaces();
+    let registry = tcl_registry::CommandRegistry::build_default();
+    let grammar = registry
+        .get("snit::type")
+        .and_then(|spec| spec.definition_body)
+        .expect("installed Snit definer");
+    for version in [tcl_dialect::TclVersion::V9_0, tcl_dialect::TclVersion::V9_1] {
+        let recipe = tcl_syntax::naming::NativeNameProtocol::C(version);
+        assert!(
+            grammar
+                .source_property_accessor_layout(b"configure", recipe, 1)
+                .is_none()
+        );
+    }
 }

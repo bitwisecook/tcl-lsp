@@ -26,9 +26,7 @@
 //! live: `tclsh8.6` with `ooutil` loaded resolves and runs a
 //! `classvariable count` inside a method body exactly as 9.0 core does;
 //! without the `package require`, the same script fails with
-//! `invalid command name "classvariable"`. Two specs, not one — the 9.0+
-//! core entry below plus [`spec_ooutil_86`] — mirroring `mymethod`'s
-//! [`super::oo_callback::mymethod_spec_ooutil_86`].
+//! `invalid command name "classvariable"`. The oo::util package surface supplies the 8.6 declaration.
 use tcl_dialect::model::SpecSurface;
 use tcl_registry::prelude::*;
 
@@ -113,119 +111,5 @@ pub fn spec() -> CommandSpec {
         hover: Some(HOVER),
         forms: FORMS,
         ..CommandSpec::DEFAULT
-    }
-}
-
-/// The Tcllib `ooutil` package's own `::oo::Helpers::classvariable`, the
-/// only way to get this spelling under Tcl 8.6/8.7 (core `TclOO` gained it
-/// only in 9.0 — see the module doc).
-#[must_use]
-pub fn spec_ooutil_86() -> CommandSpec {
-    CommandSpec {
-        name: "classvariable",
-        evaluation_contexts: Some(tcl_registry::evaluation_context::EvaluationContextSpec {
-            roles: &[tcl_registry::evaluation_context::RoleEvaluationContext {
-                roles: &[
-                    ArgRole::Body,
-                    ArgRole::VarWrite,
-                    ArgRole::VarRead,
-                    ArgRole::VarCell,
-                ],
-                context: tcl_registry::evaluation_context::EvaluationContext {
-                    frame: tcl_registry::evaluation_context::EvaluationFrame::ObjectReceiver,
-                    ..tcl_registry::evaluation_context::EvaluationContext::INVOKING
-                },
-            }],
-            ..tcl_registry::evaluation_context::EvaluationContextSpec::CALLER
-        }),
-        traits: TRAITS,
-        surface: Some(SpecSurface::TCL86),
-        arity: Arity::at_least(1),
-        return_type: Some(TclType::String),
-        side_effects: tcl_registry::knowledge::Knowledge::declared(SIDE_EFFECTS),
-        repeated_args: REPEATED,
-        hover: Some(HOVER),
-        forms: FORMS,
-        tcllib_package: Some("oo::util"),
-        required_package: Some("oo::util"),
-        ..CommandSpec::DEFAULT
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use tcl_dialect::model::SpecSurface;
-
-    /// The version dimension: a bare `classvariable` in a method body is a
-    /// genuine core command on 9.0+ with no `package require` needed
-    /// (tclsh 9.0.4: `info commands ::oo::Helpers::classvariable` answers
-    /// straight out of a bare interpreter).
-    #[test]
-    fn classvariable_is_core_only_from_90() {
-        assert_eq!(spec().surface, Some(SpecSurface::TCL90_PLUS));
-        assert_eq!(spec().required_package, None);
-    }
-
-    /// Tcllib's `ooutil` defines `proc ::oo::Helpers::classvariable`
-    /// (tcllib-2-0 `modules/ooutil/ooutil.tcl:27`), so the 8.6/8.7 route
-    /// must carry the package gate that makes a bare `classvariable`
-    /// resolve only once the document says `package require oo::util`.
-    #[test]
-    fn classvariable_has_an_ooutil_86_route() {
-        let ooutil = spec_ooutil_86();
-        assert_eq!(ooutil.surface, Some(SpecSurface::TCL86));
-        assert_eq!(ooutil.required_package, Some("oo::util"));
-        assert_eq!(ooutil.tcllib_package, Some("oo::util"));
-    }
-
-    /// `classvariable` declares a cell in another frame, so
-    /// both entries must carry the scope-alias fact every dataflow consumer
-    /// keys off — without it a `classvariable Count; set Count 1` in one
-    /// method drew W211 "set but never used" even though another method
-    /// reads it (tclsh 9.0.4 runs that shape and answers 1).
-    #[test]
-    fn both_entries_create_a_scope_alias() {
-        for s in [spec(), spec_ooutil_86()] {
-            assert!(
-                s.traits.contains(Traits::CREATES_SCOPE_ALIAS),
-                "{} must declare its names as scope aliases",
-                s.name
-            );
-        }
-    }
-
-    /// Unlike `variable name ?value?`, **every** word is a
-    /// name, so the repeated layout strides by one — otherwise
-    /// `classvariable a b` bound only `a` and `$b` drew a false W210.
-    #[test]
-    fn every_word_is_a_variable_name() {
-        for s in [spec(), spec_ooutil_86()] {
-            let layout = s
-                .repeated_args
-                .first()
-                .unwrap_or_else(|| panic!("{} needs a repeated-name layout", s.name));
-            assert_eq!(layout.role, ArgRole::VarWrite, "{}", s.name);
-            assert_eq!(layout.start, 0, "{}", s.name);
-            assert_eq!(layout.stride, 1, "{}", s.name);
-        }
-    }
-
-    /// Scope, not dispatch: both entries resolve only where `::oo::Helpers`
-    /// is on the namespace path *and* need a real method frame.
-    #[test]
-    fn both_entries_are_method_frame_scoped() {
-        for s in [spec(), spec_ooutil_86()] {
-            assert!(
-                s.traits.contains(Traits::TCLOO_METHOD_CONTEXT),
-                "{}",
-                s.name
-            );
-            assert!(
-                s.traits.contains(Traits::TCLOO_REQUIRES_METHOD_FRAME),
-                "{}",
-                s.name
-            );
-        }
     }
 }
