@@ -202,8 +202,8 @@ fn source_rewrites_preserve_current_jim_observations() {
 }
 
 /// Equivalence alone could pass if a proof regression withdrew every rewrite.
-/// This control requires a concrete optimisation and then executes it in each
-/// native interpreter under that interpreter's exact dialect.
+/// This control requires a concrete C Tcl optimisation and executes each
+/// result under its interpreter's exact dialect; Jim retains its source.
 #[test]
 fn proved_constant_rewrite_changes_source_and_preserves_native_result() {
     crate::install_surfaces();
@@ -226,7 +226,12 @@ fn proved_constant_rewrite_changes_source_and_preserves_native_result() {
     assert!(!references.is_empty(), "configure the native oracle matrix");
     for (interpreter, dialect) in references {
         let rewritten = optimise(source, &dialect);
-        assert_ne!(rewritten, source, "{dialect}: proved rewrite withdrawn");
+        if dialect == "jim" {
+            // Jim's retained execution purpose does not admit this source rewrite.
+            assert_eq!(rewritten, source, "{dialect}: unexpected source rewrite");
+        } else {
+            assert_ne!(rewritten, source, "{dialect}: proved rewrite withdrawn");
+        }
         let outcome = run_file(&interpreter, &rewritten, "positive-constant");
         assert!(outcome.success(), "{dialect}: rewritten error {outcome:?}");
         assert_eq!(outcome.stdout, b"5\n", "{dialect}: {rewritten}");
