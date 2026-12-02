@@ -5554,6 +5554,13 @@ fn emit_cfg_ssa_diagnostics_w220_dead_store_overwritten() {
 }
 
 #[test]
+fn w220_counts_computed_array_index_reads() {
+    let src = "array set a {x 1}\nset k x\nputs $a($k)";
+    assert!(!has_code(src, "tcl8.6", "W220"));
+    assert!(!has_code(src, "tcl8.6", "W211"));
+}
+
+#[test]
 fn w220_array_element_overwrite_not_dead() {
     // `set a(k) 1` is NOT a dead store even
     // though the later `set a(j) 2` bumps the name-level SSA version of the
