@@ -1050,6 +1050,17 @@ fn emit_dead_stores_and_unused(
         crate::place_bridge::element_writes_observed_by_reads(&fu.cfg, &fu.name, reg)
     });
 
+    // Bases this function writes an element of. A scalar store to such a
+    // base is observed by the element store, which raises while the
+    // variable is a scalar (`set y 0; set y(c) 3`); deleting the scalar
+    // store would remove that error (#2350, #2351).
+    let element_written_bases: HashSet<&str> = fu
+        .def_use
+        .chains
+        .keys()
+        .filter_map(|(var, _)| var.split_once('(').map(|(base, _)| base))
+        .collect();
+
     // Collect one DseEntry per dead chain then sort + emit.
     let mut entries: Vec<DseEntry> = Vec::new();
 
@@ -1107,6 +1118,9 @@ fn emit_dead_stores_and_unused(
             .deferred_reads
             .is_some_and(|reads| reads.may_read(var))
         {
+            continue;
+        }
+        if !var.contains('(') && element_written_bases.contains(var.as_str()) {
             continue;
         }
         // Traced anywhere in the module, under the canonical `::`-stripped
@@ -2304,6 +2318,23 @@ mod tests {
         ctx.ir_module = Some(&cu.ir_module);
         run(&mut ctx, &cu);
         ctx.optimisations
+    }
+
+    /// #2350, #2351: an element store raises while its base is a scalar, so
+    /// the scalar store before it is observed and stays.
+    #[test]
+    fn scalar_store_before_an_element_store_is_kept() {
+        for src in [
+            "set y 0; set y(c) 3; puts [array exists y]",
+            "proc p {} {catch {set y 1; set y(a) 2} m; return $m}\nputs [p]",
+        ] {
+            let opts = run_pass_with_module(src);
+            assert!(
+                opts.iter()
+                    .all(|o| !matches!(o.code, DiagCode::O109 | DiagCode::O126)),
+                "{src}: {opts:?}",
+            );
+        }
     }
 
     /// The trace names `::g`, the store is spelled `g`, and
