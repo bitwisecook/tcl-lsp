@@ -83,6 +83,23 @@ vim.filetype.add({
 vim.lsp.enable('tcl_lsp')
 ```
 
+### Git revisions and review buffers
+
+To enable semantic highlighting and hover in read-only Fugitive and Diffview
+buffers, copy `tcl_lsp_review.lua` to `~/.config/nvim/lua/tcl_lsp_review.lua`.
+Add this before `vim.lsp.enable('tcl_lsp')` in your `init.lua`:
+
+```lua
+require('tcl_lsp_review').setup()
+```
+
+The review client uses the command and settings from your `tcl_lsp` config. It
+starts when you open a read-only Tcl or APL buffer with a `fugitive://` or
+`diffview://` name. Its revisions stay out of workspace navigation and diagnostics.
+Review buffers get highlighting and hover. Use your working file for navigation
+and edits. For another review plugin, pass its buffer URI scheme as part of the
+list, for example `setup({ 'fugitive', 'diffview', 'my-review' })`.
+
 ## nvim-lspconfig (Neovim 0.8+)
 
 If you use [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig):
