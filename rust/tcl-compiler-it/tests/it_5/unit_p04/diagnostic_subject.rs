@@ -19,52 +19,9 @@
 //! Moved from `tcl-compiler/src/analyser/diagnostic_subject.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::SourceUnresolvedMathFunctionSubject;
-use tcl_compiler::analyser::SourceUserCallAritySubject;
-use tcl_compiler::analyser::*;
-mod tests {
-    use std::sync::Arc;
-    use tcl_compiler::analyser::SourceUnresolvedMathFunctionSubject;
-    use tcl_compiler::analyser::SourceUserCallAritySubject;
-    use tcl_compiler::analyser::*;
-    use tcl_compiler::command_binding::OriginalMathFunctionOccurrence;
-    use tcl_compiler::command_binding::SourceCommandSlotPresence;
-    use tcl_compiler::command_binding::SourceInvocationBinding;
-    use tcl_compiler::signature_scan::types::SignatureCommandInvocation;
-    use tcl_lexer::LexerConfig;
-    use tcl_lexer::SourceImage;
-    use tcl_names::word::SignatureSourceNameKey;
-    use tcl_syntax::naming::NamePolicyProtocol;
-    use tcl_syntax::word_rules::WordValueRules;
-
-    use tcl_compiler::analyser::{Analyser, AnalysisResult};
-
-    fn subject_and_invocation(
-        analysis: &AnalysisResult,
-    ) -> (
-        &SourceUnresolvedMathFunctionSubject,
-        &SignatureCommandInvocation,
-    ) {
-        let subject = analysis
-            .diagnostics
-            .iter()
-            .find_map(|diagnostic| diagnostic.unresolved_math_function())
-            .expect("original unresolved expression function");
-        let invocation = analysis
-            .command_invocations
-            .iter()
-            .find(|invocation| {
-                invocation.is_mathfunc_call && invocation.range == subject.occurrence().span()
-            })
-            .unwrap();
-        (subject, invocation)
-    }
-}
+mod tests {}
 
 mod user_source_call_controls {
-    use tcl_compiler::analyser::SourceUnresolvedMathFunctionSubject;
-    use tcl_compiler::analyser::SourceUserCallAritySubject;
-    use tcl_compiler::analyser::*;
 
     use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
 

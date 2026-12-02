@@ -181,7 +181,7 @@ variants, ordered by where the guard sits in the pass:
 | `MethodInstanceReplay` | a method body's object-instance tracking cannot be replayed |
 | `DeclaredTargets` | §5.4 range targeting is declared (configuration pairs or a `# tcl-lsp: supports` directive), whose W150/W151 verdicts read walk-level state the body key does not carry |
 
-`rust/tcl-compiler/examples/per_item_fallbacks.rs` sweeps a corpus (`tmp/`, or
+`rust/tcl-compiler-it/examples/per_item_fallbacks.rs` sweeps a corpus (`tmp/`, or
 `ROOT=<dir>`) and reports the distribution weighted three ways — by document, by
 source line, and by measured milliseconds. They rank the guards differently: a
 guard that fires on a few very large documents is rare by count and dominant by
@@ -326,7 +326,7 @@ Two structural properties bound how much further this goes:
 ## Running the experiments
 
 - **Cost split, item-locality, offset-invariance, lattice costs, shared-unit
-  saving:** `cargo run --release -p tcl-compiler --example incr_experiments`
+  saving:** `cargo run --release -p tcl-compiler-it --example incr_experiments`
   (reads the `tmp/` corpus).
 - **Salsa early cutoff and cascade breadth:** `cargo test -p tcl-lsp-db --test
   it_5 early_cutoff::`.

@@ -78,6 +78,7 @@ fn calls() -> usize {
 
 #[test]
 fn original_oo_class_cleanup_retires_actual_names_properties_and_whole_records() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `OBJECT A`, then `{} {} 0 0`.
     let mut vm = provided();
     assert_eq!(
@@ -98,6 +99,7 @@ fn original_oo_class_cleanup_retires_actual_names_properties_and_whole_records()
 
 #[test]
 fn original_oo_destructor_guest_host_and_restored_context_preserve_cleanup_and_first_cause() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     // tclsh 9.0.4 reports a guest destructor error as `1 DESTRUCTOR_GUEST`
@@ -132,6 +134,7 @@ fn original_oo_destructor_guest_host_and_restored_context_preserve_cleanup_and_f
 
 #[test]
 fn original_oo_cleanup_uses_parked_original_interpreter_without_retiring_child_records() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     // tclsh 9.0.4: `{} 1`.
@@ -147,6 +150,7 @@ fn original_oo_cleanup_uses_parked_original_interpreter_without_retiring_child_r
 
 #[test]
 fn original_oo_cascade_keeps_original_records_and_stops_later_destructors_after_host_refusal() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     let mut vm = provided();
@@ -170,6 +174,7 @@ fn original_oo_cascade_keeps_original_records_and_stops_later_destructors_after_
 /// tclsh 9.0.4 prints `33`, `R`, `3`, `4` for the calls below.
 #[test]
 fn a_method_body_compiles_once_until_its_definition_or_command_world_changes() {
+    crate::install_surfaces();
     let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile("tcl9.0"));
     text(
         &mut vm,

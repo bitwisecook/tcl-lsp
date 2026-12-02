@@ -529,8 +529,8 @@ fn comparisons_at_the_signed_bound_are_constant() {
 
 #[test]
 fn data_group_equality_on_signed_scan_hints_with_or_without_terminator() {
-    crate::install_surfaces();
     use tcl_compiler::analyser::types::Severity;
+    crate::install_surfaces();
 
     for comparison in [
         "class match $key equals int_dg",

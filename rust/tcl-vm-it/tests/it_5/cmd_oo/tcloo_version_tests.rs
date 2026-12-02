@@ -20,6 +20,7 @@ use crate::prelude::*;
 
 #[test]
 fn bootstrap_seeds_the_release_tcloo_version_variables() {
+    crate::install_surfaces();
     // tclsh8.6.18 prints `1.1.0 1.1.0 1.1.0`; tclsh9.0.4 and 9.1.0 print
     // `1.3 1.3.1 1.3.1`.
     for (dialect, expected) in [

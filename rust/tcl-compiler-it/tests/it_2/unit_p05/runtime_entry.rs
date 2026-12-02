@@ -188,9 +188,9 @@ fn imported_entry(mut snapshot: NativeCompilationEntry) -> NativeCompilationEntr
 
 #[test]
 fn namespace_unknown_handler_does_not_taint_known_native_compiler_lookup() {
-    crate::install_surfaces();
     use tcl_compiler::command_binding::SourceCommandSlotPresence as Presence;
     use tcl_registry::native_compilation::NativeCompilationSelection as Selection;
+    crate::install_surfaces();
     let mut snapshot = entry(NativeCommandImplementation::Registry {
         identity: "set".to_owned(),
         compiler_hook: true,
@@ -284,9 +284,9 @@ fn logical_invocation_policy_cannot_supply_a_missing_actual_compiler_point() {
 
 #[test]
 fn imported_raw_hook_is_independent_of_current_callable_origin() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::NativeCompilationSelection as Selection;
     use tcl_runtime_api::native_compilation::NativeCompilerHookPresence as Hook;
+    crate::install_surfaces();
     for (raw, origin, expected) in [
         (Hook::Absent, Hook::Present, Some(Selection::Generic)),
         (Hook::Present, Hook::Absent, None),
@@ -333,8 +333,8 @@ fn imported_raw_hook_is_independent_of_current_callable_origin() {
 
 #[test]
 fn copied_imported_registration_requires_original_source_string_protocol() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::NativeCompilationSelection as Selection;
+    crate::install_surfaces();
     for implementation in [
         NativeCommandImplementation::Opaque,
         NativeCommandImplementation::Registry {
@@ -389,8 +389,8 @@ fn copied_imported_registration_requires_original_source_string_protocol() {
 
 #[test]
 fn imported_registration_does_not_follow_replaced_callable_semantics() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::NativeCompilationSelection as Selection;
+    crate::install_surfaces();
     for implementation in [
         NativeCommandImplementation::Opaque,
         NativeCommandImplementation::Registry {
@@ -425,8 +425,8 @@ fn imported_registration_does_not_follow_replaced_callable_semantics() {
 
 #[test]
 fn imported_noop_prerequisite_names_the_actual_raw_wrapper() {
-    crate::install_surfaces();
     use tcl_runtime_api::native_compilation::NativeCompilerHookPresence as Hook;
+    crate::install_surfaces();
     let mut original = entry(NativeCommandImplementation::Opaque);
     original.commands[0].compiler_hook = Hook::Present;
     original.commands[0].procedure_header =
@@ -447,9 +447,9 @@ fn imported_noop_prerequisite_names_the_actual_raw_wrapper() {
 
 #[test]
 fn imported_ensemble_retains_copied_hook_and_actual_raw_prerequisite() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::NativeCompilationSelection as Selection;
     use tcl_runtime_api::native_compilation::NativeCompilerHookPresence as Hook;
+    crate::install_surfaces();
     for version in [
         tcl_dialect::TclVersion::V8_5,
         tcl_dialect::TclVersion::V8_6,
@@ -489,8 +489,8 @@ fn imported_ensemble_retains_copied_hook_and_actual_raw_prerequisite() {
 
 #[test]
 fn actual_observer_table_closes_only_callback_uncertainty() {
-    crate::install_surfaces();
     use tcl_runtime_api::native_compilation::NativeVariableObserverPresence as Presence;
+    crate::install_surfaces();
     let source = "incr ::count; return x";
     let registry = tcl_registry::CommandRegistry::build_default();
     for presence in [
@@ -563,9 +563,9 @@ fn actual_observer_table_closes_only_callback_uncertainty() {
 
 #[test]
 fn observer_effects_do_not_revoke_closed_compiler_admission() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::NativeCompilationSelection as Selection;
     use tcl_runtime_api::native_compilation::NativeVariableObserverPresence as Presence;
+    crate::install_surfaces();
     let source = "incr ::count; return x";
     let registry = tcl_registry::CommandRegistry::build_default();
     for version in [
@@ -697,8 +697,8 @@ fn opaque_noop_header_selects_only_the_certified_empty_operation() {
 
 #[test]
 fn nested_noop_keeps_the_actual_header_selected_before_argument_replacement() {
-    crate::install_surfaces();
     use tcl_runtime_api::native_compilation::NativeCompilerHookPresence;
+    crate::install_surfaces();
     let dialect = tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_4);
     let registry = tcl_registry::CommandRegistry::build_default();
     let mut snapshot = entry(NativeCommandImplementation::Opaque);
@@ -787,8 +787,8 @@ fn nested_noop_keeps_the_actual_header_selected_before_argument_replacement() {
 
 #[test]
 fn traced_noop_closes_generic_compilation_but_keeps_execution_unknown() {
-    crate::install_surfaces();
     use tcl_runtime_api::native_compilation::NativeCompilerHookPresence;
+    crate::install_surfaces();
     let mut snapshot = entry(NativeCommandImplementation::Opaque);
     snapshot.commands[0].compiler_hook = NativeCompilerHookPresence::Present;
     snapshot.commands[0].procedure_header =
@@ -808,8 +808,8 @@ fn traced_noop_closes_generic_compilation_but_keeps_execution_unknown() {
 
 #[test]
 fn opaque_runtime_hook_absence_closes_only_generic_compilation() {
-    crate::install_surfaces();
     use tcl_runtime_api::native_compilation::NativeCompilerHookPresence;
+    crate::install_surfaces();
     let mut snapshot = entry(NativeCommandImplementation::Opaque);
     snapshot.commands[0].compiler_hook = NativeCompilerHookPresence::Absent;
     let generic = analyse(&snapshot);
@@ -842,10 +842,10 @@ fn opaque_runtime_hook_absence_closes_only_generic_compilation() {
 
 #[test]
 fn foreign_alias_hook_absence_retains_only_the_actual_wrapper() {
-    crate::install_surfaces();
     use tcl_runtime_api::native_compilation::{
         NativeAliasTargetLookup, NativeCompilerHookPresence,
     };
+    crate::install_surfaces();
     let mut snapshot = entry(NativeCommandImplementation::Alias {
         interpreter: NativeInterpreterIdentity {
             owner: 1,
@@ -892,10 +892,10 @@ fn foreign_alias_hook_absence_retains_only_the_actual_wrapper() {
 
 #[test]
 fn same_interpreter_alias_compiler_uses_its_original_wrapper_without_source_allocation() {
-    crate::install_surfaces();
     use tcl_runtime_api::native_compilation::{
         NativeAliasTargetLookup, NativeCompilerHookPresence,
     };
+    crate::install_surfaces();
     let mut snapshot = entry(NativeCommandImplementation::Alias {
         interpreter: NativeInterpreterIdentity {
             owner: 1,
@@ -1185,8 +1185,8 @@ fn unmaterialised_ensemble_worker_keeps_compiler_obligation() {
 
 #[test]
 fn original_registered_worker_closes_delegated_compiler_traversal() {
-    crate::install_surfaces();
     use tcl_runtime_api::native_compilation::{NativeCommandCompiler, NativeCompilerHookPresence};
+    crate::install_surfaces();
     let mut snapshot = mapped_ensemble_entry(Some("::tcl::info::exists"));
     let mut namespace = snapshot.namespaces[0].clone();
     namespace.path = tcl_core_types::ByteNamespacePath::from_segments(["tcl", "info"]);
@@ -1231,8 +1231,8 @@ fn original_registered_worker_closes_delegated_compiler_traversal() {
 }
 #[test]
 fn file_named_worker_requires_original_map_and_independent_registration() {
-    crate::install_surfaces();
     use tcl_runtime_api::native_compilation::{NativeCommandCompiler, NativeCompilerHookPresence};
+    crate::install_surfaces();
     for member in ["exists", "dirname", "join"] {
         let private = format!("::tcl::file::{member}");
         let mut snapshot = mapped_ensemble_entry(Some(&private));
@@ -1360,10 +1360,10 @@ fn mapped_alias_compiler_captures_the_wrapper_name_and_keeps_its_prefix() {
 
 #[test]
 fn native_colon_context_lookup_does_not_publish_a_global_source_alias() {
-    crate::install_surfaces();
     use tcl_compiler::command_binding::SourceCommandSlotPresence as Presence;
     use tcl_core_types::{ByteNamespacePath, NativeByteCommandSlot};
     use tcl_runtime_api::native_compilation::NativeCompilerHookPresence;
+    crate::install_surfaces();
     for version in tcl_dialect::TclVersion::ALL {
         let mut snapshot = entry(NativeCommandImplementation::Registry {
             identity: "set".to_owned(),

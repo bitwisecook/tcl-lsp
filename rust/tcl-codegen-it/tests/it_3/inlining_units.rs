@@ -16,18 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use std::collections::HashMap;
-#[allow(unused_imports)]
-use tcl_compiler::ir::{CommandTokens, Module, Procedure, Script, Statement};
-#[allow(unused_imports)]
-use tcl_compiler::var_escape::ProcEscapeSummary;
-#[allow(unused_imports)]
+use tcl_compiler::ir::{Module, Statement};
 use tcl_lexer::LexerConfig;
-#[allow(unused_imports)]
 use tcl_registry::CommandRegistry;
-#[allow(unused_imports)]
-use tcl_syntax::word_rules::WordValueRules;
 
 use tcl_codegen::inlining::*;
 use tcl_compiler::compilation_unit::CompilationUnit;
@@ -225,9 +216,9 @@ fn call_words(module: &Module, proc: &str, command: &str) -> Vec<Vec<String>> {
 /// The control requires the bounded inlining traversal to terminate.
 #[test]
 fn deeply_nested_if_survives_inlining_walks() {
-    crate::install_surfaces();
     const DEPTH: usize = 1000;
     const STACK_SIZE: usize = 64 * 1024 * 1024;
+    crate::install_surfaces();
     let mut body = "proc ::deep {} {\n".to_owned();
     for _ in 0..DEPTH {
         body.push_str("if {1} {\n");

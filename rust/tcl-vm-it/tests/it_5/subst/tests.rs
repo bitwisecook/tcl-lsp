@@ -38,6 +38,7 @@ fn subst_backslashes(template: &str) -> String {
 
 #[test]
 fn subst_hex_escape_consumes_exactly_two_digits() {
+    crate::install_surfaces();
     // Tcl 9 caps `\x` at two hex digits (`TclParseBackslash`): `\x41BC`
     // is `A` + literal `BC`, never a wider code point or the 8.x
     // last-two-digits reading.
@@ -47,6 +48,7 @@ fn subst_hex_escape_consumes_exactly_two_digits() {
 
 #[test]
 fn subst_backslash_continuation_accepts_only_raw_lf() {
+    crate::install_surfaces();
     // TclParseBackslash recognises raw LF. A channel may translate CRLF
     // before this parser seam, but raw CR and CRLF remain data.
     assert_eq!(subst_backslashes("a\\\n   b"), "a b");

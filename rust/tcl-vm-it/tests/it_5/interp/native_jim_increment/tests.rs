@@ -28,6 +28,7 @@ fn original_dictionary_unset_matches_nine_native_jim_controls() {
             .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
             .collect()
     }
+    crate::install_surfaces();
     let mut compared = 0;
     for row in
         include_str!("../../../../../tcl-syntax/tests/data/native_jim_unset/windows.tsv").lines()

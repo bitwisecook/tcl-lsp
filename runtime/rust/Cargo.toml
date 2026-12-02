@@ -85,6 +85,7 @@ tcl-syntax = { path = "../../rust/tcl-syntax" }
 tcl-dialect = { path = "../../rust/tcl-dialect" }
 # The registry owns the release-specific `expr` command and grammar surface;
 # both native engines query it rather than encoding command-name/version cases.
+tcl-catalogue = { path = "../../rust/tcl-catalogue" }
 tcl-registry = { path = "../../rust/tcl-registry" }
 tcl-native-model = { path = "../../rust/tcl-native-model" }
 # Dependency-free shared vocabulary — listed directly here, rather than

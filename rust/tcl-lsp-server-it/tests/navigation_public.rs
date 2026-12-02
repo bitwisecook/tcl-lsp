@@ -111,7 +111,10 @@ async fn command_head_gate_distinguishes_head_from_argument() {
     let rows = definition(&mut session, APP, (0, 2)).await;
     assert_eq!(rows.len(), 1, "{rows:?}");
     assert_location(&rows[0], LIB, 0, 5);
-    assert!(definition(&mut session, APP, (0, 7)).await.is_empty());
+    assert_eq!(
+        definition(&mut session, APP, (0, 7)).await,
+        [] as [serde_json::Value; 0]
+    );
 }
 
 #[tokio::test]
@@ -139,7 +142,10 @@ async fn command_head_gate_uses_whole_original_words_and_exact_utf16_positions()
         );
     }
     session.change(APP, "\"greet\nmore\" arg\n", 2).await;
-    assert!(definition(&mut session, APP, (0, 99)).await.is_empty());
+    assert_eq!(
+        definition(&mut session, APP, (0, 99)).await,
+        [] as [serde_json::Value; 0]
+    );
 }
 
 #[tokio::test]
@@ -147,8 +153,14 @@ async fn command_head_gate_withdraws_stale_inputs_and_nonhead_report_rows() {
     let mut session = open(&[(LIB, "proc greet {} {}"), (APP, "greet arg\n")]).await;
     assert_eq!(definition(&mut session, APP, (0, 2)).await.len(), 1);
     session.change(APP, "other greet\n", 2).await;
-    assert!(definition(&mut session, APP, (0, 2)).await.is_empty());
-    assert!(definition(&mut session, APP, (0, 7)).await.is_empty());
+    assert_eq!(
+        definition(&mut session, APP, (0, 2)).await,
+        [] as [serde_json::Value; 0]
+    );
+    assert_eq!(
+        definition(&mut session, APP, (0, 7)).await,
+        [] as [serde_json::Value; 0]
+    );
 }
 
 const EXPORTS: &str = "namespace eval ::Lib {\n    proc bar {} {}\n    proc other {} {}\n    namespace export bar\n}\n";
@@ -164,7 +176,10 @@ async fn cross_document_definition_resolves_wildcard_imported_proc() {
 #[tokio::test]
 async fn cross_document_wildcard_import_does_not_resolve_unexported_sibling() {
     let mut session = open(&[(LIB, EXPORTS), (APP, "namespace import ::Lib::*\nother\n")]).await;
-    assert!(definition(&mut session, APP, (1, 0)).await.is_empty());
+    assert_eq!(
+        definition(&mut session, APP, (1, 0)).await,
+        [] as [serde_json::Value; 0]
+    );
 }
 
 #[tokio::test]
@@ -211,7 +226,7 @@ info exists ::N::v\uD800";
     assert_eq!(locations_in(&rows, LIB), [2]);
     assert_eq!(locations_in(&rows, APP), [2]);
     let definitions = definition(&mut session, LIB, (2, 14)).await;
-    assert!(!definitions.is_empty());
+    assert_ne!(definitions, [] as [serde_json::Value; 0]);
     assert!(
         definitions
             .iter()
@@ -235,8 +250,14 @@ namespace exists n\uD800";
 #[tokio::test]
 async fn original_workspace_reference_misses_never_reparse_reporting_names() {
     let mut session = open(&[(LIB, "proc real {} {}\nreal"), (APP, "missing")]).await;
-    assert!(references(&mut session, APP, (0, 2), true).await.is_empty());
-    assert!(definition(&mut session, APP, (0, 2)).await.is_empty());
+    assert_eq!(
+        references(&mut session, APP, (0, 2), true).await,
+        [] as [serde_json::Value; 0]
+    );
+    assert_eq!(
+        definition(&mut session, APP, (0, 2)).await,
+        [] as [serde_json::Value; 0]
+    );
 }
 
 #[tokio::test]
@@ -323,10 +344,9 @@ async fn cross_document_references_resolve_namespace_path_collision() {
 #[tokio::test]
 async fn cross_document_references_do_not_cross_link_colliding_namespace() {
     let mut session = open(&[(LIB, PATH_LIBRARY), (OTHER, PATH_OTHER), (APP, PATH_APP)]).await;
-    assert!(
-        references(&mut session, OTHER, (0, 32), false)
-            .await
-            .is_empty()
+    assert_eq!(
+        references(&mut session, OTHER, (0, 32), false).await,
+        [] as [serde_json::Value; 0]
     );
 }
 
@@ -462,10 +482,9 @@ async fn original_workspace_references_and_lenses_share_owned_byte_declarations(
     session
         .open("file:///duplicate.tcl", source, "tcl8.6")
         .await;
-    assert!(
-        references(&mut session, APP, (0, 2), false)
-            .await
-            .is_empty()
+    assert_eq!(
+        references(&mut session, APP, (0, 2), false).await,
+        [] as [serde_json::Value; 0]
     );
 }
 
@@ -508,8 +527,14 @@ info exists ::N::v\uD800";
     session
         .change(APP, &source.replace("D800", "D802"), 2)
         .await;
-    assert!(locations_in(&references(&mut session, LIB, (0, 16), true).await, APP).is_empty());
-    assert!(locations_in(&references(&mut session, LIB, (4, 14), true).await, APP).is_empty());
+    assert_eq!(
+        locations_in(&references(&mut session, LIB, (0, 16), true).await, APP),
+        [] as [u64; 0]
+    );
+    assert_eq!(
+        locations_in(&references(&mut session, LIB, (4, 14), true).await, APP),
+        [] as [u64; 0]
+    );
 }
 
 async fn first_item(session: &mut Session, method: &str, uri: &str, cursor: (u32, u32)) -> Value {
@@ -591,7 +616,10 @@ async fn logical_incoming_source_owner_withdrawal_cannot_be_recovered_from_a_tit
     .await;
     assert_eq!(incoming(&mut session, &item).await.len(), 1);
     session.change(LIB, "proc changed {} {}", 2).await;
-    assert!(incoming(&mut session, &item).await.is_empty());
+    assert_eq!(
+        incoming(&mut session, &item).await,
+        [] as [serde_json::Value; 0]
+    );
 }
 
 #[tokio::test]
@@ -688,7 +716,7 @@ oo::class create Child {superclass B\uD800}";
     assert!(!rows[0]["data"].is_null());
     let mut foreign = item.clone();
     foreign["uri"] = json!(LIB);
-    assert!(
+    assert_eq!(
         array(
             request(
                 &mut session,
@@ -696,12 +724,12 @@ oo::class create Child {superclass B\uD800}";
                 json!({"item": foreign})
             )
             .await
-        )
-        .is_empty()
+        ),
+        [] as [serde_json::Value; 0]
     );
     let mut unissued = item.clone();
     unissued["data"] = Value::Null;
-    assert!(
+    assert_eq!(
         array(
             request(
                 &mut session,
@@ -709,11 +737,11 @@ oo::class create Child {superclass B\uD800}";
                 json!({"item": unissued})
             )
             .await
-        )
-        .is_empty()
+        ),
+        [] as [serde_json::Value; 0]
     );
     session.change(APP, &format!("# changed\n{child}"), 2).await;
-    assert!(
+    assert_eq!(
         array(
             request(
                 &mut session,
@@ -721,8 +749,8 @@ oo::class create Child {superclass B\uD800}";
                 json!({"item": item})
             )
             .await
-        )
-        .is_empty()
+        ),
+        [] as [serde_json::Value; 0]
     );
 }
 
@@ -744,7 +772,10 @@ async fn original_method_queries_keep_opaque_routes_owners_and_terminal_ambiguit
         "{hover}"
     );
     session.open(OTHER, provider, "tcl8.6").await;
-    assert!(definition(&mut session, APP, (0, 11)).await.is_empty());
+    assert_eq!(
+        definition(&mut session, APP, (0, 11)).await,
+        [] as [serde_json::Value; 0]
+    );
 }
 
 #[tokio::test]
@@ -874,7 +905,10 @@ async fn opened_workspace_symbols_use_live_text_1854() {
     assert_eq!(rows.len(), 1, "{rows:?}");
     assert_eq!(rows[0]["name"], "current_live_symbol");
     assert_location(&rows[0]["location"], &uri, 0, 5);
-    assert!(symbols(&mut session, "obsolete_disk").await.is_empty());
+    assert_eq!(
+        symbols(&mut session, "obsolete_disk").await,
+        [] as [serde_json::Value; 0]
+    );
     std::fs::remove_dir_all(root).unwrap();
 }
 

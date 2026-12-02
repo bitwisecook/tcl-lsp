@@ -71,6 +71,7 @@ fn sourced_scripts() -> std::path::PathBuf {
 /// handler raises each error.
 #[test]
 fn if_wrong_arguments_set_the_release_error_code() {
+    crate::install_surfaces();
     let src = r"set r {}
 foreach s {{if} {if 1} {if 1 {} else} {if 1 {} else {} x} {if 0 {} elseif}} {catch $s m; lappend r $::errorCode}
 set r";
@@ -90,6 +91,7 @@ set r";
 /// `-code`, `-errorinfo` and `-errorcode` and rejects any other name.
 #[test]
 fn return_options_follow_the_release() {
+    crate::install_surfaces();
     let src = r"proc p1 {} {return -level 1 x}
 proc p2 {} {return -code error -foo bar x}
 proc p3 {} {return -errorcode {A B} -code error y}
@@ -115,6 +117,7 @@ list [list [catch p1 m] $m] [list [catch p2 m] $m] [list [catch p3 m] $m $::erro
 /// gives `return`'s option errors their `TCL RESULT` errorCode.
 #[test]
 fn odd_return_options_merge_in_8_5_and_fail_from_8_6() {
+    crate::install_surfaces();
     let src = r"proc p {} {return -options {-code error -level} x}
 proc q {} {return -code bogus x}
 list [catch p m] $m [catch q m] $m $::errorCode";
@@ -134,6 +137,7 @@ list [catch p m] $m [catch q m] $m $::errorCode";
 /// 8.6; earlier releases leave `NONE`.
 #[test]
 fn break_out_of_a_procedure_sets_the_release_error_code() {
+    crate::install_surfaces();
     let src = r"proc p {} break
 proc q {} continue
 list [catch p m] $m $::errorCode [catch q m] $m $::errorCode";
@@ -153,6 +157,7 @@ list [catch p m] $m $::errorCode [catch q m] $m $::errorCode";
 /// boundary raises it, and an unknown command logs itself.
 #[test]
 fn return_code_error_logs_the_return_command() {
+    crate::install_surfaces();
     let src = r"proc ei {script} { catch {uplevel 1 $script} m; return $::errorInfo }
 proc p {} {return -code error boom}
 proc q {} {p}
@@ -186,6 +191,7 @@ list [ei q] [ei nosuch]";
 /// A procedure's errorInfo frame names it by the word that invoked it.
 #[test]
 fn procedure_frame_names_the_invoking_word() {
+    crate::install_surfaces();
     let src = r"proc ei {script} { catch {uplevel 1 $script} m; return $::errorInfo }
 proc r {} { error x }
 namespace eval n { proc r2 {} { error y } }
@@ -242,6 +248,7 @@ list [ei a] [ei b] [ei n::d]";
 /// 8.4's `catch command ?varName?` has no options variable, compiled or not.
 #[test]
 fn catch_takes_the_release_arity() {
+    crate::install_surfaces();
     let src = r"set c catch
 proc p {} {catch {error a} m o; return $m}
 list [catch {$c {error a} m o} r] $r [catch p r] $r";
@@ -265,6 +272,7 @@ list [catch {$c {error a} m o} r] $r [catch p r] $r";
 /// A condition word's command substitution logs only its command.
 #[test]
 fn condition_substitution_logs_no_empty_command() {
+    crate::install_surfaces();
     let src = r"proc ei {script} { catch {uplevel 1 $script} m; return $::errorInfo }
 proc e {} {error x}
 list [ei {if {[e]} {}}] [ei {while {[e]} {}}]";
@@ -300,6 +308,7 @@ list [ei {if {[e]} {}}] [ei {while {[e]} {}}]";
 /// `(-compare command)` frame.
 #[test]
 fn lsort_comparator_error_logs_the_callback() {
+    crate::install_surfaces();
     let src = r#"proc ei {script} { catch {uplevel 1 $script} m; return $::errorInfo }
 proc cmp {a b} { error "cmp:$a" }
 list [ei {lsort -command cmp {b a}}] [ei {lsort -command nosuch {b a}}]"#;
@@ -338,6 +347,7 @@ list [ei {lsort -command cmp {b a}}] [ei {lsort -command nosuch {b a}}]"#;
 /// A `regsub -command` prefix's error logs the callback it ran.
 #[test]
 fn regsub_command_error_logs_the_callback() {
+    crate::install_surfaces();
     let src = r#"proc ei {script} { catch {uplevel 1 $script} m; return $::errorInfo }
 proc boomp {x} { error "boom $x" }
 ei {regsub -command {.x.} abcxdef boomp}"#;
@@ -363,6 +373,7 @@ ei {regsub -command {.x.} abcxdef boomp}"#;
 /// procedure's call, whether it runs at once or as scheduled.
 #[test]
 fn tailcall_replacement_logs_its_own_words() {
+    crate::install_surfaces();
     let src = r#"proc ei {script} { catch {uplevel 1 $script} m; return $::errorInfo }
 proc r {a b} { error "r:$a" }
 proc q {} { tailcall r "x y" {z} }
@@ -427,6 +438,7 @@ list [ei p] [ei s] [ei t] [ei c] [ei d]"#;
 /// words as written, in `info level 0` and errorInfo.
 #[test]
 fn tailcall_words_stay_as_written() {
+    crate::install_surfaces();
     let src = r"proc lv {args} { info level 0 }
 namespace eval ns { proc lv {args} { list ns [info level 0] } }
 namespace eval ns { proc a {} { tailcall lv 1 2 } }
@@ -453,6 +465,7 @@ list [ns::a] [ns::b] [catch ns::q m] $m $::errorInfo";
 /// settles to names no file.
 #[test]
 fn sourced_file_frames_and_returns() {
+    crate::install_surfaces();
     let dir = sourced_scripts();
     let src = r"set dir __DIR__
 proc src {name} { set c [catch {source [file join $::dir $name]} m]; list $name $c $m [string map [list $::dir DIR] $::errorInfo] }
@@ -489,6 +502,7 @@ list [src err.tcl] [src rerr.tcl] [src rval.tcl] [src rbrk.tcl]".replace("__DIR_
 /// command is logged, the loop adds no body frame and is not logged itself.
 #[test]
 fn compiled_loops_log_only_the_failing_command() {
+    crate::install_surfaces();
     let src = r"proc e {} {error x}
 proc p1 {} {while {[e]} {}}
 proc p2 {} {while {[set a 1]} {e}}
@@ -555,6 +569,7 @@ set r";
 /// command, inside a substitution too.
 #[test]
 fn catch_logs_its_command_only_when_it_evaluates_a_word() {
+    crate::install_surfaces();
     let src = r"proc e {} {error x}
 proc p1 {} {set s e; catch $s; set ::errorInfo}
 proc p2 {} {catch {e}; set ::errorInfo}
@@ -600,6 +615,7 @@ list [p1] [p2] [p3] [p4]";
 /// command around it.
 #[test]
 fn word_substitution_in_compiled_code_logs_once() {
+    crate::install_surfaces();
     let src = r#"proc e {} {error x}
 proc p1 {} {set y "a[e]b"}
 catch p1
@@ -629,6 +645,7 @@ set ::errorInfo"#;
 /// its closing quote.
 #[test]
 fn quoted_last_word_keeps_trailing_whitespace() {
+    crate::install_surfaces();
     let src = r#"proc ei {script} { catch {uplevel 1 $script} m; return $::errorInfo }
 proc p1 {} {error "x"   }
 proc p2 {} {if 1 {error "y"  }}
@@ -666,6 +683,7 @@ list [ei p1] [ei p2]"#;
 /// match or the statement's first line.
 #[test]
 fn substitution_line_is_its_own() {
+    crate::install_surfaces();
     let src = r#"proc ei {script} { catch {uplevel 1 $script} m; return $::errorInfo }
 proc h {} {error hh}
 proc p1 {} {list {[h]
@@ -714,6 +732,7 @@ list [ei p1] [ei p2]"#;
 /// `TclLogCommandInfo` does; 9.1 names the wide instructions it emits.
 #[test]
 fn error_stack_records_every_logged_command() {
+    crate::install_surfaces();
     let src = r"proc s {script} { catch {uplevel 1 $script} m o; return [dict get $o -errorstack] }
 proc q1 {} {foreach i 1 {error x}}
 proc q3 {} {eval {nosuch 1}}
@@ -740,6 +759,7 @@ list [s q1] [s q3] [s q5] [s q7] [t1]";
 /// `syntax` for a constant fold, an invoke with its words.
 #[test]
 fn error_stack_inner_names_the_failing_instruction() {
+    crate::install_surfaces();
     let src = r"proc s {script} { catch {uplevel 1 $script} m o; return [dict get $o -errorstack] }
 proc a1 {} {error m1 i1}
 proc a3 {} {error m3 {} {C D}}
@@ -765,6 +785,7 @@ list [s a1] [s a3] [s a4] [s a5] [s a6] [s a7]";
 /// in place of the traced command's; 8.5 logs the command.
 #[test]
 fn execution_trace_errors_name_the_trace() {
+    crate::install_surfaces();
     let src = r"proc foo args {}
 proc goo {} foo
 trace add execution foo enter {error bar;#}
@@ -818,6 +839,7 @@ lappend r [dict get $d -errorinfo]";
 /// tclsh 8.6.18/9.0.4/9.1.0 answer the same for every row.
 #[test]
 fn error_stack_inner_names_a_failing_operator_with_its_operands() {
+    crate::install_surfaces();
     let src = r"proc vdouble {x} {expr {$x * 2}}
 proc caller {n} {vdouble $n}
 proc c3 {} {set a abc; expr {-$a}}
@@ -836,6 +858,7 @@ lmap s {{caller abc} c3 c4 c5} {catch $s m o; dict get $o -errorstack}";
 /// (`TclGetInnerContext`). tclsh 8.6.18/9.0.4/9.1.0 (9.1 names the wide forms).
 #[test]
 fn error_stack_inner_names_a_failing_instruction_alone() {
+    crate::install_surfaces();
     let src = r"proc vfirst {x} {lindex $x 0}
 proc v2 {x i} {lindex $x $i}
 proc v4 {x} {llength $x}
@@ -861,6 +884,7 @@ lmap s {{vfirst \{a} {v2 \{a 0} {v4 \{a} a e f} {catch $s m o; dict get $o -erro
 /// (`invokeStk1`), 9.1.0 (`invokeStk`).
 #[test]
 fn error_stack_inner_names_a_failing_procedure_call() {
+    crate::install_surfaces();
     let src = r"proc vret {x} {return -code error -errorcode {VENDOR BAD} $x}
 proc vbrk {} {break}
 proc vcont {} {continue}
@@ -887,6 +911,7 @@ lmap s {{c1 x} c2 c3 {c4 y}} {catch $s r o; dict get $o -errorstack}";
 /// `x\n    while executing\n"vret $n"\n    (procedure "c1" line 1)\n    invoked from within\n"c1 x"`.
 #[test]
 fn a_return_code_error_message_heads_the_error_info() {
+    crate::install_surfaces();
     assert_releases(
         &[TclVersion::V8_5],
         "proc vret {x} {return -code error -errorcode {VENDOR BAD} $x}
@@ -923,6 +948,7 @@ fn denied_path(dir: &std::path::Path) -> Option<(String, &'static str)> {
 #[cfg(unix)]
 #[test]
 fn open_failures_carry_the_posix_error_code() {
+    crate::install_surfaces();
     let dir = std::env::temp_dir().join(format!("tclvm-open-posix-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("d")).expect("create the directory case");
     let (denied, denied_mode) = denied_path(&dir).expect("a path open is refused with EACCES");

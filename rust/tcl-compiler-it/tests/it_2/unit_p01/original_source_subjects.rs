@@ -165,11 +165,11 @@ fn w123_retains_original_missing_word_and_position_independently_of_message() {
 
 #[test]
 fn w123_retains_original_math_function_context_without_command_head_authority() {
-    crate::install_surfaces();
     // naming.diagnostic.original-math-function-subject
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-math-function-subject.md
     use tcl_compiler::command_binding::SourceCommandSlotPresence;
     use tcl_registry::mathfunc::NativeMathFunctionDispatch;
+    crate::install_surfaces();
     let source = "expr {Pi()}";
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let analysis = Analyser::new().analyse(source, dialect);
@@ -280,7 +280,6 @@ fn original_option_diagnostics_share_alias_ordinals_and_stop_at_unknown_layout()
 /// finding, at the expression word's own span, for each EXPR-role form.
 #[test]
 fn w100_marks_every_unbraced_expression() {
-    crate::install_surfaces();
     fn w100_texts(src: &str) -> Vec<String> {
         let mut a = tcl_compiler::analyser::Analyser::new();
         a.analyse(src, "tcl8.6")
@@ -290,6 +289,7 @@ fn w100_marks_every_unbraced_expression() {
             .map(|d| src[d.span.start() as usize..d.span.end() as usize].to_string())
             .collect()
     }
+    crate::install_surfaces();
 
     for (src, word) in [
         ("expr $a+1\n", "$a+1"),
@@ -600,10 +600,10 @@ fn original_expression_diagnostics_keep_effective_roles_and_whole_written_words(
 }
 #[test]
 fn original_source_arity_and_relationships_keep_effective_counts_and_written_suffixes() {
-    crate::install_surfaces();
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     use tcl_compiler::analyser::RegistrySourceDiagnosticKind;
+    crate::install_surfaces();
     for source in [
         "::::set a 1 {extra value}",
         "rename set assign\nassign a 1 {extra value}",
@@ -680,10 +680,10 @@ fn original_source_arity_and_relationships_keep_effective_counts_and_written_suf
 }
 #[test]
 fn declared_source_diagnostics_use_only_the_declared_roles_and_signature() {
-    crate::install_surfaces();
     // naming.source.original-declared-command-word-contract
     // docs/design/analysis/name-resolution-proofs/source-original-declared-command-word-contract.md
     use tcl_compiler::analyser::DeclaredSourceDiagnosticKind;
+    crate::install_surfaces();
     for profile in ["tcl8.6", "tcl9.0", "tcl"] {
         let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub select {?kind? expression:expr}\n# tcl-lsp: stubs-end\nselect \"$value + 1\"";
         let result = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
@@ -802,10 +802,10 @@ fn original_lambda_and_indirect_builtin_arity_keep_value_and_operand_owners() {
 }
 #[test]
 fn declared_variable_name_positions_keep_only_supplied_contract_roles() {
-    crate::install_surfaces();
     // naming.source.original-declared-command-word-contract
     // docs/design/analysis/name-resolution-proofs/source-original-declared-command-word-contract.md
     use tcl_compiler::analyser::DeclaredSourceDiagnosticKind;
+    crate::install_surfaces();
     for profile in ["tcl8.6", "tcl9.0", "tcl"] {
         let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub store {?mode? destination:var value}\n# tcl-lsp: stubs-end\nstore $name payload";
         let analysis = Analyser::new().analyse(source, profile);
@@ -872,10 +872,10 @@ fn original_shape_advice_case(
 
 #[test]
 fn original_append_advice_keeps_effective_roles_and_whole_written_operands() {
-    crate::install_surfaces();
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     use tcl_compiler::analyser::RegistrySourceDiagnosticKind as Kind;
+    crate::install_surfaces();
     for (source, code, kind, written, fixes) in [
         (
             "::append out \" $item\"",
@@ -904,10 +904,10 @@ fn original_append_advice_keeps_effective_roles_and_whole_written_operands() {
 }
 #[test]
 fn original_case_advice_keeps_effective_roles_and_whole_written_operands() {
-    crate::install_surfaces();
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     use tcl_compiler::analyser::RegistrySourceDiagnosticKind as Kind;
+    crate::install_surfaces();
     for (source, code, kind, written, fixes) in [
         (
             "::switch $value $pattern $body",
@@ -936,10 +936,10 @@ fn original_case_advice_keeps_effective_roles_and_whole_written_operands() {
 }
 #[test]
 fn original_option_only_advice_keeps_effective_roles_and_whole_written_operands() {
-    crate::install_surfaces();
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     use tcl_compiler::analyser::RegistrySourceDiagnosticKind as Kind;
+    crate::install_surfaces();
     for (source, code, kind, written, fixes) in [
         (
             "::unset -nocomplain --",
@@ -1013,10 +1013,10 @@ fn original_shape_advice_withdraws_unknown_geometry_and_known_shadows() {
 }
 #[test]
 fn original_pattern_advice_keeps_selected_roles_and_complete_written_spans() {
-    crate::install_surfaces();
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     use tcl_compiler::analyser::RegistrySourceDiagnosticKind as Kind;
+    crate::install_surfaces();
     for source in [
         "::regexp -- \"prefix$pattern\" $subject",
         "rename regexp match\nmatch -- \"prefix$pattern\" $subject",

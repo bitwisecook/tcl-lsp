@@ -54,8 +54,8 @@ fn command_prefix_head_reads_each_shape() {
 
 #[test]
 fn instance_method_callback_is_a_direct_call() {
-    crate::install_surfaces();
     use crate::unit_support::provider_fixtures::{Provider, entry};
+    crate::install_surfaces();
     let environment = tcl_registry::model::ingress::resolve_environment("tcl8.6");
     let context = environment.default_context_registry();
     let registry = context.commands().as_ref();

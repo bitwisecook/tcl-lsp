@@ -22,6 +22,7 @@ use crate::prelude::*;
 
 #[test]
 fn time_keeps_original_counted_script_and_skips_zero_count_materialization() {
+    crate::install_surfaces();
     // Source proof: naming.time.original-script-object-evaluation
     // docs/design/analysis/name-resolution-proofs/time-original-script-object-evaluation.md
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
@@ -67,6 +68,7 @@ fn invoke(vm: &mut Vm, name: &Value, arguments: Vec<Value>) -> Completion<Value>
 
 #[test]
 fn c84_procedure_parse_failures_match_7_native_original_object_completions() {
+    crate::install_surfaces();
     // Native proof: naming.procedure-error.original-name-context
     // docs/design/analysis/name-resolution-proofs/procedure-error.original-name-context.md
     // Native proof: naming.procedure-error.counted-zero-name-context
@@ -134,6 +136,7 @@ fn c84_procedure_parse_failures_match_7_native_original_object_completions() {
 
 #[test]
 fn procedure_definition_and_activation_match_42_native_observations() {
+    crate::install_surfaces();
     // Native proof: naming.procedure.original-malformed-body-arity-order
     // docs/design/analysis/name-resolution-proofs/procedure-original-malformed-body-arity-order.md
     // Native proof: naming.procedure.original-wrong-arity-body-withdrawal
@@ -232,6 +235,7 @@ fn procedure_definition_and_activation_match_42_native_observations() {
 
 #[test]
 fn expression_source_objects_preserve_native_shared_representation_timing() {
+    crate::install_surfaces();
     let cases = [
         ("set x [list 3]; expr $x; concat $x [list]", "3", "3 "),
         (
@@ -284,6 +288,7 @@ fn expression_source_objects_preserve_native_shared_representation_timing() {
 
 #[test]
 fn expression_argv_validation_precedes_shared_source_coercion() {
+    crate::install_surfaces();
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let profile = tcl_vm::test_support::profile(dialect);
         let mut vm = crate::fixture::interpreter(profile);
@@ -314,6 +319,7 @@ fn unsupported_expression_source() -> String {
 #[test]
 fn unsupported_expression_is_neutral_and_preserves_only_prior_effects() {
     use tcl_runtime_api::{NativeExecutionError, NativeExpressionRefusal};
+    crate::install_surfaces();
     let cases = [
         "catch {expr $source; set ::late 1} caught options; set ::handler 1",
         "try {expr $source; set ::late 1} on error {} {set ::handler 1} finally {set ::cleanup 1}",
@@ -377,6 +383,7 @@ fn unsupported_expression_is_neutral_and_preserves_only_prior_effects() {
 #[test]
 fn unsupported_expression_refusal_survives_child_interpreter_switches() {
     use tcl_runtime_api::{NativeExecutionError, NativeExpressionRefusal};
+    crate::install_surfaces();
     let (mut vm, _) = vm_with_supported_source_and_unsupported_expression_window();
     let unsupported = unsupported_expression_source();
     let result = vm.try_eval_source(&format!(
@@ -399,6 +406,7 @@ fn unsupported_expression_refusal_survives_child_interpreter_switches() {
 
 #[test]
 fn original_absent_f5_expression_and_eval_providers_do_not_borrow_native_core_receipts() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     let source = tcl_dialect::DialectProfile::irules();
@@ -411,6 +419,7 @@ fn original_absent_f5_expression_and_eval_providers_do_not_borrow_native_core_re
 
 #[test]
 fn jim_static_storage_matches_the_fixed_native_fixture() {
+    crate::install_surfaces();
     let profile = tcl_vm::test_support::profile("jim");
     let source =
         include_str!("../../../../tcl-syntax/tests/data/body_execution/native-static-storage.tcl");
@@ -437,6 +446,7 @@ fn jim_static_storage_matches_the_fixed_native_fixture() {
 
 #[test]
 fn jim_captured_aliases_follow_the_selected_logical_level() {
+    crate::install_surfaces();
     let cases = [
         (
             "proc maker {} {set a KEEP; upvar 0 a x; proc p {} {&x} {set x}}; maker; list [catch p r] $r",
@@ -467,6 +477,7 @@ fn jim_captured_aliases_follow_the_selected_logical_level() {
 
 #[test]
 fn procedure_definition_result_follows_the_native_protocol() {
+    crate::install_surfaces();
     let mut profiles: Vec<_> = tcl_dialect::TclVersion::ALL
         .iter()
         .map(|version| tcl_dialect::DialectProfile::find(version.dialect_profile_name()).unwrap())
@@ -486,6 +497,7 @@ fn procedure_definition_result_follows_the_native_protocol() {
 
 #[test]
 fn formal_activation_obeys_the_selected_native_plan() {
+    crate::install_surfaces();
     let cases = [
         ("proc p {x x} {set x}; p FIRST SECOND", "FIRST", "SECOND"),
         (
@@ -559,6 +571,7 @@ fn formal_activation_obeys_the_selected_native_plan() {
 
 #[test]
 fn original_list_eval_retains_member_identity_without_materialising_source() {
+    crate::install_surfaces();
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let profile = tcl_vm::test_support::profile(dialect);
         let mut vm = if dialect == "jim" {
@@ -576,6 +589,7 @@ fn original_list_eval_retains_member_identity_without_materialising_source() {
 
 #[test]
 fn jim_native_catch_preserves_its_flag_and_exit_protocol() {
+    crate::install_surfaces();
     let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile("jim"));
     let words = |args: &[&str]| {
         args.iter()

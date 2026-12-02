@@ -514,6 +514,7 @@ mod tests {
 
     #[test]
     fn committed_files_match_the_generated_output() {
+        crate::install_surfaces();
         let model = Model::load().unwrap();
         for (rel, content) in artifacts(&model).unwrap() {
             assert_eq!(committed(rel), content, "{rel} is stale");
@@ -522,6 +523,7 @@ mod tests {
 
     #[test]
     fn every_selectable_environment_reads_a_prompt_fragment() {
+        crate::install_surfaces();
         let model = Model::load().unwrap();
         assert_eq!(prompt_gaps(&model), Vec::<String>::new());
         // The generated prompts live under `ai/prompts`; the Tk prompt is
@@ -542,6 +544,7 @@ mod tests {
 
     #[test]
     fn prompts_follow_the_core_and_the_packages() {
+        crate::install_surfaces();
         let model = Model::load().unwrap();
         assert_eq!(fragments_read_by(&model, "f5-irules"), ["irules_system.md"]);
         assert_eq!(fragments_read_by(&model, "f5-bigip"), ["irules_system.md"]);
@@ -562,6 +565,7 @@ mod tests {
 
     #[test]
     fn the_manifest_names_every_selectable_environment() {
+        crate::install_surfaces();
         let manifest = prompt_manifest(&Model::load().unwrap());
         let value: serde_json::Value = serde_json::from_str(&manifest).unwrap();
         let listed: Vec<&str> = value["prompts"]
@@ -580,6 +584,7 @@ mod tests {
     /// already matches.
     #[test]
     fn every_declared_region_is_written_by_its_render() {
+        crate::install_surfaces();
         let model = Model::load().unwrap();
         let mut seen = 0;
         for &(rel, render) in EDITED {
@@ -607,6 +612,7 @@ mod tests {
 
     #[test]
     fn the_readme_tables_show_jim_and_the_tool_shells_apart() {
+        crate::install_surfaces();
         let model = Model::load().unwrap();
         let tables = readme_tables(&model).unwrap();
         let (dialects, packages) = tables.split_once("**Tcl + packages**").unwrap();

@@ -43,7 +43,6 @@ fn drafted(name: &str) -> Draft {
 #[test]
 #[allow(clippy::too_many_lines)]
 fn authored_source_configuration_reference_survives_render_load_and_draft() {
-    crate::install_surfaces();
     use tcl_registry::InvocationWord::{Dynamic, Literal};
     use tcl_registry::{
         AuthoredSourceConfigurationReference, CommandRegistry, CommandSpec,
@@ -68,6 +67,7 @@ fn authored_source_configuration_reference_survives_render_load_and_draft() {
             ..SubCommand::DEFAULT
         },
     ];
+    crate::install_surfaces();
     let spec = CommandSpec {
         name: "probe::references",
         subcommands: MEMBERS,

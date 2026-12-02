@@ -302,7 +302,7 @@ async fn optimise_document_does_not_apply_half_of_a_rewrite_group() {
     )
     .await;
     let optimized = result["source"].as_str().unwrap();
-    assert!(!(!optimized.contains("set x [llength $y]") && optimized.contains("puts $x")));
+    assert!(optimized.contains("set x [llength $y]") || !optimized.contains("puts $x"));
     assert!(
         !result["optimisations"]
             .as_array()

@@ -53,13 +53,13 @@ fn decode_semantic(st: &SemanticTokens) -> Vec<(u32, u32, u32, u32, u32)> {
 
 #[test]
 fn object_method_options_resolve_via_registry() {
-    super::super::install_surfaces();
     // The ngspice / ticklecharts pattern, end-to-end through
     // the CompilationUnit: `set chart [ticklecharts::chart new]` binds the
     // handle's class, so `$chart Xaxis -name … -type value …` resolves the
     // method and its declared options through the registry's object-class
     // model — the precise path, not the shape-based fallback.
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
     let registry = release_reg("tcl9.0");
     let src = "package require ticklecharts\nset chart [ticklecharts::chart new]\n$chart Xaxis -name {v(anode), V} -type value -min 0.4 -splitLine {show True}\n";
     let cu = CompilationUnit::build_for(src, &registry, false);
@@ -93,10 +93,10 @@ fn object_method_options_resolve_via_registry() {
 
 #[test]
 fn direct_constructor_dispatch_resolves_method() {
-    super::super::install_surfaces();
     // A direct `[Class new] method …` dispatch (no intermediate variable)
     // resolves the method and its options through the registry too.
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
     let registry = reg();
     let src = "[ticklecharts::chart new] Yaxis -name Y -max 10\n";
     let cu = CompilationUnit::build_for(src, &registry, false);
@@ -115,7 +115,6 @@ fn direct_constructor_dispatch_resolves_method() {
 
 #[test]
 fn collection_dispatch_resolves_user_configurable_method() {
-    super::super::install_surfaces();
     // End-to-end: a `Pins` dict is filled with `[Pin new]`
     // handles in one method and an element is dispatched with
     // `[dict get $Pins $pin] configure -node …` in another.  The receiver
@@ -127,6 +126,7 @@ fn collection_dispatch_resolves_user_configurable_method() {
     // namespace at runtime, where a relative command may be shadowed.
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
     let registry = release_reg("tcl9.0");
     let src = "oo::configurable create Pin { property node }\n\
                oo::class create Device {\n\
@@ -171,7 +171,6 @@ fn collection_dispatch_resolves_user_configurable_method() {
 
 #[test]
 fn dict_for_loop_var_dispatch_resolves() {
-    super::super::install_surfaces();
     // `dict for {k pin} $Pins {$pin configure …}` — iterating an object
     // collection binds `pin` to an element, so the loop-body dispatch
     // resolves the user method just like the `[dict get …]` retrieval
@@ -180,6 +179,7 @@ fn dict_for_loop_var_dispatch_resolves() {
     // namespace at runtime, where a relative command may be shadowed.
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
     let registry = release_reg("tcl9.0");
     let src = "oo::configurable create Pin { property node }\n\
                oo::class create Device {\n\
@@ -209,9 +209,9 @@ fn dict_for_loop_var_dispatch_resolves() {
 /// the stated line. A `false` row pins a receiver that states no class.
 #[test]
 fn receiver_dispatch_colours_the_method_word() {
-    super::super::install_surfaces();
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
     let registry = release_reg("tcl9.0");
     for (receiver, src, line, resolves) in [
         (
@@ -306,12 +306,12 @@ fn receiver_dispatch_colours_the_method_word() {
 
 #[test]
 fn widget_method_tokens_follow_the_resolved_tk_lifecycle() {
-    super::super::install_surfaces();
     // `current` belongs to ttk::treeview only from Tk 9.1. The semantic
     // provider must consume the registry's filtered object-method table,
     // not the raw class descriptor that contains future methods.
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
 
     let src = "package require Tk\nttk::treeview .tree\n.tree current\n";
     for (dialect, expected) in [("tcl9.0", false), ("tcl9.1", true)] {
@@ -348,9 +348,9 @@ fn widget_method_tokens_follow_the_resolved_tk_lifecycle() {
 /// namespace resolution, param traits and declarations apply.
 #[test]
 fn my_call_inside_apply_lambda_body_does_not_resolve() {
-    super::super::install_surfaces();
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
     let registry = reg();
     let src = "oo::class create C {\n\
                \x20   method helper {} {}\n\
@@ -376,12 +376,12 @@ fn my_call_inside_apply_lambda_body_does_not_resolve() {
 
 #[test]
 fn snit_typemethod_call_does_not_type_handle() {
-    super::super::install_surfaces();
     // `set x [Engine spawn]` is a *typemethod* call, not a construction —
     // its result is not an Engine, so `$x run` must NOT resolve (soundness:
     // the bare-constructor scan excludes declared typemethods).
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
     let registry = reg();
     let src = "snit::type Engine { method run {} {} \n\
                \x20   typemethod spawn {} {} }\n\
@@ -407,11 +407,11 @@ fn snit_typemethod_call_does_not_type_handle() {
 
 #[test]
 fn my_configure_property_options_resolve() {
-    super::super::install_surfaces();
     // `my configure -prop` inside an oo::configurable body colours the
     // property option too.
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
     let registry = reg();
     let src = "oo::configurable create C {\n\
                \x20   property node\n\
@@ -661,9 +661,9 @@ const TCLOO_DISPATCH_CASES: &[(&str, &str, &str, u32, Expect)] = &[
 /// measured; flip an `Abstain` to `Resolve` when a form becomes supported.
 #[test]
 fn tcloo_dispatch_pattern_fixture() {
-    super::super::install_surfaces();
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
     let cases = TCLOO_DISPATCH_CASES;
     let registry = release_reg("tcl9.0");
     let mut failures = Vec::new();
@@ -718,12 +718,12 @@ fn tcloo_dispatch_pattern_fixture() {
 
 #[test]
 fn cross_file_constructor_dispatch_resolves() {
-    super::super::install_surfaces();
     // `[::Pin new] configure -node 5` where `Pin` is defined in another
     // file: the project's class cards supply the class, as the project
     // token query does. Without a provider the selector is not a method.
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::registry_invocation::source_structure::OriginalProjectClassCards;
+    super::super::install_surfaces();
     let library = Analyser::new().analyse(
         "oo::configurable create ::Pin { property node }\n",
         "tcl9.0",
@@ -757,7 +757,6 @@ fn cross_file_constructor_dispatch_resolves() {
 
 #[test]
 fn dict_map_in_return_dispatch_resolves() {
-    super::super::install_surfaces();
     // `return [dict map {k v} $coll {$v method …}]` — the loop is nested in
     // a command substitution, so the IR never surfaces it as a loop; the
     // syntactic scan still binds `v` to the collection element (SpiceGenTcl
@@ -766,6 +765,7 @@ fn dict_map_in_return_dispatch_resolves() {
     // namespace at runtime, where a relative command may be shadowed.
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
     let registry = release_reg("tcl9.0");
     let src = "oo::configurable create Pin { property node }\n\
                oo::class create Device {\n\
@@ -791,9 +791,9 @@ fn dict_map_in_return_dispatch_resolves() {
 
 #[test]
 fn malformed_braced_object_handle_does_not_resolve_a_method() {
-    super::super::install_surfaces();
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
     let registry = reg();
     let src = "oo::configurable create Pin { property node }\n\
                set p [Pin new]\n\

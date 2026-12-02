@@ -29,6 +29,7 @@ fn diagnostic_codes(result: &Value) -> Vec<&str> {
 
 #[test]
 fn analyse_reports_bidi_controls_as_security_without_w108_duplication() {
+    crate::install_surfaces();
     let source = "puts \"a\u{202e}b\"\n";
     let result = dispatch("analyze", &json!({ "source": source, "dialect": "tcl9.0" }))
         .expect("analyze tool");
@@ -43,6 +44,7 @@ fn analyse_reports_bidi_controls_as_security_without_w108_duplication() {
 
 #[test]
 fn validate_and_review_include_w305_in_the_security_group() {
+    crate::install_surfaces();
     let args = json!({ "source": "# \u{202e}hidden\n", "dialect": "tcl9.0" });
     let validate = dispatch("validate", &args).expect("validate tool");
     assert_eq!(
@@ -56,6 +58,7 @@ fn validate_and_review_include_w305_in_the_security_group() {
 
 #[test]
 fn event_order_deduplicates_repeated_handlers() {
+    crate::install_surfaces();
     let source = "when HTTP_REQUEST { return }\nwhen CLIENT_ACCEPTED {}\nwhen HTTP_REQUEST {}\n";
     let analysis = analyse(source, "f5-irules");
     let result = event_order_list(source, &analysis);

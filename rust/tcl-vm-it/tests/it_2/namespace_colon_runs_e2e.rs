@@ -82,6 +82,7 @@ fn run(src: &str) -> (bool, String, String) {
 /// `::foo::bar`, and a leading run is the global root.
 #[test]
 fn colon_run_call_resolves_like_double_colon() {
+    crate::install_surfaces();
     // tclsh8.6: `namespace eval foo {proc bar {} {return hi}}; foo:::bar` -> hi
     let (ok, res, _) = run("namespace eval foo {proc bar {} {return hi}}\nfoo:::bar");
     assert!(ok, "got: {res}");
@@ -96,6 +97,7 @@ fn colon_run_call_resolves_like_double_colon() {
 /// `rsplit_once` would derive the bogus namespace `foo:` and error).
 #[test]
 fn proc_with_colon_run_defines_collapsed_name() {
+    crate::install_surfaces();
     // tclsh8.6: defines ::foo::baz; `foo::baz` -> baz; info commands lists both.
     let (ok, res, _) = run("namespace eval foo {proc bar {} {}}\n\
          proc foo:::baz {} {return baz}\n\
@@ -109,6 +111,7 @@ fn proc_with_colon_run_defines_collapsed_name() {
 /// nested `proc` both retain the `:::` namespace.
 #[test]
 fn proc_body_in_literal_colon_namespace_keeps_its_namespace() {
+    crate::install_surfaces();
     // tclsh9.0.4: `::: {} :::`.
     let (ok, res, _) = run("namespace eval : {\
              proc p {} {\
@@ -125,6 +128,7 @@ fn proc_body_in_literal_colon_namespace_keeps_its_namespace() {
 /// `outer` is distinct from `outer` itself.
 #[test]
 fn nested_literal_colon_namespace_keeps_its_constructed_key() {
+    crate::install_surfaces();
     // tclsh9.0.4:
     // `::outer::: ::outer::: ::outer:::::p ::outer
     //  {::outer:::::: ::outer:::::: ::outer::::::::p ::outer:::}`.
@@ -149,6 +153,7 @@ fn nested_literal_colon_namespace_keeps_its_constructed_key() {
 /// the literal-colon segment already present in that context.
 #[test]
 fn relative_namespace_lookup_below_literal_colon_context_keeps_its_key() {
+    crate::install_surfaces();
     // tclsh9.0.4: `::outer::: {}`.
     let (ok, res, _) = run("namespace eval outer {namespace eval : {\
              namespace eval child {};\
@@ -163,6 +168,7 @@ fn relative_namespace_lookup_below_literal_colon_context_keeps_its_key() {
 /// token and simple tail, never by that rendering.
 #[test]
 fn colon_edge_command_bindings_do_not_collide() {
+    crate::install_surfaces();
     let (ok, res, _) = run("namespace eval a: {proc p {} {return from-a-colon}}\n\
          namespace eval a  {proc :p {} {return from-colon-p}}\n\
          list [namespace eval a: {p}] [namespace eval a {:p}] \\\n              [namespace eval a: {namespace which p}] \\\n              [namespace eval a {namespace which :p}]");
@@ -174,6 +180,7 @@ fn colon_edge_command_bindings_do_not_collide() {
 /// have the same Tcl-facing rendering.
 #[test]
 fn colon_edge_namespace_paths_do_not_collapse_in_the_live_index() {
+    crate::install_surfaces();
     let (ok, res, _) = run(
         "namespace eval {::a:} {namespace eval b {proc p {} {return LEFT}}}\n\
          namespace eval ::a {namespace eval :b {proc p {} {return RIGHT}}}\n\
@@ -191,6 +198,7 @@ fn colon_edge_namespace_paths_do_not_collapse_in_the_live_index() {
 /// remove the other's sidecars.
 #[test]
 fn colon_edge_rename_and_trace_ownership_is_token_stable() {
+    crate::install_surfaces();
     let (ok, res, _) = run("set log {}\n\
          proc rec {tag old new op} {lappend ::log [list $tag $old $new $op]}\n\
          namespace eval a: {\n\
@@ -219,6 +227,7 @@ fn colon_edge_rename_and_trace_ownership_is_token_stable() {
 /// in another live token has the same fully-qualified display spelling.
 #[test]
 fn colon_edge_namespace_deletion_and_recreation_are_isolated() {
+    crate::install_surfaces();
     let (ok, res, _) = run("namespace eval a: {proc p {} {return A}}\n\
          namespace eval a {proc :p {} {return B}}\n\
          namespace delete ::a:\n\
@@ -238,6 +247,7 @@ fn colon_edge_namespace_deletion_and_recreation_are_isolated() {
 /// retires both independent import edges.
 #[test]
 fn colon_edge_imports_keep_distinct_binding_identity() {
+    crate::install_surfaces();
     let (ok, res, _) = run(
         "namespace eval S {proc p {} {return S}; namespace export p}\n\
          namespace import ::S::p\n\
@@ -260,6 +270,7 @@ fn colon_edge_imports_keep_distinct_binding_identity() {
 /// the qualified namespace; both the `:::` and `::` spellings reach it.
 #[test]
 fn proc_with_trailing_run_defines_empty_named_command() {
+    crate::install_surfaces();
     // tclsh8.6: `proc quux::: {} {…}` defines ::quux:: ; `quux:::` and
     // `quux::` both call it; info commands lists `::quux::`.
     let (ok, res, _) = run("namespace eval quux {}\n\
@@ -272,6 +283,7 @@ fn proc_with_trailing_run_defines_empty_named_command() {
 /// A colon-run proc name whose namespace does not exist errors exactly as C.
 #[test]
 fn proc_colon_run_into_missing_namespace_errors() {
+    crate::install_surfaces();
     // tclsh8.6: can't create procedure "nosuch:::p": unknown namespace
     let (ok, msg, _) = run("proc nosuch:::p {} {}");
     assert!(!ok);
@@ -285,6 +297,7 @@ fn proc_colon_run_into_missing_namespace_errors() {
 /// collapsed namespace — registering the raw target would use an `a:::q` key.
 #[test]
 fn rename_through_colon_run_re_homes_the_proc() {
+    crate::install_surfaces();
     // tclsh8.6: `rename p6 dst6:::q` -> ::dst6::q, body runs in ::dst6.
     let (ok, res, _) = run("namespace eval dst6 {}\n\
          proc p6 {} {namespace current}\n\
@@ -300,6 +313,7 @@ fn rename_through_colon_run_re_homes_the_proc() {
 /// argument (a literal lookup would miss `a:::b`).
 #[test]
 fn namespace_exists_and_parent_collapse_runs() {
+    crate::install_surfaces();
     // tclsh8.6: exists a:::b -> 1 ; parent a:::b -> ::a
     let (ok, res, _) = run("namespace eval a::b {}\n\
          list [namespace exists a:::b] [namespace parent a:::b]");
@@ -312,6 +326,7 @@ fn namespace_exists_and_parent_collapse_runs() {
 /// `c::`/`c:::`.
 #[test]
 fn namespace_eval_trailing_run_creates_plain_namespace() {
+    crate::install_surfaces();
     // tclsh8.6: exists ::c9 -> 1 ; exists c9::: -> 1
     let (ok, res, _) = run("namespace eval c9::: {}\n\
          list [namespace exists ::c9] [namespace exists c9:::]");
@@ -328,6 +343,7 @@ fn namespace_eval_trailing_run_creates_plain_namespace() {
 /// lookup and before the lambda body is compiled.
 #[test]
 fn apply_namespace_canonicalises_separator_runs() {
+    crate::install_surfaces();
     // tclsh9.0.4: every spelling denotes ::foo, including the nested proc.
     for spelling in [":::foo", "::foo:::", "foo:::"] {
         let (ok, res, _) = run(&format!(
@@ -344,6 +360,7 @@ fn apply_namespace_canonicalises_separator_runs() {
 /// `namespace delete` collapses colon runs in its argument.
 #[test]
 fn namespace_delete_collapses_runs() {
+    crate::install_surfaces();
     // tclsh8.6: `namespace delete a:::b` removes ::a::b, keeps ::a.
     let (ok, res, _) = run("namespace eval a::b {}\n\
          namespace delete a:::b\n\
@@ -359,6 +376,7 @@ fn namespace_delete_collapses_runs() {
 // name.  The array cases ensure the run is consumed before the index opener.
 #[test]
 fn variable_substitution_consumes_colon_runs() {
+    crate::install_surfaces();
     let (ok, res, _) = run("namespace eval a {}\n\
          set ::a::b VALUE\n\
          set ::a::arr(k) ARRAY\n\
@@ -384,6 +402,7 @@ fn variable_substitution_consumes_colon_runs() {
 /// would match nothing and forget would error `unknown namespace`).
 #[test]
 fn import_and_forget_collapse_runs_in_patterns() {
+    crate::install_surfaces();
     // tclsh8.6: import ::src7:::im* imports imp; forget ::src7:::im* removes it.
     let (ok, res, _) = run(
         "namespace eval src7 {namespace export im*; proc imp {} {return I}}\n\
@@ -401,6 +420,7 @@ fn import_and_forget_collapse_runs_in_patterns() {
 /// on this shape (`rsplit_once("::").unwrap()` over `x`).
 #[test]
 fn forget_with_root_qualified_pattern_is_a_quiet_no_op() {
+    crate::install_surfaces();
     // tclsh8.6: imp stays imported (its origin is ::src7::imp, not ::imp).
     let (ok, res, _) = run(
         "namespace eval src7 {namespace export im*; proc imp {} {return I}}\n\
@@ -418,6 +438,7 @@ fn forget_with_root_qualified_pattern_is_a_quiet_no_op() {
 /// contract as command names (`TclGetNamespaceForQualName`, `tclNamesp.c`).
 #[test]
 fn qualified_variable_names_canonicalise_runs_and_require_parent_namespaces() {
+    crate::install_surfaces();
     // tclsh8.6/9.0: absolute and relative forms address the same canonical
     // variable; a missing parent is an error; a trailing run names the empty
     // variable in its parent namespace.
@@ -451,6 +472,7 @@ fn qualified_variable_names_canonicalise_runs_and_require_parent_namespaces() {
 /// namespace.
 #[test]
 fn import_global_builtin_keeps_absolute_marker() {
+    crate::install_surfaces();
     // tclsh8.6/9.0: the exact reproducer succeeds without an explicit export
     // (global builtins are not exported by default).  A second run exports it
     // so the resulting redirect is observable; `namespace qualifiers

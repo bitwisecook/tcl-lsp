@@ -87,6 +87,7 @@ fn eval(
 
 #[test]
 fn logical_eval_uses_fresh_words_without_native_pool_cache_or_layout() {
+    crate::install_surfaces();
     let (mut vm, output) = simulation(None);
     let completion = eval(
         &mut vm,
@@ -100,6 +101,7 @@ fn logical_eval_uses_fresh_words_without_native_pool_cache_or_layout() {
 
 #[test]
 fn logical_eval_requires_each_actual_provider_and_physical_core() {
+    crate::install_surfaces();
     for missing in [
         Missing::Eval,
         Missing::Words,
@@ -118,6 +120,7 @@ fn logical_eval_requires_each_actual_provider_and_physical_core() {
 
 #[test]
 fn logical_eval_keeps_data_inert_and_retains_partial_prefix_order() {
+    crate::install_surfaces();
     // tclsh 8.4.20, 8.6.18 and 9.0.4 print `prefix` and then report
     // `missing close-brace`.
     let (mut vm, output) = simulation(None);

@@ -19,14 +19,13 @@
 //! Original namespace Tail compiler and direct-worker counted-input controls.
 
 use crate::prelude::*;
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
 use tcl_syntax::value::ValueOps;
 
 #[test]
 // Native proof: naming.namespace.original-counted-qualifiers-compiler-and-runtime
 // docs/design/analysis/name-resolution-proofs/original-counted-qualifiers-compiler-and-runtime.md
 fn original_compiled_index_preserves_counted_single_bytes_and_native_units() {
+    crate::install_surfaces();
     // naming.namespace.original-counted-qualifiers-compiler-and-runtime
     // docs/design/analysis/name-resolution-proofs/original-counted-qualifiers-compiler-and-runtime.md
     let mut vm = crate::fixture::core(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());

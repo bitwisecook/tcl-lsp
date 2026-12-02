@@ -86,6 +86,7 @@ impl CompileService for RecordingCompiler {
 
 #[test]
 fn clock_read_compilation_executes_and_dynamic_options_dispatch() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     for (source, selector) in [
         ("clock clicks -mic", Some(1)),

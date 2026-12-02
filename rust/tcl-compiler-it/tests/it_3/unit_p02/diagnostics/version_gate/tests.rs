@@ -191,7 +191,6 @@ mod gated_option_conflict {
 
     #[test]
     fn a_retired_conflict_stops_being_enforced_but_a_deprecated_one_does_not() {
-        crate::install_surfaces();
         // Retirement is exclusive: the relationship is gone at 3.0…
         const RETIRED: &[tcl_registry::OptionRelation] = &[tcl_registry::OptionRelation {
             terms: &[
@@ -204,6 +203,7 @@ mod gated_option_conflict {
             ..tcl_registry::OptionRelation::DEFAULT
         }];
         const KEY: u64 = 0x7e57_c0f2;
+        crate::install_surfaces();
         let profile =
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
         let _registry = tcl_registry::registry_for_profile_with_overlay(profile, KEY, |registry| {

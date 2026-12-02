@@ -67,10 +67,10 @@ fn default_config(db: &TclDatabase) -> AnalyserConfig {
 
 #[test]
 fn clay_source_inventory_retains_exact_httpd_server_method_sites_1956() {
-    crate::common::install_surfaces();
     use tcl_compiler::analyser::Analyser;
     use tcl_lexer::{SourceImage, Span};
     use tcl_registry::definer::DefinitionMemberNamePurpose;
+    crate::common::install_surfaces();
 
     let corpus = std::env::var_os("TCLLIB_2_0_DIR")
         .map_or_else(|| repo_root().join("tmp/tcllib-2.0"), PathBuf::from);
@@ -175,8 +175,8 @@ fn compiler_check_memo_matches_uncached_graphops() {
 /// not establish source-read coverage; the separate audit records that limit.
 #[test]
 fn compiler_check_memo_matches_uncached_imap4_argc() {
-    crate::common::install_surfaces();
     use tcl_compiler::compiler_checks::DiagCode;
+    crate::common::install_surfaces();
 
     let dialect = "tcl8.6";
     let corpus = std::env::var_os("TCLLIB_2_0_DIR")
@@ -216,8 +216,8 @@ fn compiler_check_memo_matches_uncached_imap4_argc() {
 
 #[test]
 fn compiler_check_memo_matches_uncached_argc_t100_controls() {
-    crate::common::install_surfaces();
     use tcl_compiler::compiler_checks::DiagCode;
+    crate::common::install_surfaces();
 
     let dialect = "tcl8.6";
     let context = tcl_registry::model::ingress::static_context_for(dialect);
@@ -537,8 +537,8 @@ fn memo_checked(
 /// and `1` from `p` before and after the event fires).
 #[test]
 fn compiler_check_memo_matches_uncached_for_hidden_writes() {
-    crate::common::install_surfaces();
     use tcl_compiler::compiler_checks::DiagCode;
+    crate::common::install_surfaces();
     let dialect = "tcl8.6";
     let folds = |opts: &[tcl_compiler::optimiser::Optimisation]| {
         opts.iter().any(|o| {
@@ -590,8 +590,8 @@ fn compiler_check_memo_matches_uncached_for_hidden_writes() {
 /// `svc` is a second write that keeps IRULE4004 off `set svc foo`.
 #[test]
 fn compiler_check_memo_matches_uncached_for_irules_flow_checks() {
-    crate::common::install_surfaces();
     use tcl_compiler::compiler_checks::DiagCode;
+    crate::common::install_surfaces();
     let dialect = "f5-irules";
     let drawn = |src: &str, code: DiagCode| {
         let db = TclDatabase::default();
@@ -622,9 +622,9 @@ fn compiler_check_memo_matches_uncached_for_irules_flow_checks() {
 /// folds to what tclsh 8.6.18 prints under `LC_ALL=C` (`89 61`).
 #[test]
 fn a_declared_script_encoding_invalidates_and_admits_the_8x_fold() {
-    crate::common::install_surfaces();
     use tcl_compiler::compiler_checks::DiagCode;
     use tcl_registry::value_transfer::ScriptEncoding;
+    crate::common::install_surfaces();
     let dialect = "tcl8.6";
     let mut db = TclDatabase::default();
     let text = "puts [string range \"\u{c3}\u{89}abc\" 1 2]\n";

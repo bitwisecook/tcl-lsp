@@ -99,7 +99,6 @@ fn selected_scan_clauses_use_availability_and_original_keyword_values() {
 
 #[test]
 fn selected_scan_variable_elements_use_member_effect_and_written_offsets() {
-    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     const SUBCOMMANDS: &[tcl_registry::SubCommand] = &[tcl_registry::SubCommand {
@@ -111,6 +110,7 @@ fn selected_scan_variable_elements_use_member_effect_and_written_offsets() {
         }),
         ..tcl_registry::SubCommand::DEFAULT
     }];
+    crate::install_surfaces();
     let mut registry = tcl_registry::CommandRegistry::build_default();
     registry.insert(tcl_registry::CommandSpec {
         name: "search-path",

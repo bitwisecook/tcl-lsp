@@ -17,27 +17,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 mod tests {
-    #[allow(unused_imports)]
     use self::src_scope::*;
-    #[allow(unused_imports)]
     mod src_scope {
         pub use std::collections::HashMap;
-        pub use tcl_compiler::compilation_unit::FunctionUnit;
-        pub use tcl_compiler::ir::CommandBindingSites;
-        pub use tcl_compiler::ir::CommandTokens;
-        pub use tcl_compiler::ir::Module;
-        pub use tcl_compiler::registry_invocation::{
-            EffectiveCommandWords, EffectiveInvocationWord,
-        };
-        pub use tcl_compiler::ssa::{SsaSourceView, ValueKey};
+
+        pub use tcl_compiler::ssa::ValueKey;
         pub use tcl_compiler::taint::*;
-        pub use tcl_compiler::taint::{TaintColour, TaintLattice, TaintWarning};
-        pub use tcl_registry::{
-            CommandRegistry, resolved_invocation::AuthoredSourceDestructivePathArguments,
-        };
-        pub use tcl_source::words::SourceSite;
-        pub use tcl_source::words::WordExpr;
-        pub use tcl_source::words::WordPart;
+        pub use tcl_compiler::taint::{TaintLattice, TaintWarning};
+        pub use tcl_registry::CommandRegistry;
     }
     use std::sync::Arc;
     use tcl_compiler::analyser::ResolvedAnalysisInput;

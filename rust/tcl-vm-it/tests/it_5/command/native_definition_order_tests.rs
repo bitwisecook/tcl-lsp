@@ -40,6 +40,7 @@ fn row<'a>(capture: &'a str, case: usize, phase: &str) -> Vec<&'a str> {
 
 #[test]
 fn original_procedure_public_completions_match_all_eighteen_native_definition_windows() {
+    crate::install_surfaces();
     // naming.invocation.original-naming-argument-getter-and-effect-order
     // docs/design/analysis/name-resolution-proofs/invocation-original-naming-argument-getter-and-effect-order.md
     // Public worker and invocation code/result only: these values already have
@@ -137,6 +138,7 @@ fn original_procedure_public_completions_match_all_eighteen_native_definition_wi
 
 #[test]
 fn original_definition_guards_do_not_read_later_unselected_name_or_body_objects() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {

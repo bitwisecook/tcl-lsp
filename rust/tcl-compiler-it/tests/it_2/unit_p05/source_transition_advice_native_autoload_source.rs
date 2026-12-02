@@ -325,8 +325,8 @@ fn deferred_autoload_source_refuses_genuine_child_occupants_and_foreign_context(
 
 #[test]
 fn deferred_autoload_source_alias_child_requires_real_continuation() {
-    crate::install_surfaces();
     const CHILD: &str = "proc greet_helper {who} {return $who}; interp alias {} mypkg_autoloaded {} greet_helper world";
+    crate::install_surfaces();
     let prefix = Analyser::new().analyse(BROWSER_SOURCE, "tcl8.6");
     let load =
         tcl_compiler::registry_invocation::source_structure::original_project_source_load_at(

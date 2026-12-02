@@ -23,13 +23,13 @@ use super::*;
 
 #[test]
 fn logical_cross_namespace_candidates_use_actual_namespace_owners() {
-    crate::install_surfaces();
     fn erase_labels(scope: &mut Scope) {
         scope.name = "unrelated report".to_owned();
         for child in &mut scope.children {
             erase_labels(child);
         }
     }
+    crate::install_surfaces();
 
     let source =
         "namespace eval N {set {a{b}c} ONE; namespace eval Nested {set value TWO}}\nputs $";

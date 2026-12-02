@@ -453,12 +453,14 @@ fn original_sample_walk_keeps_actual_input_body_purpose_and_word_geometry() {
             .expect("the body's own statement");
         assert_eq!(child["command"], json!("\u{feff}greet"), "{dialect}");
         assert_eq!(
-            child["start"].as_u64().map(|start| start as usize),
+            child["start"]
+                .as_u64()
+                .map(|start| usize::try_from(start).unwrap()),
             sample.find("\u{feff}greet ${")
         );
         for word in tokens {
-            let start = word["start"].as_u64().expect("start") as usize;
-            let end = word["end"].as_u64().expect("end") as usize;
+            let start = usize::try_from(word["start"].as_u64().expect("start")).unwrap();
+            let end = usize::try_from(word["end"].as_u64().expect("end")).unwrap();
             assert_eq!(word["text"], json!(&sample[start..end]), "{dialect}");
         }
         let rebuilt: String = report["render"]

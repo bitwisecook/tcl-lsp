@@ -68,6 +68,7 @@ impl NativeCommand for RunCompiledFunction {
 
 #[test]
 fn reusable_module_is_revalidated_after_command_mutation() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     let module = BytecodeCompileService::default()
         .compile("expr {1+2}")
@@ -85,6 +86,7 @@ fn reusable_module_is_revalidated_after_command_mutation() {
 
 #[test]
 fn reusable_function_handle_is_revalidated_after_command_mutation() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     let handle = vm
         .compile_function("expr {1+2}")
@@ -102,6 +104,7 @@ fn reusable_function_handle_is_revalidated_after_command_mutation() {
 
 #[test]
 fn native_reentry_refreshes_function_handle_in_the_invoking_namespace() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     vm.register_native_command(
         "host_handle",
@@ -127,6 +130,7 @@ fn native_reentry_refreshes_function_handle_in_the_invoking_namespace() {
 
 #[test]
 fn native_reentry_recompiles_module_in_the_running_namespace() {
+    crate::install_surfaces();
     let profile = DialectProfile::plain_tcl();
     let module = BytecodeCompileService::default()
         .compile_script_for_profile(
@@ -159,6 +163,7 @@ fn native_reentry_recompiles_module_in_the_running_namespace() {
 
 #[test]
 fn native_reentry_rejects_a_bare_function_from_another_namespace() {
+    crate::install_surfaces();
     let profile = DialectProfile::plain_tcl();
     let function = BytecodeCompileService::default()
         .compile_script_for_profile(
@@ -202,6 +207,7 @@ fn reusable_consumers_revalidate_command_execution_traces() {
              trace add execution expr enter trace_expr",
         );
     }
+    crate::install_surfaces();
 
     let module = BytecodeCompileService::default()
         .compile("expr {1+2}")
@@ -236,6 +242,7 @@ fn reusable_consumers_revalidate_command_execution_traces() {
 
 #[test]
 fn hide_and_expose_lifecycle_mutations_revalidate_artifacts() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     let handle = vm
         .compile_function("expr {1+2}")
@@ -255,6 +262,7 @@ fn hide_and_expose_lifecycle_mutations_revalidate_artifacts() {
 
 #[test]
 fn unrelated_mutation_does_not_deoptimise_a_reusable_artifact() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     let handle = vm
         .compile_function("expr {1+2}")

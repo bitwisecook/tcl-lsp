@@ -360,10 +360,10 @@ fn logical_dispatch_projection_keeps_exact_targets_without_native_receipts() {
 
 #[test]
 fn logical_dispatch_projection_refuses_missing_changed_and_uninterpreted_owners() {
-    crate::install_surfaces();
     // naming.source.logical-original-operation-transfer
     // docs/design/analysis/name-resolution-proofs/logical-original-operation-transfer.md
     use tcl_compiler::command_binding::SourceCommandBindings;
+    crate::install_surfaces();
 
     let input = input();
     let actual = input.context_registry();

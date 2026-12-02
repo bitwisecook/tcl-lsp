@@ -55,11 +55,13 @@ fn cli_run_truncates_negative_division() {
 
 #[test]
 fn library_run_truncates_negative_division() {
+    crate::install_surfaces();
     assert_eq!(run_src(include_str!("progs/signed-div.bpftcl")), -31);
 }
 
 #[test]
 fn division_and_modulo_follow_operand_signs() {
+    crate::install_surfaces();
     for (a, b, q, r) in [
         (7, 2, 3, 1),
         (-7, 2, -3, -1),
@@ -219,4 +221,10 @@ fn out_of_bounds_access_is_an_error() {
     let prog = [ins(0x79, 2, R1, 0, 0), ins(0x61, R0, 2, 0, 0), exit()];
     let err = exec_on(&prog, &mut [0u8; 2]).unwrap_err();
     assert!(err.contains("out-of-bounds"), "{err}");
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

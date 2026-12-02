@@ -61,9 +61,19 @@ fn only_the_selected_when_header_body_enters_its_phase() {
 #[test]
 fn a_continued_body_line_is_not_taken_as_literal_geometry() {
     crate::install_surfaces();
-    // The cooked body (backslash-newline folded) has no literal source
-    // geometry; whatever the front end does, it stays a result, never a panic.
-    let _ = compile_module("when XDP {pass\\\n }\n");
+    // Inside braces Tcl folds a backslash-newline and the whitespace after it
+    // into one space, so the cooked body differs from its source bytes and
+    // has no literal geometry. The front end refuses such a body at its event
+    // word rather than map spans through text it does not hold; the same body
+    // on one line compiles.
+    let error = compile_module("when XDP {pass\\\n }\n").unwrap_err();
+    assert_eq!(error.code, BpfDiag::BadArity);
+    assert_eq!(
+        error.msg,
+        "when body requires unchanged original literal source"
+    );
+    assert_eq!(error.span.as_range(), 5..8);
+    compile_module("when XDP {pass }\n").expect("the one-line body compiles");
 }
 
 #[test]

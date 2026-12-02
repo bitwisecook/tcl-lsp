@@ -54,6 +54,7 @@ repository = "https://github.com/bitwisecook/tcl-lsp"
 crate-type = ["cdylib"]
 
 [dependencies]
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-explorer = { path = "../tcl-explorer" }
 tcl-spectcl = { path = "../tcl-spectcl" }
 serde_json = "1"

@@ -18,11 +18,6 @@
 
 //! VM artifact admission and command-currency controls, independent of Tcl oracles.
 
-#[allow(unused_imports)]
-use crate::prelude::*;
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
-
 use tcl_runtime_api::PackFactStamp;
 
 use tcl_vm::Vm;

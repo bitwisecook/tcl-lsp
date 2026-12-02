@@ -69,10 +69,10 @@ fn original_declared_words_keep_roles_provenance_and_direct_ordinals() {
 
 #[test]
 fn original_declared_script_bodies_keep_source_roles_without_timing_authority() {
-    crate::install_surfaces();
     // naming.core.original-comment-source-context
     // docs/design/analysis/name-resolution-proofs/core-original-comment-source-context.md
     use tcl_compiler::registry_invocation::OriginalSourceScriptPurpose;
+    crate::install_surfaces();
     let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub hold {?kind? script:body}\n# tcl-lsp: stubs-end\nhold {\n# café 😀 \\\nputs hidden\n}";
     for profile in ["tcl8.6", "tcl9.0", "tcl"] {
         let analysis = Analyser::new().analyse(source, profile);
@@ -113,10 +113,10 @@ fn original_declared_script_bodies_keep_source_roles_without_timing_authority() 
 
 #[test]
 fn original_declared_script_bodies_refuse_dynamic_cooked_and_shadowed_geometry() {
-    crate::install_surfaces();
     // naming.core.original-comment-source-context
     // docs/design/analysis/name-resolution-proofs/core-original-comment-source-context.md
     use tcl_compiler::registry_invocation::OriginalSourceScriptPurpose;
+    crate::install_surfaces();
     for suffix in [
         "hold $script",
         "hold [list x]",
@@ -238,12 +238,12 @@ fn logical_receipt_at(
 
 #[test]
 fn original_declared_words_retain_qualified_and_nested_procedure_scope() {
-    crate::install_surfaces();
     // naming.source.original-declared-command-word-contract
     // docs/design/analysis/name-resolution-proofs/source-original-declared-command-word-contract.md
     use tcl_compiler::command_binding::{
         OriginalDeclaredSourceBodyFrame, OriginalDeclaredSourceObligation,
     };
+    crate::install_surfaces();
     let prefix = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub check {value}\n# tcl-lsp: stubs-end\n# tcl-lsp: stubs-begin\n# tcl-lsp: stub ::N::check {expression:expr}\n# tcl-lsp: stubs-end\n";
     for definition in [
         "proc ::N::p {} {check {$value + 1}}",
@@ -320,10 +320,10 @@ fn original_declared_body_scope_keeps_global_fallback_without_root_stamping() {
 
 #[test]
 fn original_declared_words_retain_static_namespace_source_ancestry() {
-    crate::install_surfaces();
     // naming.source.original-declared-command-word-contract
     // docs/design/analysis/name-resolution-proofs/source-original-declared-command-word-contract.md
     use tcl_compiler::command_binding::OriginalDeclaredSourceBodyFrame;
+    crate::install_surfaces();
     for (definition, expected) in [
         ("namespace eval ::N {check {$value + 1}}", vec!["N"]),
         (

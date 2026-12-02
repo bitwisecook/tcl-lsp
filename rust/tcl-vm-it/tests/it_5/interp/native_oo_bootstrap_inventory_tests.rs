@@ -60,6 +60,7 @@ fn assert_original_oo_factory(
 
 #[test]
 fn original_oo_bootstrap_inventory_keeps_roles_methods_and_namespace_currency() {
+    crate::install_surfaces();
     // Implementation contract: naming.runtime.native-tcloo-class-capability
     // docs/design/analysis/name-resolution-proofs/native-tcloo-class-capability.md
     // Native proof: naming.tcloo.bootstrap-factory-and-support-allocations

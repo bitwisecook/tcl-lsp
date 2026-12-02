@@ -148,10 +148,6 @@ fn available_carries_a_package_requirement_at_command_scope() {
     );
 }
 
-fn context_for(environment: &str) -> &'static tcl_registry::model::ResolvedContext {
-    tcl_registry::model::ingress::static_document_context_for(environment)
-}
-
 /// Q3: `f5-bigip` leaves the Tcl axis, so it is never an `available`
 /// provider — and an unknown provider is reported, not guessed at.
 #[test]

@@ -28,6 +28,7 @@ fn text(vm: &mut Vm, script: &str) -> String {
 
 #[test]
 fn original_vm_rename_missing_source_does_not_reach_destination_string() {
+    crate::install_surfaces();
     let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile("tcl9.0"));
     assert_eq!(
         text(
@@ -40,6 +41,7 @@ fn original_vm_rename_missing_source_does_not_reach_destination_string() {
 
 #[test]
 fn original_vm_rename_moves_same_record_and_formats_an_integer_destination_without_the_host() {
+    crate::install_surfaces();
     // tclsh 8.6.18 and 9.0.4.
     let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile("tcl9.0"));
     let destination = Value::int(42);

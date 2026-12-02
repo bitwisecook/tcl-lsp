@@ -65,6 +65,7 @@ fn assert_releases(releases: &[TclVersion], src: &str, expected: &str) {
 /// `uplevel` and proc frames out through the resume command.
 #[test]
 fn error_after_resume_inside_uplevel_keeps_its_trace() {
+    crate::install_surfaces();
     assert_releases(
         &COROUTINE_RELEASES,
         r#"proc e4 {} { uplevel 1 { yield; error boom4 } }
@@ -78,6 +79,7 @@ list [catch c4 m o] $m [string match {boom4*("uplevel" body line 1)*(procedure "
 /// the coroutine, in errorInfo and in TIP 348's `-errorstack`.
 #[test]
 fn error_after_resume_keeps_the_coroutine_frames() {
+    crate::install_surfaces();
     assert_releases(
         &COROUTINE_RELEASES,
         r#"proc helper2 {} { error boom2 }
@@ -92,6 +94,7 @@ list [catch c2 m o] $m [string match {boom2*while executing*"error boom2*(proced
 /// the `coroutine` command's own.
 #[test]
 fn error_in_coroutine_creation_keeps_its_trace() {
+    crate::install_surfaces();
     assert_releases(
         &COROUTINE_RELEASES,
         r#"proc boom {} { error early }
@@ -104,6 +107,7 @@ list [catch {coroutine c1 boom} m o] $m [string match {early*(procedure "boom" l
 /// coroutine's, then its caller's frames follow.
 #[test]
 fn resume_command_logs_its_own_frame() {
+    crate::install_surfaces();
     assert_releases(
         &COROUTINE_RELEASES,
         r#"proc caller {} { cc }
@@ -117,6 +121,7 @@ list [catch caller m o] [string match {boom5*error boom5*invoked from within*"cc
 /// into the trace of a later error.
 #[test]
 fn caught_error_inside_the_coroutine_leaves_the_resumer_clean() {
+    crate::install_surfaces();
     assert_releases(
         &COROUTINE_RELEASES,
         r#"coroutine cx apply {{} { catch {error inner}; yield ok; error outer }}
@@ -129,6 +134,7 @@ list [catch cx m o] $m [string match {outer*error outer*"cx"} [dict get $o -erro
 /// so the coroutine's own `catch` takes it and the coroutine runs on.
 #[test]
 fn injected_error_is_raised_at_the_yield() {
+    crate::install_surfaces();
     assert_releases(
         &INJECT_RELEASES,
         r"proc bad {args} { error injected }
@@ -143,6 +149,7 @@ list [c] [info commands c] [c] [info commands c]",
 /// completed and the coroutine's own frames, then the resume command.
 #[test]
 fn uncaught_injected_error_keeps_both_traces() {
+    crate::install_surfaces();
     assert_releases(
         &INJECT_RELEASES,
         r#"proc bad {args} { error injected }
@@ -158,6 +165,7 @@ list [catch c m o] $m [info commands c] [string match {injected*(procedure "bad"
 /// enclosing loop breaks, and outside a loop `continue` is the usual error.
 #[test]
 fn injected_break_and_continue_complete_at_the_yield() {
+    crate::install_surfaces();
     assert_releases(
         &INJECT_RELEASES,
         r"coroutine c apply {{} { while 1 { yield x }; return out }}

@@ -25,7 +25,8 @@
 #![forbid(unsafe_code)]
 
 fn main() -> std::process::ExitCode {
-    tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
     let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
     if args
         .get(1)

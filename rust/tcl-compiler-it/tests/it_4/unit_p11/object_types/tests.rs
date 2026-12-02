@@ -331,8 +331,8 @@ fn registry_naming_factory_handles() {
 
 #[test]
 fn normal_callable_return_types_do_not_require_a_tcloo_class() {
-    crate::install_surfaces();
     use crate::unit_support::provider_fixtures::Provider;
+    crate::install_surfaces();
     for (prelude, providers, expected) in [
         (
             "",
@@ -427,8 +427,8 @@ fn normal_return_type_receipts_do_not_follow_a_reused_proc_name() {
 
 #[test]
 fn normal_naming_factory_candidates_require_the_actual_loaded_handler() {
-    crate::install_surfaces();
     use crate::unit_support::provider_fixtures::Provider;
+    crate::install_surfaces();
     let create = "package require struct::graph\nstruct::graph g\n";
     let (registry, loaded) = provided_unit(create, &[Provider::Graph]);
     let candidates = object_handle_classes(&loaded, &registry);
@@ -453,8 +453,8 @@ fn normal_naming_factory_candidates_require_the_actual_loaded_handler() {
 
 #[test]
 fn retained_procedure_factory_candidates_do_not_require_an_executable_unit() {
-    crate::install_surfaces();
     use crate::unit_support::provider_fixtures::Provider;
+    crate::install_surfaces();
     for (prelude, providers, expected) in [
         ("", vec![Provider::Graph], true),
         ("", vec![], false),

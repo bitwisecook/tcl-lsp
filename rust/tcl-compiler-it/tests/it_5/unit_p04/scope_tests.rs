@@ -28,7 +28,6 @@ mod scope_tree;
 
 use tcl_compiler::analyser::scope::*;
 use tcl_compiler::analyser::types::ScopeKind;
-use tcl_compiler::analyser::types::VarDef;
 use tcl_lexer::Span;
 
 use tcl_compiler::analyser::state::Analyser;
@@ -47,16 +46,4 @@ fn make_analyser_with_namespace(ns_name: &str) -> Analyser {
         .children
         .push(Scope::new(ScopeKind::Namespace, ns_name));
     a
-}
-
-fn var(name: &str, def_span: Span) -> VarDef {
-    VarDef {
-        name: name.to_string(),
-        definition_span: def_span,
-        references: Vec::new(),
-        warn_if_unused: false,
-        array_indices: std::collections::BTreeSet::new(),
-        link_target: None,
-        link_target_span: None,
-    }
 }

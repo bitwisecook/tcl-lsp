@@ -70,6 +70,7 @@ fn assert_releases(releases: &[TclVersion], src: &str, expected: &str) {
 /// `return` one level out: the calling procedure returns there.
 #[test]
 fn return_code_return_is_absorbed_by_the_next_procedure() {
+    crate::install_surfaces();
     assert_releases(
         &ALL_RELEASES,
         r"proc inner {} {return -code return x}
@@ -82,6 +83,7 @@ list [catch outer m] $m",
 /// `-level 2` carries the return out through two procedure boundaries.
 #[test]
 fn return_level_two_is_absorbed_two_procedures_out() {
+    crate::install_surfaces();
     assert_releases(
         &FROM_8_5,
         r"proc p3 {} {return -code return -level 2 y}
@@ -95,6 +97,7 @@ list [catch oo3 m] $m",
 /// A substituted command completing with `TCL_RETURN` returns its caller.
 #[test]
 fn substituted_return_code_return_returns_the_caller() {
+    crate::install_surfaces();
     assert_releases(
         &ALL_RELEASES,
         r#"proc p {} {return -code return x}
@@ -108,6 +111,7 @@ list [o] [o2]"#,
 /// The options of that completion are a plain `return`'s.
 #[test]
 fn return_code_return_options_are_a_plain_return() {
+    crate::install_surfaces();
     assert_releases(
         &FROM_8_5,
         r"proc p {} {return -code return x}
@@ -121,6 +125,7 @@ w",
 /// plain return, which returns the procedure that resumed it.
 #[test]
 fn coroutine_body_return_code_return_reaches_the_resumer_as_return() {
+    crate::install_surfaces();
     assert_releases(
         &FROM_8_6,
         r#"proc body {} { yield; return -code return x }

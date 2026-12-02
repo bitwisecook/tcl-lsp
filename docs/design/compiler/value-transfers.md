@@ -3027,7 +3027,7 @@ multi-element Tcl list.
 **BPF-Tcl is a different language.** [ebpf-backend.md](ebpf-backend.md)
 defines it as a statically typed language using Tcl syntax with its own IR
 and restricted operations, and the registry already carries `BpfOpSpec`
-(`rust/tcl-registry/src/bpf_op.rs`; `commands/bpf/loop_.rs` declares
+(`rust/tcl-registry/src/bpf_op.rs`; `rust/tcl-lib-bpf/src/loop_.rs` declares
 `BpfOpSpec::structural(BpfOpKind::LoopMacro)`). Signed division truncates
 towards zero in BPF, so `-7 / 2` is `-3`, where Tcl floors to `-4`.
 Constant evaluation therefore selects a *language-semantic profile* —
@@ -3119,7 +3119,7 @@ unit-level lattice evaluates.
 - `rust/tcl-registry/src/native_lowering.rs` — `NativeLowering`, `CellUpdate`, the operation the value projection derives from
 - `rust/tcl-registry/src/hooks.rs`, `return_type.rs` — `ReturnTypeHookId` and the intrep-guaranteeing return-type algorithms
 - `rust/tcl-registry/src/literal_validation.rs` — `LiteralArgumentValidator`, the validation pattern
-- `rust/tcl-registry/src/bpf_op.rs`, `commands/bpf/loop_.rs` — `BpfOpSpec`, the BPF descriptor
+- `rust/tcl-registry/src/bpf_op.rs`, `rust/tcl-lib-bpf/src/loop_.rs` — `BpfOpSpec`, the BPF descriptor
 - `rust/tcl-compiler/src/sccp.rs` — the purpose-aware solver projections `execution_value_facts` / `semantic_value_facts`, typed `evaluate_defs_under` / `evaluate_def_dispatch` and their `LatticeDriver`, `evaluate_branch`, `ExistenceRun`, `existence_refinements`, `enumerate_loops`, `start_state`, `catch_body_answer`, `parse_literal_value`, `TraceInputs`
 - `rust/tcl-compiler/src/const_subst.rs` — `ConstSubstCtx`, `ResolvedConstSubst` and its `command_bindings`
 - `rust/tcl-compiler/src/analyses.rs` — `LatticeValue`, `ConstValue`, `MAX_CONSTSET_SIZE`
@@ -3159,7 +3159,7 @@ unit-level lattice evaluates.
 - `rust/tcl-compiler/src/sccp.rs` — `evaluate_def_incr_*`, `evaluate_def_assign_value_folds_*`, `evaluate_def_foreach_*`: the dispatcher's arms
 - `rust/tcl-compiler/src/optimiser/branch_folding.rs` — `switch_dispatch_branches_are_skipped`
 - `rust/tcl-compiler/src/optimiser/propagation.rs` — `o103_folds_implicit_return_proc_cmd_subst`, `o103_folds_arg_sensitive_passthrough_cmd_subst`
-- `rust/tcl-registry/tests/it_4/differential_fold.rs` — every fold against a real `tclsh`
+- `rust/tcl-registry-it/tests/it_4/differential_fold.rs` — every fold against a real `tclsh`
 - `rust/tcl-spectcl-it/tests/it_4/analyser_hooks.rs` — the pinned-set shape
 - `rust/tcl-compiler/src/analyser/diagnostics/tests.rs` — `info_exists_*`, `emit_cfg_ssa_diagnostics_w210_*`, `emit_cfg_ssa_diagnostics_w213_*`, `w102_*`: the existence, read-before-set, and template-word answers
 - `rust/tcl-compiler/src/sccp.rs` — `existence_fold_abstains_*`, `upframe_body_models_*`, `sccp_folds_post_loop_branch_via_static_summary`

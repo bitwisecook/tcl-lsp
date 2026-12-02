@@ -49,9 +49,9 @@ fn analyse(src: &str) -> ProcEscapeSummary {
 
 #[test]
 fn deeply_nested_if_survives_escape_walk() {
-    crate::install_surfaces();
     const DEPTH: usize = 1000;
     const STACK_SIZE: usize = 64 * 1024 * 1024;
+    crate::install_surfaces();
     let mut src = String::new();
     for _ in 0..DEPTH {
         src.push_str("if {1} {\n");
@@ -232,8 +232,8 @@ fn uplevel_global_does_not_escape_current_frame_local() {
 
 #[test]
 fn population_info_level_records_info_barrier() {
-    crate::install_surfaces();
     use tcl_compiler::var_escape::types::BarrierKind;
+    crate::install_surfaces();
     let s = analyse("info level");
     assert!(s.dynamic_barrier());
     assert_eq!(s.barriers.len(), 1, "barriers={:?}", s.barriers);
@@ -243,8 +243,8 @@ fn population_info_level_records_info_barrier() {
 
 #[test]
 fn population_info_exists_records_per_name_reason() {
-    crate::install_surfaces();
     use tcl_compiler::var_escape::types::EscapeReasonKind;
+    crate::install_surfaces();
     let s = analyse("info exists myvar");
     assert!(s.is_frame("myvar"));
     let reasons = s.tag_reasons.get("myvar").expect("myvar reasons");
@@ -255,8 +255,8 @@ fn population_info_exists_records_per_name_reason() {
 
 #[test]
 fn population_upvar_records_upvar_source_reason() {
-    crate::install_surfaces();
     use tcl_compiler::var_escape::types::EscapeReasonKind;
+    crate::install_surfaces();
     let s = analyse("upvar 1 caller_x x");
     assert!(s.is_frame("x"));
     let reasons = s.tag_reasons.get("x").expect("x reasons");
@@ -270,8 +270,8 @@ fn population_upvar_records_upvar_source_reason() {
 
 #[test]
 fn population_dynamic_upvar_records_upvar_barrier() {
-    crate::install_surfaces();
     use tcl_compiler::var_escape::types::BarrierKind;
+    crate::install_surfaces();
     let s = analyse("upvar $level caller_x x");
     assert!(s.dynamic_barrier());
     assert!(
@@ -283,8 +283,8 @@ fn population_dynamic_upvar_records_upvar_barrier() {
 
 #[test]
 fn population_eval_dynamic_records_eval_barrier() {
-    crate::install_surfaces();
     use tcl_compiler::var_escape::types::BarrierKind;
+    crate::install_surfaces();
     let s = analyse("eval $body");
     assert!(s.dynamic_barrier());
     assert!(

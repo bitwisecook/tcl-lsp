@@ -4,7 +4,7 @@
 Inputs (from one BIG-IP build; the model files stay outside the repository):
   --model             model.json from build-irule-model.py
   --grammar           grammar.json from render-irule-grammar.tcl
-  --registry          output of `cargo run -p tcl-registry --example dump_irules_surface`
+  --registry          output of `cargo run -p tcl-registry-it --example dump_irules_surface`
                       fed with every name in the model
   --registry-events   output of `dump_specs meta-events-props`
   --registry-specs    output of `dump_specs irules`

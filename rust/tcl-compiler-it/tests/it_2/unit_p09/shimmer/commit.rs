@@ -16,30 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-pub(crate) use tcl_compiler::shimmer::commit::*;
-
 mod tests {
-    #[allow(unused_imports)]
     use self::src_scope::*;
-    #[allow(unused_imports)]
     mod src_scope {
-        pub use std::collections::{HashMap, HashSet};
-        pub use tcl_compiler::analyses::LatticeValue;
-        pub use tcl_compiler::cfg::{BlockId, Function as CfgFunction, Terminator};
-        pub use tcl_compiler::expr_ast::{BinOp, ExprNode};
+
         pub use tcl_compiler::ir::Statement;
-        pub use tcl_compiler::sccp::cfg_order;
+
         pub use tcl_compiler::shimmer::commit::*;
-        pub use tcl_compiler::shimmer::hints::is_pure_value;
-        pub use tcl_compiler::shimmer::hints::{inert_effective_args, is_numeric_compatible};
-        pub use tcl_compiler::ssa::{SsaFunction, Symbol, ValueKey};
-        pub use tcl_compiler::types::{TypeKind, TypeLattice};
-        pub use tcl_compiler::value_transfer::FoldedType;
-        pub use tcl_lexer::Span;
-        pub use tcl_registry::value_transfer::RepresentationEvidence;
-        pub use tcl_registry::{CommandRegistry, TclType};
-        pub use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
+
+        pub use tcl_registry::TclType;
     }
     use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::CommandRegistry;
@@ -61,7 +46,7 @@ mod tests {
             tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
         let unit = crate::unit_p09::shimmer::retained_representation_unit(
             "proc f {} {set value PLAIN; set {$value} 8; incr {$value}; set é PLAIN; set {é(} 3; incr {é(}}; f",
-            std::sync::Arc::clone(&context),
+            &context,
         );
         let function = unit.function("::f").expect("original procedure");
         let commitments = crate::unit_p09::shimmer::first_use_commitments_for_function(
@@ -88,7 +73,7 @@ mod tests {
         for (amount, reads_step) in [("$step", true), ("\"$step\"", true), ("{$step}", false)] {
             let unit = crate::unit_p09::shimmer::retained_representation_unit(
                 &format!("proc f {{}} {{set value 0; set step PLAIN; incr value {amount}}}; f"),
-                std::sync::Arc::clone(&context),
+                &context,
             );
             let function = unit.function("::f").expect("actual original procedure");
             let step = function.ssa.var_symbol("step").expect("actual scalar step");

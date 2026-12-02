@@ -19,25 +19,9 @@
 //! Moved from `tcl-compiler/src/analyser/types/original_linked_member.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
-use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::analyser::types::ClassDef;
 use tcl_compiler::analyser::types::MemberSide;
-use tcl_compiler::analyser::types::OriginalSourceMethodMetadata;
-use tcl_compiler::analyser::types::Scope;
 
 use tcl_compiler::analyser::types::*;
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords;
-use tcl_compiler::registry_invocation::source_structure::source_registry_words_at;
-
-use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
-use tcl_lexer::NativeWord;
-use tcl_lexer::SourceImage;
-use tcl_lexer::Span;
-use tcl_syntax::naming::native_oo_link_alias_geometry;
-use tcl_syntax::naming::native_oo_link_call_geometry;
-use tcl_syntax::word_rules::WordValueRules;
 
 use tcl_compiler::analyser::Analyser;
 

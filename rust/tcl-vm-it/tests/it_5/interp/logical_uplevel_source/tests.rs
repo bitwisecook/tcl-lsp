@@ -80,6 +80,7 @@ fn uplevel(
 
 #[test]
 fn authored_uplevel_uses_fresh_words_without_a_native_literal_pool() {
+    crate::install_surfaces();
     let (mut vm, output) = simulation(true, true);
     let completion = uplevel(
         &mut vm,
@@ -93,6 +94,7 @@ fn authored_uplevel_uses_fresh_words_without_a_native_literal_pool() {
 
 #[test]
 fn authored_uplevel_requires_each_explicit_provider_before_execution() {
+    crate::install_surfaces();
     for (eval, words) in [(false, true), (true, false)] {
         let (mut vm, output) = simulation(eval, words);
         let reached = uplevel(&mut vm, b"puts -nonewline forbidden");

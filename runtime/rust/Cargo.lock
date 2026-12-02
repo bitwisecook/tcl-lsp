@@ -311,6 +311,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-catalogue"
+version = "0.1.0"
+dependencies = [
+ "tcl-lib-bpf",
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-cmd-core"
 version = "0.1.0"
 dependencies = [
@@ -387,6 +395,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-lib-bpf"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-native-model"
 version = "0.1.0"
 dependencies = [
@@ -450,6 +466,7 @@ dependencies = [
  "crc32fast",
  "flate2",
  "tcl-bytecode-tables",
+ "tcl-catalogue",
  "tcl-cmd-core",
  "tcl-core-types",
  "tcl-dialect",

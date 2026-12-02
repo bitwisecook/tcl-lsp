@@ -52,8 +52,8 @@ fn configured_taint_checks_consume_the_solve_original_module_owner() {
 /// memoised diagnostics equal a fresh uncached build at every step.
 #[test]
 pub(super) fn taint_cascade_matches_uncached_under_edits() {
-    crate::common::install_surfaces();
     use salsa::Setter as _;
+    crate::common::install_surfaces();
     let dialect = "tcl8.6";
     // A passthrough callee feeding a destructive sink in a caller, plus an
     // unrelated proc — exercises return-passthrough taint transfer and the

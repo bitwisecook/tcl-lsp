@@ -55,6 +55,7 @@ mod tests {
     /// as the pinned releases report them.
     #[test]
     fn compiled_scalars_preserve_forty_one_native_original_header_windows() {
+        crate::install_surfaces();
         let mut windows = 0;
         for (engine, table) in SCALAR_COMPILATION_FIXTURES {
             let mut vm =

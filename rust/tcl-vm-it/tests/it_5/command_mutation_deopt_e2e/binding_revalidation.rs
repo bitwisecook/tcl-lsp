@@ -22,6 +22,7 @@ use super::*;
 
 #[test]
 fn namespaced_builtin_shadow_invalidates_future_proc_compilation() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -36,6 +37,7 @@ fn namespaced_builtin_shadow_invalidates_future_proc_compilation() {
 
 #[test]
 fn forgotten_import_revalidates_a_compiled_proc_binding() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -57,6 +59,7 @@ fn forgotten_import_revalidates_a_compiled_proc_binding() {
 
 #[test]
 fn namespace_teardown_revalidates_a_cached_eval_binding() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -75,6 +78,7 @@ fn namespace_teardown_revalidates_a_cached_eval_binding() {
 
 #[test]
 fn untouched_builtin_keeps_normal_result() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(&mut vm, "proc p {} {set x [expr {1+2}]; return $x}");
     assert_eq!(eval_ok(&mut vm, "p"), "3");
@@ -82,6 +86,7 @@ fn untouched_builtin_keeps_normal_result() {
 
 #[test]
 fn active_proc_frame_redispatches_after_nested_command_mutation() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     let compiled = BytecodeCompileService::default()
         .compile("proc p {} {mutate; set x [expr {1+2}]; return $x}")
@@ -107,6 +112,7 @@ fn active_proc_frame_redispatches_after_nested_command_mutation() {
 
 #[test]
 fn fused_expr_keeps_its_entered_token_when_an_operand_mutates_expr() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -127,6 +133,7 @@ fn fused_expr_keeps_its_entered_token_when_an_operand_mutates_expr() {
 
 #[test]
 fn active_return_expr_redispatches_after_nested_command_mutation() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -141,6 +148,7 @@ fn active_return_expr_redispatches_after_nested_command_mutation() {
 
 #[test]
 fn active_catch_body_redispatches_after_nested_command_mutation() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -155,6 +163,7 @@ fn active_catch_body_redispatches_after_nested_command_mutation() {
 
 #[test]
 fn active_nested_try_body_redispatches_after_nested_command_mutation() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -169,6 +178,7 @@ fn active_nested_try_body_redispatches_after_nested_command_mutation() {
 
 #[test]
 fn active_proc_frame_revalidates_a_cfg_consumed_while_head() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     let compiled = BytecodeCompileService::default()
         .compile("proc p {} {mutate; while {0} {}}")
@@ -208,6 +218,7 @@ fn active_proc_frame_revalidates_a_cfg_consumed_while_head() {
 
 #[test]
 fn stale_constant_if_boundary_replays_only_the_owning_command() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -221,6 +232,7 @@ fn stale_constant_if_boundary_replays_only_the_owning_command() {
 
 #[test]
 fn replacement_delete_trace_reentry_cannot_acknowledge_the_preinstall_epoch() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -239,6 +251,7 @@ fn replacement_delete_trace_reentry_cannot_acknowledge_the_preinstall_epoch() {
 
 #[test]
 fn active_proc_frame_redispatches_after_namespace_path_mutation() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -258,6 +271,7 @@ fn active_proc_frame_redispatches_after_namespace_path_mutation() {
 
 #[test]
 fn fused_expr_alias_uses_the_alias_binding_identity() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     let compiled = BytecodeCompileService::default()
         .compile("interp alias {} e {} expr; proc p {} {set x [e {1+2}]; return $x}")
@@ -287,6 +301,7 @@ fn fused_expr_alias_uses_the_alias_binding_identity() {
 
 #[test]
 fn fused_expr_alias_tracks_its_source_implementation() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,

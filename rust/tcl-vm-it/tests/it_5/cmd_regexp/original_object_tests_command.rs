@@ -19,7 +19,6 @@
 //! `cmd_regexp::original_object_tests`, through the VM's public API.
 
 use crate::prelude::*;
-#[allow(unused_imports)]
 use crate::unit_prelude::*;
 use std::cell::RefCell;
 use tcl_syntax::native_object::NativeObjectCacheSnapshot as Cache;

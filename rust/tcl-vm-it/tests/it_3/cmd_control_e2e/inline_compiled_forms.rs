@@ -29,6 +29,7 @@ use super::*;
 /// was one `invokeStk1` and `x` never reached the local table.
 #[test]
 fn a_catch_body_write_is_visible_after_the_catch() {
+    crate::install_surfaces();
     assert_eq!(run("proc f {} { catch {set x 42}; return $x }; f").1, "42");
     assert_eq!(run("proc g {} { catch {incr n 2}; return $n }; g").1, "2");
     assert_eq!(
@@ -41,6 +42,7 @@ fn a_catch_body_write_is_visible_after_the_catch() {
 /// nothing the body did not reach is defined.
 #[test]
 fn an_inlined_catch_still_catches() {
+    crate::install_surfaces();
     assert_eq!(run("proc f {} { catch {error boom} }; f").1, "1");
     assert_eq!(
         run("proc f {} { catch {error boom} m; return $m }; f").1,
@@ -60,6 +62,7 @@ fn an_inlined_catch_still_catches() {
 /// `catch`'s own value is its return code, in every position.
 #[test]
 fn catch_returns_its_code_wherever_it_sits() {
+    crate::install_surfaces();
     assert_eq!(run("proc f {} { catch {set q 1} }; f").1, "0");
     assert_eq!(run("proc f {} { catch {set q 1}; set z 2 }; f").1, "2");
     assert_eq!(
@@ -77,6 +80,7 @@ fn catch_returns_its_code_wherever_it_sits() {
 /// compiles a top-level `catch {set a 1} m o` to a plain `invokeStk`.
 #[test]
 fn a_top_level_catch_is_not_inlined() {
+    crate::install_surfaces();
     assert_eq!(run("catch {set a 1} m o; set m").1, "1");
     assert_eq!(run("catch {error boom} m; set m").1, "boom");
 }
@@ -88,6 +92,7 @@ fn a_top_level_catch_is_not_inlined() {
 /// procedure, against our previous `invokeStk1`.
 #[test]
 fn statement_position_info_exists_answers_like_tclsh() {
+    crate::install_surfaces();
     assert_eq!(run("proc f {} { info exists pub }; f").1, "0");
     assert_eq!(run("proc f {} { set pub 1; info exists pub }; f").1, "1");
     // Not the last statement: the value is discarded, the next one stands.
@@ -101,6 +106,7 @@ fn statement_position_info_exists_answers_like_tclsh() {
 /// procedure there is no slot, and a qualified name is not a frame local.
 #[test]
 fn info_exists_without_a_slot_stays_dispatched() {
+    crate::install_surfaces();
     assert_eq!(run("info exists nope; set x 1").1, "1");
     assert_eq!(run("set ::gv 1; proc f {} { info exists ::gv }; f").1, "1");
     // A braced name resolves once and is not substituted again.
@@ -118,6 +124,7 @@ fn info_exists_without_a_slot_stays_dispatched() {
 /// byte-identical to tclsh 9.0.4, which pops after each non-final command.
 #[test]
 fn a_multi_command_catch_body_discards_all_but_its_last_result() {
+    crate::install_surfaces();
     assert_eq!(
         run("proc f {} { catch {set x 1; set y 2} m; return \"$m $x $y\" }; f").1,
         "2 1 2"
@@ -138,6 +145,7 @@ fn a_multi_command_catch_body_discards_all_but_its_last_result() {
 /// and `a(key)` as `a`, so the inline store would write the wrong variable.
 #[test]
 fn catch_destinations_that_need_resolving_are_not_inlined() {
+    crate::install_surfaces();
     assert_eq!(
         run("proc f {} { set dst m; catch {set x ok} $dst; return \"[info exists m] $dst\" }; f").1,
         "1 m"
@@ -158,6 +166,7 @@ fn catch_destinations_that_need_resolving_are_not_inlined() {
 /// `return \n`; tclvm pushed the word's source text (#2291).
 #[test]
 fn a_return_word_decodes_its_backslash_escapes() {
+    crate::install_surfaces();
     for (src, want) in [
         ("proc p {} {return \\101}; p", "A"),
         ("proc p {} {return \\x41}; p", "A"),
@@ -181,6 +190,7 @@ fn a_return_word_decodes_its_backslash_escapes() {
 /// ran `id` at every `--tcl-version` (#2228).
 #[test]
 fn a_braced_return_value_runs_no_substitution() {
+    crate::install_surfaces();
     for (why, src, want) in [
         (
             "a whole-word bracket pair",

@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 use tcl_diagram::diagram_data_for_dialect;
 
 fn install_surfaces() {
-    tcl_registry::install_shipped().unwrap();
+    tcl_catalogue::install().unwrap();
 }
 
 #[test]

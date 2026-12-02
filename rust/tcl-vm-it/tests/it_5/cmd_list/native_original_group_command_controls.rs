@@ -26,6 +26,7 @@ include!(
 
 #[test]
 fn original_cli_group_fields_match_native656_source_capture() {
+    crate::install_surfaces();
     // naming.list.original-cli-group-boundary-results
     // docs/design/analysis/name-resolution-proofs/list-original-cli-group-boundary-results.md
     // Same fixed Tcl capture prefix with separately initialised argv; compare

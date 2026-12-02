@@ -18,9 +18,9 @@
 
 #[test]
 fn region_call_joins_only_the_actual_completed_child_declaration_owner() {
-    crate::install_surfaces();
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::registry_invocation::source_structure::original_project_source_load_at;
+    crate::install_surfaces();
     let source = "source child.tcl; helper";
     let parent = Analyser::new().analyse(source, "tcl8.6");
     let load = original_project_source_load_at(source, &parent, 0).unwrap();

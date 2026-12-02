@@ -49,6 +49,7 @@ pub(super) fn vm_with_seeded_proc(body: Asm) -> Vm {
 /// one.
 #[test]
 fn coro_name_outside_and_inside_a_coroutine() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.op(Op::CORO_NAME, &[]);
     let (_vm, c) = run_fresh(a);
@@ -68,6 +69,7 @@ fn coro_name_outside_and_inside_a_coroutine() {
 /// `TCL COROUTINE ILLEGAL_YIELD`), and nothing is left pending afterwards.
 #[test]
 fn yield_opcodes_outside_a_coroutine_match_c() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("v").op(Op::YIELD, &[]);
     let (mut vm, c) = run_fresh(a);
@@ -92,6 +94,7 @@ fn yield_opcodes_outside_a_coroutine_match_c() {
 /// body's result.
 #[test]
 fn yield_opcode_suspends_and_takes_the_resume_value() {
+    crate::install_surfaces();
     let mut body = Asm::new();
     body.push("yielded").op(Op::YIELD, &[]);
     let mut vm = vm_with_seeded_proc(body);
@@ -106,6 +109,7 @@ fn yield_opcode_suspends_and_takes_the_resume_value() {
 /// `cannot yield: C stack busy`, exactly as the builtin is.
 #[test]
 fn yield_opcode_still_rejects_a_yield_across_a_host_re_entry() {
+    crate::install_surfaces();
     let mut body = Asm::new();
     body.push("v").op(Op::YIELD, &[]);
     let mut vm = vm_with_seeded_proc(body);
@@ -119,6 +123,7 @@ fn yield_opcode_still_rejects_a_yield_across_a_host_re_entry() {
 /// arguments come back as a list, replacing the list on the stack.
 #[test]
 fn yield_to_invoke_runs_the_command_list_in_the_resumer() {
+    crate::install_surfaces();
     let mut body = Asm::new();
     body.push(":: list a b").op(Op::YIELD_TO_INVOKE, &[]);
     let mut vm = vm_with_seeded_proc(body);
@@ -133,6 +138,7 @@ fn yield_to_invoke_runs_the_command_list_in_the_resumer() {
 /// opcode) performs.
 #[test]
 fn tcloo_is_object_reports_without_erroring() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(compiler::svc()));
     eval(&mut vm, "oo::class create C {}\nC create o");
@@ -150,6 +156,7 @@ fn tcloo_is_object_reports_without_erroring() {
 /// `info object namespace` do (the command forms C compiles to them).
 #[test]
 fn tcloo_class_and_namespace_match_info_object() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(compiler::svc()));
     eval(&mut vm, "oo::class create C {}\nC create o");
@@ -174,6 +181,7 @@ fn tcloo_class_and_namespace_match_info_object() {
 /// `%s does not refer to an object`), identical to the command form's.
 #[test]
 fn tcloo_class_and_namespace_reject_a_non_object() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(compiler::svc()));
     for (op, cmd) in [
@@ -197,6 +205,7 @@ fn tcloo_class_and_namespace_reject_a_non_object() {
 /// `next` / `nextto` are only resolvable inside an object's namespace.
 #[test]
 fn tcloo_self_next_and_nextto_outside_a_method() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.op(Op::TCLOO_SELF, &[]);
     let (_vm, c) = run_fresh(a);
@@ -220,6 +229,7 @@ fn tcloo_self_next_and_nextto_outside_a_method() {
 /// `TclOOObjectName`), the value `self` / `self object` reports.
 #[test]
 fn tcloo_self_pushes_the_current_object() {
+    crate::install_surfaces();
     let mut body = Asm::new();
     body.op(Op::TCLOO_SELF, &[]);
     let mut vm = vm_with_seeded_proc(body);
@@ -239,6 +249,7 @@ fn tcloo_self_pushes_the_current_object() {
 /// which for `nextto` start with the class.
 #[test]
 fn tcloo_next_and_next_class_invoke_the_chain() {
+    crate::install_surfaces();
     let classes = "oo::class create B {method m {} {return base}}\n\
                    oo::class create D {superclass B\nmethod m {} {string length native_opcode_body}}\n\
                    D create o";
@@ -261,6 +272,7 @@ fn tcloo_next_and_next_class_invoke_the_chain() {
 /// stack.
 #[test]
 fn tcloo_next_at_the_end_of_the_chain_and_underflow() {
+    crate::install_surfaces();
     let mut body = Asm::new();
     body.push("next").op(Op::TCLOO_NEXT, &[1]);
     let mut vm = vm_with_seeded_proc(body);
@@ -281,6 +293,7 @@ fn tcloo_next_at_the_end_of_the_chain_and_underflow() {
 
 #[test]
 fn tcloo_opcodes_reject_a_nested_ordinary_procedure() {
+    crate::install_surfaces();
     for (opcode, words, message) in [
         (
             Op::TCLOO_SELF,

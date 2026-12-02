@@ -22,6 +22,7 @@ use crate::prelude::*;
 
 #[test]
 fn original_script_trace_guest_keeps_its_existing_error_episode_through_presentation() {
+    crate::install_surfaces();
     // tclsh 8.6.18 and 9.0.4 report `can't set "x": STOP` with an
     // `::errorInfo` that starts at the trace's `SCRIPT_MARKER`.
     for profile in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {

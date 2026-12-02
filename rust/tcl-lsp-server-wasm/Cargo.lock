@@ -1594,6 +1594,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-catalogue"
+version = "0.1.0"
+dependencies = [
+ "tcl-lib-bpf",
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-cmd-core"
 version = "0.1.0"
 dependencies = [
@@ -1620,6 +1628,7 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
+ "tcl-names",
  "tcl-native-model",
  "tcl-registry",
  "tcl-runtime-api",
@@ -1644,6 +1653,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-expr",
  "tcl-lexer",
+ "tcl-names",
  "tcl-native-model",
  "tcl-regex",
  "tcl-registry",
@@ -1713,6 +1723,7 @@ dependencies = [
  "tcl-compiler",
  "tcl-dialect",
  "tcl-lexer",
+ "tcl-names",
  "tcl-native-model",
  "tcl-registry",
  "tcl-source",
@@ -1778,6 +1789,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-lib-bpf"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-lsp-core"
 version = "0.1.0"
 dependencies = [
@@ -1794,6 +1813,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-irules",
  "tcl-lexer",
+ "tcl-names",
  "tcl-native-model",
  "tcl-platform",
  "tcl-regex",
@@ -1814,7 +1834,6 @@ dependencies = [
  "tcl-lexer",
  "tcl-lsp-core",
  "tcl-registry",
- "tcl-source",
  "tcl-syntax",
 ]
 
@@ -1832,6 +1851,7 @@ dependencies = [
  "sha2",
  "tcl-bigip",
  "tcl-bigip-query",
+ "tcl-catalogue",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-diagram",
@@ -1840,6 +1860,7 @@ dependencies = [
  "tcl-lexer",
  "tcl-lsp-core",
  "tcl-lsp-db",
+ "tcl-names",
  "tcl-native-model",
  "tcl-registry",
  "tcl-source",
@@ -1861,12 +1882,27 @@ dependencies = [
  "js-sys",
  "serde",
  "serde_json",
+ "tcl-catalogue",
  "tcl-lsp-server",
  "tcl-spectcl",
  "tower",
  "tower-lsp-server",
  "wasm-bindgen",
  "wasm-bindgen-futures",
+]
+
+[[package]]
+name = "tcl-names"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-syntax",
 ]
 
 [[package]]

@@ -166,7 +166,10 @@ fn external_navigation_respects_the_retained_visibility_phase() {
     let source = "oo::class create C {method Ping {} {return ORIGINAL}; method run {} {my Ping}}; C create obj; obj run";
     let analysis = analyse(source);
     let cursor = u32::try_from(source.find("my Ping").unwrap() + 3).unwrap();
-    assert!(!locations(&analysis, source, cursor).is_empty());
+    assert_ne!(
+        locations(&analysis, source, cursor),
+        [] as [tcl_lsp_core::definition::LspRange; 0]
+    );
 }
 
 #[test]
@@ -414,7 +417,10 @@ fn object_type_navigation_uses_the_original_read_allocation() {
         vec![written_range(source, source.find("C {").unwrap(), "C")]
     );
     let selector = u32::try_from(source.find("ping [").unwrap()).unwrap();
-    assert!(locations(&analysis, source, selector).is_empty());
+    assert_eq!(
+        locations(&analysis, source, selector),
+        [] as [tcl_lsp_core::definition::LspRange; 0]
+    );
 }
 
 #[test]
@@ -444,14 +450,23 @@ fn captured_method_registration_keeps_actual_metadata_and_source_currency() {
     );
     let mut missing = baseline.clone();
     missing.resolved_input = None;
-    assert!(locations(&missing, source, cursor).is_empty());
-    assert!(locations(&baseline, &format!("{source} "), cursor).is_empty());
+    assert_eq!(
+        locations(&missing, source, cursor),
+        [] as [tcl_lsp_core::definition::LspRange; 0]
+    );
+    assert_eq!(
+        locations(&baseline, &format!("{source} "), cursor),
+        [] as [tcl_lsp_core::definition::LspRange; 0]
+    );
     let mut changed = baseline.clone();
     changed.body_lexer_config = Some(tcl_lexer::LexerConfig {
         strict_quoting: !config.strict_quoting,
         ..config
     });
-    assert!(locations(&changed, source, cursor).is_empty());
+    assert_eq!(
+        locations(&changed, source, cursor),
+        [] as [tcl_lsp_core::definition::LspRange; 0]
+    );
     let input = baseline.resolved_input.as_ref().unwrap();
     let context = input.context_registry();
     let mut foreign = baseline.clone();
@@ -463,7 +478,10 @@ fn captured_method_registration_keeps_actual_metadata_and_source_currency() {
         ))),
         config,
     ));
-    assert!(locations(&foreign, source, cursor).is_empty());
+    assert_eq!(
+        locations(&foreign, source, cursor),
+        [] as [tcl_lsp_core::definition::LspRange; 0]
+    );
     let mut availability = baseline.clone();
     availability.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
         input.analyser_profile(),
@@ -471,7 +489,10 @@ fn captured_method_registration_keeps_actual_metadata_and_source_currency() {
         tcl_registry::model::ingress::resolve_environment("tcl8.4").default_context_registry(),
         config,
     ));
-    assert!(locations(&availability, source, cursor).is_empty());
+    assert_eq!(
+        locations(&availability, source, cursor),
+        [] as [tcl_lsp_core::definition::LspRange; 0]
+    );
 }
 
 #[test]
@@ -480,7 +501,10 @@ fn original_definition_method_cursor_requires_current_complete_editor_input() {
     let source = "oo::class create C {method Ping {} {return ORIGINAL}; export Ping}; C create obj; obj Ping";
     let analysis = Analyser::new().analyse(source, "tcl8.6");
     let cursor = u32::try_from(source.find("export Ping").unwrap() + 7).unwrap();
-    assert!(!locations(&analysis, source, cursor).is_empty());
+    assert_ne!(
+        locations(&analysis, source, cursor),
+        [] as [tcl_lsp_core::definition::LspRange; 0]
+    );
     assert!(tcl_lsp_core::rename::prepare_rename(source, 0, cursor, &analysis).is_some());
     let mut missing = analysis.clone();
     missing.resolved_input = None;
@@ -507,7 +531,10 @@ fn original_definition_method_cursor_requires_current_complete_editor_input() {
         Some(foreign.resolved_input.as_ref().unwrap().lexer_config())
     );
     for stale in [missing, changed_config, foreign] {
-        assert!(locations(&stale, source, cursor).is_empty());
+        assert_eq!(
+            locations(&stale, source, cursor),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
+        );
         assert!(tcl_lsp_core::rename::prepare_rename(source, 0, cursor, &stale).is_none());
         assert_eq!(
             tcl_lsp_core::references::references_in_program(
@@ -555,6 +582,9 @@ fn original_definition_method_cursor_requires_current_complete_editor_input() {
         );
     }
     let changed = source.replace("ORIGINAL", "REPLACED");
-    assert!(locations(&analysis, &changed, cursor).is_empty());
+    assert_eq!(
+        locations(&analysis, &changed, cursor),
+        [] as [tcl_lsp_core::definition::LspRange; 0]
+    );
     assert!(tcl_lsp_core::rename::prepare_rename(&changed, 0, cursor, &analysis).is_none());
 }

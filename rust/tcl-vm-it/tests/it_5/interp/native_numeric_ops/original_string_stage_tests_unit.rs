@@ -19,8 +19,6 @@
 //! Software formatter callback boundaries, with actual original VM and Value owners.
 
 use crate::prelude::*;
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
 use tcl_runtime_api::Code;
 
 #[test]

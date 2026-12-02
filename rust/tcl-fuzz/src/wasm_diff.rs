@@ -368,6 +368,7 @@ mod tests {
 
     #[test]
     fn straight_line_matches() {
+        crate::install_surfaces();
         let e = engine();
         assert_eq!(
             check(&e, "puts hello\nputs world\n"),
@@ -378,6 +379,7 @@ mod tests {
 
     #[test]
     fn if_branch_matches() {
+        crate::install_surfaces();
         let e = engine();
         // The WASM `if` must take the same branch tcl-vm does.
         assert_eq!(
@@ -398,6 +400,7 @@ mod tests {
 
     #[test]
     fn loop_iteration_matches() {
+        crate::install_surfaces();
         let e = engine();
         assert_eq!(
             check(&e, "for {set i 0} {$i < 3} {incr i} { puts $i }\n"),
@@ -408,6 +411,7 @@ mod tests {
 
     #[test]
     fn while_with_break_matches() {
+        crate::install_surfaces();
         let e = engine();
         let src = "set i 0\nwhile {1} { incr i\n if {$i >= 2} { break }\n puts $i }\n";
         assert_eq!(check(&e, src), DiffVerdict::Match);
@@ -420,6 +424,7 @@ mod tests {
 
     #[test]
     fn error_in_loop_unwinds_not_hangs() {
+        crate::install_surfaces();
         let e = engine();
         // `error` inside `while {1}`: the compiled loop must stop and propagate,
         // not iterate forever. Both sides end errored → Match (a swallow hangs).
@@ -429,6 +434,7 @@ mod tests {
 
     #[test]
     fn return_in_loop_stops_the_script() {
+        crate::install_surfaces();
         let e = engine();
         // Top-level `return` from inside `while {1}` unwinds `::top`; the output
         // is compared (neither side errors), so a swallow would hang or diverge.
@@ -438,6 +444,7 @@ mod tests {
 
     #[test]
     fn dynamic_break_exits_the_loop() {
+        crate::install_surfaces();
         let e = engine();
         // A `break` reached through a *called command* (`eval break`, not a
         // literal `break`, so it flows through `tcl_eval_code` as a `break`
@@ -449,6 +456,7 @@ mod tests {
 
     #[test]
     fn dynamic_continue_skips_the_iteration() {
+        crate::install_surfaces();
         let e = engine();
         // A `continue` completion from a called command (`eval continue`) re-enters
         // the loop step, so the guarded `puts` is skipped for that iteration only

@@ -628,9 +628,9 @@ const ADD: &str = "proc add {b c} { return [expr {$b+$c}] }\nset d 2\nset e 4\np
 
 #[test]
 fn direct_procedure_selection_preserves_native_preformal_admission() {
-    crate::install_surfaces();
     use std::sync::Arc;
     use tcl_compiler::native_compilation_admission::NativeCompilationAdmission;
+    crate::install_surfaces();
     let registry = tcl_registry::CommandRegistry::build_default();
     let mut unit =
         CompilationUnit::build_for_dialect("proc p {} {return 1}; p", &registry, false, "tcl9.0");
@@ -640,7 +640,7 @@ fn direct_procedure_selection_preserves_native_preformal_admission() {
     }
     .unwrap()
     .body
-    .native_compilation_admission = Some(Arc::new(NativeCompilationAdmission {
+    .native_compilation_admission = Some(Arc::from(NativeCompilationAdmission {
         source: None,
         failure: None,
         provider_required: true,

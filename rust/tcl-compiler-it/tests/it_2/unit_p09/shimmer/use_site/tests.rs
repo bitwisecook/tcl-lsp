@@ -16,28 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
 use self::src_scope::*;
-#[allow(unused_imports)]
 mod src_scope {
-    pub use std::collections::{HashMap, HashSet};
-    pub use tcl_compiler::analyses::LatticeValue;
-    pub use tcl_compiler::cfg::{BlockId, Function as CfgFunction};
-    pub use tcl_compiler::ir::Statement;
-    pub use tcl_compiler::naming::element_var_name;
-    pub use tcl_compiler::sccp::cfg_order;
-    pub use tcl_compiler::shimmer::hints::{
-        ShimmerExpectation, invocation_shimmer_expectation, is_free_first_conversion,
-        is_numeric_compatible,
-    };
-    pub use tcl_compiler::shimmer::span::def_range_map;
-    pub use tcl_compiler::shimmer::use_site::*;
-    pub use tcl_compiler::shimmer::{ShimmerWarning, type_name};
-    pub use tcl_compiler::ssa::{SsaFunction, Symbol, ValueKey};
-    pub use tcl_compiler::types::{TypeKind, TypeLattice};
+
+    pub use tcl_compiler::shimmer::ShimmerWarning;
+
     pub use tcl_core_types::DiagCode;
-    pub use tcl_lexer::Span;
-    pub use tcl_registry::{CommandRegistry, TclType};
+
+    pub use tcl_registry::TclType;
 }
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;

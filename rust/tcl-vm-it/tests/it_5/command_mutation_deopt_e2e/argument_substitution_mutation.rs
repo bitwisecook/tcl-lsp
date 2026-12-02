@@ -22,6 +22,7 @@ use super::*;
 
 #[test]
 fn non_expr_codegen_hook_redispatches_after_replacement() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     let compiled = BytecodeCompileService::default()
         .compile("proc p {} {mutate; llength {a b c}}")
@@ -51,6 +52,7 @@ fn argument_substitution_mutation_keeps_entered_token_then_deopts_at_next_comman
         source: &'static str,
         want: &'static str,
     }
+    crate::install_surfaces();
 
     let cases = [
         Case {

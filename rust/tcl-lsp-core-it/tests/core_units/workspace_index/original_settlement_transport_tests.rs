@@ -30,7 +30,7 @@ fn clear_reporting(analysis: &mut AnalysisResult) {
     analysis.all_classes.clear();
     analysis.superseded_classes.clear();
     for invocation in &mut analysis.command_invocations {
-        invocation.name = "reporting-only".to_owned();
+        "reporting-only".clone_into(&mut invocation.name);
         invocation.resolved_qualified_name = Some("::wrong".to_owned());
         invocation.resolution_candidates = vec!["::wrong".to_owned()];
     }

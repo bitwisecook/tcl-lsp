@@ -22,6 +22,7 @@ use crate::prelude::*;
 
 #[test]
 fn property_epochs_follow_mutations_before_definition_failure() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `1 LATE live {}`.
     let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile("tcl9.1"));
     let completion = crate::fixture::eval(

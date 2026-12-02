@@ -97,6 +97,7 @@ dependencies = [
  "serde_json",
  "tcl-bigip",
  "tcl-bigip-query",
+ "tcl-catalogue",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-lexer",
@@ -1177,6 +1178,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-catalogue"
+version = "0.1.0"
+dependencies = [
+ "tcl-lib-bpf",
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-cmd-core"
 version = "0.1.0"
 dependencies = [
@@ -1209,6 +1218,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-expr",
  "tcl-lexer",
+ "tcl-names",
  "tcl-native-model",
  "tcl-regex",
  "tcl-registry",
@@ -1268,6 +1278,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-lib-bpf"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-lsp-core"
 version = "0.1.0"
 dependencies = [
@@ -1284,12 +1302,27 @@ dependencies = [
  "tcl-dialect",
  "tcl-irules",
  "tcl-lexer",
+ "tcl-names",
  "tcl-native-model",
  "tcl-platform",
  "tcl-regex",
  "tcl-registry",
  "tcl-source",
  "tcl-sslictcl",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-names"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
  "tcl-syntax",
 ]
 

@@ -91,6 +91,7 @@ fn diag_analysis_changes_when_the_current_projects_spec_pack_is_present() {
 
 #[test]
 fn analyser_only_verbs_install_the_current_projects_spec_pack_overlay() {
+    crate::install_surfaces();
     let project = spec_pack_project();
     let source = "package require tcl_lsp_fixture\n::tcl_lsp_fixture::collect output { proc nested {} { expr $input + 1 } }";
 

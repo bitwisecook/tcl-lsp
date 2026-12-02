@@ -22,7 +22,8 @@
 @exclude	tcl-lsp-server
 @exclude	tcl-fuzz
 @exclude	tcl-engine-wasm
-@dedicated	tcl-lsp-core::conformance	test	tcl-lsp-core	conformance	.github/workflows/command-definitions.yml	scripts/dev/run-conformance.sh	conformance
+@exclude	tcl-lib-bpf
+@dedicated	tcl-lsp-core-it::conformance	test	tcl-lsp-core-it	conformance	.github/workflows/command-definitions.yml	scripts/dev/run-conformance.sh	conformance
 1	tcl-compiler	lib	tcl-compiler	tcl_compiler
 2	bigip-report-gen-rust	lib	bigip-report-gen-rust	bigip_report_gen_rust
 2	bpf-tcl-codegen	lib	bpf-tcl-codegen	bpf_tcl_codegen
@@ -44,8 +45,8 @@
 2	tcl-pkg	lib	tcl-pkg	tcl_pkg
 2	tcl-pkg-model	lib	tcl-pkg-model	tcl_pkg_model
 2	tcl-regex::it_2	test	tcl-regex	it_2
-2	tcl-registry::dialect_oracle	test	tcl-registry	dialect_oracle
-2	tcl-registry::it_2	test	tcl-registry	it_2
+2	tcl-registry-it::dialect_oracle	test	tcl-registry-it	dialect_oracle
+2	tcl-registry-it::it_2	test	tcl-registry-it	it_2
 2	tcl-spec-hooks	lib	tcl-spec-hooks	tcl_spec_hooks
 2	tcl-spec-studio-it	lib	tcl-spec-studio-it	tcl_spec_studio_it
 2	tcl-spec-studio-it::it_2	test	tcl-spec-studio-it	it_2
@@ -92,7 +93,7 @@
 3	tcl-host-c-abi	lib	tcl-host-c-abi	tcl_host_c_abi
 3	tcl-lexer::edge_structural	test	tcl-lexer	edge_structural
 3	tcl-pkg::manifest_env_drift	test	tcl-pkg	manifest_env_drift
-3	tcl-registry::it_3	test	tcl-registry	it_3
+3	tcl-registry-it::it_3	test	tcl-registry-it	it_3
 3	tcl-registry::package_protocol_oracle	test	tcl-registry	package_protocol_oracle
 3	tcl-runtime-api	lib	tcl-runtime-api	tcl_runtime_api
 3	tcl-sandbox	lib	tcl-sandbox	tcl_sandbox
@@ -164,12 +165,12 @@
 4	tcl-numeric	lib	tcl-numeric	tcl_numeric
 4	tcl-regex	lib	tcl-regex	tcl_regex
 4	tcl-regex::reg_test	test	tcl-regex	reg_test
-4	tcl-registry::it_4	test	tcl-registry	it_4
+4	tcl-registry-it::it_4	test	tcl-registry-it	it_4
 4	tcl-spec-studio-it::it_4	test	tcl-spec-studio-it	it_4
 4	tcl-spectcl-it::eval_loader	test	tcl-spectcl-it	eval_loader
 4	tcl-spectcl-it::it_2	test	tcl-spectcl-it	it_2
 4	tcl-spectcl-it::it_4	test	tcl-spectcl-it	it_4
-4	tcl-spectcl::jim	test	tcl-spectcl	jim
+4	tcl-spectcl-it::jim	test	tcl-spectcl-it	jim
 4	tcl-spectcl-it::pack_source_e2e	test	tcl-spectcl-it	pack_source_e2e
 4	tcl-spectcl-it::spec_corpus	test	tcl-spectcl-it	spec_corpus
 4	tcl-sslictcl::bin/sslictcl-data	bin	tcl-sslictcl	sslictcl-data
@@ -217,9 +218,11 @@
 5	tcl-platform	lib	tcl-platform	tcl_platform
 5	tcl-regex::nullable_repeat	test	tcl-regex	nullable_repeat
 5	tcl-registry	lib	tcl-registry	tcl_registry
-5	tcl-registry::family_surface	test	tcl-registry	family_surface
-5	tcl-registry::install_contract	test	tcl-registry	install_contract
-5	tcl-registry::it_5	test	tcl-registry	it_5
+5	tcl-registry-it::family_surface	test	tcl-registry-it	family_surface
+5	tcl-catalogue::install_contract	test	tcl-catalogue	install_contract
+5	tcl-catalogue	lib	tcl-catalogue	tcl_catalogue
+5	tcl-registry-it	lib	tcl-registry-it	tcl_registry_it
+5	tcl-registry-it::it_5	test	tcl-registry-it	it_5
 5	tcl-spec-studio	lib	tcl-spec-studio	tcl_spec_studio
 5	tcl-spec-studio::it_5	test	tcl-spec-studio	it_5
 5	tcl-spectcl	lib	tcl-spectcl	tcl_spectcl

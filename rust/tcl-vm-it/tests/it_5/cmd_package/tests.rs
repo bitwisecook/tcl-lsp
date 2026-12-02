@@ -62,6 +62,7 @@ fn package(vm: &mut Vm, words: &[&str]) -> tcl_runtime_api::Completion<Value> {
 
 #[test]
 fn package_operands_preserve_native_storage_extents_and_error_bytes() {
+    crate::install_surfaces();
     for release in TclVersion::ALL {
         let mut vm = tcl_vm::test_support::native_vm();
         vm.set_runtime_version(release);
@@ -107,6 +108,7 @@ fn package_operands_preserve_native_storage_extents_and_error_bytes() {
 
 #[test]
 fn actual_package_protocol_is_independent_of_logical_release() {
+    crate::install_surfaces();
     for (native, logical, expected) in [
         (TclVersion::V8_4, TclVersion::V9_1, Code::Error),
         (TclVersion::V8_6, TclVersion::V9_1, Code::Error),
@@ -143,6 +145,7 @@ fn actual_package_protocol_is_independent_of_logical_release() {
 
 #[test]
 fn package_loader_entries_keep_first_spelling_and_registration_order() {
+    crate::install_surfaces();
     for release in TclVersion::ALL {
         let mut vm = tcl_vm::test_support::native_vm();
         vm.set_runtime_version(release);
@@ -202,6 +205,7 @@ fn package_loader_entries_keep_first_spelling_and_registration_order() {
 
 #[test]
 fn package_tcl9_loader_suffixes_retain_opaque_bytes() {
+    crate::install_surfaces();
     for release in [TclVersion::V9_0, TclVersion::V9_1] {
         let mut vm = tcl_vm::test_support::native_vm();
         vm.set_runtime_version(release);
@@ -238,6 +242,7 @@ fn package_tcl9_loader_suffixes_retain_opaque_bytes() {
 
 #[test]
 fn import_redefinition_rename_reexport_and_retirement_follow_dialect() {
+    crate::install_surfaces();
     let jim = tcl_registry::model::ingress::resolve_environment("jim").unit_profile();
     let script = r"namespace eval S {proc p {} {return ONE}; namespace export *}; namespace eval D {namespace import ::S::*; namespace export *}; namespace eval E {namespace import ::D::*}; namespace eval S {proc p {} {return TWO}}; set result [list [D::p] [E::p] [namespace origin E::p]]; rename S::p S::moved; lappend result [catch {D::p} value] [catch {namespace origin E::p} value]; proc S::p {} {return THREE}; lappend result [D::p] [E::p]; rename S::moved {}; lappend result [llength [info commands D::p]] [llength [info commands E::p]]; set result";
     for profile in TclVersion::ALL
@@ -273,6 +278,7 @@ fn import_redefinition_rename_reexport_and_retirement_follow_dialect() {
 
 #[test]
 fn jim_import_ignores_exports_overwrites_and_retains_missing_source_alias() {
+    crate::install_surfaces();
     let mut vm = jim();
     let result = vm.try_eval_source(r"namespace eval S {proc p {} {return SOURCE}}; namespace eval D {proc p {} {return DESTINATION}; namespace import -force ::S::*; set imported [namespace import]}; rename S::p {}; set result [list [llength [info commands D::p]] [catch {D::p}] [catch {namespace origin D::p}] [namespace eval D {namespace import ::missing::*}] [namespace eval D {namespace export}]]; proc S::p {} {return REVIVED}; lappend result [D::p] [namespace origin D::p] [catch {namespace path}]; set result").expect("source");
     assert_eq!(result.code, Code::Ok, "{}", result.result.to_str());
@@ -281,6 +287,7 @@ fn jim_import_ignores_exports_overwrites_and_retains_missing_source_alias() {
 
 #[test]
 fn jim_interpreter_handle_factory_alias_frame_and_deletion() {
+    crate::install_surfaces();
     let mut vm = jim();
     let result = vm.try_eval_source(r"set ::x GLOBAL; namespace eval ::N {proc observe {} {set x LOCAL; set child [interp]; $child alias readX set x; $child alias where namespace current; set result [list [$child eval {readX}] [$child eval {where}]]; $child delete; return $result}}; ::N::observe").expect("source");
     assert_eq!(result.code, Code::Ok, "{}", result.result.to_str());
@@ -289,6 +296,7 @@ fn jim_interpreter_handle_factory_alias_frame_and_deletion() {
 
 #[test]
 fn jim_interpreter_handle_isolation() {
+    crate::install_surfaces();
     let mut vm = jim();
     let result = vm.try_eval_source(r"namespace eval ::N {proc probe {} {return PARENT}}; package provide Isolated 2.0; set child [interp]; $child eval {namespace eval ::N {proc probe {} {return CHILD}}}; set result [list [::N::probe] [$child eval {::N::probe}] [$child eval {catch {package require Isolated}}]]; $child delete; set result").expect("source");
     assert_eq!(result.code, Code::Ok, "{}", result.result.to_str());
@@ -297,6 +305,7 @@ fn jim_interpreter_handle_isolation() {
 
 #[test]
 fn legacy_upvar_level_presence_rejects_numeric_variable_pair() {
+    crate::install_surfaces();
     for (version, expected) in [
         (TclVersion::V8_4, "1"),
         (TclVersion::V8_5, "1"),
@@ -317,6 +326,7 @@ fn legacy_upvar_level_presence_rejects_numeric_variable_pair() {
 
 #[test]
 fn upvar_qualified_scalar_and_element_use_selected_frame() {
+    crate::install_surfaces();
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let (mut vm, expected) = if dialect == "jim" {
             (jim(), "11 12 4 5")
@@ -346,6 +356,7 @@ fn upvar_qualified_scalar_and_element_use_selected_frame() {
 
 #[test]
 fn qualified_variable_fallback_depends_on_cell_and_release() {
+    crate::install_surfaces();
     for (version, expected) in [
         (TclVersion::V8_4, "11 0"),
         (TclVersion::V8_6, "11 0"),
@@ -360,6 +371,7 @@ fn qualified_variable_fallback_depends_on_cell_and_release() {
 
 #[test]
 fn jim_namespace_delete_retires_flat_variable_cells() {
+    crate::install_surfaces();
     let mut vm = jim();
     let result = vm.try_eval_source("namespace eval N {variable v 4; namespace eval C {variable x 3}}; namespace delete N; list [info exists ::N::v] [info exists ::N::C::x]").expect("source");
     assert_eq!(result.code, Code::Ok);
@@ -368,6 +380,7 @@ fn jim_namespace_delete_retires_flat_variable_cells() {
 
 #[test]
 fn jim_activation_variables() {
+    crate::install_surfaces();
     let mut vm = jim();
     let result = vm.try_eval_source(r"namespace eval N {set ephemeral 5; variable v 7; list $ephemeral $v [info locals] [info vars]}; list [info exists ::N::ephemeral] [set ::N::v]").expect("source");
     assert_eq!(result.code, Code::Ok, "{}", result.result.to_str());
@@ -376,6 +389,7 @@ fn jim_activation_variables() {
 
 #[test]
 fn jim_relative_qualified_proc_variable() {
+    crate::install_surfaces();
     let mut vm = jim();
     let result = vm.try_eval_source(r"namespace eval N {variable R::x 9; proc p {} {set R::x 10; list $R::x $::N::R::x}}; N::p").expect("source");
     assert_eq!(result.code, Code::Ok, "{}", result.result.to_str());
@@ -384,6 +398,7 @@ fn jim_relative_qualified_proc_variable() {
 
 #[test]
 fn jim_flat_absolute_variable_names() {
+    crate::install_surfaces();
     let mut vm = jim();
     let result = vm.try_eval_source(r"set ::Missing::x 3; set ::N:::x 4; set ::N::x 5; list $::::Missing::x $::N:::x $::N::x").expect("source");
     assert_eq!(result.code, Code::Ok, "{}", result.result.to_str());
@@ -392,6 +407,7 @@ fn jim_flat_absolute_variable_names() {
 
 #[test]
 fn jim_namespace_root_is_local_activation() {
+    crate::install_surfaces();
     let mut vm = jim();
     let result = vm
         .try_eval_source(r"namespace eval :: {set ephemeralRoot 11}; info exists ::ephemeralRoot")
@@ -402,6 +418,7 @@ fn jim_namespace_root_is_local_activation() {
 
 #[test]
 fn jim_upvar_targets_selected_activation() {
+    crate::install_surfaces();
     let mut vm = jim();
     let result = vm.try_eval_source(r"proc inner {} {upvar 1 R::x link; set link 12}; proc outer {} {set R::x 3; inner; set R::x}; outer").expect("source");
     assert_eq!(result.code, Code::Ok, "{}", result.result.to_str());
@@ -410,6 +427,7 @@ fn jim_upvar_targets_selected_activation() {
 
 #[test]
 fn jim_variable_declaration_preserves_colon_runs() {
+    crate::install_surfaces();
     let mut vm = jim();
     let result = vm.try_eval_source(r"namespace eval N {variable R:::v 6; incr v}; list [set ::N::R:::v] [info exists ::N::R::v]").expect("source");
     assert_eq!(result.code, Code::Ok, "{}", result.result.to_str());
@@ -418,6 +436,7 @@ fn jim_variable_declaration_preserves_colon_runs() {
 
 #[test]
 fn jim_direct_packages_use_global_source_and_preserve_partial_effects() {
+    crate::install_surfaces();
     let directory =
         std::env::temp_dir().join(format!("2286-jim-package-vm-{}", std::process::id()));
     std::fs::create_dir_all(&directory).expect("package directory");
@@ -483,6 +502,7 @@ fn jim_direct_packages_use_global_source_and_preserve_partial_effects() {
 
 #[test]
 fn legacy_package_arity_and_unknown_callback_follow_core_protocol() {
+    crate::install_surfaces();
     let mut vm = release(TclVersion::V8_4);
     assert!(!package(&mut vm, &["require", "p", "1", "2"]).code.is_ok());
     assert!(
@@ -524,6 +544,7 @@ fn legacy_package_arity_and_unknown_callback_follow_core_protocol() {
 /// names, at the patch level and `1.3.1`.
 #[test]
 fn core_provides_follow_the_pinned_release() {
+    crate::install_surfaces();
     for version in TclVersion::ALL {
         let mut vm = release(version);
         for core in version.core_provided_packages() {
@@ -551,6 +572,7 @@ fn core_provides_follow_the_pinned_release() {
 /// measured on all five reference interpreters.
 #[test]
 fn package_require_tcl_85_matches_tclsh_per_release() {
+    crate::install_surfaces();
     for version in TclVersion::ALL {
         let mut vm = release(version);
         let provided = provided(&mut vm, "Tcl")
@@ -568,6 +590,7 @@ fn package_require_tcl_85_matches_tclsh_per_release() {
 
 #[test]
 fn version_ranges() {
+    crate::install_surfaces();
     assert!(vsatisfies("9.0", "8.5-"));
     assert!(vsatisfies("9.0", "9.0-"));
     assert!(!vsatisfies("8.4", "8.5-"));
@@ -579,6 +602,7 @@ fn version_ranges() {
 
 #[test]
 fn package_commands_apply_the_pinned_plus_suffix_policy() {
+    crate::install_surfaces();
     let mut tcl8 = release(TclVersion::V8_6);
     let rejected = package(&mut tcl8, &["provide", "p", "1.2+platform"]);
     assert_eq!(rejected.code, Code::Error);
@@ -635,8 +659,6 @@ fn package_commands_apply_the_pinned_plus_suffix_policy() {
 }
 #[test]
 fn provided_version_headers_match_all_native_30_windows() {
-    use tcl_syntax::native_object::NativeObjectCacheSnapshot as Cache;
-    use tcl_syntax::scalar_getter::NativeScalarGetterKind;
     const FIXTURES: [&str; 5] = [
         include_str!("../../../../tcl-registry/tests/data/native_package_versions/8.4.20.tsv"),
         include_str!("../../../../tcl-registry/tests/data/native_package_versions/8.5.19.tsv"),
@@ -651,6 +673,9 @@ fn provided_version_headers_match_all_native_30_windows() {
             other => panic!("unexpected version primary {other:?}"),
         }
     }
+    use tcl_syntax::native_object::NativeObjectCacheSnapshot as Cache;
+    use tcl_syntax::scalar_getter::NativeScalarGetterKind;
+    crate::install_surfaces();
     let mut compared = 0;
     for (version, fixture) in TclVersion::ALL.into_iter().zip(FIXTURES) {
         let mut vm = crate::fixture::core(
@@ -721,6 +746,7 @@ fn package_error_publication_matches_all_21_original_native_controls() {
             .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
             .collect()
     }
+    crate::install_surfaces();
     let fixture = include_str!(
         "../../../../tcl-registry/tests/data/native_package_error_publication/native.tsv"
     );
@@ -811,6 +837,7 @@ fn package_completion_matches_all_six_native_84_controls() {
             })
             .collect()
     }
+    crate::install_surfaces();
     let jim: &'static tcl_dialect::DialectProfile =
         Box::leak(Box::new(tcl_dialect::DialectProfile::projected_from_point(
             "jim",
@@ -867,6 +894,7 @@ fn package_completion_matches_all_six_native_84_controls() {
 
 #[test]
 fn malformed_requirements_precede_an_active_loader_cycle() {
+    crate::install_surfaces();
     // tclsh 8.6.18 and 9.0.4 print these two results.
     for version in [TclVersion::V8_6, TclVersion::V9_0] {
         let mut vm = release(version);

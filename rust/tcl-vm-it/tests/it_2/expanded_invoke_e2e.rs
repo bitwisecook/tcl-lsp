@@ -62,6 +62,7 @@ fn run_compiled(release: &str, source: &str) -> String {
 
 #[test]
 fn command_head_expansion_matrix_matches_exact_tcl_9_0_4() {
+    crate::install_surfaces();
     let source = fixture();
     let tree = locate_source_tree(&repository_root(), TclVersion::V9_0, None)
         .expect("locate Tcl 9.0.4 source tree")
@@ -78,6 +79,7 @@ fn command_head_expansion_matrix_matches_exact_tcl_9_0_4() {
 
 #[test]
 fn expansion_opcodes_follow_the_resolved_document_grammar() {
+    crate::install_surfaces();
     for source in [
         "set head {list ok}\n{*}$head",
         "set head {list ok}\nset x [{*}$head ordinary]\nset x",

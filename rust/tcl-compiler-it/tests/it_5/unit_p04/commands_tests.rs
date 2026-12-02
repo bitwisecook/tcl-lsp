@@ -19,11 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/commands/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::commands::*;
 use tcl_core_types::DiagCode;
-use tcl_source::segment::SegmentedCommand;
-
-use std::sync::Arc;
 
 use tcl_compiler::analyser::state::Analyser;
 use tcl_lexer::Token;
@@ -537,8 +533,8 @@ fn process_interp_alias_records_target() {
 
 #[test]
 fn logical_namespace_references_keep_original_words_and_independent_frames() {
-    crate::install_surfaces();
     use tcl_names::namespace::SignatureNamespaceScope;
+    crate::install_surfaces();
     for (source, home) in [
         ("namespace exists Target", None),
         ("namespace eval N {namespace exists Target}", Some("N")),
@@ -688,8 +684,8 @@ fn has_code(source: &str, dialect: &str, code: &str) -> bool {
 /// grammar owns it — the registry's keyword table, not a list here.
 #[test]
 fn orphaned_keywords_name_the_grammar_that_owns_them() {
-    crate::install_surfaces();
     use tcl_registry::clause_grammar::owner_of_keyword;
+    crate::install_surfaces();
     assert_eq!(owner_of_keyword("else"), Some("if"));
     assert_eq!(owner_of_keyword("elseif"), Some("if"));
     assert_eq!(owner_of_keyword("then"), Some("if"));
@@ -1110,7 +1106,6 @@ fn expr_function_call_honours_namespace_path() {
 /// drives which file is sourced, so the read is real.
 #[test]
 fn a_list_built_body_records_its_parameter_reads_923_idx102() {
-    crate::install_surfaces();
     // The read lands on the *scope tree*'s copy of the parameter — the
     // binding the LSP's variable providers resolve through.
     fn find<'a>(
@@ -1122,6 +1117,7 @@ fn a_list_built_body_records_its_parameter_reads_923_idx102() {
             .get(name)
             .or_else(|| scope.children.iter().find_map(|c| find(c, name)))
     }
+    crate::install_surfaces();
     let src = "proc ::app::SourceLibFile {file} {\n    \
                    namespace eval :: [list source [file join $::app::lib_dir $file.tcl]]\n}\n";
     let r = Analyser::new().analyse(src, "tcl8.6").clone();

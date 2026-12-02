@@ -45,6 +45,7 @@ list \
     [list nsvar [catch {$c ns::v} m o] [code $o]] \
     [list proc [p]] $::errorCode
 "#;
+        crate::install_surfaces();
         let read = "{TCL READ VARNAME}";
         let expected = |top: &str, reached: &str| {
             format!(
@@ -309,6 +310,7 @@ list \
     #[test]
     fn deeply_nested_lpop_survives_and_is_correct() {
         const DEPTH: usize = 2_000;
+        crate::install_surfaces();
         let mut whole = Value::string("leaf");
         for _ in 0..=DEPTH {
             whole = Value::list(vec![whole]);
@@ -322,6 +324,7 @@ list \
     /// Nested and flat `lpop`, and its bad-index and out-of-range errors.
     #[test]
     fn moderately_nested_lpop_matches_previous_behavior() {
+        crate::install_surfaces();
         let items = Value::list(vec![
             Value::list(vec![Value::int(1), Value::int(2)]),
             Value::list(vec![Value::int(3), Value::int(4)]),

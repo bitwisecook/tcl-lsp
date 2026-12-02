@@ -684,10 +684,10 @@ fn nested_if_inside_when_body_resolves_at_cursor() {
 
 #[test]
 fn refactoring_title_and_kind() {
-    crate::common::install_surfaces();
     // The title embeds the resolved name and inferred type; the kind is the
     // extract action.
     use tcl_lsp_core::code_actions::ActionKind;
+    crate::common::install_surfaces();
     let source = "if {$p eq \"80\"} {\n    drop\n} elseif {$p eq \"443\"} {\n    drop\n}";
     let r = if_dg(source, "ports").expect("result");
     assert_eq!(r.title, "Extract to data-group 'ports' (integer)");

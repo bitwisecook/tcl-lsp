@@ -235,11 +235,11 @@ fn every_side_effect_example_annotates_a_command_declaring_that_target() {
 /// is shown on a pack's own `mypkg::` command.
 #[test]
 fn every_taint_colour_example_annotates_what_produces_it() {
-    crate::install_surfaces();
     const ANALYSER_DERIVED: &[(&str, &str)] = &[
         ("NON_DASH_PREFIXED", "value:$user"),
         ("PATH_BOUNDED", "string match"),
     ];
+    crate::install_surfaces();
     let registries = audit_registries();
     let produces = |spec: &tcl_registry::CommandSpec,
                     sub: Option<&tcl_registry::spec::SubCommand>,
@@ -518,7 +518,7 @@ fn field_focuses(key: &str) -> Vec<(usize, String, String)> {
         .iter()
         .map(|annotation| {
             (
-                annotation["line"].as_u64().expect("line") as usize,
+                usize::try_from(annotation["line"].as_u64().expect("line")).unwrap(),
                 annotation["needle"].as_str().expect("needle").to_owned(),
                 note(annotation).to_owned(),
             )

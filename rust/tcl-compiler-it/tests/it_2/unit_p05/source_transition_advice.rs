@@ -180,7 +180,7 @@ fn authored_source_transitions_keep_order_prefixes_and_conditional_authority() {
                 crate::unit_support::native_entry::captured_native_entry_with_owner(
                     tcl_dialect::DialectProfile::find(dialect).unwrap(),
                 );
-            let entry = std::sync::Arc::new(tcl_compiler::command_binding::SourceAnalysisEntry {
+            let entry = std::sync::Arc::from(tcl_compiler::command_binding::SourceAnalysisEntry {
                 native_entry: Some(std::sync::Arc::new(native_entry)),
                 ..Default::default()
             });

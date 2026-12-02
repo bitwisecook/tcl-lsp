@@ -22,6 +22,7 @@ use super::*;
 
 #[test]
 fn non_expr_lowering_hook_redispatches_after_replacement() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     let compiled = BytecodeCompileService::default()
         .compile("proc p {} {mutate; set x OLD}")
@@ -47,6 +48,7 @@ fn non_expr_lowering_hook_redispatches_after_replacement() {
 
 #[test]
 fn escaped_head_sees_the_replacement_at_its_start() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     let compiled = BytecodeCompileService::default()
         .compile(r"proc p {} {mutate; se\x74 x OLD}")
@@ -75,6 +77,7 @@ fn escaped_head_sees_the_replacement_at_its_start() {
 
 #[test]
 fn constant_fold_dependency_redispatches_after_replacement() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     let compiled = BytecodeCompileService::default()
         .compile("set x [list a b]; set x")
@@ -103,6 +106,7 @@ fn constant_fold_dependency_redispatches_after_replacement() {
 
 #[test]
 fn active_constant_fold_replays_after_an_earlier_argument_mutates_its_binding() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
 
     // Compile the mutator and consumer in separate units. The consumer cannot
@@ -126,6 +130,7 @@ fn active_constant_fold_replays_after_an_earlier_argument_mutates_its_binding() 
 
 #[test]
 fn top_level_fold_replays_after_a_specialised_write_trace_mutates_its_binding() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -150,6 +155,7 @@ fn top_level_fold_replays_after_a_specialised_write_trace_mutates_its_binding() 
 
 #[test]
 fn top_level_dict_fold_replay_skips_stale_verification_and_payload() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -173,6 +179,7 @@ fn top_level_dict_fold_replay_skips_stale_verification_and_payload() {
 
 #[test]
 fn restored_builtin_identity_does_not_leave_the_vm_permanently_untrusted() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     let handle = vm
         .compile_function("expr {1+2}")
@@ -199,6 +206,7 @@ fn restored_builtin_identity_does_not_leave_the_vm_permanently_untrusted() {
 /// boundary: one without lets the resume land inside its body.
 #[test]
 fn replay_after_a_stale_binding_resumes_after_each_structured_command() {
+    crate::install_surfaces();
     let tclsh =
         tcl_test_support::locate_tclsh(TclVersion::V9_0).expect("the Tcl 9.0 oracle is valid");
     for (source, expected) in &stale_replay_cases() {

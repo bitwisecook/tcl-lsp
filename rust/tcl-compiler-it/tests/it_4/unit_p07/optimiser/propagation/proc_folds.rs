@@ -22,10 +22,10 @@ use super::*;
 
 #[test]
 fn static_proc_call_folds_to_constant_return() {
-    crate::install_surfaces();
     // ::answer returns 42 unconditionally and is pure — a
     // call to ::answer can be folded.
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let cu =
@@ -43,11 +43,11 @@ fn static_proc_call_folds_to_constant_return() {
 
 #[test]
 fn o103_cmd_subst_fires_applicable_rewrite() {
-    crate::install_surfaces();
     // `[::answer]` inside an argv → applicable O103 with the
     // argv span covering `[::answer]` and the constant return
     // as replacement.
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     for text in ["42", "true", "false"] {
@@ -73,11 +73,11 @@ fn o103_cmd_subst_fires_applicable_rewrite() {
 
 #[test]
 fn o103_folds_multi_word_string_return_list_quoted() {
-    crate::install_surfaces();
     // A pure proc returning a multi-word
     // string folds in a cmd-sub position, list-quoted as one word
     // (a bare `a b c` is not a safe single word).
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let source = "proc ::greet {} { return \"a b c\" }\nputs [::greet]";
@@ -101,7 +101,6 @@ fn o103_folds_multi_word_string_return_list_quoted() {
 
 #[test]
 fn o103_cmd_subst_fires_on_set_value_target() {
-    crate::install_surfaces();
     // The value-position cmd-sub folds must also
     // fire on a `set TARGET [cmd-sub]` target. `set` lowers to
     // `AssignValue`, which `walk_statement` did not visit for cmd-sub
@@ -110,6 +109,7 @@ fn o103_cmd_subst_fires_on_set_value_target() {
     // [::answer]`). With the AssignValue arm wired, the set value
     // folds identically.
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let source = "proc ::answer {} { return 42 }\nproc ::f {} { set y [::answer]\nputs $y }";
@@ -160,11 +160,11 @@ fn o103_scoped_call_withdraws_later_callee_changes_and_unknown_entry() {
 
 #[test]
 fn o103_bare_call_stays_hint_only() {
-    crate::install_surfaces();
     // Top-level `::answer` — the call result is discarded, so
     // folding it as a statement would leave an invalid `42`
     // command. Diagnostic must stay hint-only.
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let cu =
@@ -187,13 +187,13 @@ fn o103_bare_call_stays_hint_only() {
 
 #[test]
 fn o103_folds_arg_sensitive_passthrough_cmd_subst() {
-    crate::install_surfaces();
     // `::not_const {x} { return $x }` has no argument-*independent*
     // constant return, but with the call's constant arg bound it folds:
     // `[::not_const 1]` → `1` (the passthrough folds). The applicable
     // rewrite fires only for the CMD-subst form; the bare-call form
     // stays hint-only.
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let cu = CompilationUnit::build_for(
@@ -216,12 +216,12 @@ fn o103_folds_arg_sensitive_passthrough_cmd_subst() {
 
 #[test]
 fn o103_folds_arg_sensitive_passthrough_with_braced_multiword_literal() {
-    crate::install_surfaces();
     // `parse_static_call_args` shares `literal_words`'s proper Tcl-aware
     // tokeniser rather than a naive `split_whitespace`, so a braced
     // multi-word call argument (`{a b}` — one clean literal argument in
     // real Tcl) folds too.
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let cu = CompilationUnit::build_for(
@@ -244,7 +244,6 @@ fn o103_folds_arg_sensitive_passthrough_with_braced_multiword_literal() {
 
 #[test]
 fn o103_folds_variadic_args_proc_returning_args_directly() {
-    crate::install_surfaces();
     // TP: `args` is seeded as a canonical Tcl list (see
     // `seed_params_from_args`), not skipped outright — `proc ::foo {a
     // args} { return $args }` called as `[::foo 1 2]` binds `a=1`,
@@ -252,6 +251,7 @@ fn o103_folds_variadic_args_proc_returning_args_directly() {
     // no braces needed), so `return $args` folds to `2`. Confirmed
     // against tclsh 8.6: `puts [::foo 1 2]` prints `2`.
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let cu = CompilationUnit::build_for(
@@ -274,12 +274,12 @@ fn o103_folds_variadic_args_proc_returning_args_directly() {
 
 #[test]
 fn o103_does_not_fold_recursive_or_loop_proc() {
-    crate::install_surfaces();
     // A proc whose return SCCP cannot determine under the bound args must
     // not fold — a loop-carried `return $total` is a phi (Overdefined at
     // exit), even though a pre-loop `set total 0` leaves a stale Const(0).
     // Mis-folding it would be a miscompile.
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let src = "proc ::sum {ns} {\n  set total 0\n  foreach n $ns { set total [expr {$total + $n}] }\n  return $total\n}\nputs [::sum {1 2 3}]\n";
     let cu =
@@ -298,7 +298,6 @@ fn o103_does_not_fold_recursive_or_loop_proc() {
 
 #[test]
 fn o103_folds_implicit_return_proc_cmd_subst() {
-    crate::install_surfaces();
     // TP: the KCS O103 doc's own canonical example — a proc with NO
     // explicit `return`, whose result is Tcl's "value of the last
     // command executed" (a bare `expr {…}`) — must fold. Before the
@@ -307,6 +306,7 @@ fn o103_folds_implicit_return_proc_cmd_subst() {
     // on implicit return never folded at all (`[double 21]` stayed
     // unrewritten even though tclsh evaluates it to `42`).
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let src = "proc double {n} { expr {$n * 2} }\nset x [double 21]\n";
@@ -326,12 +326,12 @@ fn o103_folds_implicit_return_proc_cmd_subst() {
 
 #[test]
 fn o103_folds_implicit_return_zero_arg_proc() {
-    crate::install_surfaces();
     // TP: a zero-parameter implicit-return proc (`set` as the trailing
     // statement — Tcl's `set` returns the value it just assigned, so
     // this is exactly like `return $pi`) also folds via the CMD-subst
     // path.
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let src = "proc pi {} { set p 3 }\nputs [pi]\n";
@@ -352,7 +352,6 @@ fn o103_folds_implicit_return_zero_arg_proc() {
 
 #[test]
 fn o103_does_not_fold_when_return_and_fallthrough_disagree() {
-    crate::install_surfaces();
     // FN / miscompile-guard: `helper`'s result is opaque to intraprocedural
     // SCCP (it's a call, not folded interprocedurally), so `g`'s `if`
     // condition can't be resolved even after `n` is seeded to 5 — both the
@@ -364,6 +363,7 @@ fn o103_does_not_fold_when_return_and_fallthrough_disagree() {
     // `return 1` branch's value — a real miscompile, not just an
     // over-eager fold.
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let src = "proc helper {n} { expr {$n + 1} }\nproc g {n} {\n    if {[helper $n] > 100} {\n        return 1\n    }\n    expr {99}\n}\nputs [g 5]\n";
     let cu =
@@ -382,7 +382,6 @@ fn o103_does_not_fold_when_return_and_fallthrough_disagree() {
 
 #[test]
 fn o103_does_not_fold_through_empty_if_body() {
-    crate::install_surfaces();
     // FP guard / miscompile-guard (reported in code review): a trailing
     // `if {$c} {}` with an empty body (and no `else`) is itself a real
     // Tcl command whose result is `""` — whether the condition is true
@@ -395,6 +394,7 @@ fn o103_does_not_fold_through_empty_if_body() {
     // rather than "this command's own result is empty". The fold must
     // decline entirely rather than inherit a stale prior value.
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let src = "proc f {c} { set x 1\nif {$c} {} }\nputs [f 0]\n";
     let cu =
@@ -413,7 +413,6 @@ fn o103_does_not_fold_through_empty_if_body() {
 
 #[test]
 fn o103_folds_variadic_args_proc_ignoring_trailing_args() {
-    crate::install_surfaces();
     // TP: a proc with a trailing `args` parameter folds on its fixed
     // parameter when the call supplies MORE arguments than the proc has
     // fixed params — the extra args collect into `args`, unused by this
@@ -422,6 +421,7 @@ fn o103_folds_variadic_args_proc_ignoring_trailing_args() {
     // supplying more than one trailing argument (`[f 5 x y z]` for
     // `proc f {a args}`) never even reached the fold attempt.
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let src = "proc f {a args} { expr {$a * 2} }\nputs [f 5 x y z]\n";

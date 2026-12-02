@@ -25,8 +25,8 @@ use super::*;
 // Implementation contract: naming.variable.byte-cell-correspondence
 // docs/design/analysis/name-resolution-proofs/variable.byte-cell-correspondence.md
 fn qualified_variable_inputs_keep_document_units_and_producer_kind() {
-    crate::install_surfaces();
     use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
+    crate::install_surfaces();
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
         let source = "namespace eval N {}; set {::N::v\0tail} 1; puts ${::N::v\0tail}";
         let result = Analyser::new().analyse(source, dialect);
@@ -274,11 +274,11 @@ fn caught_caller_rebinding_cannot_retain_the_original_formal_symbol() {
 
 #[test]
 fn logical_lambda_formals_join_body_source_symbols_without_native_or_edit_authority() {
-    crate::install_surfaces();
     use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
     use tcl_compiler::signature_scan::variable_symbol::{
         OriginalVariableSymbolReceiver, SignatureSourceVariableSlot,
     };
+    crate::install_surfaces();
     for source in [
         "apply {{first {second DEFAULT} args} {set first NEXT; return $first}} ONE",
         "namespace eval N {apply {{first {second DEFAULT} args} {return $first}} ONE}",
@@ -387,10 +387,10 @@ fn logical_lambda_formal_source_symbols_refuse_invalid_layouts_and_keep_activati
 
 #[test]
 fn original_formal_variable_symbols_keep_list_children_and_binding_topology() {
-    crate::install_surfaces();
     use tcl_compiler::signature_scan::variable_symbol::{
         OriginalVariableSymbolReceiver, SignatureSourceVariableSlot,
     };
+    crate::install_surfaces();
     let source =
         r"proc p {v\uD800 {d\uD800 DEFAULT} args} {list [set v\uD800] [set d\uD800] [set args]}";
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
@@ -545,8 +545,8 @@ fn original_variable_alias_reads_keep_derived_and_independent_local_spellings() 
 
 #[test]
 fn original_local_variable_symbols_keep_opaque_names_and_genuine_body_frames() {
-    crate::install_surfaces();
     use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot;
+    crate::install_surfaces();
     let source = r"proc p {} {set v\uD800 1; set v\uD801 2; set v\uD800}; proc q {} {set v\uD800 3; set v\uD800}";
     for profile in ["tcl8.6", "tcl9.0", "jimtcl"] {
         let analysis = Analyser::new().analyse(source, profile);
@@ -610,8 +610,8 @@ fn original_local_variable_symbols_keep_opaque_names_and_genuine_body_frames() {
 // docs/design/analysis/name-resolution-proofs/namespace-store-frame-and-fallback.md
 #[test]
 fn original_namespace_store_symbols_use_the_selected_activation_and_fallback() {
-    crate::install_surfaces();
     use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot;
+    crate::install_surfaces();
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
         let source = "set ::x ROOT; namespace eval N {set x VALUE}";
         let analysis = Analyser::new().analyse(source, profile);
@@ -683,8 +683,8 @@ fn original_namespace_store_symbols_use_the_selected_activation_and_fallback() {
 
 #[test]
 fn original_variable_symbols_select_global_namespace_and_remote_frame_purposes() {
-    crate::install_surfaces();
     use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot;
+    crate::install_surfaces();
     let source = r"namespace eval T {}; namespace eval N {proc p {} {global g\uD800; variable v\uD800; namespace upvar ::T t\uD800 local; upvar #0 u\uD800 rootAlias; upvar 1 remote callerAlias}}";
     for profile in ["tcl8.6", "tcl9.0", "jimtcl"] {
         let analysis = Analyser::new().analyse(source, profile);
@@ -766,8 +766,8 @@ fn original_variable_symbols_select_global_namespace_and_remote_frame_purposes()
 // docs/design/analysis/name-resolution-proofs/array-source-combined-unset.md
 #[test]
 fn original_array_receiver_symbols_keep_combined_names_and_guest_error_independent() {
-    crate::install_surfaces();
     use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot;
+    crate::install_surfaces();
     // Each receiver has its own original program point. In C Tcl an array
     // setter on a combined element name errors before later script words.
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {

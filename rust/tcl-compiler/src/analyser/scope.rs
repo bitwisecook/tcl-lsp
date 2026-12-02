@@ -34,8 +34,6 @@
 //! ``result.regex_patterns``).
 
 #[cfg(test)]
-use tcl_core_types::DiagCode;
-#[cfg(test)]
 use tcl_lexer::Span;
 
 use super::state::Analyser;

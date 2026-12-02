@@ -38,6 +38,7 @@ fn run(src: &str, packet: &mut [u8]) -> u64 {
 
 #[test]
 fn when_non_integer_priority_is_rejected_not_silently_500() {
+    crate::install_surfaces();
     // TP: `priority nope` must not be silently normalised to priority 500.
     let err = compile_module("when XDP priority nope { pass }\n").unwrap_err();
     assert_eq!(err.code, BpfDiag::BadArity);
@@ -46,6 +47,7 @@ fn when_non_integer_priority_is_rejected_not_silently_500() {
 
 #[test]
 fn when_unknown_header_keyword_is_rejected() {
+    crate::install_surfaces();
     // TP: an extra header word is not silently ignored.
     let err = compile_module("when XDP badword 3 { pass }\n").unwrap_err();
     assert_eq!(err.code, BpfDiag::BadArity);
@@ -53,12 +55,14 @@ fn when_unknown_header_keyword_is_rejected() {
 
 #[test]
 fn when_substituted_event_is_rejected() {
+    crate::install_surfaces();
     let err = compile_module("when $ev { pass }\n").unwrap_err();
     assert_eq!(err.code, BpfDiag::BadEvent);
 }
 
 #[test]
 fn when_well_formed_priority_still_compiles() {
+    crate::install_surfaces();
     // TN: the supported form is untouched.
     let module = compile_module("when XDP priority 10 { pass }\n").expect("compiles");
     assert_eq!(module.programs[0].priority, 10);
@@ -68,6 +72,7 @@ fn when_well_formed_priority_still_compiles() {
 
 #[test]
 fn missing_verdict_on_a_path_is_rejected() {
+    crate::install_surfaces();
     // TP: the `if` true-branch drops, but the fall-through has no verdict.
     let err = compile_module("when XDP { setint x 1\n if {$x == 1} { drop } }\n").unwrap_err();
     assert_eq!(err.code, BpfDiag::MissingVerdict);
@@ -75,6 +80,7 @@ fn missing_verdict_on_a_path_is_rejected() {
 
 #[test]
 fn every_path_terminated_compiles() {
+    crate::install_surfaces();
     // TN: both branches carry a verdict.
     compile_module("when XDP { setint x 1\n if {$x == 1} { drop } else { pass } }\n")
         .expect("compiles");
@@ -84,6 +90,7 @@ fn every_path_terminated_compiles() {
 
 #[test]
 fn full_width_64bit_constant_materialises() {
+    crate::install_surfaces();
     // A constant beyond 32 bits is materialised with `lddw`.
     let mut pkt = vec![0u8; 8];
     let v = run(
@@ -97,6 +104,7 @@ fn full_width_64bit_constant_materialises() {
 
 #[test]
 fn big_endian_load_reads_network_order() {
+    crate::install_surfaces();
     // `load16 … be` reads a network-order field: bytes 0x00 0x16 → 22.
     let mut pkt = vec![0u8; 40];
     pkt[36] = 0x00;
@@ -113,6 +121,7 @@ fn big_endian_load_reads_network_order() {
 
 #[test]
 fn short_packet_takes_the_out_of_bounds_verdict() {
+    crate::install_surfaces();
     // The checked load proves `off + width <= data_end`; a short packet takes
     // the drop verdict instead of trapping.
     let mut pkt = vec![0u8; 4]; // far too short for a load at offset 36
@@ -125,6 +134,7 @@ fn short_packet_takes_the_out_of_bounds_verdict() {
 
 #[test]
 fn unknown_byte_order_word_is_rejected() {
+    crate::install_surfaces();
     let err =
         compile_module("when SOCKET_FILTER { setbuf p ctx\n load16 d p 0 middle\n accept }\n")
             .unwrap_err();
@@ -135,6 +145,7 @@ fn unknown_byte_order_word_is_rejected() {
 
 #[test]
 fn map_kinds_are_type_checked() {
+    crate::install_surfaces();
     // TP: an unknown kind is rejected.
     let err = compile_module("when SOCKET_FILTER { map m tree 8 8 4\n accept }\n").unwrap_err();
     assert_eq!(err.code, BpfDiag::BadMap);
@@ -149,18 +160,21 @@ fn map_kinds_are_type_checked() {
 
 #[test]
 fn array_map_requires_a_four_byte_key() {
+    crate::install_surfaces();
     let err = compile_module("when SOCKET_FILTER { map a array 8 8 4\n accept }\n").unwrap_err();
     assert_eq!(err.code, BpfDiag::BadMap);
 }
 
 #[test]
 fn odd_value_size_is_rejected() {
+    crate::install_surfaces();
     let err = compile_module("when SOCKET_FILTER { map m hash 8 3 4\n accept }\n").unwrap_err();
     assert_eq!(err.code, BpfDiag::BadMap);
 }
 
 #[test]
 fn map_has_distinguishes_missing_from_stored_zero() {
+    crate::install_surfaces();
     // Store a zero under key 7; `map_has` still reports it present, while a
     // never-written key 9 reads absent.
     let src = "when SOCKET_FILTER {\n\
@@ -177,6 +191,7 @@ fn map_has_distinguishes_missing_from_stored_zero() {
 
 #[test]
 fn hash_map_capacity_is_enforced() {
+    crate::install_surfaces();
     // A hash map with room for one entry: the second distinct key's update is
     // dropped, so only the first key persists.
     let src = "when SOCKET_FILTER {\n\
@@ -194,6 +209,7 @@ fn hash_map_capacity_is_enforced() {
 
 #[test]
 fn array_map_is_zero_filled_and_present() {
+    crate::install_surfaces();
     // An array element is present (value 0) before any store.
     let src = "when SOCKET_FILTER {\n\
         map a array 4 8 4\n\
@@ -207,6 +223,7 @@ fn array_map_is_zero_filled_and_present() {
 
 #[test]
 fn slot_reuse_shrinks_the_stack() {
+    crate::install_surfaces();
     // Many short-lived temporaries in sequence: with liveness-based reuse the
     // allocated slot count is far below the number of values computed.
     let mut body = String::from("when SOCKET_FILTER {\n");
@@ -231,6 +248,7 @@ fn slot_reuse_shrinks_the_stack() {
 
 #[test]
 fn stack_pressure_is_reported_with_source_context() {
+    crate::install_surfaces();
     // A handler that keeps 200 values simultaneously live (each used in the
     // final sum) cannot fit the 64-slot stack even after reuse.
     let mut body = String::from("when SOCKET_FILTER {\n");
@@ -249,4 +267,10 @@ fn stack_pressure_is_reported_with_source_context() {
         "message mentions reuse: {}",
         err.msg
     );
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

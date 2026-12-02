@@ -33,10 +33,10 @@ use tcl_names::variable::VariableExecutionFrame;
 
 #[test]
 fn retained_wrappers_keep_namespace_incarnation_and_component_boundaries() {
-    crate::install_surfaces();
     use tcl_core_types::ByteNamespacePath;
     use tcl_names::namespace::SourceNamespaceKey;
     use tcl_runtime_api::native_compilation::{NativeInterpreterIdentity, NativeNamespaceContext};
+    crate::install_surfaces();
 
     let registry = tcl_registry::model::ingress::static_context_for("jim").commands();
     let context = root(registry);

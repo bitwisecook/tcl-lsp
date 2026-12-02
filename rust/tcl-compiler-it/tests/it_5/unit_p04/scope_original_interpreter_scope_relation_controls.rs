@@ -20,8 +20,6 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::analyser::scope::*;
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::Scope;
 
 #[test]
 fn actual_source_body_subject_is_not_a_namespace_display_marker() {

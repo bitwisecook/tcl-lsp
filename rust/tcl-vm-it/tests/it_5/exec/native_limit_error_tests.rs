@@ -24,6 +24,7 @@ fn actual(profile: &str) -> Vm {
 
 #[test]
 fn an_exceeded_limit_publishes_its_result_before_the_error_frames() {
+    crate::install_surfaces();
     for profile in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let mut vm = actual(profile);
         let completion = vm
@@ -58,6 +59,7 @@ fn an_exceeded_limit_publishes_its_result_before_the_error_frames() {
 
 #[test]
 fn an_exceeded_limit_does_not_replace_an_existing_owner_refusal() {
+    crate::install_surfaces();
     for profile in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let mut vm = actual(profile);
         let _ = vm.refuse_host_command("original owner refusal".into());

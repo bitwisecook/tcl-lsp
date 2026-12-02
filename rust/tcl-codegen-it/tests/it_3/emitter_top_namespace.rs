@@ -16,18 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use std::collections::HashMap;
-#[allow(unused_imports)]
-use tcl_codegen::codegen::{CodegenCtx, FunctionAsm, ModuleAsm};
-#[allow(unused_imports)]
-use tcl_compiler::cfg::{CfgModule, Function as CfgFunction};
-#[allow(unused_imports)]
-use tcl_compiler::ir::Module as IrModule;
-#[allow(unused_imports)]
 use tcl_registry::CommandRegistry;
-#[allow(unused_imports)]
-use tcl_runtime_api::SourceCompilationScope as ModuleEmissionScope;
 
 use tcl_codegen::codegen::emitter::*;
 

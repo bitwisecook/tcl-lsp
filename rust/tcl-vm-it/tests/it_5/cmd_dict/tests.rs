@@ -22,6 +22,7 @@ use crate::prelude::*;
 
 #[test]
 fn jim_dict_with_compares_original_key_units_and_skips_empty_body_writeback() {
+    crate::install_surfaces();
     let profile = tcl_vm::test_support::profile("jim");
     let mut vm = crate::fixture::distribution(profile);
     vm.set_var("raw", Value::new_native_string_bytes(vec![0xff]))
@@ -84,6 +85,7 @@ proc outer {target unset_target} {
     inner $target $unset_target
 }
 ";
+    crate::install_surfaces();
     for confined in [false, true] {
         for (target, unset_target) in [("alias", "alias"), ("member_alias", "dictionary_alias(k)")]
         {
@@ -134,17 +136,13 @@ proc outer {target unset_target} {
 
 #[test]
 fn confined_dictionary_update_missing_key_keeps_foreign_target_and_unset_traces() {
-    use std::cell::Cell;
-
     struct ObserveUnset(Rc<Cell<usize>>);
-
     impl tcl_vm::NativeCommand for ObserveUnset {
         fn invoke(&self, _: &mut Vm, _: &[Value]) -> Completion<Value> {
             self.0.set(self.0.get() + 1);
             Completion::new(Code::Ok, Value::empty(), Value::empty())
         }
     }
-
     const SCRIPT: &str = r#"
 proc p {} {
     set d {}
@@ -157,6 +155,9 @@ proc p {} {
     set r
 }
 "#;
+    use std::cell::Cell;
+    crate::install_surfaces();
+
     for confined in [false, true] {
         let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile("tcl9.0"));
         let callbacks = Rc::new(Cell::new(0));
@@ -245,6 +246,7 @@ fn dict_path(start: &Value, path: &[Value], value: Option<Value>) -> (Vm, Comple
 #[test]
 fn deeply_nested_dict_set_and_unset_survive() {
     const DEPTH: usize = 2_000;
+    crate::install_surfaces();
     let keys: Vec<Value> = (0..DEPTH).map(|_| Value::string("k")).collect();
     let (_vm, set) = dict_path(&Value::empty(), &keys, Some(Value::string("v")));
     assert_eq!(set.code, Code::Ok);
@@ -264,6 +266,7 @@ fn deeply_nested_dict_set_and_unset_survive() {
 /// intermediate key (tclsh 9.0).
 #[test]
 fn moderately_nested_dict_set_and_unset_unaffected() {
+    crate::install_surfaces();
     let s = Value::string;
     let ok = |(_vm, completion): (Vm, Completion<Value>)| {
         assert_eq!(completion.code, Code::Ok, "{:?}", completion.result);

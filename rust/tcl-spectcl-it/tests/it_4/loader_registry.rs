@@ -659,8 +659,6 @@ fn a_native_fold_id_installs_the_shipped_folder() {
 /// gains a shipped entry without a label fails here.
 #[test]
 fn native_hook_catalogues_are_the_installed_registrations() {
-    crate::install_surfaces();
-    crate::install_surfaces();
     fn check<T: Copy>(
         what: &str,
         family: tcl_registry::HookFamilyRows<T>,
@@ -686,6 +684,8 @@ fn native_hook_catalogues_are_the_installed_registrations() {
             );
         }
     }
+    crate::install_surfaces();
+    crate::install_surfaces();
     check(
         "arg_role_resolver",
         |table| table.arg_role_resolver,

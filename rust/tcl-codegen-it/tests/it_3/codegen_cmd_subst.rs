@@ -16,17 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use tcl_codegen::codegen::helpers::{SubstPart, parse_subst_template};
-#[allow(unused_imports)]
-use tcl_codegen::codegen::values::split_array_ref;
-#[allow(unused_imports)]
-use tcl_codegen::codegen::{CodegenCtx, Op, Operand, bytecode_imm};
-#[allow(unused_imports)]
-use tcl_compiler::ir::CommandTokens;
-#[allow(unused_imports)]
-use tcl_compiler::registry_invocation::compiled_local_name_value;
-#[allow(unused_imports)]
+use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
 use tcl_registry::hooks::InlineCodegenHookId;
 
 use tcl_registry::CommandRegistry;
@@ -117,13 +107,13 @@ const EXPECTED_INLINE_SUBCOMMANDS: [(&str, &str, tcl_registry::hooks::InlineCode
 
 #[test]
 fn original_inline_argument_emitters_keep_lexical_nul_and_escape_values() {
-    crate::install_surfaces();
     // An inline list command's literal arguments keep their lexical value:
     // `\u0000` is the counted NUL (C's modified UTF-8 `\xc0\x80`), a raw NUL
     // byte stays one byte, a braced escape stays as written. (The
     // interpreter yields no compiled unit for a procedure returning
     // `[lrange "A\u0000B" 0 end]`, so `lrange` is not among the rows.)
     use crate::compiled::{ops, proc_body};
+    crate::install_surfaces();
     for release in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         for (source, operation, expected) in [
             (r#"list "A\u0000B""#, Op::LIST, b"A\xc0\x80B".as_slice()),
@@ -169,10 +159,10 @@ fn original_inline_argument_emitters_keep_lexical_nul_and_escape_values() {
 
 #[test]
 fn original_regexp_argument_indices_survive_consumed_options() {
-    crate::install_surfaces();
     // Consumed `--` and `-nocase` options do not shift which word is the
     // pattern and which the subject; neither option is pushed.
     use crate::compiled::{has_literal, ops, proc_body};
+    crate::install_surfaces();
     for source in [
         r#"regexp "P\u0000AT" "S\u0000UB""#,
         r#"regexp -- "P\u0000AT" "S\u0000UB""#,
@@ -203,10 +193,10 @@ fn original_regexp_argument_indices_survive_consumed_options() {
 
 #[test]
 fn original_argument_ordinals_keep_worker_prefixes_and_derived_heads_separate() {
-    crate::install_surfaces();
     // `array names` compiles to an invoke of its worker, with the original
     // argument value kept after the derived head.
     use crate::compiled::{has_literal, ops, proc_body};
+    crate::install_surfaces();
     let body = proc_body("tcl8.6", "", r#"return [array names "A\u0000B" pattern]"#);
     assert!(
         has_literal(&body, b"A\xc0\x80B"),
@@ -260,10 +250,10 @@ fn coroutine_emitters_preserve_native_namespace_and_expansion_segments() {
 
 #[test]
 fn tailcall_value_emission_retains_native_namespace_and_original_words() {
-    crate::install_surfaces();
     // A value-position `tailcall` keeps its result, and passes its namespace
     // and both words, the braced one as a literal.
     use crate::compiled::{has_literal, ops, proc_body};
+    crate::install_surfaces();
     for (release, opcode) in [
         ("tcl8.6", Op::TAILCALL),
         ("tcl9.0", Op::TAILCALL),
@@ -361,8 +351,8 @@ fn compiled_error_retains_optional_original_values_and_operation_context() {
 
 #[test]
 fn original_native_operation_range_survives_argv_worker_replacement() {
-    crate::install_surfaces();
     use tcl_runtime_api::CompileService;
+    crate::install_surfaces();
     for (dialect, source, opcode) in [
         (
             "tcl8.6",
@@ -430,8 +420,8 @@ fn original_native_operation_range_survives_argv_worker_replacement() {
 
 #[test]
 fn namespace_code_literal_builder_is_shared_by_every_result_context() {
-    crate::install_surfaces();
     use tcl_runtime_api::CompileService;
+    crate::install_surfaces();
     for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let profile = tcl_registry::model::ingress::resolve_environment(dialect).unit_profile();
         let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
@@ -498,8 +488,8 @@ fn namespace_code_literal_builder_is_shared_by_every_result_context() {
 
 #[test]
 fn namespace_origin_opcode_is_shared_by_every_result_context() {
-    crate::install_surfaces();
     use tcl_runtime_api::CompileService;
+    crate::install_surfaces();
     for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let profile = tcl_registry::model::ingress::resolve_environment(dialect).unit_profile();
         let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
@@ -540,8 +530,8 @@ fn namespace_origin_opcode_is_shared_by_every_result_context() {
 
 #[test]
 fn current_namespace_emission_requires_its_actual_native_compiler_hook() {
-    crate::install_surfaces();
     use tcl_runtime_api::CompileService;
+    crate::install_surfaces();
     for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let profile = tcl_registry::model::ingress::resolve_environment(dialect).unit_profile();
         let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
@@ -1026,7 +1016,7 @@ fn list_expand_concat_keeps_configured_whole_scalar_words() {
         let mut context = CodegenCtx::new(false, &[], &registry);
         context.dialect = tcl_dialect::DialectProfile::find(match style {
             tcl_dialect::BracedVarStyle::Tcl9Nesting => "tcl9.0",
-            _ => "tcl8.6",
+            tcl_dialect::BracedVarStyle::FirstClose => "tcl8.6",
         });
         assert_eq!(context.lexer_config().braced_var, style);
         assert_eq!(context.try_list_expand_concat(source), expected);
@@ -1210,8 +1200,8 @@ fn inline_lrange_end_uses_imm() {
 
 #[test]
 fn registry_inline_hook_stamping_matches_previous_hardcoded_dispatch() {
-    crate::install_surfaces();
     use tcl_registry::hooks::InlineCodegenHookId as H;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl9.1").analyser_profile(),
     );
@@ -1321,13 +1311,13 @@ fn catch_body_only_hooks_stay_generic_in_value_position() {
 
 #[test]
 fn a_literal_insert_index_past_int_is_respelt_where_the_release_compiles_it() {
-    crate::install_surfaces();
     // tclsh 8.6.18: `linsert $l end+2147483647 X` in a proc appends, as
     // `TclCompileLinsertCmd` encodes the index after the end; read at run
     // time it wraps and prepends. The VM's `LREPLACE4` reads its index at
     // run time, so a compiled command pushes it respelt `2147483647`; a
     // directly evaluated script keeps the index as written.
     use tcl_runtime_api::CommandEvaluation::{Compiled, Direct};
+    crate::install_surfaces();
     let source = "set r [linsert ${lst} end+2147483647 X]";
     for (release, evaluation, pushed) in [
         ("tcl8.6", Compiled, "2147483647"),
@@ -1346,8 +1336,8 @@ fn a_literal_insert_index_past_int_is_respelt_where_the_release_compiles_it() {
 
 #[test]
 fn a_literal_end_offset_past_int_is_fixed_where_the_release_compiles_it() {
-    crate::install_surfaces();
     use tcl_runtime_api::CommandEvaluation::{Compiled, Direct};
+    crate::install_surfaces();
     let source = "set r [lrange ${lst} 0 end+2147483647]";
     for (release, evaluation, last) in [
         ("tcl8.6", Compiled, Some(i32::MAX)),

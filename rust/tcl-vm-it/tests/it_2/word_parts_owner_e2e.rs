@@ -83,6 +83,7 @@ fn run(src: &str) -> (bool, String) {
 /// stopped at the wrong bracket and the comment case ran a truncated script.
 #[test]
 fn the_bracket_close_respects_braces_quotes_and_comments() {
+    crate::install_surfaces();
     assert_eq!(run(r"subst {[list {a]b}]}"), (true, r"a\]b".to_owned()));
     assert_eq!(run(r#"subst {[list "a]b"]}"#), (true, r"a\]b".to_owned()));
     // `# ]` is a comment line of the substituted script, so the `]` in it does
@@ -97,6 +98,7 @@ fn the_bracket_close_respects_braces_quotes_and_comments() {
 /// one owner rather than each engine's recovery.
 #[test]
 fn unterminated_references_report_c_tcls_messages() {
+    crate::install_surfaces();
     assert_eq!(run("subst {$x(}"), (false, "missing )".to_owned()));
     assert_eq!(
         run("subst {x[b}"),
@@ -140,6 +142,7 @@ fn unterminated_references_report_c_tcls_messages() {
 /// resolve.
 #[test]
 fn well_formed_templates_are_unchanged() {
+    crate::install_surfaces();
     assert_eq!(run("set a hi\nsubst {x${a}y}"), (true, "xhiy".to_owned()));
     assert_eq!(
         run("set c(1) inner\nset b(inner) mid\nset a(mid) outer\nsubst {$a($b($c(1)))}"),
@@ -177,6 +180,7 @@ fn well_formed_templates_are_unchanged() {
 /// compiler path so the fixed emission cannot be hidden by a runtime wrapper.
 #[test]
 fn issue_1646_is_a_compiler_literal_emission_gap_not_a_decomposition_one() {
+    crate::install_surfaces();
     // The VM's rule, which is right: an emitted literal is already the value.
     // `set body "list e\\n} f\\$} "` is 15 characters on both oracles.
     assert_eq!(

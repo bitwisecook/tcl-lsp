@@ -43,9 +43,9 @@ fn assert_foreign_factory_method_source_parent(
 
 #[test]
 fn foreign_factory_method_hover_keeps_the_source_parent() {
-    super::super::install_surfaces();
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::registry_invocation::source_structure::OriginalProjectFactoryHeaders;
+    super::super::install_surfaces();
     let library =
         Analyser::new().analyse("oo::class create Meta {superclass ::oo::class}", "tcl9.0");
     let header = OriginalProjectFactoryHeaders::capture(&library).unwrap();
@@ -138,9 +138,9 @@ fn foreign_factory_method_hover_keeps_the_source_parent() {
 
 #[test]
 fn foreign_factory_hover_uses_the_manufacturer_selected_body_ordinal() {
-    super::super::install_surfaces();
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::registry_invocation::source_structure::OriginalProjectFactoryHeaders;
+    super::super::install_surfaces();
     let producer = concat!(
         "oo::class create Meta {superclass oo::class; ",
         "self method create {name extra body} {next $name $body}}",

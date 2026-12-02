@@ -19,26 +19,11 @@
 //! Moved from `tcl-compiler/src/analyser/class_hierarchy/original_metadata/source_method_reference.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::class_hierarchy::original_metadata::*;
 mod tests {
-    use tcl_compiler::analyser::AnalysisResult;
-    use tcl_compiler::analyser::ClassDef;
-    use tcl_compiler::analyser::class_hierarchy::original_metadata::original_instance_metadata_order_for_inventory;
+
     use tcl_compiler::analyser::class_hierarchy::original_metadata::*;
-    use tcl_compiler::analyser::types::MemberSide;
-    use tcl_compiler::analyser::types::OriginalSourceMethodMetadata;
-    use tcl_compiler::analyser::types::OriginalSourcePropertyMetadata;
-    use tcl_compiler::command_binding::OriginalSourceCommandTransitionAdvice;
-    use tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberScriptBody;
-    use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
-    use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
-    use tcl_lexer::SourceImage;
+
     use tcl_lexer::Span;
-    use tcl_names::word::SignatureSourceNameKey;
-    use tcl_registry::definer::CallableRole;
-    use tcl_registry::definer::DefinitionMemberNamePurpose;
-    use tcl_registry::definer::MemberEffect;
-    use tcl_registry::definer::MemberReceiver;
 
     use tcl_compiler::analyser::Analyser;
 
@@ -225,18 +210,9 @@ mod tests {
     }
 }
 
-mod original_source_correspondence_tests {
-    use tcl_compiler::analyser::class_hierarchy::original_metadata::*;
+mod original_source_correspondence_tests {}
 
-    use tcl_compiler::analyser::Analyser;
-}
-
-mod original_head_correspondence_tests {
-    use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::analyser::class_hierarchy::original_metadata::*;
-    use tcl_compiler::registry_invocation::InvocationWordOrigin;
-    use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
-}
+mod original_head_correspondence_tests {}
 
 mod original_head_applicability_tests {
     use tcl_compiler::analyser::class_hierarchy::original_metadata::*;

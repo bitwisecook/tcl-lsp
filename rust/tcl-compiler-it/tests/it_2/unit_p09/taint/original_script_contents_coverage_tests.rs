@@ -48,7 +48,10 @@ fn removing_an_unknown_middle_statement_cannot_create_literal_source_coverage() 
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let unit = CompilationUnit::build_for("set x SAFE; set x $y; eval $x", registry, false);
-    assert!(!crate::unit_p09::taint::taint_codes(&unit, registry).is_empty());
+    assert_ne!(
+        crate::unit_p09::taint::taint_codes(&unit, registry),
+        [] as [tcl_core_types::DiagCode; 0]
+    );
     let mut altered = unit.clone();
     let statements = altered
         .top_level

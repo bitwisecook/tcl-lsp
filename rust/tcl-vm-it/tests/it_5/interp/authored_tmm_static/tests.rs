@@ -215,6 +215,7 @@ fn recorded_static_group_reads(raw: &str) -> [String; 4] {
 
 #[test]
 fn original_authored_static_fronts_preserve_domain_configuration_and_refused_header() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     let mut vm = vm();
@@ -251,6 +252,7 @@ fn original_authored_static_fronts_preserve_domain_configuration_and_refused_hea
 
 #[test]
 fn rule_owners_share_static_cells_but_events_and_globals_keep_worker_ownership() {
+    crate::install_surfaces();
     let mut vm = vm();
     let workers = ["zero", "one", "two", "three"].map(|name| worker(&mut vm, name));
     for (owner, value) in [("/Common/A", "INIT_A"), ("/Common/B", "INIT_B")] {
@@ -340,6 +342,7 @@ fn rule_owners_share_static_cells_but_events_and_globals_keep_worker_ownership()
 
 #[test]
 fn rule_init_publishes_resolved_alias_rmw_and_array_cells_only() {
+    crate::install_surfaces();
     let mut vm = vm();
     let a = worker(&mut vm, "a");
     let b = worker(&mut vm, "b");
@@ -374,6 +377,7 @@ fn rule_init_publishes_resolved_alias_rmw_and_array_cells_only() {
 
 #[test]
 fn recipient_traces_publish_nested_writes_and_preserve_partial_errors() {
+    crate::install_surfaces();
     let mut vm = vm();
     let a = worker(&mut vm, "a");
     let b = worker(&mut vm, "b");
@@ -409,6 +413,7 @@ fn recipient_traces_publish_nested_writes_and_preserve_partial_errors() {
 
 #[test]
 fn enrollment_replays_owned_publications_and_retires_namespace_incarnations() {
+    crate::install_surfaces();
     let mut vm = vm();
     let a = worker(&mut vm, "a");
     assert!(init(&mut vm, a, "set ::static::n SEED; array set ::static::empty {}; set ::static::a(k) OLD; unset ::static::a(k)").is_ok());
@@ -460,6 +465,7 @@ impl tcl_vm::NativeCommand for FacadeStores {
 
 #[test]
 fn noncurrent_storage_facades_publish_without_source_trace_callbacks() {
+    crate::install_surfaces();
     let mut vm = vm();
     let a = worker(&mut vm, "a");
     let b = worker(&mut vm, "b");
@@ -480,6 +486,7 @@ fn noncurrent_storage_facades_publish_without_source_trace_callbacks() {
 
 #[test]
 fn recipient_aliases_follow_actual_static_cells_without_republishing_or_touching_globals() {
+    crate::install_surfaces();
     let mut vm = vm();
     let a = worker(&mut vm, "a");
     let b = worker(&mut vm, "b");
@@ -567,6 +574,7 @@ impl tcl_vm::NativeCommand for ObserverControl {
 
 #[test]
 fn direct_native_recipient_observers_see_source_writes_until_removed() {
+    crate::install_surfaces();
     let mut vm = vm();
     let source = worker(&mut vm, "source");
     let recipient = worker(&mut vm, "recipient");
@@ -607,6 +615,7 @@ fn direct_native_recipient_observers_see_source_writes_until_removed() {
 
 #[test]
 fn authored_static_policy_matches_recorded_four_unit_seed_and_target_mutation_states() {
+    crate::install_surfaces();
     // naming.bigip.static-state-tmm-locality
     // docs/design/analysis/name-resolution-proofs/bigip-static-state-tmm-locality.md
     // Authored policy regression over retained observations, no appliance execution.
@@ -680,6 +689,7 @@ fn authored_static_policy_matches_recorded_four_unit_seed_and_target_mutation_st
 
 #[test]
 fn authored_static_policy_matches_mapped_unit_missing_read_before_recreation() {
+    crate::install_surfaces();
     // naming.bigip.variable-static-event-currency
     // docs/design/analysis/name-resolution-proofs/bigip-variable-static-event-currency.md
     // Only recorded static-cell states; active scalar trace chronology is separate.

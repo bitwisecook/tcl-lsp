@@ -49,7 +49,7 @@ UPDATE_WASM_BUDGETS=1 cargo test -p tcl-codegen --test wasm_tiers framing_budget
 To read one script's module by hand:
 
 ```
-cargo build -p tcl-compiler --example emit_wasm
+cargo build -p tcl-codegen-it --example emit_wasm
 target/debug/examples/emit_wasm --wat            script.tcl out.wasm   # default plan
 target/debug/examples/emit_wasm --wat --analysis script.tcl out.wasm   # opt-in analysis tier
 ```

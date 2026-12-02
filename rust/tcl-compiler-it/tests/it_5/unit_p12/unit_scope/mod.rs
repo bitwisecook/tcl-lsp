@@ -52,10 +52,6 @@ fn retained_scope_fixture(source: &str, registry: &CommandRegistry) -> IrModule 
     )
 }
 
-fn surface(reg: &CommandRegistry) -> tcl_registry::model::DocumentCommandSurface<'_> {
-    tcl_registry::model::DocumentCommandSurface::new(reg, None)
-}
-
 fn known(names: &[&str]) -> HashSet<String> {
     names.iter().map(|n| (*n).to_owned()).collect()
 }

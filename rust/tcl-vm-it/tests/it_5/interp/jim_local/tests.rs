@@ -20,6 +20,7 @@
 
 #[test]
 fn local_frames_and_nested_upcalls_match_original_native_lineage() {
+    crate::install_surfaces();
     let fixture =
         include_str!("../../../../../tcl-syntax/tests/data/native_jim_local/behaviour.tsv");
     let mut checked = 0;

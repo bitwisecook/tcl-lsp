@@ -21,7 +21,8 @@ fn global_incoming_values_cannot_donate_reference_freshness_through_the_memo() {
     use tcl_compiler::command_binding::{
         SourceAnalysisOptions, SourceCommandBindings, SourceCommandSlotPresence,
     };
-    tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
     let source = "class C {x 0}; C method m {} {missing_after_incoming $self $x}";
     let result = tcl_compiler::analyser::Analyser::new().analyse(source, "jim");
     let input = result.resolved_input.as_ref().unwrap();

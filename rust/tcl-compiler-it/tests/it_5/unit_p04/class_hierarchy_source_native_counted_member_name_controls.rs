@@ -19,13 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/class_hierarchy/source_native_counted_member_name_controls.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use std::collections::HashMap;
-use std::collections::HashSet;
 use tcl_compiler::analyser::class_hierarchy::*;
-use tcl_compiler::analyser::mro::build_mro_map;
-use tcl_compiler::analyser::mro::tcloo_linearise;
-use tcl_compiler::analyser::types::ClassDef;
-use tcl_compiler::analyser::types::MethodDef;
 
 use tcl_compiler::analyser::Analyser;
 

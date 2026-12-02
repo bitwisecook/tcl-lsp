@@ -34,6 +34,7 @@ use super::*;
 /// fall back to the dispatched `catch`.
 #[test]
 fn a_value_position_catch_inlines_only_a_single_command_body() {
+    crate::install_surfaces();
     assert_eq!(
         run("proc p {} { set c [catch { set y 1; set z 2 } m]; return \"$c/$m\" }\nputs [p]").2,
         "0/2\n"
@@ -77,6 +78,7 @@ fn a_value_position_catch_inlines_only_a_single_command_body() {
 /// the `catch` swallowed the resulting error, so the handler simply never ran.
 #[test]
 fn an_inlined_catch_body_substitutes_its_command_name() {
+    crate::install_surfaces();
     assert_eq!(
         run("proc bump {} { set ::hit 1; return B }\n\
              proc p {} { set n bump; set c [catch {$n} m]; return \"$c/$m\" }\n\
@@ -98,6 +100,7 @@ fn an_inlined_catch_body_substitutes_its_command_name() {
 /// `#` as a command name. All three take the dispatched `catch`.
 #[test]
 fn the_inline_catch_needs_a_braced_body_that_is_only_one_command() {
+    crate::install_surfaces();
     // A dynamic body, single- and multi-command alike.
     assert_eq!(
         run(
@@ -131,6 +134,7 @@ fn the_inline_catch_needs_a_braced_body_that_is_only_one_command() {
 /// option parser came to report `ambiguous option *`.
 #[test]
 fn an_inlined_catch_body_expands_a_star_word() {
+    crate::install_surfaces();
     assert_eq!(
         run("proc cfg {args} { return \"[llength $args]:$args\" }\n\
              proc p {} { set a {-verbose b}; set c [catch {cfg {*}$a} m]; return \"$c/$m\" }\n\
@@ -155,6 +159,7 @@ fn an_inlined_catch_body_expands_a_star_word() {
 /// successful `set` instead.
 #[test]
 fn an_inlined_catch_body_keeps_the_braces_that_belong_to_its_script() {
+    crate::install_surfaces();
     assert_eq!(
         run("proc p {} { set c [catch {{set x 1}} m]; return \"$c/$m\" }\nputs [p]").2,
         "1/invalid command name \"set x 1\"\n"
@@ -167,6 +172,7 @@ fn an_inlined_catch_body_keeps_the_braces_that_belong_to_its_script() {
 /// layer that was never there.
 #[test]
 fn a_braced_argument_of_an_inlined_command_substitution_keeps_its_braces() {
+    crate::install_surfaces();
     assert_eq!(
         run("proc p {} { return \"[string index {{}} 0][string length {{}}]\" }\nputs [p]").2,
         "{2\n"
@@ -178,6 +184,7 @@ fn a_braced_argument_of_an_inlined_command_substitution_keeps_its_braces() {
 /// parts. Treating it as one mangled it into a single bogus invocation.
 #[test]
 fn a_value_that_is_not_one_whole_command_substitution_still_concatenates() {
+    crate::install_surfaces();
     assert_eq!(
         run("proc p {args} { return [llength $args]:[join $args ,] }\nputs [p x y]").2,
         "2:x,y\n"

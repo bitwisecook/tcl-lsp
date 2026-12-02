@@ -1053,3 +1053,22 @@ pub fn irules_command_specs() -> Vec<CommandSpec> {
 
 #[cfg(test)]
 mod spec_runtime_test;
+
+/// The `irules` command surface.
+pub static SURFACE: crate::Surface = crate::Surface {
+    id: "irules",
+    label: "F5 iRules",
+    blurb: "The F5 BIG-IP iRules events and namespace commands.",
+    source_dir: "rust/tcl-registry/src/commands/irules",
+    specs: crate::SpecSource::Built(irules_command_specs),
+    placement: crate::Placement::Layer(tcl_dialect::model::SurfaceLayer::Core(
+        tcl_dialect::model::Family::F5Irules,
+        "",
+    )),
+    views: &[],
+    hooks: &crate::HookTable::EMPTY,
+    document_grammar: None,
+    in_universe: true,
+    on_install: None,
+    cell: crate::SpecCell::new(),
+};

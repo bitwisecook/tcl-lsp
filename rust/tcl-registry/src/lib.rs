@@ -396,21 +396,11 @@ pub mod prelude {
 }
 
 // Re-export key types at crate root.
-#[cfg(debug_assertions)]
-pub use registry::surfaces::TEST_INSTALL;
 pub use registry::surfaces::{
     ConditionalClauseHooks, HookFamilyRows, HookTable, InstallConflict, NOT_INSTALLED, Placement,
     SpecCell, SpecSource, Surface, SurfaceSet, SurfaceView, install, installed, try_installed,
 };
 
-/// Install the shipped surface list, [`commands::SHIPPED`].
-///
-/// # Errors
-///
-/// [`InstallConflict`] when a different list is already installed.
-pub fn install_shipped() -> Result<&'static SurfaceSet, InstallConflict> {
-    install(commands::SHIPPED)
-}
 pub use arg_role::{AppendedArity, AppendedAritySet, ArgRole};
 pub use arity::Arity;
 pub use body_kind::{BodyInterpreter, BodyKind};

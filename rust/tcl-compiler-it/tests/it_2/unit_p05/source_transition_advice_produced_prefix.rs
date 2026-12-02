@@ -59,11 +59,11 @@ fn builder(source: &str, analysis: &AnalysisResult) -> tcl_source::segment::Segm
 
 #[test]
 fn authored_prefix_data_keeps_builder_point_without_a_deferred_parent() {
-    crate::install_surfaces();
     // naming.source.original-authored-command-prefix-data
     // docs/design/analysis/name-resolution-proofs/source-original-authored-command-prefix-data.md
     // Software source/data correspondence; no result object or future dispatch.
     use tcl_compiler::registry_invocation::source_structure::source_authored_command_prefix;
+    crate::install_surfaces();
     let source = "set cb [list upvar #0 originalName localName]; after idle $cb";
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
@@ -114,10 +114,10 @@ fn authored_prefix_data_keeps_builder_point_without_a_deferred_parent() {
 
 #[test]
 fn authored_prefix_keeps_alias_origins_and_known_target_barriers() {
-    crate::install_surfaces();
     // naming.source.original-authored-command-prefix-data
     // docs/design/analysis/name-resolution-proofs/source-original-authored-command-prefix-data.md
     use tcl_compiler::registry_invocation::source_structure::source_authored_command_prefix;
+    crate::install_surfaces();
     let source =
         "interp alias {} sourceList {} list upvar #0 originalName; set cb [sourceList localName]";
     let profile = tcl_dialect::DialectProfile::plain_tcl();

@@ -160,8 +160,8 @@ mod tests {
 
     #[test]
     fn logical_folding_does_not_promote_reporting_scope_spans_into_body_roles() {
-        crate::install_surfaces();
         use tcl_compiler::analyser::{Scope, ScopeKind};
+        crate::install_surfaces();
         let source = "set data {\n inert first\n inert second\n}\n";
         let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
         assert!(analysis.allows_lexical_declaration_advice());
@@ -724,11 +724,11 @@ mod tests {
 
     #[test]
     fn deeply_nested_bodies_fold_past_the_old_depth_cap() {
-        crate::install_surfaces();
         // 40 nested `while` bodies — each on its own line — must all yield a
         // region fold, so `MAX_FOLD_DEPTH` must not drop the innermost
         // levels.
         const LEVELS: usize = 40;
+        crate::install_surfaces();
         let mut source = String::new();
         for i in 0..LEVELS {
             source.push_str(&"    ".repeat(i));

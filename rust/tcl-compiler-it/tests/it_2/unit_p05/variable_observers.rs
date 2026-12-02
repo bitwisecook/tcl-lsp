@@ -57,8 +57,8 @@ fn original_length_at(bindings: &SourceCommandBindings, source: &str) -> bool {
 
 #[test]
 fn native_constant_allows_reads_and_rejects_a_following_store() {
-    crate::install_surfaces();
     use tcl_compiler::command_binding::SourceRuntimeReachability::{NotEntered, Reached};
+    crate::install_surfaces();
     let source = "const fixed 3; set fixed; set fixed 4; llength stable";
     for profile in ["tcl9.0", "tcl9.1"] {
         let bindings = analyse_for(source, profile);
@@ -77,8 +77,8 @@ fn native_constant_allows_reads_and_rejects_a_following_store() {
 
 #[test]
 fn suppressed_unset_and_redeclaration_preserve_a_native_constant() {
-    crate::install_surfaces();
     use tcl_compiler::command_binding::SourceRuntimeReachability::{NotEntered, Reached};
+    crate::install_surfaces();
     let source = "const fixed 3; array unset fixed; unset -nocomplain fixed; const fixed 8; set fixed 4; llength stable";
     let bindings = analyse_for(source, "tcl9.1");
     for (word, reachability) in [("set fixed 4", Reached), ("llength", NotEntered)] {

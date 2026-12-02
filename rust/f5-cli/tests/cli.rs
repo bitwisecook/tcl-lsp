@@ -218,6 +218,7 @@ fn diff_tmsh_input() {
 
 #[test]
 fn explain_virtual_text() {
+    crate::install_surfaces();
     let conf = fixtures_dir().join("bigip.conf");
     assert_diff_matches(
         &[
@@ -232,6 +233,7 @@ fn explain_virtual_text() {
 
 #[test]
 fn explain_virtual_json() {
+    crate::install_surfaces();
     let conf = fixtures_dir().join("bigip.conf");
     assert_diff_matches(
         &[
@@ -301,6 +303,7 @@ fn extract_encrypted_ucs() {
 
 #[test]
 fn explain_reads_ucs() {
+    crate::install_surfaces();
     // The UCS input layer is wired into the model-reading verbs: `f5 explain`
     // accepts a `.ucs` (transparently extracted to SCF) exactly like a `.conf`.
     let ucs = fixtures_dir().join("sample.ucs");
@@ -513,4 +516,10 @@ fn query_archive_file_donors_keep_original_bytes_before_mutation() {
         }
     }
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

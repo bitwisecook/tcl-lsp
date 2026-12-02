@@ -16,12 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
-#[allow(unused_imports)]
-use tcl_lexer::{LexerConfig, SourceImage, Span};
-#[allow(unused_imports)]
-use tcl_registry::CommandRegistry;
+use tcl_lexer::SourceImage;
 
 mod inputs {
     include!("../../../tcl-registry/tests/data/native_each_try_compilation/cases.rs");
@@ -111,8 +106,8 @@ fn original_each_emission_matches_85_native_auxiliary_and_local_windows() {
 
 #[test]
 fn compile_service_visits_original_each_values_before_body_locals() {
-    crate::install_surfaces();
     use tcl_runtime_api::{CompileService, ProcedureCompileTargetBytes, ProcedureDispatch};
+    crate::install_surfaces();
 
     let engines = [
         (

@@ -34,6 +34,7 @@ fn original_trace_procedure_heads_remain_live_during_their_actual_activation() {
             Completion::new(Code::Ok, Value::empty(), Value::empty())
         }
     }
+    crate::install_surfaces();
     for engine in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile(engine));
         let count = Rc::new(Cell::new(0));

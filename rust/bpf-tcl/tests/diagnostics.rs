@@ -22,18 +22,21 @@ use bpf_tcl_ir::{BpfDiag, compile_module};
 
 #[test]
 fn rejects_plain_set() {
+    crate::install_surfaces();
     let e = compile_module("when SOCKET_FILTER { set x 1\n accept }\n").unwrap_err();
     assert_eq!(e.code, BpfDiag::OutOfSubset);
 }
 
 #[test]
 fn rejects_unknown_event() {
+    crate::install_surfaces();
     let e = compile_module("when TURBOENCABULATOR { accept }\n").unwrap_err();
     assert_eq!(e.code, BpfDiag::BadEvent);
 }
 
 #[test]
 fn rejects_unbounded_while() {
+    crate::install_surfaces();
     let e = compile_module(
         "when SOCKET_FILTER { seti32 n {0}\n while {1} { seti32 n {1} }\n accept }\n",
     )
@@ -43,6 +46,7 @@ fn rejects_unbounded_while() {
 
 #[test]
 fn rejects_pointer_arithmetic() {
+    crate::install_surfaces();
     let e =
         compile_module("when SOCKET_FILTER { setbuf pkt ctx\n setint x {$pkt + 1}\n accept }\n")
             .unwrap_err();
@@ -51,12 +55,14 @@ fn rejects_pointer_arithmetic() {
 
 #[test]
 fn rejects_undefined_var() {
+    crate::install_surfaces();
     let e = compile_module("when SOCKET_FILTER { setint x {$nope + 1}\n accept }\n").unwrap_err();
     assert_eq!(e.code, BpfDiag::UndefinedVar);
 }
 
 #[test]
 fn rejects_unknown_command() {
+    crate::install_surfaces();
     let e = compile_module("when SOCKET_FILTER { frobnicate 1 2\n accept }\n").unwrap_err();
     assert_eq!(e.code, BpfDiag::UnknownCommand);
 }
@@ -67,6 +73,7 @@ fn rejects_unknown_command() {
 /// distinct from the generic "unknown command".
 #[test]
 fn rejects_concurrency_primitives() {
+    crate::install_surfaces();
     for body in [
         "coroutine c mygen",
         "::coroutine c mygen",
@@ -103,4 +110,10 @@ fn rejects_concurrency_primitives() {
             e.msg
         );
     }
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

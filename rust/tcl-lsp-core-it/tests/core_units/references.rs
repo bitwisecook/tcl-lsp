@@ -347,7 +347,10 @@ fn references_to_unknown_word_empty() {
     let source = "puts hello\n";
     let analysis = analyse(source);
     let profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
-    assert!(references(source, profile, 0, 6, &analysis, true).is_empty());
+    assert_eq!(
+        references(source, profile, 0, 6, &analysis, true),
+        [] as [tcl_lsp_core::definition::LspRange; 0]
+    );
 }
 
 #[test]
@@ -964,15 +967,18 @@ fn document_highlights_empty_for_unknown_symbol() {
     super::install_surfaces();
     let src = "puts hello\n";
     let analysis = analyse(src);
-    assert!(
+    assert_eq!(
         document_highlights(
             src,
             tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
             0,
             6,
             &analysis
-        )
-        .is_empty()
+        ),
+        [] as [(
+            tcl_lsp_core::definition::LspRange,
+            tcl_lsp_core::references::HighlightKind
+        ); 0]
     );
 }
 

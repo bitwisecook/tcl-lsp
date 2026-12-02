@@ -22,6 +22,7 @@ use crate::prelude::*;
 
 #[test]
 fn original_foundation_value_headers_follow_constructor_destructor_next_roles() {
+    crate::install_surfaces();
     // naming.tcloo.original-selected-method-role-report
     // docs/design/analysis/name-resolution-proofs/tcloo-original-selected-method-role-report.md
     // tclsh 8.6.18 and 9.0.4 print the same rows.

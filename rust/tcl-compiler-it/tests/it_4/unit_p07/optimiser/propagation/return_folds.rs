@@ -73,7 +73,6 @@ fn return_terminator_folds_constant_variable() {
 
 #[test]
 fn return_expr_does_not_fold_stale_pre_loop_constant() {
-    crate::install_surfaces();
     // `x` is overwritten by the loop, so its exit version at the return is
     // a non-Const phi (Overdefined). `::f` is pure but has no
     // argument-independent constant return, so `[::f]` reaches the
@@ -82,6 +81,7 @@ fn return_expr_does_not_fold_stale_pre_loop_constant() {
     // fold must NOT leak the pre-loop `set x 0`: tclsh returns 3 (x ends
     // at 2), so folding `[::f]` to 1 would be a miscompile.
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let cu = CompilationUnit::build_for(
         "proc ::f {} { set x 0; foreach v {1 2} { set x $v }; return [expr {$x + 1}] }\nputs [::f]",
@@ -121,11 +121,11 @@ fn return_expr_after_unresolved_handler_does_not_fold_seeded_argument() {
 
 #[test]
 fn return_expr_folds_argument_sensitive_constant() {
-    crate::install_surfaces();
     // Control: the argument-sensitive Path 3 still folds when the return
     // expr genuinely depends only on the constant call arguments — the
     // documented `[::add 2 4]` → 6 case (params bound at version 0).
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
     let cu = CompilationUnit::build_for_profile(
@@ -150,10 +150,10 @@ fn return_expr_folds_argument_sensitive_constant() {
 
 #[test]
 fn shadowed_mathfunc_return_value_not_folded() {
-    crate::install_surfaces();
     // FP guard: `return [expr {…}]` folding must also respect the
     // math-function shadow gate.
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     let source =
         "proc ::tcl::mathfunc::abs {x} { return 999 }\nproc f {} { return [expr {abs(-5)}] }";
@@ -170,10 +170,10 @@ fn shadowed_mathfunc_return_value_not_folded() {
 
 #[test]
 fn renamed_expr_return_value_not_folded() {
-    crate::install_surfaces();
     // FP guard: `return [expr {…}]` folding (try_fold_return_terminator)
     // must also respect the trust gate.
     use tcl_registry::CommandRegistry;
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     let source = "rename expr real_expr\nproc f {} { return [expr {1 + 2}] }";
     let cu = CompilationUnit::build_for(source, &reg, false).with_interprocedural(&reg, None);

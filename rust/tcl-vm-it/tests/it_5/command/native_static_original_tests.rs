@@ -147,6 +147,7 @@ fn check_static_reference(engine: &str, captured: &str, reference: bool) {
 
 #[test]
 fn original_static_member_objects_match_native_counted_names_and_value_capture() {
+    crate::install_surfaces();
     // naming.procedure-static.original-member-object-boundaries
     // docs/design/analysis/name-resolution-proofs/procedure-static-original-member-object-boundaries.md
     for (engine, captured) in STATIC_MEMBER_ROWS {
@@ -223,6 +224,7 @@ fn original_static_member_objects_match_native_counted_names_and_value_capture()
 
 #[test]
 fn original_jim_static_links_match_native_frame_storage_reuse_boundaries() {
+    crate::install_surfaces();
     // naming.procedure-static.jim-original-link-frame-storage
     // docs/design/analysis/name-resolution-proofs/procedure-static-jim-original-link-frame-storage.md
     // naming.procedure-static.jim-native-link-frame-reuse-boundaries

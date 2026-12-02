@@ -112,7 +112,6 @@ fn string_cat_compiles_with_its_literal_runs_folded() {
 /// script); the result is the same compiled at top level and in a proc.
 #[test]
 fn a_variable_reference_ends_where_the_release_scanner_ends_it() {
-    crate::install_surfaces();
     const SETUP: &str = "namespace eval a {variable b NSB}\n\
             set a x\nset a:b BAD\nset {a:} LONE\n\
             set arr(x:b) good\nset arr(BAD) bad\nset arr(x:) lone-good\n\
@@ -120,6 +119,7 @@ fn a_variable_reference_ends_where_the_release_scanner_ends_it() {
     const RESULT: &str = "join [list $arr($a:b) $arr(${a}:b) $arr($a:) $arr($a::b) \
             $arr($a:::b) \"$a:b\" \"$a:\" \"$a.b\" [set a]:b] |";
     const EXPECTED: &str = "good|good|lone-good|ns-good|ns-good|x:b|x:|x.b|x:b";
+    crate::install_surfaces();
     let scripts = [
         format!("{SETUP}{RESULT}\n"),
         format!("proc p {{}} {{\n    global a a:b a: arr\n    {RESULT}\n}}\n{SETUP}p\n"),

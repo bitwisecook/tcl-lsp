@@ -38,3 +38,9 @@ pub mod types;
 pub use backend::{DebugBackend, DebugError, VmBackend};
 pub use controller::DebugController;
 pub use types::{DebugAction, StackFrame, StepMode, StopEvent, StopReason, Variable, VariableKind};
+
+/// Install the shipped surfaces, as the binary does, before a test's first registry read.
+#[cfg(test)]
+pub(crate) fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
+}

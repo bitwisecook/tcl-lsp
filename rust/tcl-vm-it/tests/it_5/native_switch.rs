@@ -30,6 +30,7 @@ mod tests {
     }
     #[test]
     fn registered_switch_instructions_match_56_native_controls() {
+        crate::install_surfaces();
         let mut compared = 0;
         for row in include_str!("../../../tcl-registry/tests/data/registered-switch56.tsv").lines()
         {
@@ -97,6 +98,7 @@ mod tests {
     }
     #[test]
     fn registered_switch_instructions_match_56_native_branch_controls() {
+        crate::install_surfaces();
         let mut compared = 0;
         for row in include_str!("../../../tcl-registry/tests/data/registered-switch-branches56.tsv")
             .lines()

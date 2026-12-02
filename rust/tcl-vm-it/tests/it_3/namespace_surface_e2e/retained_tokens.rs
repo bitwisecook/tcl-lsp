@@ -24,6 +24,7 @@ use super::*;
 
 #[test]
 fn a_retained_procedure_runs_in_its_own_token_not_the_recreations() {
+    crate::install_surfaces();
     // `TclProcInterpProc` hands `Tcl_PushCallFrame` the procedure's own
     // `cmdPtr->nsPtr`, so a retained `::N::q` called after `::N` has been
     // recreated still runs in the retained token — the recreation's `r` is not
@@ -46,6 +47,7 @@ fn a_retained_procedure_runs_in_its_own_token_not_the_recreations() {
 
 #[test]
 fn a_relative_namespace_eval_enters_the_retained_child() {
+    crate::install_surfaces();
     // `TclGetNamespaceForQualName` walks a *relative* name from the frame's own
     // namespace, so `namespace eval C` from a retained `::N` enters the
     // retained `::N::C` and republishes neither name. An *absolute*
@@ -87,6 +89,7 @@ fn a_relative_namespace_eval_enters_the_retained_child() {
 
 #[test]
 fn retained_teardown_does_not_unlink_a_recreated_namespace_path_target() {
+    crate::install_surfaces();
     // The old ::N token returns only after ::U has linked its path to the new
     // ::N token. Final teardown must unlink by token, not by the shared display
     // spelling. Exact Tcl 9.0.4 result.
@@ -107,6 +110,7 @@ fn retained_teardown_does_not_unlink_a_recreated_namespace_path_target() {
 
 #[test]
 fn a_retained_token_keeps_its_namespace_path() {
+    crate::install_surfaces();
     // `commandPathArray` hangs off the `Namespace`, and its entries point at
     // namespaces that are still live, so a retained token keeps resolving
     // through its own path. A retained *child* keeps its own (empty) one.
@@ -140,6 +144,7 @@ fn a_retained_token_keeps_its_namespace_path() {
 
 #[test]
 fn a_live_path_keeps_an_exact_retained_target_token() {
+    crate::install_surfaces();
     // A suspended coroutine retains ::B after its public namespace spelling is
     // deleted. ::U's path entry is the old namespace token, not a name to
     // resolve again. Exact Tcl 9.0.4 oracle.
@@ -157,6 +162,7 @@ fn a_live_path_keeps_an_exact_retained_target_token() {
 
 #[test]
 fn a_retained_path_reaches_its_retained_child_target() {
+    crate::install_surfaces();
     // Both the path owner and its relative target are retained by the active
     // procedure frame. Resolution walks their arena edge instead of reparsing
     // the now-unpublished display name. Exact Tcl 9.0.4 oracle.
@@ -176,6 +182,7 @@ fn a_retained_path_reaches_its_retained_child_target() {
 
 #[test]
 fn finalising_a_path_target_unlinks_live_and_retained_owners() {
+    crate::install_surfaces();
     // ::A and ::B are retained independently. Finishing ::B removes that exact
     // target from ::A's retained path table; finishing ::A must therefore see
     // no path and no callable `b`. Exact Tcl 9.0.4 oracle.
@@ -202,6 +209,7 @@ fn finalising_a_path_target_unlinks_live_and_retained_owners() {
 
 #[test]
 fn a_retained_token_loses_its_unknown_handler_and_keeps_its_exports() {
+    crate::install_surfaces();
     // `Tcl_DeleteNamespace` frees `unknownHandlerPtr` before it looks at the
     // activation count, so an unresolvable command in the retained frame
     // reaches the interpreter default rather than the handler the namespace
@@ -237,6 +245,7 @@ fn a_retained_token_loses_its_unknown_handler_and_keeps_its_exports() {
 
 #[test]
 fn relative_qualified_rename_projects_the_resolved_procedure_slot() {
+    crate::install_surfaces();
     // Tcl 9.0.4: `b::y` is resolved relative to the current `::a` token. The
     // relocated proc's execution namespace and public name both come from that
     // destination slot, never from the raw rename word.
@@ -253,6 +262,7 @@ fn relative_qualified_rename_projects_the_resolved_procedure_slot() {
 
 #[test]
 fn retained_command_rename_mutates_the_exact_token_table() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 oracle. The active frame continues to mutate its dying
     // namespace's command table; the rename and final delete traces identify
     // that token even after its public namespace name has gone.
@@ -275,6 +285,7 @@ fn retained_command_rename_mutates_the_exact_token_table() {
 
 #[test]
 fn retained_command_replacement_retires_the_old_token() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 oracle. A definition attempted after namespace deletion
     // runs the old binding's lifecycle but cannot publish a fresh command in
     // the dying table.
@@ -297,6 +308,7 @@ fn retained_command_replacement_retires_the_old_token() {
 
 #[test]
 fn retained_import_query_and_forget_use_the_token_table() {
+    crate::install_surfaces();
     assert_eq!(
         run("namespace eval S {proc p {} {}; namespace export p}
              namespace eval N {
@@ -315,6 +327,7 @@ fn retained_import_query_and_forget_use_the_token_table() {
 
 #[test]
 fn retained_namespace_rejects_new_import_publication_without_panicking() {
+    crate::install_surfaces();
     assert_eq!(
         run(
             "namespace eval S {proc p {} {return imported}; namespace export p}
@@ -333,6 +346,7 @@ fn retained_namespace_rejects_new_import_publication_without_panicking() {
 
 #[test]
 fn retained_import_graph_retargets_with_its_source_token() {
+    crate::install_surfaces();
     assert_eq!(
         run(
             "namespace eval S {proc p {} {return old}; namespace export p}
@@ -352,6 +366,7 @@ fn retained_import_graph_retargets_with_its_source_token() {
 
 #[test]
 fn retained_import_graph_retires_with_its_source_token() {
+    crate::install_surfaces();
     assert_eq!(
         run(
             "namespace eval S {proc p {} {return old}; namespace export p}
@@ -371,6 +386,7 @@ fn retained_import_graph_retires_with_its_source_token() {
 
 #[test]
 fn namespace_upvar_keeps_the_resolved_retained_namespace_token() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 oracle. These two namespace paths render to the same
     // colon-run text, so flattening and reparsing the first token selects the
     // wrong live namespace.

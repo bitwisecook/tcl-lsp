@@ -16,9 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
 use tcl_compiler::cfg::{Function as CfgFunction, Terminator};
-#[allow(unused_imports)]
 use tcl_compiler::ir::Statement;
 
 use tcl_codegen::codegen::emitter::loop_blocks::*;

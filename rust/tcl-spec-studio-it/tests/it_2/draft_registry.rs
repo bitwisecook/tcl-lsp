@@ -27,8 +27,8 @@ use tcl_spec_studio::draft::{UNRENDERABLE_KEY, from_command_spec};
 /// wrote stays lost.
 #[test]
 fn a_derived_implementation_is_not_lost_in_a_draft() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::SemanticsDeclaration;
+    crate::install_surfaces();
 
     let source = "speclib vendor 2.0 {\n    command vendor::double {\n        arity 1\n        \
                       runtime_backing tcl-body {-pack-text {proc vendor::double {x} {expr {$x * 2}}} -evaluate}\n    }\n}\n";

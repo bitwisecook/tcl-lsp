@@ -18,19 +18,14 @@
 
 use tcl_dialect::model::{Family, SurfaceQuery};
 
-#[allow(unused_imports)]
 use self::src_scope::*;
-#[allow(unused_imports)]
 mod src_scope {
-    pub use std::collections::HashSet;
-    pub use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+
+    pub use tcl_compiler::compilation_unit::CompilationUnit;
     pub use tcl_compiler::irules_checks::*;
     pub use tcl_core_types::DiagCode;
-    pub use tcl_dialect::model::Family;
-    pub use tcl_dialect::model::SurfaceQuery;
-    pub use tcl_lexer::Span;
+
     pub use tcl_registry::CommandRegistry;
-    pub use tcl_registry::events::{CollectionReleaseRequirement, PayloadCollectionRequirement};
 }
 
 fn registry() -> CommandRegistry {

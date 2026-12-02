@@ -49,6 +49,7 @@ fn ok(vm: &mut Vm, script: &str) -> Vec<u8> {
 
 #[test]
 fn namespace_helpers_require_the_selected_source_extension_and_preserve_overlap() {
+    crate::install_surfaces();
     let mut vm = crate::fixture::interpreter(jim());
     for helper in helpers() {
         assert!(!present(&mut vm, helper.name()), "{}", helper.name());
@@ -89,6 +90,7 @@ fn row(kind: &str, phase: &str) -> Vec<&'static str> {
 
 #[test]
 fn original_namespace_helper_lookup_preserves_selector_and_argument_identity() {
+    crate::install_surfaces();
     assert_eq!(OBSERVED.lines().count(), 200);
     for (label, selector, count, change) in [
         ("EXACT", b"upvar".as_slice(), 1, 0),
@@ -141,6 +143,7 @@ fn original_namespace_helper_lookup_preserves_selector_and_argument_identity() {
 
 #[test]
 fn explicit_source_selection_retires_only_its_original_bindings_on_engine_change() {
+    crate::install_surfaces();
     let c = tcl_vm::test_support::profile("tcl8.6");
     let mut vm = crate::fixture::distribution(jim());
     assert!(present(&mut vm, "namespace origin"));
@@ -157,6 +160,7 @@ fn explicit_source_selection_retires_only_its_original_bindings_on_engine_change
 
 #[test]
 fn original_import_entry_completes_an_empty_inventory_after_rename() {
+    crate::install_surfaces();
     // jimsh 0.84 completes each invocation with an empty result at level 0.
     for (setup, invocation) in [
         ("", "{namespace import} ::missing::*"),
@@ -175,6 +179,7 @@ fn original_import_entry_completes_an_empty_inventory_after_rename() {
 
 #[test]
 fn import_provenance_is_not_acquired_from_user_spelling_or_copied_source() {
+    crate::install_surfaces();
     let mut vm = crate::fixture::distribution(jim());
     let helper = helpers()
         .find(|helper| helper.kind() == NativeJimNamespaceHelperKind::Import)

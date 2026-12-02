@@ -25,6 +25,7 @@ use super::*;
 /// — C's `Tcl_ConcatObj` (lreplace.test ledit-1.25, concat-4.2).
 #[test]
 fn concat_keeps_backslash_escaped_trailing_space() {
+    crate::install_surfaces();
     // Braced `{a\ }` is the literal `a`, `\`, ` `; the trailing space is escaped
     // by the backslash, so concat keeps it and adds its own join space.
     let (ok, result, _) = run("concat {a\\ } b");
@@ -41,6 +42,7 @@ fn concat_keeps_backslash_escaped_trailing_space() {
 /// and VM retain raw CR/CRLF exactly like `Tcl_EvalObjEx`.
 #[test]
 fn raw_backslash_cr_is_data_not_a_line_continuation() {
+    crate::install_surfaces();
     for (source, expected) in [
         ("set x \"a\\\rb\"; set x", "a\rb"),
         ("set x \"a\\\r\nb\"; set x", "a\r\nb"),
@@ -65,6 +67,7 @@ fn raw_backslash_cr_is_data_not_a_line_continuation() {
 /// the hook pushed the raw word and so saw `a\{` instead of `a{`.
 #[test]
 fn list_hooks_collapse_nonbraced_backslashes() {
+    crate::install_surfaces();
     // Non-braced `a\{` collapses to `a{`; the braced `{b \{c d}` stays literal.
     let (ok, result, _) = run("concat a\\{ {b \\{c d} \\{d");
     assert!(ok, "script should complete: {result}");
@@ -83,6 +86,7 @@ fn list_hooks_collapse_nonbraced_backslashes() {
 /// [concat a "$i.x"]` had yielded the literal `$i.x`.
 #[test]
 fn inline_cmd_subst_interpolates_dollar_prefixed_word() {
+    crate::install_surfaces();
     let (ok, result, _) = run("set i 5\nset m [concat a \"$i.x\"]\nset m");
     assert!(ok, "script should complete: {result}");
     assert_eq!(result, "a 5.x");
@@ -99,6 +103,7 @@ fn inline_cmd_subst_interpolates_dollar_prefixed_word() {
 /// `set a($x) 5` still substitutes, covered by the array tests).
 #[test]
 fn braced_array_key_is_literal() {
+    crate::install_surfaces();
     let (ok, result, _) = run(concat!(
         "catch {unset a}\n",
         "set {a($x)} 5\n",
@@ -116,6 +121,7 @@ fn braced_array_key_is_literal() {
 /// element lookup, matching C Tcl. Regression for set-1.26.
 #[test]
 fn unbraced_array_key_decodes_backslashes() {
+    crate::install_surfaces();
     let (ok, result, _) = run(concat!(
         "catch {unset be}\n",
         "set be(\\w\\w) 1\n",
@@ -131,6 +137,7 @@ fn unbraced_array_key_decodes_backslashes() {
 /// set-1.26's `set be([set be(a:$a)][set b\e($a)]) 1`.
 #[test]
 fn nested_array_read_in_key_template_substitutes() {
+    crate::install_surfaces();
     let (ok, result, _) = run(concat!(
         "set a x\n",
         "set be(a:x) 5\n",
@@ -150,6 +157,7 @@ fn nested_array_read_in_key_template_substitutes() {
 /// form (info / lrepeat / lseq).
 #[test]
 fn multiline_cmd_subst_in_assignment_keeps_all_args() {
+    crate::install_surfaces();
     let (ok, result, _) = run("proc f {x} {set w [string range $x \\\n\t1 3]; return $w}\nf abcde");
     assert!(ok, "multi-line cmd subst must keep all args: {result}");
     assert_eq!(result, "bcd");
@@ -160,6 +168,7 @@ fn multiline_cmd_subst_in_assignment_keeps_all_args() {
 /// exact C Tcl message. Regression for set-1.3 / set-3.3.
 #[test]
 fn extra_chars_after_close_quote_is_catchable() {
+    crate::install_surfaces();
     let (ok, result, _) = run(concat!(
         "set i 10\n",
         "catch {set \"i\"xxx} msg\n",
@@ -175,6 +184,7 @@ fn extra_chars_after_close_quote_is_catchable() {
 /// `\<newline><whitespace>` line continuation.
 #[test]
 fn subst_backslash_escapes_handle_multibyte_and_hex() {
+    crate::install_surfaces();
     assert_eq!(run("subst {\\é}").1, "é");
     assert_eq!(run("subst {\\x41}").1, "A");
     // Tcl 9 caps `\x` at two hex digits: the rest is literal text.
@@ -195,6 +205,7 @@ fn subst_backslash_escapes_handle_multibyte_and_hex() {
 /// substituted, not pushed literally) that unblocked real `tcltest.tcl`.
 #[test]
 fn set_inline_cmd_subst() {
+    crate::install_surfaces();
     assert_eq!(run("set x [string length hello]; puts $x").2, "5\n");
     assert_eq!(
         run("proc f {s} { set n [string toupper $s]; return $n }; puts [f abc]").2,
@@ -232,6 +243,7 @@ fn set_inline_cmd_subst() {
 /// Statement-position `{*}` already lowered correctly.
 #[test]
 fn set_inline_cmd_subst_expand() {
+    crate::install_surfaces();
     assert_eq!(
         run("proc f {args} {set x [concat a {*}$args b]; return $x}; puts [f 1 2 3]").2,
         "a 1 2 3 b\n"
@@ -254,6 +266,7 @@ fn set_inline_cmd_subst_expand() {
 /// Regression tests for inline `set x [cmd]` command-substitution edge cases.
 #[test]
 fn inline_cmd_subst_review_fixes() {
+    crate::install_surfaces();
     // `string is` generic fallback must keep the `is` subcommand — dropping it
     // would yield `string list …`.
     assert_eq!(run("set x [string is list {a b c}]; puts $x").2, "1\n");

@@ -19,15 +19,10 @@
 //! Moved from `tcl-compiler/src/analyser/types/logical_procedures.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::types::*;
 mod tests {
-    use std::sync::Arc;
+
     use tcl_compiler::analyser::ResolvedAnalysisInput;
-    use tcl_compiler::analyser::types::AnalysisResult;
-    use tcl_compiler::analyser::types::ProcDef;
-    use tcl_compiler::analyser::types::*;
-    use tcl_compiler::command_binding::OriginalLogicalProcedureBody;
-    use tcl_lexer::LexerConfig;
+
     use tcl_lexer::SourceImage;
 
     use tcl_compiler::analyser::Analyser;
@@ -247,15 +242,10 @@ mod tests {
     }
 }
 
-mod empty_body_header_tests {
-    use tcl_compiler::analyser::types::*;
-
-    use tcl_compiler::analyser::Analyser;
-}
+mod empty_body_header_tests {}
 
 mod unicode_procedure_insertion_controls {
     use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::analyser::types::*;
 
     #[test]
     fn original_unicode_procedure_coordinate_is_source_data_not_display_label() {

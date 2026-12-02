@@ -49,6 +49,7 @@ mod tests {
 
     #[test]
     fn returns_the_shared_versioned_schema_for_real_tcl_syntax() {
+        crate::install_surfaces();
         let source = concat!(
             "package require Tk\n",
             "ttk::frame .main \\\n    -padding 8\n",
@@ -73,6 +74,7 @@ mod tests {
 
     #[test]
     fn dynamic_paths_are_uncertainty_not_invented_widgets() {
+        crate::install_surfaces();
         let result = tk_layout(&json!({
             "source": "package require Tk\nframe $parent.child",
             "dialect": "tk",

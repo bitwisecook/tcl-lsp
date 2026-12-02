@@ -32,6 +32,7 @@ fn vm() -> Vm {
 
 #[test]
 fn original_vm_idle_selector_cache_does_not_retain_deleted_method_records() {
+    crate::install_surfaces();
     // tclsh 8.6.18 and 9.0.4.
     let mut vm = vm();
     assert_eq!(
@@ -52,6 +53,7 @@ fn original_vm_idle_selector_cache_does_not_retain_deleted_method_records() {
 
 #[test]
 fn original_vm_entered_chain_keeps_all_records_and_reads_current_same_record_payload() {
+    crate::install_surfaces();
     // tclsh 8.6.18 and 9.0.4: `MUTATED MUTATED`.
     let mut vm = vm();
     assert_eq!(
@@ -65,6 +67,7 @@ fn original_vm_entered_chain_keeps_all_records_and_reads_current_same_record_pay
 
 #[test]
 fn original_vm_cache_world_does_not_adopt_a_fresh_stamp_after_actual_mutation() {
+    crate::install_surfaces();
     let mut vm = vm();
     assert_eq!(
         text(

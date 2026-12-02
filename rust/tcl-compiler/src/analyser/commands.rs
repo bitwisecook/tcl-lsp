@@ -169,8 +169,6 @@ mod nested_invocations;
 mod original_source;
 mod site_diagnostics;
 #[cfg(test)]
-pub(in crate::analyser) use instance_classes::class_var_head_constructor_subst;
-#[cfg(test)]
 use nested_diagnostics::collect_segment_recursive;
 #[cfg(test)]
 pub(crate) use nested_invocations::scan_nested_command_heads;

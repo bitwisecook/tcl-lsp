@@ -23,6 +23,7 @@ use crate::prelude::*;
 
 #[test]
 fn original_upvar_error_publication_matches_all_six_native_sources() {
+    crate::install_surfaces();
     // naming.variable.original-upvar-error-publication
     // docs/design/analysis/name-resolution-proofs/variable-original-upvar-error-publication.md
     // Public script results only; C9 legacy trace refusal is a separate row.

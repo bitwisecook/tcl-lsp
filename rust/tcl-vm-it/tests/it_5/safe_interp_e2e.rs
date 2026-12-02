@@ -81,6 +81,7 @@ fn run_at(version: TclVersion, src: &str) -> (bool, String) {
 
 #[test]
 fn child_and_safe_platform_schemas_come_from_the_shared_owner() {
+    crate::install_surfaces();
     let mut child_keys = tcl_platform::bootstrap::entries()
         .iter()
         .map(|entry| entry.name())
@@ -116,6 +117,7 @@ fn child_and_safe_platform_schemas_come_from_the_shared_owner() {
 /// body raises `invalid command name` — the direct case (no indirection).
 #[test]
 fn hidden_command_direct_call_raises_invalid_command_name() {
+    crate::install_surfaces();
     let (ok, out) = run("interp create -safe s\n\
          set rc [catch {interp eval s { source b.tcl }} err]\n\
          puts \"$rc $err\"\n");
@@ -129,6 +131,7 @@ fn hidden_command_direct_call_raises_invalid_command_name() {
 
 #[test]
 fn marktrusted_preserves_a_visible_command_colliding_with_hidden_token() {
+    crate::install_surfaces();
     let (ok, out) = run("interp create -safe s\n\
          s eval {proc open args {return mine}}\n\
          interp marktrusted s\n\
@@ -142,6 +145,7 @@ fn marktrusted_preserves_a_visible_command_colliding_with_hidden_token() {
 /// whether the static W129 lint catches the shape.
 #[test]
 fn hidden_command_via_expand_list_quoting_raises_invalid_command_name() {
+    crate::install_surfaces();
     let (ok, out) = run("interp create -safe s\n\
          set rc [catch {interp eval s { {*}[list source b.tcl] }} err]\n\
          puts \"$rc $err\"\n");
@@ -158,6 +162,7 @@ fn hidden_command_via_expand_list_quoting_raises_invalid_command_name() {
 /// resolve any other, so this must fail too.
 #[test]
 fn hidden_command_via_eval_of_built_string_raises_invalid_command_name() {
+    crate::install_surfaces();
     let (ok, out) = run("interp create -safe s\n\
          set rc [catch {interp eval s { eval [list source b.tcl] }} err]\n\
          puts \"$rc $err\"\n");
@@ -174,6 +179,7 @@ fn hidden_command_via_eval_of_built_string_raises_invalid_command_name() {
 /// too — the runtime has no ensemble-specific bypass.
 #[test]
 fn hidden_command_via_ensemble_map_redirect_raises_invalid_command_name() {
+    crate::install_surfaces();
     let (ok, out) = run("interp create -safe s\n\
          set rc [catch {interp eval s {\n\
              namespace eval myns { namespace ensemble create -command myens -map {go source} }\n\
@@ -198,6 +204,7 @@ fn hidden_command_via_ensemble_map_redirect_raises_invalid_command_name() {
 /// silently succeed and leave the renamed target callable.
 #[test]
 fn rename_cannot_resurrect_a_hidden_command() {
+    crate::install_surfaces();
     let (ok, out) = run("interp create -safe s\n\
          set rc [catch {interp eval s { rename source mySource }} err]\n\
          puts \"$rc $err\"\n");
@@ -214,6 +221,7 @@ fn rename_cannot_resurrect_a_hidden_command() {
 /// incorrectly hid them.
 #[test]
 fn after_and_vwait_remain_callable_in_a_safe_interp() {
+    crate::install_surfaces();
     let (ok, out) = run("interp create -safe s\n\
          set rc [catch {interp eval s { after idle {} }} err]\n\
          puts \"$rc $err\"\n\
@@ -379,6 +387,7 @@ const NOT_IMPLEMENTED: &[&str] = &[
 /// `unload` even though the trait does.
 #[test]
 fn safe_interp_hidden_set_matches_the_measured_tclsh_sets() {
+    crate::install_surfaces();
     for &(version, measured) in MEASURED_HIDDEN {
         let expected: Vec<&str> = measured
             .iter()
@@ -401,6 +410,7 @@ fn safe_interp_hidden_set_matches_the_measured_tclsh_sets() {
 /// the right answer.
 #[test]
 fn the_unhidden_residue_is_genuinely_unimplemented() {
+    crate::install_surfaces();
     let (ok, out) = run_at(
         TclVersion::V9_1,
         "foreach c {load unload socket zipfs} { puts \"$c [info commands $c]\" }\n",
@@ -422,6 +432,7 @@ fn the_unhidden_residue_is_genuinely_unimplemented() {
 /// in `interp hidden`.
 #[test]
 fn clock_remains_callable_in_a_safe_child() {
+    crate::install_surfaces();
     for &(version, _) in MEASURED_HIDDEN {
         let (ok, out) = run_at(
             version,
@@ -438,6 +449,7 @@ fn clock_remains_callable_in_a_safe_child() {
 /// engine does with it.
 #[test]
 fn measured_hidden_sets_match_real_tclsh_when_available() {
+    crate::install_surfaces();
     let mut checked = 0usize;
     for &(version, measured) in MEASURED_HIDDEN {
         let bin = format!("tclsh{}", version.version_string());
@@ -495,6 +507,7 @@ fn shared_tclsh_output(release: tcl_dialect::TclVersion, src: &str) -> Option<St
 /// either (tclsh 8.6.18 and 9.0.4 print `1 1 1 0 1` then `0`).
 #[test]
 fn children_of_a_safe_interp_inherit_safety() {
+    crate::install_surfaces();
     let (ok, out) = run("interp create -safe s\n\
          interp create n\n\
          puts [list [s eval {interp issafe [interp create]}] \

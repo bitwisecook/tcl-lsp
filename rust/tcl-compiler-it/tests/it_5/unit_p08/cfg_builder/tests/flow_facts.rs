@@ -39,9 +39,9 @@ use super::*;
 /// `codegen::structured::tests::deeply_nested_if_survives_structured_walk`.
 #[test]
 fn deeply_nested_if_survives_escaping_loop_jumps() {
-    crate::install_surfaces();
     const DEPTH: usize = 1000;
     const STACK_SIZE: usize = 64 * 1024 * 1024;
+    crate::install_surfaces();
     let mut src = String::new();
     for _ in 0..DEPTH {
         src.push_str("if {1} {\n");

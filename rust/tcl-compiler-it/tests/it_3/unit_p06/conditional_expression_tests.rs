@@ -103,9 +103,9 @@ fn original(
 
 #[test]
 fn completed_source_values_keep_expression_and_admission_owners() {
-    crate::install_surfaces();
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+    crate::install_surfaces();
 
     let cases = [
         ("set x 7; if {[set x 0] && [set x 9]} {}; set x", "0"),

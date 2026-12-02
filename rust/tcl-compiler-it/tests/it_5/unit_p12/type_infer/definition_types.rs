@@ -25,9 +25,7 @@ use super::*;
 /// distinct from its return type.
 #[test]
 fn var_write_typing_shapes_destructure_target_types() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
-
     // Helper: does any version of `name` carry a KNOWN type `t`?
     fn any_known(
         fu: &tcl_compiler::compilation_unit::FunctionUnit,
@@ -47,6 +45,7 @@ fn var_write_typing_shapes_destructure_target_types() {
             .filter(|((sym, _), _)| fu.ssa.var_name(*sym) == name)
             .all(|(_, lat)| lat.kind() != TypeKind::Known)
     }
+    crate::install_surfaces();
 
     // `lassign` element target — OVERDEFINED, never List.
     let cu = CompilationUnit::build_for("set p [list 1 2 3]\nlassign $p x", &registry(), false);
@@ -138,8 +137,8 @@ fn var_write_typing_shapes_destructure_target_types() {
 /// `AssignValue` with a pure variable reference inherits the source type.
 #[test]
 fn assign_value_pure_var_ref_inherits_type() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let cu = CompilationUnit::build_for("set x 42\nset y $x", &registry(), false);
     let fu = cu.function("::top").unwrap();
     // x should be Int; y (which copies x) should also be Int.
@@ -161,8 +160,8 @@ fn assign_value_pure_var_ref_inherits_type() {
 /// as `set x 5` would, rather than an opaque OVERDEFINED `Call`.
 #[test]
 fn aliased_set_call_types_def_from_value() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "interp alias {} myset {} set\nproc ::g {} { myset x 5\n return $x }",
         &registry(),
@@ -186,8 +185,8 @@ fn aliased_set_call_types_def_from_value() {
 /// `AssignValue` with a command substitution uses the command's return type.
 #[test]
 fn assign_value_command_sub_uses_return_type() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     // `llength` returns Int per the registry.
     let cu =
         CompilationUnit::build_for("set lst {a b c}\nset n [llength $lst]", &registry(), false);
@@ -201,8 +200,8 @@ fn assign_value_command_sub_uses_return_type() {
 
 #[test]
 fn normal_result_representation_does_not_require_an_opcode() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry =
         CommandRegistry::build_default().project_for_profile(tcl_dialect::DialectProfile::irules());
     let source = "when HTTP_REQUEST {set input {a b}; set size [llength $input]}";

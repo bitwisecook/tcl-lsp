@@ -402,10 +402,10 @@ fn rewriter_recurses_into_if_body() {
 
 #[test]
 fn rewriter_requires_the_retained_authored_implementation_allocation() {
-    crate::install_surfaces();
     use std::sync::Arc;
     use tcl_names::command::AllocationIncarnation;
     use tcl_names::origin::SourceOriginId;
+    crate::install_surfaces();
 
     let registry = reg();
     let original = lower_to_ir(

@@ -224,7 +224,7 @@ value is substitution-bearing)`.  Collapsing that last `17×` needs a different
 representation — one multi-colour symbolic traversal carrying a
 per-`(parameter, basis)` dependency bitset — which changes what the solver
 computes rather than skipping work it can prove redundant, and is not attempted.
-`cargo run --release -p tcl-lsp-db --example tail_profile` measures the phase.
+`cargo run --release -p tcl-lsp-db-it --example tail_profile` measures the phase.
 
 #### Original source formal topology
 

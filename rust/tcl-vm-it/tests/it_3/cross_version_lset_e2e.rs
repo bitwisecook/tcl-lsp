@@ -126,6 +126,7 @@ const VECTORS: &[Vector] = &[
 
 #[test]
 fn lset_at_the_length_follows_the_release() {
+    crate::install_surfaces();
     for vector in VECTORS {
         for (version, want) in TclVersion::ALL.into_iter().zip(vector.want) {
             assert_eq!(
@@ -141,6 +142,7 @@ fn lset_at_the_length_follows_the_release() {
 
 #[test]
 fn lset_at_the_length_agrees_with_the_real_tclsh() {
+    crate::install_surfaces();
     for vector in VECTORS {
         for (version, want) in TclVersion::ALL.into_iter().zip(vector.want) {
             if let Some(real) = tclsh_output(version, vector.script) {

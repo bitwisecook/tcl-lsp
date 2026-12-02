@@ -16,21 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-pub(crate) use tcl_compiler::shimmer::hints::*;
-
 mod tests {
-    #[allow(unused_imports)]
     use self::src_scope::*;
-    #[allow(unused_imports)]
     mod src_scope {
-        pub use std::borrow::Cow;
-        pub use tcl_compiler::analyses::{ConstValue, LatticeValue};
+
         pub use tcl_compiler::shimmer::hints::*;
-        pub use tcl_registry::value_transfer::{NumericValue, RepresentationEvidence};
-        pub use tcl_registry::{CommandRegistry, TclType};
-        pub use tcl_syntax::boolean::parse_boolean_word;
-        pub use tcl_syntax::number::{self, NumberSyntax, ParseFlags};
+
+        pub use tcl_registry::TclType;
     }
     use tcl_registry::CommandRegistry;
 

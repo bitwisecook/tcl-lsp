@@ -275,8 +275,6 @@ mod array_destruction;
 mod array_iteration;
 mod command_mutations;
 mod command_observers;
-#[cfg(test)]
-pub(crate) use command_observers::{max_observer_depth, reset_observer_depth};
 mod command_reference;
 mod declaration_lookup;
 mod linked_definition;

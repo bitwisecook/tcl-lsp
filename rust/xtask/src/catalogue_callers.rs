@@ -93,7 +93,7 @@ const ALLOWED: &[(&str, &str)] = &[
         "tests: the MCP environment seam agrees with every catalogue profile",
     ),
     (
-        "rust/tcl-registry/examples/dialect_surface.rs",
+        "rust/tcl-registry-it/examples/dialect_surface.rs",
         "the availability differential walks every catalogue profile",
     ),
     (
@@ -129,15 +129,15 @@ const ALLOWED: &[(&str, &str)] = &[
         "shipped hooks: each catalogue surface layer is searched for a hook's owner",
     ),
     (
-        "rust/tcl-registry/tests/it_3/detect_dialect.rs",
+        "rust/tcl-registry-it/tests/it_3/detect_dialect.rs",
         "tests: detection agrees with the catalogue",
     ),
     (
-        "rust/tcl-registry/tests/it_4/spec_pack_provenance.rs",
+        "rust/tcl-registry-it/tests/it_4/spec_pack_provenance.rs",
         "tests: pack provenance across every catalogue profile",
     ),
     (
-        "rust/tcl-registry/tests/it_5/dialect_profile.rs",
+        "rust/tcl-registry-it/tests/it_5/dialect_profile.rs",
         "tests: catalogue profile invariants",
     ),
     (
@@ -315,6 +315,7 @@ mod tests {
 
     #[test]
     fn the_allowlist_is_sorted_unique_and_explained() {
+        crate::install_surfaces();
         let paths: Vec<&str> = ALLOWED.iter().map(|(path, _)| *path).collect();
         let mut sorted = paths.clone();
         sorted.sort_unstable();

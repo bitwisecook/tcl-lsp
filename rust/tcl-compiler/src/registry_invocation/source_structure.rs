@@ -555,14 +555,6 @@ impl OriginalSourceHeadCorrespondence {
     pub(crate) fn matches_selected_source(&self, words: &OriginalRegistryWords) -> bool {
         &self.right == words
     }
-    #[cfg(test)]
-    pub(crate) const fn left(&self) -> &OriginalRegistryWords {
-        &self.left
-    }
-    #[cfg(test)]
-    pub(crate) const fn right(&self) -> &OriginalRegistryWords {
-        &self.right
-    }
 }
 
 /// Sealed effective source argv and authored Registry roles. This supplies

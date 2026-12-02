@@ -123,8 +123,8 @@ fn joined_values_that_change_generic_pattern_layout_are_not_tracked() {
 /// don't get lost or truncated at scale.
 #[test]
 fn literal_flows_to_regexp_in_a_large_multi_proc_file() {
-    crate::install_surfaces();
     use std::fmt::Write as _;
+    crate::install_surfaces();
     let mut s = String::new();
     s.push_str("namespace eval ::bench {\n    variable counter 0\n}\n\n");
     for i in 0..600 {
@@ -266,10 +266,16 @@ fn pattern_layout_preserves_unknown_options_and_fixed_option_values() {
     crate::install_surfaces();
     let reaching = |call: &str| spans_text(&format!("set p x+; {call}\n"));
     // A computed first word may be any option: no pattern position.
-    assert!(reaching("regexp $option $p s").is_empty());
+    assert_eq!(
+        reaching("regexp $option $p s"),
+        [] as [std::string::String; 0]
+    );
     assert_eq!(reaching("regexp -- $p s"), vec!["x+".to_owned()]);
     // An expanded word hides the layout.
-    assert!(reaching("regexp {*}$options $p s").is_empty());
+    assert_eq!(
+        reaching("regexp {*}$options $p s"),
+        [] as [std::string::String; 0]
+    );
 }
 
 #[test]
@@ -329,7 +335,7 @@ fn regexp_pattern_index_skips_options() {
     let dashed = spans_text("set p -x; regexp -nocase -- $p s\n");
     assert_eq!(dashed, vec!["-x".to_owned()]);
     // `-start` takes the following word as its index, leaving no pattern.
-    assert!(reaching("regexp -start $p").is_empty());
+    assert_eq!(reaching("regexp -start $p"), [] as [std::string::String; 0]);
 }
 
 #[test]

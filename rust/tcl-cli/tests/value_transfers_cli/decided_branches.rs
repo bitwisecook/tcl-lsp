@@ -41,6 +41,7 @@ const PROGRAM_FOUR_SHARED: &str =
 /// keeps the statement, and tclsh 8.4 rejects the option.
 #[test]
 fn program_four_reaches_diag_and_opt_in_every_form() {
+    crate::install_surfaces();
     let forms = [
         (
             "exact",
@@ -151,6 +152,7 @@ fn program_four_reaches_diag_and_opt_in_every_form() {
 /// body under 9.1, which reads two ways there.
 #[test]
 fn explore_sccp_prints_the_selection() {
+    crate::install_surfaces();
     let explore = |source: &str, dialect: &str| {
         run_tcl(&[
             "explore",
@@ -219,6 +221,7 @@ fn explore_sccp_prints_the_selection() {
 /// that never runs draws no IRULE1201, where one after a live respond does.
 #[test]
 fn diag_reads_the_decided_loop_header_and_the_dead_respond() {
+    crate::install_surfaces();
     let loops = "set n 0\nwhile {$n} {puts \"never runs\"}\nset go 1\nwhile {$go} {puts x}\n\
                  proc p {n} {\n    set i 0\n    while {$i < $n} {puts $i}\n}\n";
     let found = diagnostics_at(loops, "tcl8.6", &["W242"]);
@@ -259,6 +262,7 @@ const NESTED_EQUALITY: &str = "proc p {x} {\n    if {$x eq \"a\"} {\n        if 
 /// under every tclsh release on the oracle's path.
 #[test]
 fn the_nested_equality_decides_through_diag_and_opt() {
+    crate::install_surfaces();
     for series in RELEASES {
         let dialect = tcl_dialect::TclVersion::profile_name_for(series).expect("modelled release");
         let found = diagnostics_at(NESTED_EQUALITY, dialect, &[]);
@@ -291,6 +295,7 @@ fn the_nested_equality_decides_through_diag_and_opt() {
 /// under every tclsh release on the oracle's path.
 #[test]
 fn the_eleven_loop_witnesses() {
+    crate::install_surfaces();
     let witnesses = [
         ("for {set i 0} {$i < 5} {incr i} {}", "$i == 5", true),
         (

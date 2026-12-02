@@ -111,6 +111,7 @@ fn oracle_of(
 
 #[test]
 fn an_invoked_command_in_a_loop_body_compiles_as_tclsh_compiles_it() {
+    crate::install_surfaces();
     for body in [
         "foreach x {1 2} { $completion }",
         "foreach x {1 2} {set a 1; $completion}",
@@ -135,6 +136,7 @@ fn an_invoked_command_in_a_loop_body_compiles_as_tclsh_compiles_it() {
 /// in its place from 8.6.
 #[test]
 fn a_bare_primary_condition_converts_before_its_jump_as_tclsh_does() {
+    crate::install_surfaces();
     for body in [
         "if {$a} {$c}",
         "if {$a} {set b 1}",
@@ -176,6 +178,7 @@ fn script_compiled(release: tcl_dialect::TclVersion, script: &str) -> Vec<String
 /// script and to its local-variable forms as a procedure body.
 #[test]
 fn a_script_and_a_procedure_body_compile_as_tclsh_compiles_each() {
+    crate::install_surfaces();
     for source in [
         "set x 1;incr x;lappend l $x;unset x",
         "set t 0;incr t 2;lappend acc $t;return $t",
@@ -205,6 +208,7 @@ fn a_script_and_a_procedure_body_compile_as_tclsh_compiles_each() {
 /// A quoted word interpolating parameters compiles as tclsh compiles it.
 #[test]
 fn an_interpolated_value_in_a_procedure_compiles_as_tclsh_compiles_it() {
+    crate::install_surfaces();
     let body = "set msg \"Hello, $name! You are $age years old.\"; return $msg";
     for release in [tcl_dialect::TclVersion::V8_6, tcl_dialect::TclVersion::V9_0] {
         let Some((instructions, _)) = oracle_of(
@@ -226,6 +230,7 @@ fn an_interpolated_value_in_a_procedure_compiles_as_tclsh_compiles_it() {
 /// then trims and 8.5 keeps.
 #[test]
 fn a_body_ends_with_the_done_tclsh_appends() {
+    crate::install_surfaces();
     for source in ["return $x", "set y 1; return $x", "return 1"] {
         for release in [
             tcl_dialect::TclVersion::V8_5,
@@ -262,6 +267,7 @@ fn a_body_ends_with_the_done_tclsh_appends() {
 /// `incrScalarStkImm`), 8.6's generic ones (`storeStk`, `loadStk`, ...).
 #[test]
 fn a_script_reaches_variables_through_the_releases_stack_forms() {
+    crate::install_surfaces();
     for source in [
         "set x 1",
         "set x",
@@ -301,6 +307,7 @@ fn a_script_reaches_variables_through_the_releases_stack_forms() {
 /// target is padded with `nop`s.
 #[test]
 fn a_body_takes_the_optimizations_tclsh_applies_from_8_6() {
+    crate::install_surfaces();
     for source in [
         "if {!$a} {set b 1}",
         "if {$a} {return 1}; return 2",

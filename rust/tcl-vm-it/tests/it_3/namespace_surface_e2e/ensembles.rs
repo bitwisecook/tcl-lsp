@@ -25,6 +25,7 @@ use super::*;
 
 #[test]
 fn ensemble_create_options_abbreviate() {
+    crate::install_surfaces();
     // `Tcl_GetIndexFromObj` flags 0 (tclEnsemble.c:211). tclsh: ::ab5.
     assert_eq!(
         run(
@@ -61,6 +62,7 @@ fn ensemble_create_options_abbreviate() {
 
 #[test]
 fn ensemble_create_has_no_namespace_option() {
+    crate::install_surfaces();
     // `ensembleCreateOptions` (tclEnsemble.c:57-60) omits -namespace.
     assert_eq!(
         run("catch {namespace ensemble create -namespace ::x} m; set m"),
@@ -82,6 +84,7 @@ fn ensemble_create_has_no_namespace_option() {
 
 #[test]
 fn ensemble_create_accepts_parameters_and_threads_them() {
+    crate::install_surfaces();
     assert_eq!(
         run("namespace eval e6 {namespace ensemble create -command ::ab6 -parameters {q}}"),
         "::ab6"
@@ -98,6 +101,7 @@ fn ensemble_create_accepts_parameters_and_threads_them() {
 
 #[test]
 fn ensemble_wrong_args_list_quotes_the_command_and_parameters() {
+    crate::install_surfaces();
     // The usage prefix is a Tcl list of command/parameter words, not a string
     // joined with spaces. Exact Tcl 9.0.4 oracle result.
     assert_eq!(
@@ -114,6 +118,7 @@ fn ensemble_wrong_args_list_quotes_the_command_and_parameters() {
 
 #[test]
 fn ensemble_create_checks_pair_arity_before_option_words() {
+    crate::install_surfaces();
     // C: `if (objc & 1)` fires before any `Tcl_GetIndexFromObj`
     // (tclEnsemble.c:192), so an odd tail is `wrong # args`, never `bad option`.
     let usage = "wrong # args: should be \"namespace ensemble create ?option value ...?\"";
@@ -136,6 +141,7 @@ fn ensemble_create_checks_pair_arity_before_option_words() {
 /// last value. All three expectations are tclsh 9.0.4-pinned.
 #[test]
 fn ensemble_map_preserves_dict_order_and_collapses_repeats() {
+    crate::install_surfaces();
     let setup = "namespace eval M {namespace export *\n\
                  proc zeta {} {return Z}\n\
                  proc alpha {} {return A}\n\
@@ -177,6 +183,7 @@ fn ensemble_map_preserves_dict_order_and_collapses_repeats() {
 
 #[test]
 fn ensemble_configure_reads_and_writes_the_config_table() {
+    crate::install_surfaces();
     let setup = "namespace eval e5 {namespace export *; proc go {} {return G}\n\
                  namespace ensemble create -command ::ab5 -subcommands go}\n";
     // The query dict, in C's option order.
@@ -225,6 +232,7 @@ fn ensemble_configure_reads_and_writes_the_config_table() {
 
 #[test]
 fn ensemble_dispatch_messages_match_c() {
+    crate::install_surfaces();
     // `NsEnsembleImplementationCmd`'s three miss shapes. Note the ensemble
     // enumeration keeps its comma before `or` for two entries.
     let two = "namespace eval e7 {namespace export *; proc bar {} {}; proc baz {} {}\n\
@@ -263,6 +271,7 @@ fn ensemble_dispatch_messages_match_c() {
 
 #[test]
 fn ensemble_subcommand_scan_matches_c_on_the_empty_word() {
+    crate::install_surfaces();
     // C's prefix scan is a `strncmp` over the word's length, so an empty
     // subcommand prefixes every entry: a one-entry table resolves outright
     // (unlike `Tcl_GetIndexFromObj`, which forces the error path for an empty
@@ -296,6 +305,7 @@ fn ensemble_subcommand_scan_matches_c_on_the_empty_word() {
 
 #[test]
 fn ensemble_map_validation_matches_tcl_dict_and_target_errors() {
+    crate::install_surfaces();
     assert_eq!(
         run("catch {namespace ensemble create -map {go}} m; set m"),
         "missing value to go with key"
@@ -313,6 +323,7 @@ fn ensemble_map_validation_matches_tcl_dict_and_target_errors() {
 
 #[test]
 fn ensemble_unknown_result_is_redispatched_as_a_command_prefix() {
+    crate::install_surfaces();
     assert_eq!(
         run("proc uh {ens args} {return [list list REPLACED $ens]}
              namespace eval se5 {
@@ -349,6 +360,7 @@ fn ensemble_unknown_result_is_redispatched_as_a_command_prefix() {
 
 #[test]
 fn ensemble_unknown_nonempty_prefix_uses_live_parameter_count() {
+    crate::install_surfaces();
     // A non-empty replacement prefix uses the post-callback `-parameters`
     // layout too. `missing` becomes the live parameter and `ARG` the live
     // subcommand, so Tcl splices `missing` rather than the old trailing ARG.
@@ -369,6 +381,7 @@ fn ensemble_unknown_nonempty_prefix_uses_live_parameter_count() {
 
 #[test]
 fn ensemble_unknown_exceptional_codes_and_malformed_results_match_c() {
+    crate::install_surfaces();
     // TCL_ERROR propagates unchanged. The other exceptional callback codes
     // are invalid ensemble results and are converted to UNKNOWN_RESULT using
     // Tcl's completion-code names (or the integer for a custom code). Exact
@@ -418,6 +431,7 @@ fn ensemble_unknown_exceptional_codes_and_malformed_results_match_c() {
 
 #[test]
 fn ensemble_unknown_retains_the_live_command_token() {
+    crate::install_surfaces();
     assert_eq!(
         run("proc target args {return TARGET}
              namespace eval ER {
@@ -519,6 +533,7 @@ fn ensemble_unknown_retains_the_live_command_token() {
 
 #[test]
 fn ensemble_unknown_deleted_seeds_the_handler_errorinfo_frame() {
+    crate::install_surfaces();
     // Tcl seeds this special context before the ordinary command-invocation
     // machinery appends its enclosing frame. Exact Tcl 9.0.4 oracle result.
     assert_eq!(
@@ -541,6 +556,7 @@ fn ensemble_unknown_deleted_seeds_the_handler_errorinfo_frame() {
 
 #[test]
 fn ensemble_default_target_miss_names_the_rewritten_subcommand() {
+    crate::install_surfaces();
     assert_eq!(
         run(
             "namespace eval k1 {namespace ensemble create -subcommands ghost}

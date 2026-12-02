@@ -320,8 +320,8 @@ fn empty_source_is_top_level() {
 /// `nested_if_heads_take_barrier_work_at_most_quadratic_in_depth`.
 #[test]
 fn deeply_nested_bodies_survive_when_scanning() {
-    super::install_surfaces();
     const DEPTH: usize = 2000;
+    super::install_surfaces();
     let mut src = String::from("when HTTP_REQUEST {\n");
     for _ in 0..DEPTH {
         src.push_str("if {1} {\n");

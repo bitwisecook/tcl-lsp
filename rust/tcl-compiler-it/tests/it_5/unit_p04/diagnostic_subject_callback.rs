@@ -20,15 +20,9 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::ItemKind;
-use tcl_compiler::analyser::SourceDeclarationSignature;
 
 use tcl_compiler::analyser::*;
-use tcl_compiler::command_binding::OriginalCallbackPrefix;
-use tcl_compiler::command_binding::OriginalSourceCallbackProcedureTarget;
-use tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin;
 use tcl_core_types::DiagCode;
-use tcl_lexer::SourceChannel;
 use tcl_lexer::Span;
 
 use tcl_compiler::analyser::{Analyser, ItemTree};
@@ -399,8 +393,8 @@ fn original_callback_signature_lookup_requires_its_complete_source_input() {
         "proc target {a b c d} {}\ninterp alias {} cb {} target FIXED\nlsort -command cb {2 1}";
     let analysis = Analyser::new().analyse(source, "tcl9.0");
     let selection = sorting_signature_lookup(&analysis);
-    let prefix = Arc::new(selection.prefix().clone());
-    let original = Arc::new(selection.original().clone());
+    let prefix = Arc::from(selection.prefix().clone());
+    let original = Arc::from(selection.original().clone());
     assert!(
         SourceCallbackSignatureLookup::from_original_lookup(
             &analysis,

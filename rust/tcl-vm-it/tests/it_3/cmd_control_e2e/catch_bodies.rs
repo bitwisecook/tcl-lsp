@@ -26,6 +26,7 @@ use super::*;
 /// write is visible to the later error-producing command.
 #[test]
 fn literal_catch_multicommand_proc_body_executes_in_order() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `1 boom-ok`
     assert_eq!(
         run(
@@ -41,6 +42,7 @@ fn literal_catch_multicommand_proc_body_executes_in_order() {
 /// command words and must survive inline lowering.
 #[test]
 fn literal_catch_preserves_braced_first_and_last_words() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `0 1 1`
     assert_eq!(
         run("proc p {} {set code [catch {{set} x {1}} r]; list $code $r $x}; p").1,
@@ -53,6 +55,7 @@ fn literal_catch_preserves_braced_first_and_last_words() {
 /// replay the enclosing catch expression or run the mutation twice.
 #[test]
 fn literal_catch_replays_only_the_stale_nested_command_after_mutation() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `0 REPLACED 1`
     assert_eq!(
         run(
@@ -71,6 +74,7 @@ fn literal_catch_replays_only_the_stale_nested_command_after_mutation() {
 /// boundaries may trigger stale-bytecode replay.
 #[test]
 fn multiline_catch_epilogue_does_not_replay_the_enclosing_command() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `0 REPLACED 1`
     assert_eq!(
         run(
@@ -96,6 +100,7 @@ fn multiline_catch_epilogue_does_not_replay_the_enclosing_command() {
 /// outer catch, and body success bypasses the handler.
 #[test]
 fn nested_catch_try_multicommand_phases_preserve_results() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `0 boom-ok/handled`
     assert_eq!(
         run(
@@ -118,6 +123,7 @@ fn nested_catch_try_multicommand_phases_preserve_results() {
 /// binds the body's result and options separately, like Tcl 9.0.4.
 #[test]
 fn nested_catch_try_binds_result_and_options_variables() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `0 boom`
     assert_eq!(
         run(
@@ -141,6 +147,7 @@ fn nested_catch_try_binds_result_and_options_variables() {
 /// explicit-stack runtime commands evaluate their resulting script values.
 #[test]
 fn catch_and_nested_try_decline_dynamic_phase_words() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `1 boom`
     assert_eq!(
         run("proc p {} {set body {error boom}; set code [catch $body result]; list $code $result}; p").1,
@@ -177,6 +184,7 @@ fn catch_and_nested_try_decline_dynamic_phase_words() {
 /// Tcl substitutes `$target` before selecting the variable to write.
 #[test]
 fn nested_try_handler_declines_dynamic_set_target() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `0 changed changed`
     assert_eq!(
         run(
@@ -192,6 +200,7 @@ fn nested_try_handler_declines_dynamic_set_target() {
 /// static.
 #[test]
 fn catch_declines_unbraced_script_body() {
+    crate::install_surfaces();
     // tclsh 9.0.4: "1 boom"
     assert_eq!(
         run("proc p {} {set code [catch \"error boom\" result]; list $code $result}; p").1,

@@ -85,7 +85,7 @@ code that uses it.
 
 ### Measured: what the 2.0 vocabulary costs
 
-`cargo run --release -p tcl-spectcl --example speclib_version_costs`
+`cargo run --release -p tcl-spectcl-it --example speclib_version_costs`
 loads every bundled pack three ways over the same source — as it ships, as
 `tcl spec upgrade` rewrites it to the newest vocabulary, and with the
 static fast path off, so the pack really is executed as a Tcl program by
@@ -1018,8 +1018,9 @@ dialect of its own, so a pack set installed for it lands in a store keyed by
 Jim's own profile, not plain Tcl's: `registry_with_packs` builds it through
 `tcl_registry::model::profile_store_with_overlay`, with Jim's commands beneath
 the set's, and a `jim` generation handed the set's key reads that same store.
-Every entry point that links `tcl-spectcl` installs
-`tcl_spectcl::core_surfaces::SURFACES` (the shipped list plus `JIM`) before
+Every entry point that links `tcl-spectcl` installs the shipped list plus
+`tcl_spectcl::core_surfaces::JIM`
+(`tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)`) before
 its first registry read; the install seeds Jim's rosters through the
 surface's install hook, and `publish_pack_set` folds them in with each set's
 own, so a `jim` document analysed before the first pack set loads resolves

@@ -16,23 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-pub(crate) use tcl_compiler::shimmer::sharing::*;
-
 mod tests {
-    #[allow(unused_imports)]
     use self::src_scope::*;
-    #[allow(unused_imports)]
     mod src_scope {
-        pub use std::collections::{HashMap, HashSet};
-        pub use tcl_compiler::cfg::{BlockId, Function as CfgFunction};
-        pub use tcl_compiler::def_use::{DefUseFacts, UseKind, UseSite};
-        pub use tcl_compiler::ir::Statement;
-        pub use tcl_compiler::sccp::cfg_order;
+
         pub use tcl_compiler::shimmer::SharingWarning;
 
-        pub use tcl_compiler::shimmer::sharing::*;
-        pub use tcl_compiler::ssa::{SsaFunction, Symbol, Version};
         pub use tcl_core_types::DiagCode;
         pub use tcl_lexer::Span;
         pub use tcl_registry::CommandRegistry;
@@ -95,7 +84,10 @@ mod tests {
             registry,
             false,
         );
-        assert!(tcl_compiler::shimmer::find_sharing_warnings_for_cu(&unit, registry).is_empty());
+        assert_eq!(
+            tcl_compiler::shimmer::find_sharing_warnings_for_cu(&unit, registry),
+            [] as [tcl_compiler::shimmer::SharingWarning; 0]
+        );
     }
 
     /// TP: the tight pattern — `set b $a`, `lappend b`, `a` read afterwards.

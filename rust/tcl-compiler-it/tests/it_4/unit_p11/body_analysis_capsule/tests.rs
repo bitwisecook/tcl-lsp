@@ -26,7 +26,7 @@ fn current_source_unit(
     input: &tcl_compiler::analyser::ResolvedAnalysisInput,
 ) -> Arc<CompilationUnit> {
     let registry = input.borrowed_context_registry().commands();
-    Arc::new(
+    Arc::from(
         CompilationUnit::build_with_analysis_input(
             source,
             tcl_compiler::compilation_unit::UnitBuildOptions {
@@ -101,7 +101,7 @@ fn unit(
     Arc<CompilationUnit>,
 ) {
     let (context, unit) = logical_completion_unit(source, "tcl8.6");
-    (context, Arc::new(unit))
+    (context, Arc::from(unit))
 }
 
 #[test]
@@ -167,12 +167,13 @@ fn changed_source_registry_or_body_owner_withdraws_the_capsule() {
     let mut changed_source = (*actual).clone();
     changed_source.source = "proc p {} {return OTHER}".to_owned();
     assert!(
-        BodyAnalysisCapsule::retain(Arc::new(changed_source), body, context.commands()).is_none()
+        BodyAnalysisCapsule::retain(Arc::from(changed_source), body, context.commands()).is_none()
     );
     let mut changed_function = (*actual).clone();
     changed_function.procedures.get_mut(&body).unwrap().body_id = None;
     assert!(
-        BodyAnalysisCapsule::retain(Arc::new(changed_function), body, context.commands()).is_none()
+        BodyAnalysisCapsule::retain(Arc::from(changed_function), body, context.commands())
+            .is_none()
     );
     let foreign = CommandRegistry::build_default();
     assert!(BodyAnalysisCapsule::retain(actual, body, &foreign).is_none());

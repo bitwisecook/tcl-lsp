@@ -20,10 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::analyser::scope::LogicalArrayIndexKind;
-use tcl_compiler::analyser::scope::LogicalVariableScopeAdvice;
 
-use tcl_lexer::ExecutablePart;
-use tcl_lexer::NativeWord;
 use tcl_lexer::Span;
 
 use tcl_compiler::analyser::Analyser;

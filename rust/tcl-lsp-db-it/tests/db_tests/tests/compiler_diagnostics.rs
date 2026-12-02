@@ -295,8 +295,8 @@ fn instance_variable_existence_guard_does_not_fold_on_either_check_path() {
 /// result — the opposite failure direction from the missing-hints bug.
 #[test]
 fn method_body_checks_invalidate_on_edit() {
-    crate::common::install_surfaces();
     use salsa::Setter as _;
+    crate::common::install_surfaces();
     let dialect = "tcl8.6";
     let with_hint = |pad: &str| {
         format!(
@@ -370,8 +370,8 @@ fn method_body_checks_invalidate_on_edit() {
 #[test]
 #[allow(clippy::cast_possible_truncation)] // index modulo tiny arrays
 fn compiler_check_incremental_matches_fresh_under_edits() {
-    crate::common::install_surfaces();
     use salsa::Setter as _;
+    crate::common::install_surfaces();
     let dialect = "tcl8.6";
     // Four interdependent slots, each with several variants (index 0 = the
     // proc is absent).  `caller` invokes `pass`/`leaf`, so flipping a callee's

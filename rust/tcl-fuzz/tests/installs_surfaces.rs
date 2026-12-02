@@ -28,7 +28,6 @@ fn the_binary_installs_its_surfaces_before_reading_the_registry() {
     let findings = std::env::temp_dir().join(format!("tcl-fuzz-installs-{}", std::process::id()));
     let findings = findings.to_str().expect("a UTF-8 temporary path");
     let output = Command::new(env!("CARGO_BIN_EXE_tcl-fuzz"))
-        .env_remove("TCL_REGISTRY_TEST_INSTALL")
         .args([
             "--findings",
             findings,

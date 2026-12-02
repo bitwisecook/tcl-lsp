@@ -141,7 +141,6 @@ fn proc_exit_barrier_switch(mode: SwitchMode) -> Script {
 /// CFG-shape decision rather than a silent one.
 #[test]
 fn registry_derived_cfg_classes_match_previous_hardcodes() {
-    crate::install_surfaces();
     fn sorted(classes: &Classes, traits: Traits) -> Vec<&str> {
         let mut v: Vec<&str> = classes
             .semantics
@@ -150,6 +149,7 @@ fn registry_derived_cfg_classes_match_previous_hardcodes() {
         v.sort_unstable();
         v
     }
+    crate::install_surfaces();
     let classes = Classes::for_dialect("tcl9.0");
     // `return` carries TERMINATES_BLOCK but lowers to
     // `Statement::Return`, so the name-keyed terminator set excludes it.
@@ -184,9 +184,9 @@ fn registry_derived_cfg_classes_match_previous_hardcodes() {
 
 #[test]
 fn observed_completion_never_manufactures_a_procedure_return() {
-    crate::install_surfaces();
     use tcl_registry::completion::CompletionCode;
     use tcl_registry::completion_route::InvocationCompletionRoute as Route;
+    crate::install_surfaces();
     let registry = native_registry().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );

@@ -126,6 +126,7 @@ const VECTORS: &[Vector] = &[
 
 #[test]
 fn selected_runtime_surface_matches_the_cross_version_vectors() {
+    crate::install_surfaces();
     for vector in VECTORS {
         assert_eq!(
             vm_output(SCRIPT, vector.version),
@@ -138,6 +139,7 @@ fn selected_runtime_surface_matches_the_cross_version_vectors() {
 
 #[test]
 fn vectors_match_real_tclsh_when_available() {
+    crate::install_surfaces();
     let mut ran = 0;
     for vector in VECTORS {
         if let Some(actual) = tclsh_output(vector.env, vector.tclsh, SCRIPT) {
@@ -174,6 +176,7 @@ const TCL_OO_90_SCRIPT: &str = "oo::class create C {}\n\
 
 #[test]
 fn tcloo_info_ensembles_follow_the_selected_release() {
+    crate::install_surfaces();
     // Exact oracle output from /home/jimd/src/tcl9.0.4 and tclsh 8.6.17.
     assert_eq!(
         vm_output(TCL_OO_86_SCRIPT, TclVersion::V8_6),
@@ -193,6 +196,7 @@ unknown or ambiguous subcommand \"def\": must be call, constructor, definition, 
 
 #[test]
 fn tcloo_info_vectors_match_real_tclsh_when_available() {
+    crate::install_surfaces();
     for (env, names, script, expected) in [
         (
             "TCL_LSP_TCLSH86",
@@ -293,6 +297,7 @@ fn representation_vectors() -> [(TclVersion, &'static str, &'static str, &'stati
 
 #[test]
 fn representation_reports_the_value_as_each_release_does() {
+    crate::install_surfaces();
     for (version, expected, _, _) in representation_vectors() {
         assert_eq!(
             vm_output(REPRESENTATION_SCRIPT, version),
@@ -304,6 +309,7 @@ fn representation_reports_the_value_as_each_release_does() {
 
 #[test]
 fn representation_vectors_match_real_tclsh_when_available() {
+    crate::install_surfaces();
     let mut ran = 0;
     for (version, expected, env, tclsh) in representation_vectors() {
         if let Some(actual) = tclsh_output(env, &[tclsh], REPRESENTATION_SCRIPT) {

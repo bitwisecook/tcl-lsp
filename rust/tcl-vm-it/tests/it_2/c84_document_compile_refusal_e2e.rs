@@ -138,6 +138,7 @@ const NOT_OCTAL: &str = "syntax error in expression \"0o17\": extra tokens at en
 
 #[test]
 fn octal_prefix_fails_at_its_command_under_8_4() {
+    crate::install_surfaces();
     let src = "puts a; expr {0o17}; puts b";
     let error = format!("{NOT_OCTAL}\n    while executing\n\"expr {{0o17}}\"");
     check(src, TclVersion::V8_4, "a\n", Some(&error));
@@ -147,6 +148,7 @@ fn octal_prefix_fails_at_its_command_under_8_4() {
 
 #[test]
 fn mixed_octal_spellings_fail_at_their_command_under_8_4() {
+    crate::install_surfaces();
     let src = "puts a; puts [expr {017 + 0o17}]; puts b";
     let error = "syntax error in expression \"017 + 0o17\": extra tokens at end of expression";
     check(src, TclVersion::V8_4, "a\n", Some(error));
@@ -156,6 +158,7 @@ fn mixed_octal_spellings_fail_at_their_command_under_8_4() {
 
 #[test]
 fn malformed_expression_fails_at_its_command_under_8_4() {
+    crate::install_surfaces();
     check(
         "puts a; expr {1 +}; puts b",
         TclVersion::V8_4,
@@ -170,6 +173,7 @@ fn malformed_expression_fails_at_its_command_under_8_4() {
 /// command's error, raised `while compiling`, and a `catch` sees it.
 #[test]
 fn refused_bodies_fail_when_their_command_runs_under_8_4() {
+    crate::install_surfaces();
     let compiling = format!("{NOT_OCTAL}\n    while compiling\n\"expr {{0o17}}\"");
     check(
         "puts a; if 1 {expr {0o17}}; puts b",

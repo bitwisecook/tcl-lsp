@@ -20,6 +20,7 @@
 
 #[test]
 fn original_precision_unset_matches_all_six_native_sources() {
+    crate::install_surfaces();
     // naming.variable.original-precision-unset-publication
     // docs/design/analysis/name-resolution-proofs/variable-original-precision-unset-publication.md
     // Exact public results only; these rows do not observe hidden cell

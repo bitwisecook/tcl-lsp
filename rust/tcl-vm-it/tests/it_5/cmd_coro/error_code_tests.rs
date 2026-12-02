@@ -22,6 +22,7 @@ use crate::prelude::*;
 
 #[test]
 fn coroutine_errors_keep_the_interpreter_error_code() {
+    crate::install_surfaces();
     // tclsh 8.6.18, 9.0.4 and 9.1.0 print exactly these lines.
     for engine in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         let profile = tcl_dialect::DialectProfile::find(engine).unwrap();

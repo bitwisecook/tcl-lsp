@@ -37,6 +37,7 @@ fn vm_for(engine: &str) -> Vm {
 
 #[test]
 fn compiled_and_generic_info_commands_retain_one_hundred_eighty_six_original_header_windows() {
+    crate::install_surfaces();
     // naming.compiler.original-info-commands-literal-resolution
     // docs/design/analysis/name-resolution-proofs/compiler-original-info-commands-literal-resolution.md
     let mut compared = 0;
@@ -79,6 +80,7 @@ fn compiled_and_generic_info_commands_retain_one_hundred_eighty_six_original_hea
 
 #[test]
 fn original_jim_import_retains_helper_publication_before_inventory_root_prefix() {
+    crate::install_surfaces();
     // naming.compiler.original-info-commands-literal-resolution
     // docs/design/analysis/name-resolution-proofs/compiler-original-info-commands-literal-resolution.md
     // Original _nshelper.c publishes ${current}::tail; namespace info adds the

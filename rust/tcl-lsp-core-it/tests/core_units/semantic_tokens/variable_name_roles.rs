@@ -424,7 +424,6 @@ fn stub_var_read_arg_highlights_as_reference() {
 
 #[test]
 fn user_proc_var_name_arg_highlights_array_element() {
-    super::super::install_surfaces();
     // A user proc whose parameter the analyser infers to alias a caller
     // variable (`upvar $varName` + write) makes a literal array element at
     // that call-site position a variable-name spot — so `myset arr(key) 1`
@@ -432,6 +431,7 @@ fn user_proc_var_name_arg_highlights_array_element() {
     // The plumbing is analysis-driven, so it needs the enriched path.
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
     let registry = release_reg("tcl9.0");
     let src = "proc myset {varName value} {\n\
                  upvar 1 $varName v\n\
@@ -472,11 +472,11 @@ fn user_proc_var_name_arg_highlights_array_element() {
 
 #[test]
 fn user_proc_var_name_computed_subscript_survives() {
-    super::super::install_surfaces();
     // `myset arr($i) 1` — even with the proc role, a computed subscript is
     // multi-token, so it is not painted whole and the inner `$i` survives.
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
     let registry = reg();
     let src = "proc myset {varName value} {\n\
                  upvar 1 $varName v\n\
@@ -503,13 +503,13 @@ fn user_proc_var_name_computed_subscript_survives() {
 
 #[test]
 fn user_proc_var_read_arg_highlights_as_reference() {
-    super::super::install_surfaces();
     // A proc that only *reads* its upvar'd parameter (`upvar $varName v`
     // then reads `v`) infers a `VarRead` role, so a literal name at the
     // call site highlights as a plain `Variable` reference — no
     // `declaration` modifier.
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
     let registry = reg();
     let src = "proc myexists {varName} {\n\
                  upvar 1 $varName v\n\
@@ -536,12 +536,12 @@ fn user_proc_var_read_arg_highlights_as_reference() {
 
 #[test]
 fn user_proc_dynamic_name_read_args_stay_uncoloured() {
-    super::super::install_surfaces();
     // `return [set ${v}($k)]` reads in b's own frame, so the call-site words
     // `aa` and `foo` name no caller variable. tclsh 8.4.20-9.1.0: `b aa foo`
     // raises can't read "aa(foo)": no such variable.
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
     let registry = release_reg("tcl9.0");
     let src = "array set aa {foo 1}\n\
                proc b {v k} {\n\
@@ -567,12 +567,12 @@ fn user_proc_dynamic_name_read_args_stay_uncoloured() {
 
 #[test]
 fn user_proc_command_arg_highlights_as_function() {
-    super::super::install_surfaces();
     // A dispatcher proc invokes its parameter as a command (`$cmd …`), so
     // the analyser infers `cmd` is a `Command`.  The literal command name at
     // the call site (`dispatch greet …`) then highlights as a `Function`.
     use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
     let registry = release_reg("tcl9.0");
     let src = "proc dispatch {cmd arg} {\n\
                  $cmd $arg\n\

@@ -160,6 +160,7 @@ fn without_tshark_used_tshark_is_false() {
 
 #[test]
 fn simulate_runs_irule_and_selects_pool() {
+    crate::install_surfaces();
     // `--simulate` drives the matched VS's iRule under the embedded TMM-sim
     // orchestrator on `tcl-vm`: the `when HTTP_REQUEST { pool pool_api }` rule
     // selects a pool, records the lb decision, and captures its log line.
@@ -178,6 +179,7 @@ fn simulate_runs_irule_and_selects_pool() {
 
 #[test]
 fn simulate_json_populates_simulated_fields() {
+    crate::install_surfaces();
     let (json_out, code) = run_with(
         "explain-flow-matched.pcap",
         "explain-flow-simulate.conf",
@@ -191,4 +193,10 @@ fn simulate_json_populates_simulated_fields() {
         "{json}"
     );
     assert!(json.contains("\"action\": \"pool_select\""), "{json}");
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

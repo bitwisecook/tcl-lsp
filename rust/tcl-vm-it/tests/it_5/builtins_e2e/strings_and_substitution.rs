@@ -22,6 +22,7 @@ use super::*;
 
 #[test]
 fn string_ops() {
+    crate::install_surfaces();
     out_eq("puts [string length hello]\n", "5\n");
     out_eq("puts [string index hello 1]\n", "e\n");
     out_eq("puts [string range hello 1 3]\n", "ell\n");
@@ -37,11 +38,13 @@ fn string_ops() {
 
 #[test]
 fn append_builtin() {
+    crate::install_surfaces();
     out_eq("set s foo\nappend s bar baz\nputs $s\n", "foobarbaz\n");
 }
 
 #[test]
 fn subst_command() {
+    crate::install_surfaces();
     out_eq("set x 5\nputs [subst {x is $x}]\n", "x is 5\n");
     out_eq("set x 5\nputs [subst {sum [expr {$x+1}]}]\n", "sum 6\n");
     out_eq("set a(k) v\nputs [subst {got $a(k)}]\n", "got v\n");
@@ -61,6 +64,7 @@ fn subst_command() {
 
 #[test]
 fn regexp_regsub() {
+    crate::install_surfaces();
     out_eq("puts [regexp {[0-9]+} abc123]\n", "1\n");
     out_eq("puts [regexp {xyz} abc123]\n", "0\n");
     out_eq(
@@ -81,6 +85,7 @@ fn regexp_regsub() {
 /// only `-nocase`/`-all`/`-inline`/`-line` before). Pinned against tclsh 9.0.
 #[test]
 fn regexp_shared_features() {
+    crate::install_surfaces();
     // `-indices` reports char-offset {start end} pairs.
     assert_eq!(run("regexp -indices {bc} abcd m; set m").1, "1 2");
     // `-start` resumes the search at a char offset.
@@ -140,6 +145,7 @@ fn regexp_shared_features() {
 
 #[test]
 fn cmd_subst_substitutes_proc_param() {
+    crate::install_surfaces();
     // A bare `$param` arg to a *generic* command inside a command substitution
     // must load the variable, not push the literal `$param`.
     out_eq(
@@ -150,6 +156,7 @@ fn cmd_subst_substitutes_proc_param() {
 
 #[test]
 fn format_command() {
+    crate::install_surfaces();
     out_eq("puts [format %05d 42]\n", "00042\n");
     out_eq("puts [format \"%d-%s\" 5 hi]\n", "5-hi\n");
     out_eq("puts [format %x 255]\n", "ff\n");
@@ -160,11 +167,13 @@ fn format_command() {
 
 #[test]
 fn braced_literal_not_substituted() {
+    crate::install_surfaces();
     out_eq("set x {a [b] $c}\nputs $x\n", "a [b] $c\n");
 }
 
 #[test]
 fn scan_command() {
+    crate::install_surfaces();
     out_eq("puts [scan 4 %c]\n", "52\n");
     out_eq("puts [scan \"42 7\" \"%d %d\"]\n", "42 7\n");
     out_eq("scan \"0xff\" 0x%x n\nputs $n\n", "255\n");
@@ -177,6 +186,7 @@ fn scan_command() {
 
 #[test]
 fn string_map_nocase() {
+    crate::install_surfaces();
     out_eq(
         "puts [string map -nocase {ok 0 error 1} {OK ERROR ok}]\n",
         "0 1 0\n",
@@ -192,6 +202,7 @@ fn string_map_nocase() {
 /// which report index 1 here.
 #[test]
 fn string_is_failindex_is_written() {
+    crate::install_surfaces();
     out_eq(
         "set fi UNSET
 set r [string is integer -failindex fi 1.5]
@@ -216,6 +227,7 @@ puts \"$r $fi\"\n",
 
 #[test]
 fn string_is_classes() {
+    crate::install_surfaces();
     out_eq("puts [string is print 4]\n", "1\n");
     out_eq("puts [string is print \"hello world\"]\n", "1\n");
     out_eq("puts [string is graph 4]\n", "1\n");
@@ -229,6 +241,7 @@ fn string_is_classes() {
 
 #[test]
 fn backslash_substituted_command_arguments() {
+    crate::install_surfaces();
     // Non-braced arguments decode escapes once; escaped sigils remain literal data.
     out_eq(
         "proc p {a} { puts [string length $a]:$a }\n\
@@ -250,6 +263,7 @@ fn backslash_substituted_command_arguments() {
 /// error broke every `if {$ch eq "\["}` in a guest script.
 #[test]
 fn an_escaped_bracket_in_an_expr_operand_is_data() {
+    crate::install_surfaces();
     out_eq("set ch {[}\nputs [expr {$ch eq \"\\[\"}]\n", "1\n");
     out_eq("puts [expr {\"\\[\" eq \"\\[\"}]\n", "1\n");
     out_eq(
@@ -263,6 +277,7 @@ fn an_escaped_bracket_in_an_expr_operand_is_data() {
 
 #[test]
 fn escaped_brackets_not_double_substituted() {
+    crate::install_surfaces();
     // A word carrying an escaped bracket (`\[` / `\]`) must be backslash-decoded
     // exactly once. Pre-decoding `\[` to a bare `[` made the runtime word-subst
     // re-read it as a command substitution and drop the backslash before the
@@ -287,6 +302,7 @@ fn escaped_brackets_not_double_substituted() {
 
 #[test]
 fn bare_dollar_literal_decodes() {
+    crate::install_surfaces();
     // A deferred literal carrying a *bare* `$` (`f\$}` — `$}` is not a variable)
     // must still have its backslash escapes decoded once, not left raw.
     out_eq(
@@ -300,6 +316,7 @@ fn bare_dollar_literal_decodes() {
 
 #[test]
 fn brace_wrapped_command_substitution_runs() {
+    crate::install_surfaces();
     // A quoted `{…}`-wrapped value with a command substitution runs the command
     // and keeps the literal braces (rather than being stripped as a braced
     // literal). `string is list` / `string is dict` validate list-ness.
@@ -312,6 +329,7 @@ fn brace_wrapped_command_substitution_runs() {
 
 #[test]
 fn binary_format_rejects_invalid_integer() {
+    crate::install_surfaces();
     // A malformed integer is an error, not a silent zero byte.
     let (ok1, _r1, _o1) = run("binary format c bad\n");
     assert!(!ok1, "binary format c bad should error");
@@ -326,6 +344,7 @@ fn binary_format_rejects_invalid_integer() {
 
 #[test]
 fn format_dynamic_decimal_and_float_generic_fallback_preserves_dispatch() {
+    crate::install_surfaces();
     out_eq(
         "set seen {}\nproc side {v} {global seen; lappend seen $v; return $v}\nputs [list [format %d [side 42]] [format %f [side 2]] $seen]\nputs [list [catch {format %d [error boom]} msg] $msg]\nrename format oldformat\nproc format args {return [list override {*}$args]}\nputs [format %d [side 7]]\n",
         "42 2.000000 {42 2}\n1 boom\noverride %d 7\n",
@@ -334,6 +353,7 @@ fn format_dynamic_decimal_and_float_generic_fallback_preserves_dispatch() {
 
 #[test]
 fn private_string_is_dynamic_class_decline_preserves_dispatch() {
+    crate::install_surfaces();
     out_eq(
         "set seen {}\nproc val {tag value} {global seen; lappend seen $tag; return $value}\nputs [list [::tcl::string::is [val class ascii] -strict [val value abc]] $seen]\nset seen {}\nputs [list [catch {::tcl::string::is [val class digit] -failindex index [val value abc]} result] $result $index $seen]\nset seen {}\nputs [list [catch {::tcl::string::is [error boom] [val value abc]} result] $result $seen]\nset seen {}\nproc rebind {} {global seen; lappend seen class; rename ::tcl::string::is ::tcl::string::oldis; proc ::tcl::string::is args {return OVERRIDE}; return ascii}\nputs [list [::tcl::string::is [rebind] -strict [val value abc]] $seen]\n",
         "1 {class value}\n0 0 0 {class value}\n1 boom {}\nOVERRIDE {class value}\n",
@@ -342,6 +362,7 @@ fn private_string_is_dynamic_class_decline_preserves_dispatch() {
 
 #[test]
 fn dynamic_format_word_decline_preserves_dispatch_and_operand_order() {
+    crate::install_surfaces();
     out_eq(
         "set seen {}\nproc value {} {global seen; lappend seen value; return 7}\nproc fmt {} {global seen; lappend seen fmt; return %d}\nputs [list [format [fmt] [value]] $seen]\nset seen {}\nputs [list [catch {format [error boom] [value]} result] $result $seen]\nset seen {}\nrename fmt oldfmt\nproc fmt {} {global seen; lappend seen fmt; rename format oldformat; proc format args {return OVERRIDE}; return %d}\nputs [list [format [fmt] [value]] $seen]\n",
         "7 {fmt value}\n1 boom {}\nOVERRIDE {fmt value}\n",
@@ -350,6 +371,7 @@ fn dynamic_format_word_decline_preserves_dispatch_and_operand_order() {
 
 #[test]
 fn dynamic_format_word_zero_and_two_values_keep_order_and_rebinding() {
+    crate::install_surfaces();
     out_eq(
         "set seen {}\nproc value {tag v} {lappend ::seen $tag; return $v}\nputs [list [format [value fmt %%]] $seen]\nset seen {}\nputs [list [format [value fmt {%s:%s}] [value a A] [value b B]] $seen]\nset seen {}\nputs [list [catch {format [error boom] [value a A] [value b B]} result] $result $seen]\nset seen {}\nproc rebind {} {lappend ::seen fmt; rename format oldformat; proc format args {return OVERRIDE}; return {%s:%s}}\nputs [list [format [rebind] [value a A] [value b B]] $seen]\n",
         "% fmt\nA:B {fmt a b}\n1 boom {}\nOVERRIDE {fmt a b}\n",

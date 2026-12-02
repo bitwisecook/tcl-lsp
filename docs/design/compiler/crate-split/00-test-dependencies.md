@@ -31,7 +31,7 @@ flowchart LR
 ```
 
 Jim's core surface stays authored in SpecTcl and loaded by its single loader.
-Integration tests call `tcl_spectcl::core_surfaces::install()` before preparing
+Integration tests call `tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)` before preparing
 Jim analysis inputs. A generated or handwritten duplicate catalogue in a
 lower crate would defeat that ownership rule.
 

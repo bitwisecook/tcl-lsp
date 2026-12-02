@@ -20,7 +20,8 @@ use std::sync::Arc;
 use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
 
 fn analyser() -> Analyser {
-    tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
     let environment = tcl_registry::model::ingress::resolve_environment("jimtcl");
     let profile = environment.analyser_profile();
     let context = Arc::new(

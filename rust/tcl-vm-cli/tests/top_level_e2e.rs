@@ -257,6 +257,7 @@ set y [string repeat [e] 2]
 /// the statement's line.
 #[test]
 fn file_multi_command_substitution_logs_the_statement() {
+    crate::install_surfaces();
     let script = r"proc e {} {error x}
 puts a
 
@@ -351,4 +352,10 @@ z
             0,
         ),
     );
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

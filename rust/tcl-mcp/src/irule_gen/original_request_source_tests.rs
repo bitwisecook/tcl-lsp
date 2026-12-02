@@ -20,6 +20,7 @@ use super::*;
 
 #[test]
 fn original_request_context_keeps_retained_unit_profile_and_current_source() {
+    crate::install_surfaces();
     let source = "when HTTP_REQUEST {pool p}";
     let analysis = crate::tools::analyse(source, "f5-irules");
     let current = tcl_irules::OriginalIrulesSourceContext::from_source_analysis(source, &analysis)
@@ -75,6 +76,7 @@ fn original_request_context_keeps_retained_unit_profile_and_current_source() {
 
 #[test]
 fn request_hints_keep_literal_word_and_container_values() {
+    crate::install_surfaces();
     let source = "when HTTP_REQUEST {pool p}";
     let registry = crate::environment::store_for_dialect("f5-irules");
     let captured = SourceInventory::capture(source, registry);

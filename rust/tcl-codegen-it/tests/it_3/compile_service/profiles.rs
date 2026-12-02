@@ -45,8 +45,8 @@ fn profile_backed_service_follows_a_new_profiles_shared_registry() {
 /// installed; nothing builds one over a generation that is not there.
 #[test]
 fn a_service_for_an_uninstalled_overlay_is_not_built() {
-    crate::install_surfaces();
     const OVERLAY: u64 = 0x0C5E_0001;
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("catalogue profile");
     assert_eq!(
         BytecodeCompileService::for_profile_with_overlay(profile, OVERLAY)
@@ -69,8 +69,8 @@ fn a_service_for_an_uninstalled_overlay_is_not_built() {
 /// reach the compile through the very generation they were installed as.
 #[test]
 fn a_service_over_an_installed_overlay_compiles_its_commands() {
-    crate::install_surfaces();
     const OVERLAY: u64 = 0x0C5E_0002;
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("catalogue profile");
     let _installed = tcl_registry::registry_for_profile_with_overlay(profile, OVERLAY, |r| {
         let mut custom = r.get("llength").expect("llength spec").clone();

@@ -86,6 +86,7 @@ fn result(src: &str) -> String {
 
 #[test]
 fn after_zero_then_vwait() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `after 0` schedules a timer that `vwait` drives to completion.
     assert_eq!(
         out("after 0 {set ::done 1}; vwait ::done; puts \"done=$::done\""),
@@ -95,12 +96,14 @@ fn after_zero_then_vwait() {
 
 #[test]
 fn after_idle_then_update() {
+    crate::install_surfaces();
     // tclsh 9.0.4: an idle handler runs on the next `update`.
     assert_eq!(out("after idle {puts idle}; update"), "idle\n");
 }
 
 #[test]
 fn after_zero_events_run_in_scheduling_order() {
+    crate::install_surfaces();
     // tclsh 9.0.4: two `after 0` handlers fire in the order scheduled.
     assert_eq!(
         out("set ::r {}; after 0 {lappend ::r a}; after 0 {lappend ::r b}; update; puts $::r"),
@@ -110,6 +113,7 @@ fn after_zero_events_run_in_scheduling_order() {
 
 #[test]
 fn timers_fire_in_deadline_order() {
+    crate::install_surfaces();
     // tclsh 9.0.4: timers fire by deadline, not scheduling order. A final `after`
     // sets the stop variable so `vwait` returns once all three have run.
     assert_eq!(
@@ -123,12 +127,14 @@ fn timers_fire_in_deadline_order() {
 
 #[test]
 fn after_returns_zero_based_id() {
+    crate::install_surfaces();
     // tclsh 9.0.4: the first scheduled event is `after#0`.
     assert_eq!(result("after idle {foo}"), "after#0");
 }
 
 #[test]
 fn after_cancel_by_id() {
+    crate::install_surfaces();
     // tclsh 9.0.4: a cancelled timer never fires.
     assert_eq!(
         out("set id [after 1000 {puts nope}]; after cancel $id; update; puts done"),
@@ -138,6 +144,7 @@ fn after_cancel_by_id() {
 
 #[test]
 fn after_cancel_by_script() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `after cancel <script>` cancels the matching handler.
     assert_eq!(
         out("after idle {puts nope}; after cancel {puts nope}; update; puts done"),
@@ -147,6 +154,7 @@ fn after_cancel_by_script() {
 
 #[test]
 fn update_idletasks_runs_only_idle_events() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `update idletasks` runs idle handlers but not due timers.
     assert_eq!(
         out(
@@ -159,6 +167,7 @@ fn update_idletasks_runs_only_idle_events() {
 
 #[test]
 fn update_bad_option() {
+    crate::install_surfaces();
     // tclsh 9.0.4: a non-`idletasks` single argument is a bad option, but a
     // second argument is a wrong-# args error.
     let (ok, msg, _) = run("catch {update bogus} e; set e");
@@ -171,6 +180,7 @@ fn update_bad_option() {
 
 #[test]
 fn after_bad_argument() {
+    crate::install_surfaces();
     let (ok, msg, _) = run("catch {after banana {x}} e; set e");
     assert!(ok);
     assert_eq!(
@@ -194,6 +204,7 @@ fn after_bad_argument() {
 ///   after {}    -> bad argument "": must be cancel, idle, info, or an integer
 #[test]
 fn update_and_after_words_resolve_like_tcl_get_index_from_obj() {
+    crate::install_surfaces();
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
         assert!(ok, "expected the catch to succeed for {src}");
@@ -224,6 +235,7 @@ fn update_and_after_words_resolve_like_tcl_get_index_from_obj() {
 
 #[test]
 fn event_loop_drives_a_coroutine() {
+    crate::install_surfaces();
     // tclsh 9.0.4: the idiomatic pattern — an `after`-scheduled resume steps a
     // coroutine, which reschedules itself until it finishes and trips `vwait`.
     assert_eq!(
@@ -239,6 +251,7 @@ fn event_loop_drives_a_coroutine() {
 
 #[test]
 fn background_error_goes_to_bgerror() {
+    crate::install_surfaces();
     // tclsh 9.0.4: an error in an event handler is routed to the `bgerror` proc,
     // and the loop continues.
     assert_eq!(

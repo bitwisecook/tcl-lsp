@@ -16,12 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
-#[allow(unused_imports)]
-use tcl_lexer::{LexerConfig, SourceImage, Span};
-#[allow(unused_imports)]
-use tcl_registry::CommandRegistry;
+use tcl_codegen::codegen::Op;
+use tcl_lexer::{LexerConfig, SourceImage};
 
 mod inputs {
     include!("../../../tcl-registry/tests/data/native_namespace_upvar_compilation/cases.rs");
@@ -37,9 +33,9 @@ fn hex(bytes: &[u8]) -> String {
 
 #[test]
 fn monolithic_namespace_compiler_owns_original_member_coordinates() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::NativeCompilationSelection;
     use tcl_runtime_api::{CompileService, ScriptCompileTargetBytes};
+    crate::install_surfaces();
 
     let profile = tcl_dialect::DialectProfile::find("tcl8.5").unwrap();
     let entry: crate::test_support::CapturedNativeEntry =
@@ -186,8 +182,8 @@ fn original_c85_namespace_upvar_preserves_ordered_preparation_and_rollback() {
 
 #[test]
 fn compile_service_preserves_original_namespace_upvar_preparation() {
-    crate::install_surfaces();
     use tcl_runtime_api::{CompileService, ProcedureCompileTargetBytes, ProcedureDispatch};
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl8.5").unwrap();
     let entry: crate::test_support::CapturedNativeEntry =
         crate::test_support::captured_native_entry(profile);

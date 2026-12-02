@@ -28,6 +28,7 @@ mod inputs {
 
 #[test]
 fn original_c85_namespace_upvar_opcode_matches_native_namespace_lifetimes() {
+    crate::install_surfaces();
     for &(label, body, expected_code, expected, visited) in inputs::EXECUTIONS {
         let profile = tcl_dialect::DialectProfile::find("tcl8.5").unwrap();
         let mut vm = crate::fixture::interpreter(profile);

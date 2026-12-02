@@ -159,6 +159,7 @@ fn lor(a: &str, b: &str) -> Completion<String> {
 /// against ordinary `&&`.
 #[test]
 fn land_truth_table() {
+    crate::install_surfaces();
     for (a, b, want) in [
         ("1", "1", "1"),
         ("1", "0", "0"),
@@ -175,6 +176,7 @@ fn land_truth_table() {
 /// table, pinned against ordinary `||`.
 #[test]
 fn lor_truth_table() {
+    crate::install_surfaces();
     for (a, b, want) in [
         ("1", "1", "1"),
         ("1", "0", "1"),
@@ -194,6 +196,7 @@ fn lor_truth_table() {
 /// names the exact failure mode.
 #[test]
 fn land_lor_never_hit_the_unimplemented_catch_all() {
+    crate::install_surfaces();
     for c in [land("1", "1"), lor("0", "0")] {
         assert_eq!(c.code, Code::Ok);
         assert!(

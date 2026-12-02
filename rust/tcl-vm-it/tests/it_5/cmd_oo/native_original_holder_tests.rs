@@ -39,6 +39,7 @@ fn original_result(rows: &str) -> (i64, Vec<u8>) {
 
 #[test]
 fn original_oo_publication_preserves_constructed_holder_and_collision_results() {
+    crate::install_surfaces();
     // Native proof: naming.class.original-unaddressable-holder-publication
     // docs/design/analysis/name-resolution-proofs/class-original-unaddressable-holder-publication.md
     // Native proof: naming.class.original-command-slot-collision

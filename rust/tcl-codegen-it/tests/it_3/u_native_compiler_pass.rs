@@ -16,21 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use std::collections::{HashMap, HashSet};
-#[allow(unused_imports)]
-use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
-#[allow(unused_imports)]
-use tcl_compiler::expr_ast::ExprNode;
-#[allow(unused_imports)]
-use tcl_lexer::{LexerConfig, Span};
-#[allow(unused_imports)]
-use tcl_registry::CommandRegistry;
+use tcl_codegen::codegen::Op;
 
 #[test]
 fn original_array_compiler_replays_with_same_local_table_and_discarded_literal_array() {
-    crate::install_surfaces();
     use tcl_runtime_api::CompileService;
+    crate::install_surfaces();
     for name in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         let profile = tcl_dialect::DialectProfile::find(name).unwrap();
         let (_vm, entry) = crate::test_support::captured_native_entry_with_owner(profile);

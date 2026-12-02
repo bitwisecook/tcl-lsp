@@ -84,6 +84,51 @@ fn source_point_unavailable_state_never_becomes_a_namespace_seed() {
         }
     }
 }
+/// The retained child entry's optimiser unit keeps the source point and
+/// grants no native entry, provider or compilation.
+fn assert_child_unit_keeps_source_point(
+    child_source: &str,
+    child: &AnalysisResult,
+    entry_a: &tcl_compiler::command_binding::OriginalSourcePointEntry,
+) {
+    let input = child.resolved_input.as_ref().unwrap();
+    let unit = child
+        .original_optimiser_source_unit(
+            child_source,
+            input.borrowed_context_registry().commands(),
+            None,
+        )
+        .expect("same retained child entry CU");
+    assert_eq!(
+        unit.ir_module.source_entry.source_point_entry.as_ref(),
+        Some(entry_a)
+    );
+    assert!(unit.ir_module.source_entry.native_entry.is_none());
+    assert!(
+        unit.ir_module
+            .source_entry
+            .compiled_variable_provider
+            .is_none()
+    );
+    assert_eq!(
+        unit.ir_module.source_entry.native_compilation,
+        tcl_registry::native_compilation::NativeCompilationContext::default()
+    );
+    assert_eq!(
+        unit.ir_module.original_native_declaration_body_units.len(),
+        0
+    );
+    assert!(
+        child
+            .original_optimiser_source_unit(
+                "proc run {} {WRONG}",
+                input.borrowed_context_registry().commands(),
+                None
+            )
+            .is_none()
+    );
+}
+
 #[test]
 fn inherited_source_point_keeps_path_and_actual_ancestor_without_native_grants() {
     crate::install_surfaces();
@@ -143,42 +188,7 @@ fn inherited_source_point_keeps_path_and_actual_ancestor_without_native_grants()
     let mut wrong_config_child = child.clone();
     wrong_config_child.body_lexer_config = None;
     assert!(!entry_a.matches_child_analysis(&wrong_config_child));
-    let input = child.resolved_input.as_ref().unwrap();
-    let unit = child
-        .original_optimiser_source_unit(
-            child_source,
-            input.borrowed_context_registry().commands(),
-            None,
-        )
-        .expect("same retained child entry CU");
-    assert_eq!(
-        unit.ir_module.source_entry.source_point_entry.as_ref(),
-        Some(&entry_a)
-    );
-    assert!(unit.ir_module.source_entry.native_entry.is_none());
-    assert!(
-        unit.ir_module
-            .source_entry
-            .compiled_variable_provider
-            .is_none()
-    );
-    assert_eq!(
-        unit.ir_module.source_entry.native_compilation,
-        tcl_registry::native_compilation::NativeCompilationContext::default()
-    );
-    assert_eq!(
-        unit.ir_module.original_native_declaration_body_units.len(),
-        0
-    );
-    assert!(
-        child
-            .original_optimiser_source_unit(
-                "proc run {} {WRONG}",
-                input.borrowed_context_registry().commands(),
-                None
-            )
-            .is_none()
-    );
+    assert_child_unit_keeps_source_point(child_source, &child, &entry_a);
     let fresh = analyser.analyse(child_source, "tcl8.6");
     assert!(
         tcl_compiler::registry_invocation::source_structure::source_original_procedure_call_at(

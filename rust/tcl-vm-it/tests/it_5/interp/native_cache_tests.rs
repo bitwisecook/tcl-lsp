@@ -22,6 +22,7 @@ use crate::prelude::*;
 
 #[test]
 fn nested_info_compilation_retains_original_maps_and_late_worker_binding() {
+    crate::install_surfaces();
     let script = "oo::class create C
         proc p {} {info class superclasses ::C}
         set r [list [p]]
@@ -50,6 +51,7 @@ fn nested_info_compilation_retains_original_maps_and_late_worker_binding() {
 
 #[test]
 fn emitted_array_operation_retains_actual_ensemble_compiler() {
+    crate::install_surfaces();
     for engine in ["tcl9.0", "tcl9.1"] {
         let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile(engine));
         let completion = crate::fixture::eval(

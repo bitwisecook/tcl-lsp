@@ -96,6 +96,7 @@ fn result(src: &str) -> String {
 
 #[test]
 fn proc_generator() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `coroutine` consumes the first yield ("a"); each `[c]` then
     // yields the next -> "b" "c", then the body ends -> "".
     assert_eq!(
@@ -106,6 +107,7 @@ fn proc_generator() {
 
 #[test]
 fn native_control_conditions_and_expression_requests_suspend() {
+    crate::install_surfaces();
     // C Tcl 8.6.18, 9.0.4 and 9.1.0 agree. Dynamic heads force generic
     // command dispatch; expressions never call a potentially shadowed expr.
     let cases = [
@@ -137,6 +139,7 @@ fn native_control_conditions_and_expression_requests_suspend() {
 
 #[test]
 fn expression_array_indices_and_nested_subst_suspend_without_replaying() {
+    crate::install_surfaces();
     // C Tcl 8.6.18, 9.0.4 and 9.1.0: index scripts suspend; a braced
     // variable name keeps its index text literal; abrupt codes propagate.
     for (script, expected) in [
@@ -171,6 +174,7 @@ fn expression_array_indices_and_nested_subst_suspend_without_replaying() {
 
 #[test]
 fn native_control_bodies_suspend_on_the_interpreter_stack() {
+    crate::install_surfaces();
     // Measured with C Tcl 8.6.18, 9.0.4 and 9.1.0. Dynamic heads exercise
     // native dispatch rather than the compiler's literal control opcodes.
     assert_eq!(
@@ -195,6 +199,7 @@ fn native_control_bodies_suspend_on_the_interpreter_stack() {
 
 #[test]
 fn yield_in_while_loop_with_state() {
+    crate::install_surfaces();
     // tclsh 9.0.4: a stateful generator over an inline `while` loop. `coroutine`
     // consumes the first yield (5), so the three resumes give 6, 7, 8.
     assert_eq!(
@@ -208,6 +213,7 @@ fn yield_in_while_loop_with_state() {
 
 #[test]
 fn yield_across_nested_proc_call() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `yield` inside a proc the coroutine body called stays on the
     // explicit stack -> works. `coroutine` consumes the first yield ("deep").
     assert_eq!(
@@ -221,6 +227,7 @@ fn yield_across_nested_proc_call() {
 
 #[test]
 fn yield_resume_value_via_command_substitution() {
+    crate::install_surfaces();
     // tclsh 9.0.4: the canonical resume-value idiom `set x [yield]`. `coroutine`
     // runs the body to the first `yield` (returning ""); each resume delivers its
     // argument as that `yield`'s result, which the body echoes on the next yield.
@@ -243,6 +250,7 @@ fn yield_resume_value_via_command_substitution() {
 
 #[test]
 fn accumulator_generator_yield_expression() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `set n [yield $sum]` both yields a value and receives the
     // resume value in one command substitution — the generator's core pattern.
     assert_eq!(
@@ -258,6 +266,7 @@ fn accumulator_generator_yield_expression() {
 
 #[test]
 fn yield_inside_catch_body_round_trips() {
+    crate::install_surfaces();
     // tclsh 9.0.4: a `yield` inside a `catch {…}` body runs on the explicit
     // stack, so the coroutine suspends *through* the catch and, on resume, the
     // resume value becomes the catch body's result (status 0).
@@ -272,6 +281,7 @@ fn yield_inside_catch_body_round_trips() {
 
 #[test]
 fn yield_in_catch_inside_a_generator_loop() {
+    crate::install_surfaces();
     // A generator whose loop body wraps each `yield` in `catch`: the three
     // resumes see 2, 3, then the body returns.
     assert_eq!(
@@ -285,6 +295,7 @@ fn yield_in_catch_inside_a_generator_loop() {
 
 #[test]
 fn catch_captures_a_post_resume_error_across_yield() {
+    crate::install_surfaces();
     // tclsh 9.0.4: the body yields inside the catch, then (after resume) raises an
     // error — which the *same* catch captures (status 1, message), proving the
     // catch context survives the suspend/resume.
@@ -299,6 +310,7 @@ fn catch_captures_a_post_resume_error_across_yield() {
 
 #[test]
 fn nested_catch_try_multicommand_phases_survive_yields() {
+    crate::install_surfaces();
     // tclsh 9.0.4: the try body resumes, errors into its handler, and the
     // multi-command handler itself suspends/resumes before returning through
     // the still-live outer catch.
@@ -313,6 +325,7 @@ fn nested_catch_try_multicommand_phases_survive_yields() {
 
 #[test]
 fn dynamic_catch_try_phase_words_survive_yields_on_runtime_path() {
+    crate::install_surfaces();
     // tclsh 9.0.4: dynamic phase words decline literal inline emission, while
     // catch and try's explicit-stack runtime paths preserve both suspensions
     // and the two-element handler variable-list binding.
@@ -329,6 +342,7 @@ fn dynamic_catch_try_phase_words_survive_yields_on_runtime_path() {
 
 #[test]
 fn yield_across_lmap_generator_collects() {
+    crate::install_surfaces();
     // tclsh 9.0.4: a straight-line `lmap` body lowers to the inline collecting
     // loop, so `yield` crosses it on the explicit stack. `coroutine` consumes the
     // first yield (1); the resumes see 2, 3, and the loop then returns the mapped
@@ -344,6 +358,7 @@ fn yield_across_lmap_generator_collects() {
 
 #[test]
 fn yield_across_multivar_lmap_generator() {
+    crate::install_surfaces();
     // A two-variable `lmap` (2 groups over 4 elements = 2 iterations): the first
     // yield ("12") is consumed by creation, `[c P]` yields the second ("34"), then
     // the loop returns the collected resume values `{P Q}`.
@@ -358,6 +373,7 @@ fn yield_across_multivar_lmap_generator() {
 
 #[test]
 fn yield_across_value_consumed_lmap_generator() {
+    crate::install_surfaces();
     // `set r [lmap x {1 2} { yield $x }]` reaches `lmap` through
     // generic command dispatch (a value-consuming position, not a bare
     // statement); running that through `Vm::eval_source`'s nested drive would
@@ -379,6 +395,7 @@ fn yield_across_value_consumed_lmap_generator() {
 
 #[test]
 fn yield_across_subst_command_substitutions() {
+    crate::install_surfaces();
     // tclsh 9.0.4: a `subst` whose template has yielding `[…]` brackets runs on a
     // scanner-driven subst frame, so `yield` crosses it. `coroutine` consumes the
     // first yield (1); `[c P]` resumes it (folding "P" into the output) and yields
@@ -395,6 +412,7 @@ fn yield_across_subst_command_substitutions() {
 
 #[test]
 fn subst_generator_of_bracket_values() {
+    crate::install_surfaces();
     // Two adjacent yielding brackets: the resume values concatenate into the subst
     // result once the scan completes.
     assert_eq!(
@@ -408,6 +426,7 @@ fn subst_generator_of_bracket_values() {
 
 #[test]
 fn catch_absorbs_subst_bracket_error_across_yield() {
+    crate::install_surfaces();
     // A `subst` bracket yields, then (after resume) a later bracket errors; the
     // error propagates out of the subst and is caught by the enclosing `catch`,
     // proving the subst frame's state survived the suspend and its error unwinds
@@ -423,6 +442,7 @@ fn catch_absorbs_subst_bracket_error_across_yield() {
 
 #[test]
 fn yield_in_command_argument_position() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `[yield a]` as a command argument stays on the explicit stack.
     // `coroutine` consumes the first yield ("a"); the resume value ("X") is what
     // `set` stores and the body returns.
@@ -439,6 +459,7 @@ fn yield_in_command_argument_position() {
 
 #[test]
 fn coroutine_apply_generator() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `coroutine c apply {lambda}` — the canonical anonymous
     // generator. The lambda body runs on the coroutine's explicit stack, so
     // `yield` in its loop works. Creation consumes the first yield ("hi"); the
@@ -455,6 +476,7 @@ fn coroutine_apply_generator() {
 
 #[test]
 fn coroutine_apply_with_parameter() {
+    crate::install_surfaces();
     // tclsh 9.0.4: the lambda's formal parameter is bound from the extra
     // `coroutine` arguments. Creation consumes the first yield (10).
     assert_eq!(
@@ -468,6 +490,7 @@ fn coroutine_apply_with_parameter() {
 
 #[test]
 fn coroutine_apply_lambda_proc_is_cleaned_up() {
+    crate::install_surfaces();
     // tclsh 9.0.4: deleting the coroutine drops it; the VM additionally tears
     // down the internal proc the lambda was bound to (no leak). Observing "1"
     // here (the `catch` on the now-gone `c`) matches C's post-delete behaviour.
@@ -479,6 +502,7 @@ fn coroutine_apply_lambda_proc_is_cleaned_up() {
 
 #[test]
 fn yield_across_bare_apply_call() {
+    crate::install_surfaces();
     // `apply {{} { yield a }}` called *from inside* a coroutine
     // body (not as the coroutine's own initial command, which
     // `coroutine_apply_generator` above already covers via a dedicated
@@ -499,6 +523,7 @@ fn yield_across_bare_apply_call() {
 
 #[test]
 fn yield_across_try_body() {
+    crate::install_surfaces();
     // tclsh 9.0.4: running `try`'s body through `Vm::eval_source`'s
     // nested drive (`cmd_try.rs`'s `eval_body`) would reject a `yield` inside
     // it with "cannot yield: C stack busy". Creation consumes the first
@@ -516,6 +541,7 @@ fn yield_across_try_body() {
 
 #[test]
 fn yield_across_try_handler() {
+    crate::install_surfaces();
     // A matched `on ok` handler's script also runs on the explicit stack:
     // the body yields once (consumed by creation), the resume value becomes
     // the body's result, the handler matches (`on ok`) and itself yields.
@@ -530,6 +556,7 @@ fn yield_across_try_handler() {
 
 #[test]
 fn yield_across_try_finally() {
+    crate::install_surfaces();
     // `finally` runs as its own phase on the explicit stack too: the body
     // completes without yielding, `finally` itself yields (creation consumes
     // it — "mid"), and once resumed `finally`'s own `Ok` completion does not
@@ -546,6 +573,7 @@ fn yield_across_try_finally() {
 
 #[test]
 fn independent_coroutines_interleave() {
+    crate::install_surfaces();
     // tclsh 9.0.4: two coroutines keep separate state.
     assert_eq!(
         result(
@@ -560,6 +588,7 @@ fn independent_coroutines_interleave() {
 
 #[test]
 fn coroprobe_reads_suspended_context() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `coroprobe` evaluates a command in the *suspended* coroutine's
     // own frame without resuming it — here reading its `foreach` loop variable.
     assert_eq!(
@@ -573,6 +602,7 @@ fn coroprobe_reads_suspended_context() {
 
 #[test]
 fn coroinject_runs_at_next_resume() {
+    crate::install_surfaces();
     // tclsh 9.0.4: an injected command runs in the coroutine's context at its next
     // resume, receiving the suspend kind and resume value.
     assert_eq!(
@@ -587,6 +617,7 @@ fn coroinject_runs_at_next_resume() {
 
 #[test]
 fn corotype_reports_suspend_kind() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `::tcl::unsupported::corotype` reports how a coroutine is
     // parked; a bare `yield` reads "yield".
     assert_eq!(
@@ -603,6 +634,7 @@ fn corotype_reports_suspend_kind() {
 
 #[test]
 fn yieldto_delivers_all_resume_args_as_a_list() {
+    crate::install_surfaces();
     // tclsh 9.0.4: a `yieldto`-suspended coroutine accepts any number of resume
     // arguments, delivered to the `yieldto` as a list (a `yield` takes at most
     // one).
@@ -619,6 +651,7 @@ fn yieldto_delivers_all_resume_args_as_a_list() {
 
 #[test]
 fn info_coroutine_inside_and_outside() {
+    crate::install_surfaces();
     // tclsh 9.0.4: the running coroutine's fully-qualified name inside (the first
     // yield, which `coroutine` returns); "" at top level.
     assert_eq!(
@@ -632,6 +665,7 @@ fn info_coroutine_inside_and_outside() {
 
 #[test]
 fn yield_outside_coroutine_errors() {
+    crate::install_surfaces();
     // tclsh 9.0.4.
     let (ok, msg, _) = run("catch {yield} e; set e");
     assert!(ok);
@@ -640,6 +674,7 @@ fn yield_outside_coroutine_errors() {
 
 #[test]
 fn yieldto_outside_coroutine_errors() {
+    crate::install_surfaces();
     let (ok, msg, _) = run("catch {yieldto set x 1} e; set e");
     assert!(ok);
     assert_eq!(msg, "yieldto can only be called in a coroutine");
@@ -647,6 +682,7 @@ fn yieldto_outside_coroutine_errors() {
 
 #[test]
 fn resuming_a_running_coroutine_errors() {
+    crate::install_surfaces();
     // tclsh 9.0.4: a coroutine that resumes itself -> already running (caught and
     // yielded back as the first-yield value).
     assert_eq!(
@@ -659,6 +695,7 @@ fn resuming_a_running_coroutine_errors() {
 
 #[test]
 fn completed_coroutine_command_is_removed() {
+    crate::install_surfaces();
     // tclsh 9.0.4: once the body returns, the command is gone.
     assert_eq!(
         result("proc g {} { yield a; return done }; coroutine c g; c; catch {c}"),
@@ -668,6 +705,7 @@ fn completed_coroutine_command_is_removed() {
 
 #[test]
 fn coroutine_replaces_a_proc_and_removes_its_command_on_completion() {
+    crate::install_surfaces();
     // Tcl 9.0.4: creation replaces the proc before running the coroutine; a
     // coroutine that immediately completes returns its result and removes its
     // own command rather than restoring the replaced proc.
@@ -679,6 +717,7 @@ fn coroutine_replaces_a_proc_and_removes_its_command_on_completion() {
 
 #[test]
 fn coroutine_replacing_its_initial_command_detects_self_resume() {
+    crate::install_surfaces();
     // Tcl 9.0.4: the newly-published coroutine command is what its body resolves
     // `foo` to, so the initial call attempts to resume itself while running.
     let (ok, msg, _) = run("coroutine foo foo");
@@ -688,6 +727,7 @@ fn coroutine_replacing_its_initial_command_detects_self_resume() {
 
 #[test]
 fn coroutine_replacing_a_specialised_builtin_deopts_before_self_resume() {
+    crate::install_surfaces();
     // Tcl 9.0.4: the initial body may have compiled `llength` to a specialised
     // opcode before the resume command replaced it. Its first tick must observe
     // that replacement, redispatch to the coroutine, and report re-entry.
@@ -702,6 +742,7 @@ fn coroutine_replacing_a_specialised_builtin_deopts_before_self_resume() {
 
 #[test]
 fn completed_hidden_coroutine_is_retired_from_hidden_state() {
+    crate::install_surfaces();
     // Tcl 9.0.4: completing through invokehidden consumes the hidden token;
     // neither a second resume nor a later expose can resurrect it. Exposing a
     // vanished hidden token is itself a structured lookup error.
@@ -717,6 +758,7 @@ fn completed_hidden_coroutine_is_retired_from_hidden_state() {
 
 #[test]
 fn completed_hidden_coroutine_fires_its_delete_trace_once() {
+    crate::install_surfaces();
     assert_eq!(
         result(
             "proc g {} {yield a; return done}; proc cb args {lappend ::events [lindex $args end]}; \
@@ -729,6 +771,7 @@ fn completed_hidden_coroutine_fires_its_delete_trace_once() {
 
 #[test]
 fn equal_visible_and_hidden_tokens_keep_distinct_traces_and_coroutines() {
+    crate::install_surfaces();
     // Tcl 9.0.4 oracle: `visible visible-enter visible-leave hidden-enter
     // hidden-delete b`. The visible `b` survives retirement of the hidden
     // coroutine whose token is also `b`.
@@ -749,6 +792,7 @@ fn equal_visible_and_hidden_tokens_keep_distinct_traces_and_coroutines() {
 
 #[test]
 fn equal_hidden_tokens_hold_independent_coroutines_in_distinct_interpreters() {
+    crate::install_surfaces();
     assert_eq!(
         result(
             "proc g {tag} {yield $tag; return $tag-done}; \
@@ -765,6 +809,7 @@ fn equal_hidden_tokens_hold_independent_coroutines_in_distinct_interpreters() {
 
 #[test]
 fn errored_hidden_coroutine_retires_without_touching_equal_visible_command() {
+    crate::install_surfaces();
     assert_eq!(
         result(
             "set ev {}; proc g {} {yield first; error boom}; coroutine a g; \
@@ -780,6 +825,7 @@ fn errored_hidden_coroutine_retires_without_touching_equal_visible_command() {
 
 #[test]
 fn hidden_alias_to_equal_visible_coroutine_uses_target_domain() {
+    crate::install_surfaces();
     assert_eq!(
         result(
             "proc g {} {yield first; return done}; coroutine b g; \
@@ -792,6 +838,7 @@ fn hidden_alias_to_equal_visible_coroutine_uses_target_domain() {
 
 #[test]
 fn deleting_a_suspended_coroutine() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `rename $coro {}` drops a suspended coroutine.
     assert_eq!(
         result("proc g {} { yield; yield }; coroutine c g; rename c {}; catch {c}"),
@@ -801,6 +848,7 @@ fn deleting_a_suspended_coroutine() {
 
 #[test]
 fn renaming_a_coroutine_keeps_it_working() {
+    crate::install_surfaces();
     // tclsh 9.0.4: a renamed coroutine keeps its continuation under the new name
     // (created -> yield 1; `c` -> yield 2; rename; `d` -> return 3).
     assert_eq!(
@@ -811,6 +859,7 @@ fn renaming_a_coroutine_keeps_it_working() {
 
 #[test]
 fn body_returning_a_custom_code_propagates_it() {
+    crate::install_surfaces();
     // tclsh 9.0.4 (coroutine-2.4): a coroutine whose body finishes with a
     // non-standard `return -code 100` surfaces code 100 to the resumer, so
     // `catch` reports 100 (not 0). Wrapped in `apply` for a proc-level context.
@@ -825,6 +874,7 @@ fn body_returning_a_custom_code_propagates_it() {
 
 #[test]
 fn info_coroutine_is_empty_after_self_deletion() {
+    crate::install_surfaces();
     // tclsh 9.0.4 (coroutine-3.5): once a coroutine deletes its own command,
     // `[info coroutine]` reports empty even though its driver is still running.
     assert_eq!(
@@ -838,6 +888,7 @@ fn info_coroutine_is_empty_after_self_deletion() {
 
 #[test]
 fn completing_coroutine_fires_local_unset_traces() {
+    crate::install_surfaces();
     // tclsh 9.0.4 (coroutine-4.1): the coroutine's frame is destroyed when its
     // body finishes, so the traced local `v` gets its unset trace (after the two
     // writes across the two resumes).
@@ -854,6 +905,7 @@ fn completing_coroutine_fires_local_unset_traces() {
 
 #[test]
 fn deleting_a_suspended_coroutine_fires_local_unset_traces() {
+    crate::install_surfaces();
     // tclsh 9.0.4 (coroutine-4.3 tail): deleting a *suspended* coroutine unsets
     // its parked locals, firing their unset traces even though the frame never
     // returns normally.
@@ -870,6 +922,7 @@ fn deleting_a_suspended_coroutine_fires_local_unset_traces() {
 
 #[test]
 fn coroutine_cleanup_preserves_a_callback_created_replacement() {
+    crate::install_surfaces();
     // Destroying the parked frame fires arbitrary variable-unset callbacks.
     // A command installed by that callback is a newer generation and must not
     // be removed by the outer coroutine deletion. Exact Tcl 9.0.4 oracle.
@@ -895,6 +948,7 @@ fn coroutine_cleanup_preserves_a_callback_created_replacement() {
 
 #[test]
 fn coroutine_cleanup_retires_a_callback_renamed_generation() {
+    crate::install_surfaces();
     // Moving the dying command from its local-unset callback does not rescue
     // it: final unlink follows the original generation to the destination.
     // Exact Tcl 9.0.4 oracle.
@@ -921,6 +975,7 @@ fn coroutine_cleanup_retires_a_callback_renamed_generation() {
 
 #[test]
 fn retained_namespace_teardown_retires_its_suspended_coroutine() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 oracle. The parked frame and its namespace-owned resume
     // command retain one another; namespace deferral breaks that lifecycle
     // cycle and runs the local unset trace before the last owner returns.
@@ -948,6 +1003,7 @@ fn retained_namespace_teardown_retires_its_suspended_coroutine() {
 
 #[test]
 fn initial_command_resolves_in_the_creation_namespace() {
+    crate::install_surfaces();
     // tclsh 9.0.4 (coroutine-4.4): the coroutine's initial command is resolved
     // in the namespace where `coroutine` was called, so the namespace-local `a`
     // (not the global one) runs.
@@ -962,6 +1018,7 @@ fn initial_command_resolves_in_the_creation_namespace() {
 
 #[test]
 fn resume_validates_a_coroutine_against_its_parked_namespace() {
+    crate::install_surfaces();
     // Tcl 9.0.4: the global resume command restores the suspended ::a frame;
     // freshness validation must inspect that parked flow, not the resumer's
     // ambient global namespace.
@@ -976,6 +1033,7 @@ fn resume_validates_a_coroutine_against_its_parked_namespace() {
 
 #[test]
 fn yield_across_eval() {
+    crate::install_surfaces();
     // tclsh 9.0.4 (coroutine-1.9/1.10): a `yield` reached through `eval` (the
     // list form, run on the explicit stack) crosses the boundary — creation
     // consumes 0, then each resume yields the next.
@@ -990,6 +1048,7 @@ fn yield_across_eval() {
 
 #[test]
 fn yield_across_uplevel_0() {
+    crate::install_surfaces();
     // tclsh 9.0.4 (coroutine-1.7/1.8/1.12): a `yield` reached through `uplevel 0`
     // (same frame, run on the explicit stack) crosses the boundary.
     assert_eq!(

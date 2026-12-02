@@ -33,6 +33,7 @@ authors.workspace = true
 tcl-irule-test = { path = "../tcl-irule-test" }
 tcl-vm = { path = "../tcl-vm", features = ["test-support"] }
 # Installs the shipped command surfaces before the first registry read.
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-syntax = { path = "../tcl-syntax" }

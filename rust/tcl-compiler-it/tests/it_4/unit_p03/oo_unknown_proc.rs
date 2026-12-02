@@ -65,9 +65,9 @@ fn logical_unknown_analyser() -> Analyser {
 /// same rationale as `structured::tests::deeply_nested_if_survives_structured_walk`.
 #[test]
 fn extract_unknown_proc_info_survives_deep_nesting() {
-    crate::install_surfaces();
     const DEPTH: usize = 1000;
     const STACK_SIZE: usize = 64 * 1024 * 1024;
+    crate::install_surfaces();
     let mut body = String::new();
     for _ in 0..DEPTH {
         body.push_str("if {1} {\n");
@@ -203,12 +203,12 @@ fn unknown_handler_effects_follow_resolved_alias_arguments() {
 
 #[test]
 fn original_unknown_operation_advice_keeps_actual_availability_and_captured_sources() {
-    crate::install_surfaces();
     // naming.compiler.original-unknown-handler-source-context
     // docs/design/analysis/name-resolution-proofs/compiler-original-unknown-handler-source-context.md
     // Operation descriptions are conditional source advice, without an
     // executed load, Native handler, cell, frame or Normal certificate.
     use std::sync::Arc;
+    crate::install_surfaces();
     let baseline = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let mut registry = baseline
         .commands()

@@ -496,19 +496,6 @@ pub(crate) fn source_expr_arg_context_at(
 mod tests {
     use super::*;
 
-    /// TP: the canonical incomplete-source shape.
-
-    /// TP: `if` / `while` / `for` conditions are EXPR-role arguments too — the
-    /// registry says so, nothing here names a command.
-
-    /// TN: command position, an ordinary argument, a body argument, and a
-    /// `[…]` substitution nested inside an expression (script context again).
-
-    /// The unbraced `expr` form is an EXPR argument as well.
-
-    /// A completed earlier command on a previous line must not leak its role
-    /// map into the line being typed.
-
     #[test]
     fn command_words_reports_head_and_word_index() {
         let (words, idx) = command_words_at("puts hello wor", 14).expect("in a command");

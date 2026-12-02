@@ -139,6 +139,7 @@ dependencies = [
  "tcl-bigip",
  "tcl-bigip-io",
  "tcl-bigip-query",
+ "tcl-catalogue",
  "tcl-diagram",
  "tcl-f5mku",
  "tcl-lexer",
@@ -1708,6 +1709,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-catalogue"
+version = "0.1.0"
+dependencies = [
+ "tcl-lib-bpf",
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-cmd-core"
 version = "0.1.0"
 dependencies = [
@@ -1820,6 +1829,14 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "thiserror",
+]
+
+[[package]]
+name = "tcl-lib-bpf"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
 ]
 
 [[package]]

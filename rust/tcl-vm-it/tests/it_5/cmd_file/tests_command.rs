@@ -18,11 +18,6 @@
 
 //! `cmd_file::tests`, through the VM's public API.
 
-#[allow(unused_imports)]
-use crate::prelude::*;
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
-
 use tcl_dialect::TclVersion;
 use tcl_runtime_api::Code;
 

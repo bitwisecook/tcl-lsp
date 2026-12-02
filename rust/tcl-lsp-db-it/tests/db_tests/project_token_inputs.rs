@@ -228,8 +228,8 @@ fn supplied_project_cards_require_complete_unambiguous_current_file_mapping() {
 
 #[test]
 fn supplied_project_indexes_keep_the_structure_only_firewall_across_source_edits() {
-    crate::common::install_surfaces();
     use salsa::Setter as _;
+    crate::common::install_surfaces();
     let mut db = TclDatabase::default();
     let config = configuration(&db, 0);
     let file = SourceFile::new(&db,

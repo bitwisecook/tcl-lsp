@@ -6,7 +6,7 @@ conditions of a unit or single-shot end-to-end test.
 
 | Suite | What it exercises | Front end? |
 |---|---|---|
-| `../../rust/tcl-lsp-db/examples/stress_concurrent_analysis.rs` | The salsa query database directly — one writer thread hammering `SourceFile::set_text` against many reader threads running `semantic_tokens` / `file_analysis_incremental` concurrently | No — no LSP, no subprocess, no JSON-RPC |
+| `../../rust/tcl-lsp-db-it/examples/stress_concurrent_analysis.rs` | The salsa query database directly — one writer thread hammering `SourceFile::set_text` against many reader threads running `semantic_tokens` / `file_analysis_incremental` concurrently | No — no LSP, no subprocess, no JSON-RPC |
 | `stress_lsp.py` | The real `tcl-lsp-server` binary over stdio JSON-RPC, under concurrent edit/request load from multiple simulated editor panes | Yes — the real LSP API |
 
 Run either independently, or use `run_all.sh` for a turnkey pass over both.
@@ -46,14 +46,14 @@ half in one command.
 ## Direct-infrastructure suite (no LSP)
 
 ```sh
-cargo run --release -p tcl-lsp-db --example stress_concurrent_analysis
+cargo run --release -p tcl-lsp-db-it --example stress_concurrent_analysis
 ```
 
 Tunables via environment variables (all optional):
 
 ```sh
 STRESS_PROCS=600 STRESS_READERS=8 STRESS_WRITES=200 STRESS_TIMEOUT_SECS=120 \
-  cargo run --release -p tcl-lsp-db --example stress_concurrent_analysis
+  cargo run --release -p tcl-lsp-db-it --example stress_concurrent_analysis
 ```
 
 Exit code is non-zero if any reader or the writer panicked, the writer failed

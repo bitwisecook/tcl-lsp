@@ -525,8 +525,8 @@ fn special_variable_effects_follow_root_cells_and_aliases() {
 /// `-mutator` is `READS_BEFORE_WRITE` beside a variable read and write.
 #[test]
 fn a_declared_command_classifies_from_its_declaration() {
-    crate::install_surfaces();
     use tcl_registry::model::DocumentCommandSurface;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let declared = tcl_compiler::analyser::utils::document_declared_surface(
         "# tcl-lsp: stubs-begin\n\
@@ -573,8 +573,8 @@ fn a_declared_command_classifies_from_its_declaration() {
 /// what the command does; a stated barrier survives.
 #[test]
 fn an_extension_declaration_is_a_barrier_until_it_states_its_effects() {
-    crate::install_surfaces();
     use tcl_registry::model::DocumentCommandSurface;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let declared = tcl_compiler::analyser::utils::document_declared_surface(
         "# tcl-lsp: stubs-begin\n\

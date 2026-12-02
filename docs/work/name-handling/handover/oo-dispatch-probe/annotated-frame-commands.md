@@ -14,7 +14,7 @@ From the repository root, with the pinned Tcl 8.6.18, 9.0.4 and 9.1.0 shells
 available through the shared reference interpreter discovery:
 
 ```sh
-cargo run --locked -p tcl-lsp-core --example annotated_frame_commands
+cargo run --locked -p tcl-lsp-core-it --example annotated_frame_commands
 ```
 
 The probe runs each unmodified [frame fixture](frames/) as a file in C Tcl,

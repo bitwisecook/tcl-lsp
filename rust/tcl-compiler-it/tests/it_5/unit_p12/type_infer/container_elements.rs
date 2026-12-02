@@ -24,8 +24,8 @@ use super::*;
 /// the element as the class (the collection-of-objects shape).
 #[test]
 fn dict_of_objects_retrieval_types_element() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let src = "oo::class create Pin { method cfg {args} {} }\n\
                    dict set pins a [Pin new]\n\
                    set p [dict get $pins a]\n";
@@ -53,8 +53,8 @@ fn dict_of_objects_retrieval_types_element() {
 /// A `lappend VAR [Class new]` list retrieved by `lindex` types the element.
 #[test]
 fn list_of_objects_lindex_types_element() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let src = "oo::class create Pin {}\n\
                    lappend pins [Pin new]\n\
                    set p [lindex $pins 0]\n";
@@ -72,8 +72,8 @@ fn list_of_objects_lindex_types_element() {
 /// homogeneous, so the element class widens away (retrieval stays untyped).
 #[test]
 fn heterogeneous_object_collection_drops_element_class() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let src = "oo::class create A {}\noo::class create B {}\n\
                    dict set d k1 [A new]\n\
                    dict set d k2 [B new]\n";
@@ -141,8 +141,8 @@ fn type_of(
 /// keeps its intrep inside the list, and `lindex` retrieves it.
 #[test]
 fn list_builder_tracks_committed_element_and_lindex_retrieves_it() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "set l [list [expr {2**20}] other]\nset first [lindex $l 0]",
         &registry(),
@@ -172,8 +172,8 @@ fn list_builder_tracks_committed_element_and_lindex_retrieves_it() {
 /// provably has two elements.
 #[test]
 fn list_builder_tracks_arity_of_unknown_words() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc f {a b} { set l [list $a $b]\n return $l }",
         &registry(),
@@ -192,8 +192,8 @@ fn list_builder_tracks_arity_of_unknown_words() {
 /// `lassign` / `lindex` retrieval resolves the class.
 #[test]
 fn lassign_of_committed_object_list_types_targets() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "oo::class create Foo {}\nset l [list [Foo new] [Foo new]]\nlassign $l a b",
         &registry(),
@@ -211,8 +211,8 @@ fn lassign_of_committed_object_list_types_targets() {
 /// conversion checks.
 #[test]
 fn lassign_of_literal_list_targets_stay_overdefined() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "set point [list 1 2 3]\nlassign $point x y z",
         &registry(),
@@ -226,8 +226,8 @@ fn lassign_of_literal_list_targets_stay_overdefined() {
 /// string the command pads with.
 #[test]
 fn lassign_past_arity_is_empty_string() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "set l [list [expr {1+1}]]\nlassign $l a b",
         &registry(),
@@ -241,8 +241,8 @@ fn lassign_past_arity_is_empty_string() {
 /// resolves the element class (the old object retrieval, generalised).
 #[test]
 fn dict_create_and_get_track_object_values() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "oo::class create Pin {}\nset pins [dict create p1 [Pin new] p2 [Pin new]]\nset p [dict get $pins p1]",
         &registry(),
@@ -259,8 +259,8 @@ fn dict_create_and_get_track_object_values() {
 /// `VarElementsEffect`, aliased spellings included.
 #[test]
 fn lappend_object_evolves_element_class_through_rename() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "oo::class create Foo {}\nset acc [list]\nlappend acc [Foo new]\nlappend acc [Foo new]",
         &registry(),
@@ -276,8 +276,8 @@ fn lappend_object_evolves_element_class_through_rename() {
 /// live-in as Overdefined, by the conditionally-assigned rule).
 #[test]
 fn foreach_var_takes_uniform_element_shape() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "oo::class create Foo {}\nset l [list [Foo new] [Foo new]]\nforeach o $l { puts $o }",
         &registry(),

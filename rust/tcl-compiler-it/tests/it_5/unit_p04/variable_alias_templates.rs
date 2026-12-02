@@ -19,27 +19,13 @@
 //! Moved from `tcl-compiler/src/analyser/variable_alias_templates.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use std::collections::HashMap;
-use std::collections::HashSet;
 use tcl_compiler::analyser::AnalysisResult;
-
-use tcl_compiler::analyser::*;
-use tcl_compiler::command_binding::SourceOriginalVariableFrame;
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
-use tcl_compiler::signature_scan::variable_symbol::OriginalVariableAliasAdvice;
-
-use tcl_compiler::signature_scan::variable_symbol::OriginalVariableAliasTemplate;
-use tcl_compiler::signature_scan::variable_symbol::OriginalVariableSymbolReceiver;
 
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceImage;
-use tcl_lexer::Span;
-use tcl_names::origin::ExecutedScriptMapping;
 
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::signature_scan::variable_symbol::{
-    OriginalVariableAliasTemplateObligation, SignatureSourceVariableSlot,
-};
+use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot;
 
 #[test]
 fn logical_alias_templates_keep_actual_procedure_and_namespace_source_frames() {
@@ -205,44 +191,4 @@ fn assert_source_guards(
             .original_variable_alias_templates_in_source(image, config)
             .is_none()
     );
-}
-
-fn assert_source_order_guards(version: tcl_dialect::TclVersion) {
-    for transition in ["upvar 0 $target data", "if {$flag} {upvar ::n::b($i) data}"] {
-        let source = format!(
-            "proc p {{i target flag}} {{upvar ::n::a($i) data; {transition}; lappend data after}}"
-        );
-        let analysis = Analyser::new().analyse(&source, version.dialect_profile_name());
-        let templates = analysis
-            .original_variable_alias_templates_in_source(
-                &SourceImage::document(&source),
-                analysis.body_lexer_config.unwrap(),
-            )
-            .unwrap();
-        let after = u32::try_from(source.find("data after").unwrap()).unwrap();
-        assert!(
-            templates
-                .iter()
-                .all(|template| template.span().start() != after),
-            "{}: {transition}",
-            version.dialect_profile_name()
-        );
-    }
-    let source = "proc p {i} {upvar ::n::a($i) data; upvar ::n::b($i) data; lappend data after}";
-    let analysis = Analyser::new().analyse(source, version.dialect_profile_name());
-    let templates = analysis
-        .original_variable_alias_templates_in_source(
-            &SourceImage::document(source),
-            analysis.body_lexer_config.unwrap(),
-        )
-        .unwrap();
-    let after = u32::try_from(source.find("data after").unwrap()).unwrap();
-    let template = templates
-        .iter()
-        .find(|template| template.span().start() == after)
-        .expect("latest direct source alias");
-    let SignatureSourceVariableSlot::C { simple, .. } = template.target_symbol().slot() else {
-        panic!("wrong target");
-    };
-    assert_eq!(simple.as_bytes(), b"b");
 }

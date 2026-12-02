@@ -126,10 +126,10 @@ fn original_source_formatting_braces_only_a_retained_literal_equivalence() {
 
 #[test]
 fn deeply_nested_if_survives_formatting() {
-    super::install_surfaces();
     // Implementation contract: naming.editor.original-source-formatting-budget
     // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting-budget.md
     const DEPTH: usize = 2000;
+    super::install_surfaces();
     let mut src = String::new();
     for _ in 0..DEPTH {
         src.push_str("if {1} {\n");
@@ -528,7 +528,6 @@ fn switch_case_list_formatter_follows_release_matrix() {
 
 #[test]
 fn incomplete_case_list_recovery_is_presentation_only_and_idempotent() {
-    super::install_surfaces();
     fn assert_fixed_point(
         source: &str,
         dialect: &'static tcl_dialect::DialectProfile,
@@ -548,6 +547,7 @@ fn incomplete_case_list_recovery_is_presentation_only_and_idempotent() {
         );
         once
     }
+    super::install_surfaces();
 
     let ordinary = "switch subject {\na {\nputs hit\n}\norphan\n}\n";
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0"] {
@@ -1179,10 +1179,10 @@ mod provider_tests {
 
     #[test]
     fn analysed_formatting_keeps_current_source_and_typed_unavailability() {
-        super::super::install_surfaces();
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
+        super::super::install_surfaces();
         let source = "if 1 {\nset value 1\n}\n";
         let config = FormatterConfig::default();
         let analysis = Analyser::new().analyse(source, "tcl");
@@ -1238,10 +1238,10 @@ mod provider_tests {
 
     #[test]
     fn analysed_formatting_keeps_original_terminators_and_lone_cr_analysis_currency() {
-        super::super::install_surfaces();
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         use tcl_compiler::analyser::Analyser;
+        super::super::install_surfaces();
         for ending in ["\n", "\r\n", "\r"] {
             let source = format!("if 1 {{{ending}set value 1{ending}}}{ending}");
             let analysis_source = tcl_lexer::normalise_lone_cr(&source);
@@ -1256,11 +1256,11 @@ mod provider_tests {
 
     #[test]
     fn analysed_formatting_joins_complete_original_alias_words_across_crlf_and_unicode() {
-        super::super::install_surfaces();
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         // Source layout/edit coordinates only; captured prefixes gain no written word.
         use tcl_compiler::analyser::Analyser;
+        super::super::install_surfaces();
         let source =
             "interp alias {} choose {} if 1\r\nchoose {if 1 {puts α}}\r\nset data {a\r\nb}\r\n";
         let analysis = Analyser::new().analyse(source, "tcl");
@@ -1305,11 +1305,11 @@ mod provider_tests {
 
     #[test]
     fn analysed_formatting_keeps_replaced_unknown_and_provider_barrier_purposes_separate() {
-        super::super::install_surfaces();
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         // The coverage field neither closes unknown dispatch nor cancels authentic syntax advice.
         use tcl_compiler::analyser::Analyser;
+        super::super::install_surfaces();
         let config = FormatterConfig::default();
         for source in [
             "proc if {args} {}; if 1 {puts α}\r\n",
@@ -1330,11 +1330,11 @@ mod provider_tests {
 
     #[test]
     fn analysed_formatting_retains_selected_definition_parent_body_geometry() {
-        super::super::install_surfaces();
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         // Member script applicability comes from the genuine retained parent vocabulary.
         use tcl_compiler::analyser::Analyser;
+        super::super::install_surfaces();
         for ending in ["\n", "\r\n", "\r"] {
             let source = format!("oo::class create C {{method m {{}} {{puts α}}}}{ending}");
             let selected_source = tcl_lexer::normalise_lone_cr(&source);
@@ -1352,11 +1352,11 @@ mod provider_tests {
 
     #[test]
     fn analysed_formatting_member_vocabulary_precedes_same_spelling_global_alias() {
-        super::super::install_surfaces();
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         // Genuine parent syntax; a global alias grants no member role or trait.
         use tcl_compiler::analyser::Analyser;
+        super::super::install_surfaces();
         let source =
             "interp alias {} method {} if 1\r\noo::class create C {method m {} {puts α}}\r\n";
         let analysis = Analyser::new().analyse(source, "tcl");

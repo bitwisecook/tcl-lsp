@@ -22,13 +22,7 @@
 use std::collections::BTreeSet;
 use std::collections::HashSet;
 use tcl_compiler::analyser::item_tree::*;
-use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::analyser::types::Scope;
-use tcl_compiler::analyser::types::ScopeKind;
 use tcl_compiler::signature_scan::formal_count::SourceFormalCount;
-use tcl_compiler::signature_scan::formal_count::SourceFormalCountProjection;
-use tcl_compiler::signature_scan::types::ParamDef;
-use tcl_lexer::Span;
 
 use tcl_compiler::analyser::Analyser;
 
@@ -148,10 +142,10 @@ fn file_decls_match_analysis_decl_sets() {
 
 #[test]
 fn formal_count_headers_retain_c_and_jim_grammar_without_body_bytes() {
-    crate::install_surfaces();
     // naming.database.original-formal-count-header
     // docs/design/analysis/name-resolution-proofs/database-original-formal-count-header.md
     use tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin;
+    crate::install_surfaces();
     for (dialect, minimum, grammar) in [
         ("tcl8.4", 3, tcl_dialect::ParameterGrammar::Tcl),
         ("tcl8.5", 3, tcl_dialect::ParameterGrammar::Tcl),
@@ -195,8 +189,8 @@ fn formal_count_headers_retain_c_and_jim_grammar_without_body_bytes() {
 
 #[test]
 fn logical_header_counts_keep_original_formals_without_selecting_an_engine() {
-    crate::install_surfaces();
     use tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin;
+    crate::install_surfaces();
     let analyse = |source: &str| {
         let mut analyser = Analyser::new();
         let result = analyser.analyse(source, "tcl");

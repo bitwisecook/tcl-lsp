@@ -51,6 +51,7 @@ fn run_f5_module(vm: &mut Vm, asm: Asm) -> Completion<Value> {
 
 #[test]
 fn bare_matches_opcode_withdraws_without_authored_policy() {
+    crate::install_surfaces();
     for name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let mut vm = tcl_vm::test_support::native_vm_for_profile(
             tcl_registry::model::resolve_environment(name).unit_profile(),
@@ -85,6 +86,7 @@ fn run_authored_f5(asm: Asm) -> (Vm, Completion<Value>) {
 /// expression's operands in (left, then right), the same as `Op::ADD`'s.
 #[test]
 fn irule_string_tests_both_outcomes() {
+    crate::install_surfaces();
     for (op, subject, operand, want) in [
         (Op::IRULE_CONTAINS, "foobar", "oob", "1"),
         (Op::IRULE_CONTAINS, "foobar", "bop", "0"),
@@ -124,6 +126,7 @@ fn irule_string_tests_both_outcomes() {
 /// form.
 #[test]
 fn irule_glob_and_regex_matching() {
+    crate::install_surfaces();
     for (op, subject, pattern, want) in [
         (Op::IRULE_MATCHES_GLOB, "foobar", "foo*", "1"),
         (Op::IRULE_MATCHES_GLOB, "foobar", "*bar", "1"),
@@ -150,6 +153,7 @@ fn irule_glob_and_regex_matching() {
 /// pinned release, as `INST_REGEXP` does.
 #[test]
 fn irule_matches_regex_rejects_a_bad_pattern() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("foobar").push("[").op(Op::IRULE_MATCHES_REGEX, &[]);
     let (_vm, c) = run_fresh(a);
@@ -169,6 +173,7 @@ fn irule_matches_regex_rejects_a_bad_pattern() {
 /// `and` / `or` reduce Tcl truthiness (the boolean words included) to `1`/`0`.
 #[test]
 fn irule_word_and_or_truth_table() {
+    crate::install_surfaces();
     for (op, left, right, want) in [
         (Op::IRULE_WORD_AND, "1", "1", "1"),
         (Op::IRULE_WORD_AND, "1", "0", "0"),
@@ -195,6 +200,7 @@ fn irule_word_and_or_truth_table() {
 /// the walker treats as an error.
 #[test]
 fn irule_word_logic_short_circuits_its_coercion() {
+    crate::install_surfaces();
     for (op, left, want) in [
         (Op::IRULE_WORD_AND, "0", "0"),
         (Op::IRULE_WORD_OR, "1", "1"),
@@ -232,6 +238,7 @@ fn irule_word_logic_short_circuits_its_coercion() {
 /// operand error.
 #[test]
 fn irule_word_not_negates_truthiness() {
+    crate::install_surfaces();
     for (v, want) in [
         ("1", "0"),
         ("0", "1"),
@@ -258,6 +265,7 @@ fn irule_word_not_negates_truthiness() {
 /// `[string match]` / `[regexp]`.
 #[test]
 fn irule_operators_agree_with_the_core_commands() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(compiler::svc()));
     let mut predicate_vm = authored_f5_vm();

@@ -102,7 +102,7 @@ fn empty_namespace_eval_prefix_enters_the_global_body() {
                 "{}: {body}",
                 profile.name
             );
-            assert_eq!(!mutations.trusts("set"), moved, "{}: {body}", profile.name,);
+            assert_eq!(!mutations.trusts("set"), moved, "{}: {body}", profile.name);
         }
     }
 }

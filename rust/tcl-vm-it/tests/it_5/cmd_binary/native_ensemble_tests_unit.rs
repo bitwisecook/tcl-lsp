@@ -19,7 +19,6 @@
 //! `cmd_binary::native_ensemble_tests`, through the VM's public API.
 
 use crate::prelude::*;
-#[allow(unused_imports)]
 use crate::unit_prelude::*;
 use tcl_runtime_api::Code;
 

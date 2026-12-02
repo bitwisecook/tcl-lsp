@@ -215,8 +215,8 @@ fn registered_recipe_without_shared_instruction_remains_unavailable() {
 
 #[test]
 fn registered_worker_recipe_preserves_purpose_and_rejects_changed_original_basis() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::NativeCompilationFrame;
+    crate::install_surfaces();
     for version in [
         tcl_dialect::TclVersion::V8_6,
         tcl_dialect::TclVersion::V9_0,

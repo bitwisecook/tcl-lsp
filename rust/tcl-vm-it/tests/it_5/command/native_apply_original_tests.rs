@@ -50,6 +50,7 @@ fn assert_row(vm: &Vm, completion: &Completion<Value>, rows: &str, label: &str) 
 
 #[test]
 fn apply_returns_original_counted_argument_objects() {
+    crate::install_surfaces();
     // Native proof: naming.lambda.original-argument-object-return
     // docs/design/analysis/name-resolution-proofs/lambda-original-argument-object-return.md
     let mut comparisons = 0;
@@ -100,6 +101,7 @@ fn apply_returns_original_counted_argument_objects() {
 }
 #[test]
 fn apply_coroutine_keeps_arguments_and_selects_the_actual_shadowed_handler() {
+    crate::install_surfaces();
     // Native proof: naming.lambda.original-coroutine-call-and-shadowing
     // docs/design/analysis/name-resolution-proofs/lambda-original-coroutine-call-and-shadowing.md
     let mut comparisons = 0;
@@ -148,6 +150,7 @@ fn apply_coroutine_keeps_arguments_and_selects_the_actual_shadowed_handler() {
 }
 #[test]
 fn parked_lambda_registration_retires_after_coroutine_deletion() {
+    crate::install_surfaces();
     // Implementation proof: naming.lambda.suspended-registration-lifetime
     // docs/design/analysis/name-resolution-proofs/lambda-suspended-registration-lifetime.md
     for (body, finish, code) in [
@@ -220,6 +223,7 @@ const LAMBDA_NAMESPACE_ROWS: [(&str, &str); 5] = [
 
 #[test]
 fn original_lambda_namespace_objects_match_constructor_and_getter_controls() {
+    crate::install_surfaces();
     // naming.lambda.original-namespace-constructor-and-getter
     // docs/design/analysis/name-resolution-proofs/lambda-original-namespace-constructor-and-getter.md
     // Compare actual original object-vector completion/result and the retained
@@ -283,6 +287,7 @@ fn original_lambda_namespace_objects_match_constructor_and_getter_controls() {
 
 #[test]
 fn jim_lambda_keeps_absent_original_namespace_objects_without_c_lookup() {
+    crate::install_surfaces();
     for original in [
         b"AbsentLambda".as_slice(),
         b"::AbsentLambda",
@@ -356,6 +361,7 @@ const MISSING_LAMBDA_ROWS: [(&str, &str); 4] = [
 
 #[test]
 fn original_lambda_missing_namespaces_match_native_result_and_error_code() {
+    crate::install_surfaces();
     let mut comparisons = 0;
     for (engine, rows) in MISSING_LAMBDA_ROWS {
         for (name, original) in [
@@ -434,6 +440,7 @@ fn original_lambda_missing_namespaces_match_native_result_and_error_code() {
 
 #[test]
 fn jim_lambda_preflight_leaves_unentered_namespace_objects_stringless() {
+    crate::install_surfaces();
     let rows = include_str!(
         "../../../../tcl-registry/tests/data/native_jim_lambda_namespace_preflight/jim/stdout.tsv"
     );
@@ -493,6 +500,7 @@ fn jim_lambda_preflight_leaves_unentered_namespace_objects_stringless() {
 
 #[test]
 fn jim_lambda_unreached_command_lookup_keeps_original_namespace_unmaterialized() {
+    crate::install_surfaces();
     let rows = include_str!(
         "../../../../tcl-registry/tests/data/native_jim_lambda_deferred_context/jim/stdout.tsv"
     );
@@ -536,6 +544,7 @@ fn jim_lambda_unreached_command_lookup_keeps_original_namespace_unmaterialized()
 
 #[test]
 fn jim_lambda_temporary_publication_keeps_the_original_execution_namespace_separate() {
+    crate::install_surfaces();
     let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile("jimtcl"));
     let protocol = crate::fixture::strings(&vm);
     let lambda = Value::native_list_constructor(

@@ -36,6 +36,7 @@ fn define_names(vm: &mut tcl_vm::Vm) {
 
 #[test]
 fn original_info_commands_matches_all_110_native_pattern_results() {
+    crate::install_surfaces();
     let rows = include_str!("../../../../tcl-registry/tests/data/native_info_commands/windows.tsv");
     let mut count = 0;
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {

@@ -34,6 +34,7 @@ fn text(vm: &mut Vm, script: &str) -> (Code, Vec<u8>) {
 
 #[test]
 fn original_procedure_colon_names_match_all_18_native_home_and_error_controls() {
+    crate::install_surfaces();
     // Native proof: naming.procedure-source.colon-namespace-home
     // docs/design/analysis/name-resolution-proofs/procedure-source.colon-namespace-home.md
     // Native proof: naming.procedure-source.colon-local-name
@@ -68,6 +69,7 @@ fn original_procedure_colon_names_match_all_18_native_home_and_error_controls() 
 
 #[test]
 fn catch_epilogue_publishes_status_in_the_actual_interpreter_result_owner() {
+    crate::install_surfaces();
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let mut vm = actual(engine);
         assert_eq!(
@@ -80,6 +82,7 @@ fn catch_epilogue_publishes_status_in_the_actual_interpreter_result_owner() {
 
 #[test]
 fn legacy_name_rejection_precedes_original_formal_default_and_body_access() {
+    crate::install_surfaces();
     // tclsh 8.4.20 and 8.5.19.
     for engine in ["tcl8.4", "tcl8.5"] {
         let mut vm = actual(engine);

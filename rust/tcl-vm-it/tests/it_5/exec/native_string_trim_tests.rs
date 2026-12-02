@@ -23,6 +23,7 @@ include!("../../../../tcl-registry/tests/data/native_string_trim_compilation/cas
 
 #[test]
 fn original_string_trim_matches_all_216_native_completions() {
+    crate::install_surfaces();
     let table = include_str!(
         "../../../../tcl-registry/tests/data/native_string_trim_compilation/windows.tsv"
     );

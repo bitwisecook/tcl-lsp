@@ -18,20 +18,6 @@
 
 use super::*;
 
-/// A `${…}` whose name is not a bare `$name` word may never shed its
-/// braces, whatever follows it: `${a{b}c}` reads the variable `a{b}c`,
-/// while `$a{b}c` reads `a` and appends the literal `{b}c`.
-///
-/// Found while pinning the plumb above — minify dropped the braces
-/// because it only asked whether the *next* token would extend the
-/// reference, never whether the name itself could be written bare.
-
-/// The **plumb**: minify must take the `${…}` rule from the document's
-/// own dialect, not a constant. A quoted `"${a{b}c}"` may shed its
-/// quotes on 9.x (the whole word is one variable reference) but not on
-/// 8.x, where the reference stops at the first `}` and the residual `c}`
-/// is a bare brace.
-
 /// Minify decides whether a quoted word may drop its
 /// quotes by checking for braces left over after `${…}` references are
 /// removed, so the removal must use the document's own `${…}` close
@@ -79,20 +65,6 @@ fn parse_var_ref_reads_braced_names_by_the_documents_release() {
         (1, None)
     );
 }
-
-/// `minify_body`'s recursive
-/// descent (shared with `render_command`, `reconstruct_arg`/
-/// `reconstruct_raw`, `minify_switch_case_list`, `minify_lambda_literal`,
-/// `compress_expr`/`tokenise_expr`) is capped at `MAX_MINIFY_DEPTH`
-/// (128), mirroring `formatting::engine`'s `MAX_FORMAT_DEPTH` and the
-/// same empirical crash-range reasoning documented there (this
-/// recursion's per-level shape is close enough not to warrant a
-/// separate calibration run). 2000 is comfortably past the cap; the
-/// assertion is that minifying returns at all, not what it returns.
-
-/// A moderately nested body (well under `MAX_MINIFY_DEPTH`) still
-/// minifies normally — the safety net must not fire on realistic
-/// nesting depths.
 
 #[test]
 fn unminify_error_round_trips_via_symbol_map() {
@@ -150,19 +122,6 @@ fn unminify_error_parse_round_trip() {
     );
 }
 
-/// The quoted word embeds a command substitution whose own
-/// argument is quoted. The shared close-quote scanner skips the whole
-/// `[…]`, so no edit is ever anchored on the inner `"b"` — a scanner
-/// stopping there would splice a replacement over `"a[string toupper "`
-/// and leave `b"] $x"` dangling.
-
-/// The multiline shape: the `]` sitting in a command-position comment
-/// inside the substitution is inert in C Tcl (verified against tclsh
-/// 8.6/9.0), so the quoted word runs to the final `"`.  A scanner that
-/// stopped at that `]` would report the quote opening the inner `"b"` as
-/// the closer, and any fold edge anchored there would splice over the
-/// middle of valid source.
-
 #[test]
 fn string_alias_reference_preserves_original_six_provider_suffix_values() {
     // Controlled original providers: experiments/name-handling/results/minifier-alias-reference/oracles/controlled,
@@ -208,35 +167,6 @@ fn string_alias_reference_rejects_escaped_insertion_and_split_unicode() {
     }
 }
 
-/// `!($a < $b)` is not `$a >= $b` when an operand may be NaN
-/// (`expr {!(NaN < 1)}` is 1, `expr {NaN >= 1}` is 0). The minifier rewrites
-/// source text with no type information, so it can never prove an operand
-/// NaN-free and must leave the ordered four alone — the parenthesised form
-/// survives verbatim even though inverting would be shorter.
-
-/// The string and membership operators never compare numerically, so no NaN
-/// rule reaches them and their inversions remain available.
-
-/// Shared TIP 461 word-operator spellings retain canonical spacing.
-
-/// `apply`'s lambda-literal argument (`ArgRole::LambdaLiteral`,
-/// not `Body`) must have its real body element minified — not the whole
-/// `{argList} {body}` blob re-segmented as one script (which misreads
-/// the parameter word as a command name and never reaches the real
-/// body, leaving comments / extra whitespace inside it untouched). The
-/// parameter-list element itself stays verbatim, matching how a plain
-/// `proc` parameter list is never specially minified either.
-
-/// A bare body element's backslash
-/// escape must be decoded before minification, not pasted through raw —
-/// `puts\ hi`'s real runtime body is the two-word command `puts hi`, and
-/// the minified output must preserve that (not keep the backslash, which
-/// would change what `apply` actually runs).
-
-/// A multi-word parameter list is itself a *nested* list element
-/// (`{x y}`) — reassembling it without its own braces would collapse it
-/// into separate top-level elements and corrupt the lambda's arity.
-
 // Keyword abbreviations.
 //
 // tclsh ground truth (8.6.16): `string le abc` → `3`, `string eq a a` → `1`,
@@ -248,17 +178,6 @@ mod abbreviations {
     // minimal unique prefix in `string equal`'s two-option table
     // (`-nocase`, `-length`).
 }
-
-/// The aggressive tier's keyword-abbreviation phase reads the resolved
-/// head too: the subcommand table it shortens against belongs to the
-/// command the head *is*.
-
-/// The aggressive tier's rename-*barrier* scan reads the resolved head:
-/// `upvar`'s "aliases the caller's frame" trait bars local-name compaction
-/// in every scope, and that trait belongs to the command a head *is*.
-///
-/// The witness is whether `set local 1` survives: barred, the local keeps
-/// its name; unbarred, it compacts to a single letter.
 
 #[test]
 fn report_scope_collisions_preserve_every_selected_mapping() {

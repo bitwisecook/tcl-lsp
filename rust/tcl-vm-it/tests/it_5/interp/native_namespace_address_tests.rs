@@ -84,6 +84,7 @@ macro_rules! public_rows {
     ($name:ident, $engine:literal, $release:literal) => {
         #[test]
         fn $name() {
+            crate::install_surfaces();
             compare_public_rows(
                 $engine,
                 include_str!(concat!(

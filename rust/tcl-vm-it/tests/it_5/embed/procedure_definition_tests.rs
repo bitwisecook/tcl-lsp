@@ -30,6 +30,7 @@ fn vm() -> Vm {
 
 #[test]
 fn embedded_procedure_captures_its_allocated_namespace_before_compilation() {
+    crate::install_surfaces();
     for name in ["root_body", "::spectcl::unit::body"] {
         let mut vm = vm();
         vm.try_define_procedure(name, &["words"], "return [llength $words]")
@@ -62,6 +63,7 @@ fn embedded_procedure_captures_its_allocated_namespace_before_compilation() {
 
 #[test]
 fn embedded_procedure_recreated_namespace_gets_its_current_token() {
+    crate::install_surfaces();
     let mut vm = vm();
     vm.try_define_procedure("::N::body", &[], "return OLD")
         .unwrap();
@@ -85,6 +87,7 @@ fn embedded_procedure_recreated_namespace_gets_its_current_token() {
 
 #[test]
 fn folded_eval_uses_final_caller_locals_and_propagates_child_control() {
+    crate::install_surfaces();
     for (body, expected) in [
         (
             "eval {set later CHILD}; set later PARENT; return $later",
@@ -111,6 +114,7 @@ fn folded_eval_uses_final_caller_locals_and_propagates_child_control() {
 
 #[test]
 fn invalid_embedded_formals_do_not_create_the_definition_namespace() {
+    crate::install_surfaces();
     let mut vm = vm();
     assert!(
         vm.try_define_procedure("::invalid_header::body", &["{x y z}"], "return OK")
@@ -130,6 +134,7 @@ fn invalid_embedded_formals_do_not_create_the_definition_namespace() {
 
 #[test]
 fn guest_proc_keeps_its_missing_namespace_header_failure() {
+    crate::install_surfaces();
     let mut vm = vm();
     let result = vm
         .try_invoke_command(

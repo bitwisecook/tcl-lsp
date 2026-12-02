@@ -797,7 +797,6 @@ fn analyse_no_w123_for_qualified_command_name() {
 }
 #[test]
 fn analyse_w123_package_require_gate_suppresses_when_recorded() {
-    crate::install_surfaces();
     // The ``package_requires`` gate suppresses W123 entirely
     // when any package require has been recorded.  The
     // analyser walk doesn't yet record ``package require``
@@ -806,6 +805,7 @@ fn analyse_w123_package_require_gate_suppresses_when_recorded() {
     // and re-running the post-pass directly.
     use tcl_compiler::signature_scan::types::SignaturePackageRequire;
     use tcl_lexer::Span;
+    crate::install_surfaces();
     let mut a = Analyser::new();
     a.result.package_requires.push(SignaturePackageRequire {
         original_name: None,

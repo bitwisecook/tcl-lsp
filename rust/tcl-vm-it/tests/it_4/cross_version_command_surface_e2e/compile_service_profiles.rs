@@ -302,6 +302,7 @@ impl CompileService for WrongProfileCompilerSvc {
 
 #[test]
 fn named_profiles_reject_fixed_or_mislabelled_compile_services() {
+    crate::install_surfaces();
     let v84 = tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile();
     let mut fixed = tcl_vm::test_support::native_vm_for_profile(v84, Box::new(std::io::stdout()));
     fixed.set_compiler(Box::new(FixedFallbackCompilerSvc));
@@ -334,6 +335,7 @@ fn named_profiles_reject_fixed_or_mislabelled_compile_services() {
 
 #[test]
 fn command_surface_override_accepts_the_universal_fallback_from_tcl91() {
+    crate::install_surfaces();
     let v91 = tcl_registry::model::ingress::resolve_environment("tcl9.1").analyser_profile();
     let fallback = DialectProfile::plain_tcl();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(v91, Box::new(std::io::stdout()));
@@ -348,6 +350,7 @@ fn command_surface_override_accepts_the_universal_fallback_from_tcl91() {
 
 #[test]
 fn named_command_surface_override_cannot_hide_compiled_release_commands() {
+    crate::install_surfaces();
     let v91 = tcl_registry::model::ingress::resolve_environment("tcl9.1").analyser_profile();
     let v90 = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for_profile(v91).commands();
@@ -377,6 +380,7 @@ fn named_command_surface_override_cannot_hide_compiled_release_commands() {
 /// `" \n set x \""` down the completion channel having executed nothing.
 #[test]
 fn eval_source_reports_a_script_that_ran_nothing_through_the_error_channel() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(
         tcl_codegen::compile_service::BytecodeCompileService::default(),
@@ -419,6 +423,7 @@ fn eval_source_reports_a_script_that_ran_nothing_through_the_error_channel() {
 
 #[test]
 fn command_surface_override_rejects_a_same_release_narrower_profile() {
+    crate::install_surfaces();
     let bpf = tcl_registry::model::ingress::resolve_environment("bpf").analyser_profile();
     let bigip = tcl_registry::model::ingress::resolve_environment("f5-bigip").analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for_profile(bpf).commands();
@@ -443,6 +448,7 @@ fn command_surface_override_rejects_a_same_release_narrower_profile() {
 
 #[test]
 fn compatible_irules_host_surface_override_remains_accepted() {
+    crate::install_surfaces();
     let irules = DialectProfile::irules();
     let host = tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile();
     let mut vm = tcl_vm::test_support::native_vm();

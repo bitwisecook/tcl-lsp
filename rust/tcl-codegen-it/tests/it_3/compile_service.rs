@@ -18,43 +18,22 @@
 
 use crate::body_identity::{fixture_id, fixture_id_if_present};
 
-#[allow(unused_imports)]
-use std::sync::{Arc, Mutex};
-#[allow(unused_imports)]
+use std::sync::Arc;
 use tcl_codegen::codegen::codegen_module;
 use tcl_codegen::compile_service::*;
-#[allow(unused_imports)]
 use tcl_compiler::cfg_builder::build_cfg_codegen_with_registry;
-#[allow(unused_imports)]
-use tcl_compiler::cfg_builder::{
-    build_cfg_codegen_with_registry_and_context, prepare_cfg_context_bundle,
-};
-#[allow(unused_imports)]
-use tcl_compiler::lowering::{
-    lower_original_procedure_bytes_module_for_bytecode_with_options,
-    lower_procedure_bytes_module_for_bytecode_with_options,
-    lower_procedure_target_module_for_bytecode_with_options,
-    lower_script_bytes_module_for_bytecode_with_options,
-    lower_script_module_for_bytecode_with_options,
-};
+use tcl_compiler::lowering::lower_script_module_for_bytecode_with_options;
 use tcl_compiler::lowering::{
     lower_proc_body_module_for_bytecode, lower_to_ir_for_bytecode_with_dialect,
 };
-#[allow(unused_imports)]
-use tcl_dialect::{DialectProfile, DialectProfileKey};
-#[allow(unused_imports)]
+use tcl_dialect::DialectProfile;
 use tcl_lexer::LexerConfig;
-#[allow(unused_imports)]
 use tcl_registry::CommandRegistry;
-#[allow(unused_imports)]
-use tcl_registry::model::{KeyedVersions, OverlayMiss};
-#[allow(unused_imports)]
+use tcl_registry::model::OverlayMiss;
 use tcl_runtime_api::SourceImage;
-#[allow(unused_imports)]
 use tcl_runtime_api::{
-    CommandEvaluation, CompileError, CompileService, FatalTail, ProcedureCompileTarget,
-    ProcedureCompileTargetBytes, ProcedureDispatch, ScriptCommandPlan, ScriptCompileTarget,
-    ScriptCompileTargetBytes,
+    CommandEvaluation, CompileService, ProcedureCompileTarget, ProcedureCompileTargetBytes,
+    ProcedureDispatch, ScriptCompileTarget, ScriptCompileTargetBytes,
 };
 
 mod application_input;
@@ -146,10 +125,6 @@ fn fresh_document_input(
     )?;
     Some(input)
 }
-
-/// The native engine a profile-less module runs under: the permissive
-/// fallback profile pins its modules to its runtime release's interpreter,
-/// whose fresh command world the module is compiled for.
 
 fn instructions_without_source_spans(
     instructions: &[tcl_bytecode::Instruction],

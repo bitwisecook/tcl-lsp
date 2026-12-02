@@ -26,6 +26,7 @@ use super::*;
 /// on the unimplemented subcommand). `namespace path` with no list reads it back.
 #[test]
 fn namespace_path_resolves_commands() {
+    crate::install_surfaces();
     let (ok, result, _) = run(
         "namespace eval foo {\n  namespace path ::tcl::mathop\n  set r [+ 2 3]\n  lappend r [namespace path]\n  set r\n}",
     );
@@ -41,6 +42,7 @@ fn namespace_path_resolves_commands() {
 /// test.)
 #[test]
 fn autoloader_installs_unknown_and_reports_miss() {
+    crate::install_surfaces();
     let buf = Rc::new(RefCell::new(Vec::new()));
     let mut vm = tcl_vm::test_support::native_vm_with_output(Box::new(Capture(Rc::clone(&buf))));
     vm.set_compiler(Box::new(BytecodeCompileService::default()));
@@ -66,6 +68,7 @@ fn autoloader_installs_unknown_and_reports_miss() {
 /// `info command`; the absence of prefix matching aborted the whole file.)
 #[test]
 fn info_and_file_subcommand_prefix_abbreviation() {
+    crate::install_surfaces();
     assert_eq!(run("info command set").1, "set");
     assert_eq!(run("file ext a.tar.gz").1, ".gz");
     assert_eq!(run("file dir /a/b/c").1, "/a/b");
@@ -78,6 +81,7 @@ fn info_and_file_subcommand_prefix_abbreviation() {
 /// and from real Tcl.
 #[test]
 fn info_level_shared_core() {
+    crate::install_surfaces();
     assert_eq!(run("info level").1, "0"); // global scope: depth 0
     let (ok, result, _out) = run("info level foo");
     assert!(!ok);
@@ -89,6 +93,7 @@ fn info_level_shared_core() {
 /// (`var_exists`) would report arrays like `::env` / `a` as not existing.
 #[test]
 fn info_exists_shared_core() {
+    crate::install_surfaces();
     assert_eq!(run("info exists nope").1, "0");
     assert_eq!(run("set x 1\ninfo exists x").1, "1");
     // Arrays and array elements (the cases the old scalar-only check missed).
@@ -103,6 +108,7 @@ fn info_exists_shared_core() {
 /// would yield a stray `:`.
 #[test]
 fn namespace_tail_qualifiers_colon_runs() {
+    crate::install_surfaces();
     assert_eq!(run("namespace tail ::a::b::c").1, "c");
     assert_eq!(run("namespace qualifiers ::a::b::c").1, "::a::b");
     assert_eq!(run("namespace tail foo:::").1, ""); // not a stray `:`
@@ -114,6 +120,7 @@ fn namespace_tail_qualifiers_colon_runs() {
 /// brackets even inside `{braces}` (where `[` is literal) would call `{[}` incomplete.
 #[test]
 fn info_complete_shared_core() {
+    crate::install_surfaces();
     assert_eq!(run("info complete {set x 1}").1, "1");
     assert_eq!(run("info complete {set x [}").1, "0"); // unclosed bracket
     assert_eq!(run("info complete {{[}}").1, "1"); // `{[}` — brackets inside braces are literal
@@ -123,6 +130,7 @@ fn info_complete_shared_core() {
 /// (`current`/`name` and `find_command`/`command_name`).
 #[test]
 fn namespace_current_which_shared_core() {
+    crate::install_surfaces();
     assert_eq!(run("namespace current").1, "::");
     assert_eq!(run("namespace eval foo {namespace current}").1, "::foo");
     assert_eq!(run("namespace which -command set").1, "::set");
@@ -134,6 +142,7 @@ fn namespace_current_which_shared_core() {
 /// which is not platform-independent.
 #[test]
 fn file_path_ops_shared_core() {
+    crate::install_surfaces();
     assert_eq!(run("file tail /a/b/c").1, "c");
     assert_eq!(run("file dirname /a/b/c").1, "/a/b");
     assert_eq!(run("file extension a/b.txt").1, ".txt");
@@ -147,6 +156,7 @@ fn file_path_ops_shared_core() {
 /// A non-empty path is an unknown child interpreter.
 #[test]
 fn interp_eval_current() {
+    crate::install_surfaces();
     assert_eq!(run("interp eval {} {expr 1+1}").1, "2");
     assert_eq!(run("set y 0; interp eval {} {set y 5}; puts $y").2, "5\n");
     // Runs in the current frame: a proc local is visible.

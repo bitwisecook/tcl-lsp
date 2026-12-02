@@ -171,6 +171,7 @@ fn skeleton(asm: &tcl_bytecode::FunctionAsm) -> String {
 
 #[test]
 fn procedure_bodies_place_start_command_like_c() {
+    crate::install_surfaces();
     let mut mismatches = Vec::new();
     for profile in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         for case in CASES {
@@ -195,6 +196,7 @@ fn procedure_bodies_place_start_command_like_c() {
 /// through a body keeps running there, as tclsh 8.4.20 shows.
 #[test]
 fn tcl_8_4_bodies_have_no_start_command() {
+    crate::install_surfaces();
     for case in CASES {
         let asm = compiled_body("tcl8.4", case);
         assert!(
@@ -224,6 +226,7 @@ fn tcl_8_4_bodies_have_no_start_command() {
 /// $x]+1}}} 42 2`; 8.4.20, which has no `startCommand`, answers `4 4 0`.
 #[test]
 fn a_redefined_command_starting_with_others_replays_the_outermost() {
+    crate::install_surfaces();
     let script = r"
         set n 0
         proc t x {
@@ -266,6 +269,7 @@ fn a_redefined_command_starting_with_others_replays_the_outermost() {
 /// bytes, to six. No release has a marker there.
 #[test]
 fn the_optimiser_blanks_an_empty_for_start_from_8_6() {
+    crate::install_surfaces();
     let case = Case {
         name: "count_down",
         params: "i",

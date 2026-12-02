@@ -55,6 +55,7 @@ fn run(engine: &str, body: &str, result: &[&str], original: &[&str]) {
 }
 #[test]
 fn original_range_and_assignment_match_84_native_completion_and_original_header_pairs() {
+    crate::install_surfaces();
     // Native proof: naming.list.assignment-interleaved-target-effects
     // docs/design/analysis/name-resolution-proofs/list.assignment-interleaved-target-effects.md
 
@@ -93,6 +94,7 @@ fn original_range_and_assignment_match_84_native_completion_and_original_header_
 
 #[test]
 fn original_c86_insertion_matches_five_native_result_and_original_header_pairs() {
+    crate::install_surfaces();
     let rows =
         include_str!("../../../../tcl-registry/tests/data/native_list_operations/8.6.18.txt");
     let mut windows = 0;
@@ -117,6 +119,7 @@ fn original_c86_insertion_matches_five_native_result_and_original_header_pairs()
 
 #[test]
 fn original_c9_insertion_matches_fourteen_native_result_and_original_header_pairs() {
+    crate::install_surfaces();
     let mut windows = 0;
     for &(engine, rows, _) in LIST_TABLES {
         if !["tcl9.0", "tcl9.1"].contains(&engine) {

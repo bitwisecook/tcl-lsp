@@ -14,7 +14,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | definition_body | 11 |
 | options | 17 |
 | special_vars | 2 |
-| irreducible | 51 |
+| irreducible | 48 |
 
 | Axis | Until | File | Sites | Waiver | Reason |
 |---|---|---|---|---|---|
@@ -36,12 +36,10 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-bigip/src/validator.rs` | 1 | site | the literal sentinel admitted by BigipPropertySpec::allow_none |
 | irreducible | never | `rust/tcl-bigip/src/validator.rs` | 1 | site | the name key in the member FQDN block |
 | irreducible | never | `rust/tcl-bigip/src/value/address.rs` | 2 | site | wildcard spellings belong to this address-value grammar |
-| irreducible | never | `rust/tcl-codegen/src/codegen/native_namespace_upvar_tests.rs` | 1 | site | a test asserting which registry compiler was selected |
 | irreducible | never | `rust/tcl-compiler/src/analyser/handlers/definition_warnings.rs` | 1 | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
 | irreducible | never | `rust/tcl-compiler/src/analyser/recovery.rs` | 1 | site | this whole function is a switch-specific parser-repair heuristic (splicing orphaned pattern/body segments into a switch's argv when the source is missing its opening brace); no registry fact picks which command's *malformed* source this repair applies to more abstractly than its own name, and every other command's malformed source is left unrepaired |
 | irreducible | never | `rust/tcl-compiler/src/command_binding/original_command_table.rs` | 1 | site | a field label of the command-table trace, not the namespace command |
 | irreducible | never | `rust/tcl-compiler/src/command_binding/root_owner_work.rs` | 5 | file | work-stage labels of the root owner's trace, not Tcl words |
-| irreducible | never | `rust/tcl-compiler/src/command_binding/source_analysis_cache_corpus.rs` | 2 | site | a corpus fixture key, not a command |
 | irreducible | never | `rust/tcl-compiler/src/command_binding/source_transition_advice/transition_capture.rs` | 2 | site | selects which calls a debug trace logs |
 | irreducible | never | `rust/tcl-diagram/src/graph.rs` | 12 | file | the diagram IR's own node kinds and branch labels, not Tcl words |
 | irreducible | never | `rust/tcl-lsp-core/src/file_uri.rs` | 4 | file | a URI scheme and a home-directory marker, not Tcl words |
@@ -131,6 +129,7 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-compiler/src/analyser/tk_checks.rs` | 1 |
 | `rust/tcl-compiler/src/inline_uplevel.rs` | 1 |
 | `rust/tcl-compiler/src/interprocedural.rs` | 1 |
+| `rust/tcl-compiler/src/interval_bounds.rs` | 2 |
 | `rust/tcl-compiler/src/ir.rs` | 2 |
 | `rust/tcl-compiler/src/irules_checks.rs` | 3 |
 | `rust/tcl-compiler/src/lowering/mod.rs` | 9 |

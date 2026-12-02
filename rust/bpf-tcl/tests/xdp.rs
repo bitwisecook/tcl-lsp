@@ -32,18 +32,21 @@ fn run(src: &str, packet: &mut [u8]) -> u64 {
 
 #[test]
 fn xdp_pass_returns_2() {
+    crate::install_surfaces();
     let mut pkt = vec![0u8; 8];
     assert_eq!(run("when XDP { setbuf pkt ctx\n pass }\n", &mut pkt), 2);
 }
 
 #[test]
 fn xdp_drop_returns_1() {
+    crate::install_surfaces();
     let mut pkt = vec![0u8; 8];
     assert_eq!(run("when XDP { drop }\n", &mut pkt), 1);
 }
 
 #[test]
 fn xdp_tx_returns_3() {
+    crate::install_surfaces();
     let mut pkt = vec![0u8; 8];
     assert_eq!(run("when XDP { setbuf pkt ctx\n tx }\n", &mut pkt), 3);
 }
@@ -58,6 +61,7 @@ const XDP_PORT_FILTER: &str = "when XDP {\n\
 
 #[test]
 fn xdp_drops_port_22() {
+    crate::install_surfaces();
     let mut pkt = vec![0u8; 40];
     pkt[36] = 0x16; // native-endian 22
     pkt[37] = 0x00;
@@ -66,6 +70,7 @@ fn xdp_drops_port_22() {
 
 #[test]
 fn xdp_passes_port_80() {
+    crate::install_surfaces();
     let mut pkt = vec![0u8; 40];
     pkt[36] = 0x50; // 80
     pkt[37] = 0x00;
@@ -74,12 +79,20 @@ fn xdp_passes_port_80() {
 
 #[test]
 fn accept_rejected_in_xdp() {
+    crate::install_surfaces();
     let err = compile_module("when XDP { accept }\n").unwrap_err();
     assert_eq!(err.code, BpfDiag::OutOfSubset);
 }
 
 #[test]
 fn pass_rejected_in_socket_filter() {
+    crate::install_surfaces();
     let err = compile_module("when SOCKET_FILTER { pass }\n").unwrap_err();
     assert_eq!(err.code, BpfDiag::OutOfSubset);
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

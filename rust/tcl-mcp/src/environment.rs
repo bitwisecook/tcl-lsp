@@ -100,6 +100,7 @@ mod tests {
 
     #[test]
     fn canonical_ids_fold_aliases_and_reject_unknown_names() {
+        crate::install_surfaces();
         assert_eq!(canonical_id_for_dialect("irules"), Some("f5-irules"));
         assert_eq!(canonical_id_for_dialect("tcl9.0"), Some("tcl9.0"));
         assert_eq!(canonical_id_for_dialect("klingon"), None);
@@ -119,6 +120,7 @@ mod tests {
     /// (`8.4`), and no shipped surface tells those apart.
     #[test]
     fn the_document_context_answers_like_the_threaded_profile() {
+        crate::install_surfaces();
         let names: Vec<&str> = DialectProfile::all()
             .iter()
             .map(|profile| profile.name)

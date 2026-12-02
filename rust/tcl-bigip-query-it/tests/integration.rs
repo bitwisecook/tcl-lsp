@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 fn install() {
-    tcl_registry::install_shipped().expect("install shipped surfaces");
+    tcl_catalogue::install().expect("install shipped surfaces");
 }
 
 #[path = "suite/graph.rs"]

@@ -27,6 +27,7 @@ use super::*;
 /// and `info level` report.
 #[test]
 fn current_namespace_and_info_level_number() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.op(Op::CURRENT_NAMESPACE, &[]);
     a.op(Op::INFO_LEVEL_NUM, &[]);
@@ -40,6 +41,7 @@ fn current_namespace_and_info_level_number() {
 /// coercion error for a non-numeric level.
 #[test]
 fn info_level_args_matches_the_command() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(compiler::svc()));
     let cmd_bad_level = vm
@@ -68,6 +70,7 @@ fn info_level_args_matches_the_command() {
 /// `INST_RESOLVE_COMMAND`).
 #[test]
 fn resolve_cmd_pushes_fqn_or_empty() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("set").op(Op::RESOLVE_CMD, &[]);
     a.push("no_such_cmd_xyz").op(Op::RESOLVE_CMD, &[]);
@@ -80,6 +83,7 @@ fn resolve_cmd_pushes_fqn_or_empty() {
 /// that resolves to no command (C `INST_ORIGIN_COMMAND`).
 #[test]
 fn origin_cmd_pushes_origin_and_rejects_unknown() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("set").op(Op::ORIGIN_CMD, &[]);
     let (_vm, c) = run_fresh(a);
@@ -95,6 +99,7 @@ fn origin_cmd_pushes_origin_and_rejects_unknown() {
 /// `TclGetOriginalCommand` does.
 #[test]
 fn origin_cmd_follows_import_chain() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(compiler::svc()));
     let setup = "namespace eval src {proc p {} {return 1}; namespace export p}\n\
@@ -113,6 +118,7 @@ fn origin_cmd_follows_import_chain() {
 /// 3 = s).
 #[test]
 fn clock_read_units_agree() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.op(Op::CLOCK_READ, &[0]);
     a.op(Op::CLOCK_READ, &[1]);

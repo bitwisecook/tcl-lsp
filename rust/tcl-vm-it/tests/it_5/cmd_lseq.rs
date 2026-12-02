@@ -19,6 +19,7 @@
 mod tests {
     #[test]
     fn sequence_backend_capacity_bypasses_guest_capture_and_finally() {
+        crate::install_surfaces();
         for script in [
             "set prior BEFORE; catch {lseq 100000001} captured options; set after YES",
             "set prior BEFORE; try {lseq 100000001} finally {set final YES}; set after YES",

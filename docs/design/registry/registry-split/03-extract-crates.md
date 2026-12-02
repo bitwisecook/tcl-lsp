@@ -291,3 +291,23 @@ re-export can return.
 
 - **W11:** the crate table is one crate per package; open questions 1 and 2 are closed; decision 1 names 264's done-when and the order that shrinks the core soonest.
 - **O6:** `f5/` splits: the execution model stays in the core, builds go to `tcl-dialect`, command presence to `tcl-lib-irules`, `iapp_metadata` and `tmsh_syntax` to `tcl-lib-iapps` and `tcl-lib-tmsh`.
+
+## As built (2 December 2026, package P1)
+
+- `rust/tcl-catalogue` holds `SHIPPED`, `install()`, and `install_with!`,
+  which installs the shipped list plus one more surface. An entry point that
+  links `tcl-spectcl` writes
+  `tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)`;
+  `tcl-spectcl` no longer assembles a list of its own, so the catalogue never
+  needs a `tcl-spectcl` edge. Two call sites naming the same surface install
+  the same list.
+- Each surface module exports its `SURFACE` static, so the catalogue's list is
+  the set of crates it names once each module leaves the core.
+- The core has no `install_shipped` and no `TCL_REGISTRY_TEST_INSTALL`
+  fallback. Until the last surface leaves, its own unit tests (and only
+  those, under `cfg(test)`) install `commands::IN_TREE`, the surfaces still in
+  its tree; a surface's move takes the unit tests that read it.
+- `tcl-registry-it` holds the core's integration targets; `tcl-catalogue`'s
+  `tests/` holds the install contract (decisions, rule 3).
+- Entry points' in-crate tests install what their binary installs through a
+  `#[cfg(test)]` helper, as the `-it` crates do.

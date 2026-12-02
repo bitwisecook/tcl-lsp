@@ -171,10 +171,10 @@ mod tests {
 
     #[test]
     fn possible_handler_bodies_share_analysis_regions_without_opcode_permission() {
-        crate::install_surfaces();
         use tcl_registry::native_compilation::{
             NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
         };
+        crate::install_surfaces();
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
         let profile = registry.profile().expect("F5 context");
         let mut lowerer = Lowerer::new(registry).with_dialect(Some(profile));
@@ -264,11 +264,11 @@ mod tests {
 
     #[test]
     fn case_list_possible_regions_enter_bodies_as_list_elements() {
-        crate::install_surfaces();
         use tcl_registry::native_compilation::{
             NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
             PossibleBodyTopology,
         };
+        crate::install_surfaces();
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
         let profile = registry.profile().unwrap();
         let mut lowerer = Lowerer::new(registry).with_dialect(Some(profile));

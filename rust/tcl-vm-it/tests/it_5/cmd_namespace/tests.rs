@@ -49,6 +49,7 @@ fn invoke(vm: &mut Vm, command: Vec<Value>) -> Completion<Value> {
 
 #[test]
 fn namespace_frames_retain_actual_public_and_worker_argument_objects() {
+    crate::install_surfaces();
     for version in tcl_dialect::TclVersion::ALL {
         for member in ["eval", "inscope"] {
             let profile = tcl_vm::test_support::profile(version.dialect_profile_name());
@@ -109,6 +110,7 @@ fn namespace_frames_retain_actual_public_and_worker_argument_objects() {
 
 #[test]
 fn jim_namespace_frames_retain_the_actual_eval_and_scripted_tailcall_vectors() {
+    crate::install_surfaces();
     let mut vm = crate::fixture::distribution(tcl_vm::test_support::profile("jimtcl"));
     vm.register("captureNamespaceFrame", capture_namespace_frame);
     let body = Value::list(vec![Value::string("::captureNamespaceFrame")]);
@@ -157,6 +159,7 @@ fn jim_namespace_frames_retain_the_actual_eval_and_scripted_tailcall_vectors() {
 
 #[test]
 fn native_namespace_bodies_propagate_return_and_inscope_requires_c_target() {
+    crate::install_surfaces();
     // tclsh 8.6.18 and 9.0.4, and jimsh 0.84, give each result.
     for version in tcl_dialect::TclVersion::ALL {
         let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile(

@@ -19,21 +19,8 @@
 //! Moved from `tcl-compiler/src/analyser/types/original_declaration_inventory_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use std::collections::HashMap;
-
 use tcl_compiler::analyser::types::*;
-use tcl_compiler::irules_checks::CodeFix;
-use tcl_compiler::irules_checks::FixSafety;
-use tcl_compiler::signature_scan::types::SignatureCommandAlias;
 use tcl_compiler::signature_scan::types::SignatureCommandInvocation;
-use tcl_compiler::signature_scan::types::SignatureNamespaceExport;
-use tcl_compiler::signature_scan::types::SignatureNamespaceForget;
-use tcl_compiler::signature_scan::types::SignatureNamespaceImport;
-use tcl_compiler::signature_scan::types::SignaturePackagePrefer;
-use tcl_compiler::signature_scan::types::SignaturePackageRequire;
-use tcl_compiler::signature_scan::types::SignatureSource;
-use tcl_core_types::DiagCode;
-use tcl_core_types::Severity;
 use tcl_lexer::Span;
 
 #[test]

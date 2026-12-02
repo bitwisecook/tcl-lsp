@@ -32,6 +32,7 @@ serde_json = "1"
 tcl-bigip = { path = "../tcl-bigip" }
 tcl-bigip-query = { path = "../tcl-bigip-query" }
 tcl-bigip-schema = { path = "../tcl-bigip-schema" }
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 
 [lints]

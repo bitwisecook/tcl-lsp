@@ -11,6 +11,7 @@ rust/tcl-bigip-query
 rust/tcl-bigip-query-it
 rust/tcl-bigip-schema
 rust/tcl-bytecode-tables
+rust/tcl-catalogue
 rust/tcl-cmd-core
 rust/tcl-compiler
 rust/tcl-core-types
@@ -22,6 +23,7 @@ rust/tcl-f5mku
 rust/tcl-irules
 rust/tcl-irules-it
 rust/tcl-lexer
+rust/tcl-lib-bpf
 rust/tcl-names
 rust/tcl-native-model
 rust/tcl-numeric

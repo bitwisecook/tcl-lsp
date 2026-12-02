@@ -50,3 +50,19 @@ pub fn itcl_command_specs() -> Vec<CommandSpec> {
         itcl_scope::spec(),
     ]
 }
+
+/// The `itcl` command surface.
+pub static SURFACE: crate::Surface = crate::Surface {
+    id: "itcl",
+    label: "[incr Tcl]",
+    blurb: "The itcl class system's declaration and instance commands.",
+    source_dir: "rust/tcl-registry/src/commands/itcl",
+    specs: crate::SpecSource::Built(itcl_command_specs),
+    placement: crate::Placement::Base,
+    views: &[],
+    hooks: &crate::HookTable::EMPTY,
+    document_grammar: None,
+    in_universe: true,
+    on_install: None,
+    cell: crate::SpecCell::new(),
+};

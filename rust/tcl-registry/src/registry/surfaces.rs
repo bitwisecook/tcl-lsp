@@ -628,16 +628,8 @@ pub fn try_installed() -> Option<&'static SurfaceSet> {
 
 /// What [`installed`] panics with before any install.
 pub const NOT_INSTALLED: &str = "no command surface set is installed: an entry point must call \
-     tcl_registry::install before its first registry read (under cargo, \
-     .cargo/config.toml sets the variable that installs the shipped list instead); \
-     see docs/design/registry/registry-split/01-surface-input.md";
-
-/// The variable that makes an uninstalled read install the shipped list
-/// ([`crate::install_shipped`]).
-/// `.cargo/config.toml` sets it for every cargo-run process; a build without
-/// `debug_assertions`, which every release bundle is, has no fallback.
-#[cfg(debug_assertions)]
-pub const TEST_INSTALL: &str = "TCL_REGISTRY_TEST_INSTALL";
+     tcl_registry::install (tcl_catalogue::install for the shipped list) before its first \
+     registry read; see docs/design/registry/registry-split/01-surface-input.md";
 
 /// The installed surface set.
 ///
@@ -655,9 +647,9 @@ pub fn installed() -> &'static SurfaceSet {
 #[cold]
 #[inline(never)]
 fn uninstalled_read() -> &'static SurfaceSet {
-    #[cfg(debug_assertions)]
-    if std::env::var_os(TEST_INSTALL).is_some_and(|value| !value.is_empty()) {
-        return crate::install_shipped().unwrap_or_else(|conflict| panic!("{conflict}"));
-    }
+    // This crate's own unit tests read the surfaces still in its tree.
+    #[cfg(test)]
+    return install(crate::commands::IN_TREE).unwrap_or_else(|conflict| panic!("{conflict}"));
+    #[cfg(not(test))]
     panic!("{NOT_INSTALLED}")
 }

@@ -23,10 +23,6 @@ use tcl_compiler::analyser::Analyser;
 
 use tcl_core_types::DiagCode;
 
-fn config() -> tcl_lexer::LexerConfig {
-    tcl_lexer::LexerConfig::default()
-}
-
 fn codes(src: &str) -> Vec<String> {
     let mut a = Analyser::new();
     a.analyse(src, "tcl8.6")

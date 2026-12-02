@@ -54,10 +54,6 @@ pub(crate) enum Ownership {
     /// whichever frame the script runs in, which for an undescribed
     /// command's word may be this one.
     Bindings,
-    /// Binding operands evaluated as decoded names. A literal leading `$`
-    /// remains part of the name; dynamic name values supply no ownership.
-    #[cfg(test)]
-    DecodedBindings,
     /// A binding, or a bare-name read (`set y`, `info exists y`).  The
     /// barrier twin wants this: its body runs in a context this frame cannot
     /// see (`interp eval PATH {…}`), so a name the body names at all is that
@@ -188,8 +184,6 @@ fn binds(
         );
         let name_roles: &[ArgRole] = match ownership {
             Ownership::Bindings => &[ArgRole::VarWrite],
-            #[cfg(test)]
-            Ownership::DecodedBindings => &[ArgRole::VarWrite],
             Ownership::BindingsOrNameReads => &[ArgRole::VarWrite, ArgRole::VarRead],
             Ownership::ScopeAliases | Ownership::ScopeAliasesAndTraceRegistrations
                 if scope_alias =>

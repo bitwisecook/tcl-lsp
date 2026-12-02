@@ -399,6 +399,7 @@ mod tests {
 
     #[test]
     fn launch_stops_at_entry_with_first_line() {
+        crate::install_surfaces();
         let b = launched("set x 1\nset y 2\nputs $x\n");
         let stop = b.last_stop().expect("entry stop");
         assert_eq!(stop.reason, StopReason::Entry);
@@ -423,6 +424,7 @@ mod tests {
     #[test]
     fn launch_survives_deeply_nested_control_flow() {
         const DEPTH: usize = 400;
+        crate::install_surfaces();
         let mut src = String::new();
         for _ in 0..DEPTH {
             src.push_str("if {1} {\n");
@@ -438,6 +440,7 @@ mod tests {
 
     #[test]
     fn step_in_walks_lines_and_sees_variables() {
+        crate::install_surfaces();
         let mut b = launched("set x 1\nset y 2\nputs $x\n");
         b.step_in().expect("step to line 2");
         assert_eq!(b.last_stop().unwrap().line, 2);
@@ -452,6 +455,7 @@ mod tests {
 
     #[test]
     fn evaluate_uses_whole_original_variable_references() {
+        crate::install_surfaces();
         let mut b = launched(
             "set x SCALAR\nset {odd name} SPACE\nset {cash$name} CASH\n\
              set {scalar(open} OPEN\nset {a{b}c} NESTED\nset {} EMPTY\nset after 1\n",
@@ -483,6 +487,7 @@ mod tests {
 
     #[test]
     fn evaluate_does_not_promote_array_roots_to_element_values() {
+        crate::install_surfaces();
         let mut b = launched("set a(k) ELEMENT\nset x SCALAR\nset after 1\n");
         for _ in 0..2 {
             b.step_in().expect("reach the captured assignments");
@@ -498,6 +503,7 @@ mod tests {
 
     #[test]
     fn evaluate_refuses_ambiguous_captured_labels() {
+        crate::install_surfaces();
         let mut backend = launched("set x SCALAR\nset after 1\n");
         backend.step_in().expect("capture the assignment");
         let snapshot = &mut backend.trace[backend.cursor.unwrap()];
@@ -529,6 +535,7 @@ mod tests {
 
     #[test]
     fn continue_stops_at_breakpoint() {
+        crate::install_surfaces();
         let mut b = launched("set a 1\nset b 2\nset c 3\nset d 4\n");
         b.set_breakpoints(&[3]).expect("bp");
         b.continue_execution().expect("run to bp");
@@ -538,6 +545,7 @@ mod tests {
 
     #[test]
     fn step_over_does_not_descend_into_a_proc() {
+        crate::install_surfaces();
         // The proc body runs at a deeper level; step-over from the call should
         // land on the next top-level line, not inside the proc.
         let src = "proc f {} {\n  set inner 9\n}\nf\nset after 1\n";
@@ -561,6 +569,7 @@ mod tests {
 
     #[test]
     fn run_to_completion_reports_finished() {
+        crate::install_surfaces();
         let mut b = launched("set x 1\n");
         // Only one command — continuing past it finishes.
         assert_eq!(b.continue_execution(), Err(DebugError::Finished));

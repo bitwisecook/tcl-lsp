@@ -19,15 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/commands/original_nested_source_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::commands::*;
-use tcl_lexer::LexerConfig;
-use tcl_lexer::SourceMap;
-use tcl_lexer::TokenType;
-
-use std::sync::Arc;
-
 use tcl_compiler::analyser::state::Analyser;
-use tcl_lexer::Token;
 
 #[test]
 fn named_receiver_inventory_uses_original_ordered_source_carriers() {
@@ -128,12 +120,6 @@ fn direct_callbacks_retain_selected_schema_and_exact_prefix_producers() {
             "{source}"
         );
     }
-}
-
-fn reference_only_script(
-    _arguments: tcl_registry::InvocationArguments<'_>,
-) -> Vec<(u8, tcl_registry::ScriptTiming)> {
-    vec![(0, tcl_registry::ScriptTiming::ReferenceOnly)]
 }
 
 #[test]

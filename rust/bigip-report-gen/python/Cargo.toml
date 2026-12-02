@@ -82,6 +82,7 @@ tcl-f5mku = { path = "../../tcl-f5mku" }
 tcl-lexer = { path = "../../tcl-lexer", features = ["html"] }
 # IR-based control-flow diagram & Mermaid serialiser for the iRule flowchart.
 tcl-diagram = { path = "../../tcl-diagram" }
+tcl-catalogue = { path = "../../tcl-catalogue" }
 tcl-registry = { path = "../../tcl-registry" }
 # The certificate projection serialises the parsed `sys file ssl-cert` field
 # maps to JSON for the pure-Python report layer to consume.

@@ -69,6 +69,7 @@ tcl-bigip = { path = "../tcl-bigip" }
 # Format button — runs the same formatter as the LSP / `tcl` CLI, client-side.
 tcl-lsp-core = { path = "../tcl-lsp-core" }
 tcl-lexer = { path = "../tcl-lexer", features = ["html"] }
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 # Analyser (diagnostics + optimiser suggestions) for the report's inline
 # iRule diagnostics toggle.

@@ -217,8 +217,8 @@ fn vendor_event_and_root_source_advice_do_not_select_runtime_domains() {
 // Implementation contract: naming.vendor.original-source-context-input
 // docs/design/analysis/name-resolution-proofs/vendor-original-source-context-input.md
 fn vendor_variable_advice_retains_actual_keyed_context_and_rejects_foreign_roles() {
-    crate::install_surfaces();
     use tcl_dialect::model::bigip_execution_context::BigIpExecutionContext;
+    crate::install_surfaces();
     let environment = tcl_registry::model::ingress::resolve_environment("f5-irules");
     let keyed = tcl_registry::model::KeyedVersions {
         bigip: Some(tcl_dialect::model::Version::parse("17.1.0").unwrap()),

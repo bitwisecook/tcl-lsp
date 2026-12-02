@@ -162,6 +162,7 @@ const STRUCTURED_FROM_8_6: &[(&str, &str, &str, &str)] = &[
 
 #[test]
 fn structured_package_error_codes_begin_at_tcl_eight_six() {
+    crate::install_surfaces();
     for version in TclVersion::ALL {
         for &(setup, body, message, code) in STRUCTURED_FROM_8_6 {
             let expected_code = if version >= TclVersion::V8_6 {
@@ -183,6 +184,7 @@ fn structured_package_error_codes_begin_at_tcl_eight_six() {
 /// reports the whole word as a bad version); its code is structured from 8.6.
 #[test]
 fn version_range_diagnostic_per_release() {
+    crate::install_surfaces();
     for version in TclVersion::ALL {
         let expected = match version {
             TclVersion::V8_4 => tcl_syntax::list::join_list([
@@ -212,6 +214,7 @@ fn version_range_diagnostic_per_release() {
 /// `package present` names the package in a `TCL LOOKUP PACKAGE` code from 8.5.
 #[test]
 fn package_present_lookup_code_begins_at_tcl_eight_five() {
+    crate::install_surfaces();
     for version in TclVersion::ALL {
         let code = if version >= TclVersion::V8_5 {
             "TCL LOOKUP PACKAGE nope"
@@ -230,6 +233,7 @@ fn package_present_lookup_code_begins_at_tcl_eight_five() {
 /// A loader's own error keeps its own code in every release.
 #[test]
 fn loader_error_keeps_its_own_error_code() {
+    crate::install_surfaces();
     for version in TclVersion::ALL {
         let expected = tcl_syntax::list::join_list(["1", "boom", "NONE"]);
         assert_eq!(
@@ -258,6 +262,7 @@ fn loader_error_keeps_its_own_error_code() {
 /// names the bare version there.
 #[test]
 fn exact_requirement_spelling_per_release() {
+    crate::install_surfaces();
     for version in TclVersion::ALL {
         let (need, code) = match version {
             TclVersion::V8_4 => ("1.1", "NONE"),

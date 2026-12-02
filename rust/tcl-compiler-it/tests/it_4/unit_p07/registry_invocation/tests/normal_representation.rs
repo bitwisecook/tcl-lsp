@@ -212,8 +212,8 @@ fn representation_contract_declines_replaced_and_unproved_handlers() {
 
 #[test]
 fn normal_taint_source_properties_require_the_selected_getter() {
-    crate::install_surfaces();
     use tcl_registry::taint::TaintColour;
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let getter = f5_source_tokens("HTTP::uri");
     let source = normal_taint_invocation(registry, None, &getter).unwrap();
@@ -282,8 +282,8 @@ fn normal_taint_numeric_results_do_not_require_opcode_proof() {
 
 #[test]
 fn normal_taint_transform_requires_frozen_mapping_values() {
-    crate::install_surfaces();
     use tcl_registry::taint::TaintColour;
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     for source in [
         r#"string map {"\r" "" "\n" ""} VALUE"#,

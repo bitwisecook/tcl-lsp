@@ -19,22 +19,10 @@
 //! Moved from `tcl-compiler/src/analyser/types/original_members.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::MemberSide;
-use tcl_compiler::analyser::types::*;
-mod input_purpose_tests {
-    use tcl_compiler::analyser::MemberSide;
-    use tcl_compiler::analyser::types::MethodDef;
-    use tcl_compiler::analyser::types::*;
-    use tcl_compiler::signature_scan::original_name::SourceOriginalNameOccurrence;
-    use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
-    use tcl_core_types::NameBytes;
-    use tcl_names::command::CommandAllocationSite;
-    use tcl_syntax::naming::NamePolicyProtocol;
-}
+mod input_purpose_tests {}
 
 mod primary_source_declaration_tests {
     use tcl_compiler::analyser::MemberSide;
-    use tcl_compiler::analyser::types::*;
 
     use tcl_compiler::analyser::Analyser;
 
@@ -71,7 +59,4 @@ mod primary_source_declaration_tests {
     }
 }
 
-mod logical_unicode_visibility_source_tests {
-    use tcl_compiler::analyser::MemberSide;
-    use tcl_compiler::analyser::types::*;
-}
+mod logical_unicode_visibility_source_tests {}

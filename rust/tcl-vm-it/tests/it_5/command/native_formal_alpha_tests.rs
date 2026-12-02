@@ -60,6 +60,7 @@ fn assert_row(vm: &mut Vm, result: &Completion<Value>, rows: &str, label: &str) 
 
 #[test]
 fn counted_formal_renaming_keeps_whole_object_return_and_binding_boundaries() {
+    crate::install_surfaces();
     // Native proof: naming.formal.whole-object-return-renaming
     // docs/design/analysis/name-resolution-proofs/formal-whole-object-return-renaming.md
     // Native proof: naming.formal.raw-zero-list-and-binding-renaming
@@ -178,6 +179,7 @@ fn traced_formal_body(parameter: &[u8], legacy: bool) -> Vec<u8> {
 
 #[test]
 fn formal_renaming_observer_controls_report_the_distinct_names() {
+    crate::install_surfaces();
     // Native proof: naming.formal.rename-observer-name-differences
     // docs/design/analysis/name-resolution-proofs/formal-rename-observer-name-differences.md
     for (engine, rows) in FORMAL_OBSERVER_ROWS {

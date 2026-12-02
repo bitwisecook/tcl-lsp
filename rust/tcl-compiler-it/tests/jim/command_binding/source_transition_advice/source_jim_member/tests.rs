@@ -19,7 +19,8 @@
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 
 fn analyse(source: &str) -> AnalysisResult {
-    tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
     Analyser::new().analyse(source, "jim")
 }
 
@@ -47,7 +48,8 @@ fn own_jim_member_keeps_before_and_after_factory_custody() {
 
 #[test]
 fn own_jim_member_refuses_foreign_and_corrupt_recipes() {
-    tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
     let mut analyser = Analyser::new();
     for (source, expected, forbidden) in [
         (

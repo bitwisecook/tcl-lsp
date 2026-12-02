@@ -24,6 +24,7 @@ use super::*;
 /// *value*, not a string (mathop operator error tests).
 #[test]
 fn nan_operand_error_wording() {
+    crate::install_surfaces();
     let (ok, result, _) = run("catch {tcl::mathop::+ nan 0} m\nset m");
     assert!(ok, "script should complete: {result}");
     assert_eq!(
@@ -40,6 +41,7 @@ fn nan_operand_error_wording() {
 /// builder had the check.
 #[test]
 fn list_operand_error_wording() {
+    crate::install_surfaces();
     for (e, want) in [
         ("{1 2} + 1", "cannot use a list as left operand of \"+\""),
         ("1 + {1 2}", "cannot use a list as right operand of \"+\""),
@@ -83,6 +85,7 @@ fn list_operand_error_wording() {
 /// large-value range that `expr`/`mathop` exercise.
 #[test]
 fn integer_arithmetic_promotes_on_overflow() {
+    crate::install_surfaces();
     for (e, want) in [
         ("9223372036854775807 + 1", "9223372036854775808"),
         ("2 ** 70", "1180591620717411303424"),
@@ -101,6 +104,7 @@ fn integer_arithmetic_promotes_on_overflow() {
 /// …}]` clauses are evaluated while the file is sourced.
 #[test]
 fn unary_minus_of_two_to_the_63() {
+    crate::install_surfaces();
     let (ok, result, _) = run("expr {-9223372036854775808}");
     assert!(ok, "script should complete: {result}");
     assert_eq!(result, "-9223372036854775808");
@@ -117,6 +121,7 @@ fn unary_minus_of_two_to_the_63() {
 /// obj.test into line with C Tcl without a full bignum rep.
 #[test]
 fn wide_truncates_out_of_range_literals() {
+    crate::install_surfaces();
     let (ok, result, _) = run("expr {wide(0x8000000000000000)}");
     assert!(ok, "script should complete: {result}");
     assert_eq!(result, "-9223372036854775808");
@@ -132,6 +137,7 @@ fn wide_truncates_out_of_range_literals() {
 
 #[test]
 fn set_expr_puts() {
+    crate::install_surfaces();
     let (ok, _result, out) = run("set x 5\nputs [expr {$x * 2}]\n");
     assert!(ok);
     assert_eq!(out, "10\n");
@@ -139,6 +145,7 @@ fn set_expr_puts() {
 
 #[test]
 fn expr_precedence() {
+    crate::install_surfaces();
     let (ok, result, _out) = run("expr {3 + 4 * 2}");
     assert!(ok);
     assert_eq!(result, "11");
@@ -146,6 +153,7 @@ fn expr_precedence() {
 
 #[test]
 fn floored_integer_division() {
+    crate::install_surfaces();
     let (ok, result, _out) = run("expr {-7 / 2}");
     assert!(ok);
     assert_eq!(result, "-4");
@@ -153,6 +161,7 @@ fn floored_integer_division() {
 
 #[test]
 fn incr_and_var_substitution() {
+    crate::install_surfaces();
     let (ok, _result, out) = run("set n 0\nincr n\nincr n 5\nputs $n\n");
     assert!(ok);
     assert_eq!(out, "6\n");
@@ -167,6 +176,7 @@ fn incr_and_var_substitution() {
 /// `wrapping_add` would.
 #[test]
 fn incr_shared_core() {
+    crate::install_surfaces();
     // Unset variable starts at 0 (no prior `set`).
     assert_eq!(run("incr fresh 5").1, "5");
     assert_eq!(run("incr fresh").1, "1");
@@ -195,6 +205,7 @@ fn incr_shared_core() {
 /// fold/chain logic over the VM's `ExprOps`. Pinned against tclsh 9.0.
 #[test]
 fn mathop_shared() {
+    crate::install_surfaces();
     assert_eq!(run("::tcl::mathop::+ 1 2 3").1, "6");
     assert_eq!(run("::tcl::mathop::+").1, "0"); // identity
     assert_eq!(run("::tcl::mathop::- 10 3 2").1, "5");
@@ -224,6 +235,7 @@ fn mathop_shared() {
 
 #[test]
 fn string_and_numeric_compare() {
+    crate::install_surfaces();
     let (ok, result, _out) = run("expr {9 < 10}");
     assert!(ok);
     assert_eq!(result, "1");
@@ -234,6 +246,7 @@ fn string_and_numeric_compare() {
 #[test]
 fn opcode_numeric_type() {
     use tcl_bytecode::{Instruction, Op};
+    crate::install_surfaces();
     let asm = |lit: &str| {
         run_asm(
             &[lit],

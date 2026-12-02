@@ -73,6 +73,6 @@ for f in oo-shapes.tcl methodParam.tcl; do
 done
 
 echo "done. Now run:"
-echo "  cargo run --release -p tcl-compiler --example mro_eval -- \\"
+echo "  cargo run --release -p tcl-compiler-it --example mro_eval -- \\"
 echo "    experiments/corpus/georgtree experiments/corpus/adversarial \\"
 echo "    experiments/corpus/vendor experiments/corpus/repo-fixtures"

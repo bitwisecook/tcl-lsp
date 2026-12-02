@@ -78,3 +78,9 @@ pub use tcl_bigip_query::build_architecture;
 /// The full f5-query manual (grammar + builtins + cookbook), re-exported so the
 /// wasm builder / report can embed a reference panel.
 pub use tcl_bigip_query::manual::format_manual;
+
+/// Install the shipped surfaces, as the binary does, before a test's first registry read.
+#[cfg(test)]
+pub(crate) fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
+}

@@ -44,8 +44,8 @@ fn point_binding_supplies_sink_alias_prefix_once() {
 /// `myEval`, which is not itself a registered command.
 #[test]
 fn t100_fires_through_interp_alias_indirection() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let source = "interp alias {} myEval {} eval\n\
@@ -67,8 +67,8 @@ fn t100_fires_through_interp_alias_indirection() {
 /// like an `interp alias`.
 #[test]
 pub(super) fn t100_fires_through_rename_indirection() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let source = "rename eval myEval\n\
@@ -88,8 +88,8 @@ pub(super) fn t100_fires_through_rename_indirection() {
 /// name.
 #[test]
 pub(super) fn t100_silent_for_unaliased_lookalike_command() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "proc myEval {x} { return $x }\n\
                        set x [gets stdin]\n\

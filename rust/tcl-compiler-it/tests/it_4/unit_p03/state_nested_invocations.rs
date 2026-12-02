@@ -32,7 +32,6 @@ use tcl_compiler::analyser::Analyser;
 
 #[test]
 fn compound_cmd_word_descends_substitution_fragments_only() {
-    crate::install_surfaces();
     // A command substitution that is the *first* fragment of a
     // compound word (`[foo]bar`, `[foo]$x`) merges with the trailing
     // literal into one argv token spanning the whole word.  The
@@ -40,6 +39,7 @@ fn compound_cmd_word_descends_substitution_fragments_only() {
     // fragment(s) — not the merged span — so it records the real
     // inner head (`foo`) rather than a bogus one (`foo]bar`).
     type Inv = (&'static str, u32, u32);
+    crate::install_surfaces();
     let cases: &[(&str, &[Inv])] = &[
         ("puts [foo]bar\n", &[("foo", 6, 9)]),
         ("set x [foo]$suffix\n", &[("foo", 7, 10)]),

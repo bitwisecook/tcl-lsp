@@ -62,6 +62,7 @@ fn effect(vm: &Vm, name: &str) -> Option<Vec<u8>> {
 
 #[test]
 fn original_source_opens_before_lookup_and_consumes_selected_encoding() {
+    crate::install_surfaces();
     // naming.encoding.original-byte-name-lookup-and-source-order
     // docs/design/analysis/name-resolution-proofs/encoding-original-byte-name-lookup-and-source-order.md
     let (mut vm, stages) = supplied("tcl8.6", b"set ::encoded \xe9; return YES");
@@ -82,6 +83,7 @@ fn original_source_opens_before_lookup_and_consumes_selected_encoding() {
 
 #[test]
 fn original_filename_utf8_conversion_preserves_counted_header_and_lookup_effects() {
+    crate::install_surfaces();
     // naming.source.original-counted-filename-filesystem-extent
     // docs/design/analysis/name-resolution-proofs/source-original-counted-filename-filesystem-extent.md
     for engine in ["tcl8.4", "tcl8.6", "tcl9.1", "jim"] {
@@ -138,6 +140,7 @@ fn original_filename_utf8_conversion_preserves_counted_header_and_lookup_effects
 
 #[test]
 fn original_filename_actual_converter_and_unavailable_capability_stay_distinct() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     for available in [true, false] {
@@ -181,6 +184,7 @@ fn original_filename_actual_converter_and_unavailable_capability_stay_distinct()
 
 #[test]
 fn original_filename_iso88591_host_default_keeps_plain_source_working() {
+    crate::install_surfaces();
     // naming.source.original-counted-filename-filesystem-extent
     // docs/design/analysis/name-resolution-proofs/source-original-counted-filename-filesystem-extent.md
     let (mut vm, stages) = supplied_with(

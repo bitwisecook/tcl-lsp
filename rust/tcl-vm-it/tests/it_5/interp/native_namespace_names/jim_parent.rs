@@ -35,6 +35,7 @@ mod tests {
 
     #[test]
     fn parent_keeps_original_result_primary_and_empty_identity() {
+        crate::install_surfaces();
         for (case, input) in [
             ("RELATIVE_REUSE", b"absent::child".as_slice()),
             ("PLAIN_REUSE", b"absent"),

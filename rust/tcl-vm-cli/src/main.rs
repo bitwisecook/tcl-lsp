@@ -74,7 +74,7 @@ impl Write for Stdout {
 const STACK_BYTES: usize = 512 * 1024 * 1024;
 
 fn main() {
-    tcl_registry::install_shipped().expect("the shipped surface set installs");
+    tcl_catalogue::install().expect("the shipped surface set installs");
     let code = std::thread::Builder::new()
         .stack_size(STACK_BYTES)
         .spawn(run)
@@ -528,6 +528,12 @@ fn repl_loop<W: Write>(
     0
 }
 
+/// Install the shipped surfaces, as the binary does, before a test's first registry read.
+#[cfg(test)]
+pub(crate) fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -584,6 +590,7 @@ mod tests {
 
     #[test]
     fn repl_persists_state_and_prints_results() {
+        crate::install_surfaces();
         // `set x 5` echoes its result; `$x` survives into the next command.
         let out = drive("set x 5\nexpr {$x + 1}\n");
         assert!(out.contains("% 5"), "set result not echoed: {out:?}");
@@ -592,6 +599,7 @@ mod tests {
 
     #[test]
     fn repl_uses_original_result_getter_and_preserves_counted_nul_output() {
+        crate::install_surfaces();
         // naming.embedding.original-host-publication-and-fact-transport
         // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
         // Distribution CLI owner and original result/header; no Native-provider comparison.
@@ -630,6 +638,7 @@ mod tests {
 
     #[test]
     fn repl_continuation_prompt_for_incomplete_command() {
+        crate::install_surfaces();
         // An open brace is incomplete: a continuation `> ` prompt is shown, and
         // the command only evaluates once the brace closes on the next line.
         let out = drive("set y {a\nb}\nllength $y\n");
@@ -640,6 +649,7 @@ mod tests {
 
     #[test]
     fn repl_completeness_keeps_selected_source_configuration_and_document_channel() {
+        crate::install_surfaces();
         // naming.source.original-configured-script-completeness
         // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
         // Distribution Document contract, independent of native String
@@ -676,12 +686,14 @@ mod tests {
 
     #[test]
     fn repl_blank_line_reprompts() {
+        crate::install_surfaces();
         let out = drive("\n\nset z 9\n");
         assert!(out.contains("% 9"), "blank lines broke the loop: {out:?}");
     }
 
     #[test]
     fn tcl_version_flag_selects_cross_version_var_semantics() {
+        crate::install_surfaces();
         // M11 pinned vector (tclsh8.6 vs tclsh9.0): `incr` on a bare name at
         // namespace scope reaches the global under 8.x (41 → 42), but creates
         // a fresh namespace variable under 9.0 (→ 1).
@@ -700,6 +712,7 @@ mod tests {
 
     #[test]
     fn tcl_version_flag_gates_grammar_and_command_surface() {
+        crate::install_surfaces();
         // `{*}` expansion is TIP 157 (8.5+). The braced catch
         // body recompiles at run time through the CLI's compile service, so
         // under an 8.4 pin the 8.4 grammar rejects it with the genuine
@@ -729,6 +742,7 @@ mod tests {
 
     #[test]
     fn without_the_flag_a_script_has_no_load() {
+        crate::install_surfaces();
         let out = drive("catch {load {} Pkga} m\nset m\n");
         assert!(
             out.contains("invalid command name \"load\""),

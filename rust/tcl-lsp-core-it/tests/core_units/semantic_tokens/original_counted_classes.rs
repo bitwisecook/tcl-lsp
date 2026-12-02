@@ -44,9 +44,9 @@ fn decode_semantic(st: &SemanticTokens) -> Vec<(u32, u32, u32, u32, u32)> {
         .map(|c| {
             if c[0] > 0 {
                 line += c[0];
-                col = c[1]
+                col = c[1];
             } else {
-                col += c[1]
+                col += c[1];
             }
             (line, col, c[2], c[3], c[4])
         })

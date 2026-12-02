@@ -167,6 +167,7 @@ const RELEASES: [TclVersion; 2] = [TclVersion::V8_6, TclVersion::V9_0];
 /// unset trace (not the array's) and leaves no trace behind.
 #[test]
 fn a_resync_fires_and_drops_a_removed_elements_unset_traces() {
+    crate::install_surfaces();
     for version in RELEASES {
         let env = vars(&[]);
         let mut vm = vm_on(version, &env);
@@ -187,6 +188,7 @@ fn a_resync_fires_and_drops_a_removed_elements_unset_traces() {
 /// only up to its first NUL, as C's `environ` does.
 #[test]
 fn an_empty_name_is_an_element_and_a_nul_cuts_what_the_host_keeps() {
+    crate::install_surfaces();
     for version in RELEASES {
         let env = vars(&[]);
         let mut vm = vm_on(version, &env);
@@ -200,6 +202,7 @@ fn an_empty_name_is_an_element_and_a_nul_cuts_what_the_host_keeps() {
 
 #[test]
 fn element_writes_reach_the_host_by_every_route() {
+    crate::install_surfaces();
     for version in RELEASES {
         let env = vars(&[("SEEDED", "1")]);
         let mut vm = vm_on(version, &env);
@@ -249,6 +252,7 @@ fn element_writes_reach_the_host_by_every_route() {
 /// trace fires through it; 8.x does not, and the write stays in the array.
 #[test]
 fn an_element_alias_reaches_the_host_from_9_0() {
+    crate::install_surfaces();
     for (version, reaches) in [(TclVersion::V8_6, false), (TclVersion::V9_0, true)] {
         let env = vars(&[("HOME", "/root")]);
         let mut vm = vm_on(version, &env);
@@ -267,6 +271,7 @@ fn an_element_alias_reaches_the_host_from_9_0() {
 
 #[test]
 fn element_unsets_reach_the_host() {
+    crate::install_surfaces();
     for version in RELEASES {
         let env = vars(&[("A", "1"), ("AB", "2"), ("B", "3"), ("GONE", "4")]);
         let mut vm = vm_on(version, &env);
@@ -286,6 +291,7 @@ fn element_unsets_reach_the_host() {
 
 #[test]
 fn element_reads_refresh_from_the_host() {
+    crate::install_surfaces();
     for version in RELEASES {
         let env = vars(&[("CHANGED", "old"), ("DROPPED", "x")]);
         let mut vm = vm_on(version, &env);
@@ -318,6 +324,7 @@ fn element_reads_refresh_from_the_host() {
 
 #[test]
 fn array_commands_resync_from_the_host() {
+    crate::install_surfaces();
     for version in RELEASES {
         let env = vars(&[("KEEP", "k"), ("DROP", "d")]);
         let mut vm = vm_on(version, &env);
@@ -349,6 +356,7 @@ fn array_commands_resync_from_the_host() {
 
 #[test]
 fn a_whole_array_unset_leaves_the_host_alone_and_detaches_the_array() {
+    crate::install_surfaces();
     for script in ["unset env", "array unset env"] {
         let env = vars(&[("HOME", "/root"), ("PATH", "/bin")]);
         let mut vm = vm_on(TclVersion::V9_0, &env);
@@ -366,6 +374,7 @@ fn a_whole_array_unset_leaves_the_host_alone_and_detaches_the_array() {
 
 #[test]
 fn the_hook_is_invisible_and_runs_between_array_and_element_script_traces() {
+    crate::install_surfaces();
     for version in RELEASES {
         let env = vars(&[]);
         let mut vm = vm_on(version, &env);
@@ -406,6 +415,7 @@ fn the_hook_is_invisible_and_runs_between_array_and_element_script_traces() {
 
 #[test]
 fn child_interps_share_the_host_and_safe_interps_have_none() {
+    crate::install_surfaces();
     let env = vars(&[]);
     let mut vm = vm_on(TclVersion::V9_0, &env);
     ok(
@@ -445,6 +455,7 @@ fn child_interps_share_the_host_and_safe_interps_have_none() {
 
 #[test]
 fn a_rebound_host_is_hooked_and_the_old_one_is_left_alone() {
+    crate::install_surfaces();
     let first = vars(&[("FIRST", "1")]);
     let second = vars(&[("SECOND", "2")]);
     let mut vm = vm_on(TclVersion::V9_0, &first);
@@ -469,6 +480,7 @@ fn a_rebound_host_is_hooked_and_the_old_one_is_left_alone() {
 
 #[test]
 fn the_home_directory_follows_env_home() {
+    crate::install_surfaces();
     let env = vars(&[("HOME", "/root")]);
     let mut vm = vm_on(TclVersion::V9_0, &env);
     assert_eq!(
@@ -491,6 +503,7 @@ fn the_home_directory_follows_env_home() {
 
 #[test]
 fn subprocesses_see_env_writes() {
+    crate::install_surfaces();
     if !std::path::Path::new("/bin/sh").exists() {
         return;
     }

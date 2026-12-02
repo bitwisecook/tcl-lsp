@@ -270,6 +270,7 @@ fn vm_with_cached_body(qname: &str, body_src: &str, marker: &str) -> Vm {
 /// Both ordinary and qualified definitions run it.
 #[test]
 fn a_proc_runs_the_body_the_compiler_emitted_for_it() {
+    crate::install_surfaces();
     let mut vm = vm_with_cached_body("::p", "return SOURCE", "PRECOMPILED");
     vm.eval_source("proc p {} {return SOURCE}").expect("define");
     assert_eq!(
@@ -294,6 +295,7 @@ fn a_proc_runs_the_body_the_compiler_emitted_for_it() {
 /// miss.
 #[test]
 fn a_proc_with_a_different_body_word_compiles_the_body_it_was_given() {
+    crate::install_surfaces();
     let mut vm = vm_with_cached_body("::p", "return SOURCE", "PRECOMPILED");
     vm.eval_source("proc p {} {return OTHER}").expect("define");
     assert_eq!(
@@ -309,6 +311,7 @@ fn a_proc_with_a_different_body_word_compiles_the_body_it_was_given() {
 /// tclsh 8.6.16 / 9.0.4 print `B` for each.
 #[test]
 fn the_proc_command_that_runs_is_the_one_whose_body_is_installed() {
+    crate::install_surfaces();
     assert_eq!(
         run("if {0} { proc p {} {return A} } else { proc p {} {return B} }\nputs [p]").2,
         "B\n"
@@ -423,6 +426,7 @@ fn vm_with_spliced_caller(inline: &'static [&'static str]) -> Vm {
 /// ... "caller"} {INNER {returnImm {bad 1} {}} CALL {vdouble 1} CALL caller}`.
 #[test]
 fn a_spliced_call_that_fails_runs_its_words_once_through_the_fallback() {
+    crate::install_surfaces();
     let script = r#"proc caller {} {vdouble [nextval]}
 proc nextval {} {incr ::n}
 proc vdouble x {expr {$x*2}}

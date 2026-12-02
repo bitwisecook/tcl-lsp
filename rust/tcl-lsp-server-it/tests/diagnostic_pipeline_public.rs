@@ -150,15 +150,15 @@ async fn global_exclude_glob_filters_only_matching_documents_and_can_be_cleared(
         json!({"tclLsp": {"diagnostics": {"exclude": ["*.ruff"]}}}),
     )
     .await;
-    assert!(
+    assert_eq!(
         diagnostics_until(
             &mut session,
             excluded,
             "the excluded document to clear",
             |items| { items.is_empty() }
         )
-        .await
-        .is_empty()
+        .await,
+        [] as [serde_json::Value; 0]
     );
     assert!(has_code(
         &diagnostics_until(&mut session, sibling, "the sibling W112 warning", |items| {

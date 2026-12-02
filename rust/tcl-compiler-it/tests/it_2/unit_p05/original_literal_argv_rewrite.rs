@@ -73,12 +73,12 @@ fn operator_receipt(
 
 #[test]
 fn original_editor_operator_rewrite_keeps_reflection_free_bodies_and_leaf_order() {
-    crate::install_surfaces();
     // naming.core.original-expression-source-selection
     // docs/design/analysis/name-resolution-proofs/original-expression-source-selection.md
     use tcl_compiler::registry_invocation::source_structure::OriginalExpressionOperatorRewriteKind::{
         DeMorgan, InvertComparison,
     };
+    crate::install_surfaces();
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         for (source, candidate, kind) in [
             ("expr {!(1 && 0)}", "!1 || !0", DeMorgan),
@@ -123,12 +123,12 @@ fn original_editor_operator_rewrite_keeps_reflection_free_bodies_and_leaf_order(
 
 #[test]
 fn original_editor_operator_rewrite_refuses_reflection_effects_and_reordered_leaves() {
-    crate::install_surfaces();
     // naming.core.original-expression-source-selection
     // docs/design/analysis/name-resolution-proofs/original-expression-source-selection.md
     use tcl_compiler::registry_invocation::source_structure::OriginalExpressionOperatorRewriteKind::{
         DeMorgan, InvertComparison,
     };
+    crate::install_surfaces();
     for (source, candidate, kind) in [
         ("expr {!(1 && 0)}", "!0 || !1", DeMorgan),
         ("expr {!(1 && 0)}", "!1 && !0", DeMorgan),

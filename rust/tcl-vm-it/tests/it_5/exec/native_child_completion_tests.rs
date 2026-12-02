@@ -31,6 +31,7 @@ fn unhex(hex: &str) -> Vec<u8> {
 
 #[test]
 fn entered_child_completions_match_forty_eight_real_engine_controls() {
+    crate::install_surfaces();
     let mut compared = 0;
     let mut skipped = 0;
     for (engine, table) in [
@@ -96,8 +97,6 @@ fn entered_child_completions_match_forty_eight_real_engine_controls() {
 
 #[test]
 fn synchronous_tailcall_validates_parent_before_array_index_completion() {
-    use std::{cell::Cell, rc::Rc};
-
     struct Target {
         replace_compiler: bool,
         entered: Rc<Cell<usize>>,
@@ -138,6 +137,8 @@ fn synchronous_tailcall_validates_parent_before_array_index_completion() {
             )
         }
     }
+    use std::{cell::Cell, rc::Rc};
+    crate::install_surfaces();
 
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").unit_profile();
     for (body, value) in [
@@ -195,6 +196,7 @@ fn synchronous_tailcall_validates_parent_before_array_index_completion() {
 
 #[test]
 fn original_coroutine_execution_matches_seventy_eight_engine_controls() {
+    crate::install_surfaces();
     let mut compared = 0;
     for (engine, table) in [
         (
@@ -263,6 +265,7 @@ fn original_coroutine_execution_matches_seventy_eight_engine_controls() {
 #[test]
 fn coroutine_creation_yield_and_resume_preserve_original_list_headers() {
     use tcl_vm::Value;
+    crate::install_surfaces();
     for engine in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         let profile = tcl_registry::model::ingress::resolve_environment(engine).unit_profile();
         let mut vm = crate::fixture::interpreter(profile);

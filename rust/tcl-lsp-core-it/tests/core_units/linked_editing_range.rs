@@ -49,10 +49,10 @@ mod tests {
             ),
             tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
         );
-        let analysis = Analyser::new()
+
+        Analyser::new()
             .with_resolved_input(input)
-            .analyse(source, profile.name);
-        analysis
+            .analyse(source, profile.name)
     }
 
     #[test]

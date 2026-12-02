@@ -16,11 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use tcl_codegen::codegen::emitter::ordering::fold_const_branch;
-#[allow(unused_imports)]
 use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
-#[allow(unused_imports)]
 use tcl_compiler::expr_ast::ExprNode;
 
 use tcl_compiler::cfg::{Function as CfgFunction, Terminator};
@@ -30,7 +26,7 @@ fn lit(text: &str) -> ExprNode {
     ExprNode::Literal {
         text: text.into(),
         start: 0,
-        end: text.len() as u32,
+        end: u32::try_from(text.len()).unwrap(),
     }
 }
 
@@ -192,8 +188,8 @@ fn emit_return_toplevel_emits_return_imm() {
 
 #[test]
 fn jump_table_not_for_plain_branch() {
-    crate::install_surfaces();
     use tcl_compiler::cfg::Block;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(false, &[], &registry);
     let cfg = CfgFunction::new("::top", "entry_0");
@@ -204,10 +200,8 @@ fn jump_table_not_for_plain_branch() {
 
 #[test]
 fn jump_table_emitted_for_str_eq_chain() {
-    crate::install_surfaces();
     use tcl_compiler::cfg::{Block, BlockId, Function as CfgFunction};
     use tcl_compiler::expr_ast::{BinOp, ExprNode};
-
     fn str_eq_branch(
         subj_name: &str,
         pattern: &str,
@@ -226,7 +220,7 @@ fn jump_table_emitted_for_str_eq_chain() {
                 right: Box::new(ExprNode::Literal {
                     text: pattern.into(),
                     start: 0,
-                    end: pattern.len() as u32,
+                    end: u32::try_from(pattern.len()).unwrap(),
                 }),
             },
             true_target: true_tgt,
@@ -235,6 +229,7 @@ fn jump_table_emitted_for_str_eq_chain() {
             condition_base: None,
         }
     }
+    crate::install_surfaces();
 
     // Chain: d1 ("a" → arm_a) → d2 ("b" → arm_b) → d3 (goto default).
     // d3 is an intermediate dispatch block with a bare Goto.

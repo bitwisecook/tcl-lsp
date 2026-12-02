@@ -88,6 +88,7 @@ fn dis_optimise_folds_constants() {
 /// on the generic runtime-`expr` path.
 #[test]
 fn dis_lowers_word_operators_for_the_detected_dialect() {
+    crate::install_surfaces();
     let input =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/wordOperator.irule");
     let detected = String::from_utf8(run_tcl(&["dis", input.to_str().unwrap()])).expect("utf-8");
@@ -264,6 +265,7 @@ fn compwasm_emits_valid_module_header() {
 /// committed `tclsh9.0` oracles.
 #[test]
 fn compwasm_codegen_passes_natively_lower_a_hot_loop() {
+    crate::install_surfaces();
     let dir = std::env::temp_dir().join("tcl_compwasm_passes_test");
     std::fs::create_dir_all(&dir).expect("mkdir");
     // An integer loop: a `<` guard and a `+` the representation lattice can
@@ -611,4 +613,11 @@ fn dis_keeps_a_declarations_result_without_an_optimiser() {
         };
         assert_eq!(&after[..expected.len()], expected, "{dialect}:\n{body}");
     }
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the surface set installs");
 }

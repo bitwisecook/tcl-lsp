@@ -39,6 +39,7 @@ fn make_class(vm: &mut Vm, name: &[u8]) -> Completion<Value> {
 
 #[test]
 fn declared_variables_retain_original_values_and_counted_object_fields() {
+    crate::install_surfaces();
     for version in [
         tcl_dialect::TclVersion::V8_6,
         tcl_dialect::TclVersion::V9_0,
@@ -119,6 +120,7 @@ fn declared_variables_retain_original_values_and_counted_object_fields() {
 
 #[test]
 fn native_object_and_method_keys_keep_independent_extents_and_original_usage() {
+    crate::install_surfaces();
     for version in [
         tcl_dialect::TclVersion::V8_6,
         tcl_dialect::TclVersion::V9_0,

@@ -22,8 +22,8 @@ use super::*;
 
 #[test]
 fn w116_stub_shadow_uses_actual_selected_registry_and_exact_descriptor_data() {
-    crate::install_surfaces();
     use std::sync::Arc;
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let mut registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
     registry.insert(tcl_registry::CommandSpec {

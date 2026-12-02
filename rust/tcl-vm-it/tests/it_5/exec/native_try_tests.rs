@@ -38,6 +38,7 @@ fn bytes(hex: &str) -> Vec<u8> {
 
 #[test]
 fn original_try_vectors_keep_native_handler_bindings_and_finally_completion() {
+    crate::install_surfaces();
     let engines = [
         (
             "tcl8.4",

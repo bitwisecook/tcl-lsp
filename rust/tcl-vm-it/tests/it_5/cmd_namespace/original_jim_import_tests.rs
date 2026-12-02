@@ -31,6 +31,7 @@ fn eval(vm: &mut Vm, script: &str) -> Vec<u8> {
 
 #[test]
 fn original_vm_jim_alias_query_keeps_explicit_root_context_after_destination_cache() {
+    crate::install_surfaces();
     // naming.alias.jim-original-core-prefix-object-storage
     // docs/design/analysis/name-resolution-proofs/alias-jim-original-core-prefix-object-storage.md
     // jimsh 0.84: `dest::branch`, `` (import), `list`, `dest::branch`.
@@ -48,6 +49,7 @@ fn original_vm_jim_alias_query_keeps_explicit_root_context_after_destination_cac
 
 #[test]
 fn original_vm_jim_import_uses_cached_prefix_without_reading_original_members() {
+    crate::install_surfaces();
     // naming.alias.jim-original-core-prefix-object-storage
     // docs/design/analysis/name-resolution-proofs/alias-jim-original-core-prefix-object-storage.md
     // jimsh 0.84: `list 5`, then `5 x`.
@@ -74,6 +76,7 @@ fn original_vm_jim_import_uses_cached_prefix_without_reading_original_members() 
 
 #[test]
 fn original_vm_jim_import_compares_whole_prefix_before_following_alias_chains() {
+    crate::install_surfaces();
     // naming.alias.jim-original-core-prefix-object-storage
     // docs/design/analysis/name-resolution-proofs/alias-jim-original-core-prefix-object-storage.md
     // jimsh 0.84 gives each row's result.
@@ -105,6 +108,7 @@ fn refuse(vm: &mut Vm, _: &[Value]) -> Completion<Value> {
 
 #[test]
 fn original_vm_jim_import_keeps_first_host_and_restored_context_terminal() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     let mut vm = native();

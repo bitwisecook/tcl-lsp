@@ -20,8 +20,8 @@ use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 
 #[test]
 fn same_name_bodies_keep_the_selected_execution_profile() {
-    crate::common::install_surfaces();
     use tcl_dialect::model::{DialectPoint, Release};
+    crate::common::install_surfaces();
     for release in [Release::JIM_0_80, Release::JIM_0_84] {
         let point = DialectPoint::canonical(release);
         let profile =

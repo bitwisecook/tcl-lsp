@@ -139,6 +139,7 @@ fn truth_table_rows_render_through_tcl_diag() {
         observed
     }
 
+    crate::install_surfaces();
     let mut failures: Vec<String> = Vec::new();
     let xdg = Scratch::new("truth-table-diag-xdg");
     for row in ROWS.iter().filter(|row| row.runs_on(Surface::Cli)) {

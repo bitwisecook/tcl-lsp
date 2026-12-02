@@ -84,9 +84,6 @@ fn measured_bare_matches_tree_evaluation_requires_independent_authored_policy() 
     }
 }
 
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
-
 /// These boundaries are established below the VM by the shared expression
 /// numeral scanner. The parse success and error shape are direct tclsh
 /// 8.6.17 / 9.0.3 oracle rows; if a radix run or completed NaN payload

@@ -29,6 +29,7 @@ fn text(script: &str) -> String {
 
 #[test]
 fn original_class_definition_failure_tears_down_only_its_allocated_original_record() {
+    crate::install_surfaces();
     // tclsh 8.6.18 and 9.0.4: `1 DEFINITION {}`.
     assert_eq!(
         text(
@@ -40,6 +41,7 @@ fn original_class_definition_failure_tears_down_only_its_allocated_original_reco
 
 #[test]
 fn original_failed_procedure_constructor_keeps_child_state_and_retires_original_object() {
+    crate::install_surfaces();
     // tclsh 8.6.18 and 9.0.4: `1 CONSTRUCTOR {} 1`.
     assert_eq!(
         text(

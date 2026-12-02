@@ -35,6 +35,7 @@ mod tests {
 
     #[test]
     fn original_interpreter_paths_keep_counted_objects_and_child_cstring_keys() {
+        crate::install_surfaces();
         // Native proof: naming.interpreter.counted-list-path-cstring-child-keys
         // docs/design/analysis/name-resolution-proofs/interpreter-counted-list-path-cstring-child-keys.md
         // Native proof: naming.interpreter.singleton-create-original-spelling

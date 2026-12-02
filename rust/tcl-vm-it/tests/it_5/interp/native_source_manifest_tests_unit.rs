@@ -18,11 +18,6 @@
 
 //! Selected framework source keeps the genuine core's complete manifest context.
 
-#[allow(unused_imports)]
-use crate::prelude::*;
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
-
 fn host() -> &'static tcl_dialect::DialectProfile {
     tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile()
 }

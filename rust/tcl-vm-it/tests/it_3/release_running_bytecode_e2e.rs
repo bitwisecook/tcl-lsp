@@ -351,6 +351,7 @@ fn command_cases() -> Vec<Case> {
 
 #[test]
 fn running_bytecode_sees_a_command_table_change_as_its_release_does() {
+    crate::install_surfaces();
     for (index, (source, v84, v90)) in cases().iter().enumerate() {
         assert_eq!(run_file(TclVersion::V8_4, source), *v84, "8.4: {source}");
         if let Some(expected) = oracle(TclVersion::V8_4, index, source) {

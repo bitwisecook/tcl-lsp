@@ -48,6 +48,7 @@ fn check_original_source(source: &[u8], expected: impl Fn(TclVersion) -> &'stati
 
 #[test]
 fn opaque_command_trace_operands_match_all_five_direct_native_engines() {
+    crate::install_surfaces();
     // Native proof: naming.command-trace.opaque-prefix-report-and-removal
     // docs/design/analysis/name-resolution-proofs/command-trace.opaque-prefix-report-and-removal.md
     check_original_source(
@@ -58,6 +59,7 @@ fn opaque_command_trace_operands_match_all_five_direct_native_engines() {
 
 #[test]
 fn counted_nul_command_trace_prefixes_preserve_native_storage_and_eval_extents() {
+    crate::install_surfaces();
     // Native proof: naming.command-trace.counted-zero-prefix-storage-removal
     // docs/design/analysis/name-resolution-proofs/command-trace.counted-zero-prefix-storage-removal.md
     // Native proof: naming.command-trace.counted-zero-callback-evaluation
@@ -82,6 +84,7 @@ fn trace(vm: &mut tcl_vm::Vm, words: &[Value]) -> tcl_runtime_api::Completion<Va
 
 #[test]
 fn variable_trace_prefix_copy_and_purpose_extents_match_public_native_controls() {
+    crate::install_surfaces();
     // Native proof: naming.variable.copied-prefix-storage-removal-report-evaluation
     // docs/design/analysis/name-resolution-proofs/copied-prefix-storage-removal-report-evaluation.md
     for version in TclVersion::ALL {

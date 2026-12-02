@@ -106,6 +106,7 @@ fn check(dir: &std::path::Path, source: &str, expected: impl Fn(TclVersion) -> S
 
 #[test]
 fn rename_reports_a_missing_source_first_with_its_release_error_code() {
+    crate::install_surfaces();
     let dir = scratch("rename");
     let source = "proc a {} {}\nproc b {} {}\n\
                   puts [catch {rename nope b} m]-$m-$errorCode\n\
@@ -131,6 +132,7 @@ fn rename_reports_a_missing_source_first_with_its_release_error_code() {
 
 #[test]
 fn return_takes_the_options_its_release_has() {
+    crate::install_surfaces();
     let dir = scratch("return");
     let source = "foreach s {{return a b} {return -level 2 x} {return -foo bar x} \
                   {return -code bogus x} {return -code 7 x} {return a b c}} {\n\
@@ -158,6 +160,7 @@ fn return_takes_the_options_its_release_has() {
 
 #[test]
 fn source_settles_a_return_and_records_where_an_error_occurred() {
+    crate::install_surfaces();
     let dir = scratch("source");
     let write = |name: &str, text: &str| {
         let path = dir.join(name);

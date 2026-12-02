@@ -139,7 +139,7 @@ fn stock_process_stdout_is_not_reissued_for_supplied_unknown_history() {
     for entry in [inherited, unknown] {
         let mut analyser = tcl_compiler::analyser::Analyser::new()
             .with_resolved_input(input.clone())
-            .with_source_analysis_entry(std::sync::Arc::new(entry));
+            .with_source_analysis_entry(std::sync::Arc::from(entry));
         let result = analyser.analyse(CONSTANT_AFTER_STDOUT, dialect);
         assert!(
             !result

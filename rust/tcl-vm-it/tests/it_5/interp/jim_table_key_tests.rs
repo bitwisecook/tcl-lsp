@@ -67,6 +67,7 @@ const CONTROLS: &[OriginalControl] = &[
 
 #[test]
 fn original_jim_table_key_public_results_match_replacement_rename_and_namespace_sources() {
+    crate::install_surfaces();
     // Native proof: naming.jim.original-command-table-key-publication
     // docs/design/analysis/name-resolution-proofs/jim-original-command-table-key-publication.md
     // Complete original public output does not establish private original key/header identity.

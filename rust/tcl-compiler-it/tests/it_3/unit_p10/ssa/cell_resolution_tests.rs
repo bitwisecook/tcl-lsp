@@ -232,8 +232,8 @@ fn potential_missing_read_retains_closed_presence_alternatives() {
 
 #[test]
 fn missing_read_completion_does_not_require_a_value_version() {
-    crate::install_surfaces();
     use tcl_compiler::var_resolve::VariableReadCompletion;
+    crate::install_surfaces();
 
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
@@ -822,23 +822,14 @@ fn scalar_alias_write_after_unset_reaches_both_spellings() {
             }
         }
     }
-    let (symbol, version) = written.unwrap_or_else(|| {
-        panic!(
-            "alias store contents definition: {}",
-            format!("{:?}", ssa.blocks)
-        )
-    });
-    assert_eq!(
-        read.len(),
-        2,
-        "both puts reads: {}",
-        format!("{:?}", ssa.blocks)
-    );
+    let (symbol, version) =
+        written.unwrap_or_else(|| panic!("alias store contents definition: {:?}", ssa.blocks));
+    assert_eq!(read.len(), 2, "both puts reads: {:?}", ssa.blocks);
     assert!(
         read.iter()
             .all(|(_, _, uses)| uses.get(&symbol) == Some(&version)),
-        "scalar alias store must reach both spellings: {}",
-        format!("{:?}", ssa.blocks)
+        "scalar alias store must reach both spellings: {:?}",
+        ssa.blocks
     );
 }
 
@@ -879,7 +870,7 @@ fn exact_reads_keep_alias_retargeting_within_one_word_separate() {
             }
         }
     }
-    assert_eq!(pairs.len(), 1, "{}", format!("{:?}", ssa.blocks));
+    assert_eq!(pairs.len(), 1, "{:?}", ssa.blocks);
     assert_ne!(pairs[0][0].symbol, pairs[0][1].symbol);
     assert!(pairs[0].iter().all(|read| read.version.is_some()));
 }
@@ -1149,7 +1140,7 @@ fn nested_contents_store_does_not_borrow_an_earlier_ssa_version() {
             }
         }
     }
-    assert_eq!(pairs.len(), 1, "{}", format!("{:?}", ssa.blocks));
+    assert_eq!(pairs.len(), 1, "{:?}", ssa.blocks);
     assert_eq!(pairs[0][0].symbol, pairs[0][1].symbol);
     assert!(pairs[0][0].version.is_some());
     assert!(pairs[0][1].version.is_none());

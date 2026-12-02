@@ -104,6 +104,7 @@ const TIP745_BATCH: &[&str] = &[
 /// but reverting to a hand-typed list fails here.
 #[test]
 fn every_shared_mathfunc_name_is_registered() {
+    crate::install_surfaces();
     let names: Vec<&'static str> = tcl_syntax::expr::mathfunc::all()
         .into_iter()
         .map(|spec| spec.name)
@@ -130,6 +131,7 @@ fn every_shared_mathfunc_name_is_registered() {
 #[test]
 fn every_shared_mathop_spelling_is_registered() {
     use tcl_syntax::expr::operators::{ALL_BIN_OPS, ALL_UNARY_OPS};
+    crate::install_surfaces();
 
     let mut expected: Vec<&'static str> = ALL_BIN_OPS
         .iter()
@@ -195,6 +197,7 @@ fn every_shared_mathop_spelling_is_registered() {
 /// fails on 9.1 — just not for want of the function.
 #[test]
 fn tip745_functions_are_gated_to_tcl91() {
+    crate::install_surfaces();
     let probe = |pattern: &str| {
         format!(
             "foreach f {{{}}} {{ catch {{expr \"${{f}}(0.5)\"}} m; \
@@ -270,6 +273,7 @@ fn tip745_functions_are_gated_to_tcl91() {
 /// tclsh on `PATH` — the evidence behind the release split above.
 #[test]
 fn unresolvable_function_wording_matches_real_tclsh_when_available() {
+    crate::install_surfaces();
     let script = "set f acosh; catch {expr \"${f}(0.5)\"} m; puts $m\n";
     let mut checked = 0usize;
     for (version, want) in [
@@ -337,6 +341,7 @@ const VECTORS: &[(&str, &str)] = &[
 
 #[test]
 fn tip745_values_match_tclsh91() {
+    crate::install_surfaces();
     for (src, want) in VECTORS {
         let (ok, out) = run_at(TclVersion::V9_1, &format!("puts [expr {{{src}}}]\n"));
         assert!(ok, "`expr {{{src}}}` must evaluate: {out}");
@@ -348,6 +353,7 @@ fn tip745_values_match_tclsh91() {
 /// `PATH`; skips silently otherwise. This is what keeps `VECTORS` honest.
 #[test]
 fn tip745_vectors_match_real_tclsh91_when_available() {
+    crate::install_surfaces();
     let mut script = String::new();
     for (src, _) in VECTORS {
         use std::fmt::Write as _;
@@ -467,6 +473,7 @@ fn int_conversion_script(function: &str, operand: &str) -> String {
 
 #[test]
 fn integer_conversions_preserve_the_operand_object() {
+    crate::install_surfaces();
     for (function, operand, want_86, want_90) in INT_CONVERSION_VECTORS {
         let src = int_conversion_script(function, operand);
         for (version, want) in [(TclVersion::V8_6, want_86), (TclVersion::V9_0, want_90)] {
@@ -481,6 +488,7 @@ fn integer_conversions_preserve_the_operand_object() {
 /// what keeps [`INT_CONVERSION_VECTORS`] honest.
 #[test]
 fn integer_conversion_vectors_match_real_tclsh_when_available() {
+    crate::install_surfaces();
     let mut checked = 0usize;
     for (version, env, bin) in [
         (TclVersion::V8_6, "TCLSH86", "tclsh8.6"),
@@ -522,6 +530,7 @@ fn integer_conversion_vectors_match_real_tclsh_when_available() {
 /// path must not leak a preserved rep back out through `expr`.
 #[test]
 fn expr_canonicalises_a_preserved_integer() {
+    crate::install_surfaces();
     let src = concat!(
         "set h 0x10\n",
         "puts [expr {entier($h)}]\n",

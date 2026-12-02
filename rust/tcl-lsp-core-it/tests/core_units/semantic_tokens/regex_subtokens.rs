@@ -206,8 +206,8 @@ fn regex_pattern_with_substitution_splits_regex_and_tcl() {
 
 #[test]
 fn regex_source_variable_highlights_def_site_literal() {
-    super::super::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
     let registry = release_reg("tcl9.0");
     // The subject is bound: reading an unset `$s` raises before `regexp`
     // runs, so the pattern would never be used.
@@ -254,8 +254,8 @@ fn regex_source_variable_highlights_def_site_literal() {
 /// rule does not differ between releases.
 #[test]
 fn regex_source_literal_is_retagged_in_every_body_kind() {
-    super::super::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    super::super::install_surfaces();
     let registry = release_reg("tcl9.0");
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     for (body, src) in [

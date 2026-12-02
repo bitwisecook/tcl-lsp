@@ -20,7 +20,7 @@ in five places, and SpecTcl can say none of them:
 
 | Fact | Where today | Status |
 |---|---|---|
-| per-command lowering (`BpfOpSpec`: 12 `BpfOpKind`s, effects, program types) | 26 specs in `tcl-registry/src/commands/bpf/`, plus `if` (`commands/tcl/if_.rs:247`) | Rust only; `bpf_op -native ID` unread (D3, `definer/spectcl.rs:182`) |
+| per-command lowering (`BpfOpSpec`: 12 `BpfOpKind`s, effects, program types) | 26 specs in `tcl-lib-bpf/src/`, plus `if` (`commands/tcl/if_.rs:247`) | Rust only; `bpf_op -native ID` unread (D3, `definer/spectcl.rs:182`) |
 | events: program type, `SEC`, context fields, capabilities, verdicts, default, kernel floor | `BPF_EVENTS`, 6 rows (`tcl-registry/src/bpf_op.rs:643`) | Rust only |
 | verdict wire values (`XDP_DROP` 1, `TC_ACT_SHOT` 2, `XDP_TX` 3), per-type hints | `bpf-tcl-ir/src/lower.rs:519-526,557,590` | hand table |
 | `data`/`data_end` offsets (0/4, 76/80) | `bpf-tcl-codegen/src/ebpf/emit.rs:123` | hand table; absent from the registry's field lists |
@@ -272,7 +272,7 @@ register the contribution.
 3. **Read**: `bpf-tcl-ir` takes recipes and `EbpfFacts`; `lower.rs:830`
    becomes the policy's effect message (item 263).
 4. **Analyse**: the contribution, the `check` rules, hover, `.bpftcl`.
-5. **Delete** `commands/bpf/`, `bpf_op.rs`, `CommandSpec::bpf_op`, its
+5. **Delete** `tcl-lib-bpf`, `bpf_op.rs`, `CommandSpec::bpf_op`, its
    `setting_word`, `SpecSurface::BPF` and the catalogue row (301). Wire
    `semantic_bridge.rs` into `compile_module`, or delete it.
 
@@ -298,7 +298,7 @@ command load16 {
 **In memory:**
 
 ```rust
-// exists today (commands/bpf/load16.rs), the value the recipe replaces:
+// exists today (tcl-lib-bpf/src/load16.rs), the value the recipe replaces:
 BpfOpSpec { kind: PacketLoad { width_bits: 16 }, effects: BpfEffects::PKT_READ, prog_types: BpfProgTypeSet::ALL }
 // design sketch:
 compile: Facet { rows: [(ANY, CompileRecipe::Target(TargetRecipe { target: EBPF, op: RecipeOpId("packet-load"), params: [("width", 16)] }))] }

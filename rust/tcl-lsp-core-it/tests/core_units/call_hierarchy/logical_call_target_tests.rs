@@ -249,8 +249,8 @@ fn class_selector_geometry_and_external_member_visibility_remain_independent() {
 
 #[test]
 fn logical_workspace_member_provider_uses_current_source_owners_instead_of_labels() {
-    super::super::install_surfaces();
     use tcl_lsp_core::workspace_index::{MethodAccess, WorkspaceIndex};
+    super::super::install_surfaces();
     let source = "oo::class create Base {method m {} {}; self method m {} {}}";
     let analysis = analysed(source);
     let uri = "file:///provider.tcl";

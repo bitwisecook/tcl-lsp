@@ -277,8 +277,8 @@ mod cross_file_call_sites {
     /// fixtures share one workspace folder.
     #[test]
     fn an_unrelated_file_reusing_a_proc_name_does_not_poison_the_seed() {
-        crate::common::install_surfaces();
         use salsa::Setter as _;
+        crate::common::install_surfaces();
         let mut db = TclDatabase::default();
         let ctl = SourceFile::new(
             &db,
@@ -322,8 +322,8 @@ mod cross_file_call_sites {
     /// compilation unit downstream of it is invalidated.
     #[test]
     fn evidence_backdates_across_an_unrelated_body_edit() {
-        crate::common::install_surfaces();
         use salsa::Setter as _;
+        crate::common::install_surfaces();
         let mut db = TclDatabase::default();
         let lib = SourceFile::new(&db, LIB.to_owned(), "tcl8.6".to_owned(), None);
         let main = SourceFile::new(

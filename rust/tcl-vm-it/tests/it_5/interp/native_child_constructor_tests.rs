@@ -22,6 +22,7 @@ use crate::prelude::*;
 
 #[test]
 fn child_startup_copy_ignores_parent_local_shadows_and_c_has_no_copy_recipe() {
+    crate::install_surfaces();
     // jimsh 0.84 prints `GLOBAL`; tclsh 8.4.20 and 9.0.4 print `0`.
     let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile("jim"));
     let completion = crate::fixture::eval(

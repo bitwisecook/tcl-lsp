@@ -20,6 +20,7 @@ use super::*;
 
 #[test]
 fn request_string_hints_decode_selected_literal_components_without_activating_them() {
+    crate::install_surfaces();
     let inventory = SourceInventory::capture(
         "when HTTP_REQUEST {pool p}",
         crate::environment::store_for_dialect("f5-irules"),

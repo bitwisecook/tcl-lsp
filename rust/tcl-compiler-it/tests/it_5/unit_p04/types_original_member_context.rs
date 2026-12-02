@@ -19,32 +19,14 @@
 //! Moved from `tcl-compiler/src/analyser/types/original_member_context.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::types::OriginalLexicalMemberContext;
-use tcl_compiler::analyser::types::*;
 mod tests {
     use tcl_compiler::analyser::ResolvedAnalysisInput;
     use tcl_compiler::analyser::types::AnalysisResult;
-    use tcl_compiler::analyser::types::ClassDef;
+
     use tcl_compiler::analyser::types::MemberSide;
     use tcl_compiler::analyser::types::OriginalLexicalMemberContext;
-    use tcl_compiler::analyser::types::OriginalSourceMethodMetadata;
-    use tcl_compiler::analyser::types::OriginalSourceSpecialMemberMetadata;
-    use tcl_compiler::analyser::types::*;
-    use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
-    use tcl_compiler::signature_scan::scope::SignatureSourceCommand;
-    use tcl_compiler::signature_scan::scope::SignatureSourceLookup;
-    use tcl_compiler::signature_scan::scope::SourceCommandPublication;
-    use tcl_lexer::LexerConfig;
-    use tcl_lexer::NativeWord;
+
     use tcl_lexer::SourceImage;
-    use tcl_lexer::Token;
-    use tcl_names::command::CommandAllocationSite;
-    use tcl_names::word::SignatureSourceNameKey;
-    use tcl_registry::native_compilation::NativeCompilationGrammar;
-    use tcl_registry::native_tcloo_compilation::NativeTclOoHelper;
-    use tcl_syntax::naming::NativeNameProtocol;
-    use tcl_syntax::naming::NativeNameQualification;
-    use tcl_syntax::word_rules::WordValueRules;
 
     use tcl_compiler::analyser::{Analyser, Scope};
 
@@ -139,24 +121,6 @@ mod tests {
     }
 }
 
-mod original_member_body_purpose_tests {
-    use tcl_compiler::analyser::types::OriginalLexicalMemberContext;
-    use tcl_compiler::analyser::types::*;
+mod original_member_body_purpose_tests {}
 
-    use tcl_compiler::analyser::{Analyser, Scope};
-
-    fn member(scope: &Scope) -> Option<&OriginalLexicalMemberContext> {
-        scope
-            .original_member_context
-            .as_deref()
-            .filter(|context| context.class_publication().slot().simple.as_bytes() == b"C")
-            .or_else(|| scope.children.iter().find_map(member))
-    }
-}
-
-mod original_class_object_source_tests {
-    use tcl_compiler::analyser::types::OriginalLexicalMemberContext;
-    use tcl_compiler::analyser::types::*;
-
-    use tcl_compiler::analyser::Analyser;
-}
+mod original_class_object_source_tests {}

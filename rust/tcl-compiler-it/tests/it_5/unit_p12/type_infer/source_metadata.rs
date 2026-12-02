@@ -22,11 +22,11 @@ use super::*;
 
 #[test]
 fn original_type_metadata_retains_actual_availability_and_independent_source_grammar() {
-    crate::install_surfaces();
     // naming.compiler.retained-representation-metadata
     // docs/design/analysis/name-resolution-proofs/retained-representation-metadata.md
     use std::sync::Arc;
     use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+    crate::install_surfaces();
 
     let base =
         tcl_registry::model::ingress::resolve_environment("tcl8.4").default_context_registry();

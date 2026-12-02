@@ -129,8 +129,8 @@ fn evaluated_wrapper_retains_only_possible_output_names_and_lookup_phase() {
 
 #[test]
 fn possible_method_name_operands_do_not_create_normal_store_proof() {
-    crate::install_surfaces();
     use tcl_compiler::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
+    crate::install_surfaces();
     let source = "oo::class create C {method m {} {set state VALUE}}";
     let config = tcl_lexer::LexerConfig::default();
     let registry = CommandRegistry::build_default();

@@ -122,10 +122,10 @@ fn original_source_target_plans_keep_selected_words_and_inventory_currency() {
 
 #[test]
 fn original_auto_path_plans_split_completed_assignment_values_only() {
-    crate::install_surfaces();
     // naming.navigation.retained-path-source-inventory
     // docs/design/analysis/name-resolution-proofs/retained-path-source-inventory.md
     use tcl_compiler::auto_path_eval::PathConstantLookup;
+    crate::install_surfaces();
     for (source, expected) in [
         (
             "set auto_path {/ROOT/a {/ROOT with space}}",

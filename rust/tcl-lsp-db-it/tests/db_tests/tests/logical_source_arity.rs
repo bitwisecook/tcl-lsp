@@ -22,8 +22,8 @@ use super::*;
 
 #[test]
 fn logical_callback_source_receipts_replace_reporting_count_and_tail_joins() {
-    crate::common::install_surfaces();
     use salsa::Setter as _;
+    crate::common::install_surfaces();
     let mut db = TclDatabase::default();
     let provider = SourceFile::new(&db, "proc helper {} {}".to_owned(), "tcl".to_owned(), None);
     let caller_source = "lsort -command {helper baked} {a b}";

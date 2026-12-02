@@ -302,6 +302,7 @@ fn diag_reads_the_jim_program_under_jim_and_refuses_it_under_tcl_8_6() {
         exit: i32,
         codes: &'a [&'a str],
     }
+    crate::install_surfaces();
     let shebang = format!("#!/usr/bin/env jimsh\n{JIM_PROGRAM}");
     let runs = [
         Run {

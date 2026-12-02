@@ -22,6 +22,7 @@ use crate::prelude::*;
 
 #[test]
 fn original_source_length_and_concat_channels_match_all_native_providers() {
+    crate::install_surfaces();
     // Native proof: naming.list.original-jim-source-length-conversion
     // docs/design/analysis/name-resolution-proofs/list-original-jim-source-length-conversion.md
     macro_rules! fixture {
@@ -86,6 +87,7 @@ fn original_source_length_and_concat_channels_match_all_native_providers() {
 
 #[test]
 fn jim_info_source_preserves_annotation_and_default_metadata() {
+    crate::install_surfaces();
     let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile("jim"));
     let completion = crate::fixture::eval(
         &mut vm,
@@ -100,6 +102,7 @@ fn jim_info_source_preserves_annotation_and_default_metadata() {
 
 #[test]
 fn jim_info_source_copies_the_string_before_adopting_metadata() {
+    crate::install_surfaces();
     let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile("jim"));
     let completion = crate::fixture::eval(
         &mut vm,

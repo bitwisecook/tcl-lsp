@@ -678,46 +678,6 @@ impl SourceCommandBindings {
         same_declared_frame || original_call_operand || same_observed_frame()
     }
 
-    /// Actual procedure activations for this exact source. Declaration-only
-    /// observations never establish a caller frame, even with the same bytes.
-    #[cfg(test)]
-    pub(crate) fn has_actual_procedure_entry(&self, source: &ExecutedScriptSource) -> bool {
-        let mut observed = false;
-        for observation in self
-            .entered_scripts
-            .values()
-            .flat_map(|arguments| arguments.values())
-            .flatten()
-        {
-            if &observation.source != source {
-                continue;
-            }
-            let Some(frame) = &observation.frame else {
-                continue;
-            };
-            observed = true;
-            if !matches!(
-                frame.layout(),
-                tcl_names::variable::VariableExecutionFrame::Procedure { .. }
-            ) {
-                return false;
-            }
-        }
-        observed
-    }
-
-    /// Whether this original declaration occurrence also has an independently
-    /// retained actual activation. Its lexical recipe alone cannot establish one.
-    #[cfg(test)]
-    pub(crate) fn has_actual_procedure_entry_at(
-        &self,
-        origin: &Arc<tcl_names::origin::SourceOriginId>,
-        offset: u32,
-    ) -> bool {
-        self.conditional_body_entry_at(origin, offset)
-            .is_some_and(|entry| self.has_actual_procedure_entry(&entry.source))
-    }
-
     /// Namespace of an unchanged nested script in one original procedure
     /// declaration. This selects lexical advice only, never an entered frame
     /// or a native compiler preparation. Receiver previews remain unknown.

@@ -130,6 +130,7 @@ impl tcl_vm::NativeCommand for Observe {
 
 #[test]
 fn generic_each_loops_match_all_120_original_native_completions() {
+    crate::install_surfaces();
     let mut completions = 0;
     for (engine, original, shimmer_fixture) in FIXTURES {
         for (shimmer, fixture) in [(false, original), (true, shimmer_fixture)] {
@@ -175,6 +176,7 @@ fn generic_each_loops_match_all_120_original_native_completions() {
 
 #[test]
 fn original_procedure_bytecode_reconciles_script_and_procedure_contexts() {
+    crate::install_surfaces();
     let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile("tcl8.6"));
     let body = Value::string("set x");
     let declaration = [Value::string("p"), Value::string("x"), body.clone()];

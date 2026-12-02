@@ -71,6 +71,7 @@ fn certs() -> Vec<J> {
 
 #[test]
 fn cert_projected_with_expiry_and_crossref() {
+    crate::install_surfaces();
     let certs = certs();
     assert_eq!(certs.len(), 1, "one ssl-cert projected, got {certs:?}");
     let c = &certs[0];
@@ -143,6 +144,7 @@ fn first_cert(scf: &str) -> J {
 
 #[test]
 fn key_passphrase_encrypted_without_master_key() {
+    crate::install_surfaces();
     let c = first_cert(SCF_ENC);
     assert!(c["hasKey"].as_bool().unwrap(), "cert paired with its key");
     assert!(
@@ -154,6 +156,7 @@ fn key_passphrase_encrypted_without_master_key() {
 
 #[test]
 fn f5mku_decrypts_key_passphrase() {
+    crate::install_surfaces();
     let (scf, n) = decrypt_secrets(SCF_ENC, F5MKU_KEY).expect("decrypt ok");
     assert!(n >= 1, "at least one secret decrypted");
     let c = first_cert(&scf);
@@ -208,6 +211,7 @@ fn secrets_inventory_lists_encrypted_and_decrypted() {
 
 #[test]
 fn secrets_tab_present_only_when_secrets_exist() {
+    crate::install_surfaces();
     let with = collect_model(&[("s.scf".to_string(), SCF_ENC.to_string())], "T");
     assert_eq!(with["devices"][0]["counts"]["secrets"], 1);
     // SCF (the plain cert-only config from the top of this file) has no secrets.
@@ -236,6 +240,7 @@ fn device0(scf: &str) -> J {
 
 #[test]
 fn confirmed_orphan_without_dynamic_irule() {
+    crate::install_surfaces();
     let d = device0(SCF_ORPHAN);
     let orphans: Vec<&str> = d["orphans"]["pools"]
         .as_array()
@@ -256,6 +261,7 @@ fn confirmed_orphan_without_dynamic_irule() {
 
 #[test]
 fn dynamic_irule_demotes_orphan_to_possible() {
+    crate::install_surfaces();
     let d = device0(SCF_ORPHAN_DYN);
     // A dynamic `pool [class match …]` means no pool can be proven orphaned.
     assert!(
@@ -297,6 +303,7 @@ ltm virtual /Common/vs1 { destination /Common/10.0.0.1:80 pool /Common/used_pool
 
 #[test]
 fn constrained_pattern_filters_orphans_by_name() {
+    crate::install_surfaces();
     let d = device0(SCF_ORPHAN_PREFIX);
     let confirmed: Vec<&str> = d["orphans"]["pools"]
         .as_array()
@@ -353,6 +360,7 @@ ltm virtual /TenantA/vsA { destination /TenantA/10.0.0.1:80 rules { /Common/dyn 
 
 #[test]
 fn orphan_reachability_is_partition_aware() {
+    crate::install_surfaces();
     let d = device0(SCF_PARTITION);
     let confirmed: Vec<&str> = d["orphans"]["pools"]
         .as_array()
@@ -415,6 +423,7 @@ ltm virtual /Common/vs1 { destination /Common/10.0.0.1:80 rules { /Common/Main }
 
 #[test]
 fn cross_irule_proc_call_links_library() {
+    crate::install_surfaces();
     let d = device0(SCF_PROC_CALL);
     let rules = d["rules"].as_array().unwrap();
     let main = rules.iter().find(|r| r["name"] == "Main").unwrap();
@@ -475,6 +484,7 @@ ltm pool /Common/lonely_pool { members { /Common/10.0.0.9:80 { address 10.0.0.9 
 
 #[test]
 fn default_objects_are_tagged_and_never_orphans() {
+    crate::install_surfaces();
     let d = device0(SCF_DEFAULTS);
     let profiles = d["profiles"].as_array().unwrap();
     let tcp = profiles.iter().find(|p| p["name"] == "tcp").unwrap();
@@ -516,6 +526,7 @@ use bigip_report_gen_rust::highlight_tcl;
 
 #[test]
 fn irule_highlight_marks_commands_vars_events() {
+    crate::install_surfaces();
     let html = highlight_tcl(
         "when HTTP_REQUEST {\n  set uri [HTTP::uri]\n  # note\n  log local0. $uri\n  pool /Common/p\n}",
     );
@@ -549,6 +560,7 @@ fn irule_highlight_marks_commands_vars_events() {
 
 #[test]
 fn irule_flowchart_is_graph_json() {
+    crate::install_surfaces();
     let d = device0(SCF_ORPHAN_DYN);
     let fc = d["rules"][0]["flowchart"].as_str().unwrap();
     let g: serde_json::Value = serde_json::from_str(fc).expect("flowchart is JSON graph");
@@ -613,6 +625,7 @@ fn chain_fixture() -> (Source, std::collections::HashMap<String, String>) {
 
 #[test]
 fn cert_fields_and_chain_parsed_from_ucs_filestore() {
+    crate::install_surfaces();
     let (source, pems) = chain_fixture();
     // The PEMs are scoped to their source URI (the collision-safe keying).
     let by_source = std::collections::HashMap::from([(source.0.clone(), pems)]);
@@ -673,6 +686,7 @@ fn cert_fields_and_chain_parsed_from_ucs_filestore() {
 // so a cache-path shared across devices can never collide.
 #[test]
 fn multi_ucs_shared_cache_path_does_not_collide() {
+    crate::install_surfaces();
     // Two distinct real certs (different CNs) out of the chain fixture.
     let (_src, pems) = chain_fixture();
     let mut distinct: Vec<String> = pems.into_values().collect();
@@ -710,4 +724,10 @@ fn multi_ucs_shared_cache_path_does_not_collide() {
         ca["cn"], cb["cn"],
         "each device shows its own certificate, not a shared/collided one"
     );
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

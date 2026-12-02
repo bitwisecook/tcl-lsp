@@ -111,6 +111,7 @@ impl tcl_platform::Host for SyntheticHost {
 /// proof lives in `capability.rs`).
 #[test]
 fn exec_command_capability() {
+    crate::install_surfaces();
     // Native host (the VM's default): `exec` runs a real subprocess.
     out_eq("puts [exec echo hello]\n", "hello\n");
 
@@ -135,6 +136,7 @@ fn exec_command_capability() {
 
 #[test]
 fn file_path_ops() {
+    crate::install_surfaces();
     out_eq("puts [file join /a b c]\n", "/a/b/c\n");
     out_eq("puts [file join a /b c]\n", "/b/c\n");
     out_eq("puts [file dirname /a/b/c]\n", "/a/b\n");
@@ -146,6 +148,7 @@ fn file_path_ops() {
 
 #[test]
 fn bootstrap_globals_present() {
+    crate::install_surfaces();
     out_eq("puts $::tcl_platform(platform)\n", "unix\n");
     out_eq("puts [info exists ::env]\n", "1\n");
     out_eq("puts $::tcl_version\n", "9.0\n");
@@ -153,6 +156,7 @@ fn bootstrap_globals_present() {
 
 #[test]
 fn host_rebind_replaces_bytecode_vm_bootstrap_globals() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(BytecodeCompileService::default()));
     vm.set_host(Rc::new(SyntheticHost::new(&[
@@ -207,6 +211,7 @@ fn host_rebind_replaces_bytecode_vm_bootstrap_globals() {
 
 #[test]
 fn bootstrap_platform_schema_comes_from_the_shared_owner() {
+    crate::install_surfaces();
     let mut keys = tcl_platform::bootstrap::entries()
         .iter()
         .map(|entry| entry.name())
@@ -226,6 +231,7 @@ fn bootstrap_platform_schema_comes_from_the_shared_owner() {
 
 #[test]
 fn source_command() {
+    crate::install_surfaces();
     let mut path = std::env::temp_dir();
     path.push(format!("tclvm_source_{}.tcl", std::process::id()));
     std::fs::write(
@@ -243,6 +249,7 @@ fn source_command() {
 
 #[test]
 fn clock_shared_core() {
+    crate::install_surfaces();
     // `clock` is net-new (neither runtime had it); shared over tcl-cmd-core::clock.
     // Pinned vs tclsh 9.0 (the civil math is deterministic; UTC via -gmt).
     out_eq(
@@ -297,6 +304,7 @@ fn clock_shared_core() {
 
 #[test]
 fn channel_io() {
+    crate::install_surfaces();
     out_eq(
         "set f [open /tmp/zz_tcltest_chan_test.txt w]\nputs $f \"line one\"\nputs $f \"line two\"\nclose $f\n\
          set r [open /tmp/zz_tcltest_chan_test.txt r]\nset a [gets $r]\nset b [gets $r]\nclose $r\n\

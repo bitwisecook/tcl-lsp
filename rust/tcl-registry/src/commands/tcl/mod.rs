@@ -478,6 +478,22 @@ fn tcl_specs_m_through_z() -> Vec<CommandSpec> {
     ]
 }
 
+/// The `tcl` command surface.
+pub static SURFACE: crate::Surface = crate::Surface {
+    id: "tcl",
+    label: "Tcl core",
+    blurb: "The core interpreter's own commands, across the 8.4-9.1 ladder.",
+    source_dir: "rust/tcl-registry/src/commands/tcl",
+    specs: crate::SpecSource::Built(tcl_command_specs),
+    placement: crate::Placement::Base,
+    views: &[],
+    hooks: &HOOKS,
+    document_grammar: None,
+    in_universe: true,
+    on_install: None,
+    cell: crate::SpecCell::new(),
+};
+
 #[cfg(test)]
 mod tests {
     use crate::registry::CommandRegistry;

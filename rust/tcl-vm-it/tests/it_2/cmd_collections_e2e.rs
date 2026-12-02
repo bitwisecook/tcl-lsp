@@ -80,6 +80,7 @@ fn run(src: &str) -> (bool, String, String) {
 /// back. `array get` order is unspecified, so results are sorted before compare.
 #[test]
 fn array_set_get_names_size_exists() {
+    crate::install_surfaces();
     // tclsh: `array set a {x 1 y 2}` then `lsort [array get a]` → `1 2 x y`.
     assert_eq!(
         run("array set a {x 1 y 2}\nlsort [array get a]").1,
@@ -99,6 +100,7 @@ fn array_set_get_names_size_exists() {
 /// `array get`/`names` glob-filter on the key with `?pattern?`.
 #[test]
 fn array_get_names_pattern() {
+    crate::install_surfaces();
     // tclsh: `lsort [array names a x*]` over {x,y,xz} → `x xz`.
     assert_eq!(
         run("array set a {x 1 y 2 xz 3}\nlsort [array names a x*]").1,
@@ -117,6 +119,7 @@ fn array_get_names_pattern() {
 /// see the module docstring).
 #[test]
 fn array_unset_pattern_and_whole() {
+    crate::install_surfaces();
     // tclsh: after `array unset a x` over {x,y} → names `y`.
     assert_eq!(
         run("set a(x) 1\nset a(y) 2\narray unset a x\nlsort [array names a]").1,
@@ -136,6 +139,7 @@ fn array_unset_pattern_and_whole() {
 ///   tclsh (8.6+9.0): can't set "s(a)": variable isn't array
 #[test]
 fn array_set_onto_scalar_errors_bug() {
+    crate::install_surfaces();
     let (ok, msg, _) = run("set s 5\narray set s {a 1}");
     assert!(!ok);
     // tclsh names the element `s(a)`, not the bare scalar `s`.
@@ -145,6 +149,7 @@ fn array_set_onto_scalar_errors_bug() {
 /// `array set` with an odd-length list is rejected before any write.
 #[test]
 fn array_set_odd_list_errors() {
+    crate::install_surfaces();
     // tclsh: `array set a {x 1 y}` → list must have an even number of elements.
     let (ok, msg, _) = run("array set a {x 1 y}");
     assert!(!ok);
@@ -154,6 +159,7 @@ fn array_set_odd_list_errors() {
 /// `array set arrayName list` arity, and the bare `array` arity error.
 #[test]
 fn array_arity_errors() {
+    crate::install_surfaces();
     // tclsh: `array set a` → wrong # args: should be "array set arrayName list".
     let (ok, msg, _) = run("array set a");
     assert!(!ok);
@@ -180,6 +186,7 @@ fn array_arity_errors() {
 fn array_bad_subcommand() {
     const MUST: &str = "must be anymore, default, donesearch, exists, for, get, names, \
                         nextelement, set, size, startsearch, statistics, or unset";
+    crate::install_surfaces();
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
         assert!(!ok, "expected an error for {src}, got ok");
@@ -208,6 +215,7 @@ fn array_bad_subcommand() {
 /// sorted because element order is unspecified.
 #[test]
 fn array_for_iterates() {
+    crate::install_surfaces();
     // tclsh9.0: `array for {k v} a {...}` over {x 1 y 2} → pairs x=1 y=2.
     assert_eq!(
         run("array set a {x 1 y 2}\nset r {}\narray for {k v} a {lappend r $k=$v}\nlsort $r").1,
@@ -218,6 +226,7 @@ fn array_for_iterates() {
 /// `array for` honours `break` and `continue` in the body.
 #[test]
 fn array_for_break_continue() {
+    crate::install_surfaces();
     // continue: skip the `b` pair; collect the rest. (Deterministic: filter by key.)
     // tclsh9.0: collects every key except the skipped one.
     assert_eq!(
@@ -235,6 +244,7 @@ fn array_for_break_continue() {
 /// the target must be an array, and the arity is fixed (Tcl 9.0).
 #[test]
 fn array_for_errors() {
+    crate::install_surfaces();
     // tclsh9.0: one var name → must have two variable names.
     let (ok, msg, _) = run("set a(x) 1\narray for {k} a {puts $k}");
     assert!(!ok);
@@ -255,6 +265,7 @@ fn array_for_errors() {
 /// An error raised in an `array for` body propagates out of the command.
 #[test]
 fn array_for_body_error_propagates() {
+    crate::install_surfaces();
     // tclsh9.0: the body error surfaces as the command's error.
     let (ok, msg, _) = run("set a(x) 1\narray for {k v} a {error boom}");
     assert!(!ok);
@@ -267,6 +278,7 @@ fn array_for_body_error_propagates() {
 /// `get`, glob-filtered `keys`/`values`, and `exists` false paths.
 #[test]
 fn dict_pure_reads() {
+    crate::install_surfaces();
     // tclsh: basic reads.
     assert_eq!(run("dict get {a 1 b 2} b").1, "2");
     assert_eq!(run("dict size {a 1 b 2}").1, "2");
@@ -289,6 +301,7 @@ fn dict_pure_reads() {
 /// canonicalise (last value wins).
 #[test]
 fn dict_create_merge_remove_replace() {
+    crate::install_surfaces();
     // tclsh: empty forms.
     assert_eq!(run("dict create").1, "");
     assert_eq!(run("dict merge").1, "");
@@ -309,6 +322,7 @@ fn dict_create_merge_remove_replace() {
 /// found value (Tcl 9.0).
 #[test]
 fn dict_getdef() {
+    crate::install_surfaces();
     // tclsh9.0: missing key → default.
     assert_eq!(run("dict getdef {a 1 b 2} c -1").1, "-1");
     // tclsh9.0: present key → its value.
@@ -326,6 +340,7 @@ fn dict_getdef() {
 /// and the `dict create` arity error.
 #[test]
 fn dict_read_errors() {
+    crate::install_surfaces();
     // tclsh: missing key.
     let (ok, msg, _) = run("dict get {a 1} z");
     assert!(!ok);
@@ -348,6 +363,7 @@ fn dict_read_errors() {
 ///   tclsh (8.6+9.0): missing value to go with key   (error)
 #[test]
 fn dict_get_no_keys_validates_dict_bug() {
+    crate::install_surfaces();
     let (ok, msg, _) = run("dict get {a 1 b}");
     assert!(
         !ok,
@@ -362,6 +378,7 @@ fn dict_get_no_keys_validates_dict_bug() {
 /// dict back into the variable.
 #[test]
 fn dict_set() {
+    crate::install_surfaces();
     // tclsh: append a new key.
     assert_eq!(
         run("set d {a 1 b 2}\ndict set d c 3\nset d").1,
@@ -381,6 +398,7 @@ fn dict_set() {
 /// `dict unset` removes a key (a path descends), storing the dict back.
 #[test]
 fn dict_unset() {
+    crate::install_surfaces();
     // tclsh: remove a key.
     assert_eq!(run("set d {a 1 b 2}\ndict unset d a\nset d").1, "b 2");
     // tclsh: removing a nested key keeps the sub-dict.
@@ -401,6 +419,7 @@ fn dict_unset() {
 /// value errors.
 #[test]
 fn dict_incr() {
+    crate::install_surfaces();
     // tclsh: increment existing.
     assert_eq!(run("set d {a 1 b 2}\ndict incr d a 5\nset d").1, "a 6 b 2");
     // tclsh: default increment 1, creating the key from 0.
@@ -416,6 +435,7 @@ fn dict_incr() {
 /// the old "integer value too large to represent" error.
 #[test]
 fn dict_incr_promotes_past_wide() {
+    crate::install_surfaces();
     // tclsh 8.6/9.0: the default-increment (compiled `DICT_INCR_IMM`) path
     // at i64::MAX promotes.
     assert_eq!(
@@ -446,6 +466,7 @@ fn dict_incr_promotes_past_wide() {
 /// `dict lappend` appends list elements.
 #[test]
 fn dict_append_lappend() {
+    crate::install_surfaces();
     // tclsh: append strings.
     assert_eq!(run("set d {a 1}\ndict append d a xyz\nset d").1, "a 1xyz");
     // tclsh: append to a missing key starts empty.
@@ -462,6 +483,7 @@ fn dict_append_lappend() {
 /// `dict for {k v} dict body` iterates pairs in order; `break`/`continue` apply.
 #[test]
 fn dict_for() {
+    crate::install_surfaces();
     // tclsh: iteration order is insertion order.
     assert_eq!(
         run("set d {a 1 b 2 c 3}\nset r {}\ndict for {k v} $d {lappend r $k$v}\nset r").1,
@@ -478,6 +500,7 @@ fn dict_for() {
 ///   tclsh (8.6+9.0): a 2 b 4
 #[test]
 fn dict_map_compiled_path_bug() {
+    crate::install_surfaces();
     let (ok, result, _) = run("set d {a 1 b 2}\ndict map {k v} $d {expr {$v*2}}");
     assert!(ok, "dict map should run, got: {result}");
     assert_eq!(result, "a 2 b 4");
@@ -491,6 +514,7 @@ fn dict_map_compiled_path_bug() {
 /// separate bug (see `dict_map_break_returns_empty_bug`).
 #[test]
 fn dict_map_indirect_path_works() {
+    crate::install_surfaces();
     // tclsh: map values.
     assert_eq!(
         run("set c dict\nset d {a 1 b 2}\n$c map {k v} $d {expr {$v*2}}").1,
@@ -516,6 +540,7 @@ fn dict_map_indirect_path_works() {
 ///   tclsh (8.6+9.0): "" (empty)
 #[test]
 fn dict_map_break_returns_empty_bug() {
+    crate::install_surfaces();
     let (ok, result, _) =
         run("set c dict\nset d {a 1 b 2 c 3}\n$c map {k v} $d {if {$v==2} break; set v}");
     assert!(ok, "should run: {result}");
@@ -526,6 +551,7 @@ fn dict_map_break_returns_empty_bug() {
 /// the `key`/`value` glob types route through the shared core.
 #[test]
 fn dict_filter() {
+    crate::install_surfaces();
     // tclsh: script filter keeps v>1.
     assert_eq!(
         run("dict filter {a 1 b 2 c 3} script {k v} {expr {$v>1}}").1,
@@ -551,6 +577,7 @@ fn dict_filter() {
 /// then reflects the vars back (an unset var removes the key).
 #[test]
 fn dict_update() {
+    crate::install_surfaces();
     // tclsh: modify through the bound var.
     assert_eq!(
         run("set d {a 1 b 2}\ndict update d a x {set x 99}\nset d").1,
@@ -575,6 +602,7 @@ fn dict_update() {
 /// var is not added. A nested key path updates the sub-dict in place.
 #[test]
 fn dict_with() {
+    crate::install_surfaces();
     // tclsh: modify a mapped local.
     assert_eq!(
         run("set d {a 1 b 2}\ndict with d {set a 100}\nset d").1,
@@ -638,6 +666,7 @@ fn dict_info_uses_shared_tcl_hash_statistics() {
                                 number of buckets with 9 entries: 0\n\
                                 number of buckets with 10 or more entries: 0\n\
                                 average search distance for entry: 1.1";
+    crate::install_surfaces();
 
     assert_eq!(run(&format!("dict info {{{DICT}}}")).1, STATS);
     assert_eq!(run(&format!("dict inf {{{DICT}}}")).1, STATS);
@@ -711,6 +740,7 @@ fn shared_dict_mutation_resets_hash_capacity_in_compiled_and_generic_paths() {
     const EXPECTED: &str = "{2 entries in table, 4 buckets} \
                             {0 entries in table, 4 buckets} \
                             {1 entries in table, 16 buckets}";
+    crate::install_surfaces();
     let script = |dict: &str| {
         format!(
             "set d {{}}; \
@@ -753,6 +783,7 @@ fn shared_dict_mutation_resets_hash_capacity_in_compiled_and_generic_paths() {
 fn dict_update_and_with_retain_unshared_capacity_in_compiled_and_generic_paths() {
     const EXPECTED: &str = "{1 entries in table, 16 buckets} \
                             {1 entries in table, 16 buckets}";
+    crate::install_surfaces();
     let body = |dict: &str| {
         format!(
             "set d {{}}; \
@@ -794,6 +825,7 @@ fn dict_update_and_with_reset_shared_capacity_in_compiled_and_generic_paths() {
                             {1 entries in table, 16 buckets} \
                             {1 entries in table, 4 buckets} \
                             {1 entries in table, 16 buckets}";
+    crate::install_surfaces();
     let body = |dict: &str| {
         format!(
             "set d {{}}; \
@@ -852,6 +884,7 @@ fn dict_bad_subcommand() {
     const MUST: &str = "must be append, create, exists, filter, for, get, getdef, \
                         getwithdefault, incr, info, keys, lappend, map, merge, remove, replace, \
                         set, size, unset, update, values, or with";
+    crate::install_surfaces();
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
         assert!(!ok, "expected an error for {src}, got ok");
@@ -889,6 +922,7 @@ fn dict_bad_subcommand() {
 /// `list`/`llength`/`lindex` basics, including nested and `end`-relative index.
 #[test]
 fn list_llength_lindex() {
+    crate::install_surfaces();
     // tclsh: list quoting.
     assert_eq!(run("list x {a b} y").1, "x {a b} y");
     assert_eq!(run("llength {a b c}").1, "3");
@@ -915,6 +949,7 @@ fn list_llength_lindex() {
 /// `lrange` with plain and `end`-relative indices, plus its arity error.
 #[test]
 fn list_lrange() {
+    crate::install_surfaces();
     // tclsh.
     assert_eq!(run("lrange {a b c d e} 1 3").1, "b c d");
     assert_eq!(run("lrange {a b c} end-1 end").1, "b c");
@@ -927,6 +962,7 @@ fn list_lrange() {
 /// (validating it as a list).
 #[test]
 fn list_lappend() {
+    crate::install_surfaces();
     // tclsh.
     assert_eq!(run("lappend y a b\nlappend y c\nset y").1, "a b c");
     // no-values read of an existing var returns it unchanged.
@@ -943,6 +979,7 @@ fn list_lappend() {
 /// `lassign` binds list elements to variables and returns the unassigned tail.
 #[test]
 fn list_lassign() {
+    crate::install_surfaces();
     // tclsh: `set r [lassign {1 2 3} x y]` → x=1 y=2, r="3".
     assert_eq!(run("lassign {1 2 3} x y\nset x").1, "1");
     assert_eq!(run("lassign {1 2 3} x y").1, "3");
@@ -960,6 +997,7 @@ fn list_lassign() {
 /// `lreverse`/`lrepeat`, with arity / count errors.
 #[test]
 fn list_lreverse_lrepeat() {
+    crate::install_surfaces();
     // tclsh.
     assert_eq!(run("lreverse {1 2 3}").1, "3 2 1");
     assert_eq!(run("lrepeat 3 a b").1, "a b a b a b");
@@ -975,6 +1013,7 @@ fn list_lreverse_lrepeat() {
 /// `linsert` at plain, `end`, negative, and the per-arg insert positions.
 #[test]
 fn list_linsert() {
+    crate::install_surfaces();
     // tclsh.
     assert_eq!(run("linsert {a b c} 1 X Y").1, "a X Y b c");
     assert_eq!(run("linsert {a b c} end Z").1, "a b c Z");
@@ -992,6 +1031,7 @@ fn list_linsert() {
 /// and clamps an over-long last index.
 #[test]
 fn list_lreplace() {
+    crate::install_surfaces();
     // tclsh.
     assert_eq!(run("lreplace {a b c d} 1 2 X").1, "a X d");
     assert_eq!(run("lreplace {a b c} end end").1, "a b");
@@ -1010,6 +1050,7 @@ fn list_lreplace() {
 /// `concat`/`join`/`split` basics.
 #[test]
 fn list_concat_join_split() {
+    crate::install_surfaces();
     // tclsh.
     assert_eq!(run("concat {a b} {c d}").1, "a b c d");
     assert_eq!(run("join {a b c} -").1, "a-b-c");
@@ -1031,6 +1072,7 @@ fn list_concat_join_split() {
 /// returning the first match index or -1.
 #[test]
 fn lsearch_basic() {
+    crate::install_surfaces();
     // tclsh.
     assert_eq!(run("lsearch {a b c b} b").1, "1");
     assert_eq!(run("lsearch {a b c} z").1, "-1");
@@ -1041,6 +1083,7 @@ fn lsearch_basic() {
 /// `-start`, `-integer`, `-sorted`, `-index`.
 #[test]
 fn lsearch_options() {
+    crate::install_surfaces();
     // tclsh.
     assert_eq!(run("lsearch -all {a b c b} b").1, "1 3");
     assert_eq!(run("lsearch -inline {x ya zb} y*").1, "ya");
@@ -1060,6 +1103,7 @@ fn lsearch_options() {
 /// `-ascii`, `-nocase`, and the `-decreasing`/`-unique` modifiers.
 #[test]
 fn lsort_modes() {
+    crate::install_surfaces();
     // tclsh.
     assert_eq!(run("lsort -integer {3 1 2}").1, "1 2 3");
     assert_eq!(run("lsort -decreasing -integer {3 1 2}").1, "3 2 1");
@@ -1077,6 +1121,7 @@ fn lsort_modes() {
 ///   tclsh (8.6+9.0): a b      (keeps the later `a`/`b`)
 #[test]
 fn lsort_unique_retains_last_duplicate_bug() {
+    crate::install_surfaces();
     // tclsh8.6/9.0: a b
     assert_eq!(run("lsort -nocase -unique {A a B b}").1, "a b");
     // tclsh8.6/9.0: A   (input order a, A → keeps the later A)
@@ -1089,6 +1134,7 @@ fn lsort_unique_retains_last_duplicate_bug() {
 /// `-command` comparator (which evaluates Tcl through the VM dispatcher).
 #[test]
 fn lsort_index_stride_command() {
+    crate::install_surfaces();
     // tclsh: sort sublists by an element index.
     assert_eq!(
         run("lsort -index 0 {{c 3} {a 1} {b 2}}").1,
@@ -1115,6 +1161,7 @@ fn lsort_index_stride_command() {
 /// a single-index-list path, and replaces the whole value with an empty path.
 #[test]
 fn lset_runtime_builtin() {
+    crate::install_surfaces();
     // tclsh: single flat index.
     assert_eq!(run("set l {a b c}\nset c lset\n$c l 1 X\nset l").1, "a X c");
     // tclsh: nested flat path.
@@ -1137,6 +1184,7 @@ fn lset_runtime_builtin() {
 /// descending into nested sublists, and stores the trimmed list back (Tcl 9.0).
 #[test]
 fn lpop_runtime_builtin() {
+    crate::install_surfaces();
     // tclsh9.0: default removes the last element.
     assert_eq!(
         run("set l {a b c d}\nset g [lpop l]\nlist $g $l").1,
@@ -1172,6 +1220,7 @@ fn lpop_runtime_builtin() {
 /// it edits the list in the variable and stores it back.
 #[test]
 fn ledit_runtime_builtin() {
+    crate::install_surfaces();
     // tclsh9.0: replace the 1..1 range with two elements.
     assert_eq!(
         run("set l {1 2 3 4 5}\nledit l 1 1 a b\nset l").1,
@@ -1197,6 +1246,7 @@ fn ledit_runtime_builtin() {
 /// failures (the comparator runs Tcl through the VM dispatcher).
 #[test]
 fn lsort_error_paths() {
+    crate::install_surfaces();
     // tclsh (8.6+9.0): bad option (the VM's option set matches tclsh9.0's list).
     let (ok, msg, _) = run("lsort -badopt {1 2}");
     assert!(!ok);
@@ -1231,6 +1281,7 @@ fn lsort_error_paths() {
 /// `lsearch` error paths: bad option and the arity error.
 #[test]
 fn lsearch_error_paths() {
+    crate::install_surfaces();
     // tclsh (the VM's option set matches tclsh9.0's list, which includes -stride).
     let (ok, msg, _) = run("lsearch -badopt {a b} x");
     assert!(!ok);
@@ -1254,6 +1305,7 @@ fn lsearch_error_paths() {
 /// flags + table order verified in the 9.0.4 source).
 #[test]
 fn lsort_option_abbreviation() {
+    crate::install_surfaces();
     // tclsh: `lsort -uniq {b a b}` → `a b`; `-u` is already unique.
     assert_eq!(run("lsort -uniq {b a b}").1, "a b");
     assert_eq!(run("lsort -u {b a b}").1, "a b");
@@ -1286,6 +1338,7 @@ fn lsort_option_abbreviation() {
 /// tclsh9.0's table (which includes `-stride`).
 #[test]
 fn lsearch_option_abbreviation() {
+    crate::install_surfaces();
     // tclsh: `-exa` → -exact, `-inl` → -inline, `-gl` → -glob.
     assert_eq!(run("lsearch -exa {a b c} b").1, "1");
     assert_eq!(run("lsearch -inl {a b c} b").1, "b");
@@ -1313,6 +1366,7 @@ fn lsearch_option_abbreviation() {
 /// `cmd_dict_with`).
 #[test]
 fn dict_with_reflects_unset_and_ignores_new() {
+    crate::install_surfaces();
     // tclsh: modified `a`, removed `b` (unset), new `c` not added back.
     assert_eq!(
         run("set d {a 1 b 2}\ndict with d {set a 9; unset b; set c 3}\nset d").1,
@@ -1324,6 +1378,7 @@ fn dict_with_reflects_unset_and_ignores_new() {
 /// the error (the `outcome`/`Code::Error` arm of `cmd_dict_with`).
 #[test]
 fn dict_with_body_error_writes_back_then_propagates() {
+    crate::install_surfaces();
     // tclsh: the variable update survives the error; the error propagates.
     let (ok, msg, _) =
         run("set d {a 1 b 2}\ncatch {dict with d {set a 9; error boom}}\ndict get $d a");
@@ -1337,6 +1392,7 @@ fn dict_with_body_error_writes_back_then_propagates() {
 /// `dict incr` rejects a non-integer *increment* argument up front.
 #[test]
 fn dict_incr_bad_increment() {
+    crate::install_surfaces();
     // tclsh: `dict incr d a xyz` → expected integer but got "xyz".
     let (ok, msg, _) = run("set d {a 1}\ndict incr d a xyz");
     assert!(!ok);
@@ -1346,6 +1402,7 @@ fn dict_incr_bad_increment() {
 /// `dict lappend` validates the existing value as a list before appending.
 #[test]
 fn dict_lappend_bad_list() {
+    crate::install_surfaces();
     // tclsh: an unbalanced-brace value → unmatched open brace in list.
     let (ok, msg, _) = run("set d [list a \"\\{\"]\ndict lappend d a x");
     assert!(!ok);
@@ -1356,6 +1413,7 @@ fn dict_lappend_bad_list() {
 /// error arms of each command).
 #[test]
 fn dict_iter_arity_errors() {
+    crate::install_surfaces();
     // dict map: two var names required.
     let (ok, msg, _) = run("set c dict\n$c map {k} {a 1} {}");
     assert!(!ok);
@@ -1387,6 +1445,7 @@ fn dict_iter_arity_errors() {
 /// the builtin entry points in `cmd_list.rs`). Each is checked against tclsh.
 #[test]
 fn list_builtins_via_indirect_dispatch() {
+    crate::install_surfaces();
     // tclsh: each returns the same as its compiled form.
     assert_eq!(run("set c list\n$c a b c").1, "a b c");
     assert_eq!(run("set c llength\n$c {a b c}").1, "3");
@@ -1407,6 +1466,7 @@ fn list_builtins_via_indirect_dispatch() {
 /// (the `None` branch of `cmd_lappend`'s no-values arm).
 #[test]
 fn lappend_unset_no_values_creates_empty() {
+    crate::install_surfaces();
     // tclsh: `lappend fresh` (unset, no values) → fresh exists and is empty.
     assert_eq!(
         run("set c lappend\n$c fresh\nlist [info exists fresh] \"[set fresh]<\"").1,
@@ -1420,6 +1480,7 @@ fn lappend_unset_no_values_creates_empty() {
 /// arms of each loop.
 #[test]
 fn dict_loop_control_and_errors() {
+    crate::install_surfaces();
     // dict for: break stops after the first kept key.
     assert_eq!(
         run("set d {a 1 b 2 c 3}\nset r {}\ndict for {k v} $d {if {$v==2} break; lappend r $k}\nset r").1,
@@ -1469,6 +1530,7 @@ fn dict_loop_control_and_errors() {
 /// the compiler's inlined forms never reach).
 #[test]
 fn list_builtins_arity_errors() {
+    crate::install_surfaces();
     // tclsh.
     let (ok, msg, _) = run("set c llength\n$c");
     assert!(!ok);
@@ -1488,6 +1550,7 @@ fn list_builtins_arity_errors() {
 /// and `FOREACH_END` yields the mapped list. Values pinned against tclsh 9.0.4.
 #[test]
 fn lmap_collects_mapped_values() {
+    crate::install_surfaces();
     // A single-variable map (last statement's result is the mapped value).
     assert_eq!(run("lmap x {1 2 3} {expr {$x * $x}}").1, "1 4 9");
     // A multi-word body: only the final result is collected.
@@ -1501,6 +1564,7 @@ fn lmap_collects_mapped_values() {
 /// result-less (empty) body still collects one empty string per iteration.
 #[test]
 fn lmap_empty_and_resultless_body() {
+    crate::install_surfaces();
     assert_eq!(run("lmap x {} {expr {$x * 2}}").1, "");
     assert_eq!(run("lmap x {1 2 3} {}").1, "{} {} {}");
 }
@@ -1514,6 +1578,7 @@ fn lmap_empty_and_resultless_body() {
 /// `lower_to_ir`, where that barrier is inactive.)
 #[test]
 fn lmap_multivar_and_multilist() {
+    crate::install_surfaces();
     assert_eq!(run("lmap {a b} {1 2 3 4} {expr {$a + $b}}").1, "3 7");
     assert_eq!(run("lmap {a b} {1 2 3} {list $a $b}").1, "{1 2} {3 {}}");
     assert_eq!(
@@ -1538,6 +1603,7 @@ fn lmap_multivar_and_multilist() {
 /// `tclsh8.6.16` for the subcommands 8.6 has).
 #[test]
 fn duplicate_dict_keys_canonicalise_last_value_wins() {
+    crate::install_surfaces();
     // `Op::DICT_GET` — the inline opcode shape (`set s [dict get …]` inside a
     // proc is what the codegen lowers to `dictGet`, unlike `return [dict get …]`
     // which stays a generic invoke). Both must agree, and both answer 2.
@@ -1633,6 +1699,7 @@ fn duplicate_dict_keys_canonicalise_last_value_wins() {
 /// Byte-checked against `tclsh9.0.4`.
 #[test]
 fn dict_parse_errors_use_the_dict_noun_and_error_code() {
+    crate::install_surfaces();
     let check = |script: &str, msg: &str, code: &str| {
         let (ok, r, _) = run(script);
         assert!(!ok, "{script} should fail");

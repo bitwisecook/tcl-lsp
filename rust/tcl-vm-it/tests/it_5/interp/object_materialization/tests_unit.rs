@@ -18,7 +18,6 @@
 
 //! `interp::object_materialization::tests`, through the VM's public API.
 
-#[allow(unused_imports)]
 use crate::unit_prelude::*;
 use tcl_dialect::TclVersion;
 use tcl_syntax::value::ValueOps;

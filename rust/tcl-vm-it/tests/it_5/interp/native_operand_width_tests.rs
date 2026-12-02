@@ -72,6 +72,7 @@ fn disassembly(profile: &str, body: &str) -> String {
 
 #[test]
 fn tcl_9_1_compiles_four_byte_operands_where_9_0_compiles_one() {
+    crate::install_surfaces();
     let normalise = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
     let mut mismatches = Vec::new();
     for (body, tcl90, tcl91) in CASES {

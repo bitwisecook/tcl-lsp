@@ -203,9 +203,7 @@ fn a_subcommand_stamp_is_the_same_named_subcommand_s_own() {
 /// leaves every other stamp and window where it was.
 #[test]
 fn a_windowed_stamp_is_refused_and_dropped_as_the_plain_one_is() {
-    crate::install_surfaces();
     use tcl_registry::lifecycle::Lifecycle;
-
     const FROM_9: &[StampWindow<CodegenHookId>] = &[StampWindow {
         lifecycle: Lifecycle::introduced_in("9.0"),
         value: CodegenHookId::Lassign,
@@ -214,6 +212,8 @@ fn a_windowed_stamp_is_refused_and_dropped_as_the_plain_one_is() {
         lifecycle: Lifecycle::introduced_in("9.0"),
         value: CodegenHookId::Llength,
     }];
+    crate::install_surfaces();
+
     let windowed = |alias_of, plain| CommandSpec {
         name: "vendor::unpack",
         alias_of,
@@ -303,13 +303,13 @@ fn a_windowed_stamp_is_refused_and_dropped_as_the_plain_one_is() {
 /// A subcommand's windows are the same stamps at the subcommand's site.
 #[test]
 fn a_windowed_subcommand_stamp_is_dropped_at_its_own_site_only() {
-    crate::install_surfaces();
     use tcl_registry::lifecycle::Lifecycle;
-
     const LENGTH_FROM_9: &[StampWindow<SemanticOperationId>] = &[StampWindow {
         lifecycle: Lifecycle::introduced_in("9.0"),
         value: SemanticOperationId::Intrinsic(IntrinsicId::StringLength),
     }];
+    crate::install_surfaces();
+
     let length = SubCommand {
         name: "length",
         semantic_operation_windows: LENGTH_FROM_9,

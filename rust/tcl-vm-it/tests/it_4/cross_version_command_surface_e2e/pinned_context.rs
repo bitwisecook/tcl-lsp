@@ -28,6 +28,7 @@ use super::*;
 /// callable.
 #[test]
 fn vendor_profile_masks_differ_from_the_plain_release() {
+    crate::install_surfaces();
     let src = "catch {source /no/such/file.tcl} m\nset m\n";
     assert_eq!(
         profile_output(src, DialectProfile::irules()),
@@ -52,6 +53,7 @@ fn vendor_profile_masks_differ_from_the_plain_release() {
 /// release it emulates, Tcl 9, which has lost the legacy forms.
 #[test]
 fn the_trace_gate_reads_the_pinned_profile_not_the_release_name() {
+    crate::install_surfaces();
     let probe = |profile: &'static DialectProfile, form: &str| {
         profile_output(
             &format!("set r \"[catch {{trace {form}}} m]:$m\"\nset r\n"),
@@ -88,6 +90,7 @@ fn the_trace_gate_reads_the_pinned_profile_not_the_release_name() {
 /// same release and the same identity.
 #[test]
 fn the_profile_form_of_a_pin_is_the_context_the_profile_names() {
+    crate::install_surfaces();
     for profile in DialectProfile::all()
         .iter()
         .chain([DialectProfile::plain_tcl(), DialectProfile::tk()])
@@ -117,6 +120,7 @@ fn the_profile_form_of_a_pin_is_the_context_the_profile_names() {
 /// states its own, so the two compare field for field.
 #[test]
 fn a_vm_states_the_identity_a_module_compiled_for_its_pin_states() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(profile, Box::new(std::io::stdout()));
     let compiled = BytecodeCompileService::for_profile(profile)
@@ -157,9 +161,10 @@ fn a_vm_states_the_identity_a_module_compiled_for_its_pin_states() {
 /// the un-overlaid generation under another name.
 #[test]
 fn a_context_the_ingress_refuses_leaves_the_pin_unchanged() {
-    use tcl_registry::model::PinError;
-
     const OVERLAY: u64 = 0x0C0_1703;
+    use tcl_registry::model::PinError;
+    crate::install_surfaces();
+
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let context = tcl_registry::model::runtime_context_for_profile(profile);
     let mut vm = tcl_vm::test_support::native_vm();
@@ -198,6 +203,7 @@ fn a_context_the_ingress_refuses_leaves_the_pin_unchanged() {
 /// semantics.
 #[test]
 fn a_module_compiled_for_tk_states_tk_and_runs_under_a_tk_pin() {
+    crate::install_surfaces();
     let profile = DialectProfile::tk();
     let module = BytecodeCompileService::for_profile(profile)
         .compile("set x 1")

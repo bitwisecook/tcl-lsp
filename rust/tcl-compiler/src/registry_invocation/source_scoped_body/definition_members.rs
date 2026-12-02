@@ -94,12 +94,6 @@ impl OriginalSourceDefinitionMemberBodyCorrespondence {
     pub(crate) const fn declaration_body(&self) -> &OriginalSourceDefinitionMemberScriptBody {
         &self.declaration
     }
-    #[cfg(test)]
-    pub(crate) const fn original_heads(
-        &self,
-    ) -> &super::super::source_structure::OriginalSourceHeadCorrespondence {
-        &self.heads
-    }
 }
 
 impl OriginalSourceDefinitionMemberScriptBody {

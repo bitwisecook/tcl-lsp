@@ -160,8 +160,8 @@ fn role_assistance_maps_alias_prefixes_to_only_original_operands() {
 
 #[test]
 fn definite_roles_require_closed_actual_alternatives_and_original_positions() {
-    crate::install_surfaces();
     use tcl_registry::ArgRole::{Body, Name, ParamList};
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     for (source, expected) in [
         ("proc p {x} {}", vec![(0, Name), (1, ParamList), (2, Body)]),
@@ -238,8 +238,8 @@ fn explicit_point_uncertainty_never_recovers_written_builtin_facts() {
 
 #[test]
 fn declared_roles_remain_separate_from_runtime_semantics() {
-    crate::install_surfaces();
     use tcl_registry::model::DocumentCommandSurface;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let config = tcl_lexer::LexerConfig::default();
     let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub custom {destination:var}\n# tcl-lsp: stubs-end\ncustom result";

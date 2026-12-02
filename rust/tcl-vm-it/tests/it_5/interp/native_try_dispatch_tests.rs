@@ -104,6 +104,7 @@ fn without_width(name: &str) -> &str {
 
 #[test]
 fn try_compiles_as_tclsh_9_0_and_9_1() {
+    crate::install_surfaces();
     let mut mismatches = Vec::new();
     for (name, body, tcl90, tcl91) in CASES {
         let ours = disassembly("tcl9.1", body)
@@ -212,6 +213,7 @@ handlerraise/n=1:H2:1:"#;
 
 #[test]
 fn try_dispatch_answers_as_tclsh_does() {
+    crate::install_surfaces();
     for profile in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         let mut vm = crate::fixture::interpreter(
             tcl_dialect::DialectProfile::find(profile).expect("release profile"),
@@ -243,6 +245,7 @@ const SUBST_CASES: &[(&str, &str)] = &[
 
 #[test]
 fn subst_compiles_as_tclsh_9_1() {
+    crate::install_surfaces();
     for (body, tcl91) in SUBST_CASES {
         let ours = disassembly("tcl9.1", body)
             .into_iter()
@@ -279,6 +282,7 @@ two=0:2xZ:0";
 
 #[test]
 fn subst_dispatch_answers_as_tclsh_does() {
+    crate::install_surfaces();
     for profile in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         let mut vm = crate::fixture::interpreter(
             tcl_dialect::DialectProfile::find(profile).expect("release profile"),

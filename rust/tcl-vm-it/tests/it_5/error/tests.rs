@@ -22,6 +22,7 @@ use crate::prelude::*;
 
 #[test]
 fn expression_quotes_follow_selected_native_control_and_level_protocol() {
+    crate::install_surfaces();
     for engine in ["tcl9.0", "jim"] {
         let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile(engine));
         let source =
@@ -65,6 +66,7 @@ fn typed_access_refusal_bypasses_catch_and_finally() {
             .expect("unobserved handler entry marker");
         vm.refuse_host_command("byte refusal".into())
     }
+    crate::install_surfaces();
     for source in [
         "catch {byte_refusal} caught; set after 1",
         "try {byte_refusal} on error {m o} {set handled 1} finally {set final 1}; set after 1",
@@ -114,6 +116,7 @@ impl tcl_vm::NativeCommand for Fixed {
 /// both bytes; another code keeps its code and message.
 #[test]
 fn byte_guest_error_and_code_survive_the_completion_boundary() {
+    crate::install_surfaces();
     let completion = tcl_vm::TclError::with_error_code(b"message \xff\0tail", b"RAW \xfe\0code")
         .into_completion()
         .unwrap();
@@ -251,11 +254,13 @@ fn frozen_error_code(engine: &str) -> String {
 
 #[test]
 fn frozen_guest_completion_restores_the_same_error_code_object() {
+    crate::install_surfaces();
     assert_eq!(frozen_error_code("tcl9.0"), "1 m RAW RAW");
 }
 
 #[test]
 fn frozen_guest_code_restoration_uses_original_storage_in_six_engines() {
+    crate::install_surfaces();
     for engine in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         assert_eq!(frozen_error_code(engine), "1 m RAW RAW", "{engine}");
     }

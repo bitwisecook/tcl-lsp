@@ -30,7 +30,7 @@ fn check(release: &str, captured: &str) {
     let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile(release));
     let mut lines = 0;
     for (index, (case, row)) in CASES.lines().zip(captured.lines()).enumerate() {
-        let mut fields = row.splitn(3, '\t');
+        let mut fields = tcl_test_support::fixture::tsv_fields_with_tail(row, 3);
         assert_eq!(fields.next(), Some(index.to_string().as_str()), "{release}");
         let code: i64 = fields.next().unwrap().parse().unwrap();
         let wanted = fields.next().unwrap();
@@ -49,6 +49,7 @@ fn check(release: &str, captured: &str) {
 
 #[test]
 fn numeric_results_match_tclsh_8_4() {
+    crate::install_surfaces();
     check(
         "tcl8.4",
         include_str!("../data/native_numeric_oracle/tclsh-8.4.20.tsv"),
@@ -57,6 +58,7 @@ fn numeric_results_match_tclsh_8_4() {
 
 #[test]
 fn numeric_results_match_tclsh_8_5() {
+    crate::install_surfaces();
     check(
         "tcl8.5",
         include_str!("../data/native_numeric_oracle/tclsh-8.5.19.tsv"),
@@ -65,6 +67,7 @@ fn numeric_results_match_tclsh_8_5() {
 
 #[test]
 fn numeric_results_match_tclsh_8_6() {
+    crate::install_surfaces();
     check(
         "tcl8.6",
         include_str!("../data/native_numeric_oracle/tclsh-8.6.18.tsv"),
@@ -73,6 +76,7 @@ fn numeric_results_match_tclsh_8_6() {
 
 #[test]
 fn numeric_results_match_tclsh_9_0() {
+    crate::install_surfaces();
     check(
         "tcl9.0",
         include_str!("../data/native_numeric_oracle/tclsh-9.0.4.tsv"),
@@ -81,6 +85,7 @@ fn numeric_results_match_tclsh_9_0() {
 
 #[test]
 fn numeric_results_match_tclsh_9_1() {
+    crate::install_surfaces();
     check(
         "tcl9.1",
         include_str!("../data/native_numeric_oracle/tclsh-9.1.0.tsv"),

@@ -46,12 +46,12 @@ fn original_db_token_is_variable(
 
 #[test]
 fn original_db_token_roles_keep_opaque_declarations_and_full_caller_currency() {
-    crate::common::install_surfaces();
     // Implementation contract: naming.database.original-token-role-consumer
     // docs/design/analysis/name-resolution-proofs/database-original-token-role-consumer.md
     use tcl_lsp_core::semantic_tokens::{
         WorkspaceTokenFacts, full_with_cu_and_facts, legend_token_types,
     };
+    crate::common::install_surfaces();
     let source = r"proc p\uD800 {target} {upvar 1 $target cell; set cell 1}
 proc p\uD801 {target} {return $target}
 p\uD800 written
@@ -263,7 +263,7 @@ fn merged_role_index_equals_the_all_at_once_build() {
 
     let all_procs: Vec<Arc<AnalysisResult>> = sources
         .iter()
-        .map(|s| Arc::new(Analyser::new().structure_only().analyse(s, "tcl8.6")))
+        .map(|s| Arc::from(Analyser::new().structure_only().analyse(s, "tcl8.6")))
         .collect();
     let expected = VarNameArgRoles::from_procs(all_procs.iter().flat_map(|a| a.all_procs.values()));
     assert_eq!(*project_proc_var_index(&db, project), expected);

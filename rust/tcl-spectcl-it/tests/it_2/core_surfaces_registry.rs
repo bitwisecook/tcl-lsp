@@ -149,8 +149,8 @@ fn the_compiled_in_commands_are_one_set_of_rows() {
 /// the pack → model conversion.
 #[test]
 fn the_two_mid_ladder_names_keep_their_windows() {
-    crate::install_surfaces();
     use tcl_dialect::model::Version;
+    crate::install_surfaces();
     let jim = builtin_rosters().pop().expect("the jim roster");
     let at = |text: &str| Version::parse(text).expect("test version");
     assert!(!jim.admits("interp", Some(&at("0.76"))));

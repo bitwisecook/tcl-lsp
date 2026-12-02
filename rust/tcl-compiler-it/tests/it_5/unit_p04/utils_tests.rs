@@ -24,14 +24,7 @@ use tcl_registry::ArgRole;
 
 use std::collections::HashSet;
 
-use tcl_compiler::ir::Statement;
-use tcl_compiler::signature_scan::params::param_name_spans;
-use tcl_compiler::signature_scan::params::param_name_spans_for_token;
-use tcl_compiler::signature_scan::params::parse_param_list;
-use tcl_lexer::SourceMap;
-use tcl_lexer::Token;
 use tcl_registry::CommandRegistry;
-use tcl_registry::Traits;
 
 use tcl_lexer::Span;
 
@@ -466,17 +459,6 @@ fn parse_noqa_line_suppressions_empty_for_no_directives() {
     let src = "set x 1\nset y 2\n";
     let map = parse_noqa_line_suppressions(src);
     assert_eq!(map.len(), 0);
-}
-
-fn assign_value(value: &str) -> Statement {
-    Statement::AssignValue {
-        name: "x".to_string(),
-        value: value.to_string(),
-        span: Span::new(0, 0),
-        name_braced: false,
-        value_needs_backsubst: false,
-        tokens: None,
-    }
 }
 
 #[test]

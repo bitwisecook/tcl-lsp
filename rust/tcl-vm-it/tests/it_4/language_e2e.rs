@@ -62,6 +62,7 @@ fn run(src: &str) -> (bool, String, String) {
 
 #[test]
 fn proc_call() {
+    crate::install_surfaces();
     let (ok, _r, out) = run("proc add {a b} { expr {$a + $b} }\nputs [add 3 4]\n");
     assert!(ok);
     assert_eq!(out, "7\n");
@@ -69,6 +70,7 @@ fn proc_call() {
 
 #[test]
 fn proc_default_and_args() {
+    crate::install_surfaces();
     let (ok, _r, out) = run(concat!(
         "proc greet {name {greeting hi}} { return \"$greeting $name\" }\n",
         "puts [greet bob]\n",
@@ -80,6 +82,7 @@ fn proc_default_and_args() {
 
 #[test]
 fn while_loop_output() {
+    crate::install_surfaces();
     let (ok, _r, out) = run("set i 0\nwhile {$i < 3} { puts $i\nincr i }\n");
     assert!(ok);
     assert_eq!(out, "0\n1\n2\n");
@@ -87,6 +90,7 @@ fn while_loop_output() {
 
 #[test]
 fn for_loop_output() {
+    crate::install_surfaces();
     let (ok, _r, out) = run("for {set i 0} {$i < 3} {incr i} { puts $i }\n");
     assert!(ok);
     assert_eq!(out, "0\n1\n2\n");
@@ -100,6 +104,7 @@ fn for_loop_output() {
 /// loop into an infinite spin.
 #[test]
 fn while_command_subst_condition_reevaluates() {
+    crate::install_surfaces();
     let (ok, _r, out) =
         run("set x abc\nset n 0\nwhile {[string length $x]} { incr n\nset x \"\" }\nputs $n\n");
     assert!(ok);
@@ -108,6 +113,7 @@ fn while_command_subst_condition_reevaluates() {
 
 #[test]
 fn while_expr_subst_condition_counts() {
+    crate::install_surfaces();
     let (ok, _r, out) = run("set i 0\nwhile {[expr {$i < 3}]} { incr i }\nputs $i\n");
     assert!(ok);
     assert_eq!(out, "3\n");
@@ -115,6 +121,7 @@ fn while_expr_subst_condition_counts() {
 
 #[test]
 fn for_command_subst_condition_reevaluates() {
+    crate::install_surfaces();
     let (ok, _r, out) =
         run("set x abcde\nfor {set i 0} {[string length $x]} {incr i} { set x \"\" }\nputs $i\n");
     assert!(ok);
@@ -125,6 +132,7 @@ fn for_command_subst_condition_reevaluates() {
 /// `$body` word is still substituted (to the body script), not pushed verbatim.
 #[test]
 fn while_command_subst_condition_with_substituted_body() {
+    crate::install_surfaces();
     let (ok, _r, out) =
         run("set x abc\nset body {set x \"\"}\nwhile {[string length $x]} $body\nputs done\n");
     assert!(ok);
@@ -134,6 +142,7 @@ fn while_command_subst_condition_with_substituted_body() {
 /// Compound array indices evaluate their original variable components.
 #[test]
 fn composite_array_index_substitutes() {
+    crate::install_surfaces();
     let (ok, _r, out) = run(concat!(
         "array set a {xfoo X -bar Y foosuf Z ab C}\n",
         "set item foo\nset opt bar\nset i a\nset j b\n",
@@ -150,6 +159,7 @@ fn composite_array_index_substitutes() {
 /// `a(${k})` for an element with a substituted key.
 #[test]
 fn incr_words_match_tclsh() {
+    crate::install_surfaces();
     let cases: &[(&str, &str)] = &[
         ("set v 1; incr v [expr {2}]; return $v", "0 3"),
         ("set v 1; set d 3; incr v $d; return $v", "0 4"),
@@ -245,6 +255,7 @@ fn incr_words_match_tclsh() {
 
 #[test]
 fn composite_array_index_in_proc_and_store() {
+    crate::install_surfaces();
     let (ok, _r, out) = run(concat!(
         "proc p {} {\n",
         "  set n 1\n  set arr(k1) V\n  set arr(k$n) W\n  return $arr(k$n)\n",
@@ -258,6 +269,7 @@ fn composite_array_index_in_proc_and_store() {
 /// in each iteration after its variable bindings.
 #[test]
 fn dict_for_body_command_subst_per_iteration() {
+    crate::install_surfaces();
     let (ok, _r, out) =
         run("dict for {k v} {aa 1 bb 2} { puts \"$k=$v len=[string length $k]\" }\n");
     assert!(ok);
@@ -266,6 +278,7 @@ fn dict_for_body_command_subst_per_iteration() {
 
 #[test]
 fn qualified_foreach_body_command_subst_per_iteration() {
+    crate::install_surfaces();
     let (ok, _r, out) = run("foreach ::x {aa bbb} { puts \"[string length $::x]\" }\n");
     assert!(ok);
     assert_eq!(out, "2\n3\n");
@@ -273,6 +286,7 @@ fn qualified_foreach_body_command_subst_per_iteration() {
 
 #[test]
 fn if_else() {
+    crate::install_surfaces();
     let (ok, _r, out) = run("set x 5\nif {$x > 0} { puts pos } else { puts nonpos }\n");
     assert!(ok);
     assert_eq!(out, "pos\n");
@@ -280,6 +294,7 @@ fn if_else() {
 
 #[test]
 fn break_in_loop() {
+    crate::install_surfaces();
     let (ok, _r, out) = run("set i 0\nwhile {1} { if {$i >= 2} break\nputs $i\nincr i }\n");
     assert!(ok);
     assert_eq!(out, "0\n1\n");
@@ -287,6 +302,7 @@ fn break_in_loop() {
 
 #[test]
 fn catch_error() {
+    crate::install_surfaces();
     let (ok, result, _out) = run("catch { error boom } msg\n");
     assert!(ok);
     assert_eq!(result, "1"); // catch returns TCL_ERROR == 1
@@ -294,6 +310,7 @@ fn catch_error() {
 
 #[test]
 fn catch_sets_message() {
+    crate::install_surfaces();
     let (ok, _r, out) = run("catch { error boom } msg\nputs $msg\n");
     assert!(ok);
     assert_eq!(out, "boom\n");
@@ -301,6 +318,7 @@ fn catch_sets_message() {
 
 #[test]
 fn return_value_from_proc() {
+    crate::install_surfaces();
     let (ok, _r, out) = run("proc f {} { return 42 }\nputs [f]\n");
     assert!(ok);
     assert_eq!(out, "42\n");
@@ -308,6 +326,7 @@ fn return_value_from_proc() {
 
 #[test]
 fn switch_dispatch() {
+    crate::install_surfaces();
     let (ok, _r, out) = run("set x b\nswitch $x { a {puts A} b {puts B} default {puts D} }\n");
     assert!(ok);
     assert_eq!(out, "B\n");
@@ -321,6 +340,7 @@ fn switch_dispatch() {
 /// tclsh 8.4 to 9.1 print `hit` for each.
 #[test]
 fn switch_compares_the_values_of_its_words() {
+    crate::install_surfaces();
     for source in [
         r#"switch -- a\nb {"a\nb" {puts hit} default {puts miss}}"#,
         r#"switch -exact -- "a\tb" {a\tb {puts hit} default {puts miss}}"#,
@@ -349,6 +369,7 @@ fn switch_compares_the_values_of_its_words() {
 
 #[test]
 fn global_scoping() {
+    crate::install_surfaces();
     let (ok, _r, out) = run("set g 10\nproc bump {} { global g\nincr g }\nbump\nputs $g\n");
     assert!(ok);
     assert_eq!(out, "11\n");
@@ -356,6 +377,7 @@ fn global_scoping() {
 
 #[test]
 fn upvar_scoping() {
+    crate::install_surfaces();
     let (ok, _r, out) = run(concat!(
         "proc setit {varname val} { upvar 1 $varname v\nset v $val }\n",
         "set x 0\nsetit x 99\nputs $x\n",
@@ -366,6 +388,7 @@ fn upvar_scoping() {
 
 #[test]
 fn error_propagates_to_top() {
+    crate::install_surfaces();
     let (ok, result, _out) = run("error kaboom\n");
     assert!(!ok);
     assert_eq!(result, "kaboom");
@@ -373,6 +396,7 @@ fn error_propagates_to_top() {
 
 #[test]
 fn local_does_not_leak_to_global() {
+    crate::install_surfaces();
     // `y` set inside the proc must not be visible at the top level: reading it
     // back at global scope errors, so `catch` reports code 1.
     let (ok, _r, out) = run("proc f {} { set y inside }\nf\nputs [catch { set y }]\n");
@@ -382,6 +406,7 @@ fn local_does_not_leak_to_global() {
 
 #[test]
 fn same_named_procs_in_different_namespaces_keep_own_bodies() {
+    crate::install_surfaces();
     // Regression: the pre-compiled proc-body cache was keyed by the *global*
     // name, so two procs sharing an unqualified name across namespaces
     // (`::a::p` vs `::b::p`) collided on one body. Keying by the
@@ -397,6 +422,7 @@ fn same_named_procs_in_different_namespaces_keep_own_bodies() {
 
 #[test]
 fn namespaced_proc_resolves_variable_in_its_own_namespace() {
+    crate::install_surfaces();
     // A wrapper proc in one namespace calling a proc in another must run the
     // callee in *its* defining namespace, so `variable` links correctly.
     let (ok, _r, out) = run(concat!(
@@ -410,6 +436,7 @@ fn namespaced_proc_resolves_variable_in_its_own_namespace() {
 
 #[test]
 fn format_with_variable_arg_substitutes_at_runtime() {
+    crate::install_surfaces();
     // Regression: `set x [format {…%s…} $var]` constant-folded `$var` to its
     // literal source text. The fold must bail when an argument is a variable.
     let (ok, _r, out) = run("set cmd dict\nset s [format {x %s} $cmd]\nputs $s\n");
@@ -419,6 +446,7 @@ fn format_with_variable_arg_substitutes_at_runtime() {
 
 #[test]
 fn dict_set_and_get_in_proc() {
+    crate::install_surfaces();
     // The dict bytecode opcodes (DICT_SET / DICT_GET) only emit in a proc body.
     let (ok, _r, out) = run(concat!(
         "proc t {} {\n",
@@ -437,6 +465,7 @@ fn dict_set_and_get_in_proc() {
 
 #[test]
 fn unknown_handler_dispatches_missing_command() {
+    crate::install_surfaces();
     // An unresolved command name is handed to a user-defined `unknown` proc.
     let (ok, _r, out) = run(concat!(
         "proc unknown {cmd args} { return \"u:$cmd:$args\" }\n",
@@ -448,6 +477,7 @@ fn unknown_handler_dispatches_missing_command() {
 
 #[test]
 fn clock_ensemble_members_qualified() {
+    crate::install_surfaces();
     // `::tcl::clock::seconds` (the ensemble's implementation member) resolves
     // the same as `clock seconds`.
     let (ok, _r, out) = run("puts [expr {[::tcl::clock::seconds] > 0}]\n");
@@ -457,6 +487,7 @@ fn clock_ensemble_members_qualified() {
 
 #[test]
 fn regexp_word_edge_escapes() {
+    crate::install_surfaces();
     // Tcl ARE `\m` (begin-of-word) maps to the crate's `\b{start}`.
     let (ok, _r, out) = run("puts [regexp {\\mcat} \"the cat\"][regexp {\\mcat} \"scatter\"]\n");
     assert!(ok);
@@ -465,6 +496,7 @@ fn regexp_word_edge_escapes() {
 
 #[test]
 fn exit_does_not_terminate_the_process() {
+    crate::install_surfaces();
     // `exit` must not call `std::process::exit` (that would kill this test
     // binary and any embedding host). It unwinds with a non-OK completion and
     // records the code on the VM instead — reaching this assertion at all
@@ -476,6 +508,7 @@ fn exit_does_not_terminate_the_process() {
 
 #[test]
 fn exit_is_not_catchable() {
+    crate::install_surfaces();
     // Like C Tcl's Tcl_Exit, `exit` is not catchable: `catch` re-propagates the
     // unwind rather than swallowing it, so the trailing `puts` never runs.
     let (_ok, _r, out) = run("catch {exit 5}\nputs after\n");
@@ -493,6 +526,7 @@ fn exit_is_not_catchable() {
 /// (`array get` output is `lsort`ed because Tcl does not promise hash order).
 #[test]
 fn zero_length_array_name_is_an_array_element() {
+    crate::install_surfaces();
     // Literal element form: the array named "" gains the element.
     let (ok, _r, out) = run(concat!(
         "set (x) 5\n",
@@ -564,6 +598,7 @@ fn zero_length_array_name_is_an_array_element() {
 #[test]
 fn link_commands_reject_element_looking_names() {
     const SCALAR: &str = "can't create a scalar variable that looks like an array element";
+    crate::install_surfaces();
 
     // `upvar` guards the *local* name; the other-var side may legally be an
     // element.
@@ -637,6 +672,7 @@ fn link_commands_reject_element_looking_names() {
 fn global_element_guard_applies_only_inside_a_proc() {
     const SCALAR: &str = "can't create a scalar variable that looks like an array element";
     const DEFINE: &str = "name refers to an element in an array";
+    crate::install_surfaces();
 
     // `global` outside a proc: accepted, no-op.
     for script in [
@@ -676,6 +712,7 @@ fn global_element_guard_applies_only_inside_a_proc() {
 
 #[test]
 fn global_at_top_level_does_not_rebind_an_existing_cell() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 transcript. The global-frame fast return precedes all
     // link creation, including the collision checks for an existing scalar.
     let (ok, result, _) = run("set x 1; global x; set x");
@@ -698,6 +735,7 @@ fn global_at_top_level_does_not_rebind_an_existing_cell() {
 /// Every row byte-checked against `tclsh8.6.16` and `tclsh9.0.4`, which agree.
 #[test]
 fn parent_namespace_is_resolved_before_the_element_guard() {
+    crate::install_surfaces();
     let err_of = |src: &str| {
         let (ok, r, _) = run(src);
         assert!(!ok, "expected an error for {src}");
@@ -768,6 +806,7 @@ fn parent_namespace_is_resolved_before_the_element_guard() {
 #[test]
 fn variable_stops_qualifier_scanning_at_the_first_paren() {
     const DEFINE: &str = "name refers to an element in an array";
+    crate::install_surfaces();
 
     // `variable` — a `::` inside the index does not split the name.
     for name in ["v(x::y)", "v(::)", "v(a::b::c)", "(a::b)"] {

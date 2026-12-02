@@ -162,6 +162,7 @@ const CASES: &[(&str, &[&[u8]], bool)] = &[
 
 #[test]
 fn stock_destroy_allocation_controls_reflection_and_dispatch() {
+    crate::install_surfaces();
     // Native proof: naming.tcloo.stock-destroy-method-allocation
     // docs/design/analysis/name-resolution-proofs/tcloo-stock-destroy-method-allocation.md
     for engine in ["tcl8.6", "tcl9.0", "tcl9.1"] {
@@ -190,6 +191,7 @@ fn stock_destroy_allocation_controls_reflection_and_dispatch() {
 
 #[test]
 fn method_info_matches_original_counted_option_and_scope_controls() {
+    crate::install_surfaces();
     // Native proof: naming.tcloo.method-info-option-selection
     // docs/design/analysis/name-resolution-proofs/method-info-option-selection.md
     // Native proof: naming.tcloo.method-info-scope-ordering

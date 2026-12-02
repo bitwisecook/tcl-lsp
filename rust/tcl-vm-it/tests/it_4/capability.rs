@@ -36,6 +36,7 @@ fn no_switches(word: &str) -> Result<ExecSwitch, CmdError> {
 
 #[test]
 fn exec_runs_on_native_host() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     let host = NativeHost::new();
     let args = [Value::string("echo"), Value::string("hello")];
@@ -46,6 +47,7 @@ fn exec_runs_on_native_host() {
 
 #[test]
 fn exec_unsupported_on_sandboxed_host() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     // The conditional `process` capability is off — exactly what `Host::process`
     // returns `None` for on every WASM target.
@@ -64,6 +66,7 @@ fn exec_unsupported_on_sandboxed_host() {
 
 #[test]
 fn pwd_reads_working_directory() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     let host = NativeHost::new();
     let result = platform::pwd(&mut vm, &host).expect("pwd should resolve");
@@ -215,6 +218,7 @@ fn eval(vm: &mut Vm, script: &str) -> tcl_runtime_api::Completion<Value> {
 /// and a host with no filesystem reads nothing.
 #[test]
 fn source_reads_through_the_hosts_filesystem() {
+    crate::install_surfaces();
     let mut vm = vm_on(seam::Seam::with_files(&[(
         "/virtual/lib.tcl",
         b"proc virtual_double {x} {expr {$x * 2}}\nset sourced here",
@@ -250,6 +254,7 @@ fn source_reads_through_the_hosts_filesystem() {
 /// word where either option belongs is matched exactly (tclsh 9.0.4/9.1.0).
 #[test]
 fn source_honours_its_encoding_option() {
+    crate::install_surfaces();
     let bytes: &[u8] = b"set r [string length \"\xe9\"]\nscan [string index \"\xe9\" 0] %c";
     let mut vm = vm_on(seam::Seam::with_files(&[("/virtual/latin1.tcl", bytes)]));
     let as_latin1 = eval(&mut vm, "source -encoding iso8859-1 /virtual/latin1.tcl");
@@ -302,6 +307,7 @@ fn source_honours_its_encoding_option() {
 /// it the default is the system encoding, which the host states.
 #[test]
 fn source_defaults_to_the_system_encoding_before_tcl_nine() {
+    crate::install_surfaces();
     let bytes: &[u8] = b"scan [string index \"\xe9\" 0] %c";
     let mut nine = vm_on(
         seam::Seam::with_files(&[("/virtual/latin1.tcl", bytes)])

@@ -95,12 +95,12 @@ fn semantic_token_lengths_use_utf16_code_units() {
 
 #[test]
 fn many_comment_lines_do_not_drift_out_of_bounds() {
-    super::super::install_surfaces();
     // Hand-incrementing a byte cursor to the end of each comment line
     // while the `chars()` iterator advances one char drifts the cursor past
     // the buffer and slices out of bounds (panic) on files with several
     // comment lines.
     use std::fmt::Write as _;
+    super::super::install_surfaces();
     let mut src = String::new();
     for i in 0..40 {
         let _ = writeln!(src, "# comment line number {i} with some padding text");

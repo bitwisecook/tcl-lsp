@@ -209,8 +209,8 @@ fn a_loop_header_binds_each_binder_its_elements() {
 /// into it; a call in a block the solver never reaches is not recorded.
 #[test]
 fn a_subst_call_records_its_template_plan() {
-    crate::install_surfaces();
     use tcl_registry::substitution::SubstitutionKinds;
+    crate::install_surfaces();
     let source = "proc p {} {\n    set opt -novariables\n    subst $opt {hello $name}\n    \
                       subst -nocommands {a$b}\n    if {0} { subst {dead $x} }\n}\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
@@ -356,8 +356,8 @@ fn a_delimited_fallthrough_body_records_no_selection_under_91() {
 /// never one; an arm a `-` body passes through to a running body is not.
 #[test]
 fn an_unreached_arm_is_a_selected_branch_fact() {
-    crate::install_surfaces();
     use tcl_compiler::sccp::BranchFactKind;
+    crate::install_surfaces();
     let source = "proc p {} {\n\
                       set s abc\n\
                       switch -glob -- $s {a* {set r A} b* {set r B} default {set r D}}\n\

@@ -22,6 +22,7 @@ use super::*;
 
 #[test]
 fn info_introspection() {
+    crate::install_surfaces();
     out_eq("puts [info exists nope]\n", "0\n");
     out_eq("set x 1\nputs [info exists x]\n", "1\n");
     out_eq(
@@ -54,6 +55,7 @@ fn info_introspection() {
 
 #[test]
 fn dynamic_proc_body() {
+    crate::install_surfaces();
     // A proc whose name and/or body is built at runtime is compiled on demand.
     out_eq(
         "set n foo\nproc $n {x} { return [expr {$x*2}] }\nputs [foo 21]\n",
@@ -64,6 +66,7 @@ fn dynamic_proc_body() {
 
 #[test]
 fn info_complete() {
+    crate::install_surfaces();
     out_eq("puts [info complete {set x 1}]\n", "1\n");
     // `{[a}` is a braced word → value `[a` (unbalanced bracket) → incomplete.
     out_eq("puts [info complete {[a}]\n", "0\n");
@@ -72,6 +75,7 @@ fn info_complete() {
 
 #[test]
 fn info_vars_locals_globals() {
+    crate::install_surfaces();
     // Variable listing routes through the shared cores. Pinned against tclsh 9.0
     // (C `InfoVarsCmd`/`InfoLocalsCmd`/`InfoGlobalsCmd`).
     let setup = "namespace eval foo { variable a 1; variable b 2 }\n\
@@ -108,6 +112,7 @@ fn info_vars_locals_globals() {
 
 #[test]
 fn info_commands_procs_namespaced() {
+    crate::install_surfaces();
     // `info commands`/`procs` route through the shared namespace-aware core. The
     // expectations are pinned against tclsh 9.0 (see C `InfoCommandsCmd`/
     // `InfoProcsCmd`): a qualified pattern lists that namespace re-qualified
@@ -153,6 +158,7 @@ fn info_commands_procs_namespaced() {
 
 #[test]
 fn info_default() {
+    crate::install_surfaces();
     // A parameter with a default: the var is set to it and the command returns 1.
     out_eq(
         "proc f {a {b 99}} {}\nputs [info default f b d]:$d\n",
@@ -175,6 +181,7 @@ fn info_default() {
 
 #[test]
 fn proc_body_command_subst() {
+    crate::install_surfaces();
     // A proc body is a braced literal: its `[...]` must NOT be substituted at
     // definition time — it runs per-call, against the proc's locals.
     out_eq(
@@ -189,6 +196,7 @@ fn proc_body_command_subst() {
 
 #[test]
 fn info_exists_local_scalar() {
+    crate::install_surfaces();
     // `info exists` on a proc local compiles to `existScalar`/`existStk`.
     out_eq(
         "proc f {} { set x 1; return [info exists x] }\nputs [f]\n",
@@ -203,6 +211,7 @@ fn info_exists_local_scalar() {
 
 #[test]
 fn info_exists_local_array_elem() {
+    crate::install_surfaces();
     out_eq(
         "proc f {} { set a(x) 1; return [info exists a(x)] }\nputs [f]\n",
         "1\n",

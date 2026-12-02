@@ -630,8 +630,8 @@ fn whole_source_head_queries_agree_across_repeats_and_clones() {
 
 #[test]
 fn explicit_availability_phase_is_part_of_retained_point_identity() {
-    crate::install_surfaces();
     use tcl_dialect::model::InvocationRealm;
+    crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let source = "set x 1";
     let analyse = |invocation_realm| {

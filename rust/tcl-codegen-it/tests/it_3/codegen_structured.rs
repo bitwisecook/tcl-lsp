@@ -16,14 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
 use tcl_codegen::codegen::emit::Emit;
-#[allow(unused_imports)]
-use tcl_compiler::codegen_helpers::command_text;
-#[allow(unused_imports)]
-use tcl_compiler::ir::{IfClause, Script, Statement};
-#[allow(unused_imports)]
-use tcl_lexer::{LexerConfig, SourceImage, Span};
+use tcl_compiler::ir::Statement;
 
 use tcl_codegen::codegen::structured::*;
 use tcl_compiler::lowering::{Lowerer, lower_to_ir_with};
@@ -177,9 +171,9 @@ fn while_and_if_conditions_are_emitted_whole() {
 /// test's rationale too.
 #[test]
 fn deeply_nested_if_survives_structured_walk() {
-    crate::install_surfaces();
     const DEPTH: usize = 400;
     const STACK_SIZE: usize = 64 * 1024 * 1024;
+    crate::install_surfaces();
     let mut src = String::new();
     for _ in 0..DEPTH {
         src.push_str("if {1} {\n");
@@ -206,9 +200,9 @@ fn deeply_nested_if_survives_structured_walk() {
 /// this shape too, not just nested bodies.
 #[test]
 fn very_long_elseif_chain_survives_structured_walk() {
-    crate::install_surfaces();
     const LINKS: usize = 2000;
     const STACK_SIZE: usize = 64 * 1024 * 1024;
+    crate::install_surfaces();
     let mut src = "if {0} {\n    set done 1\n}".to_owned();
     for _ in 0..LINKS {
         src.push_str(" elseif {0} {\n    set done 1\n}");

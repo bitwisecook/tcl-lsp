@@ -1,7 +1,7 @@
-rust/tcl-compiler/examples/mro_delta.rs::build_worksheet	fixed	Exact compilation-unit IR lexer configuration for class_values/analyse_dispatch	257fc684be; traced all four corpus paths
-rust/tcl-compiler/examples/mro_eval.rs::run_pass_b	fixed	Exact compilation-unit IR lexer configuration for class_values/analyse_dispatch	257fc684be; traced all four corpus paths
-rust/tcl-compiler/examples/mro_interproc.rs::analyse_file	fixed	Exact compilation-unit IR lexer configuration for class_values/analyse_dispatch	257fc684be; traced all four corpus paths
-rust/tcl-compiler/examples/mro_interproc.rs::receiver_taxonomy	fixed	Exact compilation-unit IR lexer configuration for class_values/analyse_dispatch	257fc684be; traced all four corpus paths
+rust/tcl-compiler-it/examples/mro_delta.rs::build_worksheet	fixed	Exact compilation-unit IR lexer configuration for class_values/analyse_dispatch	257fc684be; traced all four corpus paths
+rust/tcl-compiler-it/examples/mro_eval.rs::run_pass_b	fixed	Exact compilation-unit IR lexer configuration for class_values/analyse_dispatch	257fc684be; traced all four corpus paths
+rust/tcl-compiler-it/examples/mro_interproc.rs::analyse_file	fixed	Exact compilation-unit IR lexer configuration for class_values/analyse_dispatch	257fc684be; traced all four corpus paths
+rust/tcl-compiler-it/examples/mro_interproc.rs::receiver_taxonomy	fixed	Exact compilation-unit IR lexer configuration for class_values/analyse_dispatch	257fc684be; traced all four corpus paths
 rust/tcl-compiler/src/analyser/state/configuration.rs::with_disabled_diagnostics	default constructor	walk_environment sets resolved input.profile or environment.analyser_profile	walk_environment.rs:311,319
 rust/tcl-compiler/src/analyser/utils/stub_directives.rs::scan_source_for_stubs	separate sidecar grammar	Document scan enters scan_source_for_stubs_with_outside with selected config; standalone scanner handles generated comment-only sidecar	stub_directives.rs:113-121,256-275
 rust/tcl-compiler/src/body_analysis_capsule/readonly_authored_coverage.rs::matches_installed_row	internal serialization	Joined formal names and defaults are compared as an internal custody key in retained_source and readonly_authored_coverage; source decoding has its own WordValueRules	paired producer lowering/installed_bodies and consumer comparisons, no returned Tcl bytes

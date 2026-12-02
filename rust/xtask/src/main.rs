@@ -674,7 +674,8 @@ enum Command {
 }
 
 fn main() -> anyhow::Result<ExitCode> {
-    tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
     dispatch(Cli::parse().command)
 }
 
@@ -874,7 +875,7 @@ fn conformance(update: bool, harness: &[String]) -> anyhow::Result<ExitCode> {
             "test",
             "--locked",
             "-p",
-            "tcl-lsp-core",
+            "tcl-lsp-core-it",
             "--test",
             "conformance",
             "--",
@@ -923,4 +924,11 @@ fn definitions_gate() -> anyhow::Result<ExitCode> {
     } else {
         ExitCode::FAILURE
     })
+}
+
+/// Install the shipped surfaces and Jim's, as the binary does, before a test's first registry read.
+#[cfg(test)]
+pub(crate) fn install_surfaces() {
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the surface set installs");
 }

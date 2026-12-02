@@ -18,7 +18,6 @@
 
 //! Actual abstract bootstrap allocation; pure recipes never issue stock roles.
 use crate::prelude::*;
-#[allow(unused_imports)]
 use crate::unit_prelude::*;
 use tcl_runtime_api::{CompileError, CompileService, NativeCompilationEntry, SourceImage};
 

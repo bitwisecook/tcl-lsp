@@ -23,6 +23,7 @@ use crate::prelude::*;
 
 #[test]
 fn hidden_global_frame_levels_match_original_c_releases() {
+    crate::install_surfaces();
     let source = r"
 interp hide {} info hiddenInfo
 proc observe {} {
@@ -48,6 +49,7 @@ list [observe] [interp invokehidden {} -global hiddenInfo level]
 
 #[test]
 fn hidden_namespace_context_matches_original_child_and_current_inputs() {
+    crate::install_surfaces();
     let source = r"
 interp create kid
 kid eval {interp hide {} set hiddenSet}
@@ -82,6 +84,7 @@ set out
 
 #[test]
 fn hidden_namespace_context_keeps_the_original_dying_namespace_token() {
+    crate::install_surfaces();
     let source = r"
 set ::observations {}
 proc during {name1 name2 operation} {
@@ -119,6 +122,7 @@ list $deleted $message $::observations [interp invokehidden {} hiddenNamespace e
 
 #[test]
 fn public_namespace_conflict_keeps_the_original_operand_and_error_code() {
+    crate::install_surfaces();
     for version in tcl_dialect::TclVersion::ALL {
         if version == tcl_dialect::TclVersion::V8_4 {
             continue;
@@ -168,6 +172,7 @@ set ::observations
 
 #[test]
 fn original_trailing_creation_keeps_the_dying_parent_token_and_cstring_extent() {
+    crate::install_surfaces();
     for version in tcl_dialect::TclVersion::ALL {
         if version == tcl_dialect::TclVersion::V8_4 {
             continue;

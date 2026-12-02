@@ -251,6 +251,7 @@ ltm virtual /Common/vs2 {
 
     #[test]
     fn hud_chain_merges_handlers_across_rules() {
+        crate::install_surfaces();
         let out = hud_chain(&json!({ "config_text": CONF, "virtual": "vs1" })).unwrap();
         let chains = out["chains"].as_array().unwrap();
         assert_eq!(chains.len(), 1);
@@ -269,6 +270,7 @@ ltm virtual /Common/vs2 {
 
     #[test]
     fn hud_chain_filters_by_attached_rule() {
+        crate::install_surfaces();
         let out = hud_chain(&json!({ "config_text": CONF, "rule_path": "/Common/r1" })).unwrap();
         let names: Vec<_> = out["chains"]
             .as_array()
@@ -284,6 +286,7 @@ ltm virtual /Common/vs2 {
 
     #[test]
     fn hud_chain_refuses_unknown_targets_and_errors_without_config() {
+        crate::install_surfaces();
         let missing = hud_chain(&json!({ "config_text": CONF, "virtual": "nope" })).unwrap();
         assert!(missing["refused"]["reason"].is_string());
         let unattached =

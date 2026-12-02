@@ -127,7 +127,7 @@ compiled-in one — the loader builds the same `CommandSpec`.
 
 ## Test anchors
 
-- `rust/tcl-registry/tests/it_3/registry_commands.rs` — presence and shape of every
+- `rust/tcl-registry-it/tests/it_3/registry_commands.rs` — presence and shape of every
   declared command.
 - `rust/tcl-spectcl-it/tests/it_5/registry_sweep.rs` — the registry-wide sweep.
 - `rust/tcl-compiler-it/tests/it_5/checks.rs` — analyser behaviour driven by spec data.

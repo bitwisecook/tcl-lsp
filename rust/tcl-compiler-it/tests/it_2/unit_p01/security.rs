@@ -614,7 +614,6 @@ fn w310_subcommand_sensitive_header() {
 }
 #[test]
 fn w306_literal_expected_in_regexp_pattern() {
-    crate::install_surfaces();
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     // The explicit terminator establishes the pattern role independently of its unknown value.
@@ -625,6 +624,7 @@ fn w306_literal_expected_in_regexp_pattern() {
             .iter()
             .any(|d| d.code == DiagCode::W306)
     }
+    crate::install_surfaces();
     // A quoted `"$var"` / `"${var}"` pattern is byte-for-byte identical at
     // runtime to the bare `$var` idiom — the quotes group nothing — so it is
     // the canonical parameterised-pattern form, not a foot-gun: exempt.
@@ -646,7 +646,6 @@ fn w306_literal_expected_in_regexp_pattern() {
 }
 #[test]
 fn w101_anchors_at_the_substituted_argument() {
-    crate::install_surfaces();
     fn w101_span_text(src: &str) -> String {
         let mut a = Analyser::new();
         let r = a.analyse(src, "tcl8.6");
@@ -657,6 +656,7 @@ fn w101_anchors_at_the_substituted_argument() {
             .unwrap_or_else(|| panic!("no W101 in {:?}", r.diagnostics));
         src[d.span.start() as usize..d.span.end() as usize].to_string()
     }
+    crate::install_surfaces();
     // The substitution is in the *second* argument — anchor on `$x`, not on
     // the safe literal prefix `"safeprefix"`.
     assert_eq!(w101_span_text("eval \"safeprefix\" $x\n"), "$x");

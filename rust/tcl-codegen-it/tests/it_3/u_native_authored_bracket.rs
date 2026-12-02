@@ -16,17 +16,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use std::collections::{HashMap, HashSet};
-#[allow(unused_imports)]
-use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
-#[allow(unused_imports)]
-use tcl_compiler::expr_ast::ExprNode;
-#[allow(unused_imports)]
-use tcl_lexer::{LexerConfig, Span};
-#[allow(unused_imports)]
-use tcl_registry::CommandRegistry;
-
 /// The iRules shape: a C9 core running an authored C8.4 naming simulation.
 fn authored_vm() -> tcl_vm::Vm {
     let host = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();

@@ -18,11 +18,6 @@
 
 //! Fixed original-object observations from actual C Tcl and pinned Jim.
 
-#[allow(unused_imports)]
-use crate::prelude::*;
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
-
 use tcl_vm::Value;
 
 #[test]
@@ -44,6 +39,7 @@ fn native_cache_carriers_preserve_original_aliases_and_owned_table_lifetime() {
             }
         }
     }
+    crate::install_surfaces();
     crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_dialect_profile(

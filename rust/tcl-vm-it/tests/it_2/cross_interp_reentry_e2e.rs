@@ -383,6 +383,7 @@ const VECTORS: &[Vector] = &[
 
 #[test]
 fn vm_matches_the_pinned_reentry_vectors() {
+    crate::install_surfaces();
     for v in VECTORS {
         assert_eq!(vm_output(v.script), v.want, "{}", v.name);
     }
@@ -393,6 +394,7 @@ fn vm_matches_the_pinned_reentry_vectors() {
 /// interpreter is not installed.
 #[test]
 fn reentry_vectors_match_real_tclsh() {
+    crate::install_surfaces();
     let mut ran = 0;
     for v in VECTORS {
         for (env, names) in [

@@ -82,6 +82,7 @@ fn simulation(output: Rc<std::cell::RefCell<Vec<u8>>>) -> Vm {
 
 #[test]
 fn confined_authored_random_preserves_its_seed_and_unconfined_stream() {
+    crate::install_surfaces();
     let mut vm = simulation(Rc::new(std::cell::RefCell::new(Vec::new())));
     let mut control = simulation(Rc::new(std::cell::RefCell::new(Vec::new())));
     assert_eq!(
@@ -108,6 +109,7 @@ fn confined_authored_random_preserves_its_seed_and_unconfined_stream() {
 
 #[test]
 fn resumable_authored_functions_require_their_own_provider_and_restore_host_dispatch() {
+    crate::install_surfaces();
     let mut vm = simulation(Rc::new(std::cell::RefCell::new(Vec::new())));
     let completion = vm
         .try_eval_source(
@@ -137,6 +139,7 @@ fn resumable_authored_functions_require_their_own_provider_and_restore_host_disp
 
 #[test]
 fn authored_fixed_functions_match_original_c84_results_and_operand_order() {
+    crate::install_surfaces();
     let output = Rc::new(std::cell::RefCell::new(Vec::new()));
     let mut vm = simulation(Rc::clone(&output));
     let completion = vm
@@ -160,6 +163,7 @@ fn authored_fixed_functions_match_original_c84_results_and_operand_order() {
 
 #[test]
 fn authored_math_precision_and_random_stream_match_original_c84_controls() {
+    crate::install_surfaces();
     let output = Rc::new(std::cell::RefCell::new(Vec::new()));
     let mut vm = simulation(Rc::clone(&output));
     let completion = vm
@@ -178,6 +182,7 @@ fn authored_math_precision_and_random_stream_match_original_c84_controls() {
 
 #[test]
 fn authored_function_syntax_rejects_malformed_original_children_before_lookup() {
+    crate::install_surfaces();
     let output = Rc::new(std::cell::RefCell::new(Vec::new()));
     let mut vm = simulation(Rc::clone(&output));
     let completion = vm
@@ -196,6 +201,7 @@ fn authored_function_syntax_rejects_malformed_original_children_before_lookup() 
 
 #[test]
 fn authored_math_capability_cache_children_and_host_state_stay_separate() {
+    crate::install_surfaces();
     let mut vm = simulation(Rc::new(std::cell::RefCell::new(Vec::new())));
     assert_eq!(expression(&mut vm, "rand()"), "7.82636925943e-06");
     assert_eq!(

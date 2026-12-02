@@ -19,16 +19,8 @@
 //! Moved from `tcl-compiler/src/analyser/source_integrity.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use std::collections::HashMap;
 use std::collections::HashSet;
-use std::hash::BuildHasher;
-use tcl_compiler::analyser::confusables_table::bidi_control_name;
 use tcl_compiler::analyser::source_integrity::*;
-use tcl_compiler::analyser::types::Diagnostic;
-use tcl_core_types::DiagCode;
-use tcl_core_types::Severity;
-use tcl_lexer::LineIndex;
-use tcl_lexer::Span;
 
 #[test]
 fn nested_switch_arm_noqa_suppresses_the_following_source_diagnostic() {

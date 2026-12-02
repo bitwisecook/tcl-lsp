@@ -91,6 +91,7 @@ fn compare_completion(vm: &mut Vm, completion: &Completion<Value>, capture: &str
 
 #[test]
 fn original_vm_array_set_matches_bounded_successful_public_rows() {
+    crate::install_surfaces();
     for &(version, capture) in ORIGINALS {
         for case in [4, 6] {
             let mut vm = native(version);
@@ -109,6 +110,7 @@ fn original_vm_array_set_matches_bounded_successful_public_rows() {
 
 #[test]
 fn original_vm_jim_array_set_observes_original_root_before_cow() {
+    crate::install_surfaces();
     for shared in [false, true] {
         let mut vm = native("jim");
         let script = if shared {
@@ -128,6 +130,7 @@ fn original_vm_jim_array_set_observes_original_root_before_cow() {
 
 #[test]
 fn original_vm_array_for_keeps_the_actual_table_key_header() {
+    crate::install_surfaces();
     for &(version, capture) in &ORIGINALS[3..5] {
         let mut vm = native(version);
         let name = bytes(b"::arr");
@@ -211,6 +214,7 @@ fn traced(mode: u8) -> (Vm, Rc<Cell<usize>>) {
 #[cfg(debug_assertions)]
 #[test]
 fn original_vm_array_observer_refusal_stops_list_conversion_and_releases_receiver() {
+    crate::install_surfaces();
     let (mut vm, calls) = traced(1);
     let first = vm
         .try_invoke_command("array", &[bytes(b"set"), bytes(b"arr"), bytes(b"{")])
@@ -232,6 +236,7 @@ fn original_vm_array_observer_refusal_stops_list_conversion_and_releases_receive
 #[cfg(debug_assertions)]
 #[test]
 fn an_array_observer_that_pins_another_context_is_not_a_host_refusal() {
+    crate::install_surfaces();
     let (mut vm, calls) = traced(2);
     let malformed = array_op(&mut vm, "set", &[bytes(b"arr"), bytes(b"{")]);
     assert_eq!(

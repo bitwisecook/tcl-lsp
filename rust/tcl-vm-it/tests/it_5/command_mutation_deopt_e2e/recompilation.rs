@@ -22,6 +22,7 @@ use super::*;
 
 #[test]
 fn generated_procedure_body_keeps_proc_locals_and_entered_append_token() {
+    crate::install_surfaces();
     let (mut vm, output) = vm();
     eval_ok(
         &mut vm,
@@ -46,6 +47,7 @@ fn generated_procedure_body_keeps_proc_locals_and_entered_append_token() {
 
 #[test]
 fn apply_and_tcloo_bodies_compile_with_parameter_lvt_context() {
+    crate::install_surfaces();
     let (mut vm, output) = vm();
     eval_ok(
         &mut vm,
@@ -63,6 +65,7 @@ fn apply_and_tcloo_bodies_compile_with_parameter_lvt_context() {
 
 #[test]
 fn precompiled_proc_cache_requires_exact_body_and_parameters() {
+    crate::install_surfaces();
     let (mut vm, output) = vm();
     eval_ok(
         &mut vm,
@@ -81,6 +84,7 @@ fn precompiled_proc_cache_requires_exact_body_and_parameters() {
 
 #[test]
 fn a_procedure_body_compiled_at_its_first_call_is_reused() {
+    crate::install_surfaces();
     let fast_calls = Rc::new(Cell::new(0));
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(CountingCompilerSvc {
@@ -123,6 +127,7 @@ fn host_builtin(_vm: &mut Vm, _args: &[Value]) -> Completion<Value> {
 /// the control, and restoring it admits the unit again.
 #[test]
 fn a_host_registered_builtin_at_a_registry_name_is_not_the_shipped_command() {
+    crate::install_surfaces();
     let module = BytecodeCompileService::default()
         .compile("set l {a b c}\nllength $l")
         .expect("compiles");
@@ -173,6 +178,7 @@ fn a_host_registered_builtin_at_a_registry_name_is_not_the_shipped_command() {
 /// body is cached: a second call compiles nothing.
 #[test]
 fn proc_recompiles_against_a_replaced_builtin_and_its_restoration() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(&mut vm, "proc p {} {expr {1+2}}");
     assert_eq!(eval_ok(&mut vm, "p"), "3");
@@ -206,6 +212,7 @@ fn proc_recompiles_against_a_replaced_builtin_and_its_restoration() {
 /// reusable function handle.
 #[test]
 fn function_handle_recompiles_against_a_replaced_builtin_and_its_restoration() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     let handle = vm
         .compile_function("expr {1+2}")
@@ -242,6 +249,7 @@ fn function_handle_recompiles_against_a_replaced_builtin_and_its_restoration() {
 
 #[test]
 fn proc_reoptimises_after_running_plain_under_a_removed_step_trace() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -275,6 +283,7 @@ fn proc_reoptimises_after_running_plain_under_a_removed_step_trace() {
 /// cached `TclOO` method body.
 #[test]
 fn tcloo_method_recompiles_against_a_replaced_builtin_and_its_restoration() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -319,6 +328,7 @@ fn tcloo_method_recompiles_against_a_replaced_builtin_and_its_restoration() {
 /// cached method on its compiled body.
 #[test]
 fn tcloo_method_stays_compiled_under_an_unrelated_step_trace() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,

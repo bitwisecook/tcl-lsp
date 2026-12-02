@@ -43,7 +43,6 @@ fn captured_entry_keeps_its_actual_interpreter_until_capture_retirement() {
 
 #[test]
 fn returned_native_fixture_retires_its_value_before_the_actual_interpreter() {
-    crate::install_surfaces();
     struct RetirementProbe {
         environment: tcl_runtime_api::native_compiler_pass::NativeCompilerPassEnvironment,
         interpreter: tcl_runtime_api::native_compilation::NativeInterpreterIdentity,
@@ -66,6 +65,7 @@ fn returned_native_fixture_retires_its_value_before_the_actual_interpreter() {
         };
         capture.retain(probe)
     }
+    crate::install_surfaces();
     let current = std::rc::Rc::new(std::cell::Cell::new(false));
     let fixture = returned_fixture(std::rc::Rc::clone(&current));
     let environment = fixture.environment.clone();
@@ -127,8 +127,8 @@ fn canonical_authoring_profile_has_an_independent_native_execution_default() {
 
 #[test]
 fn explicit_source_options_do_not_inherit_the_convenience_target() {
-    crate::install_surfaces();
     use tcl_compiler::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
+    crate::install_surfaces();
     let registry = tcl_registry::CommandRegistry::build_default();
     let config = tcl_lexer::LexerConfig::default();
     let source = "set x 1";

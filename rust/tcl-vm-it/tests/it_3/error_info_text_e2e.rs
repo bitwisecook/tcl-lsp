@@ -71,6 +71,7 @@ fn assert_releases(releases: &[TclVersion], src: &str, expected: &str) {
 /// terminator, but not through a `;`.
 #[test]
 fn error_info_keeps_trailing_whitespace() {
+    crate::install_surfaces();
     assert_releases(
         &ALL_RELEASES,
         r#"proc ei {script} { catch {uplevel 1 $script} m; return $::errorInfo }
@@ -119,6 +120,7 @@ list [ei a1] [ei a2] [ei a3] [ei a4]"#,
 /// the substitution.
 #[test]
 fn error_info_names_the_command_inside_a_substitution() {
+    crate::install_surfaces();
     assert_releases(
         &ALL_RELEASES,
         r"proc ei {script} { catch {uplevel 1 $script} m; return $::errorInfo }
@@ -164,6 +166,7 @@ list [ei b1] [ei b2] [ei b3]",
 /// Commands in inline-compiled bodies follow the same rule.
 #[test]
 fn error_info_inline_body_command_keeps_trailing_whitespace() {
+    crate::install_surfaces();
     assert_releases(
         &ALL_RELEASES,
         r"proc ei {script} { catch {uplevel 1 $script} m; return $::errorInfo }
@@ -194,6 +197,7 @@ list [ei b5] [ei b6]",
 /// not the internal procedure it runs as.
 #[test]
 fn error_info_names_an_apply_lambda() {
+    crate::install_surfaces();
     assert_releases(
         &FROM_8_5,
         r"proc ei {script} { catch {uplevel 1 $script} m; return $::errorInfo }
@@ -225,6 +229,7 @@ list [ei {apply {{} { error lam }}}] [ei la]",
 /// Procedure and lambda names are cut at 60 bytes, as C's `MakeProcError`.
 #[test]
 fn error_info_truncates_long_lambda_and_procedure_names() {
+    crate::install_surfaces();
     assert_releases(
         &FROM_8_5,
         r"proc ei {script} { catch {uplevel 1 $script} m; return $::errorInfo }

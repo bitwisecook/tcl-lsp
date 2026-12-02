@@ -284,6 +284,7 @@ const VECTORS: &[Vector] = &[
 
 #[test]
 fn numeral_grammar_follows_the_emulated_release() {
+    crate::install_surfaces();
     for v in VECTORS {
         assert_eq!(
             vm_output(v.script, TclVersion::V8_4),
@@ -325,6 +326,7 @@ fn numeral_grammar_follows_the_emulated_release() {
 /// shallow chain hides the difference behind a shared error.
 #[test]
 fn uplevel_level_word_follows_the_emulated_release() {
+    crate::install_surfaces();
     let src = "proc f0 {} {f1}\nproc f1 {} {f2}\nproc f2 {} {f3}\nproc f3 {} {f4}\n\
                proc f4 {} {f5}\nproc f5 {} {f6}\nproc f6 {} {f7}\nproc f7 {} {f8}\n\
                proc f8 {} {f9}\nproc f9 {} {f10}\n\
@@ -346,6 +348,7 @@ fn uplevel_level_word_follows_the_emulated_release() {
 /// system Tcl — the pinned expectations above still run.
 #[test]
 fn vectors_match_real_tclsh_when_available() {
+    crate::install_surfaces();
     let mut checked = 0usize;
     for v in VECTORS {
         if let Some(out) = tclsh_output("TCLSH86", &["tclsh8.6"], v.script) {
@@ -400,6 +403,7 @@ fn run_on(vm: &mut Vm, cap: &Capture, dialect: &str, src: &str) -> String {
 /// process, an editor analysing two documents, `Interp::with_child`.
 #[test]
 fn a_second_interpreter_does_not_change_the_first_ones_grammar() {
+    crate::install_surfaces();
     let (mut vm86, cap86, d86) = build_vm(TclVersion::V8_6);
     assert_eq!(
         run_on(&mut vm86, &cap86, d86, "puts [expr {010}]\n"),

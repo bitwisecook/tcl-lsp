@@ -178,7 +178,6 @@ fn supplied_lattice_test_input(
 
 #[test]
 fn function_lattice_retains_supplied_availability_and_refuses_missing_or_foreign_input() {
-    crate::common::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     // Conditional source CFG completion only; no Native execution or handler grant.
@@ -204,6 +203,7 @@ fn function_lattice_retains_supplied_availability_and_refuses_missing_or_foreign
             self.compile("")
         }
     }
+    crate::common::install_surfaces();
     let db = TclDatabase::default();
     let generation = tcl_registry::model::ingress::context_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),

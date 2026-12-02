@@ -56,6 +56,7 @@ mod tests {
 
     #[test]
     fn opaque_jim_rename_moves_the_same_declaration_and_original_namespace_role() {
+        crate::install_surfaces();
         let mut vm = actual_jim();
         let defined_proc = vm
             .try_invoke_command(

@@ -100,7 +100,10 @@ mod navigation_tests {
             .with_resolved_input(input)
             .analyse(source, "reporting label");
         let cursor = u32::try_from(source.find("auto_path").unwrap() + 1).unwrap();
-        assert!(definition(source, 0, cursor, &analysis).is_empty());
+        assert_eq!(
+            definition(source, 0, cursor, &analysis),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
+        );
         assert!(
             matches!(navigation_reference_spans(source, &analysis, (0, cursor), CallResolution::document_only(), true), ControlFlow::Break(Some(spans)) if spans.is_empty())
         );
@@ -135,7 +138,10 @@ mod navigation_tests {
         let source = "puts $missing";
         let analysis = Analyser::new().analyse(source, "tcl");
         let offset = u32::try_from(source.find("$missing").unwrap() + 1).unwrap();
-        assert!(definition(source, 0, offset, &analysis).is_empty());
+        assert_eq!(
+            definition(source, 0, offset, &analysis),
+            [] as [tcl_lsp_core::definition::LspRange; 0]
+        );
         assert!(matches!(
             navigation_reference_spans(
                 source,

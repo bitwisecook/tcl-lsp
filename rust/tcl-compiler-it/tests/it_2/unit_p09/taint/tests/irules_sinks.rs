@@ -110,8 +110,8 @@ fn irule3004_fires_on_tainted_redirect() {
 
 #[test]
 fn irule_sinks_do_not_fire_without_dialect() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     // Without `with_interprocedural(Some(tcl_dialect::DialectProfile::irules()))`, no dialect
     // is active, and HTTP commands aren't sinks.

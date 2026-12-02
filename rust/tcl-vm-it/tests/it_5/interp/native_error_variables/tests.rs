@@ -43,6 +43,7 @@ fn error_info_has_first(vm: &mut Vm) -> bool {
 
 #[test]
 fn public_error_resets_preserve_global_headers_and_start_fresh_episodes() {
+    crate::install_surfaces();
     let observations = include_str!(
         "../../../../../tcl-registry/tests/data/native_error_variables/reset-episodes.tsv"
     );
@@ -159,6 +160,7 @@ fn check_c84_code_controls(controls: &str, sources: &[(&str, &str)]) {
 
 #[test]
 fn c84_global_error_code_publication_matches_five_original_callback_controls() {
+    crate::install_surfaces();
     check_c84_code_controls(
         include_str!(
             "../../../../../../runtime/rust/tests/data/native_c84_error_code/controls.tsv"
@@ -184,6 +186,7 @@ fn c84_global_error_code_publication_matches_five_original_callback_controls() {
 
 #[test]
 fn c84_nonempty_error_info_publication_matches_original_callback_controls() {
+    crate::install_surfaces();
     check_c84_code_controls(
         include_str!(
             "../../../../../../runtime/rust/tests/data/native_c84_error_code/nonempty/controls.tsv"

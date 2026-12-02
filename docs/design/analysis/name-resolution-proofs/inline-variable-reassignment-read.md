@@ -34,7 +34,7 @@ No BIG-IP appliance result is attached for this precise native source question.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core-it/tests/core_units/refactor.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor.rs#L3088), `original_inline_variable_rejects_reassigned_cells_observers_and_value_effect_movement` (linked): Reject a reassigned original scalar rather than selecting the earlier value by reporting name. This source consumer assertion is independent of the recorded native shell outcomes.
+- [rust/tcl-lsp-core-it/tests/core_units/refactor.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor/inline_variable_source_behavior.rs#L128), `original_inline_variable_rejects_reassigned_cells_observers_and_value_effect_movement` (linked): Reject a reassigned original scalar rather than selecting the earlier value by reporting name. This source consumer assertion is independent of the recorded native shell outcomes.
 
 ## Evidence
 

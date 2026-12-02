@@ -19,8 +19,6 @@
 //! Trace operands holding raw bytes, through the trace command directly.
 
 use crate::prelude::*;
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
 
 #[test]
 fn legacy_operation_objects_match_native_counted_and_cstring_controls() {

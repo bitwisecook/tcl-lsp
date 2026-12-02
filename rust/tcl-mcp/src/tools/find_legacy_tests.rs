@@ -23,6 +23,7 @@ use super::*;
 /// shared table silently losing the conversion hint.
 #[test]
 fn reports_unbraced_expr_with_its_conversion_hint() {
+    crate::install_surfaces();
     let source = "proc check {a b} {\n    set total [expr $a + $b]\n    return $total\n}\n";
     let result = find_legacy(&json!({ "source": source }));
     let total = result["total"].as_u64().expect("total is a number");

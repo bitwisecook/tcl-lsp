@@ -16,12 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
-use std::rc::Rc;
-#[allow(unused_imports)]
-use tcl_codegen::codegen::format::esc;
-#[allow(unused_imports)]
-use tcl_codegen::codegen::{CodegenCtx, Op, Operand, bytecode_imm};
+use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
 
 use tcl_registry::CommandRegistry;
 
@@ -80,8 +75,8 @@ fn compiled_word_emission_keeps_jim_expression_deferred_and_finished_data_exact(
 /// callback.
 #[test]
 fn original_c84_direct_source_preserves_words_without_compiler_pool_actions() {
-    crate::install_surfaces();
     use tcl_runtime_api::{CompileService, ScriptCompileTargetBytes};
+    crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl8.4").unwrap();
     let entry: crate::test_support::CapturedNativeEntry =
         crate::test_support::captured_native_entry(profile);
@@ -561,10 +556,10 @@ fn begin_end_command() {
 
 #[test]
 fn resolved_targets_prepare_slot_and_stack_operands() {
-    crate::install_surfaces();
     // A script's variable and a procedure's qualified or array target are
     // named on the stack; a procedure's plain local is a compiled slot.
     use crate::compiled::{has_literal, ops, proc_body};
+    crate::install_surfaces();
     let top = crate::compiled::vm_top("tcl8.6", "set x 1");
     assert!(ops(&top).contains(&Op::STORE_STK), "{:?}", ops(&top));
     let local = proc_body("tcl8.6", "", "set x 1");

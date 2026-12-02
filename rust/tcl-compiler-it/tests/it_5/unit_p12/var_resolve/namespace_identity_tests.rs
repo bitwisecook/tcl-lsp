@@ -163,7 +163,7 @@ fn native_namespace_links_selected_frames_and_traces_use_original_cells() {
         }
         .with_namespace_identity(right.namespace_identity.clone().unwrap()),
     );
-    child.caller = Some(std::sync::Arc::new(left.clone()));
+    child.caller = Some(std::sync::Arc::from(left.clone()));
     child.alias_bindings.insert("alias", l.clone());
     assert_eq!(
         cell_key(&resolve_literal_place("alias", &child, false, &registry)),
@@ -209,10 +209,10 @@ fn retained_deleted_current_does_not_replace_written_namespace_lookup() {
 
 #[test]
 fn authored_static_publication_observes_only_actual_link_target_namespace() {
-    crate::install_surfaces();
     use tcl_runtime_api::authored_tmm::{
         AuthoredTmmStaticCompilationContext, AuthoredTmmStaticPolicy, TmmStaticExecutionContext,
     };
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let selected = key(30, &["static"]);
     let mut state = world(TclVersion::V8_6, selected.clone());

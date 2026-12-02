@@ -216,9 +216,9 @@ that remains underneath them.
 
 | Measurement | Command |
 |---|---|
-| analyser walk vs tail split; lattice costs | `cargo run --release -p tcl-compiler --example incr_experiments` |
-| per-edit tail split (analyser / checks / taint solve) | `cargo run --release -p tcl-lsp-db --example tail_profile` (`FILE=` picks the document) |
-| incremental-path fallback distribution | `cargo run --release -p tcl-compiler --example per_item_fallbacks` (`ROOT=` picks the corpus) |
+| analyser walk vs tail split; lattice costs | `cargo run --release -p tcl-compiler-it --example incr_experiments` |
+| per-edit tail split (analyser / checks / taint solve) | `cargo run --release -p tcl-lsp-db-it --example tail_profile` (`FILE=` picks the document) |
+| incremental-path fallback distribution | `cargo run --release -p tcl-compiler-it --example per_item_fallbacks` (`ROOT=` picks the corpus) |
 | document-snapshot sharing | `cargo test -p tcl-lsp-server --lib -- concurrent_snapshots` and `cargo test -p tcl-lexer --lib line_index` |
 | interactive latency (edit + trivial request) | drive the built server over JSON-RPC via the `lsp-client` skill |
 | end-to-end LSP suite | `make test-rust` (runs the native-server e2e suites under `rust/tcl-lsp-server/tests/`) |

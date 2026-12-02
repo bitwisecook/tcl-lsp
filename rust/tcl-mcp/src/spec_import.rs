@@ -179,6 +179,7 @@ mod tests {
 
     #[test]
     fn a_command_added_in_the_second_release_is_introduced_there() {
+        crate::install_surfaces();
         let tree = Tree::new("added");
         let v1 = tree.release("1.0", V1);
         let v2 = tree.release("2.0", V2);
@@ -210,6 +211,7 @@ mod tests {
 
     #[test]
     fn a_complete_history_pins_the_oldest_release_as_the_introduction() {
+        crate::install_surfaces();
         let tree = Tree::new("complete");
         let v1 = tree.release("1.0", V1);
         let v2 = tree.release("2.0", V2);
@@ -228,6 +230,7 @@ mod tests {
     /// caller's order, and the reordering is reported.
     #[test]
     fn snapshots_out_of_order_are_sorted_and_reported() {
+        crate::install_surfaces();
         let tree = Tree::new("unordered");
         let v1 = tree.release("1.0", V1);
         let v2 = tree.release("2.0", V2);
@@ -276,6 +279,7 @@ mod tests {
     /// so it has to survive the real loader.
     #[test]
     fn the_rendered_pack_loads_through_the_real_loader() {
+        crate::install_surfaces();
         let tree = Tree::new("roundtrip");
         let v1 = tree.release("1.0", V1);
         let v2 = tree.release("2.0", V2);

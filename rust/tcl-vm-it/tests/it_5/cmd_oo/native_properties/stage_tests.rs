@@ -22,6 +22,7 @@ use crate::prelude::*;
 
 #[test]
 fn materialized_property_reports_preserve_native_snapshot_and_table_index_roles() {
+    crate::install_surfaces();
     let cases = [
         (
             include_str!(

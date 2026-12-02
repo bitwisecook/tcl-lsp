@@ -59,16 +59,19 @@ fn matches_original(source: &str, expected: &str, versions: &[TclVersion]) {
 
 #[test]
 fn backslash_a_matches_at_the_start_offset_and_caret_does_not() {
+    crate::install_surfaces();
     matches_original(MINIMAL, "1 0", &TclVersion::ALL);
 }
 
 #[test]
 fn a_start_past_the_end_reports_the_callers_offset() {
+    crate::install_surfaces();
     matches_original(PAST_THE_END, "{10 9}\n1 {} {}\nabc", &TclVersion::ALL);
 }
 
 #[test]
 fn start_end_is_the_string_length() {
+    crate::install_surfaces();
     let versions = [
         TclVersion::V8_5,
         TclVersion::V8_6,
@@ -88,6 +91,7 @@ const RESTART_AFTER_NEWLINE: &str = r#"puts [list \
 
 #[test]
 fn regexp_restart_after_a_newline_follows_the_release() {
+    crate::install_surfaces();
     matches_original(
         RESTART_AFTER_NEWLINE,
         "{} {a {\n}} {ab\nXd}",
@@ -134,6 +138,7 @@ const LEXER_TOKENS: &str = "\
 
 #[test]
 fn tcllib_string_token_lexer_inlined() {
+    crate::install_surfaces();
     let versions = [
         TclVersion::V8_5,
         TclVersion::V8_6,
@@ -163,6 +168,7 @@ const SHELL_TOKENS: &str = "\
 
 #[test]
 fn tcllib_string_token_shell_splits_as_tclsh_does() {
+    crate::install_surfaces();
     let Some(modules) = tcllib_modules() else {
         eprintln!(
             "[regexp_start_anchor] skipped: no tcllib 2.0 under tmp/ (fetch it, or set TCLLIB_2_0_DIR)"

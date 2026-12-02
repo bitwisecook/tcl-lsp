@@ -38,8 +38,14 @@ fn qualified_alias_tail_advice_uses_retained_context_over_catalogue_profile() {
     // without claiming native namespace-link execution or cell identity.
     // `variable ns::tail` links the local `tail`, so reading it is not a
     // read-before-set; an authored replacement of `variable` links nothing.
-    assert!(w210("proc f {} {variable ns::tail; puts $tail}").is_empty());
-    assert!(w210("proc f {} {variable unqualified; puts $unqualified}").is_empty());
+    assert_eq!(
+        w210("proc f {} {variable ns::tail; puts $tail}"),
+        [] as [&str; 0]
+    );
+    assert_eq!(
+        w210("proc f {} {variable unqualified; puts $unqualified}"),
+        [] as [&str; 0]
+    );
     assert_eq!(
         w210("proc variable args {}; proc f {} {variable ns::tail; puts $tail}"),
         ["$tail"],
@@ -52,7 +58,7 @@ fn original_array_scalar_advice_does_not_revive_retired_roots_or_elements() {
     crate::install_surfaces();
     // A live array read as a scalar is a defined name (not a read-before-set);
     // once the array or the element is unset the read is reported again.
-    assert!(w210("proc f {} {set a(k) 1; set copy $a}").is_empty());
+    assert_eq!(w210("proc f {} {set a(k) 1; set copy $a}"), [] as [&str; 0]);
     assert_eq!(w210("proc f {} {set a(k) 1; unset a; set copy $a}"), ["$a"]);
     assert!(w210("proc f {} {set a(k) 1; unset a(k); set copy $a(k)}").contains(&"$a(k)"));
 }
@@ -69,7 +75,10 @@ fn special_variable_advice_matches_its_original_output_word() {
         unused.iter().all(|span| *span != "::auto_path"),
         "{unused:?}"
     );
-    assert!(w210("proc f {} {scan {a b} {%s %s} local ::auto_path; puts $local}").is_empty());
+    assert_eq!(
+        w210("proc f {} {scan {a b} {%s %s} local ::auto_path; puts $local}"),
+        [] as [&str; 0]
+    );
 }
 
 #[test]
@@ -147,7 +156,7 @@ fn materialized_suppression_refuses_missing_foreign_and_stale_source_input() {
     // naming.diagnostic.original-materialized-write-footprint
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-materialized-write-footprint.md
     let source = "proc f {} {eval set output VALUE; puts $output}";
-    assert!(w210(source).is_empty());
+    assert_eq!(w210(source), [] as [&str; 0]);
     // The same footprint under a different environment's availability is the
     // same read of the same written name.
     let foreign =
@@ -250,7 +259,7 @@ fn original_read_occurrence_does_not_borrow_an_unknown_alias_cell() {
     // A written alias label cannot identify its dynamic target cell, so the
     // read through it is not reported as a read of either named local.
     let source = "proc f {which} {set a 1; set b 2; upvar 0 $which linked; puts $linked}";
-    assert!(w210(source).is_empty());
+    assert_eq!(w210(source), [] as [&str; 0]);
 }
 
 #[test]

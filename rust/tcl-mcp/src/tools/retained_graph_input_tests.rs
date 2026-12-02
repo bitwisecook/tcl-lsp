@@ -18,6 +18,7 @@
 
 #[test]
 fn memory_alias_tool_keeps_authored_exposure_and_unknown_storage() {
+    crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let graph = super::memory_aliases(&serde_json::json!({

@@ -148,12 +148,12 @@ const CONTROLS: &[(&str, &str, &str)] = &[
         "embedded_tcl_regions",
     ),
     (
-        "rust/tcl-spec-studio/src/infer.rs",
+        "rust/tcl-spec-studio-it/tests/it_2/infer_registry.rs",
         "imported_if_options_require_a_fixed_comparison_with_a_parameter",
         "import_package",
     ),
     (
-        STUDIO,
+        "rust/tcl-spec-studio-it/tests/it_2/corpus_registry.rs",
         "switch_patterns_suggest_values_without_closing_the_argument",
         "scan",
     ),

@@ -283,6 +283,7 @@ fn install_original_name_providers(
 
 #[test]
 fn original_eval_and_uplevel_sources_match_240_borrowed_slot_native_references() {
+    crate::install_surfaces();
     // Native proof: naming.procedure.borrowed-slot-duplicate-original-formals
     // docs/design/analysis/name-resolution-proofs/procedure-borrowed-slot-duplicate-original-formals.md
     // Native proof: naming.procedure.borrowed-slot-counted-zero-length
@@ -387,6 +388,7 @@ fn original_eval_and_uplevel_sources_match_240_borrowed_slot_native_references()
 // docs/design/analysis/name-resolution-proofs/variable.counted-formal-foreach-slot-execution-frontier.md
 #[test]
 fn compiled_foreach_matches_twelve_original_native_slot_records() {
+    crate::install_surfaces();
     let body = unhex(
         include_str!("../../../../../tcl-vm/tests/data/native_foreach_slots/body.hex").trim(),
     );
@@ -446,6 +448,7 @@ fn compiled_foreach_matches_twelve_original_native_slot_records() {
 
 #[test]
 fn mutated_dictionary_callback_search_preserves_fourteen_native_fatal_boundaries() {
+    crate::install_surfaces();
     let mut compared = 0;
     for engine in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let profile = tcl_vm::test_support::profile(engine);
@@ -527,6 +530,7 @@ fn mutated_dictionary_callback_search_preserves_fourteen_native_fatal_boundaries
 
 #[test]
 fn compiled_dictionary_c86_for_error_preserves_original_completion_and_reference_windows() {
+    crate::install_surfaces();
     let row = include_str!(
         "../../../../../tcl-vm/tests/data/native_dictionary_search/epilogues/8.6.18.tsv"
     )
@@ -538,6 +542,7 @@ fn compiled_dictionary_c86_for_error_preserves_original_completion_and_reference
 
 #[test]
 fn compiled_dictionary_epilogues_match_35_native_completions_and_reference_windows() {
+    crate::install_surfaces();
     let engines = [
         (
             "tcl8.5",

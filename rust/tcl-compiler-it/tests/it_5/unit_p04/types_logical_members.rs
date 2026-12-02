@@ -19,16 +19,10 @@
 //! Moved from `tcl-compiler/src/analyser/types/logical_members.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::MemberSide;
-use tcl_compiler::analyser::types::*;
 mod tests {
-    use std::sync::Arc;
+
     use tcl_compiler::analyser::MemberSide;
-    use tcl_compiler::analyser::ResolvedAnalysisInput;
-    use tcl_compiler::analyser::types::AnalysisResult;
-    use tcl_compiler::analyser::types::ClassDef;
-    use tcl_compiler::analyser::types::MethodDef;
-    use tcl_compiler::analyser::types::*;
+
     use tcl_lexer::SourceImage;
 
     use tcl_compiler::analyser::Analyser;
@@ -239,17 +233,11 @@ mod tests {
     }
 }
 
-mod source_navigation_facet_tests {
-    use tcl_compiler::analyser::MemberSide;
-    use tcl_compiler::analyser::types::*;
-
-    use tcl_compiler::analyser::Analyser;
-}
+mod source_navigation_facet_tests {}
 
 mod logical_relation_navigation_debt_tests {
     use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::analyser::MemberSide;
-    use tcl_compiler::analyser::types::*;
+
     use tcl_compiler::command_binding::LogicalSourceClassRelationTarget;
 
     #[test]
@@ -276,7 +264,6 @@ mod logical_relation_navigation_debt_tests {
 
 mod logical_class_object_source_visibility_tests {
     use tcl_compiler::analyser::MemberSide;
-    use tcl_compiler::analyser::types::*;
 
     use tcl_compiler::analyser::Analyser;
 
@@ -318,7 +305,6 @@ mod logical_class_object_source_visibility_tests {
 
 mod unicode_member_insertion_controls {
     use tcl_compiler::analyser::MemberSide;
-    use tcl_compiler::analyser::types::*;
 
     use tcl_compiler::analyser::Analyser;
 

@@ -23,6 +23,7 @@ mod tests {
 
     #[test]
     fn c91_empty_list_append_returns_original_array_default_without_store() {
+        crate::install_surfaces();
         let profile = tcl_dialect::DialectProfile::find("tcl9.1").unwrap();
         let mut vm = Vm::with_native_core(
             Box::new(Vec::<u8>::new()),
@@ -77,6 +78,7 @@ mod tests {
                 .map(|pair| u8::from_str_radix(core::str::from_utf8(pair).unwrap(), 16).unwrap())
                 .collect()
         }
+        crate::install_surfaces();
         let mut compared = 0;
         for row in
             include_str!("../../../../../runtime/rust/tests/data/native_registered_append.tsv")

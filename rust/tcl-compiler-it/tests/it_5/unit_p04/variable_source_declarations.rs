@@ -19,33 +19,11 @@
 //! Moved from `tcl-compiler/src/analyser/variable_source_declarations.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::analyser::Scope;
-use tcl_compiler::analyser::VarDef;
 
-use tcl_compiler::analyser::*;
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
-use tcl_compiler::signature_scan::variable_symbol::OriginalVariableAliasTemplate;
-use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence;
-use tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
-use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceImage;
-use tcl_lexer::Span;
 
 use tcl_compiler::analyser::Analyser;
-
-fn variable_at(scope: &Scope, offset: u32) -> Option<&VarDef> {
-    scope
-        .variables
-        .values()
-        .find(|variable| variable.definition_span.start() == offset)
-        .or_else(|| {
-            scope
-                .children
-                .iter()
-                .find_map(|child| variable_at(child, offset))
-        })
-}
 
 #[test]
 fn logical_alias_target_definitions_use_original_symbols_and_actual_frame_selection() {

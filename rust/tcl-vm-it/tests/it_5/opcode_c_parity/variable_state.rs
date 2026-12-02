@@ -26,6 +26,7 @@ use super::*;
 /// element, and not for a wholly missing array (C `INST_EXIST_ARRAY`).
 #[test]
 fn exist_array_forms_never_error() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     let slot = a.slot("arr");
     a.push("k").push("v").op(Op::STORE_ARRAY4, &[slot]);
@@ -46,6 +47,7 @@ fn exist_array_forms_never_error() {
 /// still reports 0 for a missing element.
 #[test]
 fn exist_array_fires_read_traces() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(compiler::svc()));
     // `;#` swallows the trailing `name elem op` words the trace appends.
@@ -69,6 +71,7 @@ fn exist_array_fires_read_traces() {
 /// present element is still removed.
 #[test]
 fn unset_array_stk_nocomplain() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     let slot = a.slot("arr");
     a.push("k").push("v").op(Op::STORE_ARRAY4, &[slot]);
@@ -84,6 +87,7 @@ fn unset_array_stk_nocomplain() {
 /// the three-way miss message `unset a(k)` reports (set-old-7.4/7.5).
 #[test]
 fn unset_array_stk_complain_flag_errors() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     let slot = a.slot("arr");
     a.push("k").push("v").op(Op::STORE_ARRAY4, &[slot]);
@@ -115,6 +119,7 @@ fn unset_array_stk_complain_flag_errors() {
 /// 0 to 1) and is a no-op on an existing array.
 #[test]
 fn array_make_stk_creates_empty_array() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("arr").op(Op::ARRAY_EXISTS_STK, &[]);
     a.push("arr").op(Op::ARRAY_MAKE_STK, &[]);
@@ -129,6 +134,7 @@ fn array_make_stk_creates_empty_array() {
 /// `arrayMakeImm` does the same for an LVT slot, touching no stack.
 #[test]
 fn array_make_imm_creates_empty_array() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     let slot = a.slot("arr");
     a.op(Op::ARRAY_MAKE_IMM, &[slot]);
@@ -141,6 +147,7 @@ fn array_make_imm_creates_empty_array() {
 /// (`TclObjVarErrMsg(… "array set", "variable isn't array")`).
 #[test]
 fn array_make_over_scalar_errors() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("s").push("v").op(Op::STORE_SCALAR_STK, &[]);
     a.op(Op::POP, &[]).push("s").op(Op::ARRAY_MAKE_STK, &[]);
@@ -185,6 +192,7 @@ fn array_make_over_scalar_errors() {
 /// `variable` command's linking, driven by the opcode.
 #[test]
 fn variable_links_local_to_namespace_var() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     let slot = a.slot("v");
     a.push("ns::v").op(Op::VARIABLE, &[slot]);
@@ -206,6 +214,7 @@ fn variable_links_local_to_namespace_var() {
 /// creating its local link.
 #[test]
 fn variable_rejects_a_missing_parent_namespace() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     let slot = a.slot("v");
     a.push("::missing::v").op(Op::VARIABLE, &[slot]);
@@ -226,6 +235,7 @@ fn variable_rejects_a_missing_parent_namespace() {
 /// constant silently drops the value (C's `TclIsVarConstant` early exit).
 #[test]
 fn const_imm_defines_and_redefines_silently() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     let slot = a.slot("k");
     a.push("1").op(Op::CONST_IMM, &[slot]);
@@ -240,6 +250,7 @@ fn const_imm_defines_and_redefines_silently() {
 /// `can't make constant "n": …` messages.
 #[test]
 fn const_stk_defines_and_reports_conflicts() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("k").push("v").op(Op::CONST_STK, &[]);
     a.push("k").op(Op::LOAD_SCALAR_STK, &[]);
@@ -281,6 +292,7 @@ fn const_stk_defines_and_reports_conflicts() {
 /// A constant cannot then be written through the ordinary store path.
 #[test]
 fn const_blocks_later_writes() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("k").push("1").op(Op::CONST_STK, &[]);
     a.push("k").push("2").op(Op::STORE_SCALAR_STK, &[]);
@@ -299,6 +311,7 @@ fn const_blocks_later_writes() {
 /// `NEXT_INST_F(6, 1, 0)` at 3843-3848).
 #[test]
 fn unset_array_flag_clear_is_silent() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     let slot = a.slot("arr");
     a.push("k").push("v").op(Op::STORE_ARRAY4, &[slot]);
@@ -315,6 +328,7 @@ fn unset_array_flag_clear_is_silent() {
 /// which reaches it through `TclObjUnsetVar2` instead.
 #[test]
 fn unset_array_complain_flag_errors() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     let slot = a.slot("arr");
     a.push("k").push("v").op(Op::STORE_ARRAY4, &[slot]);
@@ -343,6 +357,7 @@ fn unset_array_complain_flag_errors() {
 
 #[test]
 fn unset_array_trace_only_miss_kind_precedes_callback_mutation() {
+    crate::install_surfaces();
     // Directly exercise unsetArray: Tcl 9.0.4 retains the missing-element
     // lookup result even when its callback deletes or retypes the parent.
     let cases = [

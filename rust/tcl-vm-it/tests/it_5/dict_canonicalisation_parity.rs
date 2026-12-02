@@ -203,6 +203,7 @@ fn word(s: &str) -> String {
 /// but the canonicalisation between them is the same function.
 #[test]
 fn registry_dict_folds_agree_with_the_owner() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     for dict in DICT_CORPUS {
         let pairs = owner_pairs(dict);
@@ -244,6 +245,7 @@ fn registry_dict_folds_agree_with_the_owner() {
 /// same pairs.
 #[test]
 fn dict_create_folds_agree_across_registry_and_codegen() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     for args in CREATE_CORPUS {
         let from_registry = registry_fold(&registry, "create", args);
@@ -283,6 +285,7 @@ fn dict_create_folds_agree_across_registry_and_codegen() {
 /// is worth anything: three implementations can agree and still be wrong.
 #[test]
 fn dict_canonicalisation_matches_real_tclsh() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut checked = 0usize;
 
@@ -367,6 +370,7 @@ fn dict_canonicalisation_matches_real_tclsh() {
 #[test]
 fn canonical_dict_slots_is_first_position_last_value() {
     use tcl_syntax::value::canonical_dict_slots;
+    crate::install_surfaces();
 
     assert_eq!(canonical_dict_slots(Vec::<&str>::new()), vec![]);
     assert_eq!(canonical_dict_slots(["a", "b"]), vec![(0, 0), (1, 1)]);

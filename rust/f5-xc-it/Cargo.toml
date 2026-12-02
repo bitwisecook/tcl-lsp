@@ -32,6 +32,7 @@ authors.workspace = true
 [dev-dependencies]
 f5-xc = { path = "../f5-xc" }
 # Installs the shipped command surfaces before the first registry read.
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-core-types = { path = "../tcl-core-types" }
 serde_json = "1"

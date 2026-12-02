@@ -105,6 +105,7 @@ fn run_bytecode(src: &str) -> (bool, String, String) {
 /// arg-count usage error when binding fails.
 #[test]
 fn commands_dispatch_runs_proc() {
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let asm = {
         let src = "proc add {a b} { return [expr {$a + $b}] }";

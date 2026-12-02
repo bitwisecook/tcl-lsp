@@ -637,8 +637,8 @@ mod conditional_external_autoload_tests {
 
     #[test]
     fn deferred_body_index_headers_are_conditional_and_keep_exact_view_owners() {
-        super::super::install_surfaces();
         use tcl_compiler::registry_invocation::source_structure::OriginalNativeDeferredAutoloadObligation as Debt;
+        super::super::install_surfaces();
         with_views(SOURCE, |views, suffix| {
             let at = cursor(SOURCE);
             assert!(

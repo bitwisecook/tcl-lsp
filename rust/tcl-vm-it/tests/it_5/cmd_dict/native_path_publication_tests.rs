@@ -39,6 +39,7 @@ fn original_result(rows: &str) -> (i64, Vec<u8>) {
 
 #[test]
 fn original_path_missing_variable_publication_matches_all_15_available_native_windows() {
+    crate::install_surfaces();
     // naming.dictionary.original-path-missing-variable-publication
     // docs/design/analysis/name-resolution-proofs/dictionary-original-path-missing-variable-publication.md
     // Each complete original caller result keeps the error, existence,

@@ -61,10 +61,10 @@ fn info_errorstack_entry() -> (NativeCompilationEntry, NativeCompilationBinding)
 
 #[test]
 fn info_errorstack_keeps_original_worker_and_wrong_arity_fallback() {
-    crate::install_surfaces();
     use tcl_registry::native_compilation::NativeNamedInvocationProtocol as Protocol;
     use tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand as Word;
     use tcl_registry::native_instruction_plan::NativeNamedInvocationWord;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let context = NativeCompilationContext {
         mode: NativeCompilationMode::BytecodeObject,
@@ -155,9 +155,9 @@ fn info_errorstack_keeps_original_worker_and_wrong_arity_fallback() {
 
 #[test]
 fn dictionary_named_fallback_retains_worker_and_ordered_original_operands() {
-    crate::install_surfaces();
     use tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand as Word;
     use tcl_registry::native_instruction_plan::NativeNamedInvocationWord;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let context = NativeCompilationContext {
         mode: NativeCompilationMode::BytecodeObject,
@@ -245,9 +245,9 @@ fn dictionary_named_fallback_retains_worker_and_ordered_original_operands() {
 
 #[test]
 fn empty_string_map_identity_requires_original_worker_and_source() {
-    crate::install_surfaces();
     use tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand as Word;
     use tcl_registry::native_instruction_plan::NativeInstructionPlan;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let context = NativeCompilationContext {
         mode: NativeCompilationMode::BytecodeObject,
@@ -337,9 +337,9 @@ fn empty_string_map_identity_requires_original_worker_and_source() {
 
 #[test]
 fn string_map_dynamic_fallback_retains_worker_and_ordered_original_operands() {
-    crate::install_surfaces();
     use tcl_registry::native_compiler_word_projection::NativeCompilerWordOperand as Word;
     use tcl_registry::native_instruction_plan::NativeNamedInvocationWord;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let context = NativeCompilationContext {
         mode: NativeCompilationMode::BytecodeObject,

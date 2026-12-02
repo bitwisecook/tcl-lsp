@@ -25,6 +25,7 @@ use super::*;
 
 #[test]
 fn export_query_form_reports_the_pattern_list() {
+    crate::install_surfaces();
     // tclsh 8.6.16 / 9.0.4: `a b` (the regression that masked the -clear bug).
     assert_eq!(
         run("namespace eval e {namespace export a b}\nnamespace eval e {namespace export}"),
@@ -42,6 +43,7 @@ fn export_query_form_reports_the_pattern_list() {
 
 #[test]
 fn export_clear_really_clears() {
+    crate::install_surfaces();
     // tclsh 8.6.16 / 9.0.4: {}
     assert_eq!(
         run(
@@ -71,6 +73,7 @@ fn export_clear_really_clears() {
 
 #[test]
 fn only_the_first_word_is_the_export_flag() {
+    crate::install_surfaces();
     // The registry pins `max_leading_option_words: Some(1)`; C tests only
     // objv[1] (tclNamesp.c:3552). tclsh 8.6.16 / 9.0.4: `-clear x`.
     assert_eq!(
@@ -87,6 +90,7 @@ fn only_the_first_word_is_the_export_flag() {
 
 #[test]
 fn only_the_first_word_is_the_import_flag() {
+    crate::install_surfaces();
     let setup = "namespace eval s3 {namespace export q; proc q {} {return Q}}\n";
     // A trailing `-force` is an ordinary pattern, and an unqualified pattern
     // names no source namespace (tclsh 8.6.16 / 9.0.4).
@@ -123,6 +127,7 @@ fn only_the_first_word_is_the_import_flag() {
 
 #[test]
 fn namespace_import_rejects_self_and_unknown_sources() {
+    crate::install_surfaces();
     assert_eq!(
         run("namespace eval self {catch {namespace import ::self::*} m; set m}"),
         "import pattern \"::self::*\" tries to import from namespace \"self\" into itself"
@@ -138,6 +143,7 @@ fn namespace_import_rejects_self_and_unknown_sources() {
 /// alias so `namespace origin` still answers the source (tclsh 9.0.4-pinned).
 #[test]
 fn configuring_an_imported_ensemble_updates_the_origin() {
+    crate::install_surfaces();
     let setup = "namespace eval S {namespace export ens\n\
                  proc impl {} {return ORIG}\n\
                  proc impl2 {} {return NEW}\n\
@@ -169,6 +175,7 @@ fn configuring_an_imported_ensemble_updates_the_origin() {
 
 #[test]
 fn imported_ensemble_tracks_atomic_replacement_but_not_true_deletion() {
+    crate::install_surfaces();
     // Tcl_CreateObjCommand-style replacement keeps the source table token, so
     // an existing import observes the new implementation and retains its
     // provenance. Exact Tcl 9.0.4 oracle result.
@@ -217,6 +224,7 @@ fn imported_ensemble_tracks_atomic_replacement_but_not_true_deletion() {
 
 #[test]
 fn transitive_import_tracks_an_intermediate_replacement_and_deletion() {
+    crate::install_surfaces();
     // Replacing an imported binding turns that name into a real command token.
     // Its downstream imports immediately observe the new implementation and
     // origin; deleting that new source token then removes them. Exact Tcl
@@ -235,6 +243,7 @@ fn transitive_import_tracks_an_intermediate_replacement_and_deletion() {
 
 #[test]
 fn deleting_an_imported_intermediate_retires_its_downstream_imports() {
+    crate::install_surfaces();
     // A::p is still an imported command token here. Deleting it retires B::p,
     // which imports that immediate token, without retiring the upstream S::p
     // implementation. Exact Tcl 9.0.4 oracle result.
@@ -251,6 +260,7 @@ fn deleting_an_imported_intermediate_retires_its_downstream_imports() {
 
 #[test]
 fn import_delete_trace_can_reimport_the_same_origin_at_the_same_name() {
+    crate::install_surfaces();
     // The callback creates a new imported command token whose name and origin
     // equal the dying token's. Stable binding identity, rather than provenance
     // equality alone, keeps that replacement alive. Exact Tcl 9.0.4 oracle.
@@ -270,6 +280,7 @@ fn import_delete_trace_can_reimport_the_same_origin_at_the_same_name() {
 
 #[test]
 fn import_delete_retires_the_exact_generation_after_trace_relocation() {
+    crate::install_surfaces();
     // The delete callback can move the dying imported token. Retirement
     // follows its stable generation, including relocated trace sidecars, and
     // leaves neither spelling callable. Exact Tcl 9.0.4 oracle result.
@@ -309,6 +320,7 @@ fn import_delete_retires_the_exact_generation_after_trace_relocation() {
 
 #[test]
 fn source_deletion_refollows_generation_after_import_callbacks() {
+    crate::install_surfaces();
     // The imported binding's delete callback can rename the real source while
     // its import tree is retiring. Final source unlink resolves that original
     // generation again, so the moved command cannot survive. Exact Tcl 9.0.4
@@ -333,6 +345,7 @@ fn source_deletion_refollows_generation_after_import_callbacks() {
 
 #[test]
 fn import_tree_refollows_parent_generation_after_child_callbacks() {
+    crate::install_surfaces();
     // A transitive child's delete trace can relocate its parent import. The
     // depth-first retirement owner re-resolves the parent's generation after
     // returning from that child before unlinking it. Exact Tcl 9.0.4 oracle.
@@ -356,6 +369,7 @@ fn import_tree_refollows_parent_generation_after_child_callbacks() {
 
 #[test]
 fn real_delete_retires_the_exact_generation_after_trace_relocation() {
+    crate::install_surfaces();
     // A delete callback can rename the command token being deleted. C follows
     // that token's updated hash entry and removes the destination, while a
     // same-spelled replacement would remain a distinct generation. Exact Tcl
@@ -396,6 +410,7 @@ fn real_delete_retires_the_exact_generation_after_trace_relocation() {
 
 #[test]
 fn import_cascade_retires_the_relocated_generation_once() {
+    crate::install_surfaces();
     // Source deletion owns the complete import tree. An imported token moved
     // by its delete callback still dies at the new location, and its trace
     // fires only once. Exact Tcl 9.0.4 oracle results for retained-visible and
@@ -438,6 +453,7 @@ fn import_cascade_retires_the_relocated_generation_once() {
 
 #[test]
 fn imported_binding_delete_trace_runs_before_unlink_and_is_reentrant() {
+    crate::install_surfaces();
     // The imported binding remains in its namespace table while its delete
     // trace runs. Exact Tcl 9.0.4 oracle result.
     assert_eq!(
@@ -467,6 +483,7 @@ fn imported_binding_delete_trace_runs_before_unlink_and_is_reentrant() {
 
 #[test]
 fn import_delete_traces_are_depth_first_with_visible_ancestors() {
+    crate::install_surfaces();
     // Deleting imported A::p traces A first, then recursively B, while both
     // bindings remain visible through B's callback. Exact Tcl 9.0.4 oracle.
     assert_eq!(
@@ -519,6 +536,7 @@ fn import_delete_traces_are_depth_first_with_visible_ancestors() {
 
 #[test]
 fn namespace_import_rejects_a_cycle_before_mutating_the_graph() {
+    crate::install_surfaces();
     // Without -force, Tcl diagnoses the occupied destination before walking
     // the prospective source chain. The import graph is unchanged.
     assert_eq!(
@@ -566,6 +584,7 @@ fn namespace_import_rejects_a_cycle_before_mutating_the_graph() {
 
 #[test]
 fn import_created_by_a_source_delete_trace_joins_the_old_token_cascade() {
+    crate::install_surfaces();
     // The source remains importable during its delete trace. The resulting
     // alias references the dying token and is recursively retired afterwards.
     // Exact Tcl 9.0.4 oracle result.
@@ -583,6 +602,7 @@ fn import_created_by_a_source_delete_trace_joins_the_old_token_cascade() {
 
 #[test]
 fn imported_ensemble_keeps_source_identity_across_hide_and_expose() {
+    crate::install_surfaces();
     let setup = "proc tgt_old args {return OLD}
                  namespace eval S {
                      namespace ensemble create -command ::E -map {x ::tgt_old}
@@ -619,6 +639,7 @@ fn imported_ensemble_keeps_source_identity_across_hide_and_expose() {
 /// expectation below is tclsh 9.0.4- and 8.6.16-pinned.
 #[test]
 fn reconfiguring_an_ensemble_reaches_transitive_importers() {
+    crate::install_surfaces();
     let setup = "namespace eval S {\n\
                      namespace export e\n\
                      proc impl1 {args} {return OLD}\n\

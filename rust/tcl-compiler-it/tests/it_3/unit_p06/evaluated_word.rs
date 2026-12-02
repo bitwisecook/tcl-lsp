@@ -65,10 +65,10 @@ fn later_template_substitution_cannot_change_an_earlier_component() {
 
 #[test]
 fn script_admission_realm_depends_on_operand_evaluation_not_source_mapping() {
-    crate::install_surfaces();
     use tcl_compiler::command_binding::SourceAnalysisOptions;
     use tcl_dialect::model::InvocationRealm;
     use tcl_names::command::CommandAllocationSite;
+    crate::install_surfaces();
 
     let registry_context = tcl_registry::model::ingress::static_context_for("f5-irules");
     let registry = registry_context.commands();

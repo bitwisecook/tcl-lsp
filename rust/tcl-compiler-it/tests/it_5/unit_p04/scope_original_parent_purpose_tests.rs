@@ -19,9 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/scope/original_parent_purpose_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::scope::*;
 use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::Scope;
 
 #[test]
 fn original_variable_frames_and_aliases_keep_the_whole_parent_config() {

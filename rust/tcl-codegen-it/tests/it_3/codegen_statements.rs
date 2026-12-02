@@ -16,14 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#[allow(unused_imports)]
 use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
-#[allow(unused_imports)]
 use tcl_compiler::ir::Statement;
-#[allow(unused_imports)]
-use tcl_compiler::registry_invocation;
-#[allow(unused_imports)]
-use tcl_registry::hooks::InlineCodegenHookId;
 
 use tcl_compiler::expr_ast::ExprNode;
 use tcl_lexer::Span;
@@ -401,7 +395,7 @@ fn original_byte_commands_retain_exact_boundaries_and_restore_enclosing_source()
             &image.bytes()[command.span.as_range()]
         );
         assert_eq!(
-            instruction.source_span.map(|span| span.start()),
+            instruction.source_span.map(tcl_lexer::Span::start),
             Some(command.span.start())
         );
     }

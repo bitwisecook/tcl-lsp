@@ -64,6 +64,7 @@ fn calls(vm: &mut Vm) -> Vec<Vec<Vec<u8>>> {
 }
 #[test]
 fn constructor_and_method_frames_borrow_original_dispatch_children() {
+    crate::install_surfaces();
     for version in [
         tcl_dialect::TclVersion::V8_6,
         tcl_dialect::TclVersion::V9_0,
@@ -105,6 +106,7 @@ fn constructor_and_method_frames_borrow_original_dispatch_children() {
 }
 #[test]
 fn next_nextto_and_destructor_frames_use_native_invocation_vectors() {
+    crate::install_surfaces();
     for version in [
         tcl_dialect::TclVersion::V8_6,
         tcl_dialect::TclVersion::V9_0,

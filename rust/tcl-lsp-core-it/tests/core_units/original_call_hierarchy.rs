@@ -508,7 +508,10 @@ fn original_root_call_reborrows_head_and_conditional_external_header() {
                 ..documents[1]
             },
         ];
-        assert!(prepare(documents[0].uri, 0, 0, &duplicates, None).is_empty());
+        assert_eq!(
+            prepare(documents[0].uri, 0, 0, &duplicates, None),
+            [] as [tcl_lsp_core::call_hierarchy::CallHierarchyItem; 0]
+        );
         let stale = [
             documents[0],
             OriginalCallDocument {
@@ -516,6 +519,9 @@ fn original_root_call_reborrows_head_and_conditional_external_header() {
                 ..documents[1]
             },
         ];
-        assert!(prepare(documents[0].uri, 0, 0, &stale, None).is_empty());
+        assert_eq!(
+            prepare(documents[0].uri, 0, 0, &stale, None),
+            [] as [tcl_lsp_core::call_hierarchy::CallHierarchyItem; 0]
+        );
     }
 }

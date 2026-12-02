@@ -78,15 +78,6 @@ macro_rules! eprintln {
     };
 }
 
-#[cfg(test)]
-macro_rules! println {
-    ($($arg:tt)*) => {
-        if ::tcl_runtime_api::diagnostic_output::host_diagnostics_enabled() {
-            ::std::println!($($arg)*);
-        }
-    };
-}
-
 pub mod alias;
 pub mod allocated_instance;
 pub mod analyser;

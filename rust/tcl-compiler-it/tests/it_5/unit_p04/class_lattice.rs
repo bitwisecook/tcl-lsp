@@ -66,7 +66,7 @@ fn classify_constructor_in_index() {
             assert_eq!(classes.iter().collect::<Vec<_>>(), ["::Foo"]);
             assert!(method_known);
         }
-        v => panic!("{v:?}"),
+        v @ DispatchVerdict::Abstain(_) => panic!("{v:?}"),
     }
 }
 

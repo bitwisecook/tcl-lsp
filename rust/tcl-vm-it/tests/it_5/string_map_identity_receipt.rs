@@ -126,6 +126,7 @@ fn eval(vm: &mut Vm, source: &str) -> (Code, String) {
 
 #[test]
 fn empty_map_retains_subject_identity_and_worker_guard() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(profile, Box::new(std::io::sink()));
     let emitted = Rc::new(RefCell::new(Vec::new()));
@@ -195,6 +196,7 @@ fn empty_map_retains_subject_identity_and_worker_guard() {
 
 #[test]
 fn empty_map_keeps_selected_worker_during_subject_evaluation() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(profile, Box::new(std::io::sink()));
     let emitted = Rc::new(RefCell::new(Vec::new()));
@@ -249,6 +251,7 @@ fn empty_map_keeps_selected_worker_during_subject_evaluation() {
 
 #[test]
 fn empty_map_private_identity_and_subject_error() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(profile, Box::new(std::io::sink()));
     let emitted = Rc::new(RefCell::new(Vec::new()));
@@ -292,6 +295,7 @@ fn empty_map_private_identity_and_subject_error() {
 
 #[test]
 fn empty_map_retained_handle_observes_worker_execution_trace() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(profile, Box::new(std::io::sink()));
     let emitted = Rc::new(RefCell::new(Vec::new()));

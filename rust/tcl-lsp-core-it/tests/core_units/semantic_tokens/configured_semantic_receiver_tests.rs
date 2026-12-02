@@ -204,13 +204,13 @@ fn actual_implicit_self_colours_require_the_sole_original_variable_word() {
 
 #[test]
 fn implicit_receiver_colours_use_the_selected_explicit_variable_role() {
-    super::super::install_surfaces();
     use tcl_registry::definer::{DefinitionBodyGrammar, ITCL_GRAMMAR};
     const GRAMMAR: DefinitionBodyGrammar = DefinitionBodyGrammar {
         implicit_vars: &["receiver", "options"],
         implicit_receiver_vars: &["receiver", "hidden"],
         ..ITCL_GRAMMAR
     };
+    super::super::install_surfaces();
     let source = concat!(
         "source_class C {\n",
         "method m {} {}\n",
@@ -292,9 +292,12 @@ fn actual_loop_collection_names_follow_the_retained_brace_configuration() {
         .data
     };
     let nested = tokens(source, &current);
-    assert!(!nested.is_empty());
+    assert_ne!(nested, [] as [u32; 0]);
     config.braced_var = tcl_dialect::BracedVarStyle::FirstClose;
     let first_close = analyse(source, config, false);
     assert_ne!(nested, tokens(source, &first_close));
-    assert!(tokens("foreach out ${a{b}c}Suffix {}", &current).is_empty());
+    assert_eq!(
+        tokens("foreach out ${a{b}c}Suffix {}", &current),
+        [] as [u32; 0]
+    );
 }

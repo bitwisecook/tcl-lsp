@@ -121,6 +121,7 @@ fn assert_phase(vm: &mut tcl_vm::Vm, source: &[u8], rows: &str, label: &str, con
 
 #[test]
 fn original_command_holder_source_controls_match_all_native_providers() {
+    crate::install_surfaces();
     // Native proof: naming.namespace.original-command-holder-routing
     // docs/design/analysis/name-resolution-proofs/namespace-original-command-holder-routing.md
     // Source completion agreement supplies no actual command-table receipt.
@@ -183,6 +184,7 @@ macro_rules! ensemble_rows {
 
 #[test]
 fn original_ensemble_holder_source_controls_match_all_native_providers() {
+    crate::install_surfaces();
     // Native proof: naming.ensemble.original-command-holder-routing
     // docs/design/analysis/name-resolution-proofs/ensemble-original-command-holder-routing.md
     // Original source, prelude and query evaluations remain independent. Public
@@ -262,6 +264,7 @@ macro_rules! jim_library_rows {
 
 #[test]
 fn original_jim_namespace_library_sources_match_all_native_provider_results() {
+    crate::install_surfaces();
     // Native proof: naming.namespace.jim-original-scripted-helper-availability-and-forwarding
     // docs/design/analysis/name-resolution-proofs/namespace-jim-original-scripted-helper-availability-and-forwarding.md
     // These whole original sources compare public results, including actual
@@ -326,6 +329,7 @@ macro_rules! rooted_factory_rows {
 
 #[test]
 fn original_jim_ensemble_sources_match_all_native_rooted_public_results() {
+    crate::install_surfaces();
     // Native proof: naming.namespace.jim-original-scripted-ensemble-publication-with-rooted-result
     // docs/design/analysis/name-resolution-proofs/namespace-jim-original-scripted-ensemble-publication-with-rooted-result.md
     // Exact originals expose only callable publication and selector/option results.

@@ -56,6 +56,7 @@ fn root_context(vm: &mut Vm) {
 
 #[test]
 fn ordinary_tcl_after_keeps_its_global_callback_frame() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm_with_output(Box::new(std::io::sink()));
     vm.set_compiler(Box::new(
         tcl_codegen::compile_service::BytecodeCompileService::default(),
@@ -82,6 +83,7 @@ impl NativeCommand for Capture {
 
 #[test]
 fn retained_frame_rejects_reused_levels_foreign_vms_and_deleted_interpreters() {
+    crate::install_surfaces();
     let mut original = vm();
     let mut foreign = vm();
     let captured = Rc::new(RefCell::new(None));
@@ -118,6 +120,7 @@ fn retained_frame_rejects_reused_levels_foreign_vms_and_deleted_interpreters() {
 
 #[test]
 fn scheduled_connection_uses_original_renamed_coroutine_and_expires_on_deletion() {
+    crate::install_surfaces();
     let mut vm = vm();
     eval(
         &mut vm,
@@ -149,6 +152,7 @@ fn scheduled_connection_uses_original_renamed_coroutine_and_expires_on_deletion(
 
 #[test]
 fn timer_cancellation_reentrancy_and_rule_replacement_are_deterministic() {
+    crate::install_surfaces();
     let mut vm = vm();
     root_context(&mut vm);
     eval(
@@ -187,6 +191,7 @@ impl NativeCommand for EchoOriginal {
 
 #[test]
 fn retained_callback_and_timer_execute_the_original_non_unicode_source() {
+    crate::install_surfaces();
     let mut vm = vm();
     vm.register_native_command("echo_original", Rc::new(EchoOriginal));
     let source = Value::from_native_string_bytes(b"echo_original \xff\0tail".as_slice());
@@ -210,6 +215,7 @@ fn retained_callback_and_timer_execute_the_original_non_unicode_source() {
 
 #[test]
 fn retained_activation_policy_includes_the_authored_name_provider() {
+    crate::install_surfaces();
     let mut vm = vm();
     let source = tcl_dialect::DialectProfile::irules();
     let host = tcl_vm::test_support::profile("tcl9.0");
@@ -236,6 +242,7 @@ impl NativeCommand for Abrupt {
 
 #[test]
 fn scheduled_guest_options_and_host_refusal_remain_separate() {
+    crate::install_surfaces();
     let mut vm = vm();
     root_context(&mut vm);
     let result = Value::from_string_bytes(b"raw \xff\0result".as_slice());
@@ -285,6 +292,7 @@ fn scheduled_guest_options_and_host_refusal_remain_separate() {
 
 #[test]
 fn cancellation_cannot_remove_another_workers_timer() {
+    crate::install_surfaces();
     let mut vm = vm();
     let enter = "::tmm::_timer_rule_loaded {}; ::tmm::_timer_context_enter RULE_INIT {}";
     eval(&mut vm, "interp create one; interp create two");

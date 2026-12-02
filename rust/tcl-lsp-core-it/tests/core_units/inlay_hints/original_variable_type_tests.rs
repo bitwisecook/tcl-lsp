@@ -82,13 +82,13 @@ fn original_type_hints_match_exact_ssa_cells_without_reporting_variable_maps() {
 
 #[test]
 fn original_type_hints_keep_local_frames_and_alias_targets_separate() {
-    super::super::install_surfaces();
     fn clear(scope: &mut Scope) {
         scope.variables.clear();
         for child in &mut scope.children {
             clear(child);
         }
     }
+    super::super::install_surfaces();
 
     let source = "set shared 7\nproc first {} {set value 42; global shared; set shared 8}\nproc second {} {set value TEXT}\nfirst; second\n";
     let mut analysis = Analyser::new().analyse(source, "tcl8.6").clone();

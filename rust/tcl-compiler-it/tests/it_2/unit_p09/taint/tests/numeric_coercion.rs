@@ -67,8 +67,8 @@ fn branch_nested_sink_uses_retained_expression_and_read_owners() {
 /// `emit_branch_condition_warnings` is what covers them.
 #[test]
 fn t100_fires_for_tainted_if_condition() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "proc f {} {\n  set x [gets stdin]\n  if {$x + 1 > 5} {\n    puts big\n  }\n}\n";
     let cu =
@@ -90,8 +90,8 @@ fn t100_fires_for_tainted_if_condition() {
 /// TP: the same hazard through `while` and `for` conditions.
 #[test]
 fn t100_fires_for_tainted_while_and_for_conditions() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     for (release, registry) in release_registries() {
         for source in [
             "proc f {} {\n  set x [gets stdin]\n  while {$x < 10} {\n    incr x\n  }\n}\n",
@@ -117,8 +117,8 @@ fn t100_fires_for_tainted_while_and_for_conditions() {
 /// every variable indiscriminately.
 #[test]
 fn t100_silent_for_string_only_if_condition() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source =
         "proc f {} {\n  set x [gets stdin]\n  if {$x eq \"admin\"} {\n    puts ok\n  }\n}\n";
@@ -150,8 +150,8 @@ fn t100_silent_for_string_only_if_condition() {
 /// string `0x10`, never coerced to 16.
 #[test]
 fn t100_silent_for_switch_arms_on_a_tainted_subject() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     for mode in ["--", "-exact --", "-glob --", "-regexp --"] {
         let source = format!(
@@ -261,8 +261,8 @@ fn t100_silent_for_switch_integer_without_a_coerced_tainted_word() {
 /// whole answer here too.
 #[test]
 fn t100_silent_for_a_switch_on_a_tainted_array_element() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "proc f {} {\n  array set a [list k [gets stdin]]\n  \
                       switch -- $a(k) {\n    status { puts ok }\n    \
@@ -281,8 +281,8 @@ fn t100_silent_for_a_switch_on_a_tainted_array_element() {
 /// coercing operator inside it.
 #[test]
 fn t100_still_fires_for_a_tainted_operand_in_an_unparsed_expr() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let source = "proc f {} {\n  set x [gets stdin]\n  expr {$x + 1}\n}\n";
@@ -303,8 +303,8 @@ fn t100_still_fires_for_a_tainted_operand_in_an_unparsed_expr() {
 /// call's own sink classification already covers independently.
 #[test]
 fn t100_expr_operand_message_not_raised_for_var_only_in_nested_command_sub() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     // `string length` is a sanitiser (fixed numeric return) and not a
     // sink, so the nested call itself raises nothing either — isolating
@@ -324,8 +324,8 @@ fn t100_expr_operand_message_not_raised_for_var_only_in_nested_command_sub() {
 /// raises T100 when that nested command is *itself* a sink.
 #[test]
 fn t100_fires_when_nested_command_sub_is_itself_a_sink() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     for (release, registry) in release_registries() {
         let source = "proc f {} {\n  set x [gets stdin]\n  if {[exec $x] eq \"ok\"} {\n    puts ok\n  }\n}\n";
         let cu = CompilationUnit::build_for(source, &registry, false)
@@ -343,8 +343,8 @@ fn t100_fires_when_nested_command_sub_is_itself_a_sink() {
 /// stands in for the ternary as a whole in the parent operator.
 #[test]
 fn t100_fires_for_tainted_var_through_ternary_branch_in_coercing_context() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "proc f {c} {\n  set x [gets stdin]\n  if {($c ? $x : 0) + 1 > 5} {\n    puts big\n  }\n}\n";
     let cu =
@@ -360,8 +360,8 @@ fn t100_fires_for_tainted_var_through_ternary_branch_in_coercing_context() {
 /// the ternary's own surrounding context.
 #[test]
 fn t100_fires_for_tainted_var_in_ternary_condition() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source =
         "proc f {} {\n  set x [gets stdin]\n  if {$x ? \"a\" : \"b\"} {\n    puts ok\n  }\n}\n";

@@ -161,7 +161,8 @@ fn tool_list_result(tools: Vec<Tool>, supports_cache_hints: bool) -> ListToolsRe
 const WORKER_STACK_SIZE: usize = 64 * 1024 * 1024;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
     tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .thread_stack_size(WORKER_STACK_SIZE)
@@ -173,6 +174,13 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     let service = TclMcp.serve(stdio()).await?;
     service.waiting().await?;
     Ok(())
+}
+
+/// Install the shipped surfaces and Jim's, as the binary does, before a test's first registry read.
+#[cfg(test)]
+pub(crate) fn install_surfaces() {
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the surface set installs");
 }
 
 #[cfg(test)]
@@ -210,6 +218,7 @@ mod protocol_tests {
 
     #[test]
     fn tool_failures_and_refusals_have_distinct_wire_results() {
+        crate::install_surfaces();
         for (name, args) in [
             (
                 "analyze",
@@ -234,6 +243,7 @@ mod protocol_tests {
 
     #[test]
     fn facts_and_diagnostics_share_the_lone_cr_line_model() {
+        crate::install_surfaces();
         let args = json!({"source": "set x 1\rproc p {} { set }", "dialect": "tcl9.0"});
         let (_, facts) = wire_payload("symbols", &args);
         let (_, diagnostics) = wire_payload("analyze", &args);
@@ -256,6 +266,7 @@ mod protocol_tests {
     #[test]
     fn package_release_gates_survive_the_mcp_wire_on_the_pinned_ladder() {
         use tcl_dialect::TclVersion;
+        crate::install_surfaces();
 
         // On the pinned Tcl interpreters, these commands first succeed on
         // 8.5, 8.6 and 9.0 respectively. Tcl 8.4 provides Tcl 8.4 while its
@@ -304,6 +315,7 @@ mod protocol_tests {
 
     #[test]
     fn written_tcl_requirements_set_only_their_guaranteed_floor_on_the_wire() {
+        crate::install_surfaces();
         for (dialect, requirement, warns) in [
             ("tcl8.4", "-exact Tcl {09.0b1}", true),
             ("tcl8.6", "-exact Tcl {09.0b1}", false),
@@ -343,6 +355,7 @@ mod protocol_tests {
 
     #[test]
     fn tool_results_include_build_provenance() {
+        crate::install_surfaces();
         let args = json!({"source": "set answer 42", "dialect": "tcl8.6"});
         let expected = tools::run_tool("analyze", &args).unwrap();
         for (name, is_error, payload) in [

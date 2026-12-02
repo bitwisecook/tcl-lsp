@@ -24,6 +24,7 @@ use tcl_vm::Namespaces;
 
 #[test]
 fn native_double_strings_observe_precision_only_until_first_materialisation() {
+    crate::install_surfaces();
     let source = "set tcl_precision 12; set x 1.0; set d [expr {$x/3}]; set tcl_precision 4; set first [list $d]; set tcl_precision 12; set second [list $d]; set e [expr {$x/3}]; expr {$e+0}; set tcl_precision 4; set third [list $e]; list $first $second $third";
     for profile in variable_link_profiles() {
         let mut vm = crate::fixture::interpreter(profile);
@@ -51,6 +52,7 @@ fn native_double_strings_observe_precision_only_until_first_materialisation() {
 
 #[test]
 fn native_scan_and_binary_fields_preserve_lazy_double_representations() {
+    crate::install_surfaces();
     let cases = [
         (
             "set tcl_precision 4; set d [expr {1.0/3}]; binary scan [binary format d $d] d copy; set tcl_precision 12; list $d $copy",
@@ -96,6 +98,7 @@ fn native_scan_and_binary_fields_preserve_lazy_double_representations() {
 
 #[test]
 fn native_precision_observer_follows_storage_and_validates_writes() {
+    crate::install_surfaces();
     let cases = [
         (
             "set tcl_precision 12; proc localPrecision {} {set tcl_precision 4; expr {1.0/3}}; localPrecision",
@@ -138,6 +141,7 @@ fn native_precision_observer_follows_storage_and_validates_writes() {
 
 #[test]
 fn native_precision_array_trace_runs_before_element_callbacks() {
+    crate::install_surfaces();
     let cases = [
         (
             "set tcl_precision 12; unset tcl_precision; set tcl_precision(x) 12; upvar 0 tcl_precision(x) p; set p 4; set d [expr {1.0/3}]; list $d $p $tcl_precision(x)",
@@ -176,6 +180,7 @@ fn native_precision_array_trace_runs_before_element_callbacks() {
 
 #[test]
 fn native_precision_is_shared_with_children_and_survives_unset() {
+    crate::install_surfaces();
     let source = "set tcl_precision 4; set x 1.0; set d [expr {$x/7}]; set child [interp create]; $child eval {set tcl_precision 12}; set result [list $tcl_precision $d]; interp delete $child; unset tcl_precision; list $result [info exists tcl_precision] $tcl_precision";
     for version in [
         tcl_dialect::TclVersion::V8_4,
@@ -203,6 +208,7 @@ fn native_precision_is_shared_with_children_and_survives_unset() {
 
 #[test]
 fn variable_links_follow_authored_dialect_lifetimes() {
+    crate::install_surfaces();
     let cases = [
         (
             "set x OLD; upvar 0 x y; unset x; set y NEW; list $x $y",
@@ -269,6 +275,7 @@ fn variable_links_follow_authored_dialect_lifetimes() {
 
 #[test]
 fn variable_link_target_rebinding_and_materialisation_follow_the_policy() {
+    crate::install_surfaces();
     let cases = [
         (
             "set x OLD; set z NEW; upvar 0 x a; upvar 0 a b; upvar 0 z a; list $a $b",
@@ -346,6 +353,7 @@ fn variable_link_vm(profile: &'static tcl_dialect::DialectProfile) -> Vm {
 
 #[test]
 fn namespace_var_enumeration_uses_the_exact_retained_token() {
+    crate::install_surfaces();
     let mut vm = compiled_vm();
     assert_eq!(
         eval_value(

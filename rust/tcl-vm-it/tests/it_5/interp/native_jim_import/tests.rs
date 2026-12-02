@@ -48,6 +48,7 @@ fn observed(vm: &mut Vm, phase: &str, label: &str, input: &str) {
 
 #[test]
 fn public_import_matches_recorded_alias_chain_completions() {
+    crate::install_surfaces();
     for label in ["SIMPLE", "ALIAS", "DEEP_ALIAS", "EMPTY", "EMPTY_REST"] {
         let input = CASES
             .lines()
@@ -80,6 +81,7 @@ fn public_import_matches_recorded_alias_chain_completions() {
 
 #[test]
 fn repeated_alias_walk_refuses_where_jimsh_never_returns() {
+    crate::install_surfaces();
     let observation = include_str!(
         "../../../../../../runtime/rust/tests/data/native_jim_import_source_completion/cycle-observation-20261015.tsv"
     );
@@ -123,6 +125,7 @@ fn repeated_alias_walk_refuses_where_jimsh_never_returns() {
 
 #[test]
 fn each_candidate_walk_starts_fresh() {
+    crate::install_surfaces();
     let mut vm = jim();
     let completion = vm
         .eval_source(

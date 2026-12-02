@@ -19,16 +19,9 @@
 //! Moved from `tcl-compiler/src/analyser/class_hierarchy/original_metadata.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::MemberSide;
 mod tests {
 
-    use std::collections::HashMap;
-    use tcl_compiler::analyser::AnalysisResult;
-    use tcl_compiler::analyser::ClassDef;
-    use tcl_compiler::analyser::MemberSide;
     use tcl_compiler::analyser::class_hierarchy::original_metadata::*;
-    use tcl_compiler::analyser::types::OriginalSourceClassRelationKind;
-    use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
 
     use tcl_compiler::analyser::Analyser;
 
@@ -76,16 +69,6 @@ mod tests {
     }
 }
 
-mod record_owner_tests {
+mod record_owner_tests {}
 
-    use tcl_compiler::analyser::MemberSide;
-
-    use tcl_compiler::analyser::Analyser;
-}
-
-mod registry_provider_tests {
-
-    use tcl_compiler::analyser::MemberSide;
-
-    use tcl_compiler::analyser::{Analyser, MetaclassProvenance};
-}
+mod registry_provider_tests {}

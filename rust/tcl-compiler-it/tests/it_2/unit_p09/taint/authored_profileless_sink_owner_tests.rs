@@ -32,5 +32,8 @@ fn present_profileless_source_sink_owner_is_terminal_before_legacy_metadata() {
         "the selected profileless eval sink reports its tainted operand"
     );
     let clean = CompilationUnit::build_for("set x SAFE\neval $x", &registry, false);
-    assert!(crate::unit_p09::taint::taint_codes(&clean, &registry).is_empty());
+    assert_eq!(
+        crate::unit_p09::taint::taint_codes(&clean, &registry),
+        [] as [tcl_core_types::DiagCode; 0]
+    );
 }

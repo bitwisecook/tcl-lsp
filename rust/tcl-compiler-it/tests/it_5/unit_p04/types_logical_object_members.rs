@@ -20,7 +20,6 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::*;
 
 #[test]
 fn logical_object_names_and_masks_require_the_current_selected_state() {

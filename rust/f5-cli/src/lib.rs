@@ -642,3 +642,9 @@ fn dispatch_query(command: &Command) -> anyhow::Result<u8> {
         },
     )
 }
+
+/// Install the shipped surfaces, as the binary does, before a test's first registry read.
+#[cfg(test)]
+pub(crate) fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
+}

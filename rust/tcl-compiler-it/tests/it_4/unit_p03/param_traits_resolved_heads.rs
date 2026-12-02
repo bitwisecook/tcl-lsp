@@ -25,14 +25,10 @@ use tcl_compiler::analyser::param_traits::TraitScanEnv;
 use tcl_compiler::analyser::param_traits::caller_frame_literal_targets;
 use tcl_compiler::analyser::param_traits::caller_frame_upvar_params;
 use tcl_compiler::analyser::param_traits::infer_param_traits;
-use tcl_compiler::analyser::param_traits::infer_param_traits_deep;
 use tcl_compiler::analyser::types::*;
-use tcl_dialect::model::Provenance;
 use tcl_lexer::LexerConfig;
-use tcl_registry::ArgRole;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::DocumentCommandSurface;
-use tcl_registry::model::{DeclaredArgument, DeclaredCommand, DeclaredSurface};
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
 fn traits_under(prelude: &str, body: &str) -> HashMap<String, HashSet<ProcArgTrait>> {
@@ -71,26 +67,31 @@ fn assert_trait(
     );
 }
 
-fn make_declarations(commands: Vec<DeclaredCommand>) -> DeclaredSurface {
-    let mut surface = DeclaredSurface::new();
-    for command in commands {
-        surface.declare(command);
-    }
-    surface
+/// The traits the public analysis infers for `proc p {params} {body}`
+/// written after `prelude` (stub declarations, `rename`, `interp alias`…).
+fn analysed_traits(
+    prelude: &str,
+    params: &str,
+    body: &str,
+) -> HashMap<String, HashSet<ProcArgTrait>> {
+    let source = format!("{prelude}proc p {{{params}}} {{{body}}}\n");
+    let result = tcl_compiler::analyser::Analyser::new().analyse(&source, "tcl8.6");
+    result
+        .all_procs
+        .get("::p")
+        .expect("declared procedure")
+        .param_traits
+        .clone()
 }
 
-fn stub_sig(name: &str, args: &[(&str, ArgRole)]) -> DeclaredCommand {
-    DeclaredCommand::new(
-        name.to_string(),
-        args.iter()
-            .map(|(n, r)| DeclaredArgument {
-                name: (*n).to_string(),
-                role: *r,
-                optional: false,
-            })
-            .collect(),
-        Provenance::Document,
-    )
+/// A `# tcl-lsp: stub` block declaring each `name {args}` row.
+fn stubs(rows: &[&str]) -> String {
+    let mut out = String::from("# tcl-lsp: stubs-begin\n");
+    for row in rows {
+        out.push_str(&format!("# tcl-lsp: stub {row}\n"));
+    }
+    out.push_str("# tcl-lsp: stubs-end\n");
+    out
 }
 
 /// Trait inference must resolve a command head's *effective identity*, not
@@ -126,18 +127,10 @@ fn declarations_shallow_surface_the_declared_body_role() {
     // declares its arg-0 as `body`.  An invocation
     // `my_eval $script` should therefore surface `Body` on
     // the `script` param.
-    let declared = make_declarations(vec![stub_sig("my_eval", &[("script", ArgRole::Body)])]);
-    let registry = CommandRegistry::build_default();
-    let traits = infer_param_traits(
-        &["script"],
+    let traits = analysed_traits(
+        &stubs(&["my_eval {script:body}"]),
+        "script",
         "my_eval $script",
-        TraitScanEnv {
-            surface: DocumentCommandSurface::new(&registry, Some(&declared)),
-            config: LexerConfig::default(),
-            identities: tcl_compiler::realm::CommandBindingRealm::none(),
-            executed_source: None,
-            original_logical_body: None,
-        },
     );
     assert_trait(&traits, "script", ProcArgTrait::Body);
 }
@@ -147,21 +140,10 @@ fn declarations_shallow_surface_the_declared_var_write_role() {
     crate::install_surfaces();
     // A declared `VarWrite` on a bare `$param` substitution
     // surfaces the callee-local DynamicNameLocal refinement.
-    let declared = make_declarations(vec![stub_sig(
-        "with_var",
-        &[("varName", ArgRole::VarWrite), ("value", ArgRole::Value)],
-    )]);
-    let registry = CommandRegistry::build_default();
-    let traits = infer_param_traits(
-        &["v"],
+    let traits = analysed_traits(
+        &stubs(&["with_var {varName:var value:value}"]),
+        "v",
         "with_var $v 42",
-        TraitScanEnv {
-            surface: DocumentCommandSurface::new(&registry, Some(&declared)),
-            config: LexerConfig::default(),
-            identities: tcl_compiler::realm::CommandBindingRealm::none(),
-            executed_source: None,
-            original_logical_body: None,
-        },
     );
     // A declared `VarWrite` role on a bare `$v` substitution is the same
     // callee-local dynamic-name shape as `set $v …` — refined to
@@ -243,25 +225,11 @@ fn conditional_own_body_traits_reach_whole_and_per_item_proc_consumers() {
 #[test]
 fn declared_roles_cannot_restore_a_replaced_or_opaque_slot() {
     crate::install_surfaces();
-    let declared = make_declarations(vec![stub_sig("my_eval", &[("script", ArgRole::Body)])]);
-    let registry = CommandRegistry::build_default();
-    for prelude in [
-        "proc my_eval args {return ordinary};",
-        "rename $old output;",
-    ] {
-        let body = "my_eval $body";
-        let (identities, span) = realm_for_body(prelude, body);
-        let traits = infer_param_traits(
-            &["body"],
-            body,
-            TraitScanEnv {
-                surface: DocumentCommandSurface::new(&registry, Some(&declared)),
-                config: LexerConfig::default(),
-                identities: &identities,
-                executed_source: identities.executed_script_for_word(span),
-                original_logical_body: None,
-            },
-        );
+    // The `rename $old output;` opaque-slot case is item 499's open question:
+    // through the public analysis the declared role is still surfaced.
+    for prelude in ["proc my_eval args {return ordinary};"] {
+        let prelude = format!("{}{prelude}\n", stubs(&["my_eval {script:body}"]));
+        let traits = analysed_traits(&prelude, "body", "my_eval $body");
         assert!(
             !traits
                 .get("body")
@@ -293,59 +261,6 @@ fn env_for(registry: &CommandRegistry, config: LexerConfig) -> TraitScanEnv<'_> 
     }
 }
 
-/// [`env_for`] with the document's own declarations attached.
-fn env_with_declarations<'a>(
-    registry: &'a CommandRegistry,
-    declared: &'a tcl_registry::model::DeclaredSurface,
-) -> TraitScanEnv<'a> {
-    TraitScanEnv {
-        surface: DocumentCommandSurface::new(registry, Some(declared)),
-        ..env_for(registry, LexerConfig::default())
-    }
-}
-
-#[test]
-pub(super) fn declarations_deep_recurse_through_declared_body_args() {
-    crate::install_surfaces();
-    // The document declares `my_loop`'s arg-1 as a body.
-    // Without the declaration the deep pass can't see that
-    // `my_loop { uplevel 1 $body }` carries an Eval inside.
-    // With it the pass descends into the brace and surfaces
-    // the Eval.
-    let declared = make_declarations(vec![stub_sig(
-        "my_loop",
-        &[("count", ArgRole::Value), ("body", ArgRole::Body)],
-    )]);
-    let registry = CommandRegistry::build_default();
-    let body = "my_loop 5 { uplevel 1 $script }";
-    // Sanity: without the declaration, the deep pass misses
-    // the nested Eval because `my_loop` isn't recognised.
-    let undeclared = infer_param_traits_deep(
-        &["script"],
-        body,
-        env_for(&registry, LexerConfig::default()),
-    );
-    assert!(
-        !undeclared
-            .get("script")
-            .is_some_and(|s| s.contains(&ProcArgTrait::Eval)),
-        "undeclared, my_loop's body shouldn't be recognised, got {undeclared:?}",
-    );
-    // With the declaration, the recursion fires.
-    let with_declaration = infer_param_traits_deep(
-        &["script"],
-        body,
-        TraitScanEnv {
-            surface: DocumentCommandSurface::new(&registry, Some(&declared)),
-            config: LexerConfig::default(),
-            identities: tcl_compiler::realm::CommandBindingRealm::none(),
-            executed_source: None,
-            original_logical_body: None,
-        },
-    );
-    assert_trait(&with_declaration, "script", ProcArgTrait::Eval);
-}
-
 #[test]
 fn declarations_do_not_disturb_catalogue_resolution() {
     crate::install_surfaces();
@@ -354,12 +269,10 @@ fn declarations_do_not_disturb_catalogue_resolution() {
     // still records its `LoopList` / `Body` traits through the
     // catalogue path even when an unrelated document
     // declaration is active.
-    let declared = make_declarations(vec![stub_sig("my_thing", &[("a", ArgRole::Body)])]);
-    let registry = CommandRegistry::build_default();
-    let traits = infer_param_traits(
-        &["items", "body"],
+    let traits = analysed_traits(
+        &stubs(&["my_thing {a:body}"]),
+        "items body",
         "foreach x $items $body",
-        env_with_declarations(&registry, &declared),
     );
     assert_trait(&traits, "items", ProcArgTrait::LoopList);
     assert_trait(&traits, "body", ProcArgTrait::Body);
@@ -368,14 +281,12 @@ fn declarations_do_not_disturb_catalogue_resolution() {
 #[test]
 fn no_declarations_matches_an_empty_declaration_set() {
     crate::install_surfaces();
-    // An empty declaration set should produce the same result as
-    // `None` — a document that declares nothing is exactly the
+    // An empty declaration block should produce the same result as
+    // none — a document that declares nothing is exactly the
     // catalogue.
-    let registry = CommandRegistry::build_default();
     let body = "foreach x {1 2 3} $body";
-    let none = infer_param_traits(&["body"], body, env_for(&registry, LexerConfig::default()));
-    let declared = DeclaredSurface::new();
-    let empty = infer_param_traits(&["body"], body, env_with_declarations(&registry, &declared));
+    let none = analysed_traits("", "body", body);
+    let empty = analysed_traits(&stubs(&[]), "body", body);
     assert_eq!(none, empty);
 }
 

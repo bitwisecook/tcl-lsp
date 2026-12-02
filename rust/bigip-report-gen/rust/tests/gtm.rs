@@ -87,6 +87,7 @@ fn model() -> J {
 
 #[test]
 fn gtm_objects_are_projected() {
+    crate::install_surfaces();
     let m = model();
     let gtm = &m["devices"].as_array().unwrap()[0];
 
@@ -121,6 +122,7 @@ fn gtm_objects_are_projected() {
 
 #[test]
 fn gtm_device_role_is_detected() {
+    crate::install_surfaces();
     let m = model();
     let devs = m["architecture"]["devices"].as_array().unwrap();
     assert_eq!(devs[0]["role"], "gtm", "the GTM device is inferred as gtm");
@@ -129,6 +131,7 @@ fn gtm_device_role_is_detected() {
 
 #[test]
 fn gtm_fronts_ltm_link_is_detected() {
+    crate::install_surfaces();
     let m = model();
     let links = m["architecture"]["links"].as_array().unwrap();
     assert_eq!(links.len(), 1, "GTM -> LTM");
@@ -143,4 +146,10 @@ fn gtm_fronts_ltm_link_is_detected() {
     let devs = m["architecture"]["devices"].as_array().unwrap();
     assert_eq!(devs[0]["tier"], 0);
     assert_eq!(devs[1]["tier"], 1);
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

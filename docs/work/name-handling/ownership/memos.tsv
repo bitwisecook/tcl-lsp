@@ -23,7 +23,6 @@ rust/tcl-compiler/src/command_binding.rs	analysis-memo	SourceBindingPoint:OnceLo
 rust/tcl-compiler/src/command_binding.rs	analysis-memo	SourceHeadProjectionCache:Mutex	-	1
 rust/tcl-compiler/src/command_binding.rs	analysis-memo	SourceLookupSnapshot:OnceLock	-	1
 rust/tcl-compiler/src/command_binding.rs	analysis-memo	SourceLookupSnapshot:thread_local	-	1
-rust/tcl-compiler/src/command_binding/command_observers.rs	analysis-memo	<module>:thread_local	-	1
 rust/tcl-compiler/src/command_binding/conditional_body.rs	analysis-memo	LIMIT:thread_local	-	1
 rust/tcl-compiler/src/command_binding/conditional_source.rs	analysis-memo	MEMO:OnceLock	-	1
 rust/tcl-compiler/src/command_binding/conditional_source/region.rs	analysis-memo	MEMO:OnceLock	-	3
@@ -63,8 +62,7 @@ rust/tcl-compiler/src/command_binding/root_owner_work.rs	analysis-memo	NAMES:thr
 rust/tcl-compiler/src/command_binding/shared_inventory.rs	analysis-memo	DerivedIndexes:OnceLock	-	1
 rust/tcl-compiler/src/command_binding/shared_inventory.rs	analysis-memo	InventoryIndexCache:Mutex	-	1
 rust/tcl-compiler/src/command_binding/source_analysis_cache.rs	analysis-memo	ENABLED:OnceLock	-	1
-rust/tcl-compiler/src/command_binding/source_analysis_cache.rs	analysis-memo	root_bindings:thread_local	-	1
-rust/tcl-compiler/src/command_binding/source_analysis_cache_corpus.rs	analysis-memo	ORIGINAL_CORPUS_INPUTS:thread_local	-	1
+rust/tcl-compiler/src/command_binding/source_analysis_cache.rs	analysis-memo	lookup:thread_local	-	1
 rust/tcl-compiler/src/command_binding/source_analysis_driver.rs	analysis-memo	MEMOS:OnceLock	-	1
 rust/tcl-compiler/src/command_binding/source_command_world.rs	analysis-memo	NamespaceLedger:OnceLock	-	2
 rust/tcl-compiler/src/command_binding/source_origin.rs	analysis-memo	MEMOS:OnceLock	-	1
@@ -84,7 +82,6 @@ rust/tcl-compiler/src/environment_ingress.rs	analysis-memo	CELL:Box	-	1
 rust/tcl-compiler/src/environment_ingress.rs	analysis-memo	CELL:OnceLock	-	1
 rust/tcl-compiler/src/interprocedural.rs	analysis-memo	EMPTY_OBJECT_TYPES:LazyLock	-	1
 rust/tcl-compiler/src/ir.rs	analysis-memo	STRUCTURED_IR_SEGMENT_STACK:thread_local	-	1
-rust/tcl-compiler/src/irules_checks.rs	analysis-memo	SET:OnceLock	-	1
 rust/tcl-compiler/src/lowering/configuration.rs	analysis-memo	MEMO:OnceLock	-	1
 rust/tcl-compiler/src/object_types.rs	analysis-memo	EMPTY:OnceLock	-	1
 rust/tcl-names/src/origin.rs	analysis-memo	INTERNER:OnceLock	-	1
@@ -97,11 +94,9 @@ rust/tcl-compiler/src/registry_invocation/native_compilation_source.rs	analysis-
 rust/tcl-compiler/src/registry_invocation/source_cut_body_layout.rs	analysis-memo	OriginalSourceCutBodyLayout:OnceLock	-	1
 rust/tcl-compiler/src/registry_invocation/vendor_source_barriers.rs	analysis-memo	BODY_BARRIER_CAPACITY:thread_local	-	1
 rust/tcl-compiler/src/registry_invocation/vendor_source_barriers.rs	analysis-memo	REGION_PLAN_CAPACITY:thread_local	-	1
-rust/tcl-compiler/src/registry_invocation/vendor_source_barriers.rs	analysis-memo	capture:thread_local	-	1
 rust/tcl-compiler/src/sccp/original_value_facts.rs	analysis-memo	SemanticValueProjection:OnceLock	-	1
 rust/tcl-compiler/src/sccp/solver/frame_clobbers.rs	analysis-memo	MEMO:Mutex	-	1
 rust/tcl-compiler/src/sccp/solver/frame_clobbers.rs	analysis-memo	MEMO:OnceLock	-	1
-rust/tcl-compiler/src/taint.rs	analysis-memo	arg_var_names:thread_local	-	1
 rust/tcl-compiler/src/taint.rs	analysis-memo	local_instance_classes_with_source:thread_local	-	1
 rust/tcl-compiler/src/tcl_expr_eval/services.rs	analysis-memo	NO_ENV:LazyLock	-	1
 rust/tcl-compiler/src/var_escape/helpers.rs	analysis-memo	SET:OnceLock	-	2
@@ -112,7 +107,6 @@ rust/tcl-irules/src/lib.rs	analysis-memo	TABLES:OnceLock	-	1
 rust/tcl-lsp-core/src/code_actions/diagnostic_context.rs	analysis-memo	SUBJECTS:OnceLock	-	1
 rust/tcl-lsp-core/src/code_actions/spec_notice.rs	analysis-memo	SUBJECTS:OnceLock	-	1
 rust/tcl-lsp-core/src/definition/import_slot_events.rs	analysis-memo	DocumentOrderCell:OnceCell	-	1
-rust/tcl-lsp-core/src/irules_context.rs	analysis-memo	build_event_handlers:thread_local	-	1
 rust/tcl-lsp-core/src/original_command_rename.rs	analysis-memo	ENABLED:OnceLock	-	1
 rust/tcl-lsp-core/src/original_command_rename.rs	analysis-memo	renamed_slot:thread_local	-	1
 rust/tcl-lsp-core/src/package_resolver/original_names.rs	analysis-memo	with_index_survey_cache:thread_local	-	1
@@ -130,7 +124,6 @@ rust/tcl-lsp-server/src/diagnostics/consumers.rs	analysis-memo	OrphanCommandDepe
 rust/tcl-lsp-server/src/diagnostics/consumers.rs	analysis-memo	add_entry_point_diagnostic_consumers:Mutex	-	1
 rust/tcl-lsp-server/src/diagnostics/delivery.rs	analysis-memo	DeliveryCtx:Mutex	-	3
 rust/tcl-lsp-server/src/diagnostics/publication.rs	analysis-memo	DiagnosticPublicationCommit:Mutex	-	1
-rust/tcl-lsp-server/src/diagnostics/publication.rs	analysis-memo	publish_diagnostics_result:Mutex	-	1
 rust/tcl-lsp-server/src/diagnostics/publication.rs	analysis-memo	publish_diagnostics_result_with_sources:Mutex	-	1
 rust/tcl-lsp-server/src/diagnostics/publisher.rs	analysis-memo	DiagnosticPublisher:Mutex	-	1
 rust/tcl-lsp-server/src/diagnostics/run.rs	analysis-memo	FORCE_DIAGNOSTICS_FAST_TIER_ENABLED:OnceLock	-	1
@@ -146,7 +139,6 @@ rust/tcl-lsp-server/src/lib.rs	analysis-memo	BackendState:Mutex	-	16
 rust/tcl-lsp-server/src/lib.rs	analysis-memo	BackendState:OnceLock	-	1
 rust/tcl-lsp-server/src/provider_source.rs	analysis-memo	ConfiguredProviderSources:Mutex	-	1
 rust/tcl-lsp-server/src/provider_source.rs	analysis-memo	ProviderDialectSources:Mutex	-	2
-rust/tcl-lsp-server/src/readonly_reference_reports.rs	analysis-memo	into_coarse_token_attempt:thread_local	-	1
 rust/tcl-lsp-server/src/semantic_tokens.rs	analysis-memo	EnrichedRefreshAsked:Mutex	-	1
 rust/tcl-lsp-server/src/semantic_tokens.rs	analysis-memo	FORCE_SEMANTIC_TOKENS_COARSE_ENABLED:OnceLock	-	1
 rust/tcl-lsp-server/src/semantic_tokens.rs	analysis-memo	SemanticTokensCache:Mutex	-	1

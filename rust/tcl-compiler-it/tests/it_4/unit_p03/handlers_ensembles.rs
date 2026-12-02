@@ -66,8 +66,8 @@ fn probe_refs(r: &tcl_compiler::analyser::types::AnalysisResult) -> Vec<(String,
 
 #[test]
 fn handle_namespace_ensemble_command_option_recorded() {
-    crate::install_surfaces();
     use tcl_compiler::analyser::types::{Scope, ScopeKind};
+    crate::install_surfaces();
     let mut a = Analyser::new();
     // `-command` recognition is registry-driven (`ENSEMBLE_CREATE_OPTIONS`).
     a.registry = Some(std::sync::Arc::clone(
@@ -94,8 +94,8 @@ fn handle_namespace_ensemble_command_option_recorded() {
 
 #[test]
 fn handle_namespace_ensemble_command_option_qualifies_relative_name() {
-    crate::install_surfaces();
     use tcl_compiler::analyser::types::{Scope, ScopeKind};
+    crate::install_surfaces();
     let mut a = Analyser::new();
     // `-command` recognition is registry-driven (`ENSEMBLE_CREATE_OPTIONS`).
     a.registry = Some(std::sync::Arc::clone(
@@ -543,7 +543,6 @@ fn namespace_ensemble_configure_unrecognised_dynamic_map_shape_abstains_safely()
 
 #[test]
 fn ensemble_subcommand_targets_record_which_option_declared_them() {
-    crate::install_surfaces();
     // The two options bind the subcommand word to its
     // target in opposite ways, so the recorded fact has to say which one
     // wrote it. Oracle (tclsh 8.6.14 / 9.0.4, identical): with `-map
@@ -553,6 +552,7 @@ fn ensemble_subcommand_targets_record_which_option_declared_them() {
     // `::app::widget::alpha` from the entry, and a `-subcommands {alpha}`
     // whose proc is named `beta` is `invalid command name "alpha"`.
     use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
+    crate::install_surfaces();
 
     let mut a = Analyser::new();
     let map_src = "namespace eval ::app::widget {}\n\
@@ -594,7 +594,6 @@ fn ensemble_subcommand_targets_record_which_option_declared_them() {
 
 #[test]
 fn ensemble_dispatch_call_sites_carry_their_mapping_provenance() {
-    crate::install_surfaces();
     // The dispatch word's own invocation record carries the provenance,
     // because only the recording site knows *this span* is
     // a subcommand word: a `-map {Show ::app::widget::Show}` whose key
@@ -602,6 +601,7 @@ fn ensemble_dispatch_call_sites_carry_their_mapping_provenance() {
     // from an ordinary bare call to the target, so a consumer that
     // re-derived the fact by name would gate the wrong spans.
     use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
+    crate::install_surfaces();
 
     let mut a = Analyser::new();
     let map_src = "namespace eval ::app::widget {}\n\
@@ -650,7 +650,6 @@ fn ensemble_dispatch_call_sites_carry_their_mapping_provenance() {
 
 #[test]
 fn handle_namespace_ensemble_other_options_value_word_is_not_mistaken_for_command_flag() {
-    crate::install_surfaces();
     // `-map`'s value here is (pathologically, but syntactically legally)
     // the string `-command`. A scan checking *every* word for literal
     // equality with `-command`, another option's own value word
@@ -661,6 +660,7 @@ fn handle_namespace_ensemble_other_options_value_word_is_not_mistaken_for_comman
     // `-map`'s whole value before ever looking for `-command` again,
     // so only the genuine `-command ::real::target` is recorded.
     use tcl_compiler::analyser::types::{Scope, ScopeKind};
+    crate::install_surfaces();
     let mut a = Analyser::new();
     a.registry = Some(std::sync::Arc::clone(
         tcl_registry::model::ingress::static_context_for("tcl").commands(),

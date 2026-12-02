@@ -28,6 +28,7 @@ use super::*;
 #[test]
 fn subst_option_words_resolve_like_tcl_get_index_from_obj() {
     const MUST: &str = "must be -nobackslashes, -nocommands, or -novariables";
+    crate::install_surfaces();
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
         assert!(!ok, "expected an error for {src}, got ok");
@@ -62,6 +63,7 @@ fn subst_option_words_resolve_like_tcl_get_index_from_obj() {
 #[test]
 fn interp_limit_option_words_resolve_like_tcl_get_index_from_obj() {
     const MUST: &str = "must be -command, -granularity, -milliseconds, or -seconds";
+    crate::install_surfaces();
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
         assert!(!ok, "expected an error for {src}, got ok");
@@ -101,6 +103,7 @@ fn interp_limit_option_words_resolve_like_tcl_get_index_from_obj() {
 ///   i debug -x 1 2         -> wrong # args: should be "i debug ?-frame ?bool??"
 #[test]
 fn interp_debug_option_uses_c_noun_and_abbreviates() {
+    crate::install_surfaces();
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
         assert!(!ok, "expected an error for {src}, got ok");
@@ -152,6 +155,7 @@ fn ensemble_subcommand_words_resolve_like_tclsh() {
                               scan, or seconds";
     const FORMATS: &str = "must be base64, hex, or uuencode";
     const ENC_MUST: &str = "must be convertfrom, convertto, dirs, names, profiles, system, or user";
+    crate::install_surfaces();
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
         assert!(!ok, "expected an error for {src}, got ok");
@@ -233,6 +237,7 @@ fn package_option_words_resolve_like_tcl_get_index_from_obj() {
     const MUST: &str = "must be files, forget, ifneeded, names, prefer, present, provide, \
                         require, unknown, vcompare, versions, or vsatisfies";
     const PREFER_MUST: &str = "must be latest or stable";
+    crate::install_surfaces();
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
         assert!(!ok, "expected an error for {src}, got ok");
@@ -304,6 +309,7 @@ fn interp_subcommand_words_resolve_like_tcl_get_index_from_obj() {
     const CHILD_MUST: &str = "must be alias, aliases, bgerror, debug, eval, expose, hide, \
                               hidden, issafe, invokehidden, limit, marktrusted, or \
                               recursionlimit";
+    crate::install_surfaces();
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
         assert!(!ok, "expected an error for {src}, got ok");
@@ -363,6 +369,7 @@ fn interp_subcommand_words_resolve_like_tcl_get_index_from_obj() {
 fn interp_create_and_invokehidden_options_resolve_like_tcl_get_index_from_obj() {
     const CREATE_MUST: &str = "must be -safe or --";
     const HIDDEN_MUST: &str = "must be -global, -namespace, or --";
+    crate::install_surfaces();
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
         assert!(!ok, "expected an error for {src}, got ok");
@@ -405,6 +412,7 @@ fn interp_create_and_invokehidden_options_resolve_like_tcl_get_index_from_obj() 
 #[test]
 fn interp_limit_type_word_resolves_like_tcl_get_index_from_obj() {
     const MUST: &str = "must be commands or time";
+    crate::install_surfaces();
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
         assert!(!ok, "expected an error for {src}, got ok");
@@ -460,6 +468,7 @@ fn glob_option_words_resolve_like_tcl_get_index_from_obj() {
                          file delete -force $d\n\
                          file mkdir $d/sub\n\
                          set f [open $d/a.tcl w]\nclose $f\n";
+    crate::install_surfaces();
     let msg = |tail: &str| {
         let (ok, result, _) = run(&format!("{SETUP}catch {{{tail}}} e\nset e\n"));
         assert!(ok, "expected the catch to succeed for {tail}");
@@ -504,6 +513,7 @@ fn seek_origin_resolves_like_tcl_get_index_from_obj() {
     const SETUP: &str = "set p /tmp/zz_tcltest_seek_test.txt\n\
                          set f [open $p w]\nputs $f abcdef\nclose $f\n\
                          set r [open $p r]\n";
+    crate::install_surfaces();
     let msg = |tail: &str| {
         let (ok, result, _) = run(&format!("{SETUP}catch {{{tail}}} e\nclose $r\nset e\n"));
         assert!(ok, "expected the catch to succeed for {tail}");

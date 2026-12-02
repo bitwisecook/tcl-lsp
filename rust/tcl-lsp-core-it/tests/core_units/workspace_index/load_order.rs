@@ -97,11 +97,11 @@ fn import_order_modules() -> (AnalysisResult, AnalysisResult, AnalysisResult) {
 
 #[test]
 fn original_requirement_graph_keeps_constraints_preference_and_unknowns() {
+    use tcl_lsp_core::package_resolver::{PackagePrefer, PackageRequirementAdviceKey};
     super::super::install_surfaces();
     // Implementation contract: naming.workspace.original-package-requirement-transport
     // docs/design/analysis/name-resolution-proofs/workspace-original-package-requirement-transport.md
 
-    use tcl_lsp_core::package_resolver::{PackagePrefer, PackageRequirementAdviceKey};
     let source = "package require -exact p\\uD800 1.2\npackage prefer latest\npackage require p\\uD800 1.0 2.0\npackage require $computed\n";
     let analysis = analyse(source);
     let mut index = WorkspaceIndex::from_documents([("file:///library.tcl", &analysis)]);

@@ -21,6 +21,7 @@ use tcl_runtime_api::Namespaces;
 
 #[test]
 fn variable_inventory_uses_the_actual_selected_name_purpose() {
+    crate::install_surfaces();
     // naming.invocation.original-variable-inventory-policy
     // docs/design/analysis/name-resolution-proofs/invocation-original-variable-inventory-policy.md
     // Software admission and result control, not an original-provider receipt.
@@ -54,6 +55,7 @@ fn variable_inventory_uses_the_actual_selected_name_purpose() {
 
 #[test]
 fn genuine_native_inventory_policy_survives_unknown_source_profile() {
+    crate::install_surfaces();
     // naming.invocation.original-variable-inventory-policy
     // docs/design/analysis/name-resolution-proofs/invocation-original-variable-inventory-policy.md
     // Source compatibility cannot revoke the independently retained native issuer.

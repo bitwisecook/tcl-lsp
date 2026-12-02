@@ -23,12 +23,12 @@ use tcl_compiler::analyser::ResolvedAnalysisInput;
 
 #[test]
 fn materialized_bodies_keep_the_original_entry_availability_phase() {
-    crate::install_surfaces();
     // naming.diagnostic.original-materialized-write-footprint
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-materialized-write-footprint.md
     // Exact source/API phase selection only. The explicit entry has no
     // native interpreter, body-entry, worker or successful store receipt.
     use tcl_dialect::model::InvocationRealm;
+    crate::install_surfaces();
     let context =
         tcl_registry::model::ingress::resolve_environment("f5-irules").default_context_registry();
     let registry = context.commands();

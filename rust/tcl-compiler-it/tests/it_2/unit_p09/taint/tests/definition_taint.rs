@@ -85,8 +85,8 @@ fn const_assignment_is_not_tainted() {
 /// filter; an unloaded catalogue spelling supplies no security properties.
 #[test]
 fn irules_http_uri_is_a_dialect_agnostic_source() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
 
     let profile = tcl_dialect::DialectProfile::irules();
     let mut registry = CommandRegistry::build_default();
@@ -102,7 +102,7 @@ fn irules_http_uri_is_a_dialect_agnostic_source() {
             .find(|((n, _), _)| fu.ssa.var_name(*n) == "u")
             .map(|(_, t)| *t);
         assert!(
-            u.is_some_and(|taint| taint.is_tainted()),
+            u.is_some_and(tcl_compiler::taint::TaintLattice::is_tainted),
             "HTTP::uri should be a taint source (dialect={dialect:?})",
         );
         assert!(
@@ -126,8 +126,8 @@ fn irules_http_uri_is_a_dialect_agnostic_source() {
 /// forwards the tainted value through the proc.
 #[test]
 fn interprocedural_passthrough_transfers_taint() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
 
     let registry = CommandRegistry::build_default();
     let cu = CompilationUnit::build_for(
@@ -150,8 +150,8 @@ fn interprocedural_passthrough_transfers_taint() {
 
 #[test]
 fn file_join_transform_reaches_the_live_cfg_taint_lattice() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
 
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());

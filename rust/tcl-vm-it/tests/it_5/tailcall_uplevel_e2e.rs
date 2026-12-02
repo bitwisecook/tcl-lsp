@@ -58,6 +58,7 @@ fn assert_releases(releases: &[TclVersion], src: &str, expected: &str) {
 /// body, and the tailcalled command then runs in its place at its level.
 #[test]
 fn tailcall_under_uplevel_replaces_the_target_procedure() {
+    crate::install_surfaces();
     assert_releases(
         &FROM_8_6,
         r#"proc tgt {args} { lappend ::log [list tgt $args [info level]]; return tgt-ran }
@@ -72,6 +73,7 @@ list [otc] $::log"#,
 /// Through `uplevel 2` the procedure two levels up is the one replaced.
 #[test]
 fn tailcall_under_uplevel_2_runs_after_the_target_completes() {
+    crate::install_surfaces();
     assert_releases(
         &FROM_8_6,
         r"proc tgt {args} { lappend ::log [list tgt $args [info level]]; return tgt-ran }
@@ -87,6 +89,7 @@ list [o2] $::log",
 /// The global frame is no procedure, so it cannot be tailcalled.
 #[test]
 fn tailcall_under_uplevel_global_is_rejected() {
+    crate::install_surfaces();
     assert_releases(
         &FROM_8_6,
         r"proc tgt {} { return tgt }
@@ -99,6 +102,7 @@ list [catch g0 m] $m",
 /// The tailcalled command resolves in the target frame's namespace.
 #[test]
 fn tailcall_under_uplevel_resolves_in_the_target_namespace() {
+    crate::install_surfaces();
     assert_releases(
         &FROM_8_6,
         r#"proc tgt {args} { return global-tgt }
@@ -115,6 +119,7 @@ ns::target"#,
 /// A `tailcall` with no command cancels the one already scheduled.
 #[test]
 fn argument_less_tailcall_cancels_a_scheduled_one() {
+    crate::install_surfaces();
     assert_releases(
         &FROM_8_6,
         r"proc tgt {args} { return tgt }
@@ -129,6 +134,7 @@ oclr",
 /// A target that ends in error or `break` never runs its scheduled tailcall.
 #[test]
 fn scheduled_tailcall_is_dropped_when_the_target_fails() {
+    crate::install_surfaces();
     assert_releases(
         &FROM_8_6,
         r"proc tgt {args} { return tgt }
@@ -144,6 +150,7 @@ list [catch ote m] $m [catch otb m2] $m2",
 /// The scheduled tailcall survives the target suspending in a coroutine.
 #[test]
 fn scheduled_tailcall_survives_a_coroutine_suspension() {
+    crate::install_surfaces();
     assert_releases(
         &FROM_8_6,
         r#"proc tgt {args} { return "tgt:$args" }

@@ -33,3 +33,19 @@ pub use command::{ELEMENT_SWITCHES, ELEMENT_SWITCHES_WITH_ARGS};
 pub fn argparse_command_specs() -> Vec<CommandSpec> {
     vec![command::spec()]
 }
+
+/// The `argparse` command surface.
+pub static SURFACE: crate::Surface = crate::Surface {
+    id: "argparse",
+    label: "argparse",
+    blurb: "The argparse option-parsing package.",
+    source_dir: "rust/tcl-registry/src/commands/argparse",
+    specs: crate::SpecSource::Built(argparse_command_specs),
+    placement: crate::Placement::Base,
+    views: &[],
+    hooks: &crate::HookTable::EMPTY,
+    document_grammar: None,
+    in_universe: true,
+    on_install: None,
+    cell: crate::SpecCell::new(),
+};

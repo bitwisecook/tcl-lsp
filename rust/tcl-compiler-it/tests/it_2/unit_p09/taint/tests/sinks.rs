@@ -204,8 +204,8 @@ fn t106_double_encode_through_uri_encode() {
 /// rather than a hardcoded `command == "puts"` match.
 #[test]
 fn t101_fires_for_puts_via_registry_driven_dispatch() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -230,8 +230,8 @@ fn t101_fires_for_puts_via_registry_driven_dispatch() {
 /// like `exec`, not merely a file-I/O one.
 #[test]
 fn t100_fires_for_open_tainted_filename() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -260,8 +260,8 @@ fn t100_fires_for_open_tainted_filename() {
 /// = Some(&[0])` gates the sink to the fileName slot alone.
 #[test]
 fn t100_silent_for_open_tainted_access_mode() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "set mode [gets stdin]\nopen /tmp/out $mode\n";
     let cu =
@@ -278,8 +278,8 @@ fn t100_silent_for_open_tainted_access_mode() {
 /// is a genuine code-injection sink.
 #[test]
 fn t100_fires_for_apply_tainted_lambda() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -299,8 +299,8 @@ fn t100_fires_for_apply_tainted_lambda() {
 /// `taint_code_sink_args = Some(&[0])` gates the sink to the `func` slot.
 #[test]
 fn t100_silent_for_apply_tainted_argument() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "set x [gets stdin]\napply {{a} {return $a}} $x\n";
     let cu =
@@ -317,8 +317,8 @@ fn t100_silent_for_apply_tainted_argument() {
 /// `[cmd]` in an array index (`$a([cmd])`) runs under every Tcl release.
 #[test]
 fn t100_for_subst_only_while_variables_or_commands_are_substituted() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -344,8 +344,8 @@ fn t100_for_subst_only_while_variables_or_commands_are_substituted() {
 /// default-options call.
 #[test]
 fn t100_fires_for_subst_without_nocommands() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -363,8 +363,8 @@ fn t100_fires_for_subst_without_nocommands() {
 /// `-variables` does: tclsh 9.1.0 runs the `[cmd]` in `$a([cmd])`.
 #[test]
 fn t100_silent_for_subst_positive_backslashes_only() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "set x [gets stdin]\nsubst -backslashes $x\n";
     let cu =
@@ -379,8 +379,8 @@ fn t100_silent_for_subst_positive_backslashes_only() {
 /// TP: the Tcl 9.1 positive form *with* `-commands` present stays a sink.
 #[test]
 fn t100_fires_for_subst_positive_form_with_commands() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -406,8 +406,8 @@ fn t100_fires_for_subst_positive_form_with_commands() {
 /// while the single `[list puts $x]` operand prints the text once.
 #[test]
 fn t100_span_is_the_tainted_argument_word_not_the_whole_statement() {
-    crate::install_surfaces();
     use tcl_compiler::compilation_unit::CompilationUnit;
+    crate::install_surfaces();
     for (release, registry) in release_registries() {
         let source = "proc f {} {\n  set x [gets stdin]\n  eval \"prefix\" $x \"suffix\"\n}\n";
         let cu = CompilationUnit::build_for(source, &registry, false)

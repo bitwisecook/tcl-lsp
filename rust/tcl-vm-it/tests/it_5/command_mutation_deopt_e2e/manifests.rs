@@ -156,6 +156,7 @@ impl NativeCommand for Repin {
 /// turns a rung-0 module plain.
 #[test]
 fn a_rung_zero_module_is_admitted_under_a_changed_pack_set() {
+    crate::install_surfaces();
     let module = BytecodeCompileService::default()
         .compile("set l {a b c}\nset n [llength $l]\nlindex $l $n")
         .expect("module compiles");
@@ -211,6 +212,7 @@ fn pack_stamp(pack: &str, content_hash: u64) -> tcl_runtime_api::PackFactStamp {
 /// manifest, not the claim, that refuses it.
 #[test]
 fn a_manifest_disagreeing_on_packs_refuses_only_rung_one_sites() {
+    crate::install_surfaces();
     let held = pack_stamp("held", 1);
     let missing = pack_stamp("missing", 2);
     let plain_calls = Rc::new(Cell::new(0));
@@ -256,6 +258,7 @@ fn a_manifest_disagreeing_on_packs_refuses_only_rung_one_sites() {
 /// set's, and never turns plain.
 #[test]
 fn a_rung_zero_unit_is_admitted_under_a_changed_pack_set() {
+    crate::install_surfaces();
     let plain_calls = Rc::new(Cell::new(0));
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(CountingCompilerSvc {
@@ -283,6 +286,7 @@ fn a_rung_zero_unit_is_admitted_under_a_changed_pack_set() {
 /// control.
 #[test]
 fn a_manifest_for_another_world_refuses_the_whole_module() {
+    crate::install_surfaces();
     let module = BytecodeCompileService::default()
         .compile("set x 1")
         .expect("module compiles");
@@ -345,6 +349,7 @@ fn a_manifest_for_another_world_refuses_the_whole_module() {
 /// admitted as compiled.
 #[test]
 fn a_manifest_for_another_intrinsic_table_refuses_only_shipped_backing_sites() {
+    crate::install_surfaces();
     let service = BytecodeCompileService::default();
     let specialised = service
         .compile("set l {a b c}\nlindex $l [llength $l]")
@@ -397,6 +402,7 @@ fn a_manifest_for_another_intrinsic_table_refuses_only_shipped_backing_sites() {
 /// unit with a pack-fact site is recompiled plain — and no other.
 #[test]
 fn a_pin_to_other_package_floors_refuses_the_units_that_rest_on_packs() {
+    crate::install_surfaces();
     let held = pack_stamp("held", 1);
     let other = pack_stamp("other", 2);
     let plain_calls = Rc::new(Cell::new(0));
@@ -493,6 +499,7 @@ fn run_pinned(outer: &str, inner: Option<&str>, pin_other_floors: bool) -> (Stri
 /// context it already holds is not touched.
 #[test]
 fn a_running_function_is_checked_against_its_manifest_when_the_pin_changes() {
+    crate::install_surfaces();
     let resting = format!("{RESTING}set x 1\nrepin\nset y 2");
     assert_eq!(
         run_pinned(&resting, None, false),
@@ -516,6 +523,7 @@ fn a_running_function_is_checked_against_its_manifest_when_the_pin_changes() {
 /// one when the nested evaluation returns to it.
 #[test]
 fn a_pin_change_rechecks_every_running_function_at_its_next_command() {
+    crate::install_surfaces();
     let inner = "set c 1\nrepin\nset d 2";
     assert_eq!(
         run_pinned(

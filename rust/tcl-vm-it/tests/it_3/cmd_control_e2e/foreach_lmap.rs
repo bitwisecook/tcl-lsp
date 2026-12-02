@@ -26,6 +26,7 @@ use super::*;
 /// multiple groups (short groups pad with empty).
 #[test]
 fn foreach_runtime_variants() {
+    crate::install_surfaces();
     // single var
     // tclsh stdout: "1\n2\n3\n"
     assert_eq!(run("set c foreach; $c x {1 2 3} {puts $x}").2, "1\n2\n3\n");
@@ -55,6 +56,7 @@ fn foreach_runtime_variants() {
 /// releases).
 #[test]
 fn braced_foreach_list_word_is_never_substituted() {
+    crate::install_surfaces();
     // A braced *element* inside the braced list word.
     assert_eq!(run("foreach e {{a[b]c} x} { puts $e }").2, "a[b]c\nx\n");
     // A bare `[…]` directly in the braced list word is
@@ -88,6 +90,7 @@ fn braced_foreach_list_word_is_never_substituted() {
 /// the bug by breaking these, so they are asserted beside it.
 #[test]
 fn unbraced_foreach_list_word_still_substitutes() {
+    crate::install_surfaces();
     // Quoted word: `$b` interpolates.
     assert_eq!(
         run("set b B\nforeach e \"a $b c\" { puts $e }").2,
@@ -113,6 +116,7 @@ fn unbraced_foreach_list_word_still_substitutes() {
 /// Tcl 9.0.4.
 #[test]
 fn foreach_dynamic_array_element_list_source_matches_tcl9() {
+    crate::install_surfaces();
     // The package.tcl shape that exposed #2194: the index is composed from
     // the current loop variable.
     assert_eq!(
@@ -176,6 +180,7 @@ fn foreach_dynamic_array_element_list_source_matches_tcl9() {
 /// inlining both loops into one CFG would leave only the final outer item.
 #[test]
 fn nested_foreach_preserves_every_outer_iteration() {
+    crate::install_surfaces();
     // tclsh 8.6 / 9.0: `a:HTTP TCP|b:HTTP TCP|c:HTTP TCP`
     assert_eq!(
         run("set result {}; \
@@ -193,6 +198,7 @@ fn nested_foreach_preserves_every_outer_iteration() {
 /// `foreach`/`lmap` arity: name-stripped argv must be an odd count >= 3.
 #[test]
 fn foreach_lmap_runtime_arity() {
+    crate::install_surfaces();
     // tclsh: `wrong # args: should be "foreach varList list ?varList list ...? command"`
     assert_eq!(
         run("set c foreach; catch {$c} m; set m").1,
@@ -213,6 +219,7 @@ fn foreach_lmap_runtime_arity() {
 /// An empty var-list for a group errors with the command name.
 #[test]
 fn foreach_lmap_runtime_empty_varlist() {
+    crate::install_surfaces();
     // tclsh: `foreach varlist is empty`
     assert_eq!(
         run("set c foreach; catch {$c {} {1 2} {body}} m; set m").1,
@@ -229,6 +236,7 @@ fn foreach_lmap_runtime_empty_varlist() {
 /// `break` ends the loop.
 #[test]
 fn lmap_runtime_collects() {
+    crate::install_surfaces();
     // tclsh: `2 4 6`
     assert_eq!(run("set c lmap; $c x {1 2 3} {expr {$x*2}}").1, "2 4 6");
     // continue skips the element.
@@ -248,6 +256,7 @@ fn lmap_runtime_collects() {
 /// `break` in the runtime `foreach` body.
 #[test]
 fn foreach_runtime_break() {
+    crate::install_surfaces();
     // tclsh: `1 2`
     assert_eq!(
         run("set c foreach; set r {}; $c x {1 2 3 4} {if {$x==3} break; lappend r $x}; set r").1,
@@ -258,6 +267,7 @@ fn foreach_runtime_break() {
 /// A `return` out of the runtime `foreach` body propagates.
 #[test]
 fn foreach_runtime_return_propagates() {
+    crate::install_surfaces();
     // tclsh: `early`
     assert_eq!(
         run("proc p {} { set c foreach; $c x {1 2} { return early } }; p").1,
@@ -268,6 +278,7 @@ fn foreach_runtime_return_propagates() {
 /// An error in the runtime `foreach`/`lmap` body adds the body frame.
 #[test]
 fn foreach_runtime_body_error_adds_frame() {
+    crate::install_surfaces();
     // tclsh: `1`
     assert_eq!(
         run(concat!(
@@ -284,6 +295,7 @@ fn foreach_runtime_body_error_adds_frame() {
 /// when `error` supplies explicit errorInfo (Tcl 9.0.4).
 #[test]
 fn foreach_lmap_runtime_explicit_error_info_logs_invocation() {
+    crate::install_surfaces();
     for name in ["foreach", "lmap"] {
         let script = format!("set c {name}; catch {{$c x 1 {{error direct EI}}}}; set ::errorInfo");
         let expected = format!(
@@ -295,6 +307,7 @@ fn foreach_lmap_runtime_explicit_error_info_logs_invocation() {
 
 #[test]
 fn tailcalled_each_loop_retains_its_entered_error_invocation() {
+    crate::install_surfaces();
     // Exact errorInfo from Tcl 9.0.4, including the tailcall's replacement
     // invocation rather than the removed procedure's source instruction.
     for name in ["foreach", "lmap"] {
@@ -310,6 +323,7 @@ fn tailcalled_each_loop_retains_its_entered_error_invocation() {
 
 #[test]
 fn foreach_in_package_ifneeded_logs_invocation_before_loader_frame() {
+    crate::install_surfaces();
     assert_eq!(
         run(concat!(
             "package ifneeded badloop 1.0 {set c foreach; $c x 1 {error direct EI}}; ",
@@ -328,6 +342,7 @@ fn foreach_in_package_ifneeded_logs_invocation_before_loader_frame() {
 /// A malformed list as the value list errors (the `as_list` Err arm).
 #[test]
 fn foreach_runtime_bad_list_value() {
+    crate::install_surfaces();
     // An unbalanced brace in the value list errors.
     // tclsh: `unmatched open brace in list`
     let (ok, msg, _) = run("set c foreach; $c x \"a b \\{\" {set z 1}");
@@ -342,6 +357,7 @@ fn foreach_runtime_bad_list_value() {
 /// (Tcl 9) fails.
 #[test]
 fn foreach_runtime_var_write_failure() {
+    crate::install_surfaces();
     // tclsh 9.0: `can't set "c": variable is a constant`
     let (ok, msg, _) = run("const c 1; set f foreach; $f c {1 2 3} {set z 1}");
     assert!(!ok);
@@ -352,6 +368,7 @@ fn foreach_runtime_var_write_failure() {
 /// arm in `each_loop`).
 #[test]
 fn foreach_runtime_bad_varlist_list() {
+    crate::install_surfaces();
     // An unbalanced brace makes the var-list an invalid list.
     // tclsh: `unmatched open brace in list`
     let (ok, msg, _) = run("set f foreach; $f \"a \\{\" {1 2} {set z 1}");

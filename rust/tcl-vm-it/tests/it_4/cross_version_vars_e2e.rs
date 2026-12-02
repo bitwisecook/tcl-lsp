@@ -291,6 +291,7 @@ const VECTORS: &[Vector] = &[
 
 #[test]
 fn vm_matches_the_pinned_cross_version_vectors() {
+    crate::install_surfaces();
     for v in VECTORS {
         assert_eq!(
             vm_output(v.script, TclVersion::V8_6),
@@ -309,6 +310,7 @@ fn vm_matches_the_pinned_cross_version_vectors() {
 
 #[test]
 fn namespace_upvar_release_surface_and_zero_pair_arity_are_registry_driven() {
+    crate::install_surfaces();
     let unavailable = vm_output(
         "puts [catch {namespace upvar :: value local} msg]:$msg\n",
         TclVersion::V8_4,
@@ -351,6 +353,7 @@ fn namespace_upvar_release_surface_and_zero_pair_arity_are_registry_driven() {
 /// installed (CI / dev machines with `make ensure-test-deps` have both).
 #[test]
 fn vectors_match_real_tclsh() {
+    crate::install_surfaces();
     let mut ran = 0;
     for v in VECTORS {
         if let Some(got) = tclsh_output("TCL_LSP_TCLSH86", &["tclsh8.6"], v.script) {
@@ -375,6 +378,7 @@ fn vectors_match_real_tclsh() {
 /// recording site (`bare_call_honours_namespace_path_only_from_8_5`).
 #[test]
 fn namespace_path_resolution_tier_is_8_5_plus_m10() {
+    crate::install_surfaces();
     let script = "proc ::helper {} { return GLOBAL }\n\
          namespace eval ::mymod { proc helper {} { return MYMOD } }\n\
          namespace eval ::app { catch {namespace path ::mymod} }\n\
@@ -459,6 +463,7 @@ const COMPLETION_VECTORS: &[CompletionVector] = &[
 
 #[test]
 fn foreach_completion_handoff_matches_c_tcl_8_and_9() {
+    crate::install_surfaces();
     for vector in COMPLETION_VECTORS {
         for version in [TclVersion::V8_6, TclVersion::V9_0] {
             assert_eq!(
@@ -474,6 +479,7 @@ fn foreach_completion_handoff_matches_c_tcl_8_and_9() {
 
 #[test]
 fn foreach_completion_vectors_match_real_tclsh() {
+    crate::install_surfaces();
     let mut ran = 0;
     for vector in COMPLETION_VECTORS {
         if let Some(got) = tclsh_output("TCL_LSP_TCLSH86", &["tclsh8.6"], vector.script) {
@@ -524,6 +530,7 @@ const BRACED_VAR_ESCAPE_SCRIPT: &str = concat!(
 
 #[test]
 fn subst_braced_var_close_rule_follows_the_emulated_release() {
+    crate::install_surfaces();
     // 8.x family: the name is `a{b`, which no variable is called.
     for version in [TclVersion::V8_4, TclVersion::V8_5, TclVersion::V8_6] {
         assert_eq!(
@@ -585,6 +592,7 @@ const UNTERMINATED_ORDER_SCRIPT: &str = concat!(
 #[test]
 fn unterminated_braced_var_raises_on_both_releases() {
     const MSG: &str = "missing close-brace for variable name";
+    crate::install_surfaces();
     // 8.x: the first literal `}` closes, so only the templates with no `}` at
     // all are unterminated.
     for version in [TclVersion::V8_4, TclVersion::V8_5, TclVersion::V8_6] {
@@ -626,6 +634,7 @@ fn unterminated_braced_var_raises_on_both_releases() {
 
 #[test]
 fn braced_var_close_rule_matches_real_tclsh() {
+    crate::install_surfaces();
     let mut ran = 0;
     for script in [
         BRACED_VAR_SUBST_SCRIPT,
@@ -696,6 +705,7 @@ const COMPILED_PLAIN_BRACED_SCRIPT: &str =
 
 #[test]
 fn compiled_braced_var_close_rule_follows_the_emulated_release() {
+    crate::install_surfaces();
     // The argument-position script prints the value straight from `puts`, so
     // it has no `ok:` prefix to echo; the other two report through a result
     // variable. Carrying the expected success text per script keeps each one
@@ -729,6 +739,7 @@ fn compiled_braced_var_close_rule_follows_the_emulated_release() {
 
 #[test]
 fn compiled_braced_var_escape_follows_the_emulated_release() {
+    crate::install_surfaces();
     assert_eq!(
         vm_output(COMPILED_BRACED_VAR_ESCAPE_SCRIPT, TclVersion::V9_0),
         "ok:ESC",
@@ -742,6 +753,7 @@ fn compiled_braced_var_escape_follows_the_emulated_release() {
 
 #[test]
 fn ordinary_braced_var_references_are_unchanged_at_every_release() {
+    crate::install_surfaces();
     for version in [
         TclVersion::V8_4,
         TclVersion::V8_5,
@@ -764,6 +776,7 @@ fn ordinary_braced_var_references_are_unchanged_at_every_release() {
 /// silently when no oracle is installed.
 #[test]
 fn compiled_braced_var_close_rule_matches_real_tclsh() {
+    crate::install_surfaces();
     let mut ran = 0;
     for script in [
         COMPILED_BRACED_VAR_SCRIPT,
@@ -817,6 +830,7 @@ const COMPILED_SWITCH_SUBJECT_SCRIPT: &str = concat!(
 
 #[test]
 fn compiled_interpolated_and_switch_paths_follow_the_emulated_release() {
+    crate::install_surfaces();
     for (label, script, ok) in [
         (
             "interpolated word",
@@ -845,6 +859,7 @@ fn compiled_interpolated_and_switch_paths_follow_the_emulated_release() {
 /// Both new routes pinned against real tclsh.
 #[test]
 fn compiled_interpolated_and_switch_paths_match_real_tclsh() {
+    crate::install_surfaces();
     let mut ran = 0;
     for script in [COMPILED_INTERPOLATED_SCRIPT, COMPILED_SWITCH_SUBJECT_SCRIPT] {
         if let Some(got) = tclsh_output("TCL_LSP_TCLSH86", &["tclsh8.6"], script) {
@@ -896,6 +911,7 @@ const COMPILED_ARRAY_INDEX_INTERP_SCRIPT: &str = concat!(
 
 #[test]
 fn compiled_array_index_braced_var_follows_the_emulated_release() {
+    crate::install_surfaces();
     for (label, script, ok) in [
         ("array read", COMPILED_ARRAY_INDEX_READ_SCRIPT, "V"),
         ("array write", COMPILED_ARRAY_INDEX_WRITE_SCRIPT, "WORLD"),
@@ -924,6 +940,7 @@ fn compiled_array_index_braced_var_follows_the_emulated_release() {
 
 #[test]
 fn compiled_array_index_braced_var_matches_real_tclsh() {
+    crate::install_surfaces();
     let mut ran = 0;
     for script in [
         COMPILED_ARRAY_INDEX_READ_SCRIPT,
@@ -953,6 +970,7 @@ fn compiled_array_index_braced_var_matches_real_tclsh() {
 /// ordinary word and remains valid at every release.
 #[test]
 fn compiled_array_index_source_mask_follows_the_emulated_release() {
+    crate::install_surfaces();
     let script = concat!(
         "set a({key}) V\n",
         "puts [catch {set ignored $a({key})} message]:$message\n",
@@ -1025,6 +1043,7 @@ const COMPILED_LEADING_BRACE_SCRIPT: &str = concat!(
 
 #[test]
 fn compiled_backslash_braced_var_names_follow_the_emulated_release() {
+    crate::install_surfaces();
     for (label, script, err8, ok9) in [
         (
             "array key, escaped close",
@@ -1072,6 +1091,7 @@ fn compiled_backslash_braced_var_names_follow_the_emulated_release() {
 /// gets its own assertion rather than an 8-vs-9 split.
 #[test]
 fn compiled_escaped_open_brace_key_resolves_at_every_release() {
+    crate::install_surfaces();
     for version in [
         TclVersion::V8_4,
         TclVersion::V8_5,
@@ -1113,6 +1133,7 @@ const SWITCH_SUBJECT_EIGHT_ONLY_SCRIPT: &str = concat!(
 
 #[test]
 fn switch_subject_whole_under_the_8x_rule_only_follows_the_emulated_release() {
+    crate::install_surfaces();
     for version in [TclVersion::V8_4, TclVersion::V8_5, TclVersion::V8_6] {
         assert_eq!(
             vm_output(SWITCH_SUBJECT_EIGHT_ONLY_SCRIPT, version),
@@ -1143,6 +1164,7 @@ fn switch_subject_whole_under_the_8x_rule_only_follows_the_emulated_release() {
 
 #[test]
 fn switch_subject_whole_under_the_8x_rule_only_matches_real_tclsh() {
+    crate::install_surfaces();
     let mut ran = 0;
     if let Some(got) = tclsh_output(
         "TCL_LSP_TCLSH86",
@@ -1174,6 +1196,7 @@ const UNTERMINATED_IN_COMPILED_WORD_SCRIPT: &str = concat!(
 
 #[test]
 fn unterminated_braced_var_in_a_compiled_word_is_a_parse_error() {
+    crate::install_surfaces();
     // The whole script is REJECTED, at every release: an unterminated `${` is
     // a parse error, and C parses every word of a command before evaluating
     // any of them. Nothing runs — real tclsh 8.6.16 and 9.0.4 both report
@@ -1206,6 +1229,7 @@ fn unterminated_braced_var_in_a_compiled_word_is_a_parse_error() {
 
 #[test]
 fn compiled_backslash_braced_var_names_match_real_tclsh() {
+    crate::install_surfaces();
     let mut ran = 0;
     for script in [
         COMPILED_KEY_ESCAPED_CLOSE_SCRIPT,
@@ -1297,6 +1321,7 @@ const COMPILED_COMPOSITE_KEY_EXPR_WORD_SCRIPT: &str = concat!(
 
 #[test]
 fn compiled_composite_array_key_follows_the_emulated_release() {
+    crate::install_surfaces();
     for (label, script, err8, ok9) in [
         (
             "prefix",
@@ -1522,6 +1547,7 @@ const DOLLAR_EQ_VECTORS: &[(&str, &str, &str)] = &[
 /// so there is no release axis here to get wrong.
 #[test]
 fn compiled_dollar_equals_word_is_literal_at_every_release() {
+    crate::install_surfaces();
     for (label, script, want) in DOLLAR_EQ_VECTORS {
         for version in [
             TclVersion::V8_4,
@@ -1541,6 +1567,7 @@ fn compiled_dollar_equals_word_is_literal_at_every_release() {
 
 #[test]
 fn compiled_dollar_equals_word_matches_real_tclsh() {
+    crate::install_surfaces();
     let mut ran = 0;
     for (_, script, _) in DOLLAR_EQ_VECTORS {
         if let Some(got) = tclsh_output("TCL_LSP_TCLSH86", &["tclsh8.6"], script) {
@@ -1562,6 +1589,7 @@ fn compiled_dollar_equals_word_matches_real_tclsh() {
 
 #[test]
 fn compiled_composite_array_key_matches_real_tclsh() {
+    crate::install_surfaces();
     let mut ran = 0;
     for script in [
         COMPILED_COMPOSITE_KEY_PREFIX_SCRIPT,

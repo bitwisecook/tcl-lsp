@@ -110,8 +110,8 @@ fn logical_variable_occurrences_keep_alias_and_local_frame_boundaries() {
 
 #[test]
 fn logical_occurrence_inventory_keeps_original_scopes_and_partial_coverage() {
-    crate::install_surfaces();
     use tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates;
+    crate::install_surfaces();
     let source = "proc caller {} {namespace eval A {helper}; namespace eval B {helper}}; oo::class create C {method m {} {relative}}";
     let mut analysis = Analyser::new().analyse(source, "tcl");
     let inventory = source_logical_command_candidates(source, &analysis).unwrap();
@@ -237,8 +237,8 @@ fn logical_document_candidates_keep_root_source_recipe_and_original_cardinality(
 
 #[test]
 fn logical_candidate_queries_retain_body_bounds_and_require_an_exact_original_head() {
-    crate::install_surfaces();
     use tcl_compiler::registry_invocation::source_structure::source_logical_callback_candidates_at;
+    crate::install_surfaces();
     let source = "proc caller {} {namespace eval A {helper}; after 1 {handler ARG}}";
     let analysis = Analyser::new().analyse(source, "tcl");
     let helper = u32::try_from(source.find("helper").unwrap()).unwrap();
@@ -337,8 +337,8 @@ fn logical_navigation_candidates_use_the_original_path_and_refuse_unowned_heads(
 }
 #[test]
 fn logical_callback_candidates_retain_selected_prefix_and_source_scope() {
-    crate::install_surfaces();
     use tcl_compiler::registry_invocation::source_structure::source_logical_callback_candidates_at;
+    crate::install_surfaces();
     let source = "namespace eval A {proc caller {} {lsort -command {helper baked} {a b}}}";
     let analysis = Analyser::new().analyse(source, "tcl");
     let offset = u32::try_from(source.find("lsort").unwrap()).unwrap();
@@ -383,8 +383,8 @@ fn logical_callback_candidates_retain_selected_prefix_and_source_scope() {
 
 #[test]
 fn logical_deferred_global_script_keeps_only_single_original_static_head() {
-    crate::install_surfaces();
     use tcl_compiler::registry_invocation::source_structure::source_logical_callback_candidates_at;
+    crate::install_surfaces();
     for source in [
         "proc p {} {}; after 0 p",
         "proc p {} {}; after 0 {p}",
@@ -429,8 +429,8 @@ fn logical_deferred_global_script_keeps_only_single_original_static_head() {
 
 #[test]
 fn logical_callback_candidates_refuse_computed_expanded_and_unowned_method_frames() {
-    crate::install_surfaces();
     use tcl_compiler::registry_invocation::source_structure::source_logical_callback_candidates_at;
+    crate::install_surfaces();
     for source in [
         "proc caller {} {lsort -command $prefix {a b}}",
         "proc caller {} {lsort {*}{-command helper} {a b}}",
@@ -475,8 +475,8 @@ fn logical_external_headers_skip_deleted_local_slots_and_refuse_unknown_paths() 
 
 #[test]
 fn logical_absolute_method_heads_keep_original_body_purpose_without_a_namespace_recipe() {
-    crate::install_surfaces();
     use tcl_compiler::registry_invocation::source_structure::source_logical_absolute_command_candidate_at;
+    crate::install_surfaces();
     let source = "oo::class create C {method m {} {::helper; relative; puts {::inert}}}";
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let context =

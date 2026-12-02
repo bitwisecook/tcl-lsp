@@ -64,9 +64,7 @@
 //!
 //! These exclusions are pinned by tests so the boundary is explicit.
 
-#[path = "../../../tcl-compiler/tests/support/body_identity.rs"]
-mod body_identity;
-use body_identity::fixture_id;
+use crate::body_identity::fixture_id;
 
 use tcl_codegen::inlining::inline_module;
 use tcl_compiler::compilation_unit::CompilationUnit;

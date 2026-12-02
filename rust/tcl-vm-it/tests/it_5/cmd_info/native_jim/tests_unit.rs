@@ -19,8 +19,6 @@
 //! `cmd_info::native_jim::tests`, through the VM's public API.
 
 use crate::prelude::*;
-#[allow(unused_imports)]
-use crate::unit_prelude::*;
 
 const EXCESS: &[&[u8]] = &[b"__r2286_operand__" as &[u8]; 10];
 type InventoryCase = (&'static str, &'static [u8], &'static [&'static [u8]]);

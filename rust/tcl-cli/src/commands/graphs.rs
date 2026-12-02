@@ -511,6 +511,7 @@ mod tests {
 
     #[test]
     fn graph_analysis_retains_selected_profile_grammar_and_source_projection() {
+        crate::install_surfaces();
         // naming.compiler.original-analysis-metadata-context
         // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
         let profile = Box::leak(Box::new(tcl_dialect::DialectProfile {
@@ -536,6 +537,7 @@ mod tests {
 
     #[test]
     fn event_symbols_use_top_level_rooted_normalised_owner() {
+        crate::install_surfaces();
         let source = "::when http_request {\n  if {1} { :::when client_data {} }\n}";
         let entries = detect_event_entries(
             source,
@@ -553,6 +555,7 @@ mod tests {
 
     #[test]
     fn event_symbols_ignore_inert_braced_and_quoted_when_text() {
+        crate::install_surfaces();
         let source = "set payload {when CLIENT_DATA {}}\nset q \"when SERVER_DATA {}\"\nwhen HTTP_REQUEST {}";
         let entries = detect_event_entries(
             source,
@@ -569,6 +572,7 @@ mod tests {
     }
     #[test]
     fn logical_cli_symbols_share_current_outline_and_parameter_owners() {
+        crate::install_surfaces();
         // naming.consumer.original-cli-source-symbols
         // docs/design/analysis/name-resolution-proofs/original-cli-source-symbols.md
         let source = "set global VALUE\nproc top {first} {set local VALUE; proc nested {inside} {}}\nnamespace eval n {variable x VALUE; proc p {second} {}}";
@@ -609,6 +613,7 @@ mod tests {
 
     #[test]
     fn original_cli_symbols_preserve_repeated_opaque_headers_and_current_source() {
+        crate::install_surfaces();
         // Implementation contract: naming.consumer.original-cli-source-symbols
         // docs/design/analysis/name-resolution-proofs/original-cli-source-symbols.md
         let source = r"proc p\uD800 {} {}; proc p\uD801 {} {}; proc p\uD800 {arg} {}";

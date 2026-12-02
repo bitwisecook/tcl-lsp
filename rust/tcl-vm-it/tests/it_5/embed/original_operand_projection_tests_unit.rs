@@ -17,7 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::prelude::*;
-#[allow(unused_imports)]
 use crate::unit_prelude::*;
 use tcl_syntax::raw_string::{NativeValueAccessRefusal, UnicodeAccessError};
 

@@ -172,7 +172,7 @@ fn analyse_memo_diagnostic_unit(
     let mut analyser = Analyser::new().with_resolved_input(input.clone());
     let settings = analyser.source_compilation_settings();
     let unit = memo_diagnostic_unit(source, input, &settings, cache);
-    analyser.set_cu_override(std::sync::Arc::new(unit));
+    analyser.set_cu_override(std::sync::Arc::from(unit));
     analyser.analyse(source, "tcl")
 }
 

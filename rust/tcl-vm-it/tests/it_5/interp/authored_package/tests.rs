@@ -75,6 +75,7 @@ fn host_version(vm: &mut Vm, name: &str) -> String {
 
 #[test]
 fn original_authored_namespace_selector_keeps_table_members_and_strict_utf8_refusal() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     let mut vm = host();
@@ -100,6 +101,7 @@ fn original_authored_namespace_selector_keeps_table_members_and_strict_utf8_refu
 
 #[test]
 fn authored_package_members_mutate_only_the_isolated_table() {
+    crate::install_surfaces();
     let mut vm = host();
     assert_eq!(text(package(&mut vm, &["prov", "Tcl"])), "8.4");
     assert_eq!(
@@ -132,6 +134,7 @@ fn authored_package_members_mutate_only_the_isolated_table() {
 
 #[test]
 fn authored_package_loader_requires_independent_script_dispatch_provider() {
+    crate::install_surfaces();
     let mut vm = host();
     assert_eq!(
         text(package(
@@ -157,6 +160,7 @@ fn authored_package_loader_requires_independent_script_dispatch_provider() {
 
 #[test]
 fn authored_package_loaders_children_and_host_activation_are_separate() {
+    crate::install_surfaces();
     let mut vm = host();
     assert!(vm.set_logical_eval_object_provider(
         tcl_native_model::native_eval_object::LogicalEvalObjectProvider::Tcl84CoreSimulation

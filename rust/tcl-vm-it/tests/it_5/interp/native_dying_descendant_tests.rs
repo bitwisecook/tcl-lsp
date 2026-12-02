@@ -136,6 +136,7 @@ const DYING_DESCENDANT_ROWS: [(tcl_dialect::TclVersion, &str); 5] = [
 
 #[test]
 fn original_missing_descendant_has_the_dying_ancestor_and_is_destroyed_with_it() {
+    crate::install_surfaces();
     for (version, rows) in DYING_DESCENDANT_ROWS {
         for (case, target) in [
             ("MISSING_CHILD", b"::retiring::New".as_slice()),

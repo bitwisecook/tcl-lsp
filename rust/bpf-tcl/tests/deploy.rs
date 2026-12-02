@@ -28,6 +28,7 @@ use bpf_tcl_ir::{BpfDiag, compile_module};
 
 #[test]
 fn attach_is_carried_onto_the_matching_program() {
+    crate::install_surfaces();
     let src = "attach xdp eth0\n\
         when XDP { setbuf p ctx\n pass }\n";
     let module = compile_module(src).expect("compiles");
@@ -42,6 +43,7 @@ fn attach_is_carried_onto_the_matching_program() {
 
 #[test]
 fn attach_socket_filter_matches_socket_program() {
+    crate::install_surfaces();
     let src = "attach socket_filter lo\n\
         when SOCKET_FILTER { accept }\n";
     let module = compile_module(src).expect("compiles");
@@ -52,12 +54,14 @@ fn attach_socket_filter_matches_socket_program() {
 
 #[test]
 fn no_attach_leaves_metadata_empty() {
+    crate::install_surfaces();
     let module = compile_module("when XDP { pass }\n").expect("compiles");
     assert!(module.programs[0].attach.is_none());
 }
 
 #[test]
 fn attach_mismatched_type_rejected() {
+    crate::install_surfaces();
     // `attach xdp` but the only program is a socket filter — matches nothing.
     let src = "attach xdp eth0\n\
         when SOCKET_FILTER { accept }\n";
@@ -67,12 +71,14 @@ fn attach_mismatched_type_rejected() {
 
 #[test]
 fn unknown_attach_kind_rejected() {
+    crate::install_surfaces();
     let err = compile_module("attach kprobe foo\nwhen XDP { pass }\n").unwrap_err();
     assert_eq!(err.code, BpfDiag::BadAttach);
 }
 
 #[test]
 fn two_attach_decls_rejected() {
+    crate::install_surfaces();
     let src = "attach xdp eth0\n\
         attach xdp eth1\n\
         when XDP { pass }\n";
@@ -82,12 +88,14 @@ fn two_attach_decls_rejected() {
 
 #[test]
 fn attach_bad_arity_rejected() {
+    crate::install_surfaces();
     let err = compile_module("attach xdp\nwhen XDP { pass }\n").unwrap_err();
     assert_eq!(err.code, BpfDiag::BadAttach);
 }
 
 #[test]
 fn attach_does_not_disturb_the_program_body() {
+    crate::install_surfaces();
     // The `attach` decl is stripped from executable code; the filter still runs.
     let src = "attach xdp eth0\n\
         when XDP {\n\
@@ -101,4 +109,10 @@ fn attach_does_not_disturb_the_program_body() {
     let mut pkt = vec![0u8; 8];
     let v = bpf_tcl::run::run_socket_filter(&obj, &mut pkt).expect("runs");
     assert_eq!(v, 2); // XDP_PASS — body unaffected by the attach metadata
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

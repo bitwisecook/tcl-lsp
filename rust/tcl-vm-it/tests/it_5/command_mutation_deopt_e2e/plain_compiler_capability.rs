@@ -282,6 +282,7 @@ impl CompileService for ScriptOnlyCompilerSvc {
 /// capability fails closed when a step-traced procedure is entered.
 #[test]
 fn step_traced_procedure_fails_closed_without_plain_dispatch_capability() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -312,6 +313,7 @@ fn native_replacement_fails_closed_when_no_plain_compiler_exists() {
             Completion::new(Code::Ok, Value::string("NATIVE_OVERRIDE"), Value::empty())
         }
     }
+    crate::install_surfaces();
     let calls = Rc::new(Cell::new(0));
     let module = BytecodeCompileService::default()
         .compile("expr {1+2}")
@@ -340,6 +342,7 @@ fn native_replacement_fails_closed_when_no_plain_compiler_exists() {
 
 #[test]
 fn profileless_function_fails_closed_after_binding_replacement() {
+    crate::install_surfaces();
     let module = BytecodeCompileService::default()
         .compile("expr {1+2}")
         .expect("module compiles");
@@ -365,6 +368,7 @@ fn profileless_function_fails_closed_after_binding_replacement() {
 /// that request with optimised bytecode is rejected.
 #[test]
 fn procedure_recovery_rejects_a_dishonest_plain_compiler() {
+    crate::install_surfaces();
     let (mut vm, _output) = vm();
     eval_ok(
         &mut vm,
@@ -390,6 +394,7 @@ fn procedure_recovery_rejects_a_dishonest_plain_compiler() {
 #[test]
 fn procedure_consumers_preserve_a_missing_typed_compiler_capability() {
     const CAUSE: &str = "CompileService does not support procedure-body compilation";
+    crate::install_surfaces();
     // A missing procedure capability is never bypassed: it surfaces as the
     // service's own diagnostic or as a host refusal, outside guest code.
     let refused = |result: Result<Completion<Value>, tcl_vm::TclError>| match result {

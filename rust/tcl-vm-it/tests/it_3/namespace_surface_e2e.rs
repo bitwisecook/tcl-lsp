@@ -103,6 +103,7 @@ fn run_flipping(steps: &[(&str, &str)]) -> String {
 
 #[test]
 fn standalone_compound_projection_does_not_acquire_the_vm_result_scope() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(profile, Box::new(Capture::default()));
     vm.set_compiler(Box::new(BytecodeCompileService::for_profile(profile)));
