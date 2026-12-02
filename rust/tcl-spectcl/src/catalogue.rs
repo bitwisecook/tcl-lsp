@@ -346,6 +346,10 @@ pub const TAINT_TRANSFORM_CONDITIONS: &[Variant] = &[
         "RegsubQuotesRegexMetacharacters",
         "a string-returning `regsub -all` backslash-escapes every ARE metacharacter (`regsub`)",
     ),
+    v(
+        "MappingSanitises",
+        "the call's braced mapping earns each declared colour it proves: CRLF_FREE when it deletes CR and LF, HTML_ESCAPED when it escapes & < > \" ' (`string map`)",
+    ),
 ];
 
 /// [`TaintNumericCoercion`] — which of a call's argument words the command
@@ -1074,7 +1078,8 @@ mod tests {
         fn transform_condition(k: TaintTransformCondition) -> bool {
             match k {
                 TaintTransformCondition::MappingDeletesCrlf
-                | TaintTransformCondition::RegsubQuotesRegexMetacharacters => true,
+                | TaintTransformCondition::RegsubQuotesRegexMetacharacters
+                | TaintTransformCondition::MappingSanitises => true,
             }
         }
         fn numeric_coercion(k: TaintNumericCoercion) -> bool {
@@ -1121,6 +1126,7 @@ mod tests {
             && pattern(PatternType::Glob)
             && transform_condition(TaintTransformCondition::MappingDeletesCrlf)
             && transform_condition(TaintTransformCondition::RegsubQuotesRegexMetacharacters)
+            && transform_condition(TaintTransformCondition::MappingSanitises)
             && numeric_coercion(TaintNumericCoercion::IntegerModeOperands)
             && format(FormatType::Sprintf)
             && form(FormKind::Default)

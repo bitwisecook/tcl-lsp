@@ -1367,7 +1367,9 @@ them to attach time.
   `PROFILE::httpclass`, `PLUGIN::*`, `URI::escape`, `URI::encode_component`,
   `HTML::encode`, and `html_encode`, `html_escape`, `htmlencode`, `xff_list`,
   `*_ip_list`, `accumulate`, `http_client_ip`, `http_content_len_max`,
-  `local_port`, `remote_port`.
+  `local_port`, `remote_port`. (`URI::escape`, `URI::encode_component`,
+  `HTML::encode`, `html_encode`, `html_escape` and `htmlencode` were removed on
+  2 December 2026: they were trusted as taint sanitisers; design 393, D36.)
 - **Events.** The registry lacks 8 events: `AM_CACHE_RESPONSE`,
   `AM_CACHE_UPDATE`, `AM_MEDIA_PLAYLIST`, `AM_REQUEST`, `ANOMALY_REQUEST`,
   `CLIENT_LINE`, `SERVER_LINE` and `IKE_AUTH`. `SIP_REQUEST_DONE` and

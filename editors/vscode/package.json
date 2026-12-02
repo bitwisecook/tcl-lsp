@@ -3891,6 +3891,21 @@
             "description": "Hide Tcl diagnostics (errors and warnings) for a file while it is shown only in a diff editor — a Git change in Source Control, 'Compare With…', or 'Compare with Saved'. Diagnostics in a diff are the underlying file's own full-file diagnostics (the analyser never runs on diff content), so they are shown by default; enable this to read changes without the analyser's noise. The file always keeps its diagnostics when it is also open in a normal editor. Purely a client-side display choice; the server keeps analysing. (Deliberately not under tclLsp.diagnostics.*, which is reserved for per-code on/off toggles.)",
             "order": 6
           },
+          "tclLsp.viewOnlySchemes": {
+            "scope": "window",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9+.-]*$",
+              "patternErrorMessage": "A URI scheme, without the colon (for example git)."
+            },
+            "uniqueItems": true,
+            "default": [
+              "git"
+            ],
+            "markdownDescription": "URI schemes for Git revisions, merge-request diffs, and other review views. These views get semantic highlighting and hover. Diagnostics, workspace navigation, rename, and call and type hierarchy results from your files exclude them. Examples: `git` (built-in Git: Source Control graph and diffs), `gl-review` and `gitlab-remote` (GitLab Workflow). `file` and `untitled` are ignored. Reload the desktop window after changing this.",
+            "order": 6
+          },
           "tclLsp.packages.preferLatest": {
             "scope": "resource",
             "type": "boolean",

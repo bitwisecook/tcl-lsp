@@ -26,14 +26,14 @@ for partition in 1 2 3; do
 done
 test "$(jq '[.partitions[][]] | length' "$manifest")" -eq 110
 test "$(jq '[.partitions[][]] | unique | length' "$manifest")" -eq 110
-test "$(jq '.expected_tests.single_root.identities' "$manifest")" -eq 1014
-test "$(jq '.expected_tests.single_root.passed' "$manifest")" -eq 1013
+test "$(jq '.expected_tests.single_root.identities' "$manifest")" -eq 1015
+test "$(jq '.expected_tests.single_root.passed' "$manifest")" -eq 1014
 test "$(jq '.expected_tests.single_root.pending' "$manifest")" -eq 1
 test "$(jq '.expected_tests.multi_folder.identities' "$manifest")" -eq 14
 test "$(jq '.expected_tests.multi_folder.passed' "$manifest")" -eq 14
 test "$(jq '.expected_tests.multi_folder.pending' "$manifest")" -eq 0
 test "$(jq -r '.multi_folder_files | join(",")' "$manifest")" = "multiFolderConfig.test.js"
-echo "VS Code test partitions: exact-once proof passed (110 files, 1013 passed + 1 pending single-root identities, 14 multi-folder tests, 3 partitions)"
+echo "VS Code test partitions: exact-once proof passed (110 files, 1014 passed + 1 pending single-root identities, 14 multi-folder tests, 3 partitions)"
 
 workflow="${root}/.github/workflows/ci.yml"
 check_workflow() {

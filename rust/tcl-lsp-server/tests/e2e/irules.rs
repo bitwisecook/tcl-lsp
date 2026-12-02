@@ -393,7 +393,7 @@ fn tainted_rule(sink: &str, code: &str) -> String {
         })
         .expect("the sink reads a variable");
     let seed = if code == "T106" {
-        format!("set {name} [HTML::encode [HTTP::uri]]")
+        format!("set {name} [URI::encode [HTTP::uri]]")
     } else {
         format!("set {name} [HTTP::uri]")
     };
@@ -597,7 +597,7 @@ fn no_fix_for_unknown_code() {
         .iter()
         .filter(|a| {
             [
-                "HTML::encode",
+                "html_encode",
                 "URI::encode",
                 "regex::quote",
                 "--",
@@ -614,7 +614,7 @@ fn no_fix_for_unknown_code() {
 #[test]
 fn t106_remove_redundant_encode() {
     let mut lsp = Lsp::irules();
-    let actions = taint_fix(&mut lsp, "set double [HTML::encode $safe]\n", "T106");
+    let actions = taint_fix(&mut lsp, "set double [URI::encode $safe]\n", "T106");
     let fixes: Vec<Value> = actions
         .as_array()
         .unwrap_or(&Vec::new())

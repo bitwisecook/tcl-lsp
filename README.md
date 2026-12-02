@@ -2001,6 +2001,27 @@ working on is never affected.  This is a VS Code display choice only: the
 server keeps analysing and no diagnostics are lost.  See
 [`docs/kcs/kcs-howto-hide-diagnostics-in-diff-views.md`](docs/kcs/kcs-howto-hide-diagnostics-in-diff-views.md).
 
+### Git history and review views
+
+The *original* side of a Git diff, and any revision opened from the
+**Source Control** graph, uses the `git:` scheme.  These, and any scheme
+listed in `tclLsp.viewOnlySchemes`, get semantic highlighting and hover
+but no diagnostics, and navigation from your workspace files never lands
+in them:
+
+```json
+"tclLsp.viewOnlySchemes": ["git", "gl-review", "gitlab-remote"]
+```
+
+The default is `["git"]`. GitLab Workflow uses `gl-review` for merge-request
+views and `gitlab-remote` for remote files. Reload the desktop window after
+changing the setting. [Setup guide](docs/kcs/kcs-howto-highlight-tcl-in-git-and-review-views.md)
+· [VS Code screenshots](https://github.com/bitwisecook/tcl-lsp/pull/2550#screenshots)
+
+Neovim can also show semantic highlighting and hover in Fugitive and Diffview
+revisions. [Neovim setup](editors/neovim/README.md#git-revisions-and-review-buffers)
+· [Neovim screenshot](docs/screenshots/neovim-git-review.png)
+
 ## Changing how prominent a diagnostic is
 
 Some checks are intentionally quiet — an unused variable

@@ -26,10 +26,11 @@ mod irule3001_depth {
     #[test]
     fn html_escaped_body_suppresses() {
         crate::install_surfaces();
-        // f5-dialect: HTML::encode stamps HTML_ESCAPED → IRULE3001 cleared.
+        // f5-dialect: an HTML-escaping `string map` stamps HTML_ESCAPED →
+        // IRULE3001 cleared.
         assert_eq!(
             of_code(
-                "when HTTP_REQUEST {\nset raw [HTTP::query]\nset safe [HTML::encode $raw]\nHTTP::respond 200 content $safe\n}",
+                "when HTTP_REQUEST {\nset raw [HTTP::query]\nset safe [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nHTTP::respond 200 content $safe\n}",
                 IR,
                 "IRULE3001",
             ),
@@ -133,21 +134,31 @@ mod irule3002_depth {
     }
 
     #[test]
-    fn html_encode_value_clears_header_via_crlf_free_component() {
+    fn html_and_crlf_map_clears_header_via_crlf_free_component() {
         crate::install_surfaces();
-        // The HTML_ESCAPED *colour alone* is not in CRLF_SAFE, but the
-        // `HTML::encode` *command* stamps `HTML_ESCAPED | CRLF_FREE` (its
-        // `taint_transform`). The CRLF_FREE component IS in CRLF_SAFE → the
-        // encoded value clears IRULE3002 in the header value position. This pins
-        // the command-transform (not bare-colour) suppression path.
+        // A mapping that deletes CR and LF and escapes & < > " ' earns both
+        // colours (`MappingSanitises`). The CRLF_FREE component IS in CRLF_SAFE
+        // → the value clears IRULE3002 in the header value position.
         assert_eq!(
             of_code(
-                "when HTTP_REQUEST {\nset raw [HTTP::header Host]\nset e [HTML::encode $raw]\nHTTP::header insert X-H $e\n}",
+                "when HTTP_REQUEST {\nset raw [HTTP::header Host]\nset e [string map {\\r {} \\n {} & &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nHTTP::header insert X-H $e\n}",
                 IR,
                 "IRULE3002",
             ),
             [] as [tcl_compiler::taint::TaintWarning; 0]
         );
+    }
+
+    #[test]
+    fn html_only_map_does_not_clear_header() {
+        crate::install_surfaces();
+        // HTML_ESCAPED alone leaves CR and LF, so IRULE3002 still fires.
+        let ws = dialect_of_code(
+            "when HTTP_REQUEST {\nset raw [HTTP::header Host]\nset e [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nHTTP::header insert X-H $e\n}",
+            IR,
+            "IRULE3002",
+        );
+        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -190,8 +201,8 @@ mod irule3002_depth {
     }
 }
 
-// IRULE3003 (log) — the CRLF_SAFE suppression family and the URI::/HTML::encode
-// CRLF_FREE augmentation, exercised through `log` value positions beyond
+// IRULE3003 (log) — the CRLF_SAFE suppression family and the URI::encode and
+// CR/LF-deleting `string map` CRLF_FREE augmentation, exercised through `log` value positions beyond
 // taint.rs's IP/PORT/SNI/URI/HTML set. f5-dialect, IR-gated.
 mod irule3003_depth {
     use super::super::*;
@@ -207,12 +218,12 @@ mod irule3003_depth {
     }
 
     #[test]
-    fn uri_escape_clears_log_via_crlf_free() {
+    fn uri_encode_clears_log_via_crlf_free() {
         crate::install_surfaces();
-        // f5-dialect: URI::escape augments CRLF_FREE → IRULE3003 cleared.
+        // f5-dialect: URI::encode augments CRLF_FREE → IRULE3003 cleared.
         assert_eq!(
             of_code(
-                "when HTTP_REQUEST {\nset raw [HTTP::query]\nset e [URI::escape $raw]\nlog local0. $e\n}",
+                "when HTTP_REQUEST {\nset raw [HTTP::query]\nset e [URI::encode $raw]\nlog local0. $e\n}",
                 IR,
                 "IRULE3003",
             ),
@@ -221,12 +232,12 @@ mod irule3003_depth {
     }
 
     #[test]
-    fn html_escape_clears_log_via_crlf_free() {
+    fn html_and_crlf_map_clears_log_via_crlf_free() {
         crate::install_surfaces();
-        // f5-dialect: html_escape's transform includes CRLF_FREE.
+        // f5-dialect: the combined mapping earns CRLF_FREE as well.
         assert_eq!(
             of_code(
-                "when HTTP_REQUEST {\nset raw [HTTP::query]\nset e [html_escape $raw]\nlog local0. $e\n}",
+                "when HTTP_REQUEST {\nset raw [HTTP::query]\nset e [string map {\\r {} \\n {} & &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nlog local0. $e\n}",
                 IR,
                 "IRULE3003",
             ),
