@@ -40112,18 +40112,18 @@ command subst {
         synopsis {subst ?-backslashes? ?-commands? ?-variables? string}
         description {Applies the same variable, command, and backslash substitution rules Tcl itself uses when parsing a command word, but a second time: string is substituted once by the Tcl parser when the call to subst is itself parsed, then again by subst at runtime. This is what lets `subst {$x}` substitute `$x` even though the enclosing braces would normally suppress substitution.
 
-All three substitution kinds run by default. -nobackslashes, -nocommands, and -novariables (every Tcl version) each turn off exactly the substitution they name; -nocommands is the one that matters for safety, since it is the only kind that can execute arbitrary code. One kind can still trigger another even when disabled: with -novariables, a `[command]` still expands any $variable inside it, since evaluating the command requires it; with -nocommands, a `$name([b])` array reference still runs the `[b]` inside its index, since resolving the variable requires it.
+All three substitution kinds run by default. -nobackslashes, -nocommands, and -novariables (every Tcl version) each turn off exactly the substitution they name; command substitution is the kind that executes code, but disabling it alone is not enough. One kind can still trigger another even when disabled: with -novariables, a `[command]` still expands any $variable inside it, since evaluating the command requires it; with -nocommands, a `$name([b])` array reference still runs the `[b]` inside its index, since resolving the variable requires it.
 
 Tcl 9.1 adds inverted, positive-only switches -backslashes/-commands/-variables: giving any one of these turns every substitution off by default and enables only the ones named, so `subst -variables $s` is equivalent to `subst -nobackslashes -nocommands $s`. The two switch families cannot be combined in one call.
 
 A break inside an embedded command or variable index stops substitution immediately, keeping only the text produced so far; continue substitutes an empty string for that one embedded piece and keeps going; return (or any other completion code) substitutes the returned value for it. Any other error propagates as subst's own error.
 
-**Security**: without -nocommands (or a -variables/-backslashes-only call), any `[cmd]` in string is executed as Tcl, making subst a code-injection sink for untrusted input. Use `subst -nocommands $template` when only variable interpolation is needed, or prefer `[string map]` / `[format]` for safe templating.}
+**Security**: unless both -nocommands and -novariables are given (or, on 9.1, only -backslashes), a `[cmd]` in string is executed as Tcl, directly or inside an array index such as `$a([cmd])`, making subst a code-injection sink for untrusted input. For untrusted templates prefer `[string map]` / `[format]`.}
         source {Tcl subst(n)}
         example {set name Alice
 puts [subst {Hello, $name! Today is [clock format [clock seconds] -format %A].}]
 
-# Safe templating: disable command substitution for untrusted input
+# Trusted template, no command substitution
 set template {Welcome, $user!}
 puts [subst -nocommands $template]
 
@@ -47359,6 +47359,7 @@ command textutil::wcswidth_type {
 
 command thread::attach {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 1
     required_package Thread
 
@@ -47371,6 +47372,7 @@ command thread::attach {
 
 command thread::broadcast {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 1
     required_package Thread
 
@@ -47383,6 +47385,7 @@ command thread::broadcast {
 
 command thread::cancel {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 1..3
     required_package Thread
 
@@ -47395,6 +47398,7 @@ command thread::cancel {
 
 command thread::cond {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 1..
     required_package Thread
 
@@ -47407,6 +47411,7 @@ command thread::cond {
 
 command thread::configure {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 1..
     required_package Thread
 
@@ -47419,6 +47424,7 @@ command thread::configure {
 
 command thread::create {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     required_package Thread
 
     body_kind Structural
@@ -47443,6 +47449,7 @@ command thread::create {
 
 command thread::detach {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 1
     required_package Thread
 
@@ -47455,6 +47462,7 @@ command thread::detach {
 
 command thread::errorproc {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity ..1
     required_package Thread
 
@@ -47467,6 +47475,7 @@ command thread::errorproc {
 
 command thread::eval {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 1..
     required_package Thread
 
@@ -47479,6 +47488,7 @@ command thread::eval {
 
 command thread::exists {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 1
     required_package Thread
 
@@ -47491,6 +47501,7 @@ command thread::exists {
 
 command thread::exit {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity ..1
     required_package Thread
 
@@ -47503,6 +47514,7 @@ command thread::exit {
 
 command thread::id {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 0
     required_package Thread
 
@@ -47515,6 +47527,7 @@ command thread::id {
 
 command thread::join {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 1
     required_package Thread
 
@@ -47527,6 +47540,7 @@ command thread::join {
 
 command thread::mutex {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 1..
     required_package Thread
 
@@ -47539,6 +47553,7 @@ command thread::mutex {
 
 command thread::names {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 0
     required_package Thread
 
@@ -47551,6 +47566,7 @@ command thread::names {
 
 command thread::preserve {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity ..1
     required_package Thread
 
@@ -47563,6 +47579,7 @@ command thread::preserve {
 
 command thread::release {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity ..2
     required_package Thread
 
@@ -47575,6 +47592,7 @@ command thread::release {
 
 command thread::rwmutex {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 1..
     required_package Thread
 
@@ -47587,6 +47605,7 @@ command thread::rwmutex {
 
 command thread::send {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2..5
     required_package Thread
 
@@ -47613,6 +47632,7 @@ command thread::send {
 
 command thread::transfer {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2
     required_package Thread
 
@@ -47625,6 +47645,7 @@ command thread::transfer {
 
 command thread::unwind {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 0
     required_package Thread
 
@@ -47637,6 +47658,7 @@ command thread::unwind {
 
 command thread::wait {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 0
     required_package Thread
 
@@ -55246,6 +55268,7 @@ command toplevel {
 
 command tpool::cancel {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2..3
     required_package Thread
 
@@ -55258,6 +55281,7 @@ command tpool::cancel {
 
 command tpool::create {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     required_package Thread
 
     body_kind Structural
@@ -55284,6 +55308,7 @@ command tpool::create {
 
 command tpool::get {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2
     required_package Thread
 
@@ -55296,6 +55321,7 @@ command tpool::get {
 
 command tpool::names {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 0
     required_package Thread
 
@@ -55308,6 +55334,7 @@ command tpool::names {
 
 command tpool::post {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2..4
     required_package Thread
 
@@ -55333,6 +55360,7 @@ command tpool::post {
 
 command tpool::preserve {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 1
     required_package Thread
 
@@ -55345,6 +55373,7 @@ command tpool::preserve {
 
 command tpool::release {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 1
     required_package Thread
 
@@ -55357,6 +55386,7 @@ command tpool::release {
 
 command tpool::resume {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 1
     required_package Thread
 
@@ -55369,6 +55399,7 @@ command tpool::resume {
 
 command tpool::suspend {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 1
     required_package Thread
 
@@ -55381,6 +55412,7 @@ command tpool::suspend {
 
 command tpool::wait {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2..4
     required_package Thread
 
@@ -55699,6 +55731,7 @@ proc readFile {filename} {
 
 command tsv::append {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 3..
     required_package Thread
 
@@ -55720,6 +55753,7 @@ command tsv::append {
 
 command tsv::array {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2..
     required_package Thread
 
@@ -55732,6 +55766,7 @@ command tsv::array {
 
 command tsv::exists {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2
     required_package Thread
 
@@ -55753,6 +55788,7 @@ command tsv::exists {
 
 command tsv::get {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2..3
     required_package Thread
 
@@ -55775,6 +55811,7 @@ command tsv::get {
 
 command tsv::handlers {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 0
     required_package Thread
 
@@ -55787,6 +55824,7 @@ command tsv::handlers {
 
 command tsv::incr {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2..3
     required_package Thread
 
@@ -55808,6 +55846,7 @@ command tsv::incr {
 
 command tsv::keyldel {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 3
     required_package Thread
 
@@ -55820,6 +55859,7 @@ command tsv::keyldel {
 
 command tsv::keylget {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2..4
     required_package Thread
 
@@ -55832,6 +55872,7 @@ command tsv::keylget {
 
 command tsv::keylkeys {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2..3
     required_package Thread
 
@@ -55844,6 +55885,7 @@ command tsv::keylkeys {
 
 command tsv::keylset {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 4..
     required_package Thread
 
@@ -55856,6 +55898,7 @@ command tsv::keylset {
 
 command tsv::lappend {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 3..
     required_package Thread
 
@@ -55877,6 +55920,7 @@ command tsv::lappend {
 
 command tsv::lindex {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2..
     required_package Thread
 
@@ -55889,6 +55933,7 @@ command tsv::lindex {
 
 command tsv::linsert {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 4..
     required_package Thread
 
@@ -55901,6 +55946,7 @@ command tsv::linsert {
 
 command tsv::llength {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2
     required_package Thread
 
@@ -55913,6 +55959,7 @@ command tsv::llength {
 
 command tsv::lock {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2..
     required_package Thread
 
@@ -55925,6 +55972,7 @@ command tsv::lock {
 
 command tsv::lpop {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2..3
     required_package Thread
 
@@ -55937,6 +55985,7 @@ command tsv::lpop {
 
 command tsv::lpush {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 3..4
     required_package Thread
 
@@ -55949,6 +55998,7 @@ command tsv::lpush {
 
 command tsv::lrange {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 4
     required_package Thread
 
@@ -55961,6 +56011,7 @@ command tsv::lrange {
 
 command tsv::lreplace {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 4..
     required_package Thread
 
@@ -55973,6 +56024,7 @@ command tsv::lreplace {
 
 command tsv::lsearch {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 3..
     required_package Thread
 
@@ -55985,6 +56037,7 @@ command tsv::lsearch {
 
 command tsv::lset {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 4..
     required_package Thread
 
@@ -55997,6 +56050,7 @@ command tsv::lset {
 
 command tsv::move {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 3
     required_package Thread
 
@@ -56009,6 +56063,7 @@ command tsv::move {
 
 command tsv::names {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity ..1
     required_package Thread
 
@@ -56021,6 +56076,7 @@ command tsv::names {
 
 command tsv::object {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2..3
     required_package Thread
 
@@ -56033,6 +56089,7 @@ command tsv::object {
 
 command tsv::pop {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2..3
     required_package Thread
 
@@ -56045,6 +56102,7 @@ command tsv::pop {
 
 command tsv::set {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 2..3
     required_package Thread
 
@@ -56066,6 +56124,7 @@ command tsv::set {
 
 command tsv::unset {
     available {tcl 8.4-}
+    traits THREAD_PRIMITIVE
     arity 1..2
     required_package Thread
 

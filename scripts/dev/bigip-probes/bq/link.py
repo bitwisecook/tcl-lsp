@@ -24,5 +24,7 @@ for e in sorted((ROOT / "evidence/tcl").glob("bigip-bq-*.md")):
         continue
     t = re.sub(r"Filed under [^\n]*\n\n", "", e.read_text())
     links = ", ".join(f"[{s}](../bigip/questions/{s}.md)" for s in qs)
-    e.write_text(t.replace("## Assumptions\n", f"Filed under {links}.\n\n## Assumptions\n", 1))
+    e.write_text(
+        t.replace("## Assumptions\n", f"Filed under {links}.\n\n## Assumptions\n", 1)
+    )
 print("not cited by any question:", orphans or "none")

@@ -30,10 +30,14 @@ def run_cli_stanza(cid, block):
         rc, out = lab.load(block)
         res["load"] = [{"rc": rc, "out": out}]
         if rc == 0:
-            r = lab.bigip(f"tmsh -q run cli script {name} {ARGS.get(cid, '')} 2>&1; echo \"rc=$?\"")
+            r = lab.bigip(
+                f'tmsh -q run cli script {name} {ARGS.get(cid, "")} 2>&1; echo "rc=$?"'
+            )
             lines = r.stdout.rstrip().splitlines()
             res["run_rc"], res["stdout"] = lines[-1], lines[:-1]
-            res["invocation"] = f"tmsh run cli script {name} {ARGS.get(cid, '')}".strip()
+            res["invocation"] = (
+                f"tmsh run cli script {name} {ARGS.get(cid, '')}".strip()
+            )
     finally:
         res["cleanup"] = lab.delete(("cli script", name))
     return res
@@ -41,30 +45,43 @@ def run_cli_stanza(cid, block):
 
 def run_iapp_stanza(cid, block):
     outfile = f"/var/tmp/bnc_chk_{uuid.uuid4().hex[:8]}.out"
-    adapted = re.sub(r'tmsh::log err "(BNC\|[^"]*)"',
-                     lambda m: f'set bnc_f [open {outfile} a]; puts $bnc_f "{m.group(1)}"; close $bnc_f', block)
+    adapted = re.sub(
+        r'tmsh::log err "(BNC\|[^"]*)"',
+        lambda m: (
+            f'set bnc_f [open {outfile} a]; puts $bnc_f "{m.group(1)}"; close $bnc_f'
+        ),
+        block,
+    )
     tname = re.search(r"^sys application template (\S+) \{", block, re.M).group(1)
     sname = re.search(r"^sys application service (\S+) \{", block, re.M).group(1)
-    lab.require_absent(("sys application service", sname), ("sys application template", tname))
+    lab.require_absent(
+        ("sys application service", sname), ("sys application template", tname)
+    )
     res = {"context": "iapp", "script": adapted, "adapted_from_doc": True}
     try:
         rc, out = lab.load(adapted)
         res["load"] = [{"rc": rc, "out": out}]
         if rc == 0:
-            r = lab.bigip(f"tmsh -q modify sys application service {sname} execute-action definition 2>&1; echo \"rc=$?\"")
+            r = lab.bigip(
+                f'tmsh -q modify sys application service {sname} execute-action definition 2>&1; echo "rc=$?"'
+            )
             res["run_rc"] = r.stdout.strip().splitlines()[-1]
             res["run_out"] = "\n".join(r.stdout.strip().splitlines()[:-1])
             time.sleep(1)
             res["log"] = lab.bigip(f"cat {outfile} 2>/dev/null").stdout.splitlines()
     finally:
         lab.bigip(f"rm -f {outfile}")
-        res["cleanup"] = lab.delete(("sys application service", sname), ("sys application template", tname))
+        res["cleanup"] = lab.delete(
+            ("sys application service", sname), ("sys application template", tname)
+        )
     return res
 
 
 def main() -> int:
     secs = sections()
-    ids = sys.argv[1:] or [f"BIGIP-NAME-0{n}" for n in (60, 61, 62, 63, 64, 65, 66, 67, 69)]
+    ids = sys.argv[1:] or [
+        f"BIGIP-NAME-0{n}" for n in (60, 61, 62, 63, 64, 65, 66, 67, 69)
+    ]
     for cid in ids:
         sec = secs[cid]
         env = re.search(r"\*\*Environments\.\*\*\s*(.*)", sec).group(1)
@@ -84,7 +101,13 @@ def main() -> int:
         for k in ("cli", "iapp", "icall"):
             v = out.get(k)
             if v:
-                print(" ", k, v["load"][0]["rc"], v.get("run_rc") or v.get("create_rc"), (v.get("stdout") or v.get("log") or v.get("log_create") or [])[:9])
+                print(
+                    " ",
+                    k,
+                    v["load"][0]["rc"],
+                    v.get("run_rc") or v.get("create_rc"),
+                    (v.get("stdout") or v.get("log") or v.get("log_create") or [])[:9],
+                )
     return 0
 
 

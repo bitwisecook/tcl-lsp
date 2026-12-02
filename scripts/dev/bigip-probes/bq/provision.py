@@ -17,8 +17,10 @@ import lab
 
 
 def state() -> str:
-    return lab.bigip("tmsh -q show sys mcp-state field-fmt 2>/dev/null | grep -E 'phase'; cat /var/prompt/ps1 2>/dev/null; "
-                     "bigstart status tmm 2>/dev/null | head -1").stdout
+    return lab.bigip(
+        "tmsh -q show sys mcp-state field-fmt 2>/dev/null | grep -E 'phase'; cat /var/prompt/ps1 2>/dev/null; "
+        "bigstart status tmm 2>/dev/null | head -1"
+    ).stdout
 
 
 def wait_ready(timeout: int = 1200) -> bool:
@@ -44,7 +46,10 @@ def main() -> int:
     if "rc=0" not in r.stdout:
         return 1
     ok = wait_ready()
-    print(lab.bigip(f"tmsh -q list sys provision {module} one-line").stdout.strip(), "ready" if ok else "NOT READY")
+    print(
+        lab.bigip(f"tmsh -q list sys provision {module} one-line").stdout.strip(),
+        "ready" if ok else "NOT READY",
+    )
     return 0 if ok else 1
 
 

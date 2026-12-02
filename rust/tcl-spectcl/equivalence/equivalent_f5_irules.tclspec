@@ -31983,18 +31983,18 @@ command subst {
         synopsis {subst ?-backslashes? ?-commands? ?-variables? string}
         description {Applies the same variable, command, and backslash substitution rules Tcl itself uses when parsing a command word, but a second time: string is substituted once by the Tcl parser when the call to subst is itself parsed, then again by subst at runtime. This is what lets `subst {$x}` substitute `$x` even though the enclosing braces would normally suppress substitution.
 
-All three substitution kinds run by default. -nobackslashes, -nocommands, and -novariables (every Tcl version) each turn off exactly the substitution they name; -nocommands is the one that matters for safety, since it is the only kind that can execute arbitrary code. One kind can still trigger another even when disabled: with -novariables, a `[command]` still expands any $variable inside it, since evaluating the command requires it; with -nocommands, a `$name([b])` array reference still runs the `[b]` inside its index, since resolving the variable requires it.
+All three substitution kinds run by default. -nobackslashes, -nocommands, and -novariables (every Tcl version) each turn off exactly the substitution they name; command substitution is the kind that executes code, but disabling it alone is not enough. One kind can still trigger another even when disabled: with -novariables, a `[command]` still expands any $variable inside it, since evaluating the command requires it; with -nocommands, a `$name([b])` array reference still runs the `[b]` inside its index, since resolving the variable requires it.
 
 Tcl 9.1 adds inverted, positive-only switches -backslashes/-commands/-variables: giving any one of these turns every substitution off by default and enables only the ones named, so `subst -variables $s` is equivalent to `subst -nobackslashes -nocommands $s`. The two switch families cannot be combined in one call.
 
 A break inside an embedded command or variable index stops substitution immediately, keeping only the text produced so far; continue substitutes an empty string for that one embedded piece and keeps going; return (or any other completion code) substitutes the returned value for it. Any other error propagates as subst's own error.
 
-**Security**: without -nocommands (or a -variables/-backslashes-only call), any `[cmd]` in string is executed as Tcl, making subst a code-injection sink for untrusted input. Use `subst -nocommands $template` when only variable interpolation is needed, or prefer `[string map]` / `[format]` for safe templating.}
+**Security**: unless both -nocommands and -novariables are given (or, on 9.1, only -backslashes), a `[cmd]` in string is executed as Tcl, directly or inside an array index such as `$a([cmd])`, making subst a code-injection sink for untrusted input. For untrusted templates prefer `[string map]` / `[format]`.}
         source {Tcl subst(n)}
         example {set name Alice
 puts [subst {Hello, $name! Today is [clock format [clock seconds] -format %A].}]
 
-# Safe templating: disable command substitution for untrusted input
+# Trusted template, no command substitution
 set template {Welcome, $user!}
 puts [subst -nocommands $template]
 

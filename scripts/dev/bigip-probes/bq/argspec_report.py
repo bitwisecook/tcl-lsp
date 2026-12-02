@@ -18,15 +18,30 @@ import re
 import sys
 from collections import Counter, defaultdict
 
-ARITY = re.compile(r"wrong # args|Invalid number of arguments|incorrect number of arguments|Insufficient parameters|"
-                   r"Incorrect number of parameters|wrong # of arguments|wrong number of arguments", re.I)
-TYPE = re.compile(r"expected (integer|boolean|floating|double)|bad IP address|bad option|must be|invalid destination|"
-                  r"Type mismatch|Unrecognized message type|is invalid integer|bad subscriber|invalid [a-z ]*format", re.I)
-STATE = re.compile(r"Operation not supported|from this context|No pcb found|hudfilter not reached|not in chain|"
-                   r"Unable to find|No HTTP header is cached|Multiple redirect|after responding|Unsupported event|"
-                   r"not enabled|Invalid context|Failed on current side|ERR_NOT_SUPPORTED|not available", re.I)
-OBJECT = re.compile(r"no such (pool|node|virtual|class|data|profile)|Could not find|failed to find|not found", re.I)
-VALUE = re.compile(r"Could not parse|Invalid ASN1|Error in getting|ERR_ARG|ERR_VAL|ERR_VERSION|Illegal argument|Not found", re.I)
+ARITY = re.compile(
+    r"wrong # args|Invalid number of arguments|incorrect number of arguments|Insufficient parameters|"
+    r"Incorrect number of parameters|wrong # of arguments|wrong number of arguments",
+    re.I,
+)
+TYPE = re.compile(
+    r"expected (integer|boolean|floating|double)|bad IP address|bad option|must be|invalid destination|"
+    r"Type mismatch|Unrecognized message type|is invalid integer|bad subscriber|invalid [a-z ]*format",
+    re.I,
+)
+STATE = re.compile(
+    r"Operation not supported|from this context|No pcb found|hudfilter not reached|not in chain|"
+    r"Unable to find|No HTTP header is cached|Multiple redirect|after responding|Unsupported event|"
+    r"not enabled|Invalid context|Failed on current side|ERR_NOT_SUPPORTED|not available",
+    re.I,
+)
+OBJECT = re.compile(
+    r"no such (pool|node|virtual|class|data|profile)|Could not find|failed to find|not found",
+    re.I,
+)
+VALUE = re.compile(
+    r"Could not parse|Invalid ASN1|Error in getting|ERR_ARG|ERR_VAL|ERR_VERSION|Illegal argument|Not found",
+    re.I,
+)
 
 
 def classify(rt: dict | None) -> str:
@@ -39,7 +54,13 @@ def classify(rt: dict | None) -> str:
     r = rt["result"]
     if r.startswith("invalid command name"):
         return "absent at run time"
-    for name, rx in (("arity", ARITY), ("type", TYPE), ("state", STATE), ("object", OBJECT), ("value", VALUE)):
+    for name, rx in (
+        ("arity", ARITY),
+        ("type", TYPE),
+        ("state", STATE),
+        ("object", OBJECT),
+        ("value", VALUE),
+    ):
         if rx.search(r):
             return name
     return "other"
@@ -62,11 +83,19 @@ def main() -> int:
         rt = best_runtime(c)
         cls = classify(rt)
         lv = (c.get("loader") or {}).get("verdict")
-        rec = {"label": c["label"], "call": c["call"], "event": (rt or {}).get("event") or c.get("event"),
-               "loader": lv, "loader_messages": (c.get("loader") or {}).get("messages", []),
-               "runtime": cls, "runtime_result": (rt or {}).get("result")}
+        rec = {
+            "label": c["label"],
+            "call": c["call"],
+            "event": (rt or {}).get("event") or c.get("event"),
+            "loader": lv,
+            "loader_messages": (c.get("loader") or {}).get("messages", []),
+            "runtime": cls,
+            "runtime_result": (rt or {}).get("result"),
+        }
         per[c["command"]]["forms"][str(c["form"])].append(rec)
-        m = re.search(r'wrong # args: should be "([^"]*)"', (rt or {}).get("result") or "")
+        m = re.search(
+            r'wrong # args: should be "([^"]*)"', (rt or {}).get("result") or ""
+        )
         if m:
             usage[c["command"]].add(m.group(1))
     if len(sys.argv) > 2:
@@ -75,9 +104,16 @@ def main() -> int:
             rt = c.get("runtime")
             cls = classify(rt)
             per["gtm " + c["command"]]["forms"]["0"].append(
-                {"label": c["args"] or "no arguments", "call": c["call"], "event": "DNS_REQUEST (gtm rule)",
-                 "loader": (c.get("loader") or {}).get("verdict"), "loader_messages": (c.get("loader") or {}).get("messages", []),
-                 "runtime": cls, "runtime_result": (rt or {}).get("result")})
+                {
+                    "label": c["args"] or "no arguments",
+                    "call": c["call"],
+                    "event": "DNS_REQUEST (gtm rule)",
+                    "loader": (c.get("loader") or {}).get("verdict"),
+                    "loader_messages": (c.get("loader") or {}).get("messages", []),
+                    "runtime": cls,
+                    "runtime_result": (rt or {}).get("result"),
+                }
+            )
     out = {"commands": {}, "summary": {}}
     tot, dis1, dis2 = Counter(), [], []
     for cmd, v in sorted(per.items()):
@@ -85,18 +121,49 @@ def main() -> int:
         for r in recs:
             tot[(r["loader"], r["runtime"])] += 1
             if r["loader"] == "error" and r["runtime"] == "ok":
-                dis1.append({"command": cmd, "call": r["call"], "loader": r["loader_messages"][-1:] if r["loader_messages"] else []})
+                dis1.append(
+                    {
+                        "command": cmd,
+                        "call": r["call"],
+                        "loader": r["loader_messages"][-1:]
+                        if r["loader_messages"]
+                        else [],
+                    }
+                )
             if r["loader"] in ("ok", "warning") and r["runtime"] in ("arity", "type"):
-                dis2.append({"command": cmd, "call": r["call"], "runtime": r["runtime_result"]})
-        out["commands"][cmd] = {"forms": v["forms"], "runtime_usage": sorted(usage.get(cmd, ())),
-                                "outcomes": dict(Counter(f"{r['loader']}/{r['runtime']}" for r in recs))}
-    out["summary"] = {"commands": len(per), "cases": sum(tot.values()),
-                      "loader_by_runtime": {f"{a}/{b}": n for (a, b), n in tot.most_common()},
-                      "loader_refuses_runtime_accepts": dis1, "loader_accepts_runtime_rejects_arguments": dis2,
-                      "absent_at_runtime": sorted({c for c, v in out["commands"].items()
-                                                  if any(r["runtime"] == "absent at run time" for f in v["forms"].values() for r in f)}),
-                      "crashes": [{"command": c, "call": r["call"]} for c, v in out["commands"].items()
-                                  for f in v["forms"].values() for r in f if r["runtime"] == "crash"]}
+                dis2.append(
+                    {"command": cmd, "call": r["call"], "runtime": r["runtime_result"]}
+                )
+        out["commands"][cmd] = {
+            "forms": v["forms"],
+            "runtime_usage": sorted(usage.get(cmd, ())),
+            "outcomes": dict(Counter(f"{r['loader']}/{r['runtime']}" for r in recs)),
+        }
+    out["summary"] = {
+        "commands": len(per),
+        "cases": sum(tot.values()),
+        "loader_by_runtime": {f"{a}/{b}": n for (a, b), n in tot.most_common()},
+        "loader_refuses_runtime_accepts": dis1,
+        "loader_accepts_runtime_rejects_arguments": dis2,
+        "absent_at_runtime": sorted(
+            {
+                c
+                for c, v in out["commands"].items()
+                if any(
+                    r["runtime"] == "absent at run time"
+                    for f in v["forms"].values()
+                    for r in f
+                )
+            }
+        ),
+        "crashes": [
+            {"command": c, "call": r["call"]}
+            for c, v in out["commands"].items()
+            for f in v["forms"].values()
+            for r in f
+            if r["runtime"] == "crash"
+        ],
+    }
     json.dump(out, sys.stdout, indent=1)
     return 0
 

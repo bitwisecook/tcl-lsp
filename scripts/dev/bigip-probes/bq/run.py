@@ -20,20 +20,44 @@ def main() -> int:
     for c in mod.CASES:
         if (c["slug"] != pat[1:]) if exact else (pat not in c["slug"]):
             continue
-        kw = {k: c[k] for k in ("profiles", "pool", "wait", "extra_conf", "extra_objects", "vs_extra", "attach", "attach_rules", "via", "extra_list") if k in c}
+        kw = {
+            k: c[k]
+            for k in (
+                "profiles",
+                "pool",
+                "wait",
+                "extra_conf",
+                "extra_objects",
+                "vs_extra",
+                "attach",
+                "attach_rules",
+                "via",
+                "extra_list",
+            )
+            if k in c
+        }
         retries = []
         for attempt in range(6):
             r = lab.run_case(c["rules"], c["traffic"], c["tag"], **kw)
-            bad = [l for l in r.get("rst", []) if f"to {lab.CLIENT_ADDR}:{lab.BACKEND_PORT}," in l and "{peer}" not in l]
+            bad = [
+                l
+                for l in r.get("rst", [])
+                if f"to {lab.CLIENT_ADDR}:{lab.BACKEND_PORT}," in l
+                and "{peer}" not in l
+            ]
             if not bad:
                 break
             retries.append(bad[0])
-            __import__('time').sleep(15)
+            __import__("time").sleep(15)
         r["retries"] = retries
-        r.update({k: c.get(k, "") for k in ("slug", "title", "question", "assumptions")})
-        r.setdefault("pool", c.get("pool", True)); r.setdefault("attach", c.get("attach", True))
+        r.update(
+            {k: c.get(k, "") for k in ("slug", "title", "question", "assumptions")}
+        )
+        r.setdefault("pool", c.get("pool", True))
+        r.setdefault("attach", c.get("attach", True))
         (RUNS / f"{c['slug']}.json").write_text(json.dumps(r, indent=1))
-        print("==", c["slug"]); print("\n".join(x for x in __import__("record").result_text(r).splitlines()))
+        print("==", c["slug"])
+        print("\n".join(x for x in __import__("record").result_text(r).splitlines()))
     return 0
 
 

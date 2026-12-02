@@ -24,7 +24,11 @@ SPREAD = f"for i in $(seq 1 16); do curl -s -m3 -o /dev/null {V}/s$i; done"
 # check id -> how to run: attach (virtual server with traffic), profiles, pool, traffic per block
 CFG = {
     "BIGIP-NAME-046": {"attach": False},
-    "BIGIP-NAME-047": {"attach": True, "attach_rule": "/Common/bnc_r47", "traffic": [GET]},
+    "BIGIP-NAME-047": {
+        "attach": True,
+        "attach_rule": "/Common/bnc_r47",
+        "traffic": [GET],
+    },
     "BIGIP-NAME-049": {"attach": True, "traffic": [SPREAD]},
     "BIGIP-NAME-052": {"attach": True, "traffic": [GET]},
     "BIGIP-NAME-054": {"attach": True, "traffic": [GET]},
@@ -32,13 +36,33 @@ CFG = {
     "BIGIP-NAME-057": {"attach": False, "separate": True},
     "BIGIP-NAME-058": {"attach": True, "traffic": [GET]},
     "BIGIP-NAME-070": {"attach": True, "traffic": [GET]},
-    "BIGIP-NAME-071": {"attach": True, "separate": True,
-                       "per_block": [
-                           {"traffic": [GET, f"curl -sS -m5 -w ' HTTP=%{{http_code}}\\n' --data-binary 0123456789 {V}/post"]},
-                           {"traffic": [GET], "pool": True},
-                           {"dns": True, "traffic": ["dig +time=2 +tries=1 @192.168.9.24 -p 19912 bnq71.example A | grep -E 'status|ANSWER SECTION|^bnq71' || true"]}]},
-    "BIGIP-NAME-072": {"attach": True, "pool": True,
-                       "traffic": [f"curl -sS -m5 -o /dev/null -w '%{{http_code}} ' {V}/k1 {V}/k2; echo", f"curl -sS -m5 -o /dev/null -w '%{{http_code}}\\n' {V}/new"]},
+    "BIGIP-NAME-071": {
+        "attach": True,
+        "separate": True,
+        "per_block": [
+            {
+                "traffic": [
+                    GET,
+                    f"curl -sS -m5 -w ' HTTP=%{{http_code}}\\n' --data-binary 0123456789 {V}/post",
+                ]
+            },
+            {"traffic": [GET], "pool": True},
+            {
+                "dns": True,
+                "traffic": [
+                    "dig +time=2 +tries=1 @192.168.9.24 -p 19912 bnq71.example A | grep -E 'status|ANSWER SECTION|^bnq71' || true"
+                ],
+            },
+        ],
+    },
+    "BIGIP-NAME-072": {
+        "attach": True,
+        "pool": True,
+        "traffic": [
+            f"curl -sS -m5 -o /dev/null -w '%{{http_code}} ' {V}/k1 {V}/k2; echo",
+            f"curl -sS -m5 -o /dev/null -w '%{{http_code}}\\n' {V}/new",
+        ],
+    },
     "BIGIP-NAME-073": {"attach": True, "pool": True, "traffic": [GET]},
     "BIGIP-NAME-074": {"attach": True, "pool": True, "traffic": [GET]},
 }
@@ -60,16 +84,33 @@ def run(cid: str, sec: str) -> dict:
     cfg = CFG[cid]
     blocks = blocks_of(sec)
     runs = []
-    groups = [[(i, b)] for i, b in enumerate(blocks)] if cfg.get("separate") else [list(enumerate(blocks))]
+    groups = (
+        [[(i, b)] for i, b in enumerate(blocks)]
+        if cfg.get("separate")
+        else [list(enumerate(blocks))]
+    )
     for gi, grp in enumerate(groups):
-        bcfg = (cfg.get("per_block") or [{}] * len(groups))[gi] if cfg.get("per_block") else {}
+        bcfg = (
+            (cfg.get("per_block") or [{}] * len(groups))[gi]
+            if cfg.get("per_block")
+            else {}
+        )
         conf, names = "", []
         for i, b in grp:
-            c, n = as_conf(cid, b, chr(ord("a") + i) if len(blocks) > 1 and not re.match(r"\s*ltm rule ", b) else "")
+            c, n = as_conf(
+                cid,
+                b,
+                chr(ord("a") + i)
+                if len(blocks) > 1 and not re.match(r"\s*ltm rule ", b)
+                else "",
+            )
             conf += c
             names += n
         tag = f"BNC|{cid}"
-        objs = [("ltm virtual", "/Common/bnc_vs"), *[("ltm rule", n) for n in reversed(names)]]
+        objs = [
+            ("ltm virtual", "/Common/bnc_vs"),
+            *[("ltm rule", n) for n in reversed(names)],
+        ]
         lab.require_absent(*objs)
         res = {"script": conf, "load": [], "traffic": [], "names": names}
         pool = bcfg.get("pool", cfg.get("pool", False))
@@ -84,8 +125,10 @@ def run(cid: str, sec: str) -> dict:
             if attach:
                 rules = [cfg.get("attach_rule")] if cfg.get("attach_rule") else names
                 if bcfg.get("dns"):
-                    vs = (f"ltm virtual /Common/bnc_vs {{\n destination {lab.VIP}:19912\n mask 255.255.255.255\n ip-protocol udp\n"
-                          f" profiles {{ udp {{}} dns {{}} }}\n rules {{ {' '.join(rules)} }}\n}}\n")
+                    vs = (
+                        f"ltm virtual /Common/bnc_vs {{\n destination {lab.VIP}:19912\n mask 255.255.255.255\n ip-protocol udp\n"
+                        f" profiles {{ udp {{}} dns {{}} }}\n rules {{ {' '.join(rules)} }}\n}}\n"
+                    )
                 else:
                     vs = lab.vs_conf(rules, pool=pool)
                 rc2, out2 = lab.load(vs)
@@ -93,10 +136,23 @@ def run(cid: str, sec: str) -> dict:
                 if rc2 == 0:
                     for cmd in bcfg.get("traffic", cfg.get("traffic", [])):
                         t = lab.client(cmd)
-                        res["traffic"].append({"cmd": cmd, "rc": t.returncode, "out": t.stdout, "err": t.stderr})
+                        res["traffic"].append(
+                            {
+                                "cmd": cmd,
+                                "rc": t.returncode,
+                                "out": t.stdout,
+                                "err": t.stderr,
+                            }
+                        )
             time.sleep(2)
-            res["log"] = sorted({l[l.find("BNC|"):] for l in lab.log_since(mark, tag)}, key=lambda s: s)
-            res["errors"] = [l[l.find("TCL error"):] for l in lab.log_since(mark, "TCL error") if any(n.split("/")[-1] in l for n in names)]
+            res["log"] = sorted(
+                {l[l.find("BNC|") :] for l in lab.log_since(mark, tag)}, key=lambda s: s
+            )
+            res["errors"] = [
+                l[l.find("TCL error") :]
+                for l in lab.log_since(mark, "TCL error")
+                if any(n.split("/")[-1] in l for n in names)
+            ]
         finally:
             res["cleanup"] = lab.delete(*objs, ("ltm pool", "/Common/bnc_pool"))
         runs.append(res)
@@ -112,10 +168,21 @@ def main() -> int:
         for x in r["runs"]:
             for ld in x["load"]:
                 if ld["rc"]:
-                    print("  LOAD", ld.get("what", ""), ld["rc"], " ".join(l for l in ld["out"].splitlines() if "error" in l.lower())[:300])
+                    print(
+                        "  LOAD",
+                        ld.get("what", ""),
+                        ld["rc"],
+                        " ".join(
+                            l for l in ld["out"].splitlines() if "error" in l.lower()
+                        )[:300],
+                    )
             for t in x["traffic"]:
                 print("  T", t["rc"], (t["out"] + t["err"]).strip()[:150])
-            for l in [l for l in x["log"] if "|tmm1|" not in l and "|tmm2|" not in l and "|tmm3|" not in l][:14]:
+            for l in [
+                l
+                for l in x["log"]
+                if "|tmm1|" not in l and "|tmm2|" not in l and "|tmm3|" not in l
+            ][:14]:
                 print("  ", l[:220])
             for e in x["errors"][:3]:
                 print("  ERR", e[:200])
