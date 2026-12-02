@@ -137,3 +137,7 @@ native_stock_list	InvocationDialect selectors as ObjectLengthDialect	tcl-registr
 native_try	InvocationDialect selectors as JimTryDialect	tcl-registry	extension trait: its types stay in the core
 native_vwait	InvocationDialect selectors as NativeVwaitDialect	tcl-registry	extension trait: its types stay in the core
 special_vars	InvocationDialect selectors as ErrorVariableDialect, BootstrapDialect	tcl-registry	extension trait: its types stay in the core
+native_channel_options	*	pending	spec reader: installed fconfigure descriptors
+native_exec_options	*	pending	spec reader: installed exec descriptors
+native_jim_exists	*	pending	runtime model
+native_jim_info	*	pending	spec reader: installed info hooks
