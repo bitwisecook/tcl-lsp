@@ -573,35 +573,6 @@ fn ttk_widgets_require_tk_8_5() {
     }
 }
 
-/// The providers of a name across the compiled-in universe: Expect's
-/// `system` is offered by that package alone, `dict` by a core Tcl
-/// window, a name nothing defines by nobody.
-#[test]
-fn providers_in_any_dialect_names_who_offers_a_command() {
-    let reg = CommandRegistry::build_default();
-    let system = reg
-        .providers_in_any_dialect("system")
-        .expect("system is Expect's");
-    assert!(!system.unrestricted);
-    assert_eq!(system.providers, [SpecProvider::Package("expect")]);
-
-    let dict = reg.providers_in_any_dialect("dict").expect("dict is Tcl's");
-    assert!(
-        dict.providers.contains(&SpecProvider::Core(Family::Tcl)),
-        "{dict:?}"
-    );
-
-    assert!(
-        reg.providers_in_any_dialect("no_such_command_anywhere")
-            .is_none()
-    );
-    assert_eq!(
-        reg.providers_in_any_dialect("::dict"),
-        reg.providers_in_any_dialect("dict"),
-        "a rooted spelling names the same providers"
-    );
-}
-
 /// `declares_command_at` answers "is this in a fresh
 /// interpreter's command table", which is strictly narrower than `get`'s
 /// "is this a spelling a call site may write".

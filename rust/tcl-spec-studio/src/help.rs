@@ -1727,7 +1727,7 @@ mod tests {
     /// names a catalogue that no longer exists.
     #[test]
     fn catalogue_help_matches_the_catalogues() {
-        let cats = schema::catalogues();
+        let cats = schema::catalogue_values(serde_json::json!([]));
         let cats = cats.as_object().expect("catalogues is an object");
         for id in cats.keys() {
             assert!(

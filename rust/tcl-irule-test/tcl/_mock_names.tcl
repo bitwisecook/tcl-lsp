@@ -369,7 +369,6 @@ namespace eval ::itest::cmd {
         HTML::comment ::itest::cmd::html_comment
         HTML::disable ::itest::cmd::html_disable
         HTML::enable ::itest::cmd::html_enable
-        HTML::encode ::itest::cmd::html_encode
         HTML::tag ::itest::cmd::html_tag
         HTTP2::active ::itest::cmd::http2_active
         HTTP2::concurrency ::itest::cmd::http2_concurrency
@@ -588,8 +587,6 @@ namespace eval ::itest::cmd {
         PEM::flow ::itest::cmd::pem_flow
         PEM::session ::itest::cmd::pem_session
         PEM::subscriber ::itest::cmd::pem_subscriber
-        PLUGIN::disable ::itest::cmd::plugin_disable
-        PLUGIN::enable ::itest::cmd::plugin_enable
         POLICY::controls ::itest::cmd::policy_controls
         POLICY::names ::itest::cmd::policy_names
         POLICY::rules ::itest::cmd::policy_rules
@@ -609,7 +606,6 @@ namespace eval ::itest::cmd {
         PROFILE::fasthttp ::itest::cmd::profile_fasthttp
         PROFILE::ftp ::itest::cmd::profile_ftp
         PROFILE::http ::itest::cmd::profile_http
-        PROFILE::httpclass ::itest::cmd::profile_httpclass
         PROFILE::httpcompression ::itest::cmd::profile_httpcompression
         PROFILE::list ::itest::cmd::profile_list
         PROFILE::oneconnect ::itest::cmd::profile_oneconnect
@@ -848,8 +844,6 @@ namespace eval ::itest::cmd {
         URI::compare ::itest::cmd::uri_compare
         URI::decode ::itest::cmd::uri_decode
         URI::encode ::itest::cmd::uri_encode
-        URI::encode_component ::itest::cmd::uri_encode_component
-        URI::escape ::itest::cmd::uri_escape
         URI::host ::itest::cmd::uri_host
         URI::path ::itest::cmd::uri_path
         URI::port ::itest::cmd::uri_port
@@ -898,19 +892,9 @@ namespace eval ::itest::cmd {
         XLAT::src_endpoint_reservation ::itest::cmd::xlat_src_endpoint_reservation
         XLAT::src_nat_valid_range ::itest::cmd::xlat_src_nat_valid_range
         XLAT::src_port ::itest::cmd::xlat_src_port
-        XML::address ::itest::cmd::xml_address
-        XML::collect ::itest::cmd::xml_collect
         XML::disable ::itest::cmd::xml_disable
-        XML::element ::itest::cmd::xml_element
         XML::enable ::itest::cmd::xml_enable
-        XML::event ::itest::cmd::xml_event
-        XML::eventid ::itest::cmd::xml_eventid
-        XML::parse ::itest::cmd::xml_parse
         XML::payload ::itest::cmd::xml_payload
-        XML::release ::itest::cmd::xml_release
-        XML::soap ::itest::cmd::xml_soap
-        XML::subscribe ::itest::cmd::xml_subscribe
-        accumulate ::itest::cmd::cmd_accumulate
         active_members ::itest::cmd::cmd_active_members
         active_nodes ::itest::cmd::cmd_active_nodes
         after ::itest::cmd::cmd_after
@@ -1023,9 +1007,6 @@ namespace eval ::itest::cmd {
         history ::itest::cmd::cmd_history
         html::html_entities ::itest::cmd::html_html_entities
         html::tagstrip ::itest::cmd::html_tagstrip
-        html_encode ::itest::cmd::cmd_html_encode
-        html_escape ::itest::cmd::cmd_html_escape
-        htmlencode ::itest::cmd::cmd_htmlencode
         htonl ::itest::cmd::cmd_htonl
         htons ::itest::cmd::cmd_htons
         http::cleanup ::itest::cmd::http_cleanup
@@ -1057,8 +1038,6 @@ namespace eval ::itest::cmd {
         http::status ::itest::cmd::http_status
         http::unregister ::itest::cmd::http_unregister
         http::wait ::itest::cmd::http_wait
-        http_client_ip ::itest::cmd::cmd_http_client_ip
-        http_content_len_max ::itest::cmd::cmd_http_content_len_max
         http_cookie ::itest::cmd::cmd_http_cookie
         http_header ::itest::cmd::cmd_http_header
         http_host ::itest::cmd::cmd_http_host
@@ -1080,7 +1059,6 @@ namespace eval ::itest::cmd {
         ip::subtract ::itest::cmd::ip_subtract
         ip::type ::itest::cmd::ip_type
         ip::version ::itest::cmd::ip_version
-        ip_addr ::itest::cmd::cmd_ip_addr
         ip_protocol ::itest::cmd::cmd_ip_protocol
         ip_tos ::itest::cmd::cmd_ip_tos
         ip_ttl ::itest::cmd::cmd_ip_ttl
@@ -1102,7 +1080,6 @@ namespace eval ::itest::cmd {
         llength ::itest::cmd::cmd_llength
         llookup ::itest::cmd::cmd_llookup
         local_addr ::itest::cmd::cmd_local_addr
-        local_port ::itest::cmd::cmd_local_port
         log ::itest::cmd::cmd_log
         logger::disable ::itest::cmd::logger_disable
         logger::enable ::itest::cmd::logger_enable
@@ -1239,7 +1216,6 @@ namespace eval ::itest::cmd {
         relate_client ::itest::cmd::cmd_relate_client
         relate_server ::itest::cmd::cmd_relate_server
         remote_addr ::itest::cmd::cmd_remote_addr
-        remote_port ::itest::cmd::cmd_remote_port
         return ::itest::cmd::cmd_return
         rmd160 ::itest::cmd::cmd_rmd160
         safe::interpAddToAccessPath ::itest::cmd::safe_interpAddToAccessPath
@@ -1470,8 +1446,6 @@ namespace eval ::itest::cmd {
         trace ::itest::cmd::cmd_trace
         traffic_group ::itest::cmd::cmd_traffic_group
         translate ::itest::cmd::cmd_translate
-        uniq_ordered_ip_list ::itest::cmd::cmd_uniq_ordered_ip_list
-        uniq_sorted_ip_list ::itest::cmd::cmd_uniq_sorted_ip_list
         unset ::itest::cmd::cmd_unset
         uplevel ::itest::cmd::cmd_uplevel
         upvar ::itest::cmd::cmd_upvar
@@ -1493,9 +1467,6 @@ namespace eval ::itest::cmd {
         when ::itest::cmd::cmd_when
         whereis ::itest::cmd::cmd_whereis
         while ::itest::cmd::cmd_while
-        xff_list ::itest::cmd::cmd_xff_list
-        xff_uniq_ordered_ip_list ::itest::cmd::cmd_xff_uniq_ordered_ip_list
-        xff_uniq_sorted_ip_list ::itest::cmd::cmd_xff_uniq_sorted_ip_list
         yaml::dict2yaml ::itest::cmd::yaml_dict2yaml
         yaml::huddle2yaml ::itest::cmd::yaml_huddle2yaml
         yaml::list2yaml ::itest::cmd::yaml_list2yaml

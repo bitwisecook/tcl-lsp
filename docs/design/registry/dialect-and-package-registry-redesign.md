@@ -318,8 +318,8 @@ the model rejects explicitly rather than misdescribes.
 | `tk` | package `Tk` + environment `tk` (alias `wish`) = tcl@8.6 + Tk ambient on Tk's own axis | one package answers both `tk` (ambient) and plain Tcl (hosted) — §3.2 |
 | `expect` | environment = tcl@8.6 + expect pack (ambient) | `expect`'s clause grammar is registry `CaseListSpec` descriptor data shared with `switch` |
 | the six EDA shells | pack-declared environments (`specs/eda_*.tclspec`) | identity, extensions, keyed tool pins and `help_terms` are `environment` blocks; a generated seed (`rust/tcl-dialect/src/model/bundled_environments.rs`, `cargo xtask gen-bundled-environments`) lets them resolve before any pack is published |
-| `spectcl`, `bpf` | environments over tcl@9.0, compiled as Rust catalogue profiles | grammar is `GRAMMAR_TCL9X` verbatim; each is a closed-world command surface (`rust/tcl-registry/src/commands/spectcl/`, `commands/bpf/`) |
-| `sslictcl` | environment = tcl@9.0 + sslictcl pack (package surface) | `GRAMMAR_TCL9X` verbatim; the declaration vocabulary (`rust/tcl-registry/src/commands/sslictcl/`) exists inside a `.sslictcl` document and nowhere else, and evaluates nothing — [sslictcl-vocabulary.md](../f5/sslictcl-vocabulary.md) |
+| `spectcl`, `bpf` | environments over tcl@9.0, compiled as Rust catalogue profiles | grammar is `GRAMMAR_TCL9X` verbatim; each is a closed-world command surface (`rust/tcl-lib-spectcl/src/`, `commands/bpf/`) |
+| `sslictcl` | environment = tcl@9.0 + sslictcl pack (package surface) | `GRAMMAR_TCL9X` verbatim; the declaration vocabulary (`rust/tcl-lib-sslictcl/src/`) exists inside a `.sslictcl` document and nowhere else, and evaluates nothing — [sslictcl-vocabulary.md](../f5/sslictcl-vocabulary.md) |
 | `f5-bigip` | **neither** — a separate language surface | own tokeniser (`rust/tcl-bigip/src/conf_tokens.rs`), own tree-sitter grammar; keeps its identity/routing entry and stays off the Tcl availability axis (`f5-bigip` in an `available` row is an error) |
 
 ## 3. The three concepts

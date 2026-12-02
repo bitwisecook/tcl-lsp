@@ -1026,76 +1026,13 @@ mod t105_cross_interp {
     }
 }
 
-// T106 double-encode — every encoder family (URL via URI::encode /
-// URI::encode_component / URI::escape, HTML via HTML::encode / html_encode /
-// html_escape, regex via the four quote spellings) re-applied to its own
-// already-stamped colour. taint.rs covers URI::encode; this adds the
-// sibling spellings and the message label.
-// f5-dialect for URI::/HTML::; regex quotes are core/tcllib.
+// T106 double-encode — each encoder family that BIG-IP has (URL via
+// URI::encode, regex via the quoting regsub) re-applied to its own
+// already-stamped colour. BIG-IP 21.1 has no HTML::encode, URI::escape or
+// URI::encode_component (design 393, D36). f5-dialect for URI::; regex
+// quotes are core.
 mod t106_double_encode_breadth {
     use super::*;
-
-    #[test]
-    fn uri_encode_component_double_warns() {
-        crate::install_surfaces();
-        // f5-dialect.
-        let ws = of_code(
-            "set x [HTTP::query]\nset a [URI::encode_component $x]\nset b [URI::encode_component $a]",
-            IR,
-            "T106",
-        );
-        assert!(ws.iter().any(|w| w.variable == "a"));
-    }
-
-    #[test]
-    fn uri_escape_double_warns() {
-        crate::install_surfaces();
-        // f5-dialect.
-        let ws = of_code(
-            "set x [HTTP::query]\nset a [URI::escape $x]\nset b [URI::escape $a]",
-            IR,
-            "T106",
-        );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
-    }
-
-    #[test]
-    fn url_then_url_via_mixed_spellings_warns() {
-        crate::install_surfaces();
-        // URI::encode stamps URL_ENCODED; URI::escape's double-encode colour is
-        // also URL_ENCODED → re-encoding across spellings is still T106.
-        let ws = of_code(
-            "set x [HTTP::query]\nset a [URI::encode $x]\nset b [URI::escape $a]",
-            IR,
-            "T106",
-        );
-        assert!(ws.iter().any(|w| w.variable == "a"));
-    }
-
-    #[test]
-    fn html_encode_double_warns_with_label() {
-        crate::install_surfaces();
-        // f5-dialect: the T106 message labels the prior encoding "HTML-escaped".
-        let ws = of_code(
-            "set x [HTTP::query]\nset a [HTML::encode $x]\nset b [HTML::encode $a]",
-            IR,
-            "T106",
-        );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
-        assert!(ws[0].message.contains("HTML-escaped"));
-    }
-
-    #[test]
-    fn html_escape_alias_double_warns() {
-        crate::install_surfaces();
-        // f5-dialect: `html_escape` alias carries the same HTML_ESCAPED colour.
-        let ws = of_code(
-            "set x [HTTP::query]\nset a [html_escape $x]\nset b [html_escape $a]",
-            IR,
-            "T106",
-        );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
-    }
 
     #[test]
     fn requoting_regsub_double_warns_with_label() {
@@ -1126,13 +1063,13 @@ mod t106_double_encode_breadth {
     }
 
     #[test]
-    fn url_encode_then_html_encode_is_not_double() {
+    fn url_encode_then_html_escape_is_not_double() {
         crate::install_surfaces();
         // Different colours: URL_ENCODED input into an HTML encoder is a
         // different transform, not a re-encode → no T106.
         assert_eq!(
             of_code(
-                "set x [HTTP::query]\nset a [URI::encode $x]\nset b [HTML::encode $a]",
+                "set x [HTTP::query]\nset a [URI::encode $x]\nset b [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $a]",
                 IR,
                 "T106",
             ),

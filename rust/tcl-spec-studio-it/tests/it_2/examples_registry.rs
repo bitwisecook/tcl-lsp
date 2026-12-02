@@ -679,3 +679,54 @@ fn numeric_coercion_example_names_the_release_with_switch_integer() {
         .expect("-integer arrow");
     assert!(note.contains("9.1"), "{note}");
 }
+
+/// The `definitionBody` picker lists the grammars the installed surfaces
+/// register, so the studio's own unit test of every variant's example reads
+/// the catalogues without it. Each of its variants takes the catalogue's
+/// example, which that unit test validates: the same code and arrows, each
+/// arrow labelled.
+#[test]
+fn definition_body_variants_take_the_catalogue_example() {
+    crate::install_surfaces();
+    let catalogues = tcl_spec_studio::schema::catalogues();
+    let variants = catalogues["definitionBody"]
+        .as_array()
+        .expect("the definitionBody picker");
+    let keys: Vec<&str> = variants
+        .iter()
+        .map(|variant| variant["key"].as_str().expect("key"))
+        .collect();
+    let shipped: Vec<&str> = tcl_spectcl::shipped_definition_bodies()
+        .into_iter()
+        .map(|(name, _)| name)
+        .collect();
+    assert_eq!(keys, shipped);
+    let (title, _) =
+        tcl_spec_studio::help::catalogue_help("definitionBody").expect("catalogue help");
+    let catalogue = catalogue_example("definitionBody", title).expect("catalogue example");
+    let arrows = |example: &serde_json::Value| -> Vec<(serde_json::Value, serde_json::Value)> {
+        example["annotations"]
+            .as_array()
+            .expect("annotations")
+            .iter()
+            .map(|arrow| (arrow["line"].clone(), arrow["needle"].clone()))
+            .collect()
+    };
+    for (key, variant) in keys.iter().zip(variants) {
+        let doc = variant["doc"].as_str().expect("doc");
+        let example = tcl_spec_studio::examples::variant_example("definitionBody", key, doc)
+            .unwrap_or_else(|| panic!("no example for definitionBody/{key}"));
+        assert_eq!(example["code"], catalogue["code"], "{key}");
+        assert_eq!(arrows(&example), arrows(&catalogue), "{key}");
+        assert!(
+            example["annotations"]
+                .as_array()
+                .expect("annotations")
+                .iter()
+                .all(|arrow| arrow["label"]
+                    .as_str()
+                    .is_some_and(|label| !label.is_empty())),
+            "{key} has an empty arrow label"
+        );
+    }
+}

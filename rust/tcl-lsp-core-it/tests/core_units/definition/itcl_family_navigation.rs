@@ -18,9 +18,10 @@
 
 use std::sync::Arc;
 use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_lib_itcl::ITCL_GRAMMAR;
 use tcl_lsp_core::definition::itcl_class_proc_target_at;
 use tcl_registry::CommandRegistry;
-use tcl_registry::definer::{DefinerFamily, DefinitionBodyGrammar, ITCL_GRAMMAR};
+use tcl_registry::definer::{DefinerFamily, DefinitionBodyGrammar};
 
 const OTHER_FAMILY: DefinitionBodyGrammar = DefinitionBodyGrammar {
     family: DefinerFamily::Snit,

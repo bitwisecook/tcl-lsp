@@ -27,7 +27,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::common::{Lsp, scaled_timeout, unique_uri};
+use crate::common::{Lsp, ScratchDir, scaled_timeout, unique_uri};
 
 /// Jim's class, static-variable `proc`, `loop` and `sleep` in one document.
 const JIM_PROGRAM: &str = concat!(
@@ -118,6 +118,41 @@ fn a_dialect_directive_alias_selects_jim_for_a_plain_tcl_document() {
     let uri = unique_uri("tcl");
     lsp.open_ready_lang(&uri, "# tcl-dialect: jimsh\nputs hello\n", "tcl");
     assert_eq!(environment_of(&mut lsp, &uri), jim_environment());
+}
+
+#[test]
+fn workspace_configuration_switches_an_open_document_to_jim() {
+    let mut lsp = Lsp::with_config(json!({ "dialect": "tcl8.6" }));
+    let uri = unique_uri("tcl");
+    let diagnostics = lsp.open_ready(&uri, JIM_PROGRAM);
+    assert!(codes(&diagnostics).contains("E003"), "{diagnostics:#?}");
+
+    lsp.apply_configuration_settle(json!({ "dialect": "jimtcl" }), &uri, |cfg| {
+        cfg["dialect_id"] == "jim"
+    });
+    assert_eq!(environment_of(&mut lsp, &uri), jim_environment());
+    lsp.await_diagnostics_settled(&uri, Duration::from_secs(30), |published| {
+        !codes(published).contains("E003") && !codes(published).contains("W123")
+    });
+}
+
+#[test]
+fn project_configuration_selects_jim_for_a_plain_tcl_document() {
+    let root = std::env::temp_dir().join(format!("tcl-lsp-e2e-jim-project-{}", std::process::id()));
+    std::fs::create_dir_all(&root).expect("create Jim project");
+    let root = ScratchDir::at(std::fs::canonicalize(root).expect("canonical Jim project"));
+    std::fs::write(root.join(".tcl-lsp.ini"), "[project]\ndialect = jim\n")
+        .expect("write project configuration");
+    let file = root.join("test.tcl");
+    std::fs::write(&file, JIM_PROGRAM).expect("write Jim script");
+
+    let mut lsp = Lsp::at_workspace_root(&root);
+    let uri = tcl_lsp_server::canonical_file_uri(&file)
+        .expect("Jim fixture file URI")
+        .to_string();
+    let diagnostics = lsp.open_ready(&uri, JIM_PROGRAM);
+    assert_eq!(environment_of(&mut lsp, &uri), jim_environment());
+    assert!(!codes(&diagnostics).contains("E003"), "{diagnostics:#?}");
 }
 
 /// A plain Tcl document with no shebang or directive is not taken for Jim.

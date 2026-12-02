@@ -97,7 +97,8 @@ mod taint_colours {
 }
 
 // CRLF_FREE colour suppresses IRULE3002 (header) and IRULE3003
-// (log). Produced by IP/PORT/FQDN sources and URI::/HTML::encode. f5-dialect.
+// (log). Produced by IP/PORT/FQDN sources and URI::encode; an HTML-escaping
+// `string map` does not produce it. f5-dialect.
 mod crlf_free {
     use super::super::*;
 
@@ -151,16 +152,16 @@ mod crlf_free {
     }
 
     #[test]
-    fn html_encode_adds_crlf_free() {
+    fn html_escape_map_keeps_crlf() {
         crate::install_surfaces();
-        assert_eq!(
-            of_code(
-                "set raw [HTTP::query]\nset enc [HTML::encode $raw]\nlog local0. $enc",
-                IR,
-                "IRULE3003",
-            ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+        // HTML_ESCAPED does not imply CRLF_FREE: the five-character map leaves
+        // CR and LF in place, so the log sink still fires.
+        let ws = dialect_of_code(
+            "set raw [HTTP::query]\nset enc [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nlog local0. $enc",
+            IR,
+            "IRULE3003",
         );
+        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -480,17 +481,17 @@ mod path_normalised {
     }
 }
 
-// HTML::encode / html_encode produce HTML_ESCAPED (+ CRLF_FREE);
-// suppress IRULE3001; lost on interpolation; T106 on double-encode. f5-dialect.
+// A literal `string map` escaping & < > " ' produces HTML_ESCAPED (BIG-IP has
+// no HTML::encode); suppresses IRULE3001; lost on interpolation. f5-dialect.
 mod html_escaped {
     use super::super::*;
 
     #[test]
-    fn html_encode_produces_colour() {
+    fn html_escape_map_produces_colour() {
         crate::install_surfaces();
         assert_eq!(
             of_code(
-                "set raw [HTTP::query]\nset safe [HTML::encode $raw]\nHTTP::respond 200 content $safe",
+                "set raw [HTTP::query]\nset safe [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nHTTP::respond 200 content $safe",
                 IR,
                 "IRULE3001",
             ),
@@ -515,7 +516,7 @@ mod html_escaped {
         crate::install_surfaces();
         // Dialect build: a standalone unit without an invocation dialect stays opaque.
         let ws = dialect_of_code(
-            "set raw [HTTP::query]\nset safe [HTML::encode $raw]\nset broken \"<b>${safe}</b>\"\nHTTP::respond 200 content $broken",
+            "set raw [HTTP::query]\nset safe [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nset broken \"<b>${safe}</b>\"\nHTTP::respond 200 content $broken",
             IR,
             "IRULE3001",
         );
@@ -527,7 +528,7 @@ mod html_escaped {
         crate::install_surfaces();
         assert_eq!(
             of_code(
-                "set raw [HTTP::query]\nset safe [HTML::encode $raw]\nset copy $safe\nHTTP::respond 200 content $copy",
+                "set raw [HTTP::query]\nset safe [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nset copy $safe\nHTTP::respond 200 content $copy",
                 IR,
                 "IRULE3001",
             ),
@@ -536,59 +537,18 @@ mod html_escaped {
     }
 
     #[test]
-    fn html_encode_also_sets_crlf_free() {
+    fn partial_html_map_earns_nothing() {
         crate::install_surfaces();
-        assert_eq!(
-            of_code(
-                "set raw [HTTP::query]\nset safe [HTML::encode $raw]\nlog local0. $safe",
-                IR,
-                "IRULE3003",
-            ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
-        );
-    }
-
-    #[test]
-    fn html_encode_recognised_as_sanitiser() {
-        crate::install_surfaces();
-        // f5-dialect: html_encode (portable helper) produces HTML_ESCAPED.
-        assert_eq!(
-            of_code(
-                "set raw [HTTP::query]\nset safe [html_encode $raw]\nHTTP::respond 200 content $safe",
-                IR,
-                "IRULE3001",
-            ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
-        );
-    }
-
-    #[test]
-    fn html_encode_produces_crlf_free() {
-        crate::install_surfaces();
-        assert_eq!(
-            of_code(
-                "set raw [HTTP::query]\nset safe [html_encode $raw]\nlog local0. $safe",
-                IR,
-                "IRULE3003",
-            ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
-        );
-    }
-
-    #[test]
-    fn html_encode_double_encode_detected() {
-        crate::install_surfaces();
-        // T106: html_encode on already HTML_ESCAPED data.
-        let ws = of_code(
-            "set raw [HTTP::payload]\nset safe [HTML::encode $raw]\nset dup [html_encode $safe]",
+        let ws = dialect_of_code(
+            "set raw [HTTP::query]\nset safe [string map {< &lt; > &gt;} $raw]\nHTTP::respond 200 content $safe",
             IR,
-            "T106",
+            "IRULE3001",
         );
         assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
     }
 }
 
-// URI::encode / encode_component / escape produce URL_ENCODED
+// URI::encode produces URL_ENCODED
 // (+ CRLF_FREE); lost on interpolation; propagated through copies. f5-dialect.
 mod url_encoded {
     use super::super::*;
@@ -598,28 +558,6 @@ mod url_encoded {
         crate::install_surfaces();
         let ws = of_code(
             "set raw [HTTP::payload]\nset enc [URI::encode $raw]\neval $enc",
-            IR,
-            "T100",
-        );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
-    }
-
-    #[test]
-    fn uri_encode_component_produces_colour() {
-        crate::install_surfaces();
-        let ws = of_code(
-            "set raw [HTTP::payload]\nset enc [URI::encode_component $raw]\neval $enc",
-            IR,
-            "T100",
-        );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
-    }
-
-    #[test]
-    fn uri_escape_produces_colour() {
-        crate::install_surfaces();
-        let ws = of_code(
-            "set raw [HTTP::payload]\nset enc [URI::escape $raw]\neval $enc",
             IR,
             "T100",
         );
@@ -747,7 +685,7 @@ mod interpolation_colour_invalidation {
     fn html_escaped_stripped() {
         crate::install_surfaces();
         // Dialect build: a standalone unit without an invocation dialect stays opaque.
-        let source = "set raw [HTTP::query]\nset safe [HTML::encode $raw]\nset broken \"<b>$safe</b>\"\nHTTP::respond 200 content $broken";
+        let source = "set raw [HTTP::query]\nset safe [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nset broken \"<b>$safe</b>\"\nHTTP::respond 200 content $broken";
         assert_ne!(
             dialect_of_code(source, IR, "IRULE3001"),
             [] as [tcl_compiler::taint::TaintWarning; 0]

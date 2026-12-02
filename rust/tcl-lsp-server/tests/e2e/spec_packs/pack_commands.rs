@@ -145,6 +145,22 @@ fn pack_environment_roles_survive_document_edits() {
         write(&doc, &source);
         let uri = file_uri(&doc);
         let line = if directive { 3 } else { 2 };
+        let assert_roles = |lsp: &mut Lsp, version| {
+            let tokens = decode_semantic_tokens(&lsp.semantic_tokens_settled(&uri));
+            for (expected_line, column, length, kind) in [
+                (line, 8, 3, "function"),
+                (line + 2, 11, 2, "variable"),
+                (line + 2, 14, 1, "operator"),
+            ] {
+                assert!(
+                    tokens.iter().any(|token| token.line == expected_line
+                        && token.char == column
+                        && token.length == length
+                        && legend[usize::try_from(token.ttype).unwrap()] == kind),
+                    "missing {kind} at {expected_line}:{column} for {name} version {version}: {tokens:?}"
+                );
+            }
+        };
         let mut diagnostics = lsp.open_ready(&uri, &source);
         let dialect = lsp.effective_config(&uri)["dialect"].clone();
         if name == "control.tcl" {
@@ -170,14 +186,7 @@ fn pack_environment_roles_survive_document_edits() {
                 }),
                 "pack commands became unknown for {name} version {version}: {diagnostics:#?}"
             );
-            let tokens = decode_semantic_tokens(&lsp.semantic_tokens_settled(&uri));
-            assert!(
-                tokens.iter().any(|token| token.line == line
-                    && token.char == 8
-                    && token.length == 3
-                    && legend[usize::try_from(token.ttype).unwrap()] == "function"),
-                "nested set lost its function token for {name} version {version}: {tokens:?}"
-            );
+            assert_roles(&mut lsp, version);
         }
         lsp.close_document(&uri);
         lsp.open_document_lang(&uri, &source, "tcl", 3);
@@ -192,14 +201,7 @@ fn pack_environment_roles_survive_document_edits() {
             }),
             "pack commands became unknown when {name} reopened: {reopened:#?}"
         );
-        let tokens = decode_semantic_tokens(&lsp.semantic_tokens_settled(&uri));
-        assert!(
-            tokens.iter().any(|token| token.line == line
-                && token.char == 8
-                && token.length == 3
-                && legend[usize::try_from(token.ttype).unwrap()] == "function"),
-            "nested set lost its function token when {name} reopened: {tokens:?}"
-        );
+        assert_roles(&mut lsp, 3);
         lsp.close_document(&uri);
     }
     let _ = std::fs::remove_dir_all(&root);

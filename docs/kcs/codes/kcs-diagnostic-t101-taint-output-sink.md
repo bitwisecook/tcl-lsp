@@ -68,8 +68,9 @@ $host]` is as good as the two-line form above. A quick fix ("Sanitise $var
 (strip CR/LF) before output") writes exactly that wrap.
 
 Commands that guarantee a CR/LF-free result unconditionally clear it too:
-`URI::encode`, `html_encode` and their aliases, and any value already known to
-be an IP address, a port, or an FQDN.
+`URI::encode`, and any value already known to be an IP address, a port, or an
+FQDN. HTML escaping does not: a `string map` that escapes `&`, `<`, `>`, `"`
+and `'` leaves CR and LF in place.
 
 ## How to suppress
 

@@ -661,6 +661,16 @@ fn tcllib_required_package(name: &str) -> Option<&'static str> {
     }
 }
 
+/// The definer grammars a pack may name.
+static HOOKS: crate::HookTable = crate::HookTable {
+    definition_body: &[
+        ("snit", &crate::definer::SNIT_GRAMMAR),
+        ("snit-widget", &crate::definer::SNIT_WIDGET_GRAMMAR),
+        ("clay", &crate::definer::CLAY_GRAMMAR),
+    ],
+    ..crate::HookTable::EMPTY
+};
+
 /// The `tcllib` command surface.
 pub static SURFACE: crate::Surface = crate::Surface {
     id: "tcllib",
@@ -670,7 +680,7 @@ pub static SURFACE: crate::Surface = crate::Surface {
     specs: crate::SpecSource::Built(tcllib_command_specs),
     placement: crate::Placement::Base,
     views: &[],
-    hooks: &crate::HookTable::EMPTY,
+    hooks: &HOOKS,
     document_grammar: None,
     in_universe: true,
     on_install: None,

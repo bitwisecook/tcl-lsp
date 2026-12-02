@@ -1080,6 +1080,11 @@ commands included, not only "every variable in the frame".
 
 ### The path rows have exceptions
 
+The W103 acceptance check must exercise Tcl 8.4 and a later release on the
+same `file join` of a normalised base and a simple filename. W103 remains
+where the 8.4 input could use tilde expansion. A proven non-pipe lead can
+clear the pipeline warning and leaves the containment check independent.
+
 *Value shape, advisory twins and trust* cited Tcl 8.4–9.1 and Jim for
 `file normalize` and `file join`. Two inputs break that:
 
@@ -1220,7 +1225,7 @@ shown, which ran under `f5-irules`):
 36. **Elements inherit the container's colours.** `set x [string map {"\r" "" "\n" ""} [gets stdin]]; lassign $x a; puts $a` and `foreach e $x { puts $e }` draw no T101, where `puts [lindex $x 0]` draws it.
 37. **`exec` validators are too generous and allow-lists too strict.** `if {[regexp {^[a-z]+$} $x]} { exec sh -c $x }` reports nothing and `if {[string is alnum -strict $x]} { exec $x }` draws only W304, though `sh -c` runs any alphanumeric command name; `if {$x eq "ls"} { exec $x }` and `if {$x in {ls pwd}} { exec $x }` draw T100 and T102, where `switch -- $x {ls - pwd { exec $x }}` draws only W304.
 38. **A coroutine's resume value is clean.** `proc w {} { set x [yield]; exec sh -c $x }; coroutine c w; c [gets stdin]` reports nothing.
-39. **Sanitisers for commands BIG-IP does not have.** `when HTTP_REQUEST { set h [HTTP::header value X]; set e [HTML::encode $h]; HTTP::respond 200 content $e }` draws only an IRULE1001 hint, `htmlencode` the same rule nothing, and `URI::escape` or `URI::encode_component` before `HTTP::header insert` only IRULE3102; the rows (`irules/html__encode.rs`, `htmlencode.rs`, `html_encode.rs`, `html_escape.rs`, `uri__encode_component.rs`, `uri__escape.rs`) claim `HTML_ESCAPED`/`CRLF_FREE` or `URL_ENCODED`. The working escape, `set e [string map {& &amp; < &lt; > &gt; \" &quot; ' &#39;} $h]`, draws IRULE3001.
+39. **Sanitisers for commands BIG-IP does not have.** (Fixed on `work` 2 December 2026: the rows are removed and `string map` earns `HTML_ESCAPED` through `MappingSanitises`.) `when HTTP_REQUEST { set h [HTTP::header value X]; set e [HTML::encode $h]; HTTP::respond 200 content $e }` draws only an IRULE1001 hint, `htmlencode` the same rule nothing, and `URI::escape` or `URI::encode_component` before `HTTP::header insert` only IRULE3102; the rows (`irules/html__encode.rs`, `htmlencode.rs`, `html_encode.rs`, `html_escape.rs`, `uri__encode_component.rs`, `uri__escape.rs`) claim `HTML_ESCAPED`/`CRLF_FREE` or `URL_ENCODED`. The working escape, `set e [string map {& &amp; < &lt; > &gt; \" &quot; ' &#39;} $h]`, draws IRULE3001.
 
 ## Review fixes (26 November 2026)
 

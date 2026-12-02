@@ -1716,8 +1716,8 @@ The definition-body grammars the registry ships and a pack may name: `TclOO`'s c
 | `tcloo-configurable` | the shipped TclOo grammar (19 members) |
 | `snit` | the shipped Snit grammar (15 members) |
 | `snit-widget` | the shipped Snit grammar (15 members) |
-| `itcl` | the shipped Itcl grammar (10 members) |
 | `clay` | the shipped Clay grammar (23 members) |
+| `itcl` | the shipped Itcl grammar (10 members) |
 
 ### Side-effect targets
 
@@ -1955,6 +1955,7 @@ The argument-shape proofs a command can require before its taint transform colou
 |---|---|
 | `MappingDeletesCrlf` | the call's braced mapping provably deletes every CR and LF (`string map`) |
 | `RegsubQuotesRegexMetacharacters` | a string-returning `regsub -all` backslash-escapes every ARE metacharacter (`regsub`) |
+| `MappingSanitises` | the call's braced mapping earns each declared colour it proves: CRLF_FREE when it deletes CR and LF, HTML_ESCAPED when it escapes & < > " ' (`string map`) |
 
 ### Value types
 

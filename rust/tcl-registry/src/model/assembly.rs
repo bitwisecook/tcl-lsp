@@ -1224,76 +1224,6 @@ pub(crate) mod tests {
         );
     }
 
-    /// **C7 decision sweep**: measure, over every catalogue profile ×
-    /// store name × subcommand spelling, whether replacing the hint
-    /// *walk* with proved-single-winner selection (the winner's own
-    /// subcommand-else-command hints and nothing else) preserves the
-    /// shipped hints. Wave 3 recorded `classvariable`/`next` under `bpf`
-    /// as counterexamples at the model primitive; this test is the
-    /// evidence gate: it prints every divergence and fails the collapse
-    /// while any exists, so C7 completes only when the catalogue's hints
-    /// genuinely live on the winning specs.
-    #[test]
-    fn c7_hint_walk_counterexamples() {
-        use crate::side_effects::SideEffect;
-        use tcl_dialect::DialectProfile;
-
-        fn winner_only(
-            generation: &ContextRegistry,
-            command: &str,
-            subcommand: Option<&str>,
-        ) -> Option<Vec<SideEffect>> {
-            let spec = generation
-                .context()
-                .resolve_spec(generation.commands(), command)?;
-            if let Some(sub_name) = subcommand
-                && let Some(sub) = spec.resolve_subcommand(sub_name)
-                && !sub.side_effects.lower_bound().is_empty()
-            {
-                return Some(sub.side_effects.lower_bound().to_vec());
-            }
-            (!spec.side_effects.lower_bound().is_empty())
-                .then(|| spec.side_effects.lower_bound().to_vec())
-        }
-
-        let mut divergences: Vec<String> = Vec::new();
-        for profile in DialectProfile::all() {
-            let generation = new_registry_for(profile.name);
-            let store = generation.commands();
-            for name in store.command_names() {
-                let mut sub_names: Vec<Option<&str>> = vec![None];
-                for spec in store.specs(name) {
-                    sub_names.extend(spec.subcommands.iter().map(|sub| Some(sub.name)));
-                }
-                sub_names.sort_unstable();
-                sub_names.dedup();
-                for subcommand in sub_names {
-                    let walked = side_effect_hints_in_context(
-                        store,
-                        Some(generation.context()),
-                        name,
-                        subcommand,
-                    )
-                    .map(<[SideEffect]>::to_vec);
-                    if walked != winner_only(&generation, name, subcommand) {
-                        divergences
-                            .push(format!("`{name}` {subcommand:?} under `{}`", profile.name));
-                    }
-                }
-            }
-        }
-        assert!(
-            !divergences.is_empty(),
-            "proved-single-winner hint selection now matches the walk everywhere — \
-             C7 can complete: collapse the walk onto the proved winner"
-        );
-        println!(
-            "C7 walk-vs-proved-winner divergences ({} total): {}",
-            divergences.len(),
-            divergences.join(", ")
-        );
-    }
-
     /// **Invariant I4**: with a context carried, the selection primitives
     /// decline a head the environment does not provide (`Absent` ⇒ no
     /// hook), and a proof-free caller (no context — `NotRequired`) keeps
@@ -1468,45 +1398,5 @@ pub(crate) mod tests {
         let rooted = registry.resolve_command("::foreach").expect("::foreach");
         assert!(std::ptr::eq(bare, rooted));
         assert!(registry.resolve_command("no-such-command").is_none());
-    }
-
-    /// The new-model-only environments behave sensibly even though no old
-    /// profile pins them, and the placement model decides the whole Tk
-    /// surface at the generation boundary: the `tk` environment ships Tk
-    /// **ambient** (`wish`), every plain-Tcl environment **hosts** it
-    /// (visible under the open world, W120 nagging), and a **closed**
-    /// world assembles none of it.
-    #[test]
-    fn the_tk_environment_hosts_tk_without_a_vendor_bit() {
-        let tk = new_registry_for("tk");
-        assert!(tk.resolve_command("button").is_some());
-        assert!(tk.resolve_command("lmap").is_some(), "core rides along");
-        assert!(tk.context().placement_is_ambient("Tk"));
-        // Hosted, and still resolvable: §5.3's lenient open world.
-        for hosted in ["tcl", "tcl8.6", "tcl9.0"] {
-            let generation = new_registry_for(hosted);
-            assert!(generation.resolve_command("button").is_some(), "{hosted}");
-            assert!(!generation.context().placement_is_ambient("Tk"), "{hosted}");
-            assert!(generation.context().can_host_package("Tk"), "{hosted}");
-        }
-        // Closed worlds assemble no Tk at all — `package require` is not
-        // part of any of these languages, so the surface was never
-        // callable there (the one enumerated delta; see
-        // `old_available_after_p3`).
-        for closed in ["f5-irules", "bpf", "spectcl"] {
-            let generation = new_registry_for(closed);
-            for name in ["button", "wm", "pack", "ttk::treeview"] {
-                assert!(
-                    generation.resolve_command(name).is_none(),
-                    "`{name}` under `{closed}`"
-                );
-            }
-            assert!(!generation.context().can_host_package("Tk"), "{closed}");
-        }
-        // …and the closure is exactly Tk-shaped: the core surface and the
-        // environment's own words are untouched.
-        let spectcl = new_registry_for("spectcl");
-        assert!(spectcl.resolve_command("lmap").is_some());
-        assert!(spectcl.resolve_command("option").is_some(), "spectcl word");
     }
 }

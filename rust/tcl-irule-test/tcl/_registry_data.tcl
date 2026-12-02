@@ -773,7 +773,6 @@ namespace eval ::itest::cmd {
         {HTML::comment}
         {HTML::disable}
         {HTML::enable}
-        {HTML::encode}
         {HTML::tag}
 
         # HTTP2::
@@ -1052,8 +1051,6 @@ namespace eval ::itest::cmd {
         {PEM::subscriber}
 
         # PLUGIN::
-        {PLUGIN::disable}
-        {PLUGIN::enable}
 
         # POLICY::
         {POLICY::controls}
@@ -1079,7 +1076,6 @@ namespace eval ::itest::cmd {
         {PROFILE::fasthttp}
         {PROFILE::ftp}
         {PROFILE::http}
-        {PROFILE::httpclass}
         {PROFILE::httpcompression}
         {PROFILE::list}
         {PROFILE::oneconnect}
@@ -1372,8 +1368,6 @@ namespace eval ::itest::cmd {
         {URI::compare}
         {URI::decode}
         {URI::encode}
-        {URI::encode_component}
-        {URI::escape}
         {URI::host}
         {URI::path}
         {URI::port}
@@ -1438,18 +1432,9 @@ namespace eval ::itest::cmd {
         {XLAT::src_port}
 
         # XML::
-        {XML::address}
-        {XML::collect}
         {XML::disable}
-        {XML::element}
         {XML::enable}
-        {XML::event}
-        {XML::eventid}
-        {XML::parse}
         {XML::payload}
-        {XML::release}
-        {XML::soap}
-        {XML::subscribe}
 
         # base64::
         {base64::decode}
@@ -1831,7 +1816,6 @@ namespace eval ::itest::cmd {
     # Count: 273
 
     variable _gen_toplevel_commands {
-        accumulate
         active_members
         active_nodes
         after
@@ -1879,13 +1863,8 @@ namespace eval ::itest::cmd {
         gettimes
         global
         history
-        html_encode
-        html_escape
-        htmlencode
         htonl
         htons
-        http_client_ip
-        http_content_len_max
         http_cookie
         http_header
         http_host
@@ -1897,7 +1876,6 @@ namespace eval ::itest::cmd {
         imid
         incr
         info
-        ip_addr
         ip_protocol
         ip_tos
         ip_ttl
@@ -1913,7 +1891,6 @@ namespace eval ::itest::cmd {
         llength
         llookup
         local_addr
-        local_port
         log
         lrange
         lrepeat
@@ -1953,7 +1930,6 @@ namespace eval ::itest::cmd {
         relate_client
         relate_server
         remote_addr
-        remote_port
         return
         rmd160
         scan
@@ -2087,8 +2063,6 @@ namespace eval ::itest::cmd {
         trace
         traffic_group
         translate
-        uniq_ordered_ip_list
-        uniq_sorted_ip_list
         unset
         uplevel
         upvar
@@ -2101,9 +2075,6 @@ namespace eval ::itest::cmd {
         when
         whereis
         while
-        xff_list
-        xff_uniq_ordered_ip_list
-        xff_uniq_sorted_ip_list
     }
 
 }

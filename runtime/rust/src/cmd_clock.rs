@@ -376,9 +376,8 @@ fn clock_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         millis: i64::try_from(host.clock().now_millis()).unwrap_or(i64::MAX),
         micros: i64::try_from(host.clock().now_micros()).unwrap_or(i64::MAX),
     };
-    let offset = move |ts: i64| host.clock().local_offset_secs(ts);
     let grammar = interp.runtime_version().release_policy().clock;
-    match core_clock::dispatch(interp, &argv[1..], &now, &offset, grammar) {
+    match core_clock::dispatch(interp, &argv[1..], &now, host.clock(), grammar) {
         Ok(v) => {
             interp.set_result(v);
             Code::Ok

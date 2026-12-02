@@ -395,7 +395,8 @@ fn snit_install_is_a_member_body_binding_not_a_global_command() {
 /// grammar fact, not a metaclass-name prefix test.
 #[test]
 fn bare_word_construction_is_declared_per_definer_family() {
-    use tcl_registry::definer::{ITCL_GRAMMAR, SNIT_GRAMMAR, SNIT_WIDGET_GRAMMAR, TCLOO_GRAMMAR};
+    use tcl_lib_itcl::ITCL_GRAMMAR;
+    use tcl_registry::definer::{SNIT_GRAMMAR, SNIT_WIDGET_GRAMMAR, TCLOO_GRAMMAR};
     crate::install_surfaces();
 
     // snit(n), "The Type Command": `$type name ?args?` implies `create`;
@@ -549,9 +550,8 @@ fn registered_metaclass_manufacturer_surface_matches_c_tcl() {
 /// error `$obj varname v`.
 #[test]
 fn builtin_object_methods_are_reach_gated() {
-    use tcl_registry::definer::{
-        BuiltinMethodReceiver, ITCL_GRAMMAR, MethodReach, SNIT_GRAMMAR, TCLOO_GRAMMAR,
-    };
+    use tcl_lib_itcl::ITCL_GRAMMAR;
+    use tcl_registry::definer::{BuiltinMethodReceiver, MethodReach, SNIT_GRAMMAR, TCLOO_GRAMMAR};
     crate::install_surfaces();
 
     // `destroy` is the one exported member every TclOO object has: both

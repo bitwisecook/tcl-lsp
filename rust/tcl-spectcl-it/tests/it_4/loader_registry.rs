@@ -760,6 +760,41 @@ fn native_hook_catalogues_are_the_installed_registrations() {
     check("facts", |table| table.facts, catalogue::facts_native());
 }
 
+/// `definition_body NAME` resolves through the installed surfaces' hook
+/// tables, not a list in the loader: each name a pack may write is the grammar
+/// a shipped definer command uses, and the names are the seven the shipped
+/// surfaces register, in install order.
+#[test]
+fn named_definition_bodies_are_the_installed_definers_grammars() {
+    crate::install_surfaces();
+    let registered = tcl_spectcl::shipped_definition_bodies();
+    let names: Vec<&str> = registered.iter().map(|(name, _)| *name).collect();
+    assert_eq!(
+        names,
+        [
+            "tcloo",
+            "tcloo-abstract",
+            "tcloo-configurable",
+            "snit",
+            "snit-widget",
+            "clay",
+            "itcl"
+        ]
+    );
+    let used: Vec<&tcl_registry::definer::DefinitionBodyGrammar> = tcl_registry::installed()
+        .surfaces()
+        .iter()
+        .flat_map(|surface| surface.specs())
+        .filter_map(|spec| spec.definition_body)
+        .collect();
+    for (name, grammar) in registered {
+        assert!(
+            used.iter().any(|shipped| std::ptr::eq(*shipped, grammar)),
+            "`definition_body {name}` names no installed command's grammar"
+        );
+    }
+}
+
 /// A brace continuation in a body folds the way the interpreter folds it, so
 /// the static fast path and the interpreter load the same pack, and a command
 /// named by a variable is loaded by the interpreter.
@@ -789,4 +824,29 @@ fn static_speclib_body_folds_brace_continuations_like_interpreter() {
         "the interpreter loads a computed command name: {:?}",
         computed.notices
     );
+}
+
+#[test]
+fn original_abstract_definition_grammar_loads_without_changing_factory_visibility() {
+    crate::install_surfaces();
+    // naming.tcloo.original-abstract-manufacturer-public-visibility
+    // docs/design/analysis/name-resolution-proofs/tcloo-original-abstract-manufacturer-public-visibility.md
+    let pack = evaluate_pack(
+        "speclib probe 1.1 { command makeAbstract { definition_body tcloo-abstract; \
+             manufacturer create -names-instance-at 1 -definition-body-at 2 -constructor-args-from 2 } }",
+    );
+    assert!(pack.notices.is_empty(), "{:?}", pack.notices);
+    let spec = &pack.command("makeAbstract").unwrap().spec;
+    let grammar = spec.definition_body.unwrap();
+    for selector in ["create", "new", "createWithNamespace"] {
+        assert_eq!(
+            grammar.manufacturer(selector).unwrap().visibility,
+            tcl_registry::definer::MemberVisibility::Unexported
+        );
+    }
+    assert_eq!(
+        spec.manufacturer_methods[0].visibility,
+        tcl_registry::definer::MemberVisibility::Exported
+    );
+    assert!(spec.native_result.is_none());
 }

@@ -23,6 +23,10 @@
 @exclude	tcl-fuzz
 @exclude	tcl-engine-wasm
 @exclude	tcl-lib-bpf
+@exclude	tcl-lib-expect
+@exclude	tcl-lib-sslictcl
+@exclude	tcl-lib-spectcl
+@exclude	tcl-lib-itcl
 @exclude	tcl-lib-thread
 @exclude	tcl-lib-ticklecharts
 @exclude	tcl-lib-argparse
@@ -223,6 +227,7 @@
 5	tcl-registry	lib	tcl-registry	tcl_registry
 5	tcl-registry-it::family_surface	test	tcl-registry-it	family_surface
 5	tcl-catalogue::install_contract	test	tcl-catalogue	install_contract
+5	tcl-catalogue::shipped_set	test	tcl-catalogue	shipped_set
 5	tcl-catalogue::variable_writers	test	tcl-catalogue	variable_writers
 5	tcl-catalogue	lib	tcl-catalogue	tcl_catalogue
 5	tcl-registry-it	lib	tcl-registry-it	tcl_registry_it

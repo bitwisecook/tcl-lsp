@@ -65,6 +65,10 @@ test.
 - **Size.** The item is several sessions of work. Each package leaves the
   tree building and the plan saying what is left.
 
+## Method
+
+Each library move used one script: `git mv` the module to `rust/<crate>/src` (its `mod.rs` becomes `lib.rs`), rewrite `crate::` to `tcl_registry::` and `$crate::commands::<m>::` to `$crate::`, point `source_dir` at the new path, write a rows-only `Cargo.toml` (`[lib] test = false`, `doctest = false`), drop the module and its `IN_TREE` row from the core, name the crate in `tcl-catalogue` (and as a `tcl-registry-it` dev-dependency), add it to the workspace, `rust-tests-package-paths.txt`, `python-engine-package-paths.txt`, `ci.yml`'s Python path filter and an `@exclude` row of `rust-test-binary-shards.tsv` (the nextest verifier needs a lib or bin harness per package), then refresh the host lockfiles (`cargo metadata --offline` in each). The module's tests go to `tcl-registry-it` (`it_2::<m>_surface`), rewritten against public API where they named a private item. Then `cargo test -p tcl-registry --lib` and `-p tcl-registry-it -p tcl-catalogue` are compared with the previous package's failure set; a new failure is a core test that read the moved rows.
+
 ## How the rebuild set is measured
 
 The done-when counts every dependency kind (owner decision 2). After a
@@ -87,4 +91,84 @@ literal arms against a pin of 0). That is the set every package must keep.
 | P1 | done, 2 December 2026 (see plan item 264's P1 bullet). Checked: `cargo fmt --check`, `cargo check --workspace --all-targets`, `tcl-registry-it` and `tcl-catalogue` tests (failures equal the base's moved targets), the entry points' unit and integration tests (failure sets equal the base's), `bigip-query-wasm` natively. Not checked locally: the other WASM host workspaces (`tcl-vm-wasm`, `tcl-lsp-server-wasi`/`-wasm`, `tcl-explorer-wasm`, `tcl-spec-studio-wasm`, `bigip-report-gen` python/wasm); their lockfiles are refreshed and the edit is the same one-line install. |
 | P2 | done, 2 December 2026: `rust/tcl-lib-bpf` (`[lib] test = false`, `doctest = false`; `@exclude`d from the nextest shard map, which needs a lib or bin harness per package). The module moved unchanged (`crate::` became `tcl_registry::`; no core item needed wider visibility). Its four tests and the two core unit tests that read BPF rows (`selected_effect_hint_controls`, and the `::next` assertion of `registry::tests::lookup::rooted_contextual_commands_do_not_fall_back_to_bare_specs`) are in `tcl-registry-it` `it_2::bpf_surface`, unchanged against the public API. `registry-axes` treats `rust/tcl-dialect-*`, `rust/tcl-lib-*` and `rust/tcl-catalogue` as the registry. Failure sets of `tcl-registry --lib`, `tcl-registry-it` and `tcl-catalogue` equal P1's; gates as at the base; workspace clippy clean in the files this item touched. |
 | P3 | done, 2 December 2026: `tcl-lib-argparse`, `tcl-lib-ticklecharts`, `tcl-lib-thread`, each moved unchanged by `tools`-style extraction (no core visibility change). Their tests are in `tcl-registry-it` `it_2::{argparse,ticklecharts,thread}_surface`: argparse's through its public spec list instead of the private `spec()`; thread's `send_layout` test through the public argument contexts of `thread::send` (the private `SendLayout` is not observed). Two core unit tests that read these surfaces split: `model::declaration`'s argparse frame-effect assertion is in `argparse_surface`, and the native variable-writer census (with its `LEFT_POSSIBLY_UNSET` table) is a shipped-set test in `tcl-catalogue/tests/variable_writers.rs`. Failure sets equal P2's; gates as at the base. |
-| P4–P13 | not started |
+| P4 | done, 2 December 2026, in two commits. First, the named-grammar lookup (see *Decisions*): `HookTable` has a `definition_body` family, the tcl, tcllib and itcl surfaces register their grammars, `tcl-spectcl` resolves `definition_body NAME` with `installed().native_hook`, and `tcl_spectcl::shipped_definition_bodies()` replaces the `SHIPPED_DEFINITION_BODIES` const. Second, `tcl-lib-itcl`, `tcl-lib-spectcl`, `tcl-lib-sslictcl`, each with its command module and its `definer/` grammar as `grammar.rs`. Widened for production code (the grammars are built from them): `definer`'s `METHOD_ROLES`, `CTOR_ROLES`, `BODY0_ROLES`, `INSTANCE_METHOD`, `TYPE_METHOD`, `CONSTRUCTOR`, `DESTRUCTOR`, `state`, `relation`, `declaring`, `setting`, `setting_word`, and `MemberSpec::{flat, all_refs, wrapper, optional_argument}`; P9 and P12's grammars use the same set. Tests: see plan item 499's P4 bullet; the six core tests of the earlier attempt that read `expect`'s rows go with P5. Failure sets of `tcl-registry --lib`, `tcl-registry-it`, `tcl-catalogue` and `tcl-spectcl --lib` equal the new base's. |
+| P5 | done, 2 December 2026: `tcl-lib-expect` (command module only; `CaseListSpec::EXPECT` is a constant on a core type and stays). Its six core tests are in `tcl-registry-it` `it_2::expect_surface` and `tcl-catalogue/tests/shipped_set.rs` (the C7 sweep, which also gets a `catalogue-callers` allow row). Failure sets equal the base's; gates 49 of 50 (`registry-axes` as at the base). |
+| P6–P13 | not started |
+
+## Decisions
+
+- **Named grammars (P4).** The design says the grammar constants' readers
+  "read it from `spec.definition_body` instead"; the one reader that names a
+  grammar by its pack spelling (`tcl-spectcl`'s `block_descriptors.rs`) had
+  no spec to read. The lookup takes the shape the design gives every other
+  per-surface fact a pack names: a `HookTable` family keyed by the name the
+  pack writes, resolved over the installed surfaces in install order, as
+  `-native ID` is. Rejected: a name field on `DefinitionBodyGrammar` (a
+  surface-data change to every grammar for one reader), and keying by
+  `DefinerFamily` (`tcloo` and `tcloo-abstract` share a family). A process
+  that has not installed has no names, as it has no registry; the studio's
+  install-free unit tests read `catalogue_values` with an empty picker.
+- **New base (P4 on).** `origin/work` moved after P3. The comparisons from P4
+  on are against `f44744ef63` (`tcl-registry --lib`, `tcl-registry-it`,
+  `tcl-catalogue`, `tcl-spectcl --lib`: 24 failures, list in the session's
+  `base2.fails`), not `75e28a6821`.
+
+## Findings (P4)
+
+- Item 553: `resolve_invocation(.., None)` on the `spectcl` profile registry
+  resolves none of its own package words; `own_surface_query()` does.
+- The studio's Rust renderer (`tcl-spec-studio` `render_rs`) targets
+  `rust/tcl-registry/src/commands/<pack>/` and names a shipped grammar as
+  `crate::definer::<NAME>_GRAMMAR`. Both stop being true as packages leave;
+  the design's studio row ("the installed set and `Surface::source_dir`")
+  covers it, to be done when the renderer is next touched or at P13.
+- Upstream, not this item: `runtime/rust` does not build without libtommath
+  (`obj/scalar_types.rs:404` names `crate::expr`, which is
+  `cfg(have_tommath)`; from `efec6fc5c1`), so `cargo check --workspace` stops
+  at `tcl-runtime` in this container; its dependents `tcl-spec-hooks-it` and
+  `xtask-backing` name nothing P4 moved. `docs/generated/value-transfers.md`
+  and `semantics-coverage.md` were stale for an upstream iRules row edit and
+  are regenerated with P4.
+
+## Checks at the end of this session (2 December 2026, at P3)
+
+- `cargo fmt --check`, `cargo check --workspace --all-targets`: clean.
+- Workspace clippy: clean in every file this item touched; the remaining
+  warnings are in files it did not touch (`tcl-compiler-it` `unit_p13/alias.rs`
+  and `unit_p03/param_traits_resolved_heads.rs`; `tcl-lsp-server-it`
+  `commands_public.rs`, `preview_tickets_e2e/lenses_and_lifecycle.rs`,
+  `readonly_reports.rs`, `workspace_diagnostics_source_public.rs`).
+- `cargo xtask batch` over the `xtask-gates` list: 49 of 50, the one failure
+  `registry-axes` with the same two findings as at the base. `make
+  check-rust-tests-paths`, `check-host-lockfiles`, `check-python-ci-paths`,
+  `check-rust-tests-runner`, `check-xtask-gates`: pass. `check-smoke-targets`
+  and `check-license-headers` fail as at the base (a missing
+  `compilation_unit/smoke.rs` row; 124 files the header checker rejects, none
+  created here).
+- `-it` harnesses, failure sets by name against the base: `tcl-registry-it`
+  (against `tcl-registry`'s old targets), `tcl-catalogue`, and
+  `tcl-spectcl-it`, `tcl-bigip-it`, `tcl-bigip-query-it`, `tcl-diagram-it`,
+  `tcl-explorer-it`, `tcl-irules-it`, `tcl-cli-support-it`, `tcl-cshim-it`,
+  `tcl-spec-hooks-it`, `tcl-spec-studio-it`, `f5-xc-it`, `bpf-tcl-ir-it`,
+  `bpf-tcl-codegen-it`, `tcl-engine-tclvm-it`, `tcl-irule-test-it` (131 at
+  the base plus the 7 of `tcl-spectcl`'s old `jim` target; the same 138 at the
+  head, one base failure passing). The entry points' unit and integration
+  tests: equal. Not run, for disk (each needs several GB of test binaries
+  and the shared target filled twice): `tcl-compiler-it`, `tcl-codegen-it`,
+  `tcl-vm-it`, `tcl-lsp-core-it`, `tcl-lsp-db-it`, `tcl-lsp-server-it`. Their
+  only change is the install line (`tcl_catalogue::install()` for
+  `tcl_registry::install_shipped()`, the same list) and, for
+  `tcl-compiler-it`'s `jim` target, `install_with!` for the old
+  `core_surfaces::install()`, the same list; the moved examples build.
+- Rebuild set, measured statically from `cargo metadata` (reverse closure
+  over normal and build edges, plus the dev edges into it): an edit in
+  `tcl-lib-bpf` or `tcl-lib-thread` rebuilds 14 packages' libraries and
+  binaries (the crate, `tcl-catalogue`, `bigip-report-gen-rust`, `bpf-tcl`,
+  `f5-cli`, `tcl-cli`, `tcl-debugger`, `tcl-fuzz`, `tcl-lsp-server`,
+  `tcl-lsp-server-it`, `tcl-mcp`, `tcl-vm-cli`, `xtask`, `xtask-backing`)
+  and 21 `-it` crates' test targets, and no generic crate: the shape the
+  done-when asks for. The WASM hosts are separate workspaces that take the
+  catalogue. Item 259's edit (`commands/irules/active_members.rs`) is still in
+  `tcl-registry`, so it rebuilds 41 packages' libraries and 22 test-only
+  packages until P8. No generic crate depends on `tcl-catalogue` with any
+  edge kind.

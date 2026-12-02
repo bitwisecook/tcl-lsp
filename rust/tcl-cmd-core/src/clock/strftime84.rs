@@ -19,8 +19,9 @@
 //! Tcl 8.4's `clock`, the C `Tcl_ClockObjCmd` (`tclClock.c` at 8.4.20): four
 //! subcommands, `strftime` formatting, and `clock scan` without `-format`.
 
-use super::{Civil, CmdError, DEFAULT_FORMAT, Now, OptionTable, ValueOps, overflow, render};
+use super::{CmdError, DEFAULT_FORMAT, Now, OptionTable, ValueOps, Zone, format_in};
 use tcl_dialect::ClockFormatGrammar;
+use tcl_platform::Clock;
 
 const SUBCOMMANDS: OptionTable =
     OptionTable::abbreviating("option", &["clicks", "format", "scan", "seconds"]);
@@ -38,7 +39,7 @@ pub(super) fn dispatch<O, V>(
     ops: &mut O,
     args: &[V],
     now: &Now,
-    local_offset: &dyn Fn(i64) -> i32,
+    clock: &dyn Clock,
 ) -> Result<V, CmdError>
 where
     O: ValueOps<Value = V>,
@@ -49,7 +50,7 @@ where
     let word = ops.try_as_str(sub)?.to_string();
     match lookup(&SUBCOMMANDS, &word)? {
         0 => clicks(ops, rest, now),
-        1 => format(ops, rest, local_offset),
+        1 => format(ops, rest, clock),
         2 => scan(ops, rest),
         _ if rest.is_empty() => Ok(ops.new_int(now.secs)),
         _ => Err(CmdError::wrong_args("clock seconds")),
@@ -104,7 +105,7 @@ where
     Ok(pairs)
 }
 
-fn format<O, V>(ops: &mut O, rest: &[V], local_offset: &dyn Fn(i64) -> i32) -> Result<V, CmdError>
+fn format<O, V>(ops: &mut O, rest: &[V], clock: &dyn Clock) -> Result<V, CmdError>
 where
     O: ValueOps<Value = V>,
 {
@@ -121,18 +122,13 @@ where
             gmt = ops.as_bool(&rest[value])?;
         }
     }
-    let offset = if gmt { 0 } else { local_offset(clockval) };
-    let local = clockval
-        .checked_add(i64::from(offset))
-        .ok_or_else(overflow)?;
-    let civil = Civil::from_secs(local);
-    Ok(ops.new_str(&render(
-        &civil,
-        &fmt,
-        offset,
+    let zone = if gmt { Zone::gmt() } else { Zone::local(clock) };
+    Ok(ops.new_str(&format_in(
+        &zone,
         clockval,
+        &fmt,
         ClockFormatGrammar::Strftime84,
-    )))
+    )?))
 }
 
 /// `clock scan dateString ?-base clockValue? ?-gmt boolean?`: free-form

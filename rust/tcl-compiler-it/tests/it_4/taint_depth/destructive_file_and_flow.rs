@@ -254,14 +254,14 @@ mod transform_propagation {
     }
 
     #[test]
-    fn html_escaped_interpolation_clears_double_encode() {
+    fn url_encoded_interpolation_clears_double_encode() {
         crate::install_surfaces();
-        // Interpolation `"<p>${a}</p>"` invalidates HTML_ESCAPED
+        // Interpolation `"/p?q=${a}"` invalidates URL_ENCODED
         // (`interpolation_carve_out`), so passing the interpolated value through
-        // HTML::encode is a FRESH encode, not a double-encode → no T106.
+        // URI::encode is a FRESH encode, not a double-encode → no T106.
         assert_eq!(
             of_code(
-                "set x [HTTP::query]\nset a [HTML::encode $x]\nset b \"<p>${a}</p>\"\nset c [HTML::encode $b]",
+                "set x [HTTP::query]\nset a [URI::encode $x]\nset b \"/p?q=${a}\"\nset c [URI::encode $b]",
                 IR,
                 "T106",
             ),

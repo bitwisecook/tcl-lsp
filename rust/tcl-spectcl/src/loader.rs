@@ -136,7 +136,7 @@ mod statement_reader;
 mod subcommand;
 mod value_parsers;
 
-pub use block_descriptors::{SHIPPED_DEFINITION_BODIES, roles_from_manufacturers};
+pub use block_descriptors::{roles_from_manufacturers, shipped_definition_bodies};
 pub use command::hook_path;
 use command::{CommandAcc, apply_command_stmt, command_from_parts};
 use notices::quotable;

@@ -39105,8 +39105,8 @@ if {[string first "World" $s] >= 0} {
         #   widen … covers … commit … } ?-partial? ?-complete WINDOW?…`,
         #   but a draft records only that the field is set, never the expression
         #   that set it.
-        taint_transform CRLF_FREE
-        taint_transform_when MappingDeletesCrlf
+        taint_transform {CRLF_FREE HTML_ESCAPED}
+        taint_transform_when MappingSanitises
 
         option -nocase -detail {Match keys without regard to case.}
     }

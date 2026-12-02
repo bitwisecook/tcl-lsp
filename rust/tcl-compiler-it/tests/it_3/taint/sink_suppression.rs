@@ -85,8 +85,7 @@ mod sink_suppression_matrix {
     #[test]
     fn irule3001_suppressed_by_html_escaped() {
         crate::install_surfaces();
-        let source =
-            "set raw [HTTP::query]\nset enc [HTML::encode $raw]\nHTTP::respond 200 content $enc";
+        let source = "set raw [HTTP::query]\nset enc [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nHTTP::respond 200 content $enc";
         assert_eq!(
             of_code(source, IR, "IRULE3001"),
             [] as [tcl_compiler::taint::TaintWarning; 0]
@@ -136,7 +135,7 @@ mod sink_suppression_matrix {
     #[test]
     fn t102_not_suppressed_by_html_escaped() {
         crate::install_surfaces();
-        let source = "set raw [HTTP::payload]\nset enc [HTML::encode $raw]\nregexp $enc test";
+        let source = "set raw [HTTP::payload]\nset enc [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nregexp $enc test";
         assert_ne!(
             of_code(source, IR, "T102"),
             [] as [tcl_compiler::taint::TaintWarning; 0]
@@ -403,15 +402,6 @@ mod t106_double_encoding {
     use super::super::*;
 
     #[test]
-    fn double_html_encode() {
-        crate::install_surfaces();
-        let source = "set raw [HTTP::payload]\nset safe [HTML::encode $raw]\nset double [HTML::encode $safe]";
-        let ws = of_code(source, IR, "T106");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
-        assert!(ws[0].message.contains("HTML-escaped"));
-    }
-
-    #[test]
     fn double_uri_encode() {
         crate::install_surfaces();
         let source =
@@ -439,9 +429,8 @@ mod t106_double_encoding {
     #[test]
     fn cross_encode_no_fire() {
         crate::install_surfaces();
-        // HTML::encode on URL_ENCODED data is a different colour → no T106.
-        let source =
-            "set raw [HTTP::payload]\nset enc [URI::encode $raw]\nset html [HTML::encode $enc]";
+        // HTML-escaping URL_ENCODED data is a different encoding → no T106.
+        let source = "set raw [HTTP::payload]\nset enc [URI::encode $raw]\nset html [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $enc]";
         assert_eq!(
             of_code(source, IR, "T106"),
             [] as [tcl_compiler::taint::TaintWarning; 0]
@@ -451,7 +440,7 @@ mod t106_double_encoding {
     #[test]
     fn first_encode_no_fire() {
         crate::install_surfaces();
-        let source = "set raw [HTTP::payload]\nset safe [HTML::encode $raw]";
+        let source = "set raw [HTTP::payload]\nset safe [URI::encode $raw]";
         assert_eq!(
             of_code(source, IR, "T106"),
             [] as [tcl_compiler::taint::TaintWarning; 0]
@@ -496,7 +485,7 @@ mod t106_double_encoding {
     fn untainted_no_fire() {
         crate::install_surfaces();
         // Literal data through an encoder does not fire T106.
-        let source = "set x [HTML::encode \"hello\"]\nset y [HTML::encode $x]";
+        let source = "set x [URI::encode \"hello\"]\nset y [URI::encode $x]";
         assert_eq!(
             of_code(source, IR, "T106"),
             [] as [tcl_compiler::taint::TaintWarning; 0]
@@ -517,11 +506,11 @@ mod t106_double_encoding {
     fn message_format() {
         crate::install_surfaces();
         let source =
-            "set raw [HTTP::payload]\nset enc [HTML::encode $raw]\nset dup [HTML::encode $enc]";
+            "set raw [HTTP::payload]\nset enc [URI::encode $raw]\nset dup [URI::encode $enc]";
         let ws = of_code(source, IR, "T106");
         assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
         assert!(ws[0].message.contains("$enc"));
-        assert!(ws[0].message.contains("HTML::encode"));
-        assert!(ws[0].message.contains("HTML-escaped"));
+        assert!(ws[0].message.contains("URI::encode"));
+        assert!(ws[0].message.contains("URL-encoded"));
     }
 }
