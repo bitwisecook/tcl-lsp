@@ -125,7 +125,7 @@ fn a_module_states_the_world_it_was_compiled_for() {
         );
         assert_eq!(
             expected.embedded_stdlib_revision,
-            tcl_runtime_api::manifest::EMBEDDED_STDLIB_REVISION
+            tcl_runtime_api::manifest::embedded_stdlib_revision(release)
         );
         let parameters = Vec::new();
         let script = ScriptCompileTarget {

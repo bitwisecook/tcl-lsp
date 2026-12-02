@@ -75,13 +75,15 @@ const STACK_BYTES: usize = 512 * 1024 * 1024;
 
 fn main() {
     tcl_catalogue::install().expect("the shipped surface set installs");
-    let code = std::thread::Builder::new()
+    let outcome = std::thread::Builder::new()
         .stack_size(STACK_BYTES)
         .spawn(run)
         .expect("spawn worker thread")
-        .join()
-        .expect("worker thread panicked");
-    std::process::exit(code);
+        .join();
+    // Whatever ends the run, the output it already wrote reaches stdout.
+    let _ = std::io::stdout().flush();
+    // A panicking worker has already reported itself on stderr.
+    std::process::exit(outcome.unwrap_or(101));
 }
 
 /// What the parsed command line asks the driver to do.
@@ -266,11 +268,15 @@ fn configure_vm(mut vm: Vm, version: Option<TclVersion>) -> Vm {
         Arc::new(Mutex::new(Box::new(Stdout) as Box<dyn Write + Send>)),
     );
     // `Tcl_Init` as `Tcl_Main` runs it: find and source the library's
-    // `init.tcl` as the emulated release does. Its `unknown`, `auto_path`,
+    // `init.tcl` as the emulated release does, from `TCL_LIBRARY` when it is
+    // this release's and otherwise from the release's pinned library. Its `unknown`, `auto_path`,
     // `tclIndex` autoload and `package unknown` reach the standard library
     // (`::pkg::create`, msgcat, …). A library found but failing is reported
     // as `Tcl_Main` reports it; with none found, or after a failure, the
     // on-demand autoloader stands in so library procs (word.tcl, …) resolve.
+    if let Some(cache) = tcl_userdirs::cache_dir().join("tcl-library").to_str() {
+        vm.select_release_library(cache);
+    }
     let completion = vm.init_library();
     if completion.code.is_ok() {
         return vm;

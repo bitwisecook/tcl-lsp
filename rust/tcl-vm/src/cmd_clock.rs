@@ -84,6 +84,27 @@ pub(crate) fn refresh_profile(vm: &mut Vm) {
     }
 }
 
+/// C 8.5 and 8.6 implement `clock add`, `format` and `scan` in the library's
+/// `clock.tcl`: their `init.tcl` puts procedures that source it in place of
+/// those commands (8.5 in place of `clock` itself), and `clock.tcl` calls C
+/// helpers the VM does not carry. The VM's clock is native at every release,
+/// so once the library has initialised, each clock command a library
+/// procedure displaced is restored.
+pub(crate) fn reclaim_from_library(vm: &mut Vm) {
+    for &(member, handler) in CLOCK_MEMBERS {
+        let target = tcl_syntax::naming::rooted_member_key("::tcl::clock", member);
+        let key = tcl_syntax::naming::unroot_rooted_key(&target).unwrap_or(&target);
+        if vm.is_procedure_at_key(key) {
+            vm.remove_registered_command(key);
+            vm.register_stock_builtin(&target, handler);
+        }
+    }
+    if vm.is_procedure_at_key("clock") {
+        vm.remove_registered_command("clock");
+        register_clock(vm);
+    }
+}
+
 const CLOCK_MEMBERS: &[(&str, crate::command::BuiltinFn)] = &[
     ("add", |vm, args| member(vm, "add", args)),
     ("clicks", |vm, args| member(vm, "clicks", args)),
