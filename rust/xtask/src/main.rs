@@ -27,8 +27,6 @@
 //! - `kcs-index-links` — validate markdown links + KCS/design index coverage
 //!   under `docs/`.
 //! - `version` — derive the project version from `git describe`.
-//! - `tzdata-bundle` — pack the curated tzdata `TZBL` bundle for the WASM
-//!   runtime.
 //! - `audit-option-dialects` — probe `OptionSpec` dialect gates against real
 //!   tclsh 8.4/8.5/8.6/9.0 (`--check` instead cross-checks the audit's probe
 //!   table against the registry's declared options — the audit↔registry drift
@@ -135,7 +133,6 @@ mod semantics_matrix;
 mod sslictcl_data;
 mod tcltest_sweep;
 mod test_cleanup;
-mod tzdata_bundle;
 mod util;
 mod value_transfers;
 mod version;
@@ -179,22 +176,6 @@ enum Command {
 
     /// Print the project version (`git describe` → setuptools-scm scheme).
     Version,
-
-    /// Pack the curated tzdata `TZBL` bundle for the WASM runtime.
-    TzdataBundle {
-        /// Host zoneinfo directory to read `TZif` files from.
-        #[arg(long, default_value = "/usr/share/zoneinfo")]
-        zoneinfo: PathBuf,
-        /// Path to write the packed bundle (e.g. `runtime/rust/data/tzdata.bin`).
-        #[arg(long)]
-        output: PathBuf,
-        /// Drop `TZif` transitions strictly before this Unix epoch second.
-        #[arg(long, value_name = "EPOCH")]
-        trim_from: Option<i64>,
-        /// Drop `TZif` transitions strictly after this Unix epoch second.
-        #[arg(long, value_name = "EPOCH")]
-        trim_to: Option<i64>,
-    },
 
     /// Probe `OptionSpec` dialect gates against real tclsh 8.4/8.5/8.6/9.0.
     AuditOptionDialects {
@@ -736,12 +717,6 @@ fn dispatch(command: Command) -> anyhow::Result<ExitCode> {
             cargo_smoke::run(&operation, package.as_deref())
         }
         Command::Version => Ok(version::run()),
-        Command::TzdataBundle {
-            zoneinfo,
-            output,
-            trim_from,
-            trim_to,
-        } => tzdata_bundle::run(&zoneinfo, &output, trim_from, trim_to),
         Command::AuditOptionDialects { check } => audit_option_dialects::run(check),
         Command::ReleaseFacts {
             check,
