@@ -466,6 +466,8 @@ Owner decision 3 recheck withdrew 18 generic registry-query tests from the Tcl s
 
 R264-G11 is a 54-test registry-it candidate package (54 a), retaining SHIPPED and original parent/leaf fixtures; exports, split build and any narrower named-surface install remain unverified. It has no identified P04–P12 overlap.
 
-Provisional work package **R264-CORE1** is exactly G1, G11 and G12: 342 tests (335 a, 7 b). Its registry-core own tests use no surface installation; its separate `rust/tcl-registry-it` harness retains SHIPPED for 54 value-transfer and 15 invocation cases. No P04–P12 overlap is identified in these rows. Public rewrites, helper parity and split-build dependencies are unverified; the group is not a mechanical move instruction. Per-test `execution_group` membership defines the union without adding tests.
+Provisional work package **R264-CORE1** is exactly G1, G11, G12 and G13: 360 tests (353 a, 7 b). Its registry-core own tests use no surface installation; its separate `rust/tcl-registry-it` harness retains SHIPPED for 54 value-transfer, 15 invocation and 18 core-query cases. No P04–P12 overlap is identified in these rows. Public rewrites, helper parity and split-build dependencies are unverified; the group is not a mechanical move instruction. Per-test `execution_group` membership defines the union without adding tests.
 
 R264-G12 adds 15 core invocation-resolution tests to CORE1. Preserve SHIPPED in the integration harness; a named Tcl core install is a narrower unverified follow-up.
+
+R264-G13 adds 18 generic core-query tests to CORE1. They retain the current SHIPPED fixture; a named Tcl surface is a recorded, unverified narrowing follow-up.
