@@ -553,3 +553,5 @@ R264-G3 includes four registry codegen-stamp identity/site cases. Preserve SHIPP
 R264-G1 includes three no-install value-transfer integration cases with detached inputs and state. Preserve exact finite-dictionary, store-validation and ordered-write assertions. Their item-117b ownership caveat remains recorded; no installed command surface is read on these fixture paths.
 
 R264-G1 adds four detached no-install value-transfer cases for cell writes, synthetic abstention precedence, unavailable facts and proved defaults. Preserve exact input/result controls; item-117b ownership remains separately recorded.
+
+R264-G32 groups two no-install argparse descriptor unit rewrite candidates. Preserve the package gate, global switch names and exact takes-value controls. The future `tcl-lib-argparse` export/fixture is unverified; a companion `tcl-lib-argparse-it` harness may host registry-reading cases without a surface-to-catalogue dev edge.
