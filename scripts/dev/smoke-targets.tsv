@@ -21,7 +21,7 @@ rust/tcl-lsp-server-it/tests/smoke/folding_smoke.rs	tcl-lsp-server-it	test	smoke
 rust/tcl-lsp-server-it/tests/smoke/hover_smoke.rs	tcl-lsp-server-it	test	smoke
 rust/tcl-lsp-server-it/tests/smoke/inlay_hint_smoke.rs	tcl-lsp-server-it	test	smoke
 rust/tcl-lsp-server-it/tests/smoke/signature_help_smoke.rs	tcl-lsp-server-it	test	smoke
-rust/tcl-registry/src/registry/tests/lookup.rs	tcl-registry	lib	tcl_registry
+rust/tcl-registry-it/tests/it_2/tcl_registry_lookup.rs	tcl-registry-it	test	it_2
 rust/tcl-runtime-api/src/guard.rs	tcl-runtime-api	lib	tcl_runtime_api
 rust/tcl-source/tests/it_4/differential_segment.rs	tcl-source	test	it_4
 rust/tcl-vm-it/tests/it_5/interp/family_b_tests.rs	tcl-vm-it	test	it_5
