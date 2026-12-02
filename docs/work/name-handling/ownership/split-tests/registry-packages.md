@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 2,233 are in the 503 candidate packages below and 121 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 2,241 are in the 504 candidate packages below and 113 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 Proposed execution grouping R264-G1 combines 236 registry-core no-install unit candidates (231 a, 5 b) from P4, P5, P8, P12, P23, P55, P63, P96, P100, P127, P132, P133, P143, P152, P159, P162, P168, P171, P175, P179, P220, P231, P237, P239, P241, P254, P260, P272, P273, P280, P282, P286, P302, P305, P344, P354, P410, P425 and P475. Each retains its source target; verify fixture parity, exports and overlaps. R264-G2 groups 138 Tcl-surface no-install unit candidates (47 a, 87 b, 4 b?): 37 TclOO grammar, 27 if, 8 interp, 7 subst, 7 variable, 40 command descriptor and 12 fold/list descriptor cases. Module layouts, public descriptor rewrites, captured fixtures and Jim environment seed remain unverified. Remaining cohorts are ungrouped.
 
@@ -420,3 +420,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P494–P495 contain 15 no-install native procedure and protocol candidates. Preserve live versus compiled profiles, captured fixtures and the registry/item-117a ownership alternatives.
 - R264-P496–P501 contain 8 installed native worker, list-index, vwait and result-contract candidates. Preserve all profile inputs, captured windows and existing registry/item-117a owner alternatives.
 - R264-P502 is one full-catalogue plus iRules body-role sweep; P503 is one no-install public stamp-window candidate retaining item-117a alternatives.
+- R264-P504 contains 8 no-install native selector, scalar, integer and try candidates. Preserve public observations, compiled profile inputs, test-support fixtures and item-117a owner alternatives.
