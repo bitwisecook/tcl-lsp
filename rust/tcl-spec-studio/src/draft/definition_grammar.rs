@@ -44,7 +44,7 @@ pub(super) fn manufacturer_method(method: &ManufacturerMethod) -> Value {
 
 /// Seed the `definition_body` value: `null`, the name of the shipped grammar
 /// whose data this is (`tcloo`, `snit`, … —
-/// [`tcl_spectcl::SHIPPED_DEFINITION_BODIES`], the names a pack may write), or
+/// [`tcl_spectcl::shipped_definition_bodies`], the names a pack may write), or
 /// the whole grammar.
 ///
 /// The shipped grammar is recognised by its data rather than its address: a
@@ -56,8 +56,8 @@ pub(crate) fn definition_body(grammar: Option<&'static DefinitionBodyGrammar>) -
         return Value::Null;
     };
     let block = definition_body_block(grammar);
-    tcl_spectcl::SHIPPED_DEFINITION_BODIES
-        .iter()
+    tcl_spectcl::shipped_definition_bodies()
+        .into_iter()
         .find(|(_, shipped)| definition_body_block(shipped) == block)
         .map_or(block, |(name, _)| json!(name))
 }

@@ -476,7 +476,9 @@ mod tests {
                 .unwrap_or_else(|| panic!("no catalogue example for {id}"));
             errors.extend(validation_errors(&example, id));
         }
-        let catalogues = schema::catalogues();
+        // The `definitionBody` variants are the installed surfaces' grammars;
+        // tcl-spec-studio-it checks they take the catalogue's own example.
+        let catalogues = schema::catalogue_values(serde_json::json!([]));
         for (id, variants) in catalogues.as_object().expect("catalogues") {
             for variant in variants.as_array().expect("variants") {
                 let key = variant["key"].as_str().expect("key");

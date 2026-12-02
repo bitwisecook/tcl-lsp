@@ -51,6 +51,12 @@ pub fn itcl_command_specs() -> Vec<CommandSpec> {
     ]
 }
 
+/// The definer grammar a pack may name.
+static HOOKS: crate::HookTable = crate::HookTable {
+    definition_body: &[("itcl", &crate::definer::ITCL_GRAMMAR)],
+    ..crate::HookTable::EMPTY
+};
+
 /// The `itcl` command surface.
 pub static SURFACE: crate::Surface = crate::Surface {
     id: "itcl",
@@ -60,7 +66,7 @@ pub static SURFACE: crate::Surface = crate::Surface {
     specs: crate::SpecSource::Built(itcl_command_specs),
     placement: crate::Placement::Base,
     views: &[],
-    hooks: &crate::HookTable::EMPTY,
+    hooks: &HOOKS,
     document_grammar: None,
     in_universe: true,
     on_install: None,

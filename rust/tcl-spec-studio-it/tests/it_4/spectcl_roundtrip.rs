@@ -1256,7 +1256,7 @@ fn every_command_in_every_dialect_round_trips_through_spectcl() {
 #[test]
 fn every_shipped_grammar_spelt_inline_reloads_as_itself() {
     crate::install_surfaces();
-    for (name, grammar) in tcl_spectcl::SHIPPED_DEFINITION_BODIES {
+    for (name, grammar) in tcl_spectcl::shipped_definition_bodies() {
         let block = draft::definition_body_block(grammar);
         let mut command = draft::default_command_draft();
         command.insert("name".to_owned(), Value::from("probe::definer"));
@@ -1311,7 +1311,7 @@ fn every_shipped_grammar_spelt_inline_reloads_as_itself() {
             draft::from_command_spec(pack.command("probe::definer").expect("command").spec);
         assert_eq!(
             redrafted.get("definition_body"),
-            Some(&Value::from(*name)),
+            Some(&Value::from(name)),
             "{name}: a grammar equal to a shipped one drafts as its name"
         );
     }
