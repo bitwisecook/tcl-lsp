@@ -200,7 +200,6 @@ pub fn resolve_structured_invocation_in_realm<'r, 'w>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::InvocationResolutionUnresolved;
 
     #[test]
     fn one_generation_per_environment_id_so_equality_is_identity() {
@@ -297,53 +296,5 @@ mod tests {
                 }
             }
         }
-    }
-
-    #[test]
-    fn a_head_the_environment_does_not_provide_is_an_unknown_literal_head() {
-        // I4: the binding proof, not merely mask membership. `tk_popup` is in
-        // the iRules generation's store (the store is shared) but nothing
-        // declares it for the iRules environment, so an iRules context must
-        // decline it exactly as an absent store spec would.
-        let context = SemanticContext::for_environment("f5-irules");
-        let commands = context.commands();
-        let args: Vec<&str> = vec![".m", "1", "2"];
-        let resolution = resolve_structured_invocation_in_context(
-            commands,
-            Some(context),
-            InvocationWords::literals("tk_popup", &args),
-        );
-        assert!(
-            matches!(
-                resolution.unresolved(),
-                Some(InvocationResolutionUnresolved::UnknownLiteralHead {
-                    spelling: "tk_popup"
-                })
-            ),
-            "expected an unknown-literal-head decline, got {resolution:?}"
-        );
-        // Omitting the context retains the attached store's selected profile;
-        // it cannot manufacture a Tk provider in the iRules environment.
-        assert!(
-            resolve_structured_invocation_in_context(
-                commands,
-                None,
-                InvocationWords::literals("tk_popup", &args),
-            )
-            .resolved()
-            .is_none()
-        );
-        // The explicitly ambient Tk provider admits the same availability
-        // query. This is catalogue availability, not an execution body proof.
-        let loaded = SemanticContext::for_environment("tk");
-        assert!(
-            resolve_structured_invocation_in_context(
-                loaded.commands(),
-                Some(loaded),
-                InvocationWords::literals("tk_popup", &args),
-            )
-            .resolved()
-            .is_some()
-        );
     }
 }

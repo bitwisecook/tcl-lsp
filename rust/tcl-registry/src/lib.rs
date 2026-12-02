@@ -381,8 +381,8 @@ pub mod prelude {
         TaintTransformCondition,
     };
     pub use crate::tk_geometry::{
-        GRID_GEOMETRY, PACK_GEOMETRY, PLACE_GEOMETRY, TkGeometryContainerPolicy,
-        TkGeometryManagerSpec, is_widget_path, is_widget_path_or_root, widget_path_is_within,
+        TkGeometryContainerPolicy, TkGeometryManagerSpec, is_widget_path, is_widget_path_or_root,
+        widget_path_is_within,
     };
     pub use crate::traits::Traits;
     pub use crate::types::{ReturnElements, TclType, VarElementsEffect, VarWriteTyping};

@@ -32,8 +32,22 @@ mod spectcl_surface;
 mod tabulation_plan;
 mod thread_surface;
 mod ticklecharts_surface;
+mod tk_instance_descriptor;
+mod tk_surface;
 
 /// Install the shipped surfaces before a test's first registry read.
 fn install_surfaces() {
     tcl_catalogue::install().expect("the shipped surface set installs");
 }
+
+mod tk_text;
+
+mod tk_ttk_notebook;
+
+mod tk_tk_cmd;
+
+mod tk_winfo;
+
+mod tk_script_timing;
+mod tk_ttk_treeview;
+mod tk_variable_projection;

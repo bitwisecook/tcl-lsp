@@ -1205,6 +1205,7 @@ dependencies = [
  "tcl-lib-sslictcl",
  "tcl-lib-thread",
  "tcl-lib-ticklecharts",
+ "tcl-lib-tk",
  "tcl-registry",
 ]
 
@@ -1359,6 +1360,14 @@ dependencies = [
 
 [[package]]
 name = "tcl-lib-ticklecharts"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-tk"
 version = "0.1.0"
 dependencies = [
  "tcl-dialect",

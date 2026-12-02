@@ -30,7 +30,6 @@ pub mod irules;
 pub mod stdlib;
 pub mod tcl;
 pub mod tcllib;
-pub mod tk;
 
 /// The surfaces still in this crate, which its own unit tests install when
 /// they read the registry before any install. Entry points install
@@ -41,7 +40,6 @@ pub(crate) static IN_TREE: &[&crate::Surface] = &[
     &tcl::SURFACE,
     &stdlib::SURFACE,
     &tcllib::SURFACE,
-    &tk::SURFACE,
     &irules::SURFACE,
     &iapps::SURFACE,
 ];

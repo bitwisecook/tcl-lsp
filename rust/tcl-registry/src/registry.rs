@@ -775,9 +775,6 @@ mod registry_snapshot_tests;
 mod native_return_effect_ingress_tests;
 
 #[cfg(test)]
-mod original_instance_descriptor_tests;
-
-#[cfg(test)]
 mod declaration_key_tests;
 
 #[cfg(test)]

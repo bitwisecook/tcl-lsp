@@ -21,39 +21,6 @@
 use super::*;
 
 #[test]
-fn original_teardown_source_layout_uses_selected_effective_argv() {
-    use crate::InvocationWord::{Expanded, Literal};
-    let owner = crate::model::ingress::resolve_environment("tk").default_context_registry();
-    let selected = crate::model::assembly::resolve_structured_invocation_in_resolved_context(
-        owner.commands(),
-        Some(owner.context()),
-        crate::InvocationWords::structured(
-            Literal("destroy"),
-            &[Literal(".root"), Literal(".root.child")],
-        ),
-        tcl_dialect::model::InvocationRealm::RuleLoader,
-    )
-    .resolved()
-    .expect("selected Tk teardown descriptor");
-    assert_eq!(
-        selected
-            .authored_source_teardown_arguments()
-            .map(|layout| layout.arguments),
-        Some(0..2)
-    );
-
-    let expanded = crate::model::assembly::resolve_structured_invocation_in_resolved_context(
-        owner.commands(),
-        Some(owner.context()),
-        crate::InvocationWords::structured(Literal("destroy"), &[Expanded]),
-        tcl_dialect::model::InvocationRealm::RuleLoader,
-    )
-    .resolved()
-    .expect("selected expanded Tk teardown descriptor");
-    assert!(expanded.authored_source_teardown_arguments().is_none());
-}
-
-#[test]
 fn original_destructive_source_paths_keep_dynamic_and_captured_option_boundaries() {
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md

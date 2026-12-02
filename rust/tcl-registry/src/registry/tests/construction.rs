@@ -362,25 +362,6 @@ fn default_includes_stdlib_and_tcllib() {
 }
 
 #[test]
-fn load_tk_dialect() {
-    // Tk is part of the always-known base registry now, so it is present
-    // by default and a later `load_surface(Tk)` is an idempotent no-op.
-    let reg = CommandRegistry::build_default();
-    assert!(
-        reg.get("grid").is_some(),
-        "Tk commands are loaded by default"
-    );
-    let base_count = reg.len();
-    let mut reg2 = CommandRegistry::build_default();
-    reg2.load_surface(SurfaceLayer::Package("Tk"));
-    assert_eq!(
-        reg2.len(),
-        base_count,
-        "loading the Tk surface is a no-op after the default load"
-    );
-}
-
-#[test]
 fn load_iapps_dialect() {
     let mut reg = CommandRegistry::build_default();
     reg.load_surface(SurfaceLayer::Package("iapps"));

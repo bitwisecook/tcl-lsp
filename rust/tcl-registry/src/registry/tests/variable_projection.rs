@@ -83,33 +83,6 @@ fn variable_write_projection_keeps_repeated_literal_targets() {
 }
 
 #[test]
-fn variable_write_projection_roots_registry_global_option_targets() {
-    let reg = crate::model::semantic::SemanticContext::for_environment("tk").commands();
-    let arguments = [
-        crate::InvocationWord::Literal(".e"),
-        crate::InvocationWord::Literal("-textvariable"),
-        crate::InvocationWord::Literal("value"),
-    ];
-    let projection = reg.variable_write_projection(InvocationWords::structured(
-        crate::InvocationWord::Literal("entry"),
-        &arguments,
-    ));
-
-    assert_eq!(projection.literal_names, ["::value"]);
-    assert!(!projection.opaque_variable_frame);
-    assert!(
-        CommandRegistry::build_default()
-            .variable_write_projection(InvocationWords::structured(
-                crate::InvocationWord::Literal("entry"),
-                &arguments,
-            ))
-            .literal_names
-            .is_empty(),
-        "an unprovided catalogue widget cannot establish its option targets"
-    );
-}
-
-#[test]
 fn variable_write_projection_respects_registry_write_arity_floor() {
     let reg = CommandRegistry::build_default();
     for (head, arguments) in [
