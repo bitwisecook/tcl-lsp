@@ -1337,14 +1337,17 @@ mod tests {
             .profile()
             .unwrap()
             .surface_query();
-        let mut variants = TCL_SPECS
+        let installed = tcl_registry::installed();
+        let mut variants = installed
+            .specs_of("jim-rust-pre")
             .iter()
+            .chain(installed.specs_of("tcl"))
             .filter(|spec| spec.name == "interp")
-            .cloned()
+            .map(|spec| (*spec).clone())
             .collect::<Vec<_>>();
         assert!(
             !variants.first().unwrap().supports_dialect(Some(query)),
-            "Jim-first registry order is deliberate"
+            "the Jim variant comes first"
         );
         for spec in &mut variants {
             if spec.supports_dialect(Some(query)) {

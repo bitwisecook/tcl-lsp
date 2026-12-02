@@ -90,6 +90,10 @@ fn groups() -> Vec<(&'static str, Vec<&'static CommandSpec>)> {
                     "opt",
                     "platform-shell",
                 ]
+            } else if id == "iapps" {
+                &["iapps", "tmsh"]
+            } else if id == "jim" {
+                &["jim", "jim-rust", "jim-rust-pre"]
             } else {
                 std::slice::from_ref(&id)
             };

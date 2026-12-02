@@ -156,6 +156,9 @@ fn run(gate: Gate, report: bool) -> Result<ExitCode> {
             continue;
         }
         collect(&root.join("rust").join(crate_name).join("src"), &mut paths)?;
+        if *crate_name == "tcl-registry" {
+            collect_registry_surfaces(&root, &mut paths)?;
+        }
     }
     if matches!(gate, Gate::Grammar | Gate::Release) {
         collect(&root.join("runtime/rust/src"), &mut paths)?;
@@ -164,6 +167,7 @@ fn run(gate: Gate, report: bool) -> Result<ExitCode> {
         for crate_name in ["tcl-expr", "tcl-native-model", "tcl-registry", "tcl-syntax"] {
             collect(&root.join("rust").join(crate_name).join("src"), &mut paths)?;
         }
+        collect_registry_surfaces(&root, &mut paths)?;
     }
     paths.sort_unstable();
 
@@ -298,6 +302,29 @@ fn compare(actual: &BTreeMap<String, Vec<usize>>, ledger: &str) -> Result<Vec<St
             .map(|key| format!("remove stale entry {key}")),
     );
     Ok(problems)
+}
+
+/// The registry's surface crates (`tcl-catalogue`, every `tcl-dialect-*` and
+/// `tcl-lib-*`) are read wherever `tcl-registry` is.
+fn collect_registry_surfaces(root: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
+    let rust = root.join("rust");
+    let mut crates: Vec<_> = fs::read_dir(&rust)?
+        .filter_map(|entry| entry.ok().map(|entry| entry.file_name()))
+        .filter_map(|name| name.into_string().ok())
+        .filter(|name| {
+            name == "tcl-catalogue"
+                || name.starts_with("tcl-dialect-")
+                || name.starts_with("tcl-lib-")
+        })
+        .collect();
+    crates.sort_unstable();
+    for name in crates {
+        let src = rust.join(name).join("src");
+        if src.is_dir() {
+            collect(&src, out)?;
+        }
+    }
+    Ok(())
 }
 
 fn collect(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {

@@ -176,10 +176,11 @@ const HEAD_BINDINGS: &[&str] = &[
     "subcommand",
 ];
 
-/// The registry's portable list and dictionary fold callbacks are kernel
-/// re-exports. SCCP is held to registry dispatch by the source lint below.
+/// The portable list and dictionary fold callbacks have one definition, in the
+/// kernel; the registry and its surfaces name it rather than define their own.
+/// SCCP is held to registry dispatch by the source lint below.
 fn container_fold_owner_problems(root: &Path) -> Result<Vec<String>> {
-    const SOURCE: &str = "rust/tcl-registry/src/literal_folds.rs";
+    const KERNEL: &str = "rust/tcl-cmd-core/src/literal_value.rs";
     const OWNED: &[&str] = &[
         "fold_dict_create",
         "fold_dict_exists",
@@ -196,18 +197,40 @@ fn container_fold_owner_problems(root: &Path) -> Result<Vec<String>> {
         "fold_lreverse",
         "fold_lsort",
     ];
-    let source =
-        fs::read_to_string(root.join(SOURCE)).with_context(|| format!("reading {SOURCE}"))?;
-    let exports = source
-        .split_once("use tcl_cmd_core::literal_value::{")
-        .and_then(|(_, rest)| rest.split_once("};"))
-        .map_or("", |(exports, _)| exports);
-    let exported: BTreeSet<_> = exports.split(',').map(str::trim).collect();
-    Ok(OWNED
-        .iter()
-        .filter(|name| !exported.contains(*name))
-        .map(|name| format!("{SOURCE} must re-export {name} from tcl_cmd_core::literal_value"))
-        .collect())
+    let mut files = Vec::new();
+    collect_rs_files(&root.join("rust"), &mut files);
+    collect_rs_files(&root.join("runtime/rust/src"), &mut files);
+    files.sort();
+    let mut definers: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    for path in &files {
+        let relative = path
+            .strip_prefix(root)
+            .unwrap_or(path)
+            .to_string_lossy()
+            .replace('\\', "/");
+        if relative.contains("/tests/") {
+            continue;
+        }
+        let source = fs::read_to_string(path).with_context(|| format!("reading {relative}"))?;
+        for name in OWNED {
+            if source.contains(&format!("fn {name}(")) || source.contains(&format!("fn {name}<")) {
+                definers.entry(name).or_default().push(relative.clone());
+            }
+        }
+    }
+    let mut problems = Vec::new();
+    for name in OWNED {
+        let found = definers.get(name).map_or(&[][..], Vec::as_slice);
+        if !found.iter().any(|path| path == KERNEL) {
+            problems.push(format!("{KERNEL} must define {name}"));
+        }
+        for path in found.iter().filter(|path| *path != KERNEL) {
+            problems.push(format!(
+                "{path} defines {name}; name tcl_cmd_core::literal_value::{name} instead"
+            ));
+        }
+    }
+    Ok(problems)
 }
 
 /// Run the gate: the lint, then the enumeration, written or verified.
