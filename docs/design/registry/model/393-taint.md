@@ -1,6 +1,6 @@
 # Taint as SpecTcl 3 content: colours, origins, sinks and sanitisers
 
-**Status:** designed 26 November 2026; revised 1 December 2026 for [issue 2555](https://github.com/bitwisecook/tcl-lsp/issues/2555) (*Value shape, advisory twins and trust*, steps 393k–393n) and after a probe of the analyser and a design review (*Code sinks, callbacks and command heads* and *Review of 1 December 2026: unsound rules*, steps 393o–393w). Design 393; its steps are plan items 465–479 and 535–547 (spec chapter 12).
+**Status:** designed 26 November 2026; revised 1 December 2026 for [issue 2555](https://github.com/bitwisecook/tcl-lsp/issues/2555) (*Value shape, advisory twins and trust*, steps 393k–393n) and after a probe of the analyser and a design review (*Code sinks, callbacks and command heads* and *Review of 1 December 2026: unsound rules*, steps 393o–393w); D36 decided 2 December 2026 (no built-in HTML encoder on BIG-IP). Design 393; its steps are plan items 465–479 and 535–547 (spec chapter 12).
 See Plan numbers.
 
 **Plan numbers** (26 November 2026): 393a → 465, 393b → 466, 393c → 467, 393d → 468, 393e → 469, 393f → 470, 393g → 471, 393h → 472, 393i → 473, 393j → 474, 393x1 → 475, 393x2 → 476, 393x3 → 477, 393x4 → 478, 393x5 → 479. The [consolidated SpecTcl 3 specification](../spectcl-3/README.md) supersedes this design in detail, and its [crosswalk](../spectcl-3/12-plan-crosswalk.md) maps every proposed number.
@@ -188,7 +188,8 @@ handle sqlite3-db { kind command ; subcommand eval { arg sql -embedded sql -dial
 ```spectcl
 command {uri::encode} { result -adds url-encoded ; arg 0 -double-encodes url-encoded }
 command {file join}   { result -adds path-joined }
-command {string map}  { result -adds crlf-free -when {native MappingDeletesCrlf} }
+command {string map}  { result -adds crlf-free -when {native MappingDeletesCrlf}
+                        result -adds html-escaped -when {native MappingEscapesHtml} }   ;# 393s: the only HTML encoder on BIG-IP
 command regsub        { result -adds regex-literal -when {native RegsubQuotesRegexMetacharacters} }
 command {string is}   { refines {arg end} -adds {shell-atom non-dash-prefixed crlf-free} \
                             -when {all {present -strict} {value {arg 0} in {digit alnum}}} \
@@ -855,7 +856,7 @@ literal `/tmp/` is `non-empty` and gives the whole word `non-pipe-prefixed` unde
 Each shape claim is a proof obligation, and the design names where each one
 is discharged:
 
-1. **Every row carries evidence.** An `-adds`, `-keeps`, `implies`, `lead` row or literal classifier needs an execution-evidence file covering each release its facet claims, with Jim as its own facet. A release the evidence does not cover gets no colour from the row, so the row abstains there. The rows above cite [path-result-lead-and-pipeline-open](../../../../evidence/tcl/path-result-lead-and-pipeline-open.md). Windows is not covered, so the core rows are facet-restricted to non-Windows platforms until it is.
+1. **Every row carries evidence.** An `-adds`, `-keeps`, `implies`, `lead` row or literal classifier needs an execution-evidence file covering each release its facet claims, with Jim as its own facet. A sanitiser row also needs a source for the command itself (its vendor page or an appliance run), not a namespace index or an empty `source`: four HTML "encoders" and two URI encoders that BIG-IP does not have were trusted as sanitisers (*Bugs* 39). A release the evidence does not cover gets no colour from the row, so the row abstains there. The rows above cite [path-result-lead-and-pipeline-open](../../../../evidence/tcl/path-result-lead-and-pipeline-open.md). Windows is not covered, so the core rows are facet-restricted to non-Windows platforms until it is.
 2. **Facts follow SSA, not the walk.** `shape` and `colours` are evaluated at a word's reaching definitions. A phi intersects its inputs. A cycle is the greatest fixpoint seeded from its acyclic definitions, which is sound because every value on a cycle comes from one of them. The analyser's walk-order constant tracking (`set_const_string`, `analyser/scope/constant_values.rs`) is not a basis for a shape claim. In `set p [file normalize x]; while 1 { open $p; set p [gets stdin] }` the walk sees `open` before the second write.
 3. **Identity before facts.** `-adds` and `-keeps` apply only at a call whose target is proved to be the row's command, which is today's rule in `classify_substitution_taint` (`taint/substitution_taint.rs`). A `proc file` or a `rename` withdraws them.
 4. **Words decompose in source order.** A word's shape comes from its executable parts by each colour's `concat` rule, over cooked text, so a backslash-led literal is classified by its value, not its spelling.
@@ -985,11 +986,21 @@ analyser has not applied it (*Bugs* 28):
 - **`ip-address` admits a route-domain suffix.** `IP::client_addr` is `10.99.0.80%99` in route domain 99. The colour's classifier allows `%` and digits after the address. It still implies `crlf-free`, `shell-atom` and `non-dash-prefixed`.
 - **`SSL::sni name` reports configuration, not client input,** and `SSL::extensions` carries the client's bytes unchanged, control bytes included. Neither earns `fqdn`.
 
-The same answer says `HTML::encode` does not exist on 21.1. The virtual server
-in that run had only `tcp` and `http` profiles, while the registry says the
-command needs an HTML profile (`IRULE1001`), so the absence is not shown.
-Until a run with an HTML profile settles it (D36), `HTML::encode` keeps its
-`html-escaped` row and the analyser keeps trusting it.
+**There is no built-in HTML encoder** (D36, decided 2 December 2026). The
+same answer says `HTML::encode` does not exist on 21.1, and that
+`URI::encode_component` and `URI::escape` raise `invalid command name`. That
+run's virtual server had no HTML profile, but F5's own
+[HTML namespace page](https://clouddocs.f5.com/api/irules/HTML.html) (as the
+owner supplied it on 2 December 2026) lists only `HTML::comment`,
+`HTML::disable`, `HTML::enable`, `HTML::tag` and `HTML::tag attribute`: the
+profile does not add an encoder. The registry nevertheless rows
+`HTML::encode` and three lookalikes with empty sources (`htmlencode`,
+`html_encode`, `html_escape`), plus `URI::encode_component` and `URI::escape`,
+each as a sanitiser (*Bugs* 39).
+
+- **The rows go.** A rule that calls them is refused at load or fails at run time, and treating them as sanitisers silences IRULE3001 and IRULE3002 on a rule that does not work.
+- **`html-escaped` is earned by a literal `string map`.** `string map {& &amp; < &lt; > &gt; {"} &quot; ' &#39;}` is single-pass, so it leaves no `<`, `>`, `"` or `'` and no `&` outside the five entities, and does not escape its own entities twice, on 8.4–9.1 and Jim ([evidence](../../../../evidence/tcl/string-map-html-escape-single-pass.md)). The row is `result -adds html-escaped -when {native MappingEscapesHtml}`, beside `MappingDeletesCrlf`; a map missing any of the five keys earns nothing (`PARTIAL_MAP` leaves the quotes). Today that idiom draws IRULE3001 (*Bugs* 39).
+- **`html-escaped` does not imply `crlf-free`.** The same map leaves CR and LF in place; the deleted rows claimed both.
 
 ## Review of 1 December 2026: unsound rules
 
@@ -1113,7 +1124,7 @@ request body is on stdin and the query and headers are in `env` (reasoning).
 - **393p. Numeric results.** The `numeric` and `non-negative` colours in place of `result -clean`, `is_sanitiser`'s default as `-adds numeric`, and the `expr` root-operator rule. Done when *Bugs* 25 draw nothing at the `shell` sink and `exec tail [expr {int($x)}] f` draws T102.
 - **393q. Refinement over values.** Refinement on SSA versions and their copies, `?:` arms, `switch -exact` and anchored `switch -regexp` arms, and `catch`'s result variable on the `-on false` arm. Done when *Bugs* 26 draw nothing and the unanchored `switch -regexp` arm of bug 21 draws T100.
 - **393r. Stored origins and variable-writing forms.** `origin stored` on `table lookup` and `session lookup`; `arg VAR -writes` carries the command's `-adds`, `-keeps` and origins to the written variable (`regsub`, `scan`, `binary scan`, `gets CHAN VAR`, `regexp` match variables). Done when *Bugs* 27 and 31 report as this design says.
-- **393s. The 21.1 getter answers.** `HTTP::uri` and `HTTP::path` without `path-prefixed`, the `origin-relative` colour and the anchored validator, `ip-address` with `%ID`, no `fqdn` from `SSL::sni` or `SSL::extensions`, and an HTML-profile re-run for `HTML::encode` (D36). Done when *Bugs* 28 draws IRULE3004, `HTTP::redirect $u` after `regexp {^/(?:[^/\\]|$)} $u` draws nothing, and `string match {/[!/\\]*} $u` earns nothing.
+- **393s. The 21.1 getter answers.** `HTTP::uri` and `HTTP::path` without `path-prefixed`, the `origin-relative` colour and the anchored validator, `ip-address` with `%ID`, no `fqdn` from `SSL::sni` or `SSL::extensions`, removal of the `HTML::encode`, `htmlencode`, `html_encode`, `html_escape`, `URI::encode_component` and `URI::escape` rows, and `MappingEscapesHtml` (D36). Done when *Bugs* 28 draws IRULE3004, *Bugs* 39's encoders earn nothing and its `string map` idiom draws no IRULE3001, `HTTP::redirect $u` after `regexp {^/(?:[^/\\]|$)} $u` draws nothing, and `string match {/[!/\\]*} $u` earns nothing.
 - **393t. Lists and containers.** Re-dispatch of a `list-canonical` value's elements to the named command's sinks; element 0 not `#`-led on the 8.4 facet; elements of unknown fact get origins only; weak updates for non-literal keys. Done when *Bugs* 35 and 36 report as this design says and `DICT_KEY_OVERWRITE`'s shape draws T100.
 - **393u. Formatting rules.** `format` parts by conversion, `concat`'s trimming in `lead`, `string map` lead only for literal maps, `expr` `?:`. Done when each `FORMAT_*`, `CONCAT_TRIM` and `STRING_MAP_LEAD` value, built from a tainted part, keeps no `non-pipe-prefixed`.
 - **393v. `exec` positions.** argv0 and post-pipe words at the `command` sink, redirection targets at `path`, `<<` as data, and pack rows for `sh -c` and kin. Done when *Bugs* 37's `exec sh -c $x` and `exec $x` draw T100 after any character-class validator.
@@ -1140,7 +1151,7 @@ request body is on stdin and the query and headers are in `env` (reasoning).
 - **[SpecTcl 3 chapter 2](../spectcl-3/02-grammar.md#taint)**: `colour-row` gains `lead`, `sink-flag` and `taint-flag` gain `-advisory`, `-sink` may repeat on a word, and `result` gains `-keeps LIST -from WORDREF` (393k–393m). (Applied 1 December 2026.)
 - **[SpecTcl 3 chapter 9](../spectcl-3/09-package-surfaces.md#taint)**: the fact is a triple with `shape`, and the sink row has an advisory code. (Applied 1 December 2026.)
 - **[callback-surface-inventory.md](../../contracts/callback-surface-inventory.md)**: every inventory row names its sink kind, and `callback-inventory --check` refuses a projected surface with no sink row (393o).
-- **The 21.1 answer** ([taint-getter-colours](../../../../evidence/bigip/questions/taint-getter-colours.md)): "`HTML::encode` does not exist" is not shown, because the virtual server had no HTML profile (D36).
+- **The 21.1 answer** ([taint-getter-colours](../../../../evidence/bigip/questions/taint-getter-colours.md)): its "`HTML::encode` does not exist" holds although the virtual server had no HTML profile, because F5's HTML namespace documents no encoder (D36, decided 2 December 2026).
 - **`compiler/taint-analysis.md`**: the clean-identity join is right for `colours` only; origin-free checks (W103, W300, W304) read `shape`.
 - **`tcl-registry/src/taint.rs:89-94`**: the exhaustiveness promise is wrong today (four copies are not matches); 393a makes it true for `CoreColour`.
 
@@ -1208,6 +1219,7 @@ shown, which ran under `f5-irules`):
 36. **Elements inherit the container's colours.** `set x [string map {"\r" "" "\n" ""} [gets stdin]]; lassign $x a; puts $a` and `foreach e $x { puts $e }` draw no T101, where `puts [lindex $x 0]` draws it.
 37. **`exec` validators are too generous and allow-lists too strict.** `if {[regexp {^[a-z]+$} $x]} { exec sh -c $x }` reports nothing and `if {[string is alnum -strict $x]} { exec $x }` draws only W304, though `sh -c` runs any alphanumeric command name; `if {$x eq "ls"} { exec $x }` and `if {$x in {ls pwd}} { exec $x }` draw T100 and T102, where `switch -- $x {ls - pwd { exec $x }}` draws only W304.
 38. **A coroutine's resume value is clean.** `proc w {} { set x [yield]; exec sh -c $x }; coroutine c w; c [gets stdin]` reports nothing.
+39. **Sanitisers for commands BIG-IP does not have.** `when HTTP_REQUEST { set h [HTTP::header value X]; set e [HTML::encode $h]; HTTP::respond 200 content $e }` draws only an IRULE1001 hint, `htmlencode` the same rule nothing, and `URI::escape` or `URI::encode_component` before `HTTP::header insert` only IRULE3102; the rows (`irules/html__encode.rs`, `htmlencode.rs`, `html_encode.rs`, `html_escape.rs`, `uri__encode_component.rs`, `uri__escape.rs`) claim `HTML_ESCAPED`/`CRLF_FREE` or `URL_ENCODED`. The working escape, `set e [string map {& &amp; < &lt; > &gt; \" &quot; ' &#39;} $h]`, draws IRULE3001.
 
 ## Review fixes (26 November 2026)
 
@@ -1240,4 +1252,9 @@ shown, which ran under `f5-irules`):
 - **`exec` has positional sinks,** and validators accept only a closed pattern grammar, refine only unlinked untraced scalars, and include literal allow-lists.
 - **Corrections to earlier sections.** The 9.1 `subst` gate was unsound for `-nocommands`; the path rows fail on 8.4's `~` and Jim's `./`; `stdin` is `channel`, and `trusted-local` trusts only `argv` and `user`.
 - **Bugs 1–11 are fixed on `960bb90f`;** bugs 19–38 are new.
+
+## Review fixes (2 December 2026, D36)
+
+- **No built-in HTML encoder.** F5's HTML namespace documents no encoder and 21.1 refuses `HTML::encode`, so its row, three empty-sourced lookalikes, and `URI::encode_component` and `URI::escape` are removed; a literal `string map` of the five characters earns `html-escaped`, which does not imply `crlf-free` (bug 39).
+- **Sanitisers cite their command.** A sanitiser row needs a source for the command itself.
 
