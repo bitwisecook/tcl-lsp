@@ -31,7 +31,7 @@ This Rust consumer contract has no native execution receipt.
 - [rust/tcl-lsp-core/src/refactor/extract_variable.rs](../../../../rust/tcl-lsp-core/src/refactor/extract_variable.rs), `original_assignment_candidate`: Select genuine original word/SSA point and independently retained name/setter proposal.
 - [rust/tcl-lsp-core/src/refactor/extract_variable.rs](../../../../rust/tcl-lsp-core/src/refactor/extract_variable.rs), `extract_variable`: Retain full actual analysis and stop at missing insertion/store/movement authority.
 - [rust/tcl-mcp/src/tools.rs](../../../../rust/tcl-mcp/src/tools.rs), `extract_variable`: Transport the actual analysis and disabled reason to the tool response.
-- The original-source cases return disabled advice without edits when the required extraction permission is missing. [`original_variable_extraction_never_promotes_naming_proposals_to_motion_permission`](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor.rs#L3360)
+- The original-source cases return disabled advice without edits when the required extraction permission is missing. [`original_variable_extraction_never_promotes_naming_proposals_to_motion_permission`](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor/extraction_availability.rs#L85)
 - Implementation reference for complete-word validation and unlicensed extraction advice. Direct assertions on the private word selection have no public replacement. [extract_variable.rs](../../../../rust/tcl-lsp-core/src/refactor/extract_variable.rs)
 
 ## Evidence
