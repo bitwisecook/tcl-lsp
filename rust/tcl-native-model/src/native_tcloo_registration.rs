@@ -26,12 +26,12 @@
 //! Per-object my/myclass registrations use the same null-compiler command
 //! constructor; their NRE wrapper changes nreProc independently of compileProc.
 
+use crate::InvocationDialect;
+use crate::SemanticOperationId;
 use crate::native_compilation::{
     NativeBodyCompilation, NativeCompilationGrammar, NativeCompilationSpec,
 };
-use crate::{ObjectDispatchLayer, SemanticOperationId};
 use tcl_dialect::{TclVersion, model::Family};
-use tcl_native_model::InvocationDialect;
 
 struct DefinitionRegistration {
     member: &'static str,
@@ -223,4 +223,12 @@ pub fn compilation(identity: &str, dialect: InvocationDialect) -> Option<NativeC
             operation: SemanticOperationId::Invoke,
             body: NativeBodyCompilation::Inherit,
         })
+}
+/// Whether a `TclOO` definition mutates class-wide or per-object dispatch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ObjectDispatchLayer {
+    /// Class configuration inherited by instances and subclasses.
+    Class,
+    /// Configuration attached only to one object.
+    Object,
 }

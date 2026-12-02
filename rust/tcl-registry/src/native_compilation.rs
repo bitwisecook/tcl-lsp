@@ -56,7 +56,7 @@ pub use successful_handler::{
     UserProcedureInvocation, VariableOperandBindingPhase, VariableOutputLookup,
 };
 pub use tcl_native_model::native_compiler_words::splits_into_text_tokens;
-pub use variable_and_list_grammars::original_upvar_level_width;
+pub use tcl_native_model::native_upvar_compilation::original_upvar_level_width;
 
 /// Character-script trace callbacks enter the direct evaluator in the
 /// triggering frame; they do not inherit the installer's compiler mode.

@@ -470,6 +470,36 @@ pub fn native_instruction_plan(
     )
 }
 
+/// The instruction plan of a selected compiler, read through the installed
+/// specs its recipes dispatch on.
+pub trait NativeInstructionPlanning {
+    /// [`native_instruction_plan`] for this spec.
+    ///
+    /// # Errors
+    /// The selected compiler has no modelled instruction plan for these words.
+    fn instruction_plan(
+        self,
+        selection: NativeCompilationSelection,
+        words: &NativeCompilerWords<'_>,
+        operand_from: usize,
+        dialect: InvocationDialect,
+        context: NativeCompilationContext,
+    ) -> Result<NativeInstructionPlan, NativeInstructionPlanUnavailable>;
+}
+
+impl NativeInstructionPlanning for NativeCompilationSpec {
+    fn instruction_plan(
+        self,
+        selection: NativeCompilationSelection,
+        words: &NativeCompilerWords<'_>,
+        operand_from: usize,
+        dialect: InvocationDialect,
+        context: NativeCompilationContext,
+    ) -> Result<NativeInstructionPlan, NativeInstructionPlanUnavailable> {
+        native_instruction_plan(self, selection, words, operand_from, dialect, context)
+    }
+}
+
 /// Project an independently selected original worker compiler onto the same
 /// retained operands. The public ensemble selector words remain in `words`,
 /// while `operand_from` identifies the worker's operands after those selectors.

@@ -200,7 +200,7 @@ mod tests {
         fn f5_string_predicate_provider(
             &self,
         ) -> Option<tcl_syntax::expr::operators::AuthoredF5StringPredicateProvider> {
-            tcl_registry::native_expression_program::authored_f5_string_predicate_provider(
+            tcl_native_model::native_expression_program::authored_f5_string_predicate_provider(
                 self.0.expression_evaluation_policy().as_ref(),
             )
         }

@@ -112,7 +112,7 @@ pub const fn modelled(version: TclVersion) -> bool {
 
 /// What C8.4's `TclCompileRegexpCmd` makes of a literal pattern.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum C84Pattern {
+pub enum C84Pattern {
     /// Empty: C pushes "1" without compiling the subject.
     Empty,
     /// A plain string once anchors and outer `.*` are set aside: the literal
@@ -124,7 +124,7 @@ pub(crate) enum C84Pattern {
 
 /// C8.4's rewrite: a leading `^`, an unescaped trailing `$`, then a leading
 /// or trailing `.*`; what remains must hold none of `*+?{}()[].\|^$`.
-pub(crate) fn c84_pattern(pattern: &[u8]) -> C84Pattern {
+pub fn c84_pattern(pattern: &[u8]) -> C84Pattern {
     let mut end = pattern.len();
     if end == 0 {
         return C84Pattern::Empty;
@@ -169,10 +169,7 @@ pub(crate) fn c84_pattern(pattern: &[u8]) -> C84Pattern {
 }
 
 /// The bytes of a `TCL_TOKEN_SIMPLE_WORD`, or `None` for any other token.
-pub(crate) fn simple_word_bytes(
-    shape: NativeCompilationWordShape,
-    value: Option<&[u8]>,
-) -> Option<&[u8]> {
+pub fn simple_word_bytes(shape: NativeCompilationWordShape, value: Option<&[u8]>) -> Option<&[u8]> {
     use NativeCompilationWordShape as Shape;
     match shape {
         Shape::Literal | Shape::QuotedLiteral | Shape::BracedLiteral => value,
@@ -185,12 +182,16 @@ fn projected_simple(word: &NativeProjectedCompilerWord) -> Option<&[u8]> {
 }
 
 /// Option prefix accepted by the compiler, and whether it ends the options.
-pub(crate) enum RegexpOption {
+pub enum RegexpOption {
+    /// A `-nocase` prefix of two or more characters.
     Nocase,
+    /// `--`, which ends the options.
     Last,
 }
 
-pub(crate) fn regexp_option(option: &[u8]) -> Option<RegexpOption> {
+/// Read one option prefix the `regexp` compiler accepts.
+#[must_use]
+pub fn regexp_option(option: &[u8]) -> Option<RegexpOption> {
     if option == b"--" {
         Some(RegexpOption::Last)
     } else if option.len() > 1 && b"-nocase".starts_with(option) {

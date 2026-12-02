@@ -782,7 +782,7 @@ impl Vm {
             ));
         }
 
-        let dispatch = tcl_registry::native_expression_program::expression_function_dispatch(
+        let dispatch = tcl_native_model::native_expression_program::expression_function_dispatch(
             self.expression_evaluation_policy().as_ref(),
             self.actual_native_invocation_dialect(),
         );

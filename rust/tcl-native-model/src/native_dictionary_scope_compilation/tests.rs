@@ -17,7 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use crate::InvocationDialect;
 use tcl_lexer::{LexerConfig, SourceImage, Span, native_script_words_in};
 use tcl_syntax::native_string::NativeStringProtocol;
 

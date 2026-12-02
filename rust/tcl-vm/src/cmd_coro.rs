@@ -692,7 +692,7 @@ fn run_injections(
     delivered: Value,
     original: &[crate::interp::native_operation_currency::NativeOperationScope],
 ) -> Result<Value, Completion<Value>> {
-    use tcl_registry::native_coroutine_compilation::{
+    use tcl_native_model::native_coroutine_compilation::{
         NativeCoroutineInjectionProtocol, NativeCoroutineResumeArity,
     };
     if injections.is_empty() {

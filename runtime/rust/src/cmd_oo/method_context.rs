@@ -119,13 +119,13 @@ pub(super) fn self_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         let subcommand = match argv.get(1) {
             Some(&original) => match interp.native_static_string_option_index(
                 original,
-                tcl_registry::native_tcloo_compilation::SELF_SUBCOMMANDS,
+                tcl_native_model::native_tcloo_compilation::SELF_SUBCOMMANDS,
                 false,
                 "subcommand",
             ) {
-                Ok(index) => {
-                    Some(tcl_registry::native_tcloo_compilation::SELF_SUBCOMMANDS[index].as_bytes())
-                }
+                Ok(index) => Some(
+                    tcl_native_model::native_tcloo_compilation::SELF_SUBCOMMANDS[index].as_bytes(),
+                ),
                 Err(error) => return interp.report_cmd_error(error),
             },
             None => None,

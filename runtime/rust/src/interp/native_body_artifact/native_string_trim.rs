@@ -21,7 +21,7 @@ use super::{
     BodyExecution, Builder, Code, CommandInstruction, HashMap, Interp, NamespaceOperand,
     NativeBodyArtifact, NativeCompilerWords, WordInstruction,
 };
-use tcl_registry::native_string_trim_compilation::{
+use tcl_native_model::native_string_trim_compilation::{
     NativeStringTrimInstruction, NativeStringTrimOperation,
 };
 
@@ -46,7 +46,9 @@ impl Builder<'_> {
                 self.namespace_operand(words, &original, &mut prepared_words, depth)?
             }
             None => NamespaceOperand::Literal(self.literals.intern_bytes(
-                tcl_registry::native_string_trim_compilation::default_trim_set(self.stamp.physical),
+                tcl_native_model::native_string_trim_compilation::default_trim_set(
+                    self.stamp.physical,
+                ),
             )),
         };
         Ok(StringTrimOperation {

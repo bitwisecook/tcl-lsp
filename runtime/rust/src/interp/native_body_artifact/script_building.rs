@@ -227,8 +227,8 @@ impl Builder<'_> {
                     Operation::NamespaceString(_) | Operation::MathOperator(_) | Operation::Scalar(_) | Operation::Introspection(_) | Operation::Array(_) => false,
                     Operation::Upvar(_) | Operation::InfoExists(_) => false,
                     Operation::Error(_) | Operation::Coroutine(_) | Operation::DictionaryLookup(_) | Operation::DictionaryScope(_) | Operation::DictionaryMutation(_) | Operation::Unset(_) => false,
-                    Operation::TclOoHelper(tcl_registry::native_tcloo_compilation::NativeTclOoInstruction::Next{words,..},_)=>words.iter().any(|word|matches!(word,tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand::Original(original) if index==*original)),
-                    Operation::TclOoHelper(tcl_registry::native_tcloo_compilation::NativeTclOoInstruction::ObjectInfo{operand,..},_)=>matches!(operand,tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand::Original(original) if index==*original),
+                    Operation::TclOoHelper(tcl_native_model::native_tcloo_compilation::NativeTclOoInstruction::Next{words,..},_)=>words.iter().any(|word|matches!(word,tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand::Original(original) if index==*original)),
+                    Operation::TclOoHelper(tcl_native_model::native_tcloo_compilation::NativeTclOoInstruction::ObjectInfo{operand,..},_)=>matches!(operand,tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand::Original(original) if index==*original),
                     Operation::Invoke => true,
                     Operation::Load(target) => {
                         index == 1

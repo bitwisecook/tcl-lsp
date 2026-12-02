@@ -20,7 +20,7 @@
 
 use super::Vm;
 use crate::Value;
-use tcl_registry::native_tcloo_compilation::NativeTclOoObjectInfo;
+use tcl_native_model::native_tcloo_compilation::NativeTclOoObjectInfo;
 use tcl_syntax::value::ValueError;
 
 impl Vm {
@@ -55,7 +55,7 @@ impl Vm {
         let dialect = self.actual_native_invocation_dialect();
         if dialect.family() != Some(tcl_dialect::model::Family::Tcl)
             || dialect.tcl_version != Some(version)
-            || !tcl_registry::native_string_compilation::uses_execution_constant(version)
+            || !tcl_native_model::native_string_compilation::uses_execution_constant(version)
         {
             return Err(ValueError::CommandProtocolUnavailable(
                 "native C execution constants",
@@ -71,9 +71,9 @@ impl Vm {
         pattern: Value,
         matched: bool,
         version: tcl_dialect::TclVersion,
-        operation: tcl_registry::native_string_compilation::NativeStringMatchOperation,
+        operation: tcl_native_model::native_string_compilation::NativeStringMatchOperation,
     ) -> Result<Value, ValueError> {
-        if tcl_registry::native_string_compilation::uses_execution_constant(version) {
+        if tcl_native_model::native_string_compilation::uses_execution_constant(version) {
             return self.native_c_execution_boolean(matched, version);
         }
         let dialect = self.actual_native_invocation_dialect();

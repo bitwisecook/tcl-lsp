@@ -24,7 +24,7 @@ use super::{
     WordInstruction,
 };
 use crate::interp::native_arguments::OriginalArguments;
-use tcl_registry::native_scalar_compilation::{NativeScalarInstruction, NativeScalarOperation};
+use tcl_native_model::native_scalar_compilation::{NativeScalarInstruction, NativeScalarOperation};
 use tcl_syntax::value::ValueOps;
 
 pub(super) struct ScalarOperation {
@@ -106,7 +106,7 @@ impl Interp {
                         operands.pop().expect("validated first scalar operand"),
                         matched,
                         version,
-                        tcl_registry::native_string_compilation::NativeStringMatchOperation::Equal,
+                        tcl_native_model::native_string_compilation::NativeStringMatchOperation::Equal,
                     )
                     .map_err(|error| self.report_cmd_error(error.into()))?
                 }

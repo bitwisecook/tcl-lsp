@@ -26,7 +26,7 @@ use super::{
 use std::cell::Cell;
 
 pub(super) struct DictionaryMutationOperation {
-    recipe: tcl_registry::native_dictionary_compilation::NativeDictionaryMutationInstruction,
+    recipe: tcl_native_model::native_dictionary_compilation::NativeDictionaryMutationInstruction,
     slot: usize,
     receiver: Vec<u8>,
     operands: Vec<NamespaceOperand>,
@@ -37,7 +37,7 @@ impl Builder<'_> {
     pub(super) fn dictionary_mutation_operation(
         &mut self,
         captured: &NativeCompilerWords<'_>,
-        recipe: tcl_registry::native_dictionary_compilation::NativeDictionaryMutationInstruction,
+        recipe: tcl_native_model::native_dictionary_compilation::NativeDictionaryMutationInstruction,
         depth: u32,
     ) -> Result<DictionaryMutationOperation, tcl_cmd_core::CmdError> {
         let slot = self
@@ -75,7 +75,7 @@ impl Interp {
     ) -> Result<Code, Code> {
         use super::native_list_conversion::BodyObjectOperation;
         use crate::value_ops::{RuntimeAppendObjects, RuntimeAppendValue};
-        use tcl_registry::native_dictionary_compilation::NativeDictionaryMutationKind as Kind;
+        use tcl_native_model::native_dictionary_compilation::NativeDictionaryMutationKind as Kind;
         let operation =
             BodyObjectOperation::capture(self).map_err(|first| self.report_cmd_error(first))?;
         let mut values = Vec::with_capacity(dictionary.operands.len());
@@ -315,7 +315,7 @@ impl Interp {
         pointers: &[*mut TclObj],
     ) -> Result<crate::value_ops::RuntimeAppendValue, tcl_cmd_core::CmdError> {
         use crate::value_ops::RuntimeAppendValue;
-        use tcl_registry::native_dictionary_compilation::NativeDictionaryMutationKind as Kind;
+        use tcl_native_model::native_dictionary_compilation::NativeDictionaryMutationKind as Kind;
         let keys =
             usize::try_from(dictionary.recipe.key_count).expect("native dictionary key count");
         let inputs = pointers

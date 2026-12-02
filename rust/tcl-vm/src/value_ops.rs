@@ -736,7 +736,7 @@ impl ValueOps for Vm {
                         evaluation.resume(completion.result);
                         continue;
                     }
-                    if tcl_registry::native_expression_program::expression_function_dispatch(
+                    if tcl_native_model::native_expression_program::expression_function_dispatch(
                         self.expression_evaluation_policy().as_ref(),
                         self.actual_native_invocation_dialect(),
                     ) != Some(tcl_registry::mathfunc::NativeMathFunctionDispatch::FixedTable)
