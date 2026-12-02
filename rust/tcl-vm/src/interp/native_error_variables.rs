@@ -293,7 +293,8 @@ impl Vm {
                 self.native_errors.primitive_error_code =
                     Some(code.native_lifetime_lease().into_value());
             }
-            return code.native_lifetime_lease().into_value();
+            // The completion's options must own the code while it crosses interpreters.
+            return code;
         }
         code
     }
