@@ -71,7 +71,7 @@ fn renders_the_copyright_banner_and_spec_shell() {
     let out = render(&draft);
     assert!(out.starts_with("// tcl-lsp — a language server and toolchain for Tcl\n"));
     assert!(out.contains("// SPDX-License-Identifier: AGPL-3.0-or-later"));
-    assert!(out.contains("use crate::prelude::*;"));
+    assert!(out.contains("use tcl_registry::prelude::*;"));
     assert!(out.contains("pub fn spec() -> CommandSpec {"));
     assert!(out.contains("name: \"mycmd\","));
     assert!(out.contains("..CommandSpec::DEFAULT"));
@@ -457,26 +457,26 @@ fn strings_are_escaped() {
 fn suggested_path_handles_keywords_and_namespaces() {
     assert_eq!(
         suggested_path("lappend", "tcl"),
-        "rust/tcl-registry/src/commands/tcl/lappend.rs"
+        "rust/tcl-dialect-tcl/src/lappend.rs"
     );
     assert_eq!(
         suggested_path("if", "tcl"),
-        "rust/tcl-registry/src/commands/tcl/if_.rs"
+        "rust/tcl-dialect-tcl/src/if_.rs"
     );
     assert_eq!(
         suggested_path("HTTP::header", "irules"),
-        "rust/tcl-registry/src/commands/irules/http__header.rs"
+        "rust/tcl-lib-irules/src/http__header.rs"
     );
     // A leading `::` must not leave the module name starting with `_`, and
     // a run of punctuation that is not a namespace separator collapses to
     // one.
     assert_eq!(
         suggested_path("::tcl::dict::lappend", "tcl"),
-        "rust/tcl-registry/src/commands/tcl/tcl__dict__lappend.rs"
+        "rust/tcl-dialect-tcl/src/tcl__dict__lappend.rs"
     );
     assert_eq!(
         suggested_path("tcl::mathop::+", "tcl"),
-        "rust/tcl-registry/src/commands/tcl/tcl__mathop.rs"
+        "rust/tcl-dialect-tcl/src/tcl__mathop.rs"
     );
 }
 
@@ -497,7 +497,7 @@ fn a_namespace_separator_is_a_double_underscore_as_the_registry_spells_it() {
     ] {
         assert_eq!(
             suggested_path(name, "irules"),
-            format!("rust/tcl-registry/src/commands/irules/{stem}.rs"),
+            format!("rust/tcl-lib-irules/src/{stem}.rs"),
             "{name}"
         );
     }
@@ -507,16 +507,51 @@ fn a_namespace_separator_is_a_double_underscore_as_the_registry_spells_it() {
     );
 }
 
-/// The generated file lands *inside* `tcl-registry`, which does not alias
-/// itself: `use tcl_registry::CommandSpec;` there is `E0432`.
 #[test]
-fn the_pack_module_imports_the_spec_from_the_crate_it_is_written_into() {
+fn the_pack_module_imports_the_spec_from_the_registry() {
     let module = render_pack_module(&[named_draft("greet")], "mylib", ModuleForm::Whole);
     assert!(
-        !module.contains("use tcl_registry::"),
-        "the module names the crate it is written into: {module}"
+        module.contains("use tcl_registry::spec::CommandSpec;"),
+        "{module}"
     );
-    assert!(module.contains("use crate::spec::CommandSpec;"), "{module}");
+}
+
+#[test]
+fn tcllib_surface_paths_and_module_stems_follow_the_package_convention() {
+    let name = "::struct::set";
+    let pack = "tcllib:struct::set";
+    assert_eq!(
+        suggested_path(name, pack),
+        "rust/tcl-lib-struct-set/src/struct_set.rs"
+    );
+    let module = render_pack_module(&[named_draft(name)], pack, ModuleForm::Addition);
+    assert!(
+        module.contains("rust/tcl-lib-struct-set/src/lib.rs"),
+        "{module}"
+    );
+    assert!(module.contains("mod struct_set;"), "{module}");
+    assert!(module.contains("struct_set::spec(),"), "{module}");
+    assert!(module.contains("the list `specs()` returns"), "{module}");
+}
+
+#[test]
+fn surface_render_keeps_the_authored_hook_and_literal_text() {
+    let mut draft = draft::default_command_draft();
+    draft.insert("name".into(), json!("mycmd"));
+    draft.insert(
+        "arg_role_resolver".into(),
+        json!("Some(crate::hooks::local_roles)"),
+    );
+    draft.insert(
+        "hover".into(),
+        json!({"summary": "See crate::definer::MyGrammar"}),
+    );
+    let out = render(&draft);
+    assert!(
+        out.contains("arg_role_resolver: Some(crate::hooks::local_roles),"),
+        "{out}"
+    );
+    assert!(out.contains("crate::definer::MyGrammar"), "{out}");
 }
 
 /// A stem can now carry a `::`'s double underscore, which is exactly the

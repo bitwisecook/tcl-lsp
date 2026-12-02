@@ -845,7 +845,7 @@ function pack(id: string, commands: number): PackRow {
     label: id.toUpperCase(),
     blurb: `the ${id} pack`,
     commands,
-    path: `rust/tcl-registry/src/commands/${id}`,
+    path: `rust/tcl-lib-${id}/src`,
   };
 }
 
@@ -940,7 +940,7 @@ describe("packSections", () => {
 describe("packIndex", () => {
   it("answers a chip's question: what is this pack id called, and where is it", () => {
     const byId = packIndex([pack("tcl", 2), pack("tk", 1)]);
-    assert.equal(byId.get("tk")?.path, "rust/tcl-registry/src/commands/tk");
+    assert.equal(byId.get("tk")?.path, "rust/tcl-lib-tk/src");
     assert.equal(byId.get("nosuch"), undefined);
   });
 });
@@ -1922,19 +1922,19 @@ describe("the pack export", () => {
     { kind: "spectcl", path: "mylib.tclspec", source: "speclib mylib 1 {}" },
     {
       kind: "rs",
-      path: "rust/tcl-registry/src/commands/mylib/greet.rs",
+      path: "rust/tcl-lib-mylib/src/greet.rs",
       source: "// greet",
       command: "greet",
     },
     {
       kind: "rs",
-      path: "rust/tcl-registry/src/commands/mylib/farewell.rs",
+      path: "rust/tcl-lib-mylib/src/farewell.rs",
       source: "// farewell",
       command: "farewell",
     },
     {
       kind: "rs-mod",
-      path: "rust/tcl-registry/src/commands/mylib/mod.rs",
+      path: "rust/tcl-lib-mylib/src/lib.rs",
       source: "mod greet;",
     },
     { kind: "stub-file", path: "tcl9.0.tcl.stubs", source: "stub greet" },
@@ -1959,9 +1959,9 @@ describe("the pack export", () => {
       [
         ["mylib.tclspec"],
         [
-          "rust/tcl-registry/src/commands/mylib/greet.rs",
-          "rust/tcl-registry/src/commands/mylib/farewell.rs",
-          "rust/tcl-registry/src/commands/mylib/mod.rs",
+          "rust/tcl-lib-mylib/src/greet.rs",
+          "rust/tcl-lib-mylib/src/farewell.rs",
+          "rust/tcl-lib-mylib/src/lib.rs",
         ],
         ["stubs.tcl"],
       ],
@@ -1991,7 +1991,7 @@ describe("the pack export", () => {
     assert.equal(kindLabel("spectcl"), "pack document");
     assert.equal(kindLabel("rs"), "registry command");
     assert.equal(kindLabel("rs-mod"), "module collector");
-    assert.equal(kindLabel("rs-mod-add"), "add to the pack's mod.rs");
+    assert.equal(kindLabel("rs-mod-add"), "add to the surface crate’s src/lib.rs");
     assert.equal(kindLabel("stub-file"), "stub file");
     assert.equal(kindLabel("stub-inline"), "inline stub");
     assert.equal(surfaceOf("rs"), "rust");
@@ -2002,36 +2002,27 @@ describe("the pack export", () => {
     assert.equal(surfaceOf("stub-inline"), "tcl");
   });
 
-  // A `mod.rs` for a pack the registry already ships is a set of lines to add
-  // to a populated file, not a drop-in — and a section that still called it
-  // "drop-in" would be the one sentence a reader trusted.
-  it("stops calling the registry sources drop-in when the collector is an addition", () => {
+  it("describes the collector additions for an existing surface crate", () => {
     const addition: ExportFile[] = [
       {
         kind: "rs",
-        path: "rust/tcl-registry/src/commands/tcl/greet.rs",
+        path: "rust/tcl-dialect-tcl/src/greet.rs",
         source: "",
         command: "greet",
       },
       {
         kind: "rs-mod-add",
-        path: "rust/tcl-registry/src/commands/tcl/mod.rs.additions",
+        path: "rust/tcl-dialect-tcl/src/lib.rs.additions",
         source: "",
       },
     ];
     const [sources] = exportGroups(addition);
     assert.equal(sources?.title, "Registry sources");
-    assert.doesNotMatch(sources?.note ?? "", /^Drop-in/);
-    assert.match(sources?.note ?? "", /already exists/);
-    assert.match(sources?.note ?? "", /not as a replacement/);
-    // A directory the registry does not ship keeps the drop-in promise.
-    assert.match(exportGroups(files)[1]?.note ?? "", /^Drop-in/);
+    assert.match(sources?.note ?? "", /lines to add to the existing surface crate/);
+    assert.match(exportGroups(files)[1]?.note ?? "", /and the surface crate’s/);
   });
 
-  // `#packDir` defaulting to the literal `tcl` — a real, populated
-  // authoring directory — would make an untouched export offer
-  // `commands/tcl/mod.rs` holding only this document, as a drop-in.
-  it("renders into the pack's own directory until the author names another", () => {
+  it("defaults the surface ID to the document name until the author supplies one", () => {
     assert.equal(packDirectory("", "mylib"), "mylib");
     assert.equal(packDirectory("   ", "mylib"), "mylib");
     assert.equal(packDirectory("irules", "mylib"), "irules");
@@ -2055,7 +2046,7 @@ describe("the pack export", () => {
     assert.equal(collisionNotice([]), "");
     const notice = collisionNotice([
       {
-        path: "rust/tcl-registry/src/commands/mylib/a_b.rs",
+        path: "rust/tcl-lib-mylib/src/a_b.rs",
         commands: ["a-b", "a_b"],
       },
     ]);
@@ -2073,15 +2064,15 @@ describe("the pack export", () => {
       collidingCommands(
         [
           {
-            path: "rust/tcl-registry/src/commands/mylib/a_b.rs",
+            path: "rust/tcl-lib-mylib/src/a_b.rs",
             commands: ["a-b", "a_b"],
           },
         ],
-        "rust/tcl-registry/src/commands/mylib/a_b.rs",
+        "rust/tcl-lib-mylib/src/a_b.rs",
       ),
       ["a-b", "a_b"],
     );
-    assert.deepEqual(collidingCommands([], "rust/tcl-registry/src/commands/mylib/a_b.rs"), []);
+    assert.deepEqual(collidingCommands([], "rust/tcl-lib-mylib/src/a_b.rs"), []);
   });
 
   it("counts what the list shows, not what the export holds", () => {
@@ -2110,7 +2101,7 @@ describe("the pack export", () => {
     assert.equal(selectedPath(files, "stubs.tcl"), "stubs.tcl");
     // The file they had open is gone — a command deleted, the stub toggled.
     assert.equal(
-      selectedPath(files, "rust/tcl-registry/src/commands/mylib/gone.rs"),
+      selectedPath(files, "rust/tcl-lib-mylib/src/gone.rs"),
       "mylib.tclspec",
     );
     assert.equal(selectedPath([], "mylib.tclspec"), null);
@@ -2118,10 +2109,10 @@ describe("the pack export", () => {
   });
 
   it("splits a path into the name a row leads with and the directory under it", () => {
-    assert.equal(fileBase("rust/tcl-registry/src/commands/mylib/greet.rs"), "greet.rs");
+    assert.equal(fileBase("rust/tcl-lib-mylib/src/greet.rs"), "greet.rs");
     assert.equal(
-      fileDir("rust/tcl-registry/src/commands/mylib/greet.rs"),
-      "rust/tcl-registry/src/commands/mylib",
+      fileDir("rust/tcl-lib-mylib/src/greet.rs"),
+      "rust/tcl-lib-mylib/src",
     );
     assert.equal(fileBase("mylib.tclspec"), "mylib.tclspec");
     assert.equal(fileDir("mylib.tclspec"), "");

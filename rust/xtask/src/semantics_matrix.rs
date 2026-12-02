@@ -59,7 +59,9 @@ struct Row {
 }
 
 /// The surfaces the matrix covers.
-const GROUPS: &[&str] = &["tcl", "stdlib", "tcllib", "tk", "expect", "irules", "iapps"];
+const GROUPS: &[&str] = &[
+    "tcl", "stdlib", "tcllib", "tk", "expect", "irules", "iapps", "jim",
+];
 
 fn groups() -> Vec<(&'static str, Vec<&'static CommandSpec>)> {
     let installed = tcl_registry::installed();

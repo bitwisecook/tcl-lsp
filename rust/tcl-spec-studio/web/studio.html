@@ -87,18 +87,9 @@ __STYLES__
               <button type="button" class="ghost" id="packAdd" title="Copy the command in the editor into the pack">+ Add to pack</button>
               <button type="button" class="ghost" id="packNew" title="Start an empty pack">New pack</button>
             </div>
-            <!-- Which `commands/<dir>/` the pack's registry sources are
-                 rendered into. A pack-level fact: it names the directory every
-                 command's `.rs` *and* the `mod.rs` that collects them land in,
-                 which is why it is here and not beside one rendered file.
-                 Seeded from the document's own `speclib` name and editable
-                 from there: a default naming a pack the registry already
-                 ships would offer that pack's `mod.rs` as a drop-in holding
-                 only this document. -->
             <label class="packdir" for="packDir">
-              <span>renders into</span>
-              <code>rust/tcl-registry/src/commands/</code>
-              <input type="text" id="packDir" value="" size="8" placeholder="pack name">
+              <span>Rust surface ID</span>
+              <input type="text" id="packDir" value="" size="12" placeholder="e.g. tcllib:csv">
             </label>
           </div>
         </details>
@@ -205,7 +196,7 @@ __STYLES__
         <!-- The Export pane. The unit of work is the pack, not whichever
              command the form happens to hold: `pack_export` renders every
              artefact the pack produces at once — the `.tclspec`, one `.rs` per
-             command, the `mod.rs` that collects them, and the dialect stub —
+             command, the surface crate’s `src/lib.rs` or additions to it, and the dialect stub —
              and this pane is a reader over that set. The two read-only editor
              surfaces are the same ones the per-command panes used; which of
              them is on screen follows the selected file's language. -->

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Every shipped spec knows which `commands/<pack>/` module declares it.
+//! Every shipped spec knows which surface declares it.
 //!
 //! Provenance is what a spec author navigates by, so a command with no pack
 //! is a command the studio's pack browser would drop on the floor.
@@ -24,19 +24,21 @@
 use tcl_dialect::DialectProfile;
 use tcl_registry::registry::{spec_pack_of, spec_packs_of};
 
-/// A pack id is the directory name, so it has to be a legal one — and the
-/// table may not list the same directory twice.
+/// Surface IDs are unique. They can include a Tcl package name, which is
+/// case-sensitive and can contain namespace separators.
 #[test]
-fn pack_ids_are_unique_directory_names() {
+fn surface_ids_are_unique() {
     crate::install_surfaces();
     let mut seen = Vec::new();
     for pack in tcl_registry::installed().surfaces() {
         assert!(!seen.contains(&pack.id), "{} is installed twice", pack.id);
         assert!(
-            pack.id
-                .chars()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'),
-            "{} is not a directory name",
+            !pack.id.is_empty()
+                && pack
+                    .id
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | ':')),
+            "{} is not a surface ID",
             pack.id
         );
         assert!(!pack.label.is_empty(), "{} has no label", pack.id);

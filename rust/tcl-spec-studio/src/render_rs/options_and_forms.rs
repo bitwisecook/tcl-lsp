@@ -398,7 +398,7 @@ pub(super) fn form_expr(entry: &Value, indent: &str) -> String {
 ///
 /// `None` is the `Unknown` default, which the literal leaves to `DEFAULT`.
 pub(crate) fn knowledge_expr(rows: Option<String>, knowledge: &Value) -> Option<String> {
-    let path = "crate::knowledge::Knowledge";
+    let path = "tcl_registry::knowledge::Knowledge";
     let level =
         knowledge["level"]
             .as_str()
@@ -554,7 +554,7 @@ pub(super) fn command_form_expr(entry: &Value, indent: &str) -> String {
         };
         parts.push(format!(
             "{inner}side_effects: Some({}),",
-            expr.unwrap_or_else(|| "crate::knowledge::Knowledge::Unknown".to_owned())
+            expr.unwrap_or_else(|| "tcl_registry::knowledge::Knowledge::Unknown".to_owned())
         ));
     }
     if let Some(expr) = entry["representation_effect"].as_str() {

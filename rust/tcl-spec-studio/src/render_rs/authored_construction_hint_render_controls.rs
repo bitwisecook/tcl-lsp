@@ -56,7 +56,7 @@ fn construction_hint_survives_studio_projection_and_rust_source_rendering() {
     );
     let rendered = definition_body_expr(&value, "").unwrap();
     assert!(rendered.contains(
-        "bare_word_construction_source_hint: Some(crate::definer::BareWordConstructionSourceHint"
+        "bare_word_construction_source_hint: Some(tcl_registry::definer::BareWordConstructionSourceHint"
     ));
     assert!(rendered.contains("values: &[\"%AUTO%\"]"));
     assert!(rendered.contains("prefixes: &[\".\"]"));

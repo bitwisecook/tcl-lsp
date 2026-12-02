@@ -173,16 +173,7 @@ fn clause_slot_expr(slot: &Value) -> Option<String> {
     ))
 }
 
-/// The registry constant a shipped grammar's name spells:
-/// `tcloo-configurable` → `TCLOO_CONFIGURABLE_GRAMMAR`.
-fn shipped_grammar_constant(name: &str) -> String {
-    format!("{}_GRAMMAR", name.to_ascii_uppercase().replace('-', "_"))
-}
-
-/// Render a `definition_body` value: a shipped grammar's constant, or the
-/// whole grammar as an inline literal — every member row, built-in method,
-/// member-body command and manufacturer a struct literal — promoted to
-/// `'static` exactly as the shipped grammars' constants are.
+/// Render a named registry grammar lookup or an inline grammar literal.
 pub(super) fn definition_body_expr(value: &Value, indent: &str) -> Option<String> {
     if let Some(name) = value.as_str() {
         tcl_spectcl::shipped_definition_bodies()
@@ -190,8 +181,8 @@ pub(super) fn definition_body_expr(value: &Value, indent: &str) -> Option<String
             .any(|(shipped, _)| *shipped == name)
             .then_some(())?;
         return Some(format!(
-            "Some(&crate::definer::{})",
-            shipped_grammar_constant(name)
+            "tcl_registry::definer::named_grammar({})",
+            rust_string(name)
         ));
     }
     let grammar = value.as_object()?;
@@ -234,9 +225,9 @@ pub(super) fn definition_body_expr(value: &Value, indent: &str) -> Option<String
     let family = grammar.get("family").and_then(Value::as_str)?;
     let profile = definition_profile_name(grammar.get("profile"), family)?;
     Some(format!(
-        "Some(&crate::definer::DefinitionBodyGrammar {{\n\
-         {inner}family: crate::definer::DefinerFamily::{family},\n\
-         {inner}profile: crate::definer::{profile},\n\
+        "Some(&tcl_registry::definer::DefinitionBodyGrammar {{\n\
+         {inner}family: tcl_registry::definer::DefinerFamily::{family},\n\
+         {inner}profile: tcl_registry::definer::{profile},\n\
          {inner}members: {members},\n\
          {inner}implicit_vars: {implicit_vars},\n\
          {inner}implicit_receiver_vars: {implicit_receiver_vars},\n\
@@ -305,7 +296,7 @@ fn bare_word_source_hint_expr(value: Option<&Value>) -> Option<String> {
                 return None;
             }
             format!(
-                "Some(crate::definer::BareWordConstructionSourceHint {{ values: {}, prefixes: {} }})",
+                "Some(tcl_registry::definer::BareWordConstructionSourceHint {{ values: {}, prefixes: {} }})",
                 str_slice(values),
                 str_slice(prefixes)
             )
@@ -341,14 +332,14 @@ fn member_spec_expr(member: &Value) -> Option<String> {
             .iter()
             .map(|value| {
                 Some(format!(
-                    "crate::definer::MemberOptionValue {{ value: {}, role: ArgRole::{}, \
+                    "tcl_registry::definer::MemberOptionValue {{ value: {}, role: ArgRole::{}, \
                      surface: {}, declared_visibility: {} }}",
                     rust_string(value.get("value")?.as_str()?),
                     value.get("role")?.as_str()?,
                     surface_expr(value.get("surface").unwrap_or(&Value::Null)),
                     opt_expr(value.get("declared_visibility"), |visibility| {
                         Some(format!(
-                            "crate::definer::DeclaredMemberVisibility::{}",
+                            "tcl_registry::definer::DeclaredMemberVisibility::{}",
                             visibility.as_str()?
                         ))
                     })?,
@@ -356,19 +347,19 @@ fn member_spec_expr(member: &Value) -> Option<String> {
             })
             .collect();
         Some(format!(
-            "crate::definer::OptionalMemberArgument {{ position: {}, values: &[{}] }}",
+            "tcl_registry::definer::OptionalMemberArgument {{ position: {}, values: &[{}] }}",
             optional.get("position")?.as_u64()?,
             values?.join(", ")
         ))
     })?;
     let named = |key: &str, ty: &str| {
         opt_expr(member.get(key), |value| {
-            Some(format!("crate::definer::{ty}::{}", value.as_str()?))
+            Some(format!("tcl_registry::definer::{ty}::{}", value.as_str()?))
         })
     };
     let slot = opt_expr(member.get("slot"), |slot| {
         Some(format!(
-            "crate::definer::SlotSpec {{ default_op: crate::definer::SlotOp::{}, dedup: {} }}",
+            "tcl_registry::definer::SlotSpec {{ default_op: tcl_registry::definer::SlotOp::{}, dedup: {} }}",
             slot.get("default_op")?.as_str()?,
             slot.get("dedup")?.as_bool()?
         ))
@@ -376,26 +367,26 @@ fn member_spec_expr(member: &Value) -> Option<String> {
     let shift = opt_expr(member.get("wrapper_shift"), |shift| {
         let receiver = opt_expr(shift.get("receiver"), |receiver| {
             Some(format!(
-                "crate::definer::MemberReceiver::{:?}",
+                "tcl_registry::definer::MemberReceiver::{:?}",
                 tcl_registry::definer::MemberReceiver::from_spelling(receiver.as_str()?)?
             ))
         })?;
         let visibility = opt_expr(shift.get("visibility"), |visibility| {
             Some(format!(
-                "crate::definer::DeclaredMemberVisibility::{:?}",
+                "tcl_registry::definer::DeclaredMemberVisibility::{:?}",
                 tcl_registry::definer::DeclaredMemberVisibility::from_spelling(
                     visibility.as_str()?
                 )?
             ))
         })?;
         Some(format!(
-            "crate::definer::WrapperShift {{ receiver: {receiver}, visibility: {visibility} }}"
+            "tcl_registry::definer::WrapperShift {{ receiver: {receiver}, visibility: {visibility} }}"
         ))
     })?;
     Some(format!(
-        "crate::definer::MemberSpec {{ keyword: {keyword}, arg_roles: &[{roles}], \
+        "tcl_registry::definer::MemberSpec {{ keyword: {keyword}, arg_roles: &[{roles}], \
          optional_argument: {optional}, all_args_var: {all_vars}, all_args_ref: {all_refs}, \
-         kind: crate::definer::MemberKind::{kind}, wrapper_block_body: {block}, \
+         kind: tcl_registry::definer::MemberKind::{kind}, wrapper_block_body: {block}, \
          surface: {surface}, retraction: {retraction}, slot: {slot}, \
          visibility_effect: {visibility}, effect: {effect}, wrapper_shift: {shift} }}",
         keyword = rust_string(member.get("keyword")?.as_str()?),
@@ -424,11 +415,11 @@ fn member_effect_expr(effect: &Value) -> Option<String> {
         }
     };
     let index = |key: &str| effect.get(key).and_then(Value::as_u64);
-    let path = "crate::definer::MemberEffect";
+    let path = "tcl_registry::definer::MemberEffect";
     Some(match spelled("kind")? {
         "callable" => format!(
-            "{path}::Callable {{ receiver: crate::definer::MemberReceiver::{:?}, \
-             role: crate::definer::CallableRole::{:?}, name_slot: {}, params_slot: {}, \
+            "{path}::Callable {{ receiver: tcl_registry::definer::MemberReceiver::{:?}, \
+             role: tcl_registry::definer::CallableRole::{:?}, name_slot: {}, params_slot: {}, \
              body_slot: {} }}",
             MemberReceiver::from_spelling(spelled("receiver")?)?,
             CallableRole::from_spelling(spelled("role")?)?,
@@ -442,15 +433,15 @@ fn member_effect_expr(effect: &Value) -> Option<String> {
             index("prefix_slot")?
         ),
         "state-declaration" => format!(
-            "{path}::StateDeclaration {{ scope: crate::definer::StateScope::{:?} }}",
+            "{path}::StateDeclaration {{ scope: tcl_registry::definer::StateScope::{:?} }}",
             StateScope::from_spelling(spelled("scope")?)?
         ),
         "relation" => format!(
-            "{path}::Relation {{ slot: crate::definer::RelationSlot::{:?} }}",
+            "{path}::Relation {{ slot: tcl_registry::definer::RelationSlot::{:?} }}",
             RelationSlot::from_spelling(spelled("slot")?)?
         ),
         "init-script" => format!(
-            "{path}::InitScript {{ body_slot: {}, timing: crate::definer::InitTiming::{:?} }}",
+            "{path}::InitScript {{ body_slot: {}, timing: tcl_registry::definer::InitTiming::{:?} }}",
             index("body_slot")?,
             InitTiming::from_spelling(spelled("timing")?)?
         ),
@@ -466,13 +457,13 @@ fn builtin_object_method_expr(method: &Value) -> Option<String> {
     let operation = match method.get("operation") {
         None | Some(Value::Null) => "None".to_owned(),
         Some(value) => format!(
-            "Some(crate::definer::BuiltinObjectMethodOperation::{})",
+            "Some(tcl_registry::definer::BuiltinObjectMethodOperation::{})",
             value.as_str()?
         ),
     };
     Some(format!(
-        "crate::definer::BuiltinObjectMethod {{ name: {}, visibility: \
-         crate::definer::MemberVisibility::{}, receiver: crate::definer::BuiltinMethodReceiver::{}, \
+        "tcl_registry::definer::BuiltinObjectMethod {{ name: {}, visibility: \
+         tcl_registry::definer::MemberVisibility::{}, receiver: tcl_registry::definer::BuiltinMethodReceiver::{}, \
          operation: {operation}, detail: {} }}",
         rust_string(method.get("name")?.as_str()?),
         method.get("visibility")?.as_str()?,
@@ -490,7 +481,7 @@ fn member_body_command_expr(command: &Value) -> Option<String> {
         Some(expr) => expr.as_str()?.replacen("Some(&", "Some(", 1),
     };
     Some(format!(
-        "crate::definer::MemberBodyCommand {{ name: {}, detail: {}, binds_handle: {binds} }}",
+        "tcl_registry::definer::MemberBodyCommand {{ name: {}, detail: {}, binds_handle: {binds} }}",
         rust_string(command.get("name")?.as_str()?),
         rust_string(command.get("detail")?.as_str()?),
     ))

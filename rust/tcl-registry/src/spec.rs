@@ -1042,7 +1042,7 @@ pub struct CommandSpec {
     /// `subst`, whose `-nocommands` flag (or, from Tcl 9.1, an
     /// `-backslashes`/`-variables` positive form with no `-commands`)
     /// disables the only hazard T100 warns about — see
-    /// `tcl_registry::commands::tcl::subst_::subst_evaluates_code`.
+    /// the Tcl surface’s `subst` descriptor.
     pub taint_sink_gate: Option<fn(&[&str]) -> bool>,
 
     /// A validator: given a call's argument words (excluding the command
