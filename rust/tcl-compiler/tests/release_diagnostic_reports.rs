@@ -346,7 +346,10 @@ namespace import ::tcltest::*
 #[test]
 fn existence_tests_cover_initialisation_paths_2290() {
     let source = r"
-        proc measure {args} {
+        proc measure {use_min use_max use_other args} {
+            if {$use_min} {set min 1}
+            if {$use_max} {set max 1}
+            if {$use_other} {set other 1}
             if {[llength $args]} {set data [lindex $args 0]}
             set use_default [expr {![info exists data]}]
             set mode {}

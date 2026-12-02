@@ -1664,7 +1664,10 @@ fn method_references_with_inherited_bodies(
             ));
         }
     }
-    if include_ancestor_calls && !is_classmethod {
+    if include_ancestor_calls
+        && !is_classmethod
+        && method_def.visibility != DeclaredMemberVisibility::Private.as_str()
+    {
         let bucket = crate::definition::MethodBucket::Instance;
         for ancestor in analysis.class_hierarchy().mro_or_self(class_q) {
             let Some(ancestor_def) = analysis.all_classes.get(&ancestor) else {
@@ -3063,7 +3066,7 @@ fn find_class_member_references(
         // `$obj method` / bare `objcmd method` sites, and the call sites of
         // any subclass that inherits (does not override) this definition
         // (which the class-local scan below would miss).
-        let (decl, mut calls) = method_references_for_class(
+        let (decl, mut calls) = method_references_readonly(
             source,
             dialect,
             analysis,
