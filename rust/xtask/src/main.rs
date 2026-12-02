@@ -910,7 +910,7 @@ fn definitions_gate() -> anyhow::Result<ExitCode> {
             "test",
             "--locked",
             "-p",
-            "tcl-compiler",
+            "tcl-compiler-it",
             "--test",
             "command_definitions",
             "--",
