@@ -200,7 +200,6 @@ pub fn resolve_structured_invocation_in_realm<'r, 'w>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::InvocationResolutionUnresolved;
 
     #[test]
     fn one_generation_per_environment_id_so_equality_is_identity() {
