@@ -1122,16 +1122,6 @@ fn emit_dead_stores_and_unused(
         if call_by_name.contains(var) || call_by_name.contains(var_base) {
             continue;
         }
-        // Skip a caller-local a callee touches through an upvar alias whose
-        // caller-side name is spelled in the CALLEE (`upvar 1 callervar m;
-        // return $m`) or written through `uplevel` — the alias hands the
-        // callee both directions, so no store to it is provably dead
-        // — deleting `set callervar 5` before a `get` that upvar-reads it
-        // changes the program's behaviour.
-        if fu.cfg.alias_observed_vars.contains(var) || fu.cfg.alias_observed_vars.contains(var_base)
-        {
-            continue;
-        }
         let Some((code, msg)) = dead_chain_code(fu, chain, is_top_level, &textually_referenced)
         else {
             continue;
@@ -1169,6 +1159,8 @@ pub(super) fn store_is_seen_elsewhere(
         var,
     ) || scope_aliases.contains(var)
         || scope_aliases.contains(var_base)
+        || fu.cfg.alias_observed_vars.contains(var)
+        || fu.cfg.alias_observed_vars.contains(var_base)
         || fu.ssa.name_is_observed_by_unseen_call(var, *version)
 }
 
@@ -2438,6 +2430,28 @@ mod tests {
             if source.starts_with("set i") {
                 assert!(rewritten.contains("set i 0"), "{rewritten}");
             }
+        }
+    }
+
+    #[test]
+    fn a_procedure_call_observes_read_only_globals() {
+        for body in [
+            "global g; return $g",
+            "return $::g",
+            "return [set ::g]",
+            "upvar #0 g v; return $v",
+            "return [info exists ::g]",
+        ] {
+            let source = format!(
+                "proc p {{}} {{{body}}}\nset g 6\nset r [p]; puts \"<$r>\"\nset g 123\nset r [p]; puts \"<$r>\"\nunset g\n"
+            );
+            let opts = crate::optimiser::optimise(&source, &registry());
+            assert!(
+                opts.iter().all(|opt| opt.code != DiagCode::O109
+                    || !source[opt.span.start() as usize..opt.span.end() as usize]
+                        .contains("set g 6")),
+                "{source}: {opts:?}"
+            );
         }
     }
 

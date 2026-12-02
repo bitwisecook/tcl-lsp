@@ -62,6 +62,8 @@ use crate::var_observability::{State, stmt_gen};
 pub struct GlobalWriteInfo {
     /// Literal outer-scope names this proc's body writes.
     pub names: BTreeSet<String>,
+    /// Outer-scope names the procedure may observe without writing.
+    pub observed: BTreeSet<String>,
     /// The proc runs a script at the **global frame** that this analysis
     /// cannot read — `uplevel #0 $body`, `uplevel #0 [list set $v 1]` with
     /// an unresolvable target, or a global-frame script whose write target
@@ -79,12 +81,16 @@ impl GlobalWriteInfo {
         self.names.is_empty() && !self.opaque_global_frame
     }
 
-    fn union_from(&mut self, other: &Self) -> bool {
+    pub(super) fn union_from(&mut self, other: &Self) -> bool {
         let old_len = self.names.len();
+        let old_observed_len = self.observed.len();
         let old_opaque = self.opaque_global_frame;
         self.names.extend(other.names.iter().cloned());
+        self.observed.extend(other.observed.iter().cloned());
         self.opaque_global_frame |= other.opaque_global_frame;
-        self.names.len() != old_len || self.opaque_global_frame != old_opaque
+        self.names.len() != old_len
+            || self.observed.len() != old_observed_len
+            || self.opaque_global_frame != old_opaque
     }
 }
 
@@ -163,8 +169,8 @@ pub(crate) fn detect_global_write_procs_with_bindings(
     // soundness until generation identities are carried end to end.
     for qname in &module.redefined_procedures {
         let opaque = GlobalWriteInfo {
-            names: BTreeSet::new(),
             opaque_global_frame: true,
+            ..Default::default()
         };
         for key in registered_keys(qname) {
             own.entry(key).or_default().union_from(&opaque);
@@ -227,7 +233,7 @@ pub(crate) fn detect_global_write_procs_with_bindings(
         }
         projected.opaque_global_frame |=
             aliases.target_resolution_may_be_unknown(&binding_key, "::");
-        if projected.is_empty() {
+        if projected.is_empty() && projected.observed.is_empty() {
             continue;
         }
         for key in registered_keys(&binding_key) {
@@ -321,8 +327,48 @@ fn own_body_global_writes(
         &execution_namespace,
         &mut info,
     );
+    // A declaration can expose an outer cell without changing its value.
+    for outer in renamed_aliases
+        .targets
+        .values()
+        .flatten()
+        .chain(&renamed_aliases.dynamic_local_targets)
+    {
+        insert_outer_name(&mut info.observed, outer);
+    }
+    collect_qualified_reads(body, registry, &mut info.observed);
     collect_global_frame_effects(body, registry, aliases, namespace, &mut info);
     info
+}
+
+fn collect_qualified_reads(
+    body: &Script,
+    registry: &tcl_registry::CommandRegistry,
+    observed: &mut BTreeSet<String>,
+) {
+    let mut scanner = crate::var_refs::VarReferenceScanner::for_registry(
+        crate::var_refs::VarScanOptions {
+            include_var_read_roles: true,
+            ..Default::default()
+        },
+        registry,
+    );
+    crate::ir::for_each_statement(body, &mut |stmt| {
+        let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+        let reads =
+            crate::ir_helpers::statement_substituted_reads(stmt, &embedded, &mut scanner, registry);
+        let by_name = crate::ir_helpers::variable_read_effects_from_commands(
+            embedded.all_commands(),
+            registry,
+        );
+        for name in reads
+            .into_iter()
+            .chain(by_name.names)
+            .filter(|name| name.starts_with("::"))
+        {
+            insert_outer_name(observed, &name);
+        }
+    });
 }
 
 fn script_invokes_unknown_binding(
