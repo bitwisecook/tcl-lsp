@@ -421,7 +421,7 @@ mod tests {
     use super::*;
     use crate::command::Param;
     use tcl_core_types::{ByteNamespacePath, ROOT_NS};
-    use tcl_registry::native_procedure::{
+    use tcl_native_model::native_procedure::{
         NativeProcedureActivationProtocol, NativeProcedureCompilationPurpose,
         NativeProcedureRecompileAction,
     };

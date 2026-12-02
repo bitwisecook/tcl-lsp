@@ -612,7 +612,7 @@ fn cmd_trace_add_remove(
 }
 
 fn note_execution_trace_boundary(interp: &Interp, generation: u64) {
-    use tcl_registry::native_procedure::NativeCompilerCacheMutation;
+    use tcl_native_model::native_procedure::NativeCompilerCacheMutation;
     use tcl_runtime_api::native_compilation::NativeCompilerHookPresence;
     let mut namespaces = interp.namespaces_mut();
     let hook = namespaces

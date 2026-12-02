@@ -198,6 +198,7 @@ pub use native_exec_options::resolve_exec_switch;
 pub use native_jim_info::{
     JimInfoDialect, NativeJimInfoDispatch, NativeJimInfoProtocol, NativeJimInfoReport,
 };
+pub use native_procedure::{NativeProcedureDefinitionGrammar, select_procedure_header};
 pub use native_tcloo_info::info_oo_subcommands;
 pub use native_try::{JimTryDialect, NativeTryClauseArgument, NativeTryClauseFailure};
 mod command_descriptor_key;

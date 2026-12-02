@@ -20,6 +20,7 @@
 
 use super::{CommandRegistry, ProcedureWords};
 use crate::invocation_words::InvocationWord;
+use crate::native_procedure::NativeProcedureDefinitionGrammar as _;
 use crate::spec::BytePayloadSpec;
 use crate::state_transition::StateTransitions;
 use crate::traits::Traits;

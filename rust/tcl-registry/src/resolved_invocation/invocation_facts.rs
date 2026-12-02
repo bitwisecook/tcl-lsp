@@ -29,6 +29,7 @@ use crate::dispatch_stability::DispatchDependencies;
 use crate::frame_effect::FrameEffectSpec;
 use crate::hooks::LoweringHookId;
 use crate::intrinsic::IntrinsicId;
+use crate::native_procedure::NativeProcedureDefinitionGrammar as _;
 use crate::representation::RepresentationEffect;
 use crate::result_stability::ResultStability;
 use crate::semantic_operation::SemanticOperationId;

@@ -987,12 +987,13 @@ impl Vm {
                 native_jim_namespace: None,
                 native_parameters: (grammar == tcl_dialect::ParameterGrammar::Jim)
                     .then_some(parameter_value),
-                native_header: tcl_registry::native_procedure::procedure_header_compilation_bytes(
-                    self.native_invocation_dialect(),
-                    Some(parameter_source.as_bytes()),
-                    Some(source.as_bytes()),
-                    Some(false),
-                ),
+                native_header:
+                    tcl_native_model::native_procedure::procedure_header_compilation_bytes(
+                        self.native_invocation_dialect(),
+                        Some(parameter_source.as_bytes()),
+                        Some(source.as_bytes()),
+                        Some(false),
+                    ),
 
                 statics: None,
                 body: None,

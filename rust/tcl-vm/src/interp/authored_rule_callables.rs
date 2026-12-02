@@ -37,7 +37,7 @@ impl Vm {
     #[must_use]
     pub fn install_irules_rule_callable_simulation(&mut self) -> bool {
         if self.actual_engine_profile.is_none()
-            || tcl_registry::native_procedure::procedure_activation_protocol(
+            || tcl_native_model::native_procedure::procedure_activation_protocol(
                 self.actual_native_invocation_dialect(),
             )
             .is_none()

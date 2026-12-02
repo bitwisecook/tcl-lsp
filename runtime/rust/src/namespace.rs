@@ -1139,7 +1139,7 @@ impl Namespaces {
             .expect("restored command retains its native node");
         self.note_native_compiler_mutation(
             None,
-            tcl_registry::native_procedure::NativeCompilerCacheMutation::CommandToken { hook },
+            tcl_native_model::native_procedure::NativeCompilerCacheMutation::CommandToken { hook },
         );
         self.insert_moved_binding(namespace, simple, binding, original_jim_key);
         self.invalidate_native_command_lookup(namespace);

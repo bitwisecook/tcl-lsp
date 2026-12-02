@@ -21,6 +21,7 @@
 use super::CommandRegistry;
 use crate::hooks::LoweringHookId;
 use crate::invocation_words::InvocationWord;
+use crate::native_procedure::NativeProcedureDefinitionGrammar as _;
 use crate::resolved_invocation::ResolvedInvocation;
 use crate::traits::Traits;
 use crate::value_transfer::completion::ReturnDecoding;

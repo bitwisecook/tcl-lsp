@@ -183,7 +183,7 @@ impl Vm {
         if was_disabled != self.step_trace_active() {
             self.bump_trace_deopt_epoch();
             self.note_native_compiler_cache_mutation(
-                tcl_registry::native_procedure::NativeCompilerCacheMutation::InlineTracing,
+                tcl_native_model::native_procedure::NativeCompilerCacheMutation::InlineTracing,
             );
         }
     }

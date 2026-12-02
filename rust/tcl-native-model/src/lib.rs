@@ -83,6 +83,7 @@ pub mod native_numeric_error;
 pub mod native_object_append;
 pub mod native_object_vector;
 pub mod native_package;
+pub mod native_procedure;
 pub mod native_procedure_body;
 pub mod native_property_lookup;
 pub mod native_regex;

@@ -64,6 +64,7 @@ mod source_options;
 mod source_scripts;
 mod subcommand_resolution;
 
+use crate::native_procedure::NativeProcedureDefinitionGrammar as _;
 pub use argument_count::{
     AuthoredSourceArity, InvocationArgumentCount, count_invocation_argument_layout,
     count_invocation_arguments, count_invocation_argv,

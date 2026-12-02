@@ -40,7 +40,7 @@ impl<'a> ProcedureCompilationInputs<'a> {
         complete_prefix_len: usize,
         issuer: &tcl_runtime_api::native_compiler_pass::NativeCompilerPassOwner,
         interpreter: tcl_runtime_api::native_compilation::NativeInterpreterIdentity,
-        activation: Option<tcl_registry::native_procedure::NativeProcedureActivationProtocol>,
+        activation: Option<tcl_native_model::native_procedure::NativeProcedureActivationProtocol>,
     ) -> Result<Self, tcl_runtime_api::native_procedure_compilation::OriginalProcedureCompileError>
     {
         use tcl_runtime_api::native_procedure_compilation::OriginalProcedureCompileError;
@@ -54,7 +54,7 @@ impl<'a> ProcedureCompilationInputs<'a> {
             )
         }) {
             Some(Ok(request)) => Some(match activation {
-                Some(tcl_registry::native_procedure::NativeProcedureActivationProtocol::C(
+                Some(tcl_native_model::native_procedure::NativeProcedureActivationProtocol::C(
                     version,
                 )) => request.with_ordinary_frame_initialization(issuer, version),
                 _ => request,
@@ -158,7 +158,7 @@ impl Vm {
         )?;
         ops.current_for_value(body)?;
         let dialect = ops.dialect();
-        let activation = tcl_registry::native_procedure::procedure_activation_protocol(dialect)
+        let activation = tcl_native_model::native_procedure::procedure_activation_protocol(dialect)
             .ok_or(tcl_syntax::value::ValueError::CommandProtocolUnavailable(
                 "native procedure definition",
             ))?;
@@ -534,7 +534,7 @@ impl Vm {
             plan.complete_prefix_len,
             &self.native_compiler_pass_owner,
             entry.interpreter,
-            tcl_registry::native_procedure::procedure_activation_protocol(
+            tcl_native_model::native_procedure::procedure_activation_protocol(
                 self.actual_native_invocation_dialect(),
             ),
         )
@@ -656,7 +656,7 @@ impl Vm {
         current: Option<CompiledUnit>,
     ) -> Result<crate::command::PreparedProcedureActivation, TclError> {
         let proc = command.declaration();
-        let Some(protocol) = tcl_registry::native_procedure::procedure_activation_protocol(
+        let Some(protocol) = tcl_native_model::native_procedure::procedure_activation_protocol(
             self.actual_native_invocation_dialect(),
         ) else {
             let _ = self
@@ -784,11 +784,11 @@ impl Vm {
         _sidecar: Option<&CommandSidecarKey>,
         _sidecar_handle: Option<&CommandSidecarHandle>,
     ) -> Result<crate::command::PreparedProcedureActivation, TclError> {
-        use tcl_registry::native_procedure::{
+        use tcl_native_model::native_procedure::{
             NativeProcedureCompilationPurpose, NativeProcedureRecompileAction,
         };
         let proc = command.declaration();
-        let protocol = tcl_registry::native_procedure::procedure_activation_protocol(
+        let protocol = tcl_native_model::native_procedure::procedure_activation_protocol(
             self.actual_native_invocation_dialect(),
         )
         .ok_or(tcl_syntax::value::ValueError::CommandProtocolUnavailable(

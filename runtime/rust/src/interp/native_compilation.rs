@@ -433,7 +433,7 @@ impl Interp {
         let mut namespaces = self.namespaces.borrow_mut();
         for _ in 0..count {
             namespaces.note_native_compiler_mutation(None,
-                tcl_registry::native_procedure::NativeCompilerCacheMutation::EnsembleConfiguration { hook });
+                tcl_native_model::native_procedure::NativeCompilerCacheMutation::EnsembleConfiguration { hook });
         }
     }
 

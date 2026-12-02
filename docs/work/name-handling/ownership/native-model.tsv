@@ -92,7 +92,7 @@ native_namespace_string_compilation	*	pending	compile recipe
 native_namespace_upvar_compilation	*	pending	compile recipe
 native_numeric_conversion	*	pending	runtime model
 native_package	*	tcl-native-model	moved; NativePackageDialect is an inherent InvocationDialect method; the core re-exports the module
-native_procedure	*	pending	runtime model
+native_procedure	*, native_procedure_definition, NativeProcedureDefinitionSpec::select_count, ProcedureArgumentPositions	tcl-native-model::native_procedure	split; the core module re-exports it; the engines select the definition from the argument count
 native_regexp_compilation	*	pending	compile recipe
 native_result	*	pending	runtime model
 native_return_compilation	*	pending	compile recipe
@@ -143,3 +143,4 @@ invocation_words	InvocationWord, InvocationWordKind	tcl-native-model::invocation
 native_tcloo_info	info_oo_subcommands, INFO_PROPERTIES_OPTIONS, METHOD_INFO_OPTIONS	tcl-registry	stays: reads the installed info spec and builds OptionSpec rows from the model's name tables; engines reach info_oo_subcommands through the crate root until item 291
 native_channel_options	resolve_fconfigure_option	tcl-registry	stays: reads the installed fconfigure spec; engines reach it through the crate root until item 291
 native_exec_options	resolve_exec_switch	tcl-registry	stays: reads the installed exec spec; engines reach it through the crate root until item 291
+native_procedure	BUILTIN_CORE_PROCEDURE_DESCRIPTORS, attach_builtin_core_definition, select_procedure_header, NativeProcedureDefinitionGrammar, select_native_procedure_definition	tcl-registry	stays: CommandSpec attachment, the compile selection and the grammar over InvocationArguments and Arity

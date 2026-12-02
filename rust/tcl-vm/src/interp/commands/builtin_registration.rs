@@ -52,7 +52,7 @@ impl Vm {
         if tcl_registry::mathfunc::is_in_mathfunc_namespace(canonical) {
             if self.fixed_math.handlers.contains_key(canonical) {
                 self.note_native_compiler_cache_mutation(
-                    tcl_registry::native_procedure::NativeCompilerCacheMutation::FixedMath,
+                    tcl_native_model::native_procedure::NativeCompilerCacheMutation::FixedMath,
                 );
             }
             self.fixed_math.handlers.insert(canonical.to_owned(), f);

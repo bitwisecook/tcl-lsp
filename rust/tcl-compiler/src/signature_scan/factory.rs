@@ -41,6 +41,7 @@ use std::collections::HashSet;
 use super::ctx::FactoryCandidate;
 use super::ctx::{ProcBodyInfo, ScanCtx};
 use super::types::SignatureProc;
+use tcl_registry::NativeProcedureDefinitionGrammar as _;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
 /// Return `true` when `body_text` contains a top-level

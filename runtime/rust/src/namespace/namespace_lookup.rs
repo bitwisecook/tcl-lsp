@@ -32,7 +32,7 @@ impl Namespaces {
         {
             self.note_native_compiler_mutation(
                 Some(ns),
-                tcl_registry::native_procedure::NativeCompilerCacheMutation::NamespacePath,
+                tcl_native_model::native_procedure::NativeCompilerCacheMutation::NamespacePath,
             );
             self.increment_command_reference(ns);
         }

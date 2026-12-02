@@ -54,7 +54,7 @@ impl Vm {
         fresh: &mut Vec<VarId>,
         original_name_scope: &native_name_consumers::OriginalNameConsumerScope,
     ) -> Result<(), Completion<Value>> {
-        use tcl_registry::native_procedure::{
+        use tcl_native_model::native_procedure::{
             StaticVariableValueError as Error, StaticVariableValueInitialiser as Initialiser,
         };
         for specifier in outer {
@@ -78,7 +78,7 @@ impl Vm {
             let bytes = self
                 .native_name_operand_bytes_checked(&fields[0])
                 .map_err(|error| crate::command::completion_from_cmd_error(self, error))?;
-            let selected = tcl_registry::native_procedure::static_variable_value_specifier(
+            let selected = tcl_native_model::native_procedure::static_variable_value_specifier(
                 dialect,
                 fields.len(),
                 Some(&bytes),

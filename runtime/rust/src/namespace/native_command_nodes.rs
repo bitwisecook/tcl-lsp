@@ -106,12 +106,12 @@ impl Namespaces {
     pub(crate) fn note_native_compiler_mutation(
         &mut self,
         namespace: Option<NsId>,
-        mutation: tcl_registry::native_procedure::NativeCompilerCacheMutation,
+        mutation: tcl_native_model::native_procedure::NativeCompilerCacheMutation,
     ) {
         let Some(version) = self.native_command_version else {
             return;
         };
-        let invalidated = tcl_registry::native_procedure::native_compiler_cache_invalidated(
+        let invalidated = tcl_native_model::native_procedure::native_compiler_cache_invalidated(
             tcl_native_model::InvocationDialect::for_version(version),
             mutation,
         );
@@ -248,7 +248,7 @@ impl Namespaces {
                     .native_compiler_hook(generation)
                     .expect("shadowed command retains its native node");
                 self.note_native_compiler_mutation(Some(ns),
-                    tcl_registry::native_procedure::NativeCompilerCacheMutation::NamespaceCommandShadow { hook });
+                    tcl_native_model::native_procedure::NativeCompilerCacheMutation::NamespaceCommandShadow { hook });
                 self.increment_command_reference(ns);
                 self.invalidate_native_path_dependents(ns);
             }
@@ -372,7 +372,9 @@ impl Namespaces {
         if let Some(hook) = self.native_compiler_hook(generation) {
             self.note_native_compiler_mutation(
                 None,
-                tcl_registry::native_procedure::NativeCompilerCacheMutation::CommandToken { hook },
+                tcl_native_model::native_procedure::NativeCompilerCacheMutation::CommandToken {
+                    hook,
+                },
             );
         }
         if let Some(node) = self.native_command_nodes.get_mut(&generation) {
@@ -424,7 +426,9 @@ impl Namespaces {
         if let Some(hook) = self.native_compiler_hook(generation) {
             self.note_native_compiler_mutation(
                 None,
-                tcl_registry::native_procedure::NativeCompilerCacheMutation::CommandToken { hook },
+                tcl_native_model::native_procedure::NativeCompilerCacheMutation::CommandToken {
+                    hook,
+                },
             );
         }
     }

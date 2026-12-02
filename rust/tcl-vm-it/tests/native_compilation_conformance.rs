@@ -277,7 +277,7 @@ fn compare_native_procedure_header(
         .unwrap()
         .strict_text()
         .unwrap();
-    let header = tcl_registry::native_procedure::procedure_header_compilation(
+    let header = tcl_native_model::native_procedure::procedure_header_compilation(
         dialect,
         Some(parameters),
         Some(body),
