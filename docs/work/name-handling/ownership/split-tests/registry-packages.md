@@ -136,7 +136,7 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P113–P117 each have 1 installed named surface membership candidate, respectively Tk, iApps, Expect, Tcl source and tcllib report; preserve cross-profile controls.
 - R264-P118 has 5 installed Tcl keyword-table candidates; preserve Tcl 8.5/8.6 contexts and verify generic resolver ownership.
 - R264-P119 has 5 no-install Tcl channel-option candidates; compiled dialect data needs no surface installation, while public table export remains open.
-- R264-P120 has 5 installed full catalogue provenance candidates; verify manifest-relative source directory paths after extraction.
+- R264-P120/G38 groups five category-a full-catalogue provenance tests in `rust/tcl-catalogue/tests/spec_pack_provenance.rs`. Use the catalogue installer and preserve all shipped packs, live profile selection and the unknown-name control. Both crate manifests resolve `/../..` to the repository root. Replay the descriptor source-directory check after relocation. All five passed in the historical fallback-on run and reported `NOT_INSTALLED` in isolated fallback-off runs.
 - R264-P121 has 4 installed Tcl clock registration candidates; preserve release and compiler-hook controls and verify public fixtures.
 - R264-P122 has 5 installed Tcl differential cell-update candidates; preserve Tcl 8.4–9.1 oracle paths, missing-interpreter skips and host-long controls.
 - R264-P123 has 6 no-install TclOO descriptor rewrite candidates (b?); verify the public aggregate fixture and oo::util surface boundary.
@@ -318,7 +318,7 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P303 has 3 no-install snit handle descriptor candidates; surface ownership and exports remain unverified.
 - R264-P304 has 4 no-install native StringIs unit candidates; item 117a owner remains unverified.
 - R264-P305 has 3 no-install core pattern vocabulary candidates; test helper portability remains unverified.
-- R264-P306 has 2 no-install SpecTcl grammar candidates; exact source destination remains unverified.
+- R264-P306/G39 groups two no-install unit candidates in `rust/tcl-lib-spectcl/src/grammar.rs`. Keep the public grammar and canonical-spelling assertions and drop the disconnected it_4 installer when moving them. Both historical fallback modes passed.
 - R264-P307 has 4 no-install Tcl trace descriptor candidates; public fixture remains unverified.
 - R264-P308 has 2 no-install Tcl array descriptor candidates; public fixture remains unverified.
 - R264-P309 has 2 no-install Tcl prefix descriptor candidates; public fixture remains unverified.
@@ -618,3 +618,5 @@ P4 did not relocate registry tests in dbce08557. In the taint surface survey, th
 The snapshot fixture trace supports detached registry candidates for the four private cache/interner checks and the public descriptor-coordinate collision check. Use one shared static synthetic descriptor where equality between independent nonempty stores matters, since snapshot keys encode descriptor addresses. The public coordinate collision test already inserts all the descriptors it asserts. Keep the private cold-cache and forced fingerprint checks owner-local, and preserve public hash/key, old-generation and result assertions. These fixture rewrites remain unexecuted.
 
 The cache retirement case has a public installed-harness plan using Arc and Weak ownership. Keep that case isolated so the refcounts are meaningful. The synthetic pruning case uses a detached store and stays beside the private pruning function. The epoch case separates real installation from a detached retirement sweep. Keep each historical baseline result pending replay.
+
+Keep the combined Expect profile membership assertion at `rust/tcl-registry-it/tests/it_3/registry_commands/dialect_membership.rs`. It verifies Expect and Tcl presence plus iRules exclusion in one registry profile. Retain the shipped fixture until a reduced provider set can reproduce all three controls. The Expect descriptor cases moved in P5 remain separate.
