@@ -88,7 +88,9 @@ fn analysed_traits(
 fn stubs(rows: &[&str]) -> String {
     let mut out = String::from("# tcl-lsp: stubs-begin\n");
     for row in rows {
-        out.push_str(&format!("# tcl-lsp: stub {row}\n"));
+        out.push_str("# tcl-lsp: stub ");
+        out.push_str(row);
+        out.push('\n');
     }
     out.push_str("# tcl-lsp: stubs-end\n");
     out
@@ -227,16 +229,17 @@ fn declared_roles_cannot_restore_a_replaced_or_opaque_slot() {
     crate::install_surfaces();
     // The `rename $old output;` opaque-slot case is item 499's open question:
     // through the public analysis the declared role is still surfaced.
-    for prelude in ["proc my_eval args {return ordinary};"] {
-        let prelude = format!("{}{prelude}\n", stubs(&["my_eval {script:body}"]));
-        let traits = analysed_traits(&prelude, "body", "my_eval $body");
-        assert!(
-            !traits
-                .get("body")
-                .is_some_and(|traits| traits.contains(&ProcArgTrait::Body)),
-            "{prelude}"
-        );
-    }
+    let prelude = format!(
+        "{}proc my_eval args {{return ordinary}};\n",
+        stubs(&["my_eval {script:body}"])
+    );
+    let traits = analysed_traits(&prelude, "body", "my_eval $body");
+    assert!(
+        !traits
+            .get("body")
+            .is_some_and(|traits| traits.contains(&ProcArgTrait::Body)),
+        "{prelude}"
+    );
 }
 
 /// A scan environment over `registry` with no document declarations and

@@ -80,35 +80,6 @@ async fn workspace_bigip_configs_promote_only_current_data_group_keys() {
 /// and a warning (the group declares the key the signed scan can produce).
 #[tokio::test]
 async fn a_workspace_data_group_promotes_a_standalone_irule_signed_scan_hint() {
-    install_surfaces();
-    let stamp = SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .unwrap()
-        .as_nanos();
-    let root = std::env::temp_dir().join(format!(
-        "tcl-lsp-signed-scan-{}-{stamp}",
-        std::process::id()
-    ));
-    fs::create_dir_all(&root).unwrap();
-    let workspace_uri = format!("file://{}", root.display());
-    let config = format!("{workspace_uri}/bigip.conf");
-    let duplicate = format!("{workspace_uri}/bigip_local.conf");
-    let rule = format!("{workspace_uri}/sample.irule");
-    let rule_text = "when CLIENT_DATA {\n binary scan [TCP::payload] c item\n class match -- $item equals int_dg\n}";
-    let configuration = |key: u32| {
-        format!(
-            "ltm data-group internal /Common/int_dg {{ type integer\n records {{ {key} {{ data hit }} }} }}"
-        )
-    };
-    let mut session = Session::start().await;
-    session
-        .notify(
-            "workspace/didChangeWorkspaceFolders",
-            json!({"event":{"added":[{"uri":workspace_uri,"name":"workspace"}],"removed":[]}}),
-        )
-        .await;
-    session.open(&rule, rule_text, "f5-irules").await;
-
     // Poll the public current-diagnostics command until the W156 row shows
     // the wanted severity (2 warning, 4 hint) and message.
     async fn expect_w156(session: &mut Session, uri: &str, text: &str, severity: u64, step: &str) {
@@ -138,6 +109,35 @@ async fn a_workspace_data_group_promotes_a_standalone_irule_signed_scan_hint() {
         .await
         .unwrap_or_else(|_| panic!("W156 never reached severity {severity}: {step}"));
     }
+
+    install_surfaces();
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!(
+        "tcl-lsp-signed-scan-{}-{stamp}",
+        std::process::id()
+    ));
+    fs::create_dir_all(&root).unwrap();
+    let workspace_uri = format!("file://{}", root.display());
+    let config = format!("{workspace_uri}/bigip.conf");
+    let duplicate = format!("{workspace_uri}/bigip_local.conf");
+    let rule = format!("{workspace_uri}/sample.irule");
+    let rule_text = "when CLIENT_DATA {\n binary scan [TCP::payload] c item\n class match -- $item equals int_dg\n}";
+    let configuration = |key: u32| {
+        format!(
+            "ltm data-group internal /Common/int_dg {{ type integer\n records {{ {key} {{ data hit }} }} }}"
+        )
+    };
+    let mut session = Session::start().await;
+    session
+        .notify(
+            "workspace/didChangeWorkspaceFolders",
+            json!({"event":{"added":[{"uri":workspace_uri,"name":"workspace"}],"removed":[]}}),
+        )
+        .await;
+    session.open(&rule, rule_text, "f5-irules").await;
 
     expect_w156(&mut session, &rule, rule_text, 4, "no declaration").await;
     session.open(&config, &configuration(129), "f5-bigip").await;
