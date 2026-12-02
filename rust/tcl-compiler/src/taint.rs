@@ -2298,15 +2298,6 @@ fn destructive_file_subs(registry: &CommandRegistry) -> HashSet<&'static str> {
 /// Variable names referenced (via `$name` / `${name}`) anywhere in `arg`.
 /// A lightweight VAR-token scan covering the path-argument shapes W313
 /// cares about (`$p`, `${p}`, `"$d/$f"`).
-///
-/// Deliberately **not** `crate::var_refs::vars_in_word` — the two disagree on
-/// a variable nested inside another's array index (`$arr($cmd)`): the real
-/// lexer treats the whole thing as one opaque `Var` token, so `vars_in_word`
-/// only ever surfaces `arr`, while this byte-scan (blind to token structure)
-/// finds `cmd` too. Centralising on `vars_in_word` would drop that name from
-/// W313's variable set — a false-negative regression — so this stays a
-/// bespoke scanner; see the `arg_var_names_vs_vars_in_word` test module for
-/// the full comparison.
 fn arg_var_names(arg: &str, braced_var: tcl_dialect::BracedVarStyle) -> HashSet<String> {
     arg_var_names_ordered(arg, braced_var).into_iter().collect()
 }
@@ -9267,13 +9258,7 @@ mod tests {
         );
     }
 
-    /// `arg_var_names` vs. `crate::var_refs::vars_in_word` on the tricky
-    /// shapes the centralisation question
-    /// turns on. The two are **not** interchangeable — each is right where
-    /// the other is wrong — so `arg_var_names` stays a bespoke scanner
-    /// rather than a call to the shared lexer-based helper. Locks in the
-    /// current (now bug-fixed) behaviour of both so a future refactor
-    /// attempt trips these before merging.
+    /// Compare the path-argument scan with the shared variable scanner.
     mod arg_var_names_vs_vars_in_word {
         use super::*;
 
@@ -9328,32 +9313,19 @@ mod tests {
             );
         }
 
-        /// DISAGREEMENT (documented, not a bug to fix here): a variable
-        /// reference *nested inside another variable's array index*
-        /// (`$arr($cmd)`, the `cmdAH-1.4`/`1.5`-style idiom the segmenter's
-        /// `word_piece` doc also calls out) is a single opaque `Var` token
-        /// to the real lexer — `vars_in_word` only reads the outer array
-        /// name (`arr`) and never recurses into the index the way it
-        /// recurses into `[…]` substitutions. `arg_var_names`'s naive
-        /// byte-scan is blind to token structure, so it happens to find
-        /// *both* names. Replacing `arg_var_names` with `vars_in_word`
-        /// would silently drop `cmd` from a W313 warning's variable set —
-        /// a false-negative regression — so this asymmetry is exactly why
-        /// the hand-rolled scanner is being kept, not centralised.
         #[test]
-        fn disagree_on_var_nested_in_array_index() {
+        fn agree_on_var_nested_in_array_index() {
             let registry = CommandRegistry::build_default();
+            let expected = HashSet::from(["arr".to_owned(), "cmd".to_owned()]);
             assert_eq!(
                 arg_var_names("$arr($cmd)", tcl_dialect::BracedVarStyle::default()),
-                HashSet::from(["arr".to_owned(), "cmd".to_owned()]),
-                "arg_var_names must keep catching the nested index variable"
+                expected
             );
             assert_eq!(
                 crate::var_refs::vars_in_word("$arr($cmd)", &registry)
                     .into_iter()
                     .collect::<HashSet<_>>(),
-                HashSet::from(["arr".to_owned()]),
-                "vars_in_word does not recurse into the array index — documented gap"
+                expected
             );
         }
 
