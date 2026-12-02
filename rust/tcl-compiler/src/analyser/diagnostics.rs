@@ -1099,6 +1099,8 @@ impl Analyser {
 }
 
 #[cfg(test)]
+mod release_diagnostic_reports;
+#[cfg(test)]
 mod tests;
 
 #[cfg(test)]

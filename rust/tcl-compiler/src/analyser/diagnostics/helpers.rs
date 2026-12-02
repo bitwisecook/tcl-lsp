@@ -1417,6 +1417,20 @@ fn harvest_dict_with_suppression(
                     _ => None,
                 };
             }
+            if literal.is_none() {
+                for prev in block.statements[..idx].iter().rev() {
+                    match prev {
+                        Statement::AssignConst { name, value, .. }
+                            if crate::naming::normalise_var_name(name) == dvar =>
+                        {
+                            literal = Some(value.clone());
+                            break;
+                        }
+                        Statement::Barrier { .. } => break,
+                        _ => {}
+                    }
+                }
+            }
             let Some(binders) = literal
                 .as_deref()
                 .and_then(|literal| dict_body(registry, command, args, literal))
