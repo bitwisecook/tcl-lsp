@@ -38,7 +38,7 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P30 has 16 installed iRules command and event candidates; Tcl proc and mixed close subjects remain separate.
 - R264-P31 has 11 Tcl-surface dialect-membership integration candidates; the Tcl/Jim case remains separate.
 - R264-P32 has 14 no-install pack-hook unit candidates (10 a, 4 unresolved); cache instrumentation and private assertions need review.
-- R264-P33 has 57 Tcl value-transfer integration candidates; the Tcl-only surface fixture and helper parity remain unverified.
+- R264-P33 has 54 registry-core value-transfer integration candidates and three mixed-owner holds; SHIPPED fixture and helper parity remain unverified.
 - R264-P34 has 13 no-install core environment-registration candidates; preserve global-state isolation and cleanup.
 - R264-P35 has 9 installed Tcl trace candidates (7 a, 2 b); public rewrites and a narrower fixture remain unverified.
 - R264-P36 has 12 installed Tcl trait-membership candidates; preserve the full projected-context control and verify a narrower fixture.
@@ -452,7 +452,7 @@ G4 also includes 12 integration trait-membership tests over named Tcl commands; 
 
 A source audit placed the ungrouped Tk destroy teardown test in G5; its RuleLoader context and SHIPPED installation remain required pending narrower-fixture verification.
 
-Fifty-seven ungrouped it_4 value-transfer cases assert shared transfer routes/plans/evaluations derived from named Tcl descriptors. Their single-owner destination remains open; keep the existing SHIPPED fixture and distinguish the 16 core-only P75 cases.
+Owner decision 3 recheck places 54 it_4 cases in R264-G11: their asserted transfer results are registry-core contracts and Tcl descriptors are inputs. Three cases also independently assert Tcl declaration or alias facts and remain held. Retain SHIPPED and distinguish the 16 core-only P75 cases.
 
 Fifteen additional integration cases assert Tcl-authored registry metadata and join G4; generic lookup/body algorithms, Tcl/Jim comparisons and whole-roster sweeps remain outside this cohort.
 
@@ -463,3 +463,5 @@ Provisional work package **R264-TCL1** is exactly the union of G2 and G4: 361 te
 Correction after direct-body recheck: `descriptor_coordinate_cache_preserves_bytes_collisions_and_old_generations` uses public snapshot APIs; the private-field attribution applied to adjacent tests, not this body. It is an installed G3 candidate. A separate native-procedure attachment test has a proposed no-install public Surface::specs rewrite; compile and parity remain unverified.
 
 Owner decision 3 recheck withdrew 18 generic registry-query tests from the Tcl surface cohort: Tcl descriptors are fixtures, while the asserted contract is core selection/resolution. They remain ungrouped registry-it candidates pending their per-test install class. One exact shipped reverse-index assertion is a catalogue own-tests candidate. Preserve all controls and existing installs.
+
+R264-G11 is a 54-test registry-it candidate package (54 a), retaining SHIPPED and original parent/leaf fixtures; exports, split build and any narrower named-surface install remain unverified. It has no identified P04–P12 overlap.
