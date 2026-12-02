@@ -40,6 +40,7 @@ impl DocumentState {
             revision: 0,
             version: None,
             backing_file_deleted: false,
+            view_only: false,
             publication: DocumentPublication::Indexed,
             dialect_resolution_generation: 0,
             resolved_dialect_generation: 0,
@@ -63,6 +64,7 @@ impl DocumentState {
             revision: 0,
             version: Some(version),
             backing_file_deleted: false,
+            view_only: false,
             publication: DocumentPublication::Indexed,
             dialect_resolution_generation: 0,
             resolved_dialect_generation: 0,
@@ -82,6 +84,18 @@ impl DocumentState {
     pub(in super::super) fn with_language_id(mut self, language_id: String) -> Self {
         self.language_id = language_id;
         self
+    }
+
+    pub(in super::super) fn with_view_only(mut self, view_only: bool) -> Self {
+        self.view_only = view_only;
+        self
+    }
+
+    /// Whether this buffer is kept out of the cross-document index and the
+    /// Salsa project: an orphan ([`Self::backing_file_deleted`]) or a view
+    /// ([`Self::view_only`]).
+    pub(in super::super) fn outside_index(&self) -> bool {
+        self.backing_file_deleted || self.view_only
     }
 
     pub(in super::super) fn with_publication_pending(mut self) -> Self {

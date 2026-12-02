@@ -226,8 +226,13 @@ impl Backend {
     /// Whether `uri` matches the resolved `tclLsp.diagnostics.exclude` glob
     /// list. Path patterns are matched against the workspace-folder-
     /// relative path; name patterns against the file name alone, so a
-    /// no-folder document can still be excluded by name.
+    /// no-folder document can still be excluded by name. A view-only
+    /// document ([`DocumentState::view_only`]) is always excluded: an old
+    /// revision's findings are not the workspace's.
     pub(in super::super) async fn diagnostics_excluded(&self, uri: &Uri) -> bool {
+        if self.is_view_only(uri) {
+            return true;
+        }
         let (patterns, folder_root) = self.diagnostics_exclude_config(uri).await;
         if patterns.is_empty() {
             return false;

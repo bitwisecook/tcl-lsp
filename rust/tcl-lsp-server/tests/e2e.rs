@@ -177,3 +177,5 @@ mod vscode_parity;
 
 #[path = "e2e/naming_source_view_owners.rs"]
 mod naming_source_view_owners;
+#[path = "e2e/view_only_schemes.rs"]
+mod view_only_schemes;

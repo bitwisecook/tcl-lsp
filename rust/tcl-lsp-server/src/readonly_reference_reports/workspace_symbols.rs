@@ -312,7 +312,7 @@ fn workspace_symbol_snapshot_advanced(
     live: Option<&super::super::DocumentState>,
 ) -> Option<bool> {
     Some(match live {
-        Some(live) if live.backing_file_deleted => return None,
+        Some(live) if live.outside_index() => return None,
         // The buffer moved on after capture; its index entry
         // may follow it. The captured revision still answers.
         Some(live) if open_document_advanced(snapshot, live) => true,

@@ -21,7 +21,7 @@
 use super::Backend;
 use super::configuration::{
     FolderConfig, normalize_config_payload, settings_environment_kind_enabled,
-    settings_non_ascii_mode, workspace_trust_in,
+    settings_non_ascii_mode, view_only_schemes_in, workspace_trust_in,
 };
 use super::documents::{DocumentPathAdmission, DocumentSourceResult};
 use super::workspace::uri_under_folder;
@@ -258,6 +258,15 @@ impl Backend {
     /// Trust state ([`workspace_trust_in`]). Read here, before `initialized`
     /// starts the first pack load, so an untrusted workspace's hook bodies
     /// never run even once; a client that sends nothing is trusted.
+    pub(super) fn is_view_only(&self, uri: &Uri) -> bool {
+        let scheme = uri.scheme().as_str();
+        self.view_only_schemes
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .iter()
+            .any(|listed| listed.eq_ignore_ascii_case(scheme))
+    }
+
     pub(super) async fn apply_initialization_options(&self, params: &InitializeParams) {
         let Some(opts) = &params.initialization_options else {
             return;
@@ -266,6 +275,10 @@ impl Backend {
             let _inputs = self.analyser_inputs_gate.write().await;
             *self.workspace_trust.lock().await = trust;
         }
+        *self
+            .view_only_schemes
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = view_only_schemes_in(opts);
         // `folderDialects` map (per-folder dialect overrides).
         if let Some(entries) = opts
             .as_object()
