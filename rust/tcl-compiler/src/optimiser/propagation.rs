@@ -1917,11 +1917,17 @@ fn try_fold_return_terminator(
     span: tcl_lexer::Span,
     value: Option<&str>,
     expr: Option<&crate::expr_ast::ExprNode>,
-    _braced: bool,
+    braced: bool,
     constants: &std::collections::HashMap<String, String>,
     procedures: &std::collections::HashMap<String, crate::ir::Procedure>,
 ) {
     use crate::naming::normalise_var_name;
+
+    // A braced `return {$x}` / `return {[expr …]}` returns its text: nothing
+    // in it substitutes, so nothing in it folds (#2391).
+    if braced {
+        return;
+    }
 
     // O115: `return [expr {[expr {E}]}]` → `return [expr {E}]`. Checked
     // before the `expr.is_some()` early-return below because the return
@@ -1985,13 +1991,21 @@ fn try_fold_return_terminator(
         return;
     };
     let v = raw.trim();
-    let name = if let Some(n) = v.strip_prefix("${").and_then(|s| s.strip_suffix('}')) {
-        n.to_owned()
-    } else if let Some(n) = v.strip_prefix('$') {
-        n.to_owned()
-    } else {
+    // Only a word that is one plain `$name` reference folds: a quoted word
+    // holding more (`"$r [string length abc]"`) is not the variable's value
+    // alone (#2340), and a `${…}` reference's statement span can stop short
+    // of its closing brace (#2442).
+    let Some(name) = v.strip_prefix('$') else {
         return;
     };
+    if name.is_empty()
+        || !name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b':'))
+    {
+        return;
+    }
+    let name = name.to_owned();
     let normalised = normalise_var_name(&format!("${name}")).to_owned();
     let Some(resolved) = constants.get(&name).or_else(|| constants.get(&normalised)) else {
         return;
@@ -2190,6 +2204,11 @@ fn visit_call_cmd_subst_folds(
     for (i, argv_span) in tokens.argv.iter().enumerate() {
         let single = tokens.single_token_word.get(i).copied().unwrap_or(false);
         if !single {
+            continue;
+        }
+        // A braced `{[cmd]}` word is literal text, never a substitution
+        // (#2433).
+        if tokens.argv_kinds.get(i).copied() == Some(tcl_lexer::TokenType::Str) {
             continue;
         }
         let Some(text) = tokens.argv_texts.get(i) else {
