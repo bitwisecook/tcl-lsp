@@ -7456,10 +7456,17 @@ mod tests {
         // assigned, so over `a b` the first binder, `v`, holds `a`.
         let mut ssa = bare_ssa();
         let mut stmt = foreach_stmt(&mut ssa, "v", "a b", 1);
-        let Statement::Call { defs, .. } = &mut stmt.statement else {
+        let Statement::Call {
+            defs,
+            foreach_groups,
+            ..
+        } = &mut stmt.statement
+        else {
             panic!();
         };
         defs.push("w".into());
+        *foreach_groups = Some(vec![2]);
+        stmt.defs.insert(ssa.intern_var("w"), 1);
         let result = evaluate_pristine(&stmt, &HashMap::new(), &ssa, FoldPolicy::default());
         assert_eq!(result, LatticeValue::Const(ConstValue::String("a".into())));
     }
