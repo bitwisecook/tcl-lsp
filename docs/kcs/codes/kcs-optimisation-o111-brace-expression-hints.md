@@ -36,6 +36,9 @@ O111 rewrites nothing itself. It rides on every
 adding an information-level note over the same range that explains the
 performance cost; bracing the expression is your edit.
 
+For hexadecimal conversions such as `expr 0x$hex`, the hint suggests
+`scan` with `%x`. Direct bracing would produce a syntax error.
+
 ## Safety conditions
 
 - Reported only where `W100` is. An expression already braced, or one the

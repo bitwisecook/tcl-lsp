@@ -38,6 +38,45 @@ use tcl_core_types::DiagCode;
 use tcl_registry::Traits;
 use tcl_registry::arg_role::ArgRole;
 
+fn reaching_path_assignment<'a>(
+    cu: &'a crate::compilation_unit::CompilationUnit,
+    source: &str,
+    word: &str,
+    offset: u32,
+) -> Option<(&'a str, u32)> {
+    let name = word.strip_prefix('$').filter(|name| {
+        !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    })?;
+    if cu.ir_module.has_dynamic_variable_trace || cu.ir_module.traced_variables.contains(name) {
+        return None;
+    }
+    let function = cu.function_unit_at(offset);
+    let symbol = function.ssa.var_symbol(name)?;
+    let statements = || {
+        function
+            .ssa
+            .blocks
+            .values()
+            .flat_map(|block| &block.statements)
+    };
+    let usage = statements()
+        .filter(|statement| {
+            function
+                .abs_span(statement.statement.span())
+                .as_range()
+                .contains(&(offset as usize))
+        })
+        .min_by_key(|statement| statement.statement.span().len())?;
+    let version = usage.uses.get(&symbol)?;
+    let definition = statements().find(|statement| statement.defs.get(&symbol) == Some(version))?;
+    let crate::ir::Statement::AssignValue { value, span, .. } = &definition.statement else {
+        return None;
+    };
+    let span = function.abs_span(*span);
+    let start = u32::try_from(source.get(span.as_range())?.find(value)?).ok()?;
+    Some((value, span.start() + start))
+}
+
 impl Analyser {
     /// Registry spec for `cmd_name` (`None` when no registry is loaded or
     /// the command is unknown).  Shared lookup for the trait-gated security
@@ -478,48 +517,27 @@ word as one argument; no re-parsing)"
         false
     }
 
-    /// Helper for [`Self::emit_w101_eval_string_concat`].  Returns
-    /// true when `tok` is a `Cmd` token whose inner script's
-    /// command head (or `cmd subcmd` pair) produces a canonical
-    /// list per the registry — the W101 safe-idiom suppression.
-    ///
-    /// Conservative: rejects multi-command scripts (containing `;`
-    /// or newline) because `[list a b; set x $user]` returns the
-    /// last command's result, which isn't necessarily a safe list.
+    /// Whether the whole substitution is one command that builds a canonical list.
     fn is_canonical_list_substitution(&self, tok: tcl_lexer::Token) -> bool {
-        if !matches!(tok.kind, tcl_lexer::TokenType::Cmd) {
+        if tok.kind != tcl_lexer::TokenType::Cmd {
             return false;
         }
         let Some(registry) = self.registry.as_deref() else {
             return false;
         };
-        let start = tok.span.start() as usize + tok.content_offset as usize;
-        let end = tok.span.end() as usize;
-        let Some(script) = Analyser::source_slice(&self.source, start, end).map(str::trim) else {
+        let span = tcl_lexer::word_span_at(&self.source, tok.span);
+        let Some(word) = self.source.get(span.as_range()) else {
             return false;
         };
-        if script.is_empty() || script.contains(';') || script.contains('\n') {
-            return false;
-        }
-        // ``parts[0]`` = command head; check both bare form and
-        // ``"head sub"`` compound form.
-        let mut iter = script.splitn(2, char::is_whitespace);
-        let Some(head) = iter.next() else {
+        let Some((head, args)) =
+            crate::value_shapes::parse_command_substitution_with_config(word, self.lexer_config())
+        else {
             return false;
         };
-        if registry.is_canonical_list_command(head) {
-            return true;
-        }
-        if let Some(rest) = iter.next() {
-            let mut sub_iter = rest.trim_start().splitn(2, char::is_whitespace);
-            if let Some(sub) = sub_iter.next() {
-                let compound = format!("{head} {sub}");
-                if registry.is_canonical_list_command(&compound) {
-                    return true;
-                }
-            }
-        }
-        false
+        registry.is_canonical_list_command(&head)
+            || args
+                .first()
+                .is_some_and(|sub| registry.is_canonical_list_command(&format!("{head} {sub}")))
     }
 
     /// Shared substitution probe for the W3xx injection checks:
@@ -1161,6 +1179,68 @@ or use explicit I/O commands."
                 ),
                 Severity::Warning,
             ));
+    }
+
+    /// A normalised path, optionally joined with literal path components,
+    /// cannot select the pipeline form of a channel open.
+    pub(super) fn refine_w103_paths(
+        &mut self,
+        cu: &crate::compilation_unit::CompilationUnit,
+        registry: &tcl_registry::CommandRegistry,
+    ) {
+        let config = self.lexer_config();
+        let bindings = &self.head_identities;
+        let source = &self.source;
+        let safe_path = |word: &str, offset: u32, colour| {
+            let (head, args) =
+                crate::value_shapes::parse_command_substitution_with_spans_and_config(
+                    word, config,
+                )?;
+            let head_offset = offset.checked_add(u32::try_from(word.find(&head)?).ok()?)?;
+            let resolved = bindings.resolve(&head, head_offset).spec_name();
+            let refs: Vec<_> = args.iter().map(|(word, _)| word.as_str()).collect();
+            tcl_registry::taint::taint_transform_for_call(registry, resolved, &refs)
+                .filter(|actual| actual.contains(colour))?;
+            Some(args)
+        };
+        let normalised = |word: &str, offset| {
+            safe_path(word, offset, tcl_registry::TaintColour::PATH_NORMALISED).is_some()
+        };
+        self.result.diagnostics.retain(|finding| {
+            if finding.code != DiagCode::W103 || finding.severity != Severity::Warning {
+                return true;
+            }
+            let span = tcl_lexer::word_span_at(source, finding.span);
+            let Some(word) = source.get(span.as_range()) else {
+                return true;
+            };
+            if normalised(word, span.start()) {
+                return false;
+            }
+            let (base, offset) = if let Some(args) =
+                safe_path(word, span.start(), tcl_registry::TaintColour::PATH_JOINED)
+            {
+                let [_, (base, base_span), relative @ ..] = args.as_slice() else {
+                    return true;
+                };
+                // An empty normalised base may leave a later component first.
+                if relative.iter().any(|(word, _)| {
+                    !word
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+                }) {
+                    return true;
+                }
+                if normalised(base, span.start() + base_span.start()) {
+                    return false;
+                }
+                (base.clone(), span.start() + base_span.start())
+            } else {
+                (word.to_owned(), span.start())
+            };
+            reaching_path_assignment(cu, source, &base, offset)
+                .is_none_or(|(value, start)| !normalised(value, start))
+        });
     }
 
     /// **W303.** Emit "regexp vulnerable to catastrophic backtracking

@@ -49,8 +49,9 @@ set fd [open $validated_path r]
 ```
 
 Validate that the path does not begin with `|` before passing it to `open`.
-The dynamic-argument message still stands on a variable path, because the
-analyser cannot see what the value holds.
+A path from `file normalize` can be passed to `open` without this warning.
+The analyser also recognises a join with that base and literal filename
+components. Normalising a path does not confine it to a directory.
 
 ## How to suppress
 

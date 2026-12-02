@@ -245,7 +245,11 @@ pub fn brace_expr_hints(produced: &[Finding]) -> Vec<Finding> {
             code: DiagCode::O111,
             span: w100.span,
             severity: Severity::Info,
-            message: BRACE_EXPR_HINT.to_owned(),
+            message: if w100.fixes.is_empty() {
+                "Consider using scan with %x for hexadecimal conversion. Direct bracing changes the expression's syntax.".to_owned()
+            } else {
+                BRACE_EXPR_HINT.to_owned()
+            },
             fixes: Vec::new(),
             data: None,
             producer: Producer::Optimiser,
