@@ -41,6 +41,33 @@ fn every_irules_spec_constructs_at_runtime() {
 
 /// Build every iRules command spec at runtime, in `IRULES_SPECS` order.
 /// Chunked so no single builder is oversized.
+/// Every iRules row names a source for the command itself: a vendor page
+/// under `https://` that is not the bare iRules index. Rows with an empty or
+/// index-only source described commands BIG-IP does not have (`HTML::encode`
+/// and its lookalikes were trusted as taint sanitisers; design 393, D36).
+#[test]
+fn every_irules_spec_cites_a_specific_source() {
+    const INDEXES: &[&str] = &[
+        "https://clouddocs.f5.com/api/irules/",
+        "https://clouddocs.f5.com/api/irules/index.html",
+        "https://clouddocs.f5.com/api/irules",
+    ];
+    let unsourced: Vec<&str> = super::IRULES_SPECS
+        .iter()
+        .filter(|spec| {
+            spec.hover.as_ref().is_none_or(|hover| {
+                let source = hover.source.trim();
+                !source.starts_with("https://") || INDEXES.contains(&source)
+            })
+        })
+        .map(|spec| spec.name)
+        .collect();
+    assert!(
+        unsourced.is_empty(),
+        "iRules rows without a command-specific source: {unsourced:?}"
+    );
+}
+
 fn runtime_specs() -> Vec<CommandSpec> {
     let mut out = runtime_specs_0();
     out.extend(runtime_specs_1());
@@ -79,7 +106,6 @@ fn runtime_specs_0() -> Vec<CommandSpec> {
         super::access__session::spec(),
         super::access__user::spec(),
         super::access__uuid::spec(),
-        super::accumulate::spec(),
         super::acl__action::spec(),
         super::acl__eval::spec(),
         super::active_members::spec(),
@@ -517,8 +543,6 @@ fn runtime_specs_4() -> Vec<CommandSpec> {
         super::http__uri::spec(),
         super::http__username::spec(),
         super::http__version::spec(),
-        super::http_client_ip::spec(),
-        super::http_content_len_max::spec(),
         super::http_cookie::spec(),
         super::http_header::spec(),
         super::http_host::spec(),
@@ -572,7 +596,6 @@ fn runtime_specs_5() -> Vec<CommandSpec> {
         super::ip__tos::spec(),
         super::ip__ttl::spec(),
         super::ip__version::spec(),
-        super::ip_addr::spec(),
         super::ip_protocol::spec(),
         super::ip_tos::spec(),
         super::ip_ttl::spec(),
@@ -635,7 +658,6 @@ fn runtime_specs_6() -> Vec<CommandSpec> {
         super::listen::spec(),
         super::llookup::spec(),
         super::local_addr::spec(),
-        super::local_port::spec(),
         super::log::spec(),
         super::lsn__address::spec(),
         super::lsn__disable::spec(),
@@ -740,8 +762,6 @@ fn runtime_specs_7() -> Vec<CommandSpec> {
         super::pem__subscriber::spec(),
         super::pem_dtos::spec(),
         super::persist::spec(),
-        super::plugin__disable::spec(),
-        super::plugin__enable::spec(),
         super::policy__controls::spec(),
         super::policy__names::spec(),
         super::policy__rules::spec(),
@@ -764,7 +784,6 @@ fn runtime_specs_7() -> Vec<CommandSpec> {
         super::profile__fastl4::spec(),
         super::profile__ftp::spec(),
         super::profile__http::spec(),
-        super::profile__httpclass::spec(),
         super::profile__httpcompression::spec(),
         super::profile__list::spec(),
         super::profile__oneconnect::spec(),
@@ -817,7 +836,6 @@ fn runtime_specs_8() -> Vec<CommandSpec> {
     vec![
         super::relate_server::spec(),
         super::remote_addr::spec(),
-        super::remote_port::spec(),
         super::resolv__lookup::spec(),
         super::resolver__name_lookup::spec(),
         super::resolver__summarize::spec(),
@@ -1042,8 +1060,6 @@ fn runtime_specs_10() -> Vec<CommandSpec> {
         super::udp__sendbuffer::spec(),
         super::udp__server_port::spec(),
         super::udp__unused_port::spec(),
-        super::uniq_ordered_ip_list::spec(),
-        super::uniq_sorted_ip_list::spec(),
         super::uri__basename::spec(),
         super::uri__compare::spec(),
         super::uri__decode::spec(),
@@ -1101,9 +1117,6 @@ fn runtime_specs_11() -> Vec<CommandSpec> {
         super::x509__verify_cert_error_string::spec(),
         super::x509__version::spec(),
         super::x509__whole::spec(),
-        super::xff_list::spec(),
-        super::xff_uniq_ordered_ip_list::spec(),
-        super::xff_uniq_sorted_ip_list::spec(),
         super::xlat__listen::spec(),
         super::xlat__listen_lifetime::spec(),
         super::xlat__src_addr::spec(),
@@ -1111,17 +1124,8 @@ fn runtime_specs_11() -> Vec<CommandSpec> {
         super::xlat__src_endpoint_reservation::spec(),
         super::xlat__src_nat_valid_range::spec(),
         super::xlat__src_port::spec(),
-        super::xml__address::spec(),
-        super::xml__collect::spec(),
         super::xml__disable::spec(),
-        super::xml__element::spec(),
         super::xml__enable::spec(),
-        super::xml__event::spec(),
-        super::xml__eventid::spec(),
-        super::xml__parse::spec(),
         super::xml__payload::spec(),
-        super::xml__release::spec(),
-        super::xml__soap::spec(),
-        super::xml__subscribe::spec(),
     ]
 }

@@ -239,7 +239,6 @@ namespace eval ::itest::cmd {
     classify_disable {classify disable}
     classify_urlcat {classify urlcat}
     classify_username {classify username}
-    cmd_accumulate {toplevel accumulate}
     cmd_active_members {toplevel active_members}
     cmd_active_nodes {toplevel active_nodes}
     cmd_b64decode {toplevel b64decode}
@@ -264,8 +263,6 @@ namespace eval ::itest::cmd {
     cmd_getfield {toplevel getfield}
     cmd_htonl {toplevel htonl}
     cmd_htons {toplevel htons}
-    cmd_http_client_ip {toplevel http_client_ip}
-    cmd_http_content_len_max {toplevel http_content_len_max}
     cmd_http_cookie {toplevel http_cookie}
     cmd_http_header {toplevel http_header}
     cmd_http_host {toplevel http_host}
@@ -274,7 +271,6 @@ namespace eval ::itest::cmd {
     cmd_http_version {toplevel http_version}
     cmd_ifile {toplevel ifile}
     cmd_imid {toplevel imid}
-    cmd_ip_addr {toplevel ip_addr}
     cmd_ip_protocol {toplevel ip_protocol}
     cmd_ip_tos {toplevel ip_tos}
     cmd_ip_ttl {toplevel ip_ttl}
@@ -283,7 +279,6 @@ namespace eval ::itest::cmd {
     cmd_listen {toplevel listen}
     cmd_llookup {toplevel llookup}
     cmd_local_addr {toplevel local_addr}
-    cmd_local_port {toplevel local_port}
     cmd_matchclass {toplevel matchclass}
     cmd_md4 {toplevel md4}
     cmd_md5 {toplevel md5}
@@ -303,7 +298,6 @@ namespace eval ::itest::cmd {
     cmd_relate_client {toplevel relate_client}
     cmd_relate_server {toplevel relate_server}
     cmd_remote_addr {toplevel remote_addr}
-    cmd_remote_port {toplevel remote_port}
     cmd_rmd160 {toplevel rmd160}
     cmd_send {toplevel send}
     cmd_server_addr {toplevel server_addr}
@@ -320,17 +314,12 @@ namespace eval ::itest::cmd {
     cmd_timing {toplevel timing}
     cmd_traffic_group {toplevel traffic_group}
     cmd_translate {toplevel translate}
-    cmd_uniq_ordered_ip_list {toplevel uniq_ordered_ip_list}
-    cmd_uniq_sorted_ip_list {toplevel uniq_sorted_ip_list}
     cmd_urlcatblindquery {toplevel urlcatblindquery}
     cmd_urlcatquery {toplevel urlcatquery}
     cmd_use {toplevel use}
     cmd_vlan_id {toplevel vlan_id}
     cmd_when {toplevel when}
     cmd_whereis {toplevel whereis}
-    cmd_xff_list {toplevel xff_list}
-    cmd_xff_uniq_ordered_ip_list {toplevel xff_uniq_ordered_ip_list}
-    cmd_xff_uniq_sorted_ip_list {toplevel xff_uniq_sorted_ip_list}
     compress_buffer_size {compress buffer_size}
     compress_disable {compress disable}
     compress_enable {compress enable}
@@ -667,8 +656,6 @@ namespace eval ::itest::cmd {
     pem_flow {pem flow}
     pem_session {pem session}
     pem_subscriber {pem subscriber}
-    plugin_disable {plugin disable}
-    plugin_enable {plugin enable}
     policy_controls {policy controls}
     policy_names {policy names}
     policy_rules {policy rules}
@@ -688,7 +675,6 @@ namespace eval ::itest::cmd {
     profile_fasthttp {profile fasthttp}
     profile_ftp {profile ftp}
     profile_http {profile http}
-    profile_httpclass {profile httpclass}
     profile_httpcompression {profile httpcompression}
     profile_list {profile list}
     profile_oneconnect {profile oneconnect}
@@ -949,19 +935,10 @@ namespace eval ::itest::cmd {
     xlat_src_endpoint_reservation {xlat src_endpoint_reservation}
     xlat_src_nat_valid_range {xlat src_nat_valid_range}
     xlat_src_port {xlat src_port}
-    xml_address {xml address}
-    xml_collect {xml collect}
     xml_disable {xml disable}
-    xml_element {xml element}
     xml_enable {xml enable}
-    xml_event {xml event}
-    xml_eventid {xml eventid}
-    xml_parse {xml parse}
     xml_payload {xml payload}
-    xml_release {xml release}
-    xml_soap {xml soap}
-    xml_subscribe {xml subscribe}
     }
 }
 
-# Total stub actions generated: 927
+# Total stub actions generated: 904

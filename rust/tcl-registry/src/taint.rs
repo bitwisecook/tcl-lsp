@@ -768,9 +768,7 @@ impl SelectedTaintTransform {
     ) -> Option<TaintColour> {
         let colour = match self.condition {
             None => self.colour,
-            Some(condition) => {
-                self.colour & condition.proven_arguments(arguments, offset, options)
-            }
+            Some(condition) => self.colour & condition.proven_arguments(arguments, offset, options),
         };
         (!colour.is_empty()).then_some(colour)
     }
@@ -786,9 +784,7 @@ impl TaintTransformCondition {
         offset: usize,
         options: crate::InvocationOptions<'_, '_>,
     ) -> bool {
-        !self
-            .proven_arguments(arguments, offset, options)
-            .is_empty()
+        !self.proven_arguments(arguments, offset, options).is_empty()
     }
 
     /// The colours this condition proves for the call: every colour for a
@@ -807,7 +803,10 @@ impl TaintTransformCondition {
             if operands.exact_argv_len() != boundary.checked_add(2) {
                 return None;
             }
-            Some((operands.literal_at(boundary)?, arguments.dialect()?.word_values))
+            Some((
+                operands.literal_at(boundary)?,
+                arguments.dialect()?.word_values,
+            ))
         };
         match self {
             Self::MappingDeletesCrlf => mapping()
@@ -1731,7 +1730,11 @@ y"}"#,
             taint_transform_for_call(
                 &registry,
                 "string",
-                &["map", r#"{\r {} \n {} & &amp; < &lt; > &gt; {"} &quot; ' &#39;}"#, "$x"],
+                &[
+                    "map",
+                    r#"{\r {} \n {} & &amp; < &lt; > &gt; {"} &quot; ' &#39;}"#,
+                    "$x"
+                ],
             ),
             Some(TaintColour::CRLF_FREE.union(TaintColour::HTML_ESCAPED))
         );
