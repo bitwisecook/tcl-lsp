@@ -116,5 +116,12 @@ pub fn native_vm_for_profile_on_host(
     for &library in tcl_registry::native_scripted_distribution::NativeScriptedLibrary::ALL {
         vm.install_scripted_library(library);
     }
+    if vm
+        .actual_native_invocation_dialect()
+        .binary_scripted_ingress()
+        .is_some()
+    {
+        crate::cmd_binary::register(&mut vm);
+    }
     vm
 }

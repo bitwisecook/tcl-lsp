@@ -164,7 +164,17 @@ impl Vm {
         let updated = root
             .value()
             .native_dictionary_set_member(key.value().clone(), value, NativeStringProtocol::Jim084)
-            .map_err(|error| crate::command::completion_from_cmd_error(self, error.into()))?;
+            .map_err(|error| {
+                if error.native_access_refusal().is_some() {
+                    return crate::command::completion_from_cmd_error(self, error.into());
+                }
+                let spelling = original.string_bytes();
+                self.variable_access_error_input(
+                    "set",
+                    tcl_syntax::naming::NativeVariableInputForm::Combined(&spelling),
+                    "variable isn't array",
+                )
+            })?;
         drop(self.store_original_named_variable(name.value(), updated)?);
         Ok(result.into_value())
     }

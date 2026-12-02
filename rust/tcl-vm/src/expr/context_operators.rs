@@ -116,18 +116,8 @@ fn native_num(dialect: NumericContext<'_>, value: &Value) -> Result<Num, TclErro
             .map_or_else(|| Num::Huge(integer), Num::Big));
     }
     let original = dialect.native_string_for_value(value)?;
-    let text = match std::str::from_utf8(input.input_bytes(&original)) {
-        Ok(text) => text,
-        Err(_) if input == number::NativeScalarNumericInputPolicy::NulTerminatedJim084 => {
-            return Err(TclError::new("non-numeric operand"));
-        }
-        Err(error) => {
-            return Err(tcl_syntax::raw_string::UnicodeAccessError {
-                valid_up_to: error.valid_up_to(),
-                error_len: error.error_len(),
-            }
-            .into());
-        }
+    let Ok(text) = std::str::from_utf8(input.input_bytes(&original)) else {
+        return Err(TclError::new("non-numeric operand"));
     };
     parsed_native_number(dialect, value, policy, text)
 }
@@ -460,7 +450,13 @@ fn context_operand_error(
                     errors::illegal_operand_message(description, &text, side, operator, release)
                         .into_bytes()
                 }
-                Err(error) => return error.into(),
+                Err(_) => errors::illegal_operand_message_bytes(
+                    description,
+                    &original,
+                    side,
+                    operator.as_bytes(),
+                    release,
+                ),
             }
         } else {
             errors::illegal_operand_message_bytes(

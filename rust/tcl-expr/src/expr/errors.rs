@@ -290,7 +290,7 @@ pub fn illegal_operand_message_bytes(
     output.extend_from_slice(desc.as_str().as_bytes());
     if release >= TclVersion::V9_0 && desc != OperandDesc::List {
         output.extend_from_slice(b" \"");
-        output.extend_from_slice(tcl_core_types::c_string_extent(value));
+        output.extend_from_slice(value);
         output.push(b'"');
     }
     output.extend_from_slice(b" as ");
