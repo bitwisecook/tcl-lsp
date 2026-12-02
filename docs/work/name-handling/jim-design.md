@@ -8,6 +8,19 @@ How Jim Tcl's own semantics are covered: references and garbage collection (`ref
 - `jim-own-surface.tclspec` gives every Jim-only command a release window, arity and hover.
 - The analyser accepts `jimtcl` and raises no false "unknown command" on Jim code.
 
+The LSP and editor settings select the `jim` environment through the same
+priority chain as other dialects. Jim-specific tests exercise an ordinary
+`.tcl` buffer with a live LSP settings change or a project `.tcl-lsp.ini`.
+Existing routes include the `tcl-jim` editor language, the dialect directive
+and the `jimsh` shebang. [Dialect selection contract](../../design/contracts/dialect-detection.md)
+
+The Jim class constructor produces an instance command that can dispatch a
+method through a variable. Preserve the constructor and selector relationship
+through binding and the diagnostic consumer so that this call site can be
+resolved. The existing full Jim LSP sample on `work` can still emit W307 at
+the instance call even after it selects the correct Jim environment.
+[Jim Tcl execution evidence](../../../evidence/tcl/jim-static-proc-and-object-dispatch.md)
+
 But the commands with scoping or lifetime effects (`local`, `upcall`, `ref` finalizers, statics, `alias`) carry no effect descriptors. So navigation sends a call to the wrong procedure under `local`, and the analyser reports false W210, W214 and W001 on correct Jim programs, one of them with a Rust `Debug` dump as its message.
 
 The VM and the runtime each contain about 12,000–14,000 lines of Jim-specific code, mostly parallel copies of each other. Neither exposes a Jim mode from its command line, and neither implements references, `collect`, `defer`, `curry` or `stackdump` (*read*). So no engine can be compared with jimsh today.
