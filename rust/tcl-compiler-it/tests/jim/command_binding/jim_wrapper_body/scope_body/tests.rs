@@ -19,7 +19,8 @@
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 
 fn analyse(source: &str, per_item: bool) -> AnalysisResult {
-    tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
     let mut analyser = Analyser::new();
     if per_item {
         analyser.analyse_per_item(source, "jim")

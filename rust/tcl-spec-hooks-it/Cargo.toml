@@ -32,6 +32,7 @@ authors.workspace = true
 [dev-dependencies]
 tcl-spec-hooks = { path = "../tcl-spec-hooks" }
 # Installs the shipped command surfaces before the first registry read.
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-engine-api = { path = "../tcl-engine-api" }

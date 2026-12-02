@@ -123,6 +123,7 @@ fn assert_the_explorer_folds(workspace: &Path) {
 /// nothing.
 #[test]
 fn the_completion_test_reaches_every_surface() {
+    crate::install_surfaces();
     let workspace = scratch_workspace("fixture", Some(TENANT_PACK));
     assert_the_explorer_folds(&workspace);
     let conditions = one_statement_per_spelling(|_, spelling| {

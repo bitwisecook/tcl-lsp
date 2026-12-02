@@ -111,7 +111,7 @@ impl LspWorker {
     #[must_use]
     pub fn new(post: js_sys::Function) -> Self {
         console_error_panic_hook::set_once();
-        tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+        tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM).expect("the shipped list with Jim's surface installs");
 
         let store = Arc::new(MemoryStore::new());
         let backend_store: Arc<dyn vfs::SourceStore> = store.clone();

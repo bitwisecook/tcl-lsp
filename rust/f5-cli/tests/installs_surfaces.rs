@@ -35,7 +35,6 @@ fn the_binary_installs_its_surfaces_before_reading_the_registry() {
     std::fs::copy(fixture, &probe).expect("copy the probe");
     let probe = probe.to_str().expect("a UTF-8 temporary path");
     let output = Command::new(env!("CARGO_BIN_EXE_f5-query"))
-        .env_remove("TCL_REGISTRY_TEST_INSTALL")
         .args(["validate", probe, "--format", "json"])
         .stdin(Stdio::null())
         .output()

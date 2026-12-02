@@ -97,3 +97,19 @@ pub fn expect_command_specs() -> Vec<CommandSpec> {
         wait::spec(),
     ]
 }
+
+/// The `expect` command surface.
+pub static SURFACE: crate::Surface = crate::Surface {
+    id: "expect",
+    label: "Expect",
+    blurb: "The Expect extension's spawn / expect / interact surface.",
+    source_dir: "rust/tcl-registry/src/commands/expect",
+    specs: crate::SpecSource::Built(expect_command_specs),
+    placement: crate::Placement::Layer(tcl_dialect::model::SurfaceLayer::Package("expect")),
+    views: &[],
+    hooks: &crate::HookTable::EMPTY,
+    document_grammar: None,
+    in_universe: true,
+    on_install: None,
+    cell: crate::SpecCell::new(),
+};

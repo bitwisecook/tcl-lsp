@@ -3,7 +3,7 @@
 Experiment for the two-halves TclOO model (MRO graph + object→class
 lattice). Design: `docs/design/analysis/name-resolution.md` §5.6. Prototype:
 `rust/tcl-compiler/src/analyser/class_lattice.rs` (not wired into shipping
-diagnostics). Harness: `rust/tcl-compiler/examples/mro_eval.rs`.
+diagnostics). Harness: `rust/tcl-compiler-it/examples/mro_eval.rs`.
 
 Reproduce:
 
@@ -13,17 +13,17 @@ experiments/corpus/fetch_corpus.sh
 CORPUS="experiments/corpus/georgtree experiments/corpus/adversarial \
         experiments/corpus/vendor experiments/corpus/repo-fixtures"
 # ⊤-rate + ablations + cost
-cargo run --release -p tcl-compiler --example mro_eval  -- $CORPUS
+cargo run --release -p tcl-compiler-it --example mro_eval  -- $CORPUS
 # W307/W308 delta (stderr) + labeling worksheet (stdout)
-cargo run --release -p tcl-compiler --example mro_delta -- $CORPUS \
+cargo run --release -p tcl-compiler-it --example mro_delta -- $CORPUS \
     > experiments/mro_eval/label_worksheet.csv
 # precision / recall from the hand-labeled ground truth
 python3 experiments/mro_eval/gen_labels.py   # → labeled_sample.csv
 python3 experiments/mro_eval/score_labels.py experiments/mro_eval/labeled_sample.csv
 # interprocedural ceiling + receiver taxonomy of the `unknown` ⊤ bucket
-cargo run --release -p tcl-compiler --example mro_interproc -- $CORPUS
+cargo run --release -p tcl-compiler-it --example mro_interproc -- $CORPUS
 # method-override frequency (sizes the rename-across-overrides feature)
-cargo run --release -p tcl-compiler --example mro_overrides -- $CORPUS
+cargo run --release -p tcl-compiler-it --example mro_overrides -- $CORPUS
 ```
 
 ## Hypothesis (restated)

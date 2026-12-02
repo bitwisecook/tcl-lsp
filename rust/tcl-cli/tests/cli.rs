@@ -230,3 +230,10 @@ fn diag_codes_by_file(out: &[u8]) -> Vec<(String, String)> {
         })
         .collect()
 }
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the surface set installs");
+}

@@ -141,6 +141,7 @@ fn opt_writes_no_literal_for_a_double_whose_spelling_does_not_read_back() {
 /// on 8.4, not the 18 of 8.5's spelling) — #2395.
 #[test]
 fn opt_spells_doubles_as_tcl_8_4_and_jim_do() {
+    crate::install_surfaces();
     let source = "puts [expr {1e-5 * 1}]\nset y [expr {1.0/3}]\nputs $y\nputs [string length $y]\n";
     let tcl84 = statements_of(&opt_under(source, "8.4"));
     let jim = statements_of(&opt_under_jim(source));
@@ -162,6 +163,7 @@ fn opt_spells_doubles_as_tcl_8_4_and_jim_do() {
 /// and folds as before under 9.0 and 9.1.
 #[test]
 fn opt_spells_no_double_where_the_script_sets_tcl_precision() {
+    crate::install_surfaces();
     let source = "set tcl_precision 6\nset a [expr {1.5 * 2}]\nputs $a\nputs [expr {1.0/3}]\n";
     for series in ["8.4", "8.5", "8.6"] {
         let optimised = statements_of(&opt_under(source, series));
@@ -193,6 +195,7 @@ fn opt_spells_no_double_where_the_script_sets_tcl_precision() {
 /// own runtime there; 8.6 onward print the digits, which the folder writes.
 #[test]
 fn opt_writes_no_literal_for_int64_min_where_the_release_prints_minus_eight() {
+    crate::install_surfaces();
     let source = "puts [expr {-9223372036854775807 - 1}]\n\
                   puts [string length [expr {~9223372036854775807}]]\n\
                   proc h {} {return [expr {int(-9223372036854775808.0)}]}\nputs [h]\n";
@@ -248,6 +251,7 @@ fn rewrite_behaves_alike(source: &str, series: &str, tclsh: &str) -> String {
 /// rewrite prints, and a release that has the construct still folds it.
 #[test]
 fn opt_folds_no_operator_or_function_the_release_lacks() {
+    crate::install_surfaces();
     // (expression, value, first release that has it)
     let cases = [
         ("2**3", "8", "8.5"),
@@ -288,6 +292,7 @@ fn opt_folds_no_operator_or_function_the_release_lacks() {
 /// the folder writes neither under Jim and still folds a double operand.
 #[test]
 fn opt_folds_no_integer_pow_under_jim() {
+    crate::install_surfaces();
     let optimised = statements_of(&opt_under_jim(
         "puts [expr {pow(2,3)}]\nputs [expr {pow(2,-1)}]\nputs [expr {pow(2.0,3)}]\n",
     ));

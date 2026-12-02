@@ -29,7 +29,7 @@ type Reader = BufReader<ReadHalf<DuplexStream>>;
 type Writer = WriteHalf<DuplexStream>;
 
 fn install() {
-    tcl_registry::install_shipped().expect("install shipped surfaces");
+    tcl_catalogue::install().expect("install shipped surfaces");
 }
 
 async fn send(writer: &mut Writer, message: &Value) {

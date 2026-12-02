@@ -346,6 +346,7 @@ mod tests {
 
     #[test]
     fn initialize_then_launch_stops_at_entry() {
+        crate::install_surfaces();
         let msgs = drive(&[
             req(1, "initialize", json!({})),
             req(2, "launch", json!({ "source": "set x 1\nset y 2\n" })),
@@ -362,6 +363,7 @@ mod tests {
 
     #[test]
     fn breakpoint_then_continue_stops_there_with_variables() {
+        crate::install_surfaces();
         let msgs = drive(&[
             req(1, "initialize", json!({})),
             req(
@@ -413,6 +415,7 @@ mod tests {
 
     #[test]
     fn continue_to_end_terminates() {
+        crate::install_surfaces();
         let msgs = drive(&[
             req(1, "initialize", json!({})),
             req(2, "launch", json!({ "source": "set x 1\n" })),

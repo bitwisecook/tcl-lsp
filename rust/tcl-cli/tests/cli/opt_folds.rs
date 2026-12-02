@@ -25,6 +25,7 @@ use super::*;
 /// is 3). A value reassigned on some path, or read through a trace, does not.
 #[test]
 fn opt_folds_a_builtin_over_a_folded_builtin_result() {
+    crate::install_surfaces();
     let fold = |source: &str| {
         String::from_utf8(run_tcl(&["opt", "--dialect", "tcl8.6", "--source", source]))
             .expect("utf-8 output")
@@ -55,6 +56,7 @@ fn opt_folds_a_builtin_over_a_folded_builtin_result() {
 /// be reported.
 #[test]
 fn opt_detects_the_irules_dialect_without_the_flag() {
+    crate::install_surfaces();
     let input = fixtures_dir().join("wordOperator.irule");
     let detected =
         String::from_utf8(run_tcl(&["opt", input.to_str().unwrap()])).expect("utf-8 output");
@@ -80,6 +82,7 @@ fn opt_detects_the_irules_dialect_without_the_flag() {
 /// (#2373); a stated dialect needs no note.
 #[test]
 fn opt_names_the_release_it_assumed_for_an_unstated_document() {
+    crate::install_surfaces();
     let source = "proc p {} {set s 1_000; if {$s == 1000} {puts yes} else {puts no}}";
     let assumed = tcl()
         .args(["opt", "--profile", "full", "--source", source])
@@ -135,6 +138,7 @@ fn opt_leaves_a_word_operator_alone_in_plain_tcl() {
 /// comment block, which cannot corrupt the script.
 #[test]
 fn opt_over_several_inputs_keeps_the_first_shebang_at_byte_zero() {
+    crate::install_surfaces();
     let out = String::from_utf8(run_tcl(&[
         "opt",
         "--source",
@@ -200,6 +204,7 @@ fn opt_does_not_fold_a_store_across_a_file_boundary() {
 /// samples are refreshed with it.
 #[test]
 fn samples_optimiser_profiles_are_regenerated() {
+    crate::install_surfaces();
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let input = root.join("samples/optimiser/input.tcl");
     let input = input.to_str().expect("the sample path is UTF-8");
@@ -287,6 +292,7 @@ fn opt_and_diag_decline_abs_of_the_most_negative_wide_in_every_dialect() {
 /// so those never fold it to `0`.
 #[test]
 fn opt_folds_the_wide_edges_only_where_the_release_computes_them() {
+    crate::install_surfaces();
     for (expr, widened) in [
         ("-(-9223372036854775808)", "9223372036854775808"),
         ("(-9223372036854775807 - 1) / -1", "9223372036854775808"),
@@ -318,6 +324,7 @@ fn opt_folds_the_wide_edges_only_where_the_release_computes_them() {
 /// 8.4.20 / 8.5.19 / 8.6.18 / 9.0.4 / 9.1.0 and jimsh 0.84.
 #[test]
 fn opt_folds_string_is_double_range_errors_per_release() {
+    crate::install_surfaces();
     for spelling in ["1e400", "-1e-400", "-strict 1e400", "4.9e-324"] {
         let program = format!("puts [string is double {spelling}]\n");
         for dialect in FOLD_DIALECTS {
@@ -346,6 +353,7 @@ fn opt_folds_string_is_double_range_errors_per_release() {
 /// `ARITH OVERFLOW` / `UNDERFLOW` there) while 8.5 onward read the value.
 #[test]
 fn opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal() {
+    crate::install_surfaces();
     for spelling in ["1.7976931348623157e308", "0e999", "0.0e-400", "Inf"] {
         let program = format!("puts [string is double {spelling}]\n");
         for dialect in [Some("tcl8.4"), Some("tcl9.0")] {

@@ -1100,3 +1100,19 @@ mod tests {
         );
     }
 }
+
+/// The `tcllib` command surface.
+pub static SURFACE: crate::Surface = crate::Surface {
+    id: "tcllib",
+    label: "Tcllib",
+    blurb: "The Tcllib collection: base64, cmdline, csv, json, md5, struct and the rest.",
+    source_dir: "rust/tcl-registry/src/commands/tcllib",
+    specs: crate::SpecSource::Built(tcllib_command_specs),
+    placement: crate::Placement::Base,
+    views: &[],
+    hooks: &crate::HookTable::EMPTY,
+    document_grammar: None,
+    in_universe: true,
+    on_install: None,
+    cell: crate::SpecCell::new(),
+};

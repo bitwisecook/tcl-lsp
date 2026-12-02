@@ -87,6 +87,7 @@ dependencies = [
  "serde_json",
  "tcl-bigip",
  "tcl-bigip-query",
+ "tcl-catalogue",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-lexer",
@@ -1173,6 +1174,13 @@ dependencies = [
  "tcl-lexer",
  "tcl-runtime-api",
  "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-catalogue"
+version = "0.1.0"
+dependencies = [
+ "tcl-registry",
 ]
 
 [[package]]

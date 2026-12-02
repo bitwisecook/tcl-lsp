@@ -24,6 +24,6 @@ static INSTALLED: OnceLock<()> = OnceLock::new();
 /// first registry read.
 pub fn install_surfaces() {
     INSTALLED.get_or_init(|| {
-        tcl_registry::install_shipped().expect("install shipped registry surfaces");
+        tcl_catalogue::install().expect("install shipped registry surfaces");
     });
 }

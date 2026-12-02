@@ -508,6 +508,7 @@ mod tests {
 
     #[test]
     fn tcl_bucket_dwarfs_the_old_hand_list_and_is_disjoint() {
+        crate::install_surfaces();
         // build_default already carries the Tk surface, so the plain-Tcl
         // profile's registry classifies the TK_AND_TCL union directly.
         let reg = registry_for(crate::environment::profile_for_dialect("tcl"));
@@ -532,6 +533,7 @@ mod tests {
 
     #[test]
     fn special_variable_highlights_follow_shared_dialect_catalogue() {
+        crate::install_surfaces();
         let tcl_providers = [SpecProvider::Core(Family::Tcl), SpecProvider::Package("Tk")];
         let tcl = variable_spellings(
             registry_for(crate::environment::profile_for_dialect("tcl")),
@@ -544,6 +546,7 @@ mod tests {
 
     #[test]
     fn irules_surface_exceeds_plain_tcl() {
+        crate::install_surfaces();
         // Loading the iRules dialect must add the F5 command surface on top of
         // core Tcl — the whole point of dialect scoping.
         let tcl_providers: &[SpecProvider] =
@@ -626,6 +629,7 @@ mod tests {
 
     #[test]
     fn committed_queries_match_generated() {
+        crate::install_surfaces();
         let root = repo_root();
         for (rel, content) in generated_files() {
             let path = root.join(&rel);
@@ -671,6 +675,7 @@ mod tests {
     /// fails here even if someone hand-edited the file to look plausible.
     #[test]
     fn committed_command_data_equals_live_registry() {
+        crate::install_surfaces();
         for Target { dir, id, profile } in targets() {
             let reg = registry_for(profile);
             let b = classify(

@@ -535,6 +535,7 @@ mod tests {
 
     #[test]
     fn minimise_variable_names_share_original_array_literal_and_unicode_geometry() {
+        crate::install_surfaces();
         // Source edit contract: naming.editor.original-variable-rename-lexical-geometry
         // docs/design/analysis/name-resolution-proofs/editor-original-variable-rename-lexical-geometry.md
         // These are CLI software controls, not native interpreter observations.
@@ -561,6 +562,7 @@ mod tests {
 
     #[test]
     fn minimise_variable_roles_follow_selected_renames_and_aliases() {
+        crate::install_surfaces();
         // Source edit contract: naming.editor.original-variable-rename-frame-currency
         // docs/design/analysis/name-resolution-proofs/editor-original-variable-rename-frame-currency.md
         let input = input_for("tcl8.6");
@@ -588,6 +590,7 @@ mod tests {
 
     #[test]
     fn minimise_variable_edits_refuse_missing_stale_and_colliding_inputs() {
+        crate::install_surfaces();
         // Source edit contract: naming.editor.original-variable-rename-frame-currency
         // docs/design/analysis/name-resolution-proofs/editor-original-variable-rename-frame-currency.md
         let input = input_for("tcl8.6");
@@ -615,6 +618,7 @@ mod tests {
 
     #[test]
     fn minimise_variable_edits_use_actual_availability_and_atomic_list_containers() {
+        crate::install_surfaces();
         // naming.compiler.original-analysis-metadata-context
         // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
         // Actual source roles and edits are tested; no body entry or runtime
@@ -634,6 +638,7 @@ mod tests {
 
     #[test]
     fn minimise_diagnostic_retains_supplied_input_across_reduction() {
+        crate::install_surfaces();
         // naming.compiler.original-analysis-metadata-context
         // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
         let input = input_for("tcl8.6");

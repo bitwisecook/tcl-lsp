@@ -33,6 +33,7 @@ authors.workspace = true
 tcl-cli-support = { path = "../tcl-cli-support" }
 # Installs the shipped command surfaces before the first registry read; the
 # registry core has no fallback of its own once the surfaces leave it.
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-dialect = { path = "../tcl-dialect" }
 

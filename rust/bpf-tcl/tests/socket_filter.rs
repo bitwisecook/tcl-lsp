@@ -31,6 +31,7 @@ fn run_src(src: &str, packet: &mut [u8]) -> u64 {
 
 #[test]
 fn accept_all_returns_packet_len() {
+    crate::install_surfaces();
     let mut pkt = vec![0u8; 64];
     assert_eq!(
         run_src("when SOCKET_FILTER { setbuf pkt ctx\n accept }\n", &mut pkt),
@@ -40,12 +41,14 @@ fn accept_all_returns_packet_len() {
 
 #[test]
 fn drop_all_returns_zero() {
+    crate::install_surfaces();
     let mut pkt = vec![0u8; 64];
     assert_eq!(run_src("drop\n", &mut pkt), 0);
 }
 
 #[test]
 fn arithmetic_verdict() {
+    crate::install_surfaces();
     // `accept {3 * 4 + 2}` → 14 (exercises Const/Bin/verdict end-to-end).
     let mut pkt = vec![0u8; 8];
     assert_eq!(
@@ -56,6 +59,7 @@ fn arithmetic_verdict() {
 
 #[test]
 fn signed_division_and_remainder_match_the_bpf_contract() {
+    crate::install_surfaces();
     let cases = [
         (-7_i64, 2_i64),
         (7, -2),
@@ -97,6 +101,7 @@ fn signed_division_and_remainder_match_the_bpf_contract() {
 
 #[test]
 fn signed_shift_and_32bit_widths() {
+    crate::install_surfaces();
     let mut pkt = vec![0u8; 8];
     // `>>` is arithmetic (sign-preserving): -8 >> 1 == -4.
     assert_eq!(
@@ -134,6 +139,7 @@ const BLOCK_SSH: &str = "when SOCKET_FILTER priority 50 {\n\
 
 #[test]
 fn block_ssh_drops_port_22() {
+    crate::install_surfaces();
     let mut pkt = vec![0u8; 40];
     // native-endian u16 at offset 36 == 22  →  bytes 0x16 0x00
     pkt[36] = 0x16;
@@ -143,6 +149,7 @@ fn block_ssh_drops_port_22() {
 
 #[test]
 fn block_ssh_accepts_port_80() {
+    crate::install_surfaces();
     let mut pkt = vec![0u8; 40];
     pkt[36] = 0x50; // 80
     pkt[37] = 0x00;
@@ -151,6 +158,7 @@ fn block_ssh_accepts_port_80() {
 
 #[test]
 fn block_ssh_drops_short_packet() {
+    crate::install_surfaces();
     // len (20) < 38  → drop before the load.
     let mut pkt = vec![0u8; 20];
     assert_eq!(run_src(BLOCK_SSH, &mut pkt), 0);
@@ -158,10 +166,17 @@ fn block_ssh_drops_short_packet() {
 
 #[test]
 fn example_programs_compile_and_run() {
+    crate::install_surfaces();
     // The shipped example files compile and run.
     let accept = include_str!("progs/accept-all.bpftcl");
     let drop = include_str!("progs/drop-all.bpftcl");
     let mut pkt = vec![0u8; 100];
     assert_eq!(run_src(accept, &mut pkt), 100);
     assert_eq!(run_src(drop, &mut pkt), 0);
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

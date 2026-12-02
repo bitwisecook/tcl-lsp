@@ -117,6 +117,7 @@ fn assert_editor_and_trait_reference(first: &Value) {
 /// real contract payload, so this needs `node` and no browser.
 #[test]
 fn post_ssa_card_words_selected_facts_and_lists_selections() {
+    crate::install_surfaces();
     if Command::new("node").arg("--version").output().is_err() {
         skip("`node` is not on PATH");
         return;
@@ -579,6 +580,7 @@ fn assert_empty_actual_cu_views(rendered: &Value, fields: [&str; 9]) {
 /// This drives the shipped JavaScript in Node's DOM stand-in, not a browser.
 #[test]
 fn retained_source_unavailable_payload_renders_without_empty_success_claims() {
+    crate::install_surfaces();
     // naming.source.retained-explorer-consumers
     // docs/design/analysis/name-resolution-proofs/retained-explorer-consumers.md
     if Command::new("node").arg("--version").output().is_err() {
@@ -669,6 +671,7 @@ fn retained_source_unavailable_payload_renders_without_empty_success_claims() {
 /// shipped core renderers and both shell hooks/counts. The DOM is a stand-in.
 #[test]
 fn remaining_actual_cu_unavailable_payload_renders_all_retained_views() {
+    crate::install_surfaces();
     // naming.source.retained-explorer-consumers
     // docs/design/analysis/name-resolution-proofs/retained-explorer-consumers.md
     if Command::new("node").arg("--version").output().is_err() {

@@ -1304,6 +1304,7 @@ mod tests {
     /// -profile` (TIP 656) drifted exactly this way and was found by hand.
     #[test]
     fn native_floor_rows_do_not_erase_other_authored_option_tables() {
+        crate::install_surfaces();
         for (command, option) in [
             ("interp", "-safe"),
             ("interp", "-unwind"),
@@ -1320,6 +1321,7 @@ mod tests {
 
     #[test]
     fn jim_only_option_cannot_satisfy_a_missing_c_option_declaration() {
+        crate::install_surfaces();
         static JIM_OPTION: &[OptionSpec] = &[OptionSpec {
             name: "-safe",
             value: tcl_registry::hover::OptionValue::flag(),
@@ -1362,6 +1364,7 @@ mod tests {
 
     #[test]
     fn probe_options_exist_in_registry() {
+        crate::install_surfaces();
         let findings = cross_check();
         assert!(
             findings.is_empty(),
@@ -1378,6 +1381,7 @@ mod tests {
     /// stay declared in the registry.
     #[test]
     fn fconfigure_profile_is_declared() {
+        crate::install_surfaces();
         let names = registry_option_names("fconfigure").expect("fconfigure is a registry command");
         assert!(
             names.contains(&"-profile"),
@@ -1408,6 +1412,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_distinguishes_declared_absent_and_unknown() {
+        crate::install_surfaces();
         let declared = registry_option_names("lsearch").expect("lsearch is a registry command");
         assert!(declared.contains(&"-stride"), "declared option is visible");
         assert!(
@@ -1424,6 +1429,7 @@ mod tests {
     /// the `fconfigure -profile` shape — is reported, naming the site.
     #[test]
     fn undeclared_option_is_flagged() {
+        crate::install_surfaces();
         let probes: &[Row] = &[("fconfigure", None, "-tip999", "fconfigure stdin -tip999 1")];
         let findings = cross_check_tables(probes, &[]);
         assert_eq!(
@@ -1439,6 +1445,7 @@ mod tests {
     /// distinct finding from a missing option.
     #[test]
     fn unknown_command_is_flagged() {
+        crate::install_surfaces();
         let probes: &[Row] = &[("no_such_command_42", None, "-x", "no_such_command_42 -x")];
         assert_eq!(
             cross_check_tables(probes, &[]),
@@ -1451,6 +1458,7 @@ mod tests {
     /// A waiver silences its own site and nothing else.
     #[test]
     fn waiver_silences_only_its_own_site() {
+        crate::install_surfaces();
         let probes: &[Row] = &[
             ("fconfigure", None, "-tip999", "fconfigure stdin -tip999 1"),
             ("fconfigure", None, "-tip998", "fconfigure stdin -tip998 1"),
@@ -1468,6 +1476,7 @@ mod tests {
     /// outlive the debt it tracks.
     #[test]
     fn stale_waiver_is_flagged() {
+        crate::install_surfaces();
         let probes: &[Row] = &[(
             "fconfigure",
             None,
@@ -1501,6 +1510,7 @@ mod tests {
     /// `scan` subcommand, `encoding -profile` on `encoding convertfrom`.
     #[test]
     fn subcommand_options_are_folded_in() {
+        crate::install_surfaces();
         let clock = registry_option_names("clock").expect("clock is a registry command");
         assert!(clock.contains(&"-format"));
         let encoding = registry_option_names("encoding").expect("encoding is a registry command");

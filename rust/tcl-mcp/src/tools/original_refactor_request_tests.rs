@@ -67,6 +67,7 @@ fn datagroup_analysis(
 
 #[test]
 fn original_datagroup_tool_advice_keeps_actual_output_availability_and_selected_horizons() {
+    crate::install_surfaces();
     // naming.consumer.original-mcp-refactor-context
     // docs/design/analysis/name-resolution-proofs/original-mcp-refactor-context.md
     let source = "if {$x eq {one}} {set answer FIRST} elseif {$x eq {two}} {set answer SECOND}";
@@ -126,6 +127,7 @@ choose {puts SAME} elseif {$x eq {two}} {puts SAME}";
 
 #[test]
 fn original_datagroup_tool_advice_refuses_missing_stale_foreign_and_unavailable_owners() {
+    crate::install_surfaces();
     // naming.consumer.original-mcp-refactor-context
     // docs/design/analysis/name-resolution-proofs/original-mcp-refactor-context.md
     let source = "if {$x eq {one}} {set answer FIRST} elseif {$x eq {two}} {set answer SECOND}";
@@ -155,6 +157,7 @@ fn original_datagroup_tool_advice_refuses_missing_stale_foreign_and_unavailable_
 // docs/design/analysis/name-resolution-proofs/original-mcp-refactor-context.md
 #[test]
 fn original_refactor_requests_do_not_replace_native_or_vendor_policy_with_irules() {
+    crate::install_surfaces();
     let source = "switch -- $value { a {set result 1} b {set result 2} }";
     for dialect in ["tcl8.6", "tcl9.0", "jimtcl", "f5-irules", "f5-tmsh"] {
         let args = json!({"source":source,"dialect":dialect,"line":0,"character":0,
@@ -177,6 +180,7 @@ fn original_refactor_requests_do_not_replace_native_or_vendor_policy_with_irules
 
 #[test]
 fn original_code_action_responses_retain_disabled_rewrite_obligations() {
+    crate::install_surfaces();
     // Implementation contract: naming.consumer.original-mcp-refactor-context
     // docs/design/analysis/name-resolution-proofs/original-mcp-refactor-context.md
     // A read trace observes how often the subject is read, so the chain
@@ -209,6 +213,7 @@ fn original_code_action_responses_retain_disabled_rewrite_obligations() {
 // docs/design/analysis/name-resolution-proofs/original-mcp-refactor-context.md
 #[test]
 fn original_refactor_requests_use_the_selected_analysis_for_shadowed_heads() {
+    crate::install_surfaces();
     let source = "proc expr {value} {return $value}\nexpr $x + 1\n";
     let args = json!({"source":source,"dialect":"tcl8.6","line":1,"character":2});
     let result = brace_expr(&args);

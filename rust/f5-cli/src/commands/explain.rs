@@ -562,6 +562,7 @@ mod source_event_tests {
     // naming.consumer.original-irules-source-context
     // docs/design/analysis/name-resolution-proofs/original-irules-source-context.md
     fn source_event_report_separates_owned_empty_and_unavailable() {
+        crate::install_surfaces();
         assert_eq!(
             source_event_summary(tcl_irules::IrulesWhenSourceInventory::Unavailable),
             "(event inventory unavailable)"

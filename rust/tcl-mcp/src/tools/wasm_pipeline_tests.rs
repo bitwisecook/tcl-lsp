@@ -20,6 +20,7 @@ use super::*;
 
 #[test]
 fn compile_tool_uses_canonical_semantic_plan_without_backend_parameter() {
+    crate::install_surfaces();
     let schema = tool_schemas()
         .into_iter()
         .find(|(name, _, _)| *name == "compile_wasm")

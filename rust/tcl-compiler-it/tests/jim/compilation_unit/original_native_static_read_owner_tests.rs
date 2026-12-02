@@ -19,7 +19,8 @@
 use tcl_compiler::analyser::Analyser;
 
 fn reads(source: &str, per_item: bool) -> Vec<String> {
-    tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
     let mut analyser = Analyser::new();
     let result = if per_item {
         analyser.analyse_per_item(source, "jim")
@@ -36,7 +37,8 @@ fn reads(source: &str, per_item: bool) -> Vec<String> {
 
 #[test]
 fn native_static_read_receipt_keeps_the_current_unit_allocation_owner() {
-    tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
     let mut analyser = Analyser::new();
     for (source, expected) in [
         ("proc f {} {{n 0}} {return $n}; f", vec![]),

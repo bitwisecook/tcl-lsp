@@ -18,7 +18,8 @@
 
 #[test]
 fn jim_wrapper_body_keeps_a_distinct_opaque_future_world() {
-    tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
     let source = "class Point {x 0}; Point method m {arg} {missing_jim_method $arg $self}";
     let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "jim");
     let bindings = analysis
@@ -56,7 +57,8 @@ fn jim_wrapper_body_keeps_a_distinct_opaque_future_world() {
 
 #[test]
 fn jim_wrapper_namespace_follows_both_published_procedure_keys() {
-    tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
     let source = "class n::C {}; n::C method {m::k} {} {missing_jim_method}";
     let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "jim");
     let bindings = analysis
@@ -78,7 +80,8 @@ fn jim_wrapper_namespace_follows_both_published_procedure_keys() {
 
 #[test]
 fn jim_wrapper_does_not_borrow_computed_or_recooked_body_geometry() {
-    tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
     for source in [
         "set body {missing_jim_method}; class C {}; C method m {} $body",
         "class C {}; C method m {} \"missing_jim_method\\n\"",

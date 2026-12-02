@@ -531,3 +531,19 @@ mod tests {
         );
     }
 }
+
+/// The `ticklecharts` command surface.
+pub static SURFACE: crate::Surface = crate::Surface {
+    id: "ticklecharts",
+    label: "ticklecharts",
+    blurb: "The ticklecharts ECharts binding.",
+    source_dir: "rust/tcl-registry/src/commands/ticklecharts",
+    specs: crate::SpecSource::Built(ticklecharts_command_specs),
+    placement: crate::Placement::Base,
+    views: &[],
+    hooks: &crate::HookTable::EMPTY,
+    document_grammar: None,
+    in_universe: true,
+    on_install: None,
+    cell: crate::SpecCell::new(),
+};

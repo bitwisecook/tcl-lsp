@@ -40,7 +40,7 @@ fn production_consumers_call_the_canonical_codegen_api() {
         "rust/tcl-fuzz/src/wasm.rs",
         "rust/tcl-fuzz/src/wasm_diff.rs",
         "rust/tcl-mcp/src/tools.rs",
-        "rust/tcl-codegen/examples/emit_wasm.rs",
+        "rust/tcl-codegen-it/examples/emit_wasm.rs",
     ] {
         let contents = source(&root, relative);
         assert!(

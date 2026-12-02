@@ -51,6 +51,7 @@ const SSH_FILTER: &str = "profile ipv4_tcp\n\
 
 #[test]
 fn ipv4_tcp_drops_ssh() {
+    crate::install_surfaces();
     let mut pkt = frame();
     pkt[23] = 6; // IPPROTO_TCP
     // dport 22 in network order (big-endian), as a real TCP header carries it.
@@ -61,6 +62,7 @@ fn ipv4_tcp_drops_ssh() {
 
 #[test]
 fn ipv4_tcp_passes_http() {
+    crate::install_surfaces();
     let mut pkt = frame();
     pkt[23] = 6; // IPPROTO_TCP
     // dport 80 in network order.
@@ -71,6 +73,7 @@ fn ipv4_tcp_passes_http() {
 
 #[test]
 fn ipv4_tcp_passes_non_tcp() {
+    crate::install_surfaces();
     let mut pkt = frame();
     pkt[23] = 17; // IPPROTO_UDP — bails before the tcp_dport load
     assert_eq!(run(SSH_FILTER, &mut pkt), 2); // XDP_PASS
@@ -99,6 +102,7 @@ const USER_PROFILE_LE: &str = "profile myproto {\n\
 
 #[test]
 fn user_profile_field_drops() {
+    crate::install_surfaces();
     let mut pkt = frame();
     // 8080 = 0x1f90 in network order.
     pkt[36] = 0x1f;
@@ -108,6 +112,7 @@ fn user_profile_field_drops() {
 
 #[test]
 fn user_profile_field_passes() {
+    crate::install_surfaces();
     let mut pkt = frame();
     pkt[36] = 0x00; // 80 in network order
     pkt[37] = 0x50;
@@ -116,6 +121,7 @@ fn user_profile_field_passes() {
 
 #[test]
 fn user_profile_little_endian_field() {
+    crate::install_surfaces();
     // The same value, little-endian bytes, matched by an `le` field.
     let mut pkt = frame();
     pkt[36] = 0x90; // 8080 = 0x1f90, little-endian
@@ -125,6 +131,7 @@ fn user_profile_little_endian_field() {
 
 #[test]
 fn profile_body_rejects_non_field_statement() {
+    crate::install_surfaces();
     // A user profile body is a pure declaration list — a stray command is
     // rejected, not silently dropped.
     let src = "profile p { field a 0 16\n setint x 5 }\nwhen XDP { pass }\n";
@@ -134,19 +141,28 @@ fn profile_body_rejects_non_field_statement() {
 
 #[test]
 fn unknown_profile_rejected() {
+    crate::install_surfaces();
     let err = compile_module("profile nosuchproto\nwhen XDP { pass }\n").unwrap_err();
     assert_eq!(err.code, BpfDiag::BadProfile);
 }
 
 #[test]
 fn two_profiles_rejected() {
+    crate::install_surfaces();
     let err = compile_module("profile ipv4\nprofile tcp\nwhen XDP { pass }\n").unwrap_err();
     assert_eq!(err.code, BpfDiag::BadProfile);
 }
 
 #[test]
 fn bad_field_width_rejected() {
+    crate::install_surfaces();
     let src = "profile p { field weird 36 12 }\nwhen XDP { pass }\n";
     let err = compile_module(src).unwrap_err();
     assert_eq!(err.code, BpfDiag::BadProfile);
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

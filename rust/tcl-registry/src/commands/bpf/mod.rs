@@ -150,3 +150,19 @@ mod tests {
         assert!(reg.known_in_any_dialect("pktlen"));
     }
 }
+
+/// The `bpf` command surface.
+pub static SURFACE: crate::Surface = crate::Surface {
+    id: "bpf",
+    label: "BPF-Tcl",
+    blurb: "The BPF-Tcl packet-filter dialect.",
+    source_dir: "rust/tcl-registry/src/commands/bpf",
+    specs: crate::SpecSource::Built(bpf_command_specs),
+    placement: crate::Placement::Layer(tcl_dialect::model::SurfaceLayer::Package("bpf")),
+    views: &[],
+    hooks: &crate::HookTable::EMPTY,
+    document_grammar: None,
+    in_universe: true,
+    on_install: None,
+    cell: crate::SpecCell::new(),
+};

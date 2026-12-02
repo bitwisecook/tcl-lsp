@@ -25,6 +25,7 @@ const GHOST_SEPARATOR_IRULE: &str =
 
 #[test]
 fn the_format_tool_formats_under_the_requested_dialect() {
+    crate::install_surfaces();
     // `format_source` must project the tool's resolved dialect onto the
     // formatter config, not start from `FormatterConfig::default()`,
     // which would tokenise an iRule with the Tcl 9 lexer.

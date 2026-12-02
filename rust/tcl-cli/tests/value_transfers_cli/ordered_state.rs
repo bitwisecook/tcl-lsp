@@ -45,6 +45,7 @@ fn explore_sccp_prints_the_ordered_state() {
 /// the route the command was run on, `catch-protected`, answering `evaluated`.
 #[test]
 fn explore_sccp_prints_what_a_catch_completed_with() {
+    crate::install_surfaces();
     let text = run_tcl(&[
         "explore",
         "--source",
@@ -69,6 +70,7 @@ fn explore_sccp_prints_what_a_catch_completed_with() {
 /// after one, each printing under tclsh 8.4 to 9.1 what the original prints.
 #[test]
 fn opt_forwards_what_a_nested_catch_completed_with() {
+    crate::install_surfaces();
     let programs = [
         (
             "proc p {} {\n    set c [catch {error boom} m]\n    puts \"$c|$m\"\n}\np\n",
@@ -110,6 +112,7 @@ fn opt_forwards_what_a_nested_catch_completed_with() {
 /// `x#2` as 2, where the state after the script would give 3.
 #[test]
 fn explore_sccp_prints_what_a_flattened_catch_returned() {
+    crate::install_surfaces();
     let result = run_tcl(&[
         "explore",
         "--source",
@@ -183,6 +186,7 @@ fn opt_keeps_the_store_a_flattened_catch_returns() {
 /// after the expression are the proved values, and the error path's is not.
 #[test]
 fn opt_prints_what_tclsh_prints_for_the_seven_ordered_state_programs() {
+    crate::install_surfaces();
     let expressions = [
         ("{$x + [incr x] + $x}", "5", "2"),
         ("{0 && [incr x]}", "0", "1"),
@@ -268,6 +272,7 @@ fn explore_sccp_prints_what_an_unset_stores_before_its_error() {
 /// error after one store, the write of 2 — and so `x` after the `catch`.
 #[test]
 fn explore_sccp_prints_x_exact_on_the_error_path() {
+    crate::install_surfaces();
     let text = run_tcl(&[
         "explore",
         "--source",

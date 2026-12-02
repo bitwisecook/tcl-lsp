@@ -338,6 +338,7 @@ dependencies = [
  "tcl-bigip",
  "tcl-bigip-io",
  "tcl-bigip-query",
+ "tcl-catalogue",
  "tcl-compiler",
  "tcl-diagram",
  "tcl-dialect",
@@ -443,6 +444,7 @@ version = "0.1.0"
 dependencies = [
  "bpf-tcl-codegen",
  "bpf-tcl-ir",
+ "tcl-catalogue",
  "tcl-lexer",
  "tcl-registry",
 ]
@@ -462,6 +464,7 @@ version = "0.1.0"
 dependencies = [
  "bpf-tcl-codegen",
  "bpf-tcl-ir",
+ "tcl-catalogue",
  "tcl-core-types",
  "tcl-registry",
 ]
@@ -483,6 +486,7 @@ name = "bpf-tcl-ir-it"
 version = "0.1.0"
 dependencies = [
  "bpf-tcl-ir",
+ "tcl-catalogue",
  "tcl-compiler",
  "tcl-dialect",
  "tcl-lexer",
@@ -1500,6 +1504,7 @@ dependencies = [
  "tcl-bigip",
  "tcl-bigip-io",
  "tcl-bigip-query",
+ "tcl-catalogue",
  "tcl-cli-support",
  "tcl-dialect",
  "tcl-f5mku",
@@ -1532,6 +1537,7 @@ version = "0.1.0"
 dependencies = [
  "f5-xc",
  "serde_json",
+ "tcl-catalogue",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -4440,7 +4446,9 @@ dependencies = [
 name = "tcl-bigip-it"
 version = "0.1.0"
 dependencies = [
+ "serde_json",
  "tcl-bigip",
+ "tcl-catalogue",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
@@ -4480,6 +4488,7 @@ dependencies = [
  "tcl-bigip",
  "tcl-bigip-query",
  "tcl-bigip-schema",
+ "tcl-catalogue",
  "tcl-registry",
 ]
 
@@ -4513,6 +4522,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-catalogue"
+version = "0.1.0"
+dependencies = [
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-cli"
 version = "0.1.0"
 dependencies = [
@@ -4524,6 +4540,7 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
+ "tcl-catalogue",
  "tcl-cli-support",
  "tcl-codegen",
  "tcl-compiler",
@@ -4570,6 +4587,7 @@ dependencies = [
 name = "tcl-cli-support-it"
 version = "0.1.0"
 dependencies = [
+ "tcl-catalogue",
  "tcl-cli-support",
  "tcl-dialect",
  "tcl-registry",
@@ -4619,6 +4637,7 @@ name = "tcl-codegen-it"
 version = "0.1.0"
 dependencies = [
  "tcl-bytecode",
+ "tcl-catalogue",
  "tcl-codegen",
  "tcl-compiler",
  "tcl-core-types",
@@ -4677,6 +4696,7 @@ dependencies = [
  "rustc-hash",
  "serde_json",
  "tcl-bytecode",
+ "tcl-catalogue",
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
@@ -4718,6 +4738,7 @@ dependencies = [
 name = "tcl-cshim-it"
 version = "0.1.0"
 dependencies = [
+ "tcl-catalogue",
  "tcl-core-types",
  "tcl-cshim",
  "tcl-dialect",
@@ -4736,6 +4757,7 @@ version = "0.1.0"
 dependencies = [
  "serde_json",
  "tcl-bytecode",
+ "tcl-catalogue",
  "tcl-codegen",
  "tcl-compiler",
  "tcl-dialect",
@@ -4765,6 +4787,7 @@ name = "tcl-diagram-it"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "tcl-catalogue",
  "tcl-compiler",
  "tcl-diagram",
  "tcl-dialect",
@@ -4809,6 +4832,7 @@ dependencies = [
 name = "tcl-engine-tclvm-it"
 version = "0.1.0"
 dependencies = [
+ "tcl-catalogue",
  "tcl-dialect",
  "tcl-engine-api",
  "tcl-engine-tclvm",
@@ -4854,6 +4878,7 @@ name = "tcl-explorer-it"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "tcl-catalogue",
  "tcl-dialect",
  "tcl-explorer",
  "tcl-lexer",
@@ -4893,6 +4918,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tcl-bytecode",
+ "tcl-catalogue",
  "tcl-codegen",
  "tcl-compiler",
  "tcl-dialect",
@@ -4949,6 +4975,7 @@ dependencies = [
 name = "tcl-irule-test-it"
 version = "0.1.0"
 dependencies = [
+ "tcl-catalogue",
  "tcl-cmd-core",
  "tcl-codegen",
  "tcl-dialect",
@@ -4982,6 +5009,7 @@ name = "tcl-irules-it"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "tcl-catalogue",
  "tcl-compiler",
  "tcl-dialect",
  "tcl-irules",
@@ -5039,6 +5067,7 @@ dependencies = [
  "regex",
  "rustc-hash",
  "serde_json",
+ "tcl-catalogue",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -5069,7 +5098,6 @@ dependencies = [
  "tcl-lexer",
  "tcl-lsp-core",
  "tcl-registry",
- "tcl-source",
  "tcl-syntax",
  "tcl-test-support",
 ]
@@ -5082,6 +5110,7 @@ dependencies = [
  "salsa",
  "serde_json",
  "tcl-bytecode",
+ "tcl-catalogue",
  "tcl-compiler",
  "tcl-dialect",
  "tcl-lexer",
@@ -5090,6 +5119,7 @@ dependencies = [
  "tcl-native-model",
  "tcl-registry",
  "tcl-runtime-api",
+ "tcl-source",
  "tcl-spectcl",
  "tcl-syntax",
  "tcl-test-support",
@@ -5110,6 +5140,7 @@ dependencies = [
  "sha2 0.11.3",
  "tcl-bigip",
  "tcl-bigip-query",
+ "tcl-catalogue",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-diagram",
@@ -5138,6 +5169,7 @@ name = "tcl-lsp-server-it"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "tcl-catalogue",
  "tcl-core-types",
  "tcl-lsp-core",
  "tcl-lsp-server",
@@ -5156,6 +5188,7 @@ dependencies = [
  "rmcp",
  "serde_json",
  "tcl-bigip",
+ "tcl-catalogue",
  "tcl-cli",
  "tcl-cli-support",
  "tcl-codegen",
@@ -5287,6 +5320,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-registry-it"
+version = "0.1.0"
+dependencies = [
+ "tcl-catalogue",
+ "tcl-cmd-core",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-syntax",
+ "tcl-test-support",
+]
+
+[[package]]
 name = "tcl-runtime"
 version = "0.1.0"
 dependencies = [
@@ -5294,6 +5341,7 @@ dependencies = [
  "crc32fast",
  "flate2",
  "tcl-bytecode-tables",
+ "tcl-catalogue",
  "tcl-cmd-core",
  "tcl-core-types",
  "tcl-dialect",
@@ -5362,6 +5410,7 @@ dependencies = [
 name = "tcl-spec-hooks-it"
 version = "0.1.0"
 dependencies = [
+ "tcl-catalogue",
  "tcl-compiler",
  "tcl-dialect",
  "tcl-engine-api",
@@ -5394,6 +5443,7 @@ name = "tcl-spec-studio-it"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "tcl-catalogue",
  "tcl-compiler",
  "tcl-dialect",
  "tcl-lexer",
@@ -5431,12 +5481,14 @@ dependencies = [
 name = "tcl-spectcl-it"
 version = "0.1.0"
 dependencies = [
+ "tcl-catalogue",
  "tcl-codegen",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-engine-api",
  "tcl-engine-tclvm",
+ "tcl-lexer",
  "tcl-lsp-core",
  "tcl-native-model",
  "tcl-pkg-model",
@@ -5548,6 +5600,7 @@ name = "tcl-vm-cli"
 version = "0.1.0"
 dependencies = [
  "tcl-bytecode",
+ "tcl-catalogue",
  "tcl-codegen",
  "tcl-compiler",
  "tcl-cshim",
@@ -5567,6 +5620,7 @@ version = "0.1.0"
 dependencies = [
  "serde_json",
  "tcl-bytecode",
+ "tcl-catalogue",
  "tcl-cmd-core",
  "tcl-codegen",
  "tcl-compiler",
@@ -6807,6 +6861,7 @@ dependencies = [
  "tcl-bigip",
  "tcl-bigip-query",
  "tcl-bigip-schema",
+ "tcl-catalogue",
  "tcl-cli-support",
  "tcl-compiler",
  "tcl-core-types",
@@ -6831,6 +6886,7 @@ dependencies = [
  "anyhow",
  "clap",
  "regex",
+ "tcl-catalogue",
  "tcl-dialect",
  "tcl-host-native",
  "tcl-registry",

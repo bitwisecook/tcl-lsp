@@ -49,6 +49,7 @@ tcl-syntax = { path = "../tcl-syntax" }
 tcl-vm = { path = "../tcl-vm" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-codegen = { path = "../tcl-codegen" }
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-bytecode = { path = "../tcl-bytecode" }
 serde_json = { version = "1", features = ["preserve_order"] }

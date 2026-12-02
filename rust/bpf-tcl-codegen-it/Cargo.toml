@@ -34,6 +34,7 @@ bpf-tcl-codegen = { path = "../bpf-tcl-codegen" }
 bpf-tcl-ir = { path = "../bpf-tcl-ir" }
 tcl-core-types = { path = "../tcl-core-types" }
 # Installs the shipped command surfaces before the first registry read.
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 
 [lints]

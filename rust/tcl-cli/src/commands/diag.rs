@@ -735,6 +735,7 @@ mod original_document_signature_tests {
 
     #[test]
     fn cli_cross_file_procedure_discovery_keeps_the_document_bom_and_body_purpose() {
+        crate::install_surfaces();
         // naming.source.original-configured-script-completeness
         // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
         // Actual CLI discovery adapter; no interprocedural fold or interpreter execution claim.

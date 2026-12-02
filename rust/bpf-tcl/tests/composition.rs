@@ -76,6 +76,7 @@ when XDP priority 20 {
 
 #[test]
 fn early_deny_handler_terminates_the_chain() {
+    crate::install_surfaces();
     // Port 22 is blocked: the priority-10 handler drops and the chain stops
     // there — the audit handler never decides.
     let result = run_chain(DENY_THEN_AUDIT, &frame_with_dport(22));
@@ -90,6 +91,7 @@ fn early_deny_handler_terminates_the_chain() {
 
 #[test]
 fn continuation_reaches_the_later_handler() {
+    crate::install_surfaces();
     // Port 80 is allowed: the priority-10 handler yields `next`, so the
     // priority-20 audit handler decides (pass).
     let result = run_chain(DENY_THEN_AUDIT, &frame_with_dport(80));
@@ -104,6 +106,7 @@ fn continuation_reaches_the_later_handler() {
 
 #[test]
 fn all_next_falls_through_to_the_event_default() {
+    crate::install_surfaces();
     // Both handlers continue: composition yields Default, and the event schema
     // says XDP defaults to pass.
     let src = "\
@@ -121,6 +124,7 @@ when XDP priority 20 { next }
 
 #[test]
 fn composition_order_is_priority_not_source_order() {
+    crate::install_surfaces();
     // Declared audit-first in source, but priority puts deny first; a blocked
     // port must still be denied by the lower-priority handler.
     let src = "\
@@ -145,4 +149,10 @@ when XDP priority 10 {
             verdict: XDP_DROP
         }
     );
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

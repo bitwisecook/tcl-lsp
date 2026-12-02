@@ -25,3 +25,10 @@ mod explorer_gui;
 mod pkg_build;
 mod pkg_verbs;
 mod spec_verbs;
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the surface set installs");
+}

@@ -115,3 +115,21 @@ pub fn spectcl_command_specs() -> Vec<CommandSpec> {
     specs.extend(properties::specs());
     specs
 }
+
+// The DSLs' statement words are ordinary English nouns outside a pack body,
+// so they are not counted as commands of some other dialect.
+/// The `spectcl` command surface.
+pub static SURFACE: crate::Surface = crate::Surface {
+    id: "spectcl",
+    label: "SpecTcl",
+    blurb: "The .tclspec authoring DSL's own declaration words.",
+    source_dir: "rust/tcl-registry/src/commands/spectcl",
+    specs: crate::SpecSource::Built(spectcl_command_specs),
+    placement: crate::Placement::Layer(tcl_dialect::model::SurfaceLayer::Package("spectcl")),
+    views: &[],
+    hooks: &crate::HookTable::EMPTY,
+    document_grammar: Some(&crate::definer::SPECTCL_DOCUMENT_GRAMMAR),
+    in_universe: false,
+    on_install: None,
+    cell: crate::SpecCell::new(),
+};

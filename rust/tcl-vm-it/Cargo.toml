@@ -45,6 +45,7 @@ tcl-dialect = { path = "../tcl-dialect" }
 tcl-host-native = { path = "../tcl-host-native" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-platform = { path = "../tcl-platform" }
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-native-model = { path = "../tcl-native-model" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }

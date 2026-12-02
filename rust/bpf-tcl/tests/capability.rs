@@ -36,6 +36,7 @@ fn verdict(src: &str, len: usize) -> u64 {
 
 #[test]
 fn deny_unused_verb_compiles() {
+    crate::install_surfaces();
     // `map_set` is denied but never used — the program is fine.
     let src = "deny map_set\n\
         when SOCKET_FILTER {\n\
@@ -48,6 +49,7 @@ fn deny_unused_verb_compiles() {
 
 #[test]
 fn deny_used_verb_rejected() {
+    crate::install_surfaces();
     let src = "deny map_set\n\
         when SOCKET_FILTER {\n\
             map ctr hash 8 8 16\n\
@@ -61,6 +63,7 @@ fn deny_used_verb_rejected() {
 
 #[test]
 fn deny_can_forbid_a_verdict() {
+    crate::install_surfaces();
     // A profile that may inspect but never drop.
     let src = "deny drop\n\
         when SOCKET_FILTER { drop }\n";
@@ -72,6 +75,7 @@ fn deny_can_forbid_a_verdict() {
 
 #[test]
 fn allow_lists_the_only_gated_verbs() {
+    crate::install_surfaces();
     // Only `map_get` is allowed; `map_set` (a gated verb) is therefore denied.
     let src = "allow map_get\n\
         when SOCKET_FILTER {\n\
@@ -86,6 +90,7 @@ fn allow_lists_the_only_gated_verbs() {
 
 #[test]
 fn allow_permits_listed_verbs_and_verdicts() {
+    crate::install_surfaces();
     // `load16`/`map_get` listed; `map` decl + `setbuf`/`setint` are structural;
     // `accept` is a verdict — all permitted.
     let src = "allow map_get load16\n\
@@ -104,6 +109,7 @@ fn allow_permits_listed_verbs_and_verdicts() {
 
 #[test]
 fn template_cannot_smuggle_a_denied_verb() {
+    crate::install_surfaces();
     // The `use` splices in `map_set`, which the post-expansion check catches.
     let src = "deny map_set\n\
         template sneaky {} {\n\
@@ -117,6 +123,7 @@ fn template_cannot_smuggle_a_denied_verb() {
 
 #[test]
 fn profile_field_read_is_governed_as_a_load() {
+    crate::install_surfaces();
     // `tcp_dport` expands to `load16`; denying loads forbids the field read.
     let src = "profile ipv4_tcp\n\
         deny load16\n\
@@ -133,12 +140,14 @@ fn profile_field_read_is_governed_as_a_load() {
 
 #[test]
 fn deny_unknown_verb_rejected() {
+    crate::install_surfaces();
     let err = compile_module("deny frobnicate\nwhen SOCKET_FILTER { accept }\n").unwrap_err();
     assert_eq!(err.code, BpfDiag::CapabilityDenied);
 }
 
 #[test]
 fn no_policy_is_unrestricted() {
+    crate::install_surfaces();
     // No allow/deny — everything still works (the policy is a no-op).
     let src = "when SOCKET_FILTER {\n\
         map m hash 8 8 16\n\
@@ -147,4 +156,10 @@ fn no_policy_is_unrestricted() {
         accept {$v}\n\
     }\n";
     assert_eq!(verdict(src, 8), 7);
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

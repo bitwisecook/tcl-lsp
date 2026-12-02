@@ -42,6 +42,7 @@ tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-irules = { path = "../tcl-irules" }
 tcl-regex = { path = "../tcl-regex", features = ["cmd-core"] }
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-syntax = { path = "../tcl-syntax" }
 tcl-test-support = { path = "../tcl-test-support" }

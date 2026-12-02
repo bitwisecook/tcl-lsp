@@ -1552,6 +1552,7 @@ mod tests {
 
     #[test]
     fn the_shipped_vocabulary_covers_every_axis() {
+        crate::install_surfaces();
         let root = repo_root();
         let vocabulary = vocabulary(&full_registry(&root));
         for (word, axis) in [
@@ -1574,6 +1575,7 @@ mod tests {
 
     #[test]
     fn every_file_is_clean_or_at_its_pin() {
+        crate::install_surfaces();
         let root = repo_root();
         let lint = lint(&root, &vocabulary(&full_registry(&root)));
         assert!(

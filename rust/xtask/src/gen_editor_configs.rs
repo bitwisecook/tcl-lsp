@@ -1455,6 +1455,7 @@ mod tests {
 
     #[test]
     fn committed_files_match_generated_regions() {
+        crate::install_surfaces();
         let model = Model::load().unwrap();
         for &(rel, render) in TARGETS {
             let original = committed(rel);
@@ -1470,6 +1471,7 @@ mod tests {
     /// already matches.
     #[test]
     fn a_stale_dialect_list_is_regenerated() {
+        crate::install_surfaces();
         let model = Model::load().unwrap();
         let original = committed(NEOVIM_README);
         let broken = original.replace("`jim`", "`bogus`");
@@ -1481,6 +1483,7 @@ mod tests {
     /// each in turn and the render must restore the committed file.
     #[test]
     fn every_declared_region_is_written_by_its_render() {
+        crate::install_surfaces();
         let model = Model::load().unwrap();
         let marker = Regex::new(r"<generated: ([a-z0-9-]+)>").unwrap();
         let mut seen = 0;
@@ -1504,6 +1507,7 @@ mod tests {
     /// here.
     #[test]
     fn every_environment_with_an_identity_and_a_claim_has_a_derived_mode() {
+        crate::install_surfaces();
         let model = Model::load().unwrap();
         let owners = derived_modes(&model);
         let names: Vec<&str> = owners.iter().map(|(_, mode)| mode.as_str()).collect();
@@ -1557,6 +1561,7 @@ mod tests {
     /// groups) and comments do not count.
     #[test]
     fn the_emacs_forms_balance_their_parentheses() {
+        crate::install_surfaces();
         let model = Model::load().unwrap();
         let owners = derived_modes(&model);
         for (name, forms) in [
@@ -1593,6 +1598,7 @@ mod tests {
 
     #[test]
     fn the_iapp_presentation_file_name_rides_the_iapps_mode() {
+        crate::install_surfaces();
         let model = Model::load().unwrap();
         let emacs = render_emacs_readme(&committed(EMACS_README), &model).unwrap();
         assert!(
@@ -1608,6 +1614,7 @@ mod tests {
 
     #[test]
     fn jim_reaches_helix_emacs_and_neovim() {
+        crate::install_surfaces();
         let model = Model::load().unwrap();
         let helix = render_helix_readme(&committed(HELIX_README), &model).unwrap();
         assert!(
@@ -1628,6 +1635,7 @@ mod tests {
 
     #[test]
     fn the_zed_language_table_names_every_directory() {
+        crate::install_surfaces();
         let model = Model::load().unwrap();
         let toml = render_zed_extension(&committed(ZED_EXTENSION), &model).unwrap();
         for zed in ZED_LANGUAGES {

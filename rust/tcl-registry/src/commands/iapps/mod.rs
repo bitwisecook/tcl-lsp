@@ -135,3 +135,27 @@ pub fn iapps_command_specs() -> Vec<CommandSpec> {
 pub fn is_tmsh_spec(spec: &CommandSpec) -> bool {
     spec.name.starts_with("tmsh::")
 }
+
+/// The `iapps` command surface.
+pub static SURFACE: crate::Surface = crate::Surface {
+    id: "iapps",
+    label: "F5 iApps & tmsh",
+    blurb: "The iApps templating surface and the tmsh:: commands it shares with the shell.",
+    source_dir: "rust/tcl-registry/src/commands/iapps",
+    specs: crate::SpecSource::Built(iapps_command_specs),
+    placement: crate::Placement::Layer(tcl_dialect::model::SurfaceLayer::Package("iapps")),
+    views: &TMSH_VIEWS,
+    hooks: &crate::HookTable::EMPTY,
+    document_grammar: None,
+    in_universe: true,
+    on_install: None,
+    cell: crate::SpecCell::new(),
+};
+
+/// The tmsh shell's own layer: the `tmsh::` surface shared with iApps,
+/// without the iApp-only commands.
+static TMSH_VIEWS: [crate::SurfaceView; 1] = [crate::SurfaceView {
+    layer: tcl_dialect::model::SurfaceLayer::Package("tmsh"),
+    filter: is_tmsh_spec,
+    cell: crate::SpecCell::new(),
+}];

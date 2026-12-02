@@ -20,7 +20,7 @@ There is a fixed cost of about 17 ms per analysis even for two lines, whole-file
 
 ### Per-procedure W210 spike
 
-The probe tracks W210 for each literal top-level procedure and rebases the warnings to their current file positions. It uses the existing analyser on each procedure declaration in the fixture's namespace. A production query would also need the dependencies that affect a procedure's warnings, such as caller constants, callee transfers and registry overlays. [Probe source](../../../rust/tcl-lsp-db/examples/w210_body_probe.rs).
+The probe tracks W210 for each literal top-level procedure and rebases the warnings to their current file positions. It uses the existing analyser on each procedure declaration in the fixture's namespace. A production query would also need the dependencies that affect a procedure's warnings, such as caller constants, callee transfers and registry overlays. [Probe source](../../../rust/tcl-lsp-db-it/examples/w210_body_probe.rs).
 
 On Linux x86-64 (AMD EPYC 9V74, Rust 1.100.0, opt-level 2), the original file executed 17 procedure queries. Replacing `return [llength [array get LambdaStacks $cmdName]]` with `set cmdName $missingProbeValue` in `IsOverridden` re-executed one `procedure_w210` query in each of five trials. The edits took 37.37–43.97 ms, and the same process took 1.47 s to analyse the edited file afresh. In a separate run, adding the same missing read to the `variable LambdaStacks` line and keeping the nested return took 47.72–50.14 ms, with two of five trials over budget.
 
@@ -37,7 +37,7 @@ curl -fsSLo "$fixture_dir/overrides.tcl" "$fixture_url/overrides.tcl"
     printf '%s\n' 'set probe 1'
 } > "$fixture_dir/medium.tcl"
 CARGO_PROFILE_TEST_OPT_LEVEL=2 CARGO_PROFILE_TEST_DEBUG=0 \
-    cargo run --locked --profile test -p tcl-lsp-db --example w210_body_probe -- "$fixture_dir/medium.tcl"
+    cargo run --locked --profile test -p tcl-lsp-db-it --example w210_body_probe -- "$fixture_dir/medium.tcl"
 ```
 
 Each trial primes a fresh database from the original file. The timed interval starts before updating the source and includes segmentation, the query demands and rebasing. The one-line edit in `IsOverridden` reads an unbound local. The probe compares the W210 messages and spans before and after the edit with fresh whole-file analysis, and checks Salsa's `WillExecute` events and the 50 ms budget. The fresh analysis of the edited file runs after all five timed trials.

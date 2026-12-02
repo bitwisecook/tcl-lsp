@@ -57,8 +57,14 @@ fn repo_root() -> PathBuf {
 }
 
 fn main() -> anyhow::Result<ExitCode> {
-    tcl_registry::install_shipped().expect("the shipped surface set installs");
+    tcl_catalogue::install().expect("the shipped surface set installs");
     match Cli::parse().command {
         Command::WasmBacking { check } => command_backing::run(check),
     }
+}
+
+/// Install the shipped surfaces, as the binary does, before a test's first registry read.
+#[cfg(test)]
+pub(crate) fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

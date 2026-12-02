@@ -77,6 +77,12 @@ that take the catalogue). The same set is cross-checked statically from
 
 ## State
 
+Gates at the base (`75e28a6821`): `cargo xtask batch` over `make xtask-gates`
+list passes 50 of 51; `registry-axes --check` fails with two findings,
+`rust/tcl-compiler/src/interval_bounds.rs:562` and `:563` (unwaived boolean
+literal arms against a pin of 0). That is the set every package must keep.
+
 | Package | State |
 |---|---|
-| P1–P13 | not started |
+| P1 | done, 2 December 2026 (see plan item 264's P1 bullet). Checked: `cargo fmt --check`, `cargo check --workspace --all-targets`, `tcl-registry-it` and `tcl-catalogue` tests (failures equal the base's moved targets), the entry points' unit and integration tests (failure sets equal the base's), `bigip-query-wasm` natively. Not checked locally: the other WASM host workspaces (`tcl-vm-wasm`, `tcl-lsp-server-wasi`/`-wasm`, `tcl-explorer-wasm`, `tcl-spec-studio-wasm`, `bigip-report-gen` python/wasm); their lockfiles are refreshed and the edit is the same one-line install. |
+| P2–P13 | not started |

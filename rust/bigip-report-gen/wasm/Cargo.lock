@@ -131,6 +131,7 @@ dependencies = [
  "serde_json",
  "tcl-bigip",
  "tcl-bigip-io",
+ "tcl-catalogue",
  "tcl-registry",
  "wasm-bindgen",
 ]
@@ -1459,6 +1460,13 @@ dependencies = [
  "tcl-lexer",
  "tcl-runtime-api",
  "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-catalogue"
+version = "0.1.0"
+dependencies = [
+ "tcl-registry",
 ]
 
 [[package]]

@@ -52,7 +52,7 @@ mod dynamic_targets;
 mod lenses_and_lifecycle;
 
 fn install() {
-    tcl_registry::install_shipped().expect("install shipped surfaces");
+    tcl_catalogue::install().expect("install shipped surfaces");
 }
 
 fn frame(body: &str) -> String {

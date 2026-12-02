@@ -48,6 +48,7 @@ tcl-codegen = { path = "../tcl-codegen" }
 tcl-explorer = { path = "../tcl-explorer", features = ["live-entry"] }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-syntax = { path = "../tcl-syntax" }
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-pkg = { path = "../tcl-pkg" }
 # `tcl spec import` labels its release snapshots with the studio's versioned

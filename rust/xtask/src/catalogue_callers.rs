@@ -93,7 +93,7 @@ const ALLOWED: &[(&str, &str)] = &[
         "tests: the MCP environment seam agrees with every catalogue profile",
     ),
     (
-        "rust/tcl-registry/examples/dialect_surface.rs",
+        "rust/tcl-registry-it/examples/dialect_surface.rs",
         "the availability differential walks every catalogue profile",
     ),
     (
@@ -315,6 +315,7 @@ mod tests {
 
     #[test]
     fn the_allowlist_is_sorted_unique_and_explained() {
+        crate::install_surfaces();
         let paths: Vec<&str> = ALLOWED.iter().map(|(path, _)| *path).collect();
         let mut sorted = paths.clone();
         sorted.sort_unstable();

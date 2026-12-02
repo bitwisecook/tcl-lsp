@@ -20,6 +20,7 @@ use super::*;
 
 #[test]
 fn fallback_http_pool_values_remain_literal_words_and_preserve_the_test_body() {
+    crate::install_surfaces();
     let initial = SourceInventory::capture(
         "when HTTP_REQUEST {pool p}",
         crate::environment::store_for_dialect("f5-irules"),

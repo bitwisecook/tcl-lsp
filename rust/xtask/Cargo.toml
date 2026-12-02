@@ -46,6 +46,7 @@ cargo-config2 = "0.1.45"
 regex = "1"
 rustc_lexer = "=0.1.0"
 tcl-core-types = { path = "../tcl-core-types" }
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
 tcl-spec-studio = { path = "../tcl-spec-studio" }

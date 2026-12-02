@@ -422,6 +422,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-catalogue"
+version = "0.1.0"
+dependencies = [
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-cmd-core"
 version = "0.1.0"
 dependencies = [
@@ -682,6 +689,7 @@ name = "tcl-vm-wasm"
 version = "0.1.0"
 dependencies = [
  "tcl-bytecode",
+ "tcl-catalogue",
  "tcl-codegen",
  "tcl-compiler",
  "tcl-dialect",

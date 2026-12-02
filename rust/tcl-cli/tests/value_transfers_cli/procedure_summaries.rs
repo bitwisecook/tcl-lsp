@@ -28,6 +28,7 @@ use super::*;
 /// tclsh.
 #[test]
 fn o103_summary_path_folds_a_computed_return() {
+    crate::install_surfaces();
     let source = "proc p {} {set x [string range foobar 0 2]; return $x}\nputs [p]\n";
     let tclshs = tclshs_from("8.4");
     for series in RELEASES {
@@ -123,6 +124,7 @@ const BUMP: &str = "proc bump {name {by 1}} {upvar 1 $name v; incr v $by}\n";
 /// variable.
 #[test]
 fn the_seven_summary_witnesses() {
+    crate::install_surfaces();
     // The program, what it prints, the first release that prints it, and the
     // line `tcl opt` leaves from that release and before it.
     let witnesses = [

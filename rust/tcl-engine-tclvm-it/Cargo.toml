@@ -33,6 +33,7 @@ authors.workspace = true
 tcl-engine-tclvm = { path = "../tcl-engine-tclvm" }
 tcl-engine-api = { path = "../tcl-engine-api" }
 # Installs the shipped command surfaces before the first registry read.
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-vm = { path = "../tcl-vm", features = ["test-support"] }
 tcl-runtime-api = { path = "../tcl-runtime-api" }

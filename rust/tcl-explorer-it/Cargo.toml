@@ -32,6 +32,7 @@ serde_json = "1"
 tcl-explorer = { path = "../tcl-explorer" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 
 [lints]

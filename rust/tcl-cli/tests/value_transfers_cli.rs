@@ -177,3 +177,10 @@ fn statements_of(optimised: &str) -> String {
         .collect::<Vec<_>>()
         .join("\n")
 }
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the surface set installs");
+}

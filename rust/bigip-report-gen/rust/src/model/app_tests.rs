@@ -76,6 +76,7 @@ fn build_apps_groups_by_folder_and_skips_root() {
 
 #[test]
 fn rule_events_use_top_level_rooted_normalised_owner() {
+    crate::install_surfaces();
     let mut fields = Map::new();
     fields.insert("name".into(), J::String("r".into()));
     fields.insert("full-path".into(), J::String("/Common/r".into()));
@@ -96,6 +97,7 @@ fn rule_events_use_top_level_rooted_normalised_owner() {
 
 #[test]
 fn rule_events_ignore_when_text_stored_as_data() {
+    crate::install_surfaces();
     let mut fields = Map::new();
     fields.insert("name".into(), J::String("r".into()));
     fields.insert("full-path".into(), J::String("/Common/r".into()));

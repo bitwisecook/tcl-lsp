@@ -450,6 +450,7 @@ mod tests {
 
     #[test]
     fn selected_if_suggestions_share_actual_scalar_reference_grammar() {
+        crate::install_surfaces();
         // Implementation contract: naming.refactor.selected-if-scalar-source-syntax
         // docs/design/analysis/name-resolution-proofs/selected-if-scalar-source-syntax.md
         for (dialect, subject, root) in [
@@ -511,6 +512,7 @@ mod tests {
 
     #[test]
     fn if_chain_string_membership() {
+        crate::install_surfaces();
         let source = "if {$host eq \"a.com\"} {\n    pool p\n} elseif {$host eq \"b.com\"} {\n    pool p\n} elseif {$host eq \"c.com\"} {\n    pool p\n}";
         let c = candidates(source);
         assert_eq!(c.len(), 1);
@@ -526,6 +528,7 @@ mod tests {
 
     #[test]
     fn if_chain_ip_cidr() {
+        crate::install_surfaces();
         let source = "if {$addr eq \"10.0.0.0/8\"} {\n    drop\n} elseif {$addr eq \"172.16.0.0/12\"} {\n    drop\n}";
         let c = candidates(source);
         assert_eq!(c.len(), 1);
@@ -535,6 +538,7 @@ mod tests {
 
     #[test]
     fn or_chain() {
+        crate::install_surfaces();
         let source =
             "if {$host eq \"a.com\" || $host eq \"b.com\" || $host eq \"c.com\"} {\n    pool p\n}";
         let c = candidates(source);
@@ -544,6 +548,7 @@ mod tests {
 
     #[test]
     fn switch_mapping() {
+        crate::install_surfaces();
         let source = "switch -exact -- $method {\n    GET { set h a }\n    POST { set h b }\n    PUT { set h c }\n}";
         let c = candidates(source);
         assert_eq!(c.len(), 1);
@@ -555,6 +560,7 @@ mod tests {
 
     #[test]
     fn switch_membership_integers() {
+        crate::install_surfaces();
         let source = "switch -exact -- $port {\n    80 { set x a }\n    443 { set x a }\n    8080 { set x a }\n}";
         let c = candidates(source);
         assert_eq!(c.len(), 1);
@@ -564,6 +570,7 @@ mod tests {
 
     #[test]
     fn too_few_values() {
+        crate::install_surfaces();
         assert_eq!(
             candidates("if {$x eq \"a\"} { puts ok }"),
             [] as [serde_json::Value; 0]
@@ -576,6 +583,7 @@ mod tests {
 
     #[test]
     fn glob_switch_declined() {
+        crate::install_surfaces();
         let source =
             "switch -glob -- $x {\n    a* { set y 1 }\n    b* { set y 2 }\n    c* { set y 3 }\n}";
         assert_eq!(candidates(source), [] as [serde_json::Value; 0]);
@@ -583,6 +591,7 @@ mod tests {
 
     #[test]
     fn original_datagroup_suggestions_separate_heuristics_from_current_edit_eligibility() {
+        crate::install_surfaces();
         // Implementation contract: naming.mcp.original-datagroup-suggestion-eligibility
         // docs/design/analysis/name-resolution-proofs/original-datagroup-suggestion-eligibility.md
         const OUTPUTS: &[tcl_registry::SubCommand] = &[
@@ -656,6 +665,7 @@ mod tests {
 
     #[test]
     fn wire_shape() {
+        crate::install_surfaces();
         let source =
             "if {$host eq \"a.com\"} {\n    pool p\n} elseif {$host eq \"b.com\"} {\n    pool p\n}";
         let out = suggest_datagroup_extractions(&json!({ "source": source }));
@@ -665,6 +675,7 @@ mod tests {
 
     #[test]
     fn original_switch_suggestions_share_scalar_subject_and_literal_case_values() {
+        crate::install_surfaces();
         // Implementation contract: naming.refactor.original-datagroup-variable-subject
         // docs/design/analysis/name-resolution-proofs/original-datagroup-variable-subject.md
         for (subject, name) in [
@@ -698,6 +709,7 @@ mod tests {
 
     #[test]
     fn original_switch_suggestions_keep_selected_alias_and_current_analysis() {
+        crate::install_surfaces();
         // Implementation contract: naming.refactor.original-datagroup-variable-subject
         // docs/design/analysis/name-resolution-proofs/original-datagroup-variable-subject.md
         // The rule loader refuses `interp` (`IRULES_COMPILER_REFUSED`), so
@@ -785,6 +797,7 @@ mod original_arm_parser_purpose_tests {
     }
     #[test]
     fn if_suggestions_use_actual_selected_source_schema_and_refuse_shadowed_heads() {
+        crate::install_surfaces();
         for head in ["if", "::if", "\"if\""] {
             // A bare word is no expr operand (Tcl 8.6.18, 9.0.4: `invalid
             // bareword "a"`), so the operands are braced.
@@ -830,6 +843,7 @@ mod shared_expression_report_tests {
 
     #[test]
     fn data_group_reports_use_completed_literal_data_and_actual_or_nodes() {
+        crate::install_surfaces();
         for dialect in ["tcl8.6", "tcl9.1", "jim"] {
             let source = r#"if {($x eq "a||b") || ($x eq {$literal})} {puts SAME}"#;
             let analysis = crate::tools::analyse(source, dialect);

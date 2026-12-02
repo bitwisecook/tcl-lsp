@@ -23,7 +23,7 @@
 #![recursion_limit = "256"]
 
 fn install() {
-    tcl_registry::install_shipped().expect("install shipped surfaces");
+    tcl_catalogue::install().expect("install shipped surfaces");
 }
 
 #[path = "smoke/completion_smoke.rs"]

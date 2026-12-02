@@ -26,6 +26,7 @@ use super::*;
 /// implementation 0`.
 #[test]
 fn explore_sccp_prints_the_route_tally() {
+    crate::install_surfaces();
     let text = run_tcl(&[
         "explore",
         "--source",
@@ -110,6 +111,7 @@ fn explore_sccp_prints_folded_types() {
 /// that declares no release, is the one that declines.
 #[test]
 fn explore_sccp_prints_the_route_of_each_statement() {
+    crate::install_surfaces();
     let program_three = run_tcl(&[
         "explore",
         "--source",
@@ -182,6 +184,7 @@ fn explore_sccp_prints_the_route_of_each_statement() {
 /// computes.
 #[test]
 fn explore_sccp_folds_the_irules_cores_and_the_list_cell_updates() {
+    crate::install_surfaces();
     let irules = run_tcl(&[
         "explore",
         "--dialect",
@@ -220,6 +223,7 @@ fn explore_sccp_folds_the_irules_cores_and_the_list_cell_updates() {
 /// targets, which its existence transfer lists beside the normal path.
 #[test]
 fn explore_sccp_prints_what_each_completion_path_stores() {
+    crate::install_surfaces();
     let array = run_tcl(&[
         "explore",
         "--source",
@@ -294,6 +298,7 @@ fn explore_sccp_prints_the_existence_branch_decided() {
 /// (3)'s constant return into its call site (O100 / O103).
 #[test]
 fn opt_forwards_program_three() {
+    crate::install_surfaces();
     let out = run_tcl(&[
         "opt",
         "--source",

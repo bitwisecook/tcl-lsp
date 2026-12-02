@@ -31,7 +31,6 @@ fn the_binary_installs_its_surfaces_before_reading_the_registry() {
     std::fs::write(&probe, "puts [llength {a b}]\n").expect("write the probe");
     let probe = probe.to_str().expect("a UTF-8 temporary path");
     let output = Command::new(env!("CARGO_BIN_EXE_tclvm"))
-        .env_remove("TCL_REGISTRY_TEST_INSTALL")
         .args([probe])
         .stdin(Stdio::null())
         .output()

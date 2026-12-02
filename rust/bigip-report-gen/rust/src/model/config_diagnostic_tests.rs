@@ -20,6 +20,7 @@ use super::*;
 
 #[test]
 fn report_model_preserves_and_routes_validator_output() {
+    crate::install_surfaces();
     let source = "ltm pool /Common/empty {\n}\n\
                       ltm data-group internal /Common/bad {\n  type ip\n  records {\n    nope { }\n  }\n}\n\
                       ltm rule /Common/a {\n  when HTTP_REQUEST { one }\n}\n\
@@ -55,6 +56,7 @@ fn report_model_preserves_and_routes_validator_output() {
 
 #[test]
 fn registry_diagnostics_route_to_the_object_index() {
+    crate::install_surfaces();
     let source = "ltm virtual /Common/vs { fallback-persistence /Common/missing }\n";
     let mut device = Map::new();
     let sources = vec![("memory://config.bigip.conf".to_owned(), source.to_owned())];
@@ -70,6 +72,7 @@ fn registry_diagnostics_route_to_the_object_index() {
 
 #[test]
 fn iapp_source_obligations_withdraw_unused_field_claims() {
+    crate::install_surfaces();
     let sources = vec![
         (
             "memory://iapp/presentation.apl".to_owned(),
@@ -94,6 +97,7 @@ fn iapp_source_obligations_withdraw_unused_field_claims() {
 
 #[test]
 fn iapp_diagnostics_are_global_routed_to_apps_and_mark_partial_evidence() {
+    crate::install_surfaces();
     let presentation =
         "#include \"missing.inc\"\nsection basic {\n  string addr\n  string port\n}\n";
     let implementation = "set ok $::basic__addr\nset missing $::basic__missing\n";

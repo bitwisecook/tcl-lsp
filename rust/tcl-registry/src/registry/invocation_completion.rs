@@ -548,7 +548,10 @@ impl CommandRegistry {
     /// namespace and evaluation frames retain it. Missing descriptors remain
     /// explicit unknown routes rather than promising normal continuation.
     ///
-    /// ```
+    /// After an entry point has installed its surfaces (`tcl-registry-it`
+    /// runs this example as `documented_examples`):
+    ///
+    /// ```no_run
     /// use tcl_registry::{CommandRegistry, InvocationArguments};
     /// let registry = CommandRegistry::build_default();
     /// let route = registry.invocation_completion_route("return", InvocationArguments::literals(&[]), None);

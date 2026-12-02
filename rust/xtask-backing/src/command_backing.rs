@@ -723,6 +723,7 @@ mod tests {
 
     #[test]
     fn later_core_backing_keeps_older_profile_absence() {
+        crate::install_surfaces();
         let core = core_commands().expect("core commands");
         let command = &core["tcl::InitAutoPath"];
         assert_eq!(command.version, TclVersion::V9_1);
@@ -743,6 +744,7 @@ mod tests {
 
     #[test]
     fn file_surface_matches_registry_subcommands_and_arities() {
+        crate::install_surfaces();
         let root = repo_root();
         let (arms, arities) = scan_file_surface(&root).expect("scan file runtime surface");
         assert!(arms.contains("atime"));
@@ -958,6 +960,7 @@ mod tests {
     /// and what the two runtimes report.
     #[test]
     fn committed_wasm_command_backing_matches_generated() {
+        crate::install_surfaces();
         let core = core_commands().expect("the core commands");
         let report = render_report(
             &core,
@@ -975,6 +978,7 @@ mod tests {
     /// waived, and no waiver is stale — exactly what `--check` reports.
     #[test]
     fn every_core_command_declares_what_the_wasm_runtime_bears_out() {
+        crate::install_surfaces();
         let core = core_commands().expect("the core commands");
         let reports = Reports::ask().expect("selected backing interpreters");
         let drift: Vec<String> = core

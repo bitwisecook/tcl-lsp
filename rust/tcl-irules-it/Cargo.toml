@@ -34,6 +34,7 @@ tcl-compiler = { path = "../tcl-compiler" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-irules = { path = "../tcl-irules" }
 tcl-lexer = { path = "../tcl-lexer" }
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-syntax = { path = "../tcl-syntax" }
 serde_json.workspace = true

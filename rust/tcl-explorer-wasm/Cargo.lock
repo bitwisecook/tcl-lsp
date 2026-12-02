@@ -1104,6 +1104,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-catalogue"
+version = "0.1.0"
+dependencies = [
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-cmd-core"
 version = "0.1.0"
 dependencies = [
@@ -1201,6 +1208,7 @@ version = "0.1.0"
 dependencies = [
  "console_error_panic_hook",
  "serde_json",
+ "tcl-catalogue",
  "tcl-explorer",
  "tcl-spectcl",
  "wasm-bindgen",

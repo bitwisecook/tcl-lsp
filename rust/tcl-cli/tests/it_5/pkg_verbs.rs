@@ -271,6 +271,7 @@ fn pkg_discover_validates_its_dialect_after_the_packs_are_published() {
 
 #[test]
 fn pkg_discover_uses_analysis_and_optimisation() {
+    crate::install_surfaces();
     let dir = temp_dir("pkg-discover-analysis");
     std::fs::write(
         dir.join("tclpkg.tcl"),
@@ -375,6 +376,7 @@ fn pkg_discover_add_retains_manifest_when_source_decoding_loses_a_name() {
 
 #[test]
 fn pkg_discover_add_is_idempotent_and_skips_dependency_trees() {
+    crate::install_surfaces();
     let dir = temp_dir("pkg-discover-add");
     std::fs::write(
         dir.join("tclpkg.tcl"),

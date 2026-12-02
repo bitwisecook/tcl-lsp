@@ -28,6 +28,7 @@ const CHAIN: &str = "when XDP priority 10 { setbuf p ctx\n pass }\nwhen XDP prio
 
 #[test]
 fn full_lifecycle_from_a_compiled_module_leaves_no_residue() {
+    crate::install_surfaces();
     let module = compile_module(CHAIN).expect("compiles");
     let plan = DeploymentPlan::from_module("lifecycle", &module);
     let mut d = Deployment::new(plan, ModelKernel::new());
@@ -59,6 +60,7 @@ fn full_lifecycle_from_a_compiled_module_leaves_no_residue() {
 
 #[test]
 fn two_deployments_use_disjoint_ownership_labelled_pins() {
+    crate::install_surfaces();
     let module = compile_module("when XDP { pass }\n").expect("compiles");
     let a = DeploymentPlan::from_module("alpha", &module);
     let b = DeploymentPlan::from_module("beta", &module);
@@ -66,4 +68,10 @@ fn two_deployments_use_disjoint_ownership_labelled_pins() {
     assert!(a.owns_pin(&a.programs[0].pin));
     assert!(!a.owns_pin(&b.programs[0].pin));
     assert!(!b.owns_pin(&a.programs[0].pin));
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

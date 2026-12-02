@@ -151,6 +151,7 @@ fn diag_detects_the_dialect_of_a_cr_terminated_document() {
 /// every `\n` rewritten to `\r`.
 #[test]
 fn diag_shares_call_sites_across_cr_terminated_inputs() {
+    crate::install_surfaces();
     let lib = std::fs::read_to_string(fixtures_dir().join("issue977Lib.tcl")).expect("lib fixture");
     let main =
         std::fs::read_to_string(fixtures_dir().join("issue977Main.tcl")).expect("main fixture");

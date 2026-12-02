@@ -59,6 +59,7 @@ const PORT_FILTER: &str = "when XDP {\n\
 
 #[test]
 fn readelf_sees_em_bpf_relocatable() {
+    crate::install_surfaces();
     if !has_tool("readelf") {
         eprintln!("skip: readelf unavailable");
         return;
@@ -74,6 +75,7 @@ fn readelf_sees_em_bpf_relocatable() {
 
 #[test]
 fn readelf_lists_our_sections_and_symbol() {
+    crate::install_surfaces();
     if !has_tool("readelf") {
         eprintln!("skip: readelf unavailable");
         return;
@@ -96,6 +98,7 @@ fn readelf_lists_our_sections_and_symbol() {
 
 #[test]
 fn llvm_objdump_disassembles_every_instruction() {
+    crate::install_surfaces();
     if !has_tool("llvm-objdump") {
         eprintln!("skip: llvm-objdump unavailable");
         return;
@@ -127,6 +130,7 @@ fn llvm_objdump_disassembles_every_instruction() {
 
 #[test]
 fn matches_clang_reference_machine_and_type() {
+    crate::install_surfaces();
     if !has_tool("readelf") || !has_tool("clang") {
         eprintln!("skip: readelf/clang unavailable");
         return;
@@ -174,4 +178,10 @@ fn matches_clang_reference_machine_and_type() {
     let _ = std::fs::remove_file(&p);
     let _ = std::fs::remove_file(&cpath);
     let _ = std::fs::remove_file(&opath);
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

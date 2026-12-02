@@ -42,5 +42,5 @@ mod tcltest_load;
 /// Installs the shipped command surfaces; every test calls it before its
 /// first registry read, so the binary needs no test-install fallback.
 fn install_surfaces() {
-    tcl_registry::install_shipped().expect("the shipped surface set installs");
+    tcl_catalogue::install().expect("the shipped surface set installs");
 }

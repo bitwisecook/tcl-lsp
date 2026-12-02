@@ -1590,6 +1590,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-catalogue"
+version = "0.1.0"
+dependencies = [
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-cmd-core"
 version = "0.1.0"
 dependencies = [
@@ -1814,7 +1821,6 @@ dependencies = [
  "tcl-lexer",
  "tcl-lsp-core",
  "tcl-registry",
- "tcl-source",
  "tcl-syntax",
 ]
 
@@ -1832,6 +1838,7 @@ dependencies = [
  "sha2",
  "tcl-bigip",
  "tcl-bigip-query",
+ "tcl-catalogue",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-diagram",
@@ -1862,6 +1869,7 @@ dependencies = [
  "js-sys",
  "serde",
  "serde_json",
+ "tcl-catalogue",
  "tcl-lsp-server",
  "tcl-spectcl",
  "tower",

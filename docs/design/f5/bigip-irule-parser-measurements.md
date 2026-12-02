@@ -1349,7 +1349,7 @@ What it explains:
 [`verify-registry.py`](../../../scripts/dev/bigip-probes/open-questions/verify-registry.py)
 compares the registry with the checker-derived model. It uses the registry's
 own answers, from the
-[`dump_irules_surface`](../../../rust/tcl-registry/examples/dump_irules_surface.rs)
+[`dump_irules_surface`](../../../rust/tcl-registry-it/examples/dump_irules_surface.rs)
 example (`is_irules_call_legal_in_event` for a bare call, arity,
 `event_requires`, argument-prefix event forms), plus `dump_specs irules` and
 `meta-events-props`. Legality is compared against the oracle's load-time

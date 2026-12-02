@@ -72,6 +72,7 @@ fn push_slot_flags(
 /// spawn per row; not in the smoke tier.
 #[test]
 fn truth_table_rows_render_through_tcl_diag() {
+    crate::install_surfaces();
     use tcl_compiler::analyser::Severity;
     use tcl_compiler::compiler_checks::DiagCode;
     use tcl_lsp_core::diagnostic_policy::truth_table::{

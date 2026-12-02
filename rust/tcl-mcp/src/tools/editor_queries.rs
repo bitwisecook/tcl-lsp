@@ -248,6 +248,7 @@ mod refusal_tests {
 
     #[test]
     fn unresolved_command_rename_reports_a_reason_instead_of_null() {
+        crate::install_surfaces();
         let source = include_str!(
             "../../../../docs/work/name-handling/handover/oo-dispatch-probe/editor-actions/workspace/nosource.tcl"
         );
@@ -263,6 +264,7 @@ mod refusal_tests {
 
     #[test]
     fn inapplicable_rename_is_a_visible_refusal() {
+        crate::install_surfaces();
         let result = rename(
             &json!({ "source": "# comment\n", "dialect": "tcl9.0", "line": 0, "character": 3, "new_name": "renamed" }),
         );

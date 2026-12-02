@@ -719,6 +719,7 @@ mod tests {
 
     #[test]
     fn what_the_pack_declares_reaches_the_probe() {
+        crate::install_surfaces();
         let source = "speclib demo 2.0 {\n    command demo::two {\n        arity 1..2\n        \
                       required_package demo\n        effects -complete {package demo}\n        world_effects none -complete {package demo}\n        completion {Ok Error} -complete {package demo}\n        result_stability ReferentiallyTransparent -complete {package demo}\n        return_type Int\n        \
                       hover {\n            summary {Two.}\n            example {demo::two 1}\n            \
@@ -751,6 +752,7 @@ mod tests {
 
     #[test]
     fn the_package_is_the_one_every_command_that_names_one_agrees_on() {
+        crate::install_surfaces();
         let pack = |second: &str| {
             loaded(&format!(
                 "speclib demo 2.0 {{\n    command demo::a {{\n        arity 1\n        \
