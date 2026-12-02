@@ -5507,6 +5507,7 @@ fn emit_cfg_ssa_diagnostics_w220_suppressed_for_substitution_hidden_reads() {
     for src in [
         // read in an `if` condition substitution
         "proc f {} { set x 1\nif {[string length $x]} { puts hi } }",
+        "proc q {} { set s abc; if {[expr {[string length $s] * 2}] == 6} {return yes}; return no }",
         // read in an expr value substitution
         "proc f {} { set x 1\nset y [expr {[string length $x]}]\nreturn $y }",
         // read-modify-write buried in a substitution keeps the feed alive

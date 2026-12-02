@@ -528,10 +528,18 @@ file; this call falls through to the 'unknown' handler."
                 | crate::ir::Statement::ExprEval { expr, .. } = stmt
                 {
                     collect_expr_command_texts(expr, &mut cmd_texts);
+                    cmd_texts.extend(
+                        crate::ir_helpers::expression_command_substitutions(expr, registry, None)
+                            .in_frame_texts,
+                    );
                 }
             }
             if let Some(crate::cfg::Terminator::Branch { condition, .. }) = &block.terminator {
                 collect_expr_command_texts(condition, &mut cmd_texts);
+                cmd_texts.extend(
+                    crate::ir_helpers::expression_command_substitutions(condition, registry, None)
+                        .in_frame_texts,
+                );
             }
         }
         for text in &cmd_texts {
