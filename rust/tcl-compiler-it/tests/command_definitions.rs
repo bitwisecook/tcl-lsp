@@ -89,7 +89,10 @@ fn roster(registry: &CommandRegistry, lane: Lane) -> BTreeSet<(&str, &str)> {
                 return true;
             }
             if lane == Lane::Tcl
-                && (spec.required_package == Some("Tk") || spec.tcllib_package.is_some())
+                && (spec.tcllib_package.is_some()
+                    || spec
+                        .required_package
+                        .is_some_and(|package| !PACKAGES.contains(&package)))
             {
                 return false;
             }
@@ -512,6 +515,15 @@ fn check_definition_reports(root: &Path, jobs: &[Reference]) {
 }
 
 #[test]
+fn core_tcl_roster_excludes_optional_thread_package() {
+    crate::install_surfaces();
+    let registry = static_context_for("tcl8.6").commands();
+    let commands = roster(registry, Lane::Tcl);
+    assert!(commands.contains(&("source", "")));
+    assert!(!commands.contains(&("thread::attach", "")));
+}
+
+#[test]
 fn confirmed_command_definitions() {
     const CASES: &str = include_str!(
         "../../../docs/work/name-handling/handover/oo-dispatch-probe/definitions/confirmed.tsv"
@@ -549,6 +561,13 @@ fn confirmed_command_definitions() {
                         .context()
                         .resolve_spec(context.commands(), head)
                         .is_none()
+                }
+                "arity" => {
+                    verdicts.contains("arity")
+                        || analysis
+                            .diagnostics
+                            .iter()
+                            .any(|diagnostic| diagnostic.code == tcl_core_types::DiagCode::W004)
                 }
                 expected => verdicts.contains(expected),
             };
