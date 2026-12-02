@@ -158,12 +158,13 @@ if {[string first "World" $s] >= 0} {
         return_type String
 
         # Claimed per call, not per command: `string map {a b} $x` launders
-        # nothing, so the CRLF_FREE colour is earned from the mapping the call
-        # was written with — the T101 / IRULE3003 fix `string map {"\n" ""
-        # "\r" ""}`, whose keys cover both characters and whose values
-        # reintroduce neither.
-        taint_transform {CRLF_FREE}
-        taint_transform_when MappingDeletesCrlf
+        # nothing, so each colour is earned from the mapping the call was
+        # written with. CRLF_FREE comes from the T101 / IRULE3003 fix
+        # `string map {"\n" "" "\r" ""}`, whose keys cover both characters and
+        # whose values reintroduce neither; HTML_ESCAPED from a mapping of
+        # & < > " ' to character references (BIG-IP has no HTML::encode).
+        taint_transform {CRLF_FREE HTML_ESCAPED}
+        taint_transform_when MappingSanitises
 
         option -nocase -detail {Match keys without regard to case.}
 
