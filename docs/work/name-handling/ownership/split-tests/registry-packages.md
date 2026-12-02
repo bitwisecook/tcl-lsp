@@ -136,7 +136,7 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P113–P117 each have 1 installed named surface membership candidate, respectively Tk, iApps, Expect, Tcl source and tcllib report; preserve cross-profile controls.
 - R264-P118 has 5 installed Tcl keyword-table candidates; preserve Tcl 8.5/8.6 contexts and verify generic resolver ownership.
 - R264-P119 has 5 no-install Tcl channel-option candidates; compiled dialect data needs no surface installation, while public table export remains open.
-- R264-P120 has 5 installed full catalogue provenance candidates; verify manifest-relative source directory paths after extraction.
+- R264-P120/G38 groups five category-a full-catalogue provenance tests in `rust/tcl-catalogue/tests/spec_pack_provenance.rs`. Use the catalogue installer and preserve all shipped packs, live profile selection and the unknown-name control. Both crate manifests resolve `/../..` to the repository root. Replay the descriptor source-directory check after relocation. All five passed in the historical fallback-on run and reported `NOT_INSTALLED` in isolated fallback-off runs.
 - R264-P121 has 4 installed Tcl clock registration candidates; preserve release and compiler-hook controls and verify public fixtures.
 - R264-P122 has 5 installed Tcl differential cell-update candidates; preserve Tcl 8.4–9.1 oracle paths, missing-interpreter skips and host-long controls.
 - R264-P123 has 6 no-install TclOO descriptor rewrite candidates (b?); verify the public aggregate fixture and oo::util surface boundary.
