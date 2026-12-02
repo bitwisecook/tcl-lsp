@@ -259,10 +259,10 @@ impl Builder<'_> {
             |(selection, _)| *selection,
         );
         if let Some(kind) = spec.namespace_binding_kind() {
-            let recipe = tcl_registry::native_namespace_binding_compilation::compile_native_namespace_bindings(
+            let recipe = tcl_native_model::native_namespace_binding_compilation::compile_native_namespace_bindings(
                 &captured, arguments_from, self.stamp.physical, self.context, kind,
             ).map_err(|_| unavailable("native namespace binding compiler words"))?;
-            if recipe.outcome == tcl_registry::native_namespace_binding_compilation::NativeNamespaceBindingOutcome::Unknown {
+            if recipe.outcome == tcl_native_model::native_namespace_binding_compilation::NativeNamespaceBindingOutcome::Unknown {
                 return Ok(None);
             }
             return self
@@ -707,10 +707,10 @@ impl Builder<'_> {
     fn namespace_operation(
         &mut self,
         captured: &NativeCompilerWords<'_>,
-        recipe: tcl_registry::native_namespace_binding_compilation::NativeNamespaceBindingCompilation,
+        recipe: tcl_native_model::native_namespace_binding_compilation::NativeNamespaceBindingCompilation,
         depth: u32,
     ) -> Result<NamespaceOperation, tcl_cmd_core::CmdError> {
-        use tcl_registry::native_namespace_binding_compilation::{
+        use tcl_native_model::native_namespace_binding_compilation::{
             NativeNamespaceBindingOutcome, NativeNamespaceBindingVisit,
         };
         let mut prepared_words = HashMap::new();

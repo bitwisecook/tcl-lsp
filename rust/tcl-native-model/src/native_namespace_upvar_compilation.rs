@@ -242,7 +242,7 @@ mod tests {
     use tcl_syntax::native_string::NativeStringProtocol;
 
     mod inputs {
-        include!("../tests/data/native_namespace_upvar_compilation/cases.rs");
+        include!("../../tcl-registry/tests/data/native_namespace_upvar_compilation/cases.rs");
     }
 
     fn recipe(
@@ -277,9 +277,11 @@ mod tests {
     #[test]
     fn original_c85_namespace_upvar_matches_15_native_compiler_frontiers() {
         let mut count = 0;
-        for row in include_str!("../tests/data/native_namespace_upvar_compilation/8.5.19.tsv")
-            .lines()
-            .skip(1)
+        for row in include_str!(
+            "../../tcl-registry/tests/data/native_namespace_upvar_compilation/8.5.19.tsv"
+        )
+        .lines()
+        .skip(1)
         {
             let fields: Vec<_> = tcl_test_support::fixture::tsv_fields(row).collect();
             let index: usize = fields[0].parse().unwrap();
@@ -348,17 +350,23 @@ mod tests {
             (
                 "tcl8.6",
                 TclVersion::V8_6,
-                include_str!("../tests/data/native_namespace_upvar_compilation/8.6.18.tsv"),
+                include_str!(
+                    "../../tcl-registry/tests/data/native_namespace_upvar_compilation/8.6.18.tsv"
+                ),
             ),
             (
                 "tcl9.0",
                 TclVersion::V9_0,
-                include_str!("../tests/data/native_namespace_upvar_compilation/9.0.4.tsv"),
+                include_str!(
+                    "../../tcl-registry/tests/data/native_namespace_upvar_compilation/9.0.4.tsv"
+                ),
             ),
             (
                 "tcl9.1",
                 TclVersion::V9_1,
-                include_str!("../tests/data/native_namespace_upvar_compilation/9.1.0.tsv"),
+                include_str!(
+                    "../../tcl-registry/tests/data/native_namespace_upvar_compilation/9.1.0.tsv"
+                ),
             ),
         ] {
             let profile = tcl_dialect::DialectProfile::find(label).unwrap();

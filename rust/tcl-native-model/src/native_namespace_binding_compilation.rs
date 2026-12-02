@@ -217,54 +217,6 @@ pub fn compile_native_namespace_bindings(
     Ok(result)
 }
 
-/// Shape-only compatibility queries cannot establish a substituted final TEXT
-/// token. Their known scalar tails share the original binding owner's rule.
-pub(crate) fn namespace_binding_shape_outcome(
-    words: crate::InvocationWords<'_>,
-    shapes: &[NativeCompilationWordShape],
-    version: TclVersion,
-    context: NativeCompilationContext,
-    kind: NativeNamespaceBindingKind,
-) -> NativeNamespaceBindingOutcome {
-    use NativeNamespaceBindingOutcome as Outcome;
-    if version < TclVersion::V8_5
-        || context.mode == NativeCompilationMode::Direct
-        || context.frame == NativeCompilationFrame::ScriptCode
-        || shapes.is_empty()
-    {
-        return Outcome::Generic;
-    }
-    if context.mode != NativeCompilationMode::BytecodeObject
-        || context.frame != NativeCompilationFrame::ProcedureCode
-        || words.arguments().exact_argv_len() != Some(shapes.len())
-    {
-        return Outcome::Unknown;
-    }
-    let stride = if kind == NativeNamespaceBindingKind::Global {
-        1
-    } else {
-        2
-    };
-    for index in (0..shapes.len()).step_by(stride) {
-        if !matches!(
-            shapes[index],
-            NativeCompilationWordShape::Literal
-                | NativeCompilationWordShape::QuotedLiteral
-                | NativeCompilationWordShape::BracedLiteral
-                | NativeCompilationWordShape::BackslashLiteral
-        ) {
-            return Outcome::Unknown;
-        }
-        let Some(name) = words.arguments().literal_at(index) else {
-            return Outcome::Unknown;
-        };
-        if scalar_tail(name.as_bytes(), true).is_none() {
-            return Outcome::Generic;
-        }
-    }
-    Outcome::Inline
-}
-
 fn compiler_local_tail(
     words: &NativeCompilerWords<'_>,
     word: &NativeProjectedCompilerWord,
@@ -357,7 +309,8 @@ fn compiler_local_tail(
 
 /// `IndexTailVarIfKnown`: a trailing `)` declines as a possible element
 /// whether or not the name holds a `(`.
-fn scalar_tail(value: &[u8], complete: bool) -> Option<Vec<u8>> {
+#[must_use]
+pub fn scalar_tail(value: &[u8], complete: bool) -> Option<Vec<u8>> {
     if value.last() == Some(&b')') {
         return None;
     }
@@ -433,23 +386,23 @@ mod tests {
         for (version, fixture) in [
             (
                 TclVersion::V8_4,
-                include_str!("../tests/data/native_namespace_bindings/8.4.20.tsv"),
+                include_str!("../../tcl-registry/tests/data/native_namespace_bindings/8.4.20.tsv"),
             ),
             (
                 TclVersion::V8_5,
-                include_str!("../tests/data/native_namespace_bindings/8.5.19.tsv"),
+                include_str!("../../tcl-registry/tests/data/native_namespace_bindings/8.5.19.tsv"),
             ),
             (
                 TclVersion::V8_6,
-                include_str!("../tests/data/native_namespace_bindings/8.6.18.tsv"),
+                include_str!("../../tcl-registry/tests/data/native_namespace_bindings/8.6.18.tsv"),
             ),
             (
                 TclVersion::V9_0,
-                include_str!("../tests/data/native_namespace_bindings/9.0.4.tsv"),
+                include_str!("../../tcl-registry/tests/data/native_namespace_bindings/9.0.4.tsv"),
             ),
             (
                 TclVersion::V9_1,
-                include_str!("../tests/data/native_namespace_bindings/9.1.0.tsv"),
+                include_str!("../../tcl-registry/tests/data/native_namespace_bindings/9.1.0.tsv"),
             ),
         ] {
             let profile =

@@ -259,7 +259,7 @@ struct NamespaceBindingInstruction {
     value: Option<NamespaceOperand>,
 }
 struct NamespaceOperation {
-    kind: tcl_registry::native_namespace_binding_compilation::NativeNamespaceBindingKind,
+    kind: tcl_native_model::native_namespace_binding_compilation::NativeNamespaceBindingKind,
     bindings: Vec<NamespaceBindingInstruction>,
     generic: Option<Vec<NamespaceOperand>>,
     prepared_words: HashMap<usize, WordInstruction>,

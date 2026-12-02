@@ -380,7 +380,7 @@ impl Interp {
                 let actual = self.clone();
                 let stage = || original.check(&actual);
                 let reached = (|| {
-                    use tcl_registry::native_namespace_binding_compilation::NativeNamespaceBindingKind;
+                    use tcl_native_model::native_namespace_binding_compilation::NativeNamespaceBindingKind;
                     let prefix = scope.prefix.map(|index| {
                         obj::Owned::retain(
                             artifact

@@ -87,11 +87,13 @@ pub mod native_list_index;
 pub mod native_list_index_compilation;
 pub mod native_list_operations_compilation;
 pub mod native_mathop_compilation;
+pub mod native_namespace_binding_compilation;
 pub mod native_namespace_code;
 /// Authenticated native C namespace-name primary semantics.
 pub mod native_namespace_name;
 pub mod native_namespace_string_compilation;
 pub mod native_namespace_upvar;
+pub mod native_namespace_upvar_compilation;
 pub mod native_numeric_error;
 pub mod native_object_append;
 pub mod native_object_vector;

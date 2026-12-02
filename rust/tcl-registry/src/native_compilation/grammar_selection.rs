@@ -38,6 +38,11 @@ use super::{
 };
 use crate::{InvocationWords, SemanticOperationId};
 use tcl_dialect::TclVersion;
+use tcl_native_model::native_compilation::NativeCompilationMode;
+use tcl_native_model::native_namespace_binding_compilation::scalar_tail;
+use tcl_native_model::native_namespace_binding_compilation::{
+    NativeNamespaceBindingKind, NativeNamespaceBindingOutcome,
+};
 
 impl NativeCompilationSpec {
     pub(super) fn select_grammar(
@@ -306,15 +311,13 @@ impl NativeCompilationSpec {
             ),
             NativeCompilationGrammar::GlobalBindings
             | NativeCompilationGrammar::NamespaceVariableBindings => self
-                .namespace_binding_selection(
-                    crate::native_namespace_binding_compilation::namespace_binding_shape_outcome(
-                        words,
-                        shapes,
-                        version,
-                        context,
-                        self.namespace_binding_kind()?,
-                    ),
-                ),
+                .namespace_binding_selection(namespace_binding_shape_outcome(
+                    words,
+                    shapes,
+                    version,
+                    context,
+                    self.namespace_binding_kind()?,
+                )),
             NativeCompilationGrammar::SubstitutionTemplate => {
                 substitution_template_compiler_grammar(words, shapes, version, self.operation)
             }
@@ -870,4 +873,52 @@ fn catch_grammar(
         }
     }
     Ok(true)
+}
+
+/// Shape-only compatibility queries cannot establish a substituted final TEXT
+/// token. Their known scalar tails share the original binding owner's rule.
+fn namespace_binding_shape_outcome(
+    words: crate::InvocationWords<'_>,
+    shapes: &[NativeCompilationWordShape],
+    version: TclVersion,
+    context: NativeCompilationContext,
+    kind: NativeNamespaceBindingKind,
+) -> NativeNamespaceBindingOutcome {
+    use NativeNamespaceBindingOutcome as Outcome;
+    if version < TclVersion::V8_5
+        || context.mode == NativeCompilationMode::Direct
+        || context.frame == NativeCompilationFrame::ScriptCode
+        || shapes.is_empty()
+    {
+        return Outcome::Generic;
+    }
+    if context.mode != NativeCompilationMode::BytecodeObject
+        || context.frame != NativeCompilationFrame::ProcedureCode
+        || words.arguments().exact_argv_len() != Some(shapes.len())
+    {
+        return Outcome::Unknown;
+    }
+    let stride = if kind == NativeNamespaceBindingKind::Global {
+        1
+    } else {
+        2
+    };
+    for index in (0..shapes.len()).step_by(stride) {
+        if !matches!(
+            shapes[index],
+            NativeCompilationWordShape::Literal
+                | NativeCompilationWordShape::QuotedLiteral
+                | NativeCompilationWordShape::BracedLiteral
+                | NativeCompilationWordShape::BackslashLiteral
+        ) {
+            return Outcome::Unknown;
+        }
+        let Some(name) = words.arguments().literal_at(index) else {
+            return Outcome::Unknown;
+        };
+        if scalar_tail(name.as_bytes(), true).is_none() {
+            return Outcome::Generic;
+        }
+    }
+    Outcome::Inline
 }

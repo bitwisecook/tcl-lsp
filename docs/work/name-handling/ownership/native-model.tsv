@@ -87,9 +87,9 @@ native_list_operations_compilation	*	tcl-native-model	moved; the core re-exports
 native_list_replace_compilation	*	pending	compile recipe
 native_lowering	*	pending	compile recipe
 native_mathop_compilation	*	tcl-native-model	moved; the core re-exports the module
-native_namespace_binding_compilation	*	pending	compile recipe
+native_namespace_binding_compilation	*	tcl-native-model	moved; the core re-exports the module; namespace_binding_shape_outcome, which reads InvocationWords, moved to native_compilation::grammar_selection
 native_namespace_string_compilation	*	tcl-native-model	moved; the core re-exports the module
-native_namespace_upvar_compilation	*	pending	compile recipe
+native_namespace_upvar_compilation	*	tcl-native-model	moved; the core re-exports the module
 native_numeric_conversion	*	pending	runtime model
 native_package	*	tcl-native-model	moved; NativePackageDialect is an inherent InvocationDialect method; the core re-exports the module
 native_procedure	*, native_procedure_definition, NativeProcedureDefinitionSpec::select_count, ProcedureArgumentPositions	tcl-native-model::native_procedure	split; the core module re-exports it; the engines select the definition from the argument count
