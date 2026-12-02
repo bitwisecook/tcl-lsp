@@ -491,3 +491,5 @@ R264-G3 includes fourteen clause-resolver rewrite candidates with Tcl grammar in
 R264-G3 includes two Tk instance callback-role resolver cases. Keep the callback metadata fixture, including ambient package rows, and the Tk environment/Tcl 8.6 no-Tk negative control; smaller closure and integration exports remain unverified. Their fallback-off results are NOT_INSTALLED fixture failures.
 
 R264-G4 includes nine Tcl taint-source, sanitiser and sink descriptor cases. Preserve SHIPPED and their exact command/form controls; a narrower surface closure is unverified. The mixed Tcl/HTTP sink and generic coercion cases stay separate.
+
+R264-G26 contains four no-install literal-value unit rewrite candidates in existing `tcl-cmd-core`: dictionary folds and parsing, release-neutral index parsing, and list splitting. The optional Tcl witness uses its existing `tcl-test-support` dev-dependency; preserve missing-oracle behaviour and verify imports and fixture parity after the split. The private registry adapter and cross-provider comparisons remain outside.
