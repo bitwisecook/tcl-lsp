@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 2,058 are in the 410 candidate packages below and 296 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 2,072 are in the 417 candidate packages below and 282 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 Proposed execution grouping R264-G1 combines 228 registry-core no-install unit candidates (223 a, 5 b) from P4, P5, P8, P12, P23, P55, P63, P96, P100, P127, P132, P133, P143, P152, P159, P162, P168, P171, P175, P179, P220, P231, P237, P239, P241, P254, P260, P272, P273, P280, P282, P286, P302, P305, P344, P354 and P410. Each retains its source target; verify fixture parity, exports and overlaps. R264-G2 groups 124 Tcl-surface no-install unit candidates (46 a, 75 b, 3 b?): 37 TclOO grammar, 27 if, 8 interp, 7 subst, 7 variable, 32 command descriptor and 6 fold/list descriptor cases. Module layouts, public descriptor rewrites, captured fixtures and Jim environment seed remain unverified. Remaining cohorts are ungrouped.
 
@@ -404,3 +404,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P404–P407 each contain 1 installed DES, csv, lambda or unicode descriptor candidate; minimal closures remain unverified.
 - R264-P408–P409 each contain 1 no-install control or generator descriptor candidate; package-local exports remain unverified.
 - R264-P410 has 14 public registry-core descriptor and value candidates without command installation; catch and case-body tests read compiled environment data. Preserve fixtures and verify exports.
+- R264-P411–P416 contain 13 installed construction, declaration, regex, snapshot, source-layout and pattern candidates; preserve live versus compiled environment inputs and verify minimal surface closures. P417 is one no-install FormKind integration assertion. Exact target and harness parity remain open.
