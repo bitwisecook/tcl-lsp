@@ -1,3 +1,4 @@
+# Item 499 accounts for 515 deletions and 6 trimmed renames among these removals. One P06 ID remains unresolved.
 # History reconciliation checks the exact source removal and current integration path. P06: 129 landed and 237 removed without a same-ID target. P07: 30 and 144. P10: 19 landed. P11: 51 and 44. P12: 202 and 97. These are historical cross-references; the original split alternatives and baseline flags stay on the test rows.
 # Partial partition: only the individually listed modules were read test by test; no claim of coverage for other binding modules, pre-existing tcl-compiler-it tests, or generated tests. See companion for each test. 264a is a prior scheduled operation, with P12 not started. Static candidate inventory split-tests-additional-candidates.tsv is discovery only and must not be treated as reviewed.
 source_module	current_tests_reviewed	264a_overlap	candidate_test_home	unresolved	basis
