@@ -102,12 +102,26 @@ are outside this survey. The requested `build_atlas.py` was absent in this
 checkout. Small packages are recorded as exceptions rather than padded with
 unrelated tests.
 
-Owner decisions remain on tests that cross new crate boundaries, use private
-state with no proven public equivalent, require a forbidden dev-edge or widened
-visibility, or depend on unverified narrower installations. For item 293, the
+The recorded owner answers settle the placement policy. Test-level holds remain
+where source assertions cross owners, public equivalence is unproved or a narrower
+installation has not been replayed. [Owner answers](owner-questions.md#owner-answers-2-december-2026)
+
+The scope recheck found no additional independent extraction with existing tests to
+partition. Item 118a already moved the schema and its tests. Item 118b generates
+the existing BIG-IP model. Item 291 retains the VM as one crate for the planned
+move. Item 307 creates the image generator and changes how libraries ship their
+data. Existing library coverage remains in the registry inventory. Items 288–290,
+294, and 315–317 derive from the excluded LSP and explorer work. The remaining
+reviewed items in 301–306, 311–314 and the SpecTcl 3 plan cover model, consumer
+or tooling changes. Item 301 mentions a future F5 dialect crate, while the
+item 264 extraction design assigns the F5 build, execution, and command rows
+to distinct owners and defers that crate. Use item 264's explicit row owners
+for this partition. [Registry extraction design](../../../../design/registry/registry-split/03-extract-crates.md)
+
+ For item 293, the
 F5 source-event helper test reads the registry through its fixture; the two
 flow-helper tests do not show that dependency in the focused runs. All three
-still need a verified public report observation.
+have exact candidate homes and fixture limits. See the [F5 ledger](../split-tests-f5-explain-293-tests.tsv).
 
 For registry 264, the 29 unknowns include private cache and attachment
 invariants, historical parity gates, fixture-only evidence and shipped-list
