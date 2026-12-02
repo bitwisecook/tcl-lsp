@@ -1181,13 +1181,17 @@ or use explicit I/O commands."
             ));
     }
 
-    /// A normalised path, optionally joined with literal path components,
-    /// cannot select the pipeline form of a channel open.
+    /// Refine channel-open warnings using normalisation and literal path joins.
     pub(super) fn refine_w103_paths(
         &mut self,
         cu: &crate::compilation_unit::CompilationUnit,
         registry: &tcl_registry::CommandRegistry,
     ) {
+        // Tcl 8.4 tilde expansion can carry the home directory's leading
+        // character into the normalised result.
+        if self.profile.runtime_base == Some(tcl_dialect::TclVersion::V8_4) {
+            return;
+        }
         let config = self.lexer_config();
         let bindings = &self.head_identities;
         let source = &self.source;

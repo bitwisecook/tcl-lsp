@@ -72,6 +72,18 @@ close $foobar
 }
 
 #[test]
+fn tcl84_keeps_open_warning_after_normalisation_2555() {
+    let source = "set base [file normalize ~]; open [file join $base output.txt]";
+    let result = Analyser::new().analyse(source, "tcl8.4");
+    assert!(
+        result.diagnostics.iter().any(|d| d.code == DiagCode::W103),
+        "{:?}",
+        result.diagnostics
+    );
+    assert_absent(source, &[DiagCode::W103], &[]);
+}
+
+#[test]
 fn comparison_result_2506() {
     assert_no_compiler_findings(
         r##"set line [gets stdin]

@@ -49,9 +49,10 @@ set fd [open $validated_path r]
 ```
 
 Validate that the path does not begin with `|` before passing it to `open`.
-A path from `file normalize` can be passed to `open` without this warning.
-The analyser also recognises a join with that base and literal filename
-components. Normalising a path does not confine it to a directory.
+For Tcl 8.5 and later the analyser recognises a path from `file normalize`
+and a join with that base and literal filename components. On Tcl 8.4 it
+keeps the warning because tilde expansion can use an environment-dependent
+home directory. Normalising a path does not confine it to a directory.
 
 ## How to suppress
 
