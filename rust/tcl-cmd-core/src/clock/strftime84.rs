@@ -20,8 +20,8 @@
 //! subcommands, `strftime` formatting, and `clock scan` without `-format`.
 
 use super::{CmdError, DEFAULT_FORMAT, Now, OptionTable, ValueOps, Zone, format_in};
-use tcl_platform::Clock;
 use tcl_dialect::ClockFormatGrammar;
+use tcl_platform::Clock;
 
 const SUBCOMMANDS: OptionTable =
     OptionTable::abbreviating("option", &["clicks", "format", "scan", "seconds"]);
