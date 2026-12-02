@@ -64,4 +64,22 @@ procedure, the analyser should read that definition instead.
    or an evidence reference, so a row without one cannot be added again
    (design 393, *Following the proof*, item 1).
 
-Nothing in this audit has been removed.
+## Decisions (owner, 2 December 2026)
+
+1. **Removed:** the nine `XML::*` rows, `PLUGIN::disable`, `PLUGIN::enable`,
+   `PROFILE::httpclass`, `accumulate`, `local_port` and `remote_port`.
+   `HTTP::class` stays: it is a documented legacy command whose row drives the
+   IRULE2002 deprecation finding (`editors/vscode/testFixture/deprecatedTag.irule`).
+2. **Removed** the seven code-share procedures (`http_client_ip`, `xff_list`,
+   `xff_uniq_ordered_ip_list`, `xff_uniq_sorted_ip_list`,
+   `uniq_ordered_ip_list`, `uniq_sorted_ip_list`, `http_content_len_max`).
+   They become VS Code templates that insert the procedure, in
+   `rust/tcl-lsp-core/src/snippets.rs` and
+   `editors/vscode/snippets/tcl.code-snippets`. **Blocked:** the cited
+   clouddocs pages redirect to the site root and no copy of the procedures'
+   source was found; the owner is asked for it.
+3. **Removed** `ip_addr`.
+4. **Added** `every_irules_spec_cites_a_specific_source`
+   (`rust/tcl-registry/src/commands/irules/spec_runtime_test.rs`).
+
+Done on `work`; the same removals are to be applied to `rust`.
