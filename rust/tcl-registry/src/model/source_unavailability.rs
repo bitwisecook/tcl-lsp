@@ -126,6 +126,7 @@ impl ContextRegistry {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
     fn excluded_overlay_rows_remain_in_the_actual_store_availability_query() {
         // naming.diagnostic.original-command-source-unavailability

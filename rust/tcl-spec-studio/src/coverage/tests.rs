@@ -215,12 +215,66 @@ fn the_nested_row_types_are_fully_surfaced() {
     assert_carried("Lifecycle", LIFECYCLE, &life_keys);
 }
 
+// A local renderer fixture exercises nested descriptor fields in isolation.
+fn oo_grammar() -> &'static tcl_registry::definer::DefinitionBodyGrammar {
+    use tcl_registry::definer::{
+        BuiltinMethodReceiver, BuiltinObjectMethod, DefinerFamily, DefinitionBodyGrammar,
+        INSTANCE_METHOD, METHOD_ROLES, ManufacturerMethod, MemberEffect, MemberReceiver,
+        MemberRefKind, MemberSpec, SlotOp, TCLOO_METHOD_VISIBILITY_ARGUMENT, TCLOO_PROFILE,
+        WrapperShift,
+    };
+    static GRAMMAR: DefinitionBodyGrammar = DefinitionBodyGrammar {
+        family: DefinerFamily::TclOo,
+        profile: TCLOO_PROFILE,
+        members: &[
+            MemberSpec::flat("method", METHOD_ROLES, INSTANCE_METHOD)
+                .optional_argument(TCLOO_METHOD_VISIBILITY_ARGUMENT),
+            MemberSpec::all_refs("filter", MemberRefKind::Method, MemberEffect::Configuration)
+                .slot_spec(SlotOp::Append, false),
+            MemberSpec::wrapper_or_body(
+                "self",
+                WrapperShift {
+                    receiver: Some(MemberReceiver::TypeObject),
+                    visibility: None,
+                },
+            ),
+        ],
+        implicit_vars: &[],
+        implicit_receiver_vars: &[],
+        member_body_namespace_path: &[],
+        builtin_type_methods: &[],
+        builtin_object_methods: &[BuiltinObjectMethod {
+            name: "variable",
+            visibility: MemberVisibility::Unexported,
+            receiver: BuiltinMethodReceiver::AnyObject,
+            operation: None,
+            detail: "test receiver method",
+        }],
+        builtin_terminating_methods: &[],
+        member_body_commands: &[],
+        bare_word_construction: false,
+        bare_word_construction_hint: None,
+        bare_word_construction_source_hint: None,
+        dynamic_method_dispatch: false,
+        manufacturers: &[ManufacturerMethod {
+            keyword: "create",
+            visibility: MemberVisibility::Exported,
+            names_instance_at: Some(1),
+            definition_body_at: Some(2),
+            constructor_args_from: 2,
+        }],
+        unknown_dispatch_method: None,
+        property_accessor_methods: &[],
+    };
+    &GRAMMAR
+}
+
 /// Every exclusion states a reason, and names a type whose fields really
 /// are reached through one shared-constant editor.
 #[test]
 fn every_exclusion_carries_a_reason() {
     witness_manufacturer_method(
-        tcl_registry::definer::TCLOO_GRAMMAR
+        oo_grammar()
             .manufacturer("create")
             .expect("TclOO manufactures through `create`"),
     );
@@ -281,19 +335,19 @@ fn every_exclusion_carries_a_reason() {
 /// command, which snit's does.
 #[test]
 fn the_definition_body_types_are_fully_surfaced() {
-    use tcl_registry::definer::{MethodReach, SNIT_GRAMMAR, TCLOO_GRAMMAR};
-    witness_definition_body_grammar(&TCLOO_GRAMMAR);
-    let method = TCLOO_GRAMMAR.member("method").expect("method");
+    use tcl_registry::definer::{MethodReach, SNIT_GRAMMAR};
+    witness_definition_body_grammar(oo_grammar());
+    let method = oo_grammar().member("method").expect("method");
     witness_member_spec(method);
     let optional = method.optional_argument.expect("method's export flag");
     witness_optional_member_argument(&optional);
     witness_member_option_value(&optional.values[0]);
-    let filter = TCLOO_GRAMMAR.member("filter").expect("filter");
+    let filter = oo_grammar().member("filter").expect("filter");
     witness_slot_spec(&filter.slot.expect("filter is a slot"));
-    let self_ = TCLOO_GRAMMAR.member("self").expect("self");
+    let self_ = oo_grammar().member("self").expect("self");
     witness_wrapper_shift(&self_.wrapper_shift.expect("self moves its member"));
     witness_builtin_object_method(
-        TCLOO_GRAMMAR
+        oo_grammar()
             .builtin_object_method("variable", MethodReach::SelfDispatch)
             .expect("`my variable` reaches oo::object's unexported member"),
     );
@@ -303,7 +357,7 @@ fn the_definition_body_types_are_fully_surfaced() {
             .expect("snit injects `install` into every member body"),
     );
 
-    let tcloo = draft::definition_body_block(&TCLOO_GRAMMAR);
+    let tcloo = draft::definition_body_block(oo_grammar());
     assert_carried(
         "DefinitionBodyGrammar",
         DEFINITION_BODY_GRAMMAR,

@@ -140,3 +140,150 @@ mod tests {
         assert!(NativeTclooVariableInfoProtocol::select(jim).is_none());
     }
 }
+
+use crate::hover::OptionSpec;
+
+/// The option descriptors shared by the property getter and command rows.
+pub const INFO_PROPERTIES_OPTIONS: &[OptionSpec] = &[
+    OptionSpec {
+        name: "-all",
+        detail: "Include inherited properties.",
+        ..OptionSpec::DEFAULT
+    },
+    OptionSpec {
+        name: "-readable",
+        detail: "List readable properties (the default).",
+        ..OptionSpec::DEFAULT
+    },
+    OptionSpec {
+        name: "-writable",
+        detail: "List writable properties.",
+        ..OptionSpec::DEFAULT
+    },
+];
+
+/// One option accepted by Tcl 9.0's `info object properties` and
+/// `info class properties` operations.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InfoOoPropertiesOption {
+    /// Include inherited properties.
+    All,
+    /// Select readable properties.
+    Readable,
+    /// Select writable properties.
+    Writable,
+}
+
+static INFO_PROPERTIES_NAMES: [&str; 3] = [
+    INFO_PROPERTIES_OPTIONS[0].name,
+    INFO_PROPERTIES_OPTIONS[1].name,
+    INFO_PROPERTIES_OPTIONS[2].name,
+];
+
+fn info_properties_option_at(index: usize) -> InfoOoPropertiesOption {
+    match index {
+        0 => InfoOoPropertiesOption::All,
+        1 => InfoOoPropertiesOption::Readable,
+        2 => InfoOoPropertiesOption::Writable,
+        _ => unreachable!("the registry declares exactly three info properties options"),
+    }
+}
+
+/// Resolve an executable option through its original object and the static
+/// Registry table. The adapter independently selects native index/cache and
+/// failure-publication protocols; the returned option supplies no OO target.
+///
+/// # Errors
+/// An original getter/index capability refusal or the native option failure.
+pub fn resolve_info_oo_properties_option_original<O: tcl_syntax::value::ValueOps>(
+    ops: &mut O,
+    original: &O::Value,
+) -> Result<InfoOoPropertiesOption, tcl_cmd_core::error::CmdError> {
+    let table = tcl_cmd_core::prefix::OptionTable::abbreviating("option", &INFO_PROPERTIES_NAMES);
+    Ok(info_properties_option_at(
+        table.index_of_original(ops, original)?,
+    ))
+}
+
+/// Resolve an `info ... properties` option through the option rows attached
+/// to the registry's `properties` operation.
+///
+/// # Errors
+/// Tcl's byte-exact bad/ambiguous option message.
+pub fn resolve_info_oo_properties_option(word: &[u8]) -> Result<InfoOoPropertiesOption, Vec<u8>> {
+    let table = tcl_cmd_core::prefix::OptionTable::abbreviating("option", &INFO_PROPERTIES_NAMES);
+    Ok(info_properties_option_at(table.index_of(word)?))
+}
+
+const fn parent_name(kind: InfoOoEnsembleKind) -> &'static str {
+    match kind {
+        InfoOoEnsembleKind::Object => "object",
+        InfoOoEnsembleKind::Class => "class",
+    }
+}
+
+/// The registry-derived, release-filtered operation table for one `TclOO`
+/// `info` ensemble.
+///
+/// The registry owns which operations exist; `tcl-cmd-core::ensemble` owns
+/// exact/unique-prefix resolution and the ensemble-specific `, or` rendering.
+/// Runtime consumers therefore receive one ready-to-dispatch table and never
+/// copy either the operation names or the miss-message list.
+#[derive(Debug, Clone)]
+pub struct InfoOoSubcommands {
+    names: Vec<&'static str>,
+}
+
+impl InfoOoSubcommands {
+    /// Canonical operation names in Tcl's listing order.
+    #[must_use]
+    pub fn names(&self) -> &[&'static str] {
+        &self.names
+    }
+
+    /// Resolve an exact name or unique prefix, returning the canonical name.
+    ///
+    /// # Errors
+    /// The Tcl ensemble miss message, including the release-filtered choices.
+    pub fn resolve(&self, word: &[u8]) -> Result<&'static str, Vec<u8>> {
+        tcl_cmd_core::ensemble::resolve_subcommand(&self.names, word, true)
+            .map(|index| self.names[index])
+            .ok_or_else(|| {
+                tcl_cmd_core::ensemble::unknown_subcommand_message(&self.names, word, true, b"")
+            })
+    }
+}
+
+/// Build the authoritative operation table for `info object` or `info class`
+/// at `version`.
+///
+/// This projects the same [`SubSubCommand`] rows used by diagnostics,
+/// completion, and hover. In particular, Tcl 9.0's `creationid`,
+/// `definitionnamespace`, and `properties` rows disappear on an 8.6 target
+/// before prefix uniqueness or error rendering is decided.
+#[must_use]
+pub fn info_oo_subcommands(kind: InfoOoEnsembleKind, version: TclVersion) -> InfoOoSubcommands {
+    let dialect = Some(
+        crate::model::static_document_context_for(version.dialect_profile_name()).authoring_query(),
+    );
+    let parent = crate::try_installed()
+        .and_then(|set| set.surface("tcl"))
+        .into_iter()
+        .flat_map(crate::Surface::specs)
+        .filter(|spec| spec.name == "info")
+        .find_map(|spec| {
+            spec.subcommands
+                .iter()
+                .find(|sub| sub.name == parent_name(kind))
+        });
+    let Some(parent) = parent else {
+        return InfoOoSubcommands { names: Vec::new() };
+    };
+    InfoOoSubcommands {
+        names: parent
+            .available_sub_subcommands(dialect, None)
+            .into_iter()
+            .map(|subcommand| subcommand.name)
+            .collect(),
+    }
+}

@@ -1690,9 +1690,6 @@ fn selected_variable_instruction_plan(
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
-mod registered_worker_tests;
-
 /// Actual original dictionary preparation preceding the selected operation or fallback.
 /// This supplies no selected compiler registration or command authority.
 #[must_use]

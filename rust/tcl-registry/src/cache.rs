@@ -587,7 +587,12 @@ mod tests {
         // swept, so we can prove the sweep left it exactly where it was.
         let plain = registry_handle_for_profile(profile);
 
-        let generation = registry_for_profile_with_overlay(profile, WATCHED, |_| {});
+        let generation = registry_for_profile_with_overlay(profile, WATCHED, |registry| {
+            registry.insert(crate::CommandSpec {
+                name: "cache-test-marker",
+                ..crate::CommandSpec::DEFAULT
+            });
+        });
         let watch = Arc::downgrade(&generation);
         assert!(
             registry_for_profile_if_built(profile, WATCHED).is_some(),
@@ -610,7 +615,7 @@ mod tests {
         // alone must keep the generation alive and readable.
         let alive = watch.upgrade().expect("a live holder must keep it alive");
         assert!(
-            alive.get("set").is_some(),
+            alive.get("cache-test-marker").is_some(),
             "an evicted-but-held generation must still be usable"
         );
         drop(alive);

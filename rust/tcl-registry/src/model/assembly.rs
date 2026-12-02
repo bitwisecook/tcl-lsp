@@ -1224,47 +1224,6 @@ pub(crate) mod tests {
         );
     }
 
-    /// **Invariant I4**: with a context carried, the selection primitives
-    /// decline a head the environment does not provide (`Absent` ⇒ no
-    /// hook), and a proof-free caller (no context — `NotRequired`) keeps
-    /// the dialect-blind store selection.
-    #[test]
-    fn selection_requires_binding_proof_under_a_context() {
-        // `lmap` (8.6+) is in the tcl8.4 store but outside the 8.4
-        // surface; `namespace` is compiler-disabled under f5-irules.
-        for (environment, name) in [("tcl8.4", "lmap"), ("f5-irules", "namespace")] {
-            let generation = new_registry_for(environment);
-            let store = generation.commands();
-            let context = Some(generation.context());
-            assert!(
-                store.get(name).is_some(),
-                "`{name}` is in the `{environment}` store"
-            );
-            assert!(
-                resolve_invocation_in_context(store, context, name, &[]).is_none(),
-                "`{name}` under `{environment}`: Absent ⇒ no invocation selection (I4)"
-            );
-            assert!(
-                resolve_call_in_context(store, context, name, &["eval", "ns", "{}"]).is_none(),
-                "`{name}` under `{environment}`: Absent ⇒ no call selection (I4)"
-            );
-            assert!(
-                resolve_invocation_in_context(store, None, name, &[]).is_none(),
-                "the retained store profile still governs an omitted context"
-            );
-        }
-        // A proved head still selects, hooks intact.
-        let generation = new_registry_for("tcl9.0");
-        let resolved = resolve_call_in_context(
-            generation.commands(),
-            Some(generation.context()),
-            "lmap",
-            &["x", "{1 2}", "{...}"],
-        )
-        .expect("`lmap` is proved under tcl9.0");
-        assert_eq!(resolved.spec.name, "lmap");
-    }
-
     #[test]
     fn generations_cache_by_identity_and_keyed_hash() {
         let environments = EnvironmentRegistry::compiled();
@@ -1389,14 +1348,5 @@ pub(crate) mod tests {
         // The un-overlaid generation carries no pack rows.
         let plain = registry_for_environment(&definition, &identity, &keyed);
         assert_eq!(plain.context().pack_ambient_floor("model-test-pack"), None);
-    }
-
-    #[test]
-    fn resolution_applies_the_rooted_name_fallback() {
-        let registry = new_registry_for("tcl9.0");
-        let bare = registry.resolve_command("foreach").expect("foreach");
-        let rooted = registry.resolve_command("::foreach").expect("::foreach");
-        assert!(std::ptr::eq(bare, rooted));
-        assert!(registry.resolve_command("no-such-command").is_none());
     }
 }

@@ -294,6 +294,65 @@ fn every_shipped_lambda_position_is_typed() {
     assert!(seen > 0, "the sweep must not be vacuous");
 }
 
+/// Every command that carries an untyped [`ArgRole::Body`] position and
+/// runs it *now*, pinned by name.
+///
+/// The analyser reads the absence of `DEFERS_BODY` as "this body runs as
+/// part of this invocation" and lets such a body stop
+/// its fall-through walk. That makes a *missing* `DEFERS_BODY` a silent
+/// wrong answer rather than a missing one, so the inventory is pinned:
+/// adding a Body-role command fails this test until its author puts it on
+/// one of the two lists below, which is the moment to ask the question.
+///
+/// Store-only forms do not appear here — they carry `DEFERS_BODY` and the
+/// sweep skips them. Commands the registry *types* do not appear either:
+/// a typed arm is answered by [`ControlArmSemantics`], not by this trait.
+///
+/// Every entry was measured against tclsh 8.6.16 and 9.0.4, which agreed
+/// byte-for-byte, with the shape `proc p {} { FORM {error stop}; set
+/// ::reached 1 }`: `::reached` unset means the body ran here.
+const BODY_RUNS_NOW: &[&str] = &[
+    // Core Tcl: script evaluators and definition scripts.
+    "::tcl::dict::for",
+    "::tcl::dict::map",
+    "::tcl::dict::update",
+    "::tcl::dict::with",
+    "eval",
+    "oo::define",
+    "oo::objdefine",
+    "time",
+    "timerate",
+    "uplevel",
+    // Runs its body now, but *absorbs* its completion — the harness
+    // catches a failing test body and reports it. That is a completion
+    // boundary, which is a typed answer this trait cannot give, so it
+    // sits here and the walk over-abstains on it. Tracked separately.
+    "tcltest::test",
+    // tcllib: iterators and definition scripts. `clay::define` measured
+    // with tcllib 2.0 clay on tclsh 8.6.18 and 9.0.4.
+    "clay::define",
+    "control::do",
+    "fileutil::foreachLine",
+    "lfilter",
+    "snit::compile",
+    "snit::type",
+    "snit::widget",
+    "snit::widgetadaptor",
+    "stooop::class",
+    "uri::register",
+    // itcl: `class` runs its definition script; `body` and `configbody`
+    // install a body against an already-declared member and look like
+    // store-only forms, but no itcl is installable in this environment,
+    // so they are recorded as unmeasured rather than marked on a guess.
+    "itcl::body",
+    "itcl::class",
+    "itcl::configbody",
+    // iRules: these run the script now, in a different flow context.
+    "clientside",
+    "peer",
+    "serverside",
+];
+
 /// The gate for [`BODY_RUNS_NOW`]: no command may carry an untyped
 /// `ArgRole::Body` position without an explicit stance on whether that
 /// body runs now or is stored.
@@ -399,6 +458,28 @@ fn every_untyped_body_role_declares_whether_its_body_runs_now() {
     );
 }
 
+fn has_authored_body_timing(
+    spec: &CommandSpec,
+    invocation: &ResolvedInvocation<'_, '_>,
+    arguments: &[&str],
+    index: usize,
+) -> bool {
+    let (resolver, offset) = invocation
+        .subcommand
+        .resolved()
+        .and_then(|selected| spec.subcommand(selected.canonical_name))
+        .map_or((spec.script_timing_resolver, 0), |sub| {
+            (sub.script_timing_resolver, 1)
+        });
+    resolver.is_some_and(|resolve| {
+        resolve(tcl_registry::InvocationArguments::literals(
+            arguments.get(offset..).unwrap_or(&[]),
+        ))
+        .iter()
+        .any(|(position, _)| offset + usize::from(*position) == index)
+    })
+}
+
 /// `DEFERS_BODY` and typed control-arm semantics are answers to different
 /// questions, and today no command gives both: everything the registry
 /// types (`if`, `switch`, `namespace eval`, `catch`, `try`, the loops,
@@ -450,87 +531,6 @@ fn no_command_both_defers_a_body_and_types_it_as_a_control_arm() {
             }
         }
     }
-}
-
-/// Every command that carries an untyped [`ArgRole::Body`] position and
-/// runs it *now*, pinned by name.
-///
-/// The analyser reads the absence of `DEFERS_BODY` as "this body runs as
-/// part of this invocation" and lets such a body stop
-/// its fall-through walk. That makes a *missing* `DEFERS_BODY` a silent
-/// wrong answer rather than a missing one, so the inventory is pinned:
-/// adding a Body-role command fails this test until its author puts it on
-/// one of the two lists below, which is the moment to ask the question.
-///
-/// Store-only forms do not appear here — they carry `DEFERS_BODY` and the
-/// sweep skips them. Commands the registry *types* do not appear either:
-/// a typed arm is answered by [`ControlArmSemantics`], not by this trait.
-///
-/// Every entry was measured against tclsh 8.6.16 and 9.0.4, which agreed
-/// byte-for-byte, with the shape `proc p {} { FORM {error stop}; set
-/// ::reached 1 }`: `::reached` unset means the body ran here.
-const BODY_RUNS_NOW: &[&str] = &[
-    // Core Tcl: script evaluators and definition scripts.
-    "::tcl::dict::for",
-    "::tcl::dict::map",
-    "::tcl::dict::update",
-    "::tcl::dict::with",
-    "eval",
-    "oo::define",
-    "oo::objdefine",
-    "time",
-    "timerate",
-    "uplevel",
-    // Runs its body now, but *absorbs* its completion — the harness
-    // catches a failing test body and reports it. That is a completion
-    // boundary, which is a typed answer this trait cannot give, so it
-    // sits here and the walk over-abstains on it. Tracked separately.
-    "tcltest::test",
-    // tcllib: iterators and definition scripts. `clay::define` measured
-    // with tcllib 2.0 clay on tclsh 8.6.18 and 9.0.4.
-    "clay::define",
-    "control::do",
-    "fileutil::foreachLine",
-    "lfilter",
-    "snit::compile",
-    "snit::type",
-    "snit::widget",
-    "snit::widgetadaptor",
-    "stooop::class",
-    "uri::register",
-    // itcl: `class` runs its definition script; `body` and `configbody`
-    // install a body against an already-declared member and look like
-    // store-only forms, but no itcl is installable in this environment,
-    // so they are recorded as unmeasured rather than marked on a guess.
-    "itcl::body",
-    "itcl::class",
-    "itcl::configbody",
-    // iRules: these run the script now, in a different flow context.
-    "clientside",
-    "peer",
-    "serverside",
-];
-
-fn has_authored_body_timing(
-    spec: &CommandSpec,
-    invocation: &ResolvedInvocation<'_, '_>,
-    arguments: &[&str],
-    index: usize,
-) -> bool {
-    let (resolver, offset) = invocation
-        .subcommand
-        .resolved()
-        .and_then(|selected| spec.subcommand(selected.canonical_name))
-        .map_or((spec.script_timing_resolver, 0), |sub| {
-            (sub.script_timing_resolver, 1)
-        });
-    resolver.is_some_and(|resolve| {
-        resolve(tcl_registry::InvocationArguments::literals(
-            arguments.get(offset..).unwrap_or(&[]),
-        ))
-        .iter()
-        .any(|(position, _)| offset + usize::from(*position) == index)
-    })
 }
 
 #[test]

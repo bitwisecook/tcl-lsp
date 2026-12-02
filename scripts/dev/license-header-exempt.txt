@@ -6,3 +6,4 @@ rust/tcl-syntax/src/native_glob_fixtures.rs  # measured C Tcl/Jim results (fixtu
 
 # Closed-evidence table generated from the Tcl evidence fixtures.
 rust/tcl-registry/src/commands/closed_evidence/table.rs
+rust/tcl-dialect-tcl/src/closed_evidence/table.rs

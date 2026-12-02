@@ -573,7 +573,8 @@ impl FrameEffectSpec {
     /// Consensus of the existing authored Tcl frame grammars for a separate
     /// Logical source-role question. The same values and cardinality remain;
     /// this does not select a Native frame grammar or establish a frame effect.
-    pub(crate) fn logical_source_layout(
+    #[must_use]
+    pub fn logical_source_layout(
         self,
         arguments: crate::InvocationArguments<'_>,
     ) -> FrameArgumentResolution {

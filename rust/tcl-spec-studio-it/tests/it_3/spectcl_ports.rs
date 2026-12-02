@@ -1005,7 +1005,7 @@ fn the_manufacturer_derivation_agrees_with_the_shipped_resolver() {
 
     // 1. The two tables agree on every keyword and body index. Visibility is
     //    deliberately *not* compared: that is exactly where they differ.
-    let shipped_grammar = &tcl_registry::definer::TCLOO_GRAMMAR;
+    let shipped_grammar = tcl_registry::definer::tcloo_grammar().unwrap();
     for method in ported.spec.manufacturer_methods {
         let counterpart = shipped_grammar
             .manufacturer(method.keyword)

@@ -27,18 +27,12 @@
 use crate::arg_role::ArgRole;
 use crate::arity::Arity;
 use crate::body_kind::{BodyInterpreter, BodyKind};
-#[cfg(test)]
-use crate::command_table::CommandTableEffect;
 use crate::completion::CompletionDescriptor;
 use crate::dispatch_stability::ResolvedDispatchDependencies;
 use crate::forms::CommandForm;
 use crate::frame_effect::FrameEffectSpec;
 use crate::hooks::{CodegenHookId, LoweringHookId};
 use crate::hover::OptionSpec;
-#[cfg(test)]
-use crate::intrinsic::IntrinsicId;
-#[cfg(test)]
-use crate::invocation_words::InvocationWord;
 use crate::invocation_words::InvocationWords;
 use crate::literal_validation::{LiteralArgumentValidation, LiteralArgumentValidator};
 use crate::option_effect::{OptionEffectScope, OptionEffects};
@@ -69,8 +63,6 @@ mod source_operands;
 mod source_options;
 mod source_scripts;
 mod subcommand_resolution;
-#[cfg(test)]
-mod variable_receiver_tests;
 
 pub use argument_count::{
     AuthoredSourceArity, InvocationArgumentCount, count_invocation_argument_layout,
@@ -1066,21 +1058,6 @@ impl<'r, 'w> ResolvedInvocation<'r, 'w> {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod original_source_presentation_tests;
-
-#[cfg(test)]
-mod logical_binding_result_tests;
-
-#[cfg(test)]
-mod logical_frame_source_role_tests;
-
-#[cfg(test)]
-mod scope_alias_metadata_tests;
-
-#[cfg(test)]
-mod logical_source_alias_projection_tests;
 
 #[cfg(test)]
 mod literal_role_dependency_controls;

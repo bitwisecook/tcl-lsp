@@ -33,17 +33,18 @@ fn every_definition_grammar() -> Vec<(
     use tcl_lib_itcl::ITCL_GRAMMAR;
     use tcl_lib_spectcl::SPECTCL_GRAMMARS;
     use tcl_lib_sslictcl::SSLICTCL_GRAMMARS;
-    use tcl_registry::definer::{
-        SNIT_GRAMMAR, SNIT_WIDGET_GRAMMAR, TCLOO_CONFIGURABLE_GRAMMAR, TCLOO_GRAMMAR,
-    };
+    use tcl_registry::definer::{SNIT_GRAMMAR, SNIT_WIDGET_GRAMMAR};
     let mut out: Vec<(
         String,
         &'static tcl_registry::definer::DefinitionBodyGrammar,
     )> = vec![
-        ("TCLOO_GRAMMAR".to_owned(), &TCLOO_GRAMMAR),
+        (
+            "TCLOO_GRAMMAR".to_owned(),
+            tcl_registry::definer::tcloo_grammar().unwrap(),
+        ),
         (
             "TCLOO_CONFIGURABLE_GRAMMAR".to_owned(),
-            &TCLOO_CONFIGURABLE_GRAMMAR,
+            tcl_registry::definer::named_grammar("tcloo-configurable").unwrap(),
         ),
         ("SNIT_GRAMMAR".to_owned(), &SNIT_GRAMMAR),
         ("SNIT_WIDGET_GRAMMAR".to_owned(), &SNIT_WIDGET_GRAMMAR),

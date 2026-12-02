@@ -21,7 +21,7 @@
 use crate::interp::{Code, Interp};
 use crate::obj::TclObj;
 use tcl_native_model::EnsembleImplementationFamily;
-use tcl_registry::commands::tcl::{info_oo_subcommands, InfoOoEnsembleKind};
+use tcl_registry::native_tcloo_info::{info_oo_subcommands, InfoOoEnsembleKind};
 
 pub(super) fn install(interp: &mut Interp) {
     let dialect = interp.native_invocation_dialect();

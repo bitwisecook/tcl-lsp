@@ -396,7 +396,7 @@ fn snit_install_is_a_member_body_binding_not_a_global_command() {
 #[test]
 fn bare_word_construction_is_declared_per_definer_family() {
     use tcl_lib_itcl::ITCL_GRAMMAR;
-    use tcl_registry::definer::{SNIT_GRAMMAR, SNIT_WIDGET_GRAMMAR, TCLOO_GRAMMAR};
+    use tcl_registry::definer::{SNIT_GRAMMAR, SNIT_WIDGET_GRAMMAR};
     crate::install_surfaces();
 
     // snit(n), "The Type Command": `$type name ?args?` implies `create`;
@@ -405,7 +405,11 @@ fn bare_word_construction_is_declared_per_definer_family() {
     let families = [
         ("snit::type", &SNIT_GRAMMAR, true),
         ("snit::widget", &SNIT_WIDGET_GRAMMAR, true),
-        ("TclOO", &TCLOO_GRAMMAR, false),
+        (
+            "TclOO",
+            tcl_registry::definer::tcloo_grammar().unwrap(),
+            false,
+        ),
         ("itcl::class", &ITCL_GRAMMAR, false),
     ];
     for (name, grammar, expected) in families {
@@ -430,20 +434,29 @@ fn bare_word_construction_is_declared_per_definer_family() {
 /// homonymous method creates an ordinary instance and has no definition body.
 #[test]
 fn manufacturer_layout_is_declared_per_definer_family() {
-    use tcl_registry::definer::{SNIT_GRAMMAR, TCLOO_GRAMMAR};
+    use tcl_registry::definer::SNIT_GRAMMAR;
     crate::install_surfaces();
 
-    let create = TCLOO_GRAMMAR.manufacturer("create").unwrap();
+    let create = tcl_registry::definer::tcloo_grammar()
+        .unwrap()
+        .manufacturer("create")
+        .unwrap();
     assert_eq!(create.names_instance_at, Some(1));
     assert_eq!(create.definition_body_at, Some(2));
     assert_eq!(create.constructor_args_from, 2);
 
-    let new = TCLOO_GRAMMAR.manufacturer("new").unwrap();
+    let new = tcl_registry::definer::tcloo_grammar()
+        .unwrap()
+        .manufacturer("new")
+        .unwrap();
     assert_eq!(new.names_instance_at, None);
     assert_eq!(new.definition_body_at, Some(1));
     assert_eq!(new.constructor_args_from, 1);
 
-    let with_ns = TCLOO_GRAMMAR.manufacturer("createWithNamespace").unwrap();
+    let with_ns = tcl_registry::definer::tcloo_grammar()
+        .unwrap()
+        .manufacturer("createWithNamespace")
+        .unwrap();
     assert_eq!(with_ns.names_instance_at, Some(1));
     assert_eq!(with_ns.definition_body_at, Some(3));
     assert_eq!(with_ns.constructor_args_from, 3);
@@ -551,14 +564,15 @@ fn registered_metaclass_manufacturer_surface_matches_c_tcl() {
 #[test]
 fn builtin_object_methods_are_reach_gated() {
     use tcl_lib_itcl::ITCL_GRAMMAR;
-    use tcl_registry::definer::{BuiltinMethodReceiver, MethodReach, SNIT_GRAMMAR, TCLOO_GRAMMAR};
+    use tcl_registry::definer::{BuiltinMethodReceiver, MethodReach, SNIT_GRAMMAR};
     crate::install_surfaces();
 
     // `destroy` is the one exported member every TclOO object has: both
     // reaches find it.
     for reach in [MethodReach::ObjectCommand, MethodReach::SelfDispatch] {
         assert!(
-            TCLOO_GRAMMAR
+            tcl_registry::definer::tcloo_grammar()
+                .unwrap()
                 .builtin_object_method("destroy", reach)
                 .is_some(),
             "`destroy` is exported, so every reach finds it"
@@ -568,13 +582,15 @@ fn builtin_object_methods_are_reach_gated() {
     // The unexported five are reachable only through `my`.
     for name in ["eval", "unknown", "variable", "varname", "<cloned>"] {
         assert!(
-            TCLOO_GRAMMAR
+            tcl_registry::definer::tcloo_grammar()
+                .unwrap()
                 .builtin_object_method(name, MethodReach::SelfDispatch)
                 .is_some(),
             "`my {name}` must resolve"
         );
         assert!(
-            TCLOO_GRAMMAR
+            tcl_registry::definer::tcloo_grammar()
+                .unwrap()
                 .builtin_object_method(name, MethodReach::ObjectCommand)
                 .is_none(),
             "`$obj {name}` / `[self] {name}` is a real error, not a builtin"
@@ -584,20 +600,26 @@ fn builtin_object_methods_are_reach_gated() {
     // The class-object constructors are recorded as such, so a consumer with
     // receiver-kind evidence can narrow; one without may accept both.
     for name in ["new", "create"] {
-        let m = TCLOO_GRAMMAR
+        let m = tcl_registry::definer::tcloo_grammar()
+            .unwrap()
             .builtin_object_method(name, MethodReach::ObjectCommand)
             .unwrap_or_else(|| panic!("`{name}` is an exported class-object method"));
         assert_eq!(m.receiver, BuiltinMethodReceiver::ClassObject, "{name}");
     }
     assert!(
-        TCLOO_GRAMMAR
+        tcl_registry::definer::tcloo_grammar()
+            .unwrap()
             .builtin_object_method("createWithNamespace", MethodReach::ObjectCommand)
             .is_none(),
         "createWithNamespace is present but unexported in C Tcl"
     );
 
     // A word no class system supplies answers for nobody.
-    for grammar in [&TCLOO_GRAMMAR, &SNIT_GRAMMAR, &ITCL_GRAMMAR] {
+    for grammar in [
+        tcl_registry::definer::tcloo_grammar().unwrap(),
+        &SNIT_GRAMMAR,
+        &ITCL_GRAMMAR,
+    ] {
         assert!(
             grammar
                 .builtin_object_method("nosuchmethod", MethodReach::SelfDispatch)

@@ -73,6 +73,7 @@ members = [
     "rust/tcl-lib-irules",
     "rust/tcl-lib-sslictcl",
     "rust/tcl-lib-spectcl",
+    "rust/tcl-dialect-tcl",
     "rust/tcl-lib-itcl",
     "rust/tcl-lib-thread",
     "rust/tcl-lib-ticklecharts",

@@ -346,7 +346,8 @@ fn original_class_factory_initialiser_descriptor_keeps_provider_release_and_fami
         );
     }
     assert!(
-        tcl_registry::definer::TCLOO_GRAMMAR
+        tcl_registry::definer::tcloo_grammar()
+            .unwrap()
             .source_two_word_factory_initialisers(declaration.factory().dialect())
             .is_none()
     );

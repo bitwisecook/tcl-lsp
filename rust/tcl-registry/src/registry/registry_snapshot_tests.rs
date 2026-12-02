@@ -18,11 +18,21 @@
 
 use super::*;
 
+fn registry_with_snapshot_fixture() -> CommandRegistry {
+    static SPEC: crate::CommandSpec = crate::CommandSpec {
+        name: "set",
+        ..crate::CommandSpec::DEFAULT
+    };
+    let mut registry = CommandRegistry::build_default();
+    registry.insert_static(&SPEC);
+    registry
+}
+
 #[test]
 fn descriptor_coordinates_reuse_only_their_actual_snapshot_and_keep_identity() {
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = registry_with_snapshot_fixture();
     let snapshot = registry.snapshot();
-    let independent = CommandRegistry::build_default().snapshot();
+    let independent = registry_with_snapshot_fixture().snapshot();
     let hash = |value: &RegistrySnapshot| {
         let mut state = std::collections::hash_map::DefaultHasher::new();
         value.hash(&mut state);
@@ -115,7 +125,7 @@ fn descriptor_coordinate_cache_preserves_bytes_collisions_and_old_generations() 
 #[test]
 fn snapshot_retains_pack_reference_overlay_and_special_variable_axes() {
     // Software cache contract: no native body or lookup is asserted.
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = registry_with_snapshot_fixture();
     let spec = registry.get("set").unwrap();
     let original = registry.snapshot();
     let origin = crate::pack_origin::PackOrigin {
@@ -158,7 +168,7 @@ fn snapshot_retains_pack_reference_overlay_and_special_variable_axes() {
 
 #[test]
 fn snapshot_retains_original_surface_across_every_mutation_kind() {
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = registry_with_snapshot_fixture();
     let original = registry.snapshot();
     let retained_store = original.shared_registry();
     assert!(std::ptr::eq(retained_store.as_ref(), original.registry()));
@@ -166,7 +176,7 @@ fn snapshot_retains_original_surface_across_every_mutation_kind() {
         original.registry(),
         registry.snapshot().registry()
     ));
-    assert_eq!(original, CommandRegistry::build_default().snapshot());
+    assert_eq!(original, registry_with_snapshot_fixture().snapshot());
     registry.insert_ambient_package("SnapshotPackage", "1.0");
     let ambient = registry.snapshot();
     assert_ne!(original, ambient);

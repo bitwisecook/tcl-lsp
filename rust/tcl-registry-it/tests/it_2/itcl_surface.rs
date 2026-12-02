@@ -23,7 +23,7 @@ use tcl_lib_itcl::ITCL_GRAMMAR;
 use tcl_registry::InvocationArguments;
 use tcl_registry::definer::{
     DeclaredMemberVisibility, DefinitionBodyGrammar, MemberReceiver, SNIT_GRAMMAR,
-    SNIT_WIDGET_GRAMMAR, TCLOO_GRAMMAR,
+    SNIT_WIDGET_GRAMMAR,
 };
 
 #[test]
@@ -41,7 +41,11 @@ fn receiver_variables_require_the_explicit_role_and_implicit_binding() {
     }
     assert!(ITCL_GRAMMAR.is_implicit_receiver_variable("this"));
     assert!(!ITCL_GRAMMAR.is_implicit_receiver_variable("self"));
-    assert!(!TCLOO_GRAMMAR.is_implicit_receiver_variable("self"));
+    assert!(
+        !tcl_registry::definer::tcloo_grammar()
+            .unwrap()
+            .is_implicit_receiver_variable("self")
+    );
     assert!(CUSTOM.is_implicit_receiver_variable("receiver"));
     for name in ["options", "hidden", "this", "self"] {
         assert!(!CUSTOM.is_implicit_receiver_variable(name));

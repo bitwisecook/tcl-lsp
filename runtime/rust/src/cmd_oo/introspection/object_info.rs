@@ -29,7 +29,7 @@ use crate::interp::{Code, Interp};
 use crate::obj;
 use crate::obj::TclObj;
 use tcl_core_types::OoId;
-use tcl_registry::commands::tcl::{info_oo_subcommands, InfoOoEnsembleKind};
+use tcl_registry::native_tcloo_info::{info_oo_subcommands, InfoOoEnsembleKind};
 use tcl_syntax::value::ValueOps;
 
 // info object / info class (called from cmd_info)

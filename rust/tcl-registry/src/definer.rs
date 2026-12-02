@@ -50,8 +50,6 @@ pub use jim_source_stock::{
 
 use crate::arg_role::ArgRole;
 use crate::value_transfer::inputs::OperandId;
-#[cfg(test)]
-use tcl_dialect::TclVersion;
 use tcl_dialect::model::SpecSurface;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_dialect::model::surface_admits;
@@ -269,15 +267,22 @@ pub use property_accessors::{
 };
 pub use slots::{SlotOp, SlotSpec};
 pub use snit::{SNIT_GRAMMAR, SNIT_WIDGET_GRAMMAR};
-#[cfg(test)]
-use tcloo::TCL90_MEMBERS;
-use tcloo::TCLOO_METHOD_VISIBILITY_ARGUMENT;
 pub use tcloo::{
-    TCLOO_ABSTRACT_GRAMMAR, TCLOO_CONFIGURABLE_GRAMMAR, TCLOO_CREATE_MANUFACTURER,
-    TCLOO_CREATE_WITH_NAMESPACE_MANUFACTURER, TCLOO_DERIVED_METACLASS_MANUFACTURERS, TCLOO_GRAMMAR,
-    TCLOO_MEMBER_BODY_NAMESPACE_PATH, TCLOO_NEW_MANUFACTURER, TCLOO_RECEIVER_NAMESPACE_COMMANDS,
-    TCLOO_ROOT_CLASS_MANUFACTURERS, TCLOO_ROOT_NEW_MANUFACTURER,
+    TCLOO_MEMBER_BODY_NAMESPACE_PATH, TCLOO_METHOD_VISIBILITY_ARGUMENT,
+    TCLOO_RECEIVER_NAMESPACE_COMMANDS,
 };
+
+/// Look up a named definition grammar in the installed command surfaces.
+#[must_use]
+pub fn named_grammar(name: &str) -> Option<&'static DefinitionBodyGrammar> {
+    crate::try_installed()?.native_hook(name, |hooks| hooks.definition_body)
+}
+
+/// The installed grammar for `TclOO` class definition bodies, if present.
+#[must_use]
+pub fn tcloo_grammar() -> Option<&'static DefinitionBodyGrammar> {
+    named_grammar("tcloo")
+}
 
 /// What a [`MemberKind::Wrapper`] does to the member it wraps: `TclOO`'s
 /// `self` moves it to the class object, `private` and itcl's access modifiers
@@ -596,8 +601,9 @@ impl MemberSpec {
     }
 
     /// A `variable a b c`-style member: every argument is a declared name.
+    /// Declare a member whose arguments all name variables.
     #[must_use]
-    const fn all_vars(keyword: &'static str, effect: MemberEffect) -> Self {
+    pub const fn all_vars(keyword: &'static str, effect: MemberEffect) -> Self {
         Self {
             keyword,
             arg_roles: NO_ROLES,
@@ -664,8 +670,9 @@ impl MemberSpec {
     /// `private { … }` (a definition script evaluated with altered visibility /
     /// target).  When the following word is not an inner member, argument 0 is
     /// the block [`ArgRole::Body`].
+    /// Declare a member with either an inner declaration or a definition body.
     #[must_use]
-    const fn wrapper_or_body(keyword: &'static str, shift: WrapperShift) -> Self {
+    pub const fn wrapper_or_body(keyword: &'static str, shift: WrapperShift) -> Self {
         Self {
             keyword,
             arg_roles: BODY0_ROLES,
@@ -686,16 +693,18 @@ impl MemberSpec {
     /// Restrict this member to `surface` (a builder over the constructors
     /// above): `property` is 9.0+, so it carries `TCL90_PLUS` while every other
     /// `TclOO` member stays version-independent.
+    /// Restrict this member to a set of versioned surfaces.
     #[must_use]
-    const fn with_surface(mut self, surface: &'static [SpecSurface]) -> Self {
+    pub const fn with_surface(mut self, surface: &'static [SpecSurface]) -> Self {
         self.surface = Some(surface);
         self
     }
 
     /// Mark this member as one that **retracts** the members its arguments
     /// name (a builder over the constructors above) — see [`Self::retraction`].
+    /// Declare which existing members this operation retracts.
     #[must_use]
-    const fn retracting(mut self, retraction: MemberRetraction) -> Self {
+    pub const fn retracting(mut self, retraction: MemberRetraction) -> Self {
         self.retraction = Some(retraction);
         self
     }
@@ -704,7 +713,8 @@ impl MemberSpec {
     /// arguments name (a builder over the constructors above) — see
     /// [`Self::visibility_effect`].
     #[must_use]
-    const fn visibility(mut self, effect: MemberVisibility) -> Self {
+    /// Declare which visibility this member applies to existing declarations.
+    pub const fn visibility(mut self, effect: MemberVisibility) -> Self {
         self.visibility_effect = Some(effect);
         self
     }
@@ -713,7 +723,8 @@ impl MemberSpec {
     /// operation and dedup rule (a builder over the constructors above) —
     /// see [`Self::slot`] and [`SlotSpec`].
     #[must_use]
-    const fn slot_spec(mut self, default_op: SlotOp, dedup: bool) -> Self {
+    /// Attach the relation slot operation and its deduplication policy.
+    pub const fn slot_spec(mut self, default_op: SlotOp, dedup: bool) -> Self {
         self.slot = Some(SlotSpec { default_op, dedup });
         self
     }
@@ -729,8 +740,9 @@ impl MemberSpec {
     }
 
     /// A [`MemberKind::FlagKeyed`] member (`property`).
+    /// Declare a member that addresses an existing member by flag.
     #[must_use]
-    const fn flag_keyed(keyword: &'static str, effect: MemberEffect) -> Self {
+    pub const fn flag_keyed(keyword: &'static str, effect: MemberEffect) -> Self {
         Self {
             keyword,
             arg_roles: NO_ROLES,
@@ -989,7 +1001,7 @@ pub struct DefinitionBodyGrammar {
     /// the family, while these come from one specific metaclass and are only
     /// on the classes it manufactures. Every `TclOO` metaclass shares this
     /// one grammar, so `oo::configurable` carries its own copy
-    /// ([`TCLOO_CONFIGURABLE_GRAMMAR`]) rather than handing `configure` to
+    /// (the `TclOO` configurable grammar) rather than handing `configure` to
     /// plain `oo::class` instances, which really do fail with `unknown
     /// method "configure"`.
     ///
@@ -1193,7 +1205,7 @@ pub const CTOR_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::ParamList), (1, ArgRole:
 pub const BODY0_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::Body)];
 /// `forward NAME TARGET ?arg…?` — the method name at 0, then the delegated
 /// command name at 1 (a command reference the walker follows for navigation).
-const FORWARD_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::Name), (1, ArgRole::CommandName)];
+pub const FORWARD_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::Name), (1, ArgRole::CommandName)];
 /// A single declared variable name (`typevariable v`, `component c`).
 const VAR0_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::VarWrite)];
 /// A member keyword that carries no recursable body / parameter list /
@@ -1233,7 +1245,7 @@ pub const DESTRUCTOR: MemberEffect = callable(
 );
 /// A definition-time script in the first slot (`typeconstructor`,
 /// `initialise`).
-const INIT_AT_DEFINITION: MemberEffect = MemberEffect::InitScript {
+pub const INIT_AT_DEFINITION: MemberEffect = MemberEffect::InitScript {
     body_slot: 0,
     timing: InitTiming::AtDefinition,
 };
@@ -1292,15 +1304,3 @@ pub const fn setting(keyword: &'static str, arg_roles: &'static [(u8, ArgRole)])
 pub const fn setting_word(keyword: &'static str) -> MemberSpec {
     MemberSpec::keyword_only(keyword, MemberEffect::Configuration)
 }
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod original_property_accessor_tests;
-
-#[cfg(test)]
-mod original_forward_tests;
-
-#[cfg(test)]
-mod original_member_presentation_tests;

@@ -163,6 +163,22 @@ pub struct HookTable {
     /// `definition_body NAME`: the definer grammars a pack may name instead
     /// of spelling one out, by the name it writes (`tcloo`, `snit`, `itcl`).
     pub definition_body: &'static [(&'static str, &'static DefinitionBodyGrammar)],
+    /// Private implementation namespaces declared by this surface.
+    pub private_namespaces: &'static [crate::private_tcl_namespaces::PrivateTclNamespace],
+    /// The native Jim core's info operand table, independent of script forms.
+    pub native_jim_info: &'static [(&'static str, &'static [crate::SubCommand])],
+    /// Channel-driver option rows declared by this surface.
+    pub channel_options: &'static [crate::channel_options::ChannelOption],
+    /// Callback protocols supplied by a command surface.
+    pub channel_protocols: &'static [(
+        crate::channel_protocols::ChannelCallbackProtocol,
+        &'static [crate::channel_protocols::ChannelMethod],
+        crate::AppendedArity,
+    )],
+    /// Literal body of the Tcl info functions report on an open command table.
+    pub info_functions_script: Option<&'static [u8]>,
+    /// Fixed arity facts for the explicitly authored Tcl 8.4 function simulation.
+    pub authored_fixed_math_arity: Option<fn(&str) -> Option<usize>>,
     /// The clause grammar the native `try` compiler
     /// ([`NativeCompilationGrammar::Try`]) walks.
     ///
@@ -200,6 +216,12 @@ impl HookTable {
         evaluate: &[],
         facts: &[],
         definition_body: &[],
+        private_namespaces: &[],
+        native_jim_info: &[],
+        channel_options: &[],
+        channel_protocols: &[],
+        info_functions_script: None,
+        authored_fixed_math_arity: None,
         try_clauses: None,
         conditional: None,
         native_transfer: None,

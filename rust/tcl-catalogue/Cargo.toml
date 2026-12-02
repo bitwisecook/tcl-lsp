@@ -36,6 +36,7 @@ authors.workspace = true
 tcl-lib-argparse = { path = "../tcl-lib-argparse" }
 tcl-lib-ticklecharts = { path = "../tcl-lib-ticklecharts" }
 tcl-lib-thread = { path = "../tcl-lib-thread" }
+tcl-dialect-tcl = { path = "../tcl-dialect-tcl" }
 tcl-lib-itcl = { path = "../tcl-lib-itcl" }
 tcl-lib-spectcl = { path = "../tcl-lib-spectcl" }
 tcl-lib-sslictcl = { path = "../tcl-lib-sslictcl" }

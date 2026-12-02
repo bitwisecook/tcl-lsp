@@ -104,38 +104,3 @@ fn selected_hook(
         _ => None,
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::{CommandRegistry, NativeArgumentRoleHook};
-
-    #[test]
-    fn native_role_ids_keep_qualified_command_precedence_over_members() {
-        let mut registry = CommandRegistry::build_default();
-        assert!(matches!(
-            registry.native_argument_role_hook("trace::variable::arg_role_count_resolver"),
-            Some(NativeArgumentRoleHook::Count(_))
-        ));
-        assert!(matches!(
-            registry.native_argument_role_hook("unset::arg_role_layout_resolver"),
-            Some(NativeArgumentRoleHook::Layout(_))
-        ));
-        for id in [
-            "trace::variable::",
-            "trace::variable::unknown",
-            "trace::unknown::arg_role_count_resolver",
-            "::arg_role_count_resolver",
-        ] {
-            assert!(registry.native_argument_role_hook(id).is_none(), "{id}");
-        }
-        let mut exact = registry.get("list").unwrap().clone();
-        exact.name = "trace::variable";
-        exact.arg_role_count_resolver = None;
-        registry.insert(exact);
-        assert!(
-            registry
-                .native_argument_role_hook("trace::variable::arg_role_count_resolver")
-                .is_none()
-        );
-    }
-}

@@ -22,7 +22,7 @@ use super::{MemberSide, PropertyDef};
 use crate::signature_scan::{
     original_name::SourceOriginalNameOccurrence, scope::SignatureSourceNameInput,
 };
-use tcl_registry::commands::tcl::TclOoPropertyKind;
+use tcl_registry::definer::TclOoPropertyKind;
 
 /// A Registry-selected property declaration. Its counted source name and
 /// getter/setter bodies remain original values; neither supplies a generated

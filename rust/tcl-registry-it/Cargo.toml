@@ -45,11 +45,13 @@ tcl-lib-tk = { path = "../tcl-lib-tk" }
 tcl-lib-iapps = { path = "../tcl-lib-iapps" }
 tcl-lib-tmsh = { path = "../tcl-lib-tmsh" }
 tcl-registry = { path = "../tcl-registry" }
+tcl-core-types = { path = "../tcl-core-types" }
 tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-native-model = { path = "../tcl-native-model" }
 tcl-syntax = { path = "../tcl-syntax" }
+tcl-runtime-api = { path = "../tcl-runtime-api" }
 tcl-test-support = { path = "../tcl-test-support" }
 
 [lints]

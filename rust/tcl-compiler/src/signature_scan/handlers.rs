@@ -1290,7 +1290,7 @@ mod tests {
         handle_oo_class(
             &texts,
             &argv,
-            &tcl_registry::definer::TCLOO_CREATE_MANUFACTURER,
+            &crate::test_oo_grammar::CREATE,
             "ns",
             &mut result,
         );
@@ -1311,7 +1311,7 @@ mod tests {
         handle_oo_class(
             &texts,
             &argv,
-            &tcl_registry::definer::TCLOO_CREATE_MANUFACTURER,
+            &crate::test_oo_grammar::CREATE,
             "ns",
             &mut result,
         );

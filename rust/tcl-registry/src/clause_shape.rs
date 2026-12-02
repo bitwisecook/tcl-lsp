@@ -105,10 +105,9 @@ impl ClauseShapeIssue {
         }
     }
 
-    pub(crate) const fn with_repair(
-        error: ClauseShapeError,
-        repair: Option<ClauseShapeRepair>,
-    ) -> Self {
+    /// Construct a shape issue with an optional source repair.
+    #[must_use]
+    pub const fn with_repair(error: ClauseShapeError, repair: Option<ClauseShapeRepair>) -> Self {
         Self { error, repair }
     }
 

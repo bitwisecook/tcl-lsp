@@ -28,9 +28,13 @@ fn source_executable_value_capability_keeps_actual_private_instance_and_nested_o
         value: crate::hover::OptionValue::script(),
         ..OptionSpec::DEFAULT
     }];
-    let registry = crate::CommandRegistry::build_default();
+    let mut registry = crate::CommandRegistry::from_surfaces(&[]);
+    registry.insert(crate::CommandSpec {
+        name: "probe",
+        ..crate::CommandSpec::DEFAULT
+    });
     let selected = registry
-        .resolve_invocation("puts", &["data"], None)
+        .resolve_invocation("probe", &["data"], None)
         .unwrap();
     let member = crate::SubCommand {
         name: "run",
@@ -91,332 +95,131 @@ fn source_executable_value_capability_keeps_actual_private_instance_and_nested_o
     );
 }
 
-#[test]
-fn frozen_source_retention_separates_ordinary_values_and_deferred_hooks() {
-    use super::super::SourceCallbackRetention::{Absent, MayRetain};
-    let registry = crate::CommandRegistry::build_default();
-    let cases: &[(&str, &[&str], super::super::SourceCallbackRetention)] = &[
-        ("puts", &["hi"], Absent),
-        ("set", &["x", "1"], Absent),
-        ("proc", &["p", "", "puts hi"], Absent),
-        ("after", &["0", "puts hi"], MayRetain),
-        // An empty timer script still registers; concatenated scripts
-        // deliberately have no positive single-script source ordinal.
-        ("after", &["0", ""], MayRetain),
-        ("after", &["0", "set", "::mark", "1"], MayRetain),
-        ("after", &["idle", "set", "::mark", "1"], MayRetain),
-        ("fileevent", &["stdout", "writable", "puts hi"], MayRetain),
+const PROC_SOURCE_ROLES: &[(u8, ArgRole)] = &[
+    (0, ArgRole::Name),
+    (1, ArgRole::ParamList),
+    (2, ArgRole::Body),
+];
+
+const PROC_CONFLICTING_SOURCE_ROLES: &[(u8, ArgRole)] = &[
+    (0, ArgRole::Name),
+    (1, ArgRole::Body),
+    (2, ArgRole::ParamList),
+];
+
+type ProcSourceCase = (
+    Option<crate::hooks::AnalyserHookId>,
+    Option<crate::command_table::CommandTableEffect>,
+    &'static [(u8, ArgRole)],
+    bool,
+);
+
+fn authored_proc_source_cases() -> [ProcSourceCase; 4] {
+    [
         (
-            "chan",
-            &["event", "stdout", "writable", "puts hi"],
-            MayRetain,
+            Some(crate::hooks::AnalyserHookId::Proc),
+            Some(crate::command_table::CommandTableEffect::DefinesProcedure),
+            PROC_SOURCE_ROLES,
+            true,
         ),
-        // Until selected registration metadata distinguishes these forms,
-        // getter/removal calls keep the conservative deferred obligation.
-        ("after", &["0"], MayRetain),
-        ("after", &["info"], MayRetain),
-        ("after", &["cancel", "unknown-id"], MayRetain),
-        ("fileevent", &["stdout", "writable"], MayRetain),
-        ("fileevent", &["stdout", "writable", ""], MayRetain),
-        ("chan", &["event", "stdout", "writable"], MayRetain),
-        ("chan", &["event", "stdout", "writable", ""], MayRetain),
-    ];
-    for &(head, arguments, expected) in cases {
-        let selected = registry.resolve_invocation(head, arguments, None).unwrap();
-        for facts in [selected.facts(), selected.facts_after_success()] {
-            assert_eq!(
-                facts.source_callback_retention(),
-                expected,
-                "{head} {arguments:?}"
-            );
-        }
-    }
+        (
+            None,
+            Some(crate::command_table::CommandTableEffect::DefinesProcedure),
+            PROC_SOURCE_ROLES,
+            false,
+        ),
+        (
+            Some(crate::hooks::AnalyserHookId::Proc),
+            None,
+            PROC_SOURCE_ROLES,
+            false,
+        ),
+        (
+            Some(crate::hooks::AnalyserHookId::Proc),
+            Some(crate::command_table::CommandTableEffect::DefinesProcedure),
+            PROC_CONFLICTING_SOURCE_ROLES,
+            false,
+        ),
+    ]
 }
 
 #[test]
-fn frozen_source_retention_preserves_unknown_selection_and_prefix_layout() {
-    use super::super::SourceCallbackRetention::{MayRetain, Unproven};
-    use crate::InvocationWord::{Dynamic, Expanded, Literal};
-    let registry = crate::CommandRegistry::build_default();
-    let cases: &[(
-        &str,
-        &[crate::InvocationWord<'_>],
-        super::super::SourceCallbackRetention,
-    )] = &[
-        ("namespace", &[Dynamic, Literal("value")], Unproven),
-        ("after", &[Dynamic, Literal("puts hi")], Unproven),
-        ("lsort", &[Literal("-command"), Dynamic, Expanded], Unproven),
-        (
-            "fileevent",
-            &[Literal("stdout"), Literal("writable"), Dynamic],
-            MayRetain,
-        ),
-    ];
-    for &(head, arguments, expected) in cases {
+fn authored_proc_hook_declaration_requires_exact_source_roles_and_transition() {
+    for (hook, transition, roles, expected) in authored_proc_source_cases() {
+        let mut registry = crate::CommandRegistry::from_surfaces(&[]);
+        registry.insert(CommandSpec {
+            name: "source-definer",
+            arity: Arity::exact(3),
+            arg_roles: roles,
+            analyser_hook: hook,
+            command_table_effect: transition,
+            ..CommandSpec::DEFAULT
+        });
         let selected = registry
+            .resolve_invocation("source-definer", &["provided", "one", ""], None)
+            .unwrap();
+        assert_eq!(
+            selected.authored_source_procedure_arguments().is_some(),
+            expected
+        );
+        if expected {
+            assert_eq!(
+                selected.authored_source_script_timing_at(2),
+                Some(crate::ScriptTiming::Deferred)
+            );
+            assert_eq!(
+                selected.semantics.script_metadata.timing_at(&selected, 2),
+                Some(crate::ScriptTiming::SameInvocation)
+            );
+        }
+        assert!(selected.semantics.procedure_definition.is_none());
+        assert!(selected.facts().procedure_definition.is_none());
+        assert!(
+            selected
+                .facts_after_success()
+                .procedure_definition
+                .is_none()
+        );
+        assert!(selected.semantics.native_compilation.is_none());
+        let wrong_arity = registry
+            .resolve_invocation("source-definer", &["provided", "one"], None)
+            .unwrap();
+        assert!(wrong_arity.authored_source_procedure_arguments().is_none());
+        let arguments = [crate::InvocationWord::Expanded];
+        let expanded = registry
             .resolve_structured_invocation(
-                crate::InvocationWords::structured(Literal(head), arguments),
+                crate::InvocationWords::structured(
+                    crate::InvocationWord::Literal("source-definer"),
+                    &arguments,
+                ),
                 None,
             )
             .resolved()
             .unwrap();
-        for facts in [selected.facts(), selected.facts_after_success()] {
-            assert_eq!(
-                facts.source_callback_retention(),
-                expected,
-                "{head} {arguments:?}"
-            );
+        assert!(expanded.authored_source_procedure_arguments().is_none());
+    }
+    let registry = {
+        fn immediate(_: crate::InvocationArguments<'_>) -> Vec<(u8, crate::ScriptTiming)> {
+            vec![(2, crate::ScriptTiming::SameInvocation)]
         }
-    }
-}
-
-#[test]
-fn selected_source_control_arms_require_actual_roles_and_complete_grammar() {
-    use crate::InvocationWord::{Dynamic, Expanded, Literal};
-    use crate::registry::ControlArmSemantics as Arm;
-    let registry = crate::CommandRegistry::build_default();
-    let dialect = tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);
-    for (command, arguments, ordinal, expected) in [
-        (
-            "if",
-            vec![Dynamic, Literal("set x 1")],
-            1,
-            Some(Arm::Selected),
-        ),
-        ("if", vec![Literal("1")], 0, None),
-        (
-            "if",
-            vec![Literal("1"), Literal("body"), Literal("garbage")],
-            1,
-            Some(Arm::Selected),
-        ),
-        (
-            "if",
-            vec![Literal("1"), Literal("body"), Literal("garbage")],
-            2,
-            Some(Arm::Selected),
-        ),
-        (
-            "if",
-            vec![
-                Literal("1"),
-                Literal("body"),
-                Literal("else"),
-                Literal("fallback"),
-                Literal("extra"),
-            ],
-            1,
-            None,
-        ),
-        ("if", vec![Expanded, Literal("body")], 1, None),
-        (
-            "catch",
-            vec![Literal("body")],
-            0,
-            Some(Arm::CompletionBoundary),
-        ),
-        (
-            "while",
-            vec![Dynamic, Literal("body")],
-            1,
-            Some(Arm::Uncertain),
-        ),
-        (
-            "foreach",
-            vec![Literal("x"), Dynamic, Literal("body")],
-            2,
-            Some(Arm::BoundedIteration),
-        ),
-        (
-            "apply",
-            vec![Literal("{} {body}")],
-            0,
-            Some(Arm::FrameBoundary),
-        ),
-        ("list", vec![Literal("body")], 0, None),
-        (
-            "try",
-            vec![Literal("body"), Literal("finally"), Literal("cleanup")],
-            0,
-            Some(Arm::Always),
-        ),
-        (
-            "try",
-            vec![Literal("body"), Literal("finally"), Literal("cleanup")],
-            2,
-            Some(Arm::Always),
-        ),
-    ] {
-        let selected = registry
-            .resolve_structured_invocation(
-                crate::InvocationWords::structured(Literal(command), &arguments)
-                    .with_dialect(dialect),
-                dialect.authoring_query(),
-            )
-            .resolved()
-            .unwrap();
-        assert_eq!(
-            selected.authored_source_control_arm_semantics(ordinal),
-            expected,
-            "{command} {arguments:?}"
-        );
-        assert_eq!(
-            selected.authored_logical_source_control_arm_semantics(ordinal),
-            expected,
-            "Logical {command} {arguments:?}"
-        );
-        assert!(
-            selected
-                .authored_source_control_arm_semantics(arguments.len())
-                .is_none()
-        );
-    }
-}
-
-#[test]
-fn selected_option_variable_scope_shares_availability_prefix_and_value_geometry() {
-    // naming.compiler.original-analysis-metadata-context
-    // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
-    static OPTIONS: &[crate::hover::OptionSpec] = &[
-        crate::hover::OptionSpec {
-            name: "-global",
-            value: crate::hover::OptionValue::global_var_name(),
-            surface: Some(tcl_dialect::model::SpecSurface::TCL86_PLUS),
-            ..crate::hover::OptionSpec::DEFAULT
-        },
-        crate::hover::OptionSpec {
-            name: "-local",
-            value: crate::hover::OptionValue::var_name(),
-            ..crate::hover::OptionSpec::DEFAULT
-        },
-    ];
-    let mut registry = CommandRegistry::build_default();
-    registry.insert(crate::CommandSpec {
-        name: "scope-owner",
-        options: OPTIONS,
-        arity: crate::Arity::new(0, 4),
-        ..crate::CommandSpec::DEFAULT
-    });
-    let query = Some(SurfaceQuery::core(Family::Tcl, "8.6"));
-    let values = [
-        crate::InvocationWord::Literal("-g"),
-        crate::InvocationWord::Dynamic,
-        crate::InvocationWord::Literal("-local"),
-        crate::InvocationWord::Literal("named"),
-    ];
+        let mut registry = crate::CommandRegistry::from_surfaces(&[]);
+        registry.insert(CommandSpec {
+            name: "conflicting-source-definer",
+            arity: Arity::exact(3),
+            arg_roles: PROC_SOURCE_ROLES,
+            analyser_hook: Some(crate::hooks::AnalyserHookId::Proc),
+            command_table_effect: Some(crate::command_table::CommandTableEffect::DefinesProcedure),
+            script_timing_resolver: Some(immediate),
+            ..CommandSpec::DEFAULT
+        });
+        registry
+    };
     let selected = registry
-        .resolve_structured_invocation(
-            crate::InvocationWords::structured(
-                crate::InvocationWord::Literal("scope-owner"),
-                &values,
-            ),
-            query,
-        )
-        .resolved()
+        .resolve_invocation("conflicting-source-definer", &["provided", "one", ""], None)
         .unwrap();
+    assert!(selected.authored_source_procedure_arguments().is_none());
     assert_eq!(
-        selected.authored_source_option_variable_scope_at(1),
-        Some(crate::VariableScope::Global)
-    );
-    assert_eq!(
-        selected.authored_source_option_variable_scope_at(3),
-        Some(crate::VariableScope::CurrentFrame)
-    );
-    assert!(
-        selected
-            .authored_source_option_variable_scope_at(0)
-            .is_none()
-    );
-    let old = registry
-        .resolve_structured_invocation(
-            crate::InvocationWords::structured(
-                crate::InvocationWord::Literal("scope-owner"),
-                &values,
-            ),
-            Some(SurfaceQuery::core(Family::Tcl, "8.4")),
-        )
-        .resolved()
-        .unwrap();
-    assert!(old.authored_source_option_variable_scope_at(1).is_none());
-    let dynamic = [
-        crate::InvocationWord::Dynamic,
-        crate::InvocationWord::Literal("named"),
-    ];
-    let unknown = registry
-        .resolve_structured_invocation(
-            crate::InvocationWords::structured(
-                crate::InvocationWord::Literal("scope-owner"),
-                &dynamic,
-            ),
-            query,
-        )
-        .resolved()
-        .unwrap();
-    assert!(
-        unknown
-            .authored_source_option_variable_scope_at(1)
-            .is_none()
-    );
-    let terminated = registry
-        .resolve_invocation("scope-owner", &["--", "-global", "named"], query)
-        .unwrap();
-    assert!(
-        terminated
-            .authored_source_option_variable_scope_at(2)
-            .is_none()
-    );
-    assert_eq!(
-        registry.option_variable_scope("scope-owner", &["-g", "named"], 1, query),
-        Some(crate::VariableScope::Global)
-    );
-}
-
-#[test]
-fn original_frame_script_advice_keeps_selected_and_logical_layouts_separate() {
-    // naming.diagnostic.registry-source-ownership
-    // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
-    use crate::InvocationWord::{Dynamic, Expanded, Literal};
-    let registry = CommandRegistry::build_default();
-    let dialect = tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);
-    for (arguments, expected) in [
-        (
-            vec![Literal("1"), Dynamic],
-            Some(std::iter::once(1..2).collect()),
-        ),
-        (vec![Dynamic, Dynamic], Some(vec![0..2, 1..2])),
-        (vec![Literal("1")], Some(Vec::new())),
-        (vec![Literal("1"), Expanded], None),
-    ] {
-        let selected = registry
-            .resolve_structured_invocation(
-                crate::InvocationWords::structured(Literal("uplevel"), &arguments)
-                    .with_dialect(dialect),
-                dialect.authoring_query(),
-            )
-            .resolved()
-            .unwrap();
-        assert_eq!(selected.authored_source_frame_script_arguments(), expected);
-        assert_eq!(
-            selected.authored_logical_source_frame_script_arguments(),
-            expected
-        );
-        if arguments == [Dynamic, Dynamic] {
-            assert!(
-                selected.frame_effect().is_none(),
-                "possible source tails do not close the ordinary frame layout"
-            );
-        }
-    }
-    let arguments = [Literal("1"), Dynamic];
-    let selected = registry
-        .resolve_structured_invocation(
-            crate::InvocationWords::structured(Literal("uplevel"), &arguments),
-            dialect.authoring_query(),
-        )
-        .resolved()
-        .unwrap();
-    assert_eq!(
-        selected.authored_logical_source_frame_script_arguments(),
-        Some(std::iter::once(1..2).collect())
+        selected.authored_source_script_timing_at(2),
+        Some(crate::ScriptTiming::SameInvocation)
     );
 }

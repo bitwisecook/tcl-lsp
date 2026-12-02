@@ -32,6 +32,8 @@ use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 use rustc_hash::FxHashMap;
 
 #[cfg(test)]
+use crate::InvocationWords;
+#[cfg(test)]
 use crate::abbrev::PrefixMatching;
 #[cfg(test)]
 use crate::arg_role::AppendedArity;
@@ -44,7 +46,7 @@ use crate::forms::CommandForm;
 #[cfg(test)]
 use crate::hooks::LoweringHookId;
 #[cfg(test)]
-use crate::invocation_words::{InvocationWord, VariableWriteProjection};
+use crate::invocation_words::InvocationWord;
 #[cfg(test)]
 use crate::lifecycle::Lifecycle;
 use crate::resolved_invocation::ResolvedInvocation;
@@ -54,8 +56,6 @@ use crate::spec::CommandSpec;
 #[cfg(test)]
 use crate::spec::SubCommand;
 use crate::traits::Traits;
-#[cfg(test)]
-use crate::{InvocationArguments, InvocationWords};
 use tcl_dialect::model::Family;
 use tcl_dialect::model::PackageFloor;
 use tcl_dialect::model::SurfaceQuery;
@@ -774,23 +774,12 @@ mod registry_snapshot_tests;
 #[cfg(test)]
 mod native_return_effect_ingress_tests;
 
-#[cfg(test)]
-mod declaration_key_tests;
-
-#[cfg(test)]
-mod source_empty_write_projection_tests;
 
 #[cfg(test)]
 mod instance_method_provider_tests;
 
 #[cfg(test)]
 mod inherited_instance_context_tests;
-
-#[cfg(test)]
-mod selected_try_list_controls;
-
-#[cfg(test)]
-mod fallback_projection_compiler_tests;
 
 #[cfg(test)]
 mod prerequisite_index_tests;

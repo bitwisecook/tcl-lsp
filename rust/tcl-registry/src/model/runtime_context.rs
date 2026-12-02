@@ -354,10 +354,10 @@ mod tests {
         const OVERLAY: u64 = 0x0C0_1702;
         let profile = DialectProfile::find("tcl9.0").unwrap();
         let installed = crate::registry_for_profile_with_overlay(profile, OVERLAY, |registry| {
-            let mut custom = registry.get("llength").expect("llength spec").clone();
-            custom.name = "overlay::length";
-            custom.surface = None;
-            registry.insert(custom);
+            registry.insert(crate::CommandSpec {
+                name: "overlay::length",
+                ..crate::CommandSpec::DEFAULT
+            });
         });
         let mut context = runtime_context_for_profile(profile);
         context.overlay_generation = OVERLAY;

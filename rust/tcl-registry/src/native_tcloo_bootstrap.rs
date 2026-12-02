@@ -159,14 +159,18 @@ impl NativeClassFactoryRecipe {
     }
 
     /// The factory's independently selected source declaration grammar.
+    ///
+    /// # Panics
+    /// If the selected factory's command surface is not installed.
     #[must_use]
-    pub const fn grammar(self) -> &'static DefinitionBodyGrammar {
+    pub fn grammar(self) -> &'static DefinitionBodyGrammar {
         match self.constructor {
-            NativeClassFactoryConstructor::ClassDefinition => &crate::definer::TCLOO_GRAMMAR,
+            NativeClassFactoryConstructor::ClassDefinition => crate::definer::tcloo_grammar(),
             NativeClassFactoryConstructor::ConfigurableThenClassDefinition => {
-                &crate::definer::TCLOO_CONFIGURABLE_GRAMMAR
+                crate::definer::named_grammar("tcloo-configurable")
             }
         }
+        .expect("a selected TclOO factory has its authored definition grammar")
     }
 
     /// Stock fallback definition namespace, independently of stored fields.
@@ -277,67 +281,6 @@ impl NativeConfigurableSupportRecipe {
             "::oo::configuresupport::configurableobject::property",
             "::oo::configuresupport::configurableobject::properties",
         ]
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn original_configurable_bootstrap_roles_require_selected_stock_release() {
-        // Implementation contract: naming.tcloo.original-configurable-factory-support
-        // docs/design/analysis/name-resolution-proofs/tcloo-original-configurable-factory-support.md
-        let registry = crate::CommandRegistry::build_default();
-        for version in TclVersion::ALL {
-            let dialect = InvocationDialect::for_version(version);
-            let ordinary = registry.native_class_factory_recipe(
-                "::oo::class",
-                dialect,
-                tcl_dialect::model::InvocationRealm::default(),
-            );
-            assert_eq!(ordinary.is_some(), version >= TclVersion::V8_6);
-            let configurable = registry.native_class_factory_recipe(
-                "::oo::configurable",
-                dialect,
-                tcl_dialect::model::InvocationRealm::default(),
-            );
-            assert_eq!(configurable.is_some(), version >= TclVersion::V9_0);
-            if let Some(recipe) = configurable {
-                assert_eq!(
-                    recipe.constructor(),
-                    NativeClassFactoryConstructor::ConfigurableThenClassDefinition
-                );
-                let support = recipe.support().unwrap();
-                assert!(support.own_constructor_absent() && support.own_destructor_absent());
-                assert_eq!(support.superclass(), "::oo::object");
-                assert_eq!(
-                    support.definition_namespace(DefinitionReceiver::Instance),
-                    "::oo::configuresupport::configurableclass"
-                );
-                assert_eq!(
-                    support.definition_path(DefinitionReceiver::Instance),
-                    &["::oo::define"]
-                );
-                assert_eq!(
-                    support.definition_namespace(DefinitionReceiver::Class),
-                    "::oo::configuresupport::configurableobject"
-                );
-                assert_eq!(
-                    support.definition_path(DefinitionReceiver::Class),
-                    &["::oo::objdefine"]
-                );
-            }
-            assert!(
-                registry
-                    .native_class_factory_recipe(
-                        "oo::abstract",
-                        dialect,
-                        tcl_dialect::model::InvocationRealm::default()
-                    )
-                    .is_none()
-            );
-        }
     }
 }
 

@@ -27,7 +27,7 @@ use super::{
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 use std::collections::BTreeSet;
-use tcl_registry::commands::tcl::TclOoPropertyKind;
+use tcl_registry::definer::TclOoPropertyKind;
 use tcl_runtime_api::{Code, Completion, OoId};
 
 fn property_slot_operation<'a>(

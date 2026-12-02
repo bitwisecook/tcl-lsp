@@ -30,7 +30,7 @@
 use crate::interp::native_arguments::OriginalArguments;
 use crate::interp::{new_string, Code, Interp};
 use crate::obj::TclObj;
-use tcl_registry::commands::tcl::JimInfoDialect;
+use tcl_registry::native_jim_info::JimInfoDialect;
 use tcl_syntax::value::ValueOps;
 
 #[cfg(test)]
@@ -367,7 +367,7 @@ fn info_cmd_original(
             Err(error) => return interp.report_cmd_error(error),
         };
         match dispatch {
-            tcl_registry::commands::tcl::NativeJimInfoDispatch::Member {
+            tcl_registry::native_jim_info::NativeJimInfoDispatch::Member {
                 name,
                 head,
                 arguments: argument_start,
@@ -400,7 +400,7 @@ fn info_cmd_original(
                     );
                 }
                 if let Some(kind) =
-                    tcl_registry::commands::tcl::NativeJimInfoProtocol::variable_inventory_kind(
+                    tcl_registry::native_jim_info::NativeJimInfoProtocol::variable_inventory_kind(
                         protocol, name,
                     )
                 {
@@ -417,7 +417,7 @@ fn info_cmd_original(
                 prepared.extend_from_slice(&argv[argument_start..]);
                 name.as_bytes()
             }
-            tcl_registry::commands::tcl::NativeJimInfoDispatch::Report(report) => {
+            tcl_registry::native_jim_info::NativeJimInfoDispatch::Report(report) => {
                 return native_jim::report(interp, protocol, report, argv);
             }
         }

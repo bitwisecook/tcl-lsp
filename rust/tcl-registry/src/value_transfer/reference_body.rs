@@ -1095,54 +1095,6 @@ mod tests {
     /// A subcommand and a switch are read as the command reads them, so an
     /// abbreviation that runs a callback is refused as the exact spelling is, and
     /// one that cannot is not refused for looking like it.
-    #[test]
-    fn a_callback_is_found_under_any_abbreviation_the_command_accepts() {
-        let body = |inner: &str| format!("proc vendor::f {{x}} {{{inner}}}");
-        for callback in [
-            "dict for {k v} $x {set y $v}",
-            "dict fo {k v} $x {set y $v}",
-            "dict map {k v} $x {set v}",
-            "dict ma {k v} $x {set v}",
-            "dict wi x {set y 1}",
-            "dict w x {set y 1}",
-            "dict update x k v {set y 1}",
-            "dict upd x k v {set y 1}",
-            "dict fi $x key *",
-            // Ambiguous between a script's and a value's: no release is read to settle it.
-            "dict f $x key *",
-            "dict m {k v} $x {set v}",
-            "lsort -command cmp $x",
-            "lsort -comm cmp $x",
-            "lsort -c cmp $x",
-            "lsort -nocase -comm cmp $x",
-            "lsort -index 1 -command cmp $x",
-        ] {
-            assert!(
-                matches!(derived(&body(callback)), Err(Inexpressible::Script(_))),
-                "{callback}: {:?}",
-                derived(&body(callback))
-            );
-        }
-        for plain in [
-            "dict get $x k",
-            "dict ge $x k",
-            "dict mer $x $x",
-            "dict v $x",
-            "dict k $x",
-            "lsort -nocase $x",
-            "lsort -d $x",
-            "lsort -integer $x",
-            // After the switches a word is data, whatever it looks like.
-            "lsearch $x -command",
-            "lsort -decreasing -index 0 $x",
-        ] {
-            assert!(
-                derived(&body(plain)).is_ok(),
-                "{plain}: {:?}",
-                derived(&body(plain))
-            );
-        }
-    }
 
     #[test]
     fn what_the_scan_cannot_read_to_the_end_derives_nothing() {

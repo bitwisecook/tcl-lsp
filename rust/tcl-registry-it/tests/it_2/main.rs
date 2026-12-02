@@ -40,6 +40,20 @@ mod provider_relation;
 mod snapshot;
 mod spectcl_surface;
 mod tabulation_plan;
+mod tcl_argument_roles;
+mod tcl_body_roles;
+mod tcl_command_prefixes;
+mod tcl_control_arms;
+mod tcl_effective_semantics;
+mod tcl_format_pattern;
+mod tcl_invocation_completion;
+mod tcl_invocation_resolution;
+mod tcl_native_registration;
+mod tcl_registry_construction;
+mod tcl_registry_lookup;
+mod tcl_script_timing;
+mod tcl_trait_queries;
+mod tcl_variable_projection;
 mod thread_surface;
 mod ticklecharts_surface;
 mod tk_instance_descriptor;
@@ -62,3 +76,81 @@ mod tk_winfo;
 mod tk_script_timing;
 mod tk_ttk_treeview;
 mod tk_variable_projection;
+mod definition_grammar;
+mod tcl_namespaces;
+
+mod authored_math_functions;
+mod tcl_math_metadata;
+mod tcl_native_compilation;
+mod tcl_resolved_invocation;
+
+mod tcl_jim_descriptors;
+mod tcl_value_completion;
+mod tcl_value_conditional_list_append;
+mod tcl_value_conditional_list_index;
+mod tcl_value_reference_body;
+
+mod tcl_clause_grammar;
+mod tcl_completion_route;
+mod tcl_evaluation_context;
+
+mod tcl_case_bodies;
+mod tcl_iteration_entry;
+mod tcl_model_context;
+mod tcl_option_effect;
+mod tcl_return_type;
+mod tcl_selected_script_timing;
+
+mod tcl_byte_array_effect;
+mod tcl_codegen_stamp;
+mod tcl_list_object_methods;
+mod tcl_native_handler_path;
+mod tcl_normal_source_case;
+
+mod tcl_native_list_index_compilation;
+mod tcl_native_namespace_string_compilation;
+mod tcl_native_scalar_compilation;
+mod tcl_native_string_compilation;
+mod tcl_native_string_is_compilation;
+
+mod tcl_native_argument_role_hook;
+mod tcl_native_lowering;
+mod tcl_native_selected_worker;
+mod tcl_native_string_trim_compilation;
+mod tcl_native_try;
+mod tcl_native_vwait;
+mod tcl_source_contracts;
+mod tcl_taint;
+
+mod tcl_channel_configuration;
+mod tcl_intrinsic;
+mod tcl_patterns;
+mod tcl_representation;
+mod tcl_traits;
+mod tcl_variable_output;
+
+mod tcl_declaration_keys;
+mod tcl_regex_hazards;
+mod tcl_role_consensus;
+mod tcl_selected_try_lists;
+mod tcl_source_empty_writes;
+
+mod tcl_descriptor_contracts;
+mod tcl_factory_profile;
+mod tcl_role_capabilities;
+
+mod tcl_native_dictionary_registry;
+mod tcl_native_format_registry;
+mod tcl_native_info_exists_registry;
+mod tcl_native_mathop_registry;
+mod tcl_native_named_worker_registry;
+mod tcl_native_numeric_registry;
+mod tcl_native_registered_worker_registry;
+mod tcl_native_rmw_registry;
+mod tcl_native_stock_list_registry;
+mod tcl_native_tcloo_registry;
+mod tcl_native_upvar_registry;
+
+mod tcl_fallback_projection_compiler;
+
+mod tcl_expr_surface;

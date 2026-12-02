@@ -636,9 +636,19 @@ fn a_jim_context_inherits_the_tcl_core_surface() {
     );
     // A real command, resolved from the shared catalogue: this is
     // the 76-commands-by-hand line item, gone.
-    let registry = crate::model::assembly::universe();
+    // Keep this unit test independent of the process-wide installed catalogue:
+    // the assertion is about context admission, so a small public descriptor
+    // fixture is the exact observation needed here.
+    let mut registry = CommandRegistry::build_default();
     for name in ["set", "if", "proc", "lassign", "lmap", "dict"] {
-        assert!(ctx.resolve_spec(registry, name).is_some(), "{name}");
+        registry.insert(CommandSpec {
+            name,
+            surface: Some(SpecSurface::ALL_TCL),
+            ..CommandSpec::DEFAULT
+        });
+    }
+    for name in ["set", "if", "proc", "lassign", "lmap", "dict"] {
+        assert!(ctx.resolve_spec(&registry, name).is_some(), "{name}");
     }
 }
 
@@ -665,6 +675,12 @@ fn registry_with(name: &'static str, surfaces: &[&'static [SpecSurface]]) -> Com
 fn a_jim_context_resolves_a_command_only_jim_provides() {
     let registry = registry_with("loop", &[JIM_FROM_080]);
     let jim = context("jim");
+    let mut registry = registry;
+    registry.insert(CommandSpec {
+        name: "puts",
+        surface: Some(SpecSurface::ALL_TCL),
+        ..CommandSpec::DEFAULT
+    });
 
     let looped = jim
         .resolve_spec(&registry, "loop")
@@ -695,7 +711,12 @@ fn a_jim_row_shadows_the_inherited_tcl_row_for_a_jim_context() {
     let tcl = context("tcl8.6");
 
     // `proc` has an inherited Tcl row in the shipped surface.
-    let registry = registry_with("proc", &[JIM_FROM_080]);
+    let mut registry = registry_with("proc", &[JIM_FROM_080]);
+    registry.insert(CommandSpec {
+        name: "proc",
+        surface: Some(SpecSurface::ALL_TCL),
+        ..CommandSpec::DEFAULT
+    });
     assert_eq!(
         jim.resolve_spec(&registry, "proc")
             .and_then(|spec| spec.surface),

@@ -81,7 +81,7 @@ use std::rc::Rc;
 
 use tcl_core_types::{OoId, RecursionLimit};
 #[cfg(test)]
-use tcl_registry::commands::tcl::InfoOoEnsembleKind;
+use tcl_registry::native_tcloo_info::InfoOoEnsembleKind;
 
 #[cfg(all(test, debug_assertions))]
 use crate::interp::obj_bytes;

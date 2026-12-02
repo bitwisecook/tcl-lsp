@@ -1245,6 +1245,7 @@ dependencies = [
 name = "tcl-catalogue"
 version = "0.1.0"
 dependencies = [
+ "tcl-dialect-tcl",
  "tcl-lib-argparse",
  "tcl-lib-bpf",
  "tcl-lib-expect",
@@ -1333,6 +1334,20 @@ name = "tcl-dialect"
 version = "0.1.0"
 dependencies = [
  "tcl-core-types",
+]
+
+[[package]]
+name = "tcl-dialect-tcl"
+version = "0.1.0"
+dependencies = [
+ "tcl-cmd-core",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-syntax",
 ]
 
 [[package]]

@@ -838,7 +838,7 @@ fn original_properties_retain_counted_names_and_per_declaration_options() {
     );
     assert_eq!(
         properties[0].kind(),
-        tcl_registry::commands::tcl::TclOoPropertyKind::Writable
+        tcl_registry::definer::TclOoPropertyKind::Writable
     );
     assert!(properties[0].getter().is_none());
     assert_eq!(
@@ -847,12 +847,12 @@ fn original_properties_retain_counted_names_and_per_declaration_options() {
     );
     assert_eq!(
         properties[1].kind(),
-        tcl_registry::commands::tcl::TclOoPropertyKind::ReadWrite
+        tcl_registry::definer::TclOoPropertyKind::ReadWrite
     );
     assert!(properties[1].getter().is_some());
     assert_eq!(
         properties[2].kind(),
-        tcl_registry::commands::tcl::TclOoPropertyKind::Readable
+        tcl_registry::definer::TclOoPropertyKind::Readable
     );
     assert!(properties[2].setter().is_some());
     assert_eq!(
