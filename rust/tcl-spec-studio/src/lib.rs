@@ -151,7 +151,7 @@ pub fn command_index(dialect: &str) -> Value {
                 "subcommands": spec.subcommands.len(),
                 "options": spec.options.len(),
                 "deprecated": spec.deprecated_replacement.is_some(),
-                // Provenance: the `commands/<pack>/` module this very spec is
+                // Provenance: the installed surface this very spec is
                 // declared in. Asked with the resolved spec, not the name, so
                 // a dialect that re-declares a core command is filed under the
                 // declaration it actually registered.

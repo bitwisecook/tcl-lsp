@@ -411,8 +411,9 @@ string; and `tcl-irule-test` guessing a profile's type from its name.
 
 ## Third-party commands
 
-The registry's command modules, by pack: a module is one `.rs` file under
-`rust/tcl-registry/src/commands/<pack>/` other than `mod.rs`, *pure-ish*
+The registry's command modules, by pack: a module is one `.rs` file in a
+surface crate's `src/` other than `lib.rs` (the Tcllib packages' crates are
+counted together as `tcllib`, the bundled libraries' as `stdlib`), *pure-ish*
 when it derives pure (`CommandSpec::is_pure_at`, `SubCommand::is_pure_at`),
 declares `CSE_CANDIDATE`, or states `ReferentiallyTransparent`, and *with a fold* when it carries
 `const_fold: Some`.
@@ -429,7 +430,7 @@ declares `CSE_CANDIDATE`, or states `ReferentiallyTransparent`, and *with a fold
 | `bpf` | 26 | 0 | 0 |
 | `itcl`, `argparse`, `sslictcl`, `spectcl` | 22 | 0 | 0 |
 
-`ticklecharts` declares its commands in its `mod.rs`, and the EDA packs are
+`ticklecharts` declares its commands in its `lib.rs`, and the EDA packs are
 `.tclspec` (`specs/*.tclspec`), with no fold. The route each command
 answers on is its row in `docs/generated/value-transfers.md`.
 

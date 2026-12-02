@@ -1,4 +1,4 @@
-# Port of rust/tcl-registry/src/commands/tcl/switch_.rs
+# Port of rust/tcl-dialect-tcl/src/switch_.rs
 #
 # Exercises: stepped arity with an extra exact count, value-consuming option
 # skipping in a role-resolver hook body, reserved_trailing_words, a

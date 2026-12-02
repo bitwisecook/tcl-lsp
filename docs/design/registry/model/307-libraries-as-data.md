@@ -46,7 +46,7 @@ For Expect, the spike's subject, the layout changes like this:
 **Before:**
 
 ```text
-rust/tcl-registry/src/commands/expect/
+rust/tcl-lib-expect/src/
     mod.rs  close.rs  debug.rs  expect_cmd.rs  log_user.rs  send.rs  spawn.rs  …
     (36 files, 2,742 lines of CommandSpec literals, inside the 583k-line crate)
 ```

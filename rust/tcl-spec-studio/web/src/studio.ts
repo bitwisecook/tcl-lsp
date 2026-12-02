@@ -237,7 +237,7 @@ interface State {
    * Which shipped pack sections the author has opened.
    *
    * Kept across dialect switches and reloads: a spec author works in one or
-   * two packs for an afternoon, and re-opening `commands/tk/` on every visit
+   * two packs for an afternoon, and re-opening `tk` on every visit
    * is a tax on that.
    */
   expandedPacks: Set<string>;
@@ -576,7 +576,7 @@ function buildField(
 
 // Registry browser
 // Packs are the top level here, not a flat alphabet. A dialect is
-// `commands/tcl/` plus whatever layers on it, and an author browsing for
+// the `tcl` surface plus whatever layers on it, and an author browsing for
 // somewhere to put a command is looking for the pack first. The decisions —
 // what is in which pack, what a filter leaves, what the headers say — live in
 // `packs.ts`; this half only paints them.

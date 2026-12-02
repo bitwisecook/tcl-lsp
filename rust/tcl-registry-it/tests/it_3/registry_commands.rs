@@ -233,12 +233,10 @@ mod textutil_submodule_vs_umbrella {
     /// descriptor must agree between
     /// them — a consumer doing purity-based GVN/DCE must not see a different
     /// answer purely because of which spelling a call site happens to use.
-    /// `rust/tcl-registry/src/commands/tcllib/misc_ext.rs`'s
-    /// `sync_textutil_submodule_traits` is what keeps this true (it derives
-    /// the submodule spec's traits from the umbrella alias file rather than
-    /// declaring them a second time); this test is the general guard that
-    /// catches the *next* drift — a newly added re-exported command whose
-    /// submodule row is never wired into that sync list — not just today's.
+    /// The umbrella (`tcl-lib-textutil`) and each submodule package
+    /// (`tcl-lib-textutil-*`) are separate surface crates, so this test is
+    /// the guard that catches drift between them — including a newly
+    /// re-exported command whose two declarations disagree.
     #[test]
     fn umbrella_alias_and_submodule_canonical_name_agree_on_traits() {
         crate::install_surfaces();

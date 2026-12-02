@@ -1,4 +1,4 @@
-# Port of rust/tcl-registry/src/commands/tcl/lsort_.rs
+# Port of rust/tcl-dialect-tcl/src/lsort_.rs
 #
 # Exercises: option table (flags, value options, a command-prefix option with
 # an appended arity, an integer-domain option), per-option dialect gates,

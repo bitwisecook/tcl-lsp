@@ -1,4 +1,4 @@
-# Port of rust/tcl-registry/src/commands/tcl/subst_.rs
+# Port of rust/tcl-dialect-tcl/src/subst_.rs
 #
 # Exercises: the option-effect descriptor (registry-consumer-contracts.md
 # § "Options with semantic effects") — two option-effect families over one

@@ -95,7 +95,7 @@ trace's `name1`. Qualifying the producer still requires its live binding;
 qualifying the variable does not freeze the caller's local alias spelling.
 
 Current selected trace descriptors in
-[trace.rs](../../../../rust/tcl-registry/src/commands/tcl/trace.rs) supply prefix
+[trace.rs](../../../../rust/tcl-dialect-tcl/src/trace.rs) supply prefix
 positions and appended argument counts. The
 [structured timing contract](../../../../docs/design/analysis/name-resolution-proofs/original-structured-script-timing.md)
 keeps those source roles separate from native callback frames and execution.

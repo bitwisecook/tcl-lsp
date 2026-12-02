@@ -9,7 +9,7 @@ empty or only the iRules index.
 
 ## Method
 
-Every `CommandSpec` under `rust/tcl-registry/src/commands/irules/` was read
+Every `CommandSpec` under `rust/tcl-lib-irules/src/` was read
 for its `hover.source`. A source is *specific* when it names the command's own
 page; an empty source or the namespace index is not. The rows were then
 checked against the 21.1 coverage measurement in
@@ -88,7 +88,7 @@ procedure, the analyser should read that definition instead.
    it was a deprecated alias of `IP::addr` was unfounded, and the quick fix
    it implied would have rewritten a working command into a different one.
 4. **Added** `every_irules_spec_cites_a_specific_source`
-   (`rust/tcl-registry/src/commands/irules/spec_runtime_test.rs`).
+   (`rust/tcl-lib-irules/src/spec_runtime_test.rs`).
 
 Done on `work`, and on `rust` through bitwisecook/tcl-lsp#2564 (merged
 2 December 2026 as `214fd9678`).

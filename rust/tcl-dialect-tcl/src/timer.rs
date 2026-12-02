@@ -24,7 +24,7 @@
 //! 9.0/9.1 gap alone. `timer` shares `after`'s underlying event queue and
 //! id namespace: `after cancel`/`after info` also see `timer`-created
 //! handlers, and `timer cancel`/`timer info` likewise see `after`-created
-//! ones (see `commands/tcl/after_.rs`, itself updated with this same
+//! ones (see `after_.rs`, itself updated with this same
 //! cross-reference). The monotonic clock (`timer in`, `timer sleep for`)
 //! is the right base for timeouts / periodic work; the wall clock
 //! (`timer at`, `timer sleep until`) tracks calendar time. A supplied
@@ -183,7 +183,7 @@ static SUBCOMMANDS: [SubCommand; 6] = [
         // queries scheduler state ("This command returns information
         // about existing event handlers") — the same correction
         // `after info` makes over `after`'s own command-level default
-        // (see `commands/tcl/after_.rs`).
+        // (see `after_.rs`).
         side_effects: tcl_registry::knowledge::Knowledge::Partial(&[SideEffect {
             target: SideEffectTarget::InterpState,
             reads: true,
@@ -205,7 +205,7 @@ static SUBCOMMANDS: [SubCommand; 6] = [
         // The cancelled handler cannot be re-cancelled, which is why
         // `catch {timer cancel $id}` is the documented fire-and-forget
         // idiom the W302 suppression keys off — same rationale as
-        // `after cancel` (`commands/tcl/after_.rs`), which
+        // `after cancel` (`after_.rs`), which
         // `Traits::FIRE_AND_FORGET_TEARDOWN`'s own doc comment names as a
         // canonical member.
         destructive: true,
@@ -270,7 +270,7 @@ static SIDE_EFFECTS: [SideEffect; 1] = [SideEffect {
 /// a block/loop/definition body — the same shape `after`'s `ms script`
 /// and `idle script` forms use, and `after` itself carries
 /// `BYTE_COMPILED` with no `NEVER_INLINE_BODY`
-/// (`commands/tcl/after_.rs`). The formatter's `NEVER_INLINE_BODY`
+/// (`after_.rs`). The formatter's `NEVER_INLINE_BODY`
 /// (`tcl-lsp-core/src/formatting/engine.rs`) forces a body to always
 /// print multi-line, which is right for `if`/`for`/`dict for`/`proc`
 /// -style compound statements but wrong for a short deferred callback

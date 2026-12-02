@@ -1321,7 +1321,7 @@ pub struct CommandSpec {
     /// $d {*}$args]} {...} }`) resolves a bare `exists` call to the real
     /// command through ordinary current-namespace-then-global lookup, so
     /// W123 needs a registry entry for it (see each ensemble's own
-    /// `qualified_specs()`-shaped helper, e.g. `commands::tcl::dict`).  Also
+    /// `qualified_specs()`-shaped helper, e.g. `tcl_dialect_tcl::dict`).  Also
     /// the namespace `dynamic_ensemble_subcommand_known` searches for a
     /// same-named proc when an ensemble's `-map` may have been reconfigured
     /// at runtime (`namespace ensemble configure dict -map …`).  `None` for

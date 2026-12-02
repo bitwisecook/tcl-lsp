@@ -1,4 +1,4 @@
-# Port of rust/tcl-registry/src/commands/tcllib/snit__type.rs *together with*
+# Port of rust/tcl-lib-snit/src/snit_type.rs *together with*
 # the definition-body grammar it references,
 # rust/tcl-registry/src/definer.rs:1536-1687 (`SNIT_GRAMMAR` and the four
 # constants it is built from: SNIT_MEMBERS, SNIT_BUILTIN_OBJECT_METHODS,

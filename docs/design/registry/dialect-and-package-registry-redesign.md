@@ -161,11 +161,11 @@ The measured facts ([measurements](../f5/bigip-irule-parser-measurements.md)):
 - **tmsh syntax is its own axis.** `VersionAxisId::tmsh_syntax()` (and
   `VersionAxisId::big_ip()`) are typed axes in `tcl-dialect`, so every
   binary operation against a Tcl core or package axis is `AxisMismatch`.
-  `rust/tcl-registry/src/f5/tmsh_syntax.rs` resolves the
+  `rust/tcl-lib-tmsh/src/tmsh_syntax.rs` resolves the
   `tmsh::modify cli version active` form through the ordinary
   `InvocationArguments` view (literal → `Selected`, non-literal →
   `Unknown`) and carries `scope_is_measured: false` (§11 V6).
-- **iApp action metadata.** `rust/tcl-registry/src/f5/iapp_metadata.rs`
+- **iApp action metadata.** `rust/tcl-lib-iapps/src/iapp_metadata.rs`
   parses `requires-bigip-version-min/max`, `role-acl` and `run-as` into
   `IAppActionOverlay` — the declared interval on the BIG-IP axis,
   `effective_targets` intersecting it with the configured targets,

@@ -1,4 +1,4 @@
-# Partial port of rust/tcl-registry/src/commands/tcl/string_.rs — the
+# Partial port of rust/tcl-dialect-tcl/src/string_.rs — the
 # `length`, `is`, `map`, and `range` subcommands only (the shipped ensemble
 # declares 24).
 #

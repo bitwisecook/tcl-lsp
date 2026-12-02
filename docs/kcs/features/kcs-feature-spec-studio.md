@@ -304,7 +304,8 @@ points you back at the upload path, which needs no network at all.
 
 The **Export** tab lists everything the pack produces, not just the command
 you have open: the `.tclspec` document, one registry `.rs` file per command
-with the `mod.rs` that declares and collects them, and the dialect stub. The
+with the surface crate's `src/lib.rs` that declares and collects them, and
+the dialect stub. The
 list is grouped the way a contribution is read — **Spec pack**, **Registry
 sources**, **Dialect stub** — and the line above it says how much there is:
 `mylib: 3 commands, 6 files for Tcl 9.0.` It is recomputed as you edit, so
@@ -313,23 +314,25 @@ what you read is what you would ship. Pick a file to read it, or move with
 in the same editor as the **Pack DSL** tab, with the language server behind
 it.
 
-The directory the registry files land in is set in the pack's own section
-of the browser — **renders into** `rust/tcl-registry/src/commands/` — rather
-than on any one file, because it is a fact about the pack: it names where
-every command's `.rs` and the `mod.rs` go, and the `mod.rs` names its
+Which surface crate the registry files land in is set in the pack's own
+section of the browser — **Rust surface ID** — rather than on any one file,
+because it is a fact about the pack: it names the crate where every
+command's `.rs` and the `src/lib.rs` go, and the `lib.rs` names its
 collector after it. It starts as your pack's own name, so a library called
-`mylib` proposes `commands/mylib/`, and it follows the name if you rename
-the library. Change it when your commands belong in a pack that already
-exists — `tcl`, `irules`, `tk` — and the export changes with it.
+`mylib` proposes `rust/tcl-lib-mylib/src/`, and it follows the name if you
+rename the library. Change it when your commands belong in a surface that
+already exists — `tcl`, `irules`, `tk` — and the export changes with it:
+`tcl` files into `rust/tcl-dialect-tcl/src/`, `irules` into
+`rust/tcl-lib-irules/src/`.
 
-Naming an existing pack changes what the `mod.rs` row is. That pack's
-`mod.rs` already declares every other command in it, and a file holding
+Naming an existing surface changes what the `lib.rs` row is. That crate's
+`lib.rs` already declares every other command in it, and a file holding
 only yours would delete the lot, so the export renders the **lines to add**
-instead: the row is labelled *add to the pack's mod.rs*, the file is called
-`mod.rs.additions`, and it opens with a banner saying not to write it over
-anything. Merge its two lists — the `mod` declarations and the collector
-rows — into the file that is there. A directory the registry does not ship
-still gets a whole `mod.rs` you can drop straight in.
+instead: the row is labelled *add to the surface crate's src/lib.rs*, the
+file is called `lib.rs.additions`, and it opens with a banner saying not to
+write it over anything. Merge its two lists — the `mod` declarations and the
+collector rows — into the file that is there. A surface the catalogue does
+not ship still gets a whole `lib.rs` you can drop straight in.
 
 If two of your commands would be filed at the same path — `a-b` and `a_b`
 both become `a_b.rs`, because a Rust module name cannot carry a hyphen — a

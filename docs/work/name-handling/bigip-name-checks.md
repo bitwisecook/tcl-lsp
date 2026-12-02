@@ -2599,7 +2599,7 @@ These checks have no tclsh form. Where a "Tcl 8.4" column is given it states wha
 #### BIGIP-NAME-045 — Where a top-level iRule `proc` lives
 
 - **Question.** Is a `proc` written at the top level of an iRule an ordinary Tcl command, and in which namespace? Can it be invoked without `call`, and does `call` see procs defined at run time?
-- **Why the toolchain needs it.** `docs/design/contracts/namespace-model.md` §3 states that a proc in rule `my_irule` becomes `::my_irule::my_helper`; the `call` spec (`rust/tcl-registry/src/commands/irules/call.rs`) and the workspace proc index are documented against that model. Earlier measurements point the other way.
+- **Why the toolchain needs it.** `docs/design/contracts/namespace-model.md` §3 states that a proc in rule `my_irule` becomes `::my_irule::my_helper`; the `call` spec (`rust/tcl-lib-irules/src/call.rs`) and the workspace proc index are documented against that model. Earlier measurements point the other way.
 - **Environments.** TMM `RULE_INIT`.
 - **Already on record.** 21.1.0.1 build 0.0.26: `namespace current` inside a rule proc is `::`; `namespace which -command` is empty for every `call` target; `call` does not find a proc defined at run time (`proc … not found`) (`docs/design/analysis/name-resolution-proofs/bigip-procedure-owner-route.md`, `docs/design/f5/bigip-irule-parser-measurements.md` §4b).
 
@@ -2636,7 +2636,7 @@ when RULE_INIT {
 #### BIGIP-NAME-046 — `call` name forms across iRules
 
 - **Question.** Which target spellings does `call` accept: bare, `rule::proc`, `/partition/rule::proc`, a Tcl-rooted `::rule::proc`, a computed target?
-- **Why the toolchain needs it.** The `call` spec gives its first argument `ArgRole::Name`; the resolver must know which spellings name a rule proc and which are refused (`rust/tcl-registry/src/commands/irules/call.rs`, `rust/tcl-bigip` object-name policies in `docs/design/contracts/bigip-object-name-resolution.md`).
+- **Why the toolchain needs it.** The `call` spec gives its first argument `ArgRole::Name`; the resolver must know which spellings name a rule proc and which are refused (`rust/tcl-lib-irules/src/call.rs`, `rust/tcl-bigip` object-name policies in `docs/design/contracts/bigip-object-name-resolution.md`).
 - **Environments.** TMM `RULE_INIT` (two rules; load the provider first).
 - **Already on record.** 21.1.0.1 (build 0.0.26 for the r2286 runs): bare name selects the calling rule's proc; `rule::proc` resolves at the caller's partition root; `/partition/[folder/]rule::proc` reaches the named rule; `::rule::proc` fails with `… - invalid namespace`; a rule in a folder is not found by leaf name; computed targets behave like literal ones (`docs/design/analysis/name-resolution-proofs/bigip-procedure-owner-route.md`; `evidence/tcl/bigip-log-nh20261012native1-*.md`, `…native2-*.md`, `…pat1-*.md`).
 
@@ -3023,7 +3023,7 @@ when RULE_INIT {
 #### BIGIP-NAME-056 — Subcommand abbreviation in iRules commands
 
 - **Question.** Do iRules commands accept unique prefixes of their subcommands, and can a command name itself be abbreviated?
-- **Why the toolchain needs it.** The registry stores subcommands by full name (`rust/tcl-registry/src/commands/irules/`); if TMM accepts prefixes the analyser must not flag them, and if it does not, `OptionSpec::min_abbrev` must stay unset for them.
+- **Why the toolchain needs it.** The registry stores subcommands by full name (`rust/tcl-lib-irules/src/`); if TMM accepts prefixes the analyser must not flag them, and if it does not, `OptionSpec::min_abbrev` must stay unset for them.
 - **Environments.** TMM `HTTP_REQUEST` (lab virtual server; send a request with a `Host` header).
 - **Already on record.** Not measured on BIG-IP.
 
@@ -3102,7 +3102,7 @@ when RULE_INIT {
 #### BIGIP-NAME-058 — `table` keys are not Tcl names
 
 - **Question.** Are `table` keys and subtable names opaque strings that create no Tcl variable or namespace, whatever characters they contain?
-- **Why the toolchain needs it.** Keeps the variable-name layer out of `table` operands: the registry `table` spec (`rust/tcl-registry/src/commands/irules/table.rs`) must not give its key an `ArgRole` that the naming layer parses as `name(index)` or as a qualified name.
+- **Why the toolchain needs it.** Keeps the variable-name layer out of `table` operands: the registry `table` spec (`rust/tcl-lib-irules/src/table.rs`) must not give its key an `ArgRole` that the naming layer parses as `name(index)` or as a qualified name.
 - **Environments.** TMM `HTTP_REQUEST` (lab virtual server; `table` is not valid in `RULE_INIT`).
 - **Already on record.** Not measured.
 
@@ -3172,7 +3172,7 @@ when RULE_INIT {
 #### BIGIP-NAME-068 — `HTTP::header NAME VALUE` with no subcommand, before and after `HTTP::respond`
 
 - **Question.** Does TMM accept `HTTP::header NAME VALUE` (first word a header name, not a subcommand), and as what: a read of `NAME`, an insert, or an error? Is it refused when the rule loads or when the event runs? Does it raise after `HTTP::respond` in the same event?
-- **Why the toolchain needs it.** `rust/tcl-compiler/src/irules_checks.rs` test `irule1201_http_after_respond_fires` uses `HTTP::respond 200 content ok; HTTP::header Cache-Control no-cache` and expects IRULE1201. The registry (`rust/tcl-registry/src/commands/irules/`) describes no `HTTP::header` form whose first word is a header name followed by a value, so the command selects no subcommand and the check stays silent. The answer decides whether the registry gains that form or the test's source becomes `HTTP::header insert`. This is not a naming question; it is filed here because it needs a device.
+- **Why the toolchain needs it.** `rust/tcl-compiler/src/irules_checks.rs` test `irule1201_http_after_respond_fires` uses `HTTP::respond 200 content ok; HTTP::header Cache-Control no-cache` and expects IRULE1201. The registry (`rust/tcl-lib-irules/src/`) describes no `HTTP::header` form whose first word is a header name followed by a value, so the command selects no subcommand and the check stays silent. The answer decides whether the registry gains that form or the test's source becomes `HTTP::header insert`. This is not a naming question; it is filed here because it needs a device.
 - **Environments.** TMM rule load, then `HTTP_REQUEST` (lab virtual server; send a request with a `Host` header). Load the three rules one at a time and record whether each loads.
 - **Already on record.** Not measured on BIG-IP.
 
@@ -3423,7 +3423,7 @@ proc script::run {} {
 #### BIGIP-NAME-061 — The `tmsh::` command namespace
 
 - **Question.** Is `tmsh` a real Tcl namespace, are its commands visible to `namespace which` and `info commands`, and are they reachable from another namespace?
-- **Why the toolchain needs it.** The registry lists `tmsh::*` commands by qualified name (`rust/tcl-registry/src/commands/iapps/tmsh__*.rs`); the resolver must know whether they follow ordinary relative-qualified lookup.
+- **Why the toolchain needs it.** The registry lists `tmsh::*` commands by qualified name (`rust/tcl-lib-iapps/src/tmsh__*.rs`); the resolver must know whether they follow ordinary relative-qualified lookup.
 - **Environments.** tmsh cli script (shown); iApp implementation and iCall with the §2 wrappers.
 - **Already on record.** 21.1.0.1: `tmsh::version` returns `21.1.0.1` in iApp implementation and iCall and is `invalid command name` in TMM (`evidence/tcl/bigip-r2286l-p-tmsh-version.md`); 95 commands in the tmsh-hosted interpreters. Namespace existence and inventories not measured.
 
@@ -3470,7 +3470,7 @@ proc script::run {} {
 #### BIGIP-NAME-062 — Where procs defined in a cli script live
 
 - **Question.** In which namespace are a cli script's top-level `proc name`, `proc script::name` and a proc defined at run time inside `script::run` created?
-- **Why the toolchain needs it.** The registry models `script::run`, `script::init`, `script::help`, `script::tabc` as entry points (`rust/tcl-registry/src/commands/iapps/script__run.rs`); helper procs must be qualified the way tmsh creates them. The measured relative-`proc` behaviour (BIGIP-NAME-041) makes the 8.4 reading doubtful here.
+- **Why the toolchain needs it.** The registry models `script::run`, `script::init`, `script::help`, `script::tabc` as entry points (`rust/tcl-lib-iapps/src/script__run.rs`); helper procs must be qualified the way tmsh creates them. The measured relative-`proc` behaviour (BIGIP-NAME-041) makes the 8.4 reading doubtful here.
 - **Environments.** tmsh cli script.
 - **Already on record.** 21.1.0.1: inside `script::run` (namespace `::script`), `namespace eval ::ns {proc p …}` created `::p`, not `::ns::p` and not `::script::p` (`evidence/tcl/bigip-nh20261012nsowner1-tmsh-cli-script-0.md`). Top-level helper placement not measured.
 
@@ -3645,7 +3645,7 @@ sys application service /Common/bnc_a65_svc {
 #### BIGIP-NAME-066 — The `iapp::` procs
 
 - **Question.** Are the `iapp::` helper commands Tcl procs in a real `::iapp` namespace supplied by a package, and are they reachable from another namespace?
-- **Why the toolchain needs it.** The registry lists `iapp::*` commands (`rust/tcl-registry/src/commands/iapps/iapp__*.rs`). If they are procs defined with relative names inside `namespace eval`, the tmsh proc-placement behaviour (BIGIP-NAME-041) decides where they really are.
+- **Why the toolchain needs it.** The registry lists `iapp::*` commands (`rust/tcl-lib-iapps/src/iapp__*.rs`). If they are procs defined with relative names inside `namespace eval`, the tmsh proc-placement behaviour (BIGIP-NAME-041) decides where they really are.
 - **Environments.** iApp implementation.
 - **Already on record.** 21.1.0.1: `package names` in iApp implementation and iCall includes `iapp` (`evidence/tcl/bigip-r2286l-s-package.md`). Nothing else measured.
 
@@ -3690,7 +3690,7 @@ sys application service /Common/bnc_a66_svc { template /Common/bnc_a66 }
 #### BIGIP-NAME-067 — tmsh object field names with `tmsh::get_field_value`
 
 - **Question.** Are tmsh object and field names opaque strings (hyphens, slashes) rather than Tcl names, and does the optional variable argument create a variable in the caller's frame?
-- **Why the toolchain needs it.** The registry gives `tmsh::get_field_value <object> <field_name>` (`rust/tcl-registry/src/commands/iapps/tmsh__get_field_value.rs`) no variable-name role; a third, variable-name argument would need one.
+- **Why the toolchain needs it.** The registry gives `tmsh::get_field_value <object> <field_name>` (`rust/tcl-lib-tmsh/src/tmsh__get_field_value.rs`) no variable-name role; a third, variable-name argument would need one.
 - **Environments.** tmsh cli script (shown); iApp implementation and iCall with the §2 wrappers, using `eval $bnc_s`.
 - **Already on record.** Not measured.
 - **Note.** `tmsh::get_config` is given `/sys global-settings hostname`; if this build wants another component spelling, change it and return the text that ran.
@@ -3833,8 +3833,8 @@ measured result. The returned blocks map onto it directly.
 | Variables and array elements | `variable_root_input`, `combined_variable_input`, `separate_variable_input` (`rust/tcl-syntax/src/naming/native.rs`); `rust/tcl-syntax/src/naming/variable_geometry.rs`, `variable_spelling.rs`, `compiled_variables.rs` | `rust/tcl-syntax/tests/data/variable_resolution_vectors.txt` |
 | `$` substitution | `GRAMMAR_F5_TCL` (`rust/tcl-dialect/src/model/family.rs`); `VarSyntax`, `BracedVarStyle`, `ArrayIndexSyntax` (`rust/tcl-dialect/src/grammar.rs`); `scan_var_ref` (`rust/tcl-lexer/src/word_parts.rs`) | lexer tests in `rust/tcl-lexer` |
 | Procedure naming | `command_publication_input`, `command_publication_slot` (`rust/tcl-syntax/src/naming/native.rs`); `FormalParameterError` (`rust/tcl-syntax/src/formal_params.rs`) | `rust/tcl-syntax/tests/data/native_procedure_name/` |
-| iRules in TMM | `rust/tcl-registry/src/commands/irules/call.rs`; `ProtocolNamespaceSpec` (`rust/tcl-registry/src/profiles.rs`); `Family::closed_load_time_resolution` (`rust/tcl-dialect/src/model/family.rs`); `AuthoredTmmStaticPolicy` (`rust/tcl-runtime-api/src/authored_tmm.rs`), `rust/tcl-vm/src/interp/authored_tmm_static.rs`; `docs/design/contracts/namespace-model.md` | `rust/tcl-irule-test` scenarios |
-| tmsh, iApp, iCall | `BigIpExecutionContext` (`rust/tcl-dialect/src/model/bigip_execution_context.rs`); `rust/tcl-registry/src/commands/iapps/`; `apl_name_to_tcl_var` (`rust/tcl-bigip/src/apl/variable_names.rs`) | iApp diagnostics tests in `rust/tcl-bigip` |
+| iRules in TMM | `rust/tcl-lib-irules/src/call.rs`; `ProtocolNamespaceSpec` (`rust/tcl-registry/src/profiles.rs`); `Family::closed_load_time_resolution` (`rust/tcl-dialect/src/model/family.rs`); `AuthoredTmmStaticPolicy` (`rust/tcl-runtime-api/src/authored_tmm.rs`), `rust/tcl-vm/src/interp/authored_tmm_static.rs`; `docs/design/contracts/namespace-model.md` | `rust/tcl-irule-test` scenarios |
+| tmsh, iApp, iCall | `BigIpExecutionContext` (`rust/tcl-dialect/src/model/bigip_execution_context.rs`); `rust/tcl-lib-iapps/src/`; `apl_name_to_tcl_var` (`rust/tcl-bigip/src/apl/variable_names.rs`) | iApp diagnostics tests in `rust/tcl-bigip` |
 
 A `differs` verdict does not change code by itself. It becomes an
 `evidence/tcl/` file first; the owner then adds the F5 rule with that file as

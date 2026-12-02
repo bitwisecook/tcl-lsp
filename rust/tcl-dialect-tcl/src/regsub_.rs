@@ -259,7 +259,7 @@ pub fn spec() -> CommandSpec {
         // `set new [regsub $pat $orig $repl]` — actually returns the
         // substituted *string* instead: a per-form refinement deferred the
         // same way `scan`'s inline (no-`varName`) form is (see
-        // `commands/tcl/scan_.rs`). True in every fetched release from 8.4
+        // `scan_.rs`). True in every fetched release from 8.4
         // through 9.1 alike — the manpage's "returns *string* if *varName*
         // is not present" sentence is unchanged across all five.  The
         // hook below is that deferred per-form refinement.

@@ -172,7 +172,7 @@ The focused controls live in
 The mapping above is validated against the Tcl 9.0.3 C sources. The `arg_types`
 shimmer hints
 carried on each `CommandRegistry` `CommandSpec`/`SubCommand` (see
-`rust/tcl-registry/src/commands/**`) correctly map Tcl commands to their
+`rust/tcl-dialect-tcl/src/**` and the other surface crates) correctly map Tcl commands to their
 underlying `Tcl_Get*FromObj` calls — command-level shimmer knowledge lives
 there as data (`ArgTypeHint { expected, shimmers }`), never hard-coded in the
 compiler.
@@ -343,5 +343,5 @@ dedicated `Statement::Incr` node.
   `expr.rs`, `commit.rs` (the committed-intrep dataflow), `thunking.rs`,
   `sharing.rs` (S103), `byte_array.rs` (S110), `phi.rs`, `graph.rs`,
   `span.rs`.
-- Registry data: `rust/tcl-registry/src/commands/**` (`arg_types` on each `CommandSpec`/`SubCommand`).
+- Registry data: `rust/tcl-dialect-tcl/src/**` and the other surface crates (`arg_types` on each `CommandSpec`/`SubCommand`).
 - Suppression: `rust/tcl-compiler/src/analyser/utils.rs` (`parse_noqa_line_suppressions`, `apply_preceding_noqa`), applied to the shimmer findings by the policy step (`Directives::reason_for` in `rust/tcl-lsp-core/src/diagnostic_policy.rs`) on every surface.

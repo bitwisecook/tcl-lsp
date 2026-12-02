@@ -6,7 +6,7 @@ How `exec`, `open "|…"`/`open |[list …]`, `auto_execok` and `chan pipe` are 
 
 ## Measured
 
-C Tcl agrees across 8.4–9.1 on every grammar row (differences: `-ignorestderr` and the three-argument `catch` need 8.5; `chan pipe` and `chan close … write` need 8.6; `-encoding` and the "bad option" wording are 9.0). `2>@1` works on 8.4.20 as well, although the registry hover says 8.5+ (`rust/tcl-registry/src/commands/tcl/exec_.rs:126`).
+C Tcl agrees across 8.4–9.1 on every grammar row (differences: `-ignorestderr` and the three-argument `catch` need 8.5; `chan pipe` and `chan close … write` need 8.6; `-encoding` and the "bad option" wording are 9.0). `2>@1` works on 8.4.20 as well, although the registry hover says 8.5+ (`rust/tcl-dialect-tcl/src/exec_.rs:126`).
 
 | Fixture | tclsh 8.6/9.0/9.1 | VM 8.6 and 9.0 | Runtime |
 | --- | --- | --- | --- |
@@ -49,8 +49,8 @@ Production code that implements, models or special-cases these commands:
   - VM `open`: `name.starts_with('|')` → "command pipelines are not supported" (`rust/tcl-vm/src/cmd_chan.rs:168`). No `chan`, `pid`, `fileevent`, `fcopy`, `load`, `socket` commands are registered (measured with `info commands`).
   - Runtime: `exec`, `socket`, `load`, `fileevent`, `fcopy` registered as unsupported (`runtime/rust/src/cmd_misc.rs:47-56`); `pid $chan` returns `{}` (`:64`); `chan pipe` unsupported (`runtime/rust/src/cmd_chan.rs:247`); `open "|…"` falls through to the file path. `auto_execok` is missing because the runner loads no `auto.tcl`.
 - **Registry.**
-  - `exec` spec (`rust/tcl-registry/src/commands/tcl/exec_.rs`): options (`-encoding` 9.0+, `-ignorestderr` 8.5+, `-keepnewline`, `--`), `TAINT_SINK | TAINT_SOURCE | UNSAFE | SAFE_INTERP_HIDDEN`, a `Process` side effect, the `SHELL_ATOM` safe colour (`:133`), and the whole word grammar as hover prose (`:126`). There is no structured description of redirection or pipeline words.
-  - `open` (`rust/tcl-registry/src/commands/tcl/open_.rs:139`): the literal `|` test that skips file-open transitions.
+  - `exec` spec (`rust/tcl-dialect-tcl/src/exec_.rs`): options (`-encoding` 9.0+, `-ignorestderr` 8.5+, `-keepnewline`, `--`), `TAINT_SINK | TAINT_SOURCE | UNSAFE | SAFE_INTERP_HIDDEN`, a `Process` side effect, the `SHELL_ATOM` safe colour (`:133`), and the whole word grammar as hover prose (`:126`). There is no structured description of redirection or pipeline words.
+  - `open` (`rust/tcl-dialect-tcl/src/open_.rs:139`): the literal `|` test that skips file-open transitions.
   - `auto_execok` (`auto_execok.rs`), `chan pipe` (`chan_.rs:662`), `pid`, `irules_policy.rs:98, 349, 385` (the iRules ban), `taint.rs:1426`.
 - **Analysis.**
   - W103: `RegistrySourceDiagnosticKind::ChannelPath` and `pipeline_prefix` (`rust/tcl-compiler/src/analyser/diagnostics/security/source_paths.rs:80-125`): literal `|` → hint, `|` followed by any substitution → warning, other substitution → warning.

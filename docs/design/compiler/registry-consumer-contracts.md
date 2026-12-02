@@ -1285,7 +1285,7 @@ language for `lsearch`. `CommandSpec` has no `substitution_resolver`, and
 `pattern_arg_resolver` is an escape hatch no shipped spec sets. The two
 unrelated clients are what qualify it as a family-neutral operation rather
 than a command ID in disguise, and two more read the same descriptor:
-`regexp_arg_roles` in `rust/tcl-registry/src/commands/tcl/regexp_.rs`, and
+`regexp_arg_roles` in `rust/tcl-dialect-tcl/src/regexp_.rs`, and
 `CaseListSpec`, which names none of a command's own options.
 
 **The descriptor.** An option row may declare the semantic effect its

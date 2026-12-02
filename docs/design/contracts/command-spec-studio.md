@@ -3,7 +3,7 @@
 The spec studio is a browser front-end over `tcl-registry`: it browses the
 live command surface pack by pack, edits every field of a `CommandSpec`, and
 exports the pack it builds — one registry `.rs` module per command, the
-`mod.rs` that collects them, and a Tcl dialect stub. This document describes
+`lib.rs` that collects them, and a Tcl dialect stub. This document describes
 the contract between its layers and the invariants that keep it from
 drifting away from the registry it edits.
 
@@ -15,8 +15,8 @@ reference), [`dialect-stubs.md`](dialect-stubs.md) (the stub language),
 
 | Layer | Crate / path | Role |
 |---|---|---|
-| Provenance | `rust/tcl-registry` (`commands/mod.rs`, `registry.rs`) | `SPEC_PACKS`, the table of `commands/<id>/` authoring modules, and `spec_pack_of`, which of them declares a resolved spec. The registry's, not the studio's: the studio reads it through `command_index` and `pack_catalogue`. |
-| Schema + renderers | `rust/tcl-spec-studio` | One table describing every spec field; the draft model; the `.rs`, `mod.rs`, SpecTcl, and stub renderers, and `pack_export`, which runs them over one document; package inference. No browser, no WASM. |
+| Provenance | `rust/tcl-registry` (`registry.rs`, `registry/surfaces.rs`) | The installed surfaces, each naming its authoring directory (`Surface::source_dir`), and `spec_pack_of`, which of them declares a resolved spec. The registry's, not the studio's: the studio reads it through `command_index` and `pack_catalogue`. |
+| Schema + renderers | `rust/tcl-spec-studio` | One table describing every spec field; the draft model; the `.rs`, `lib.rs`, SpecTcl, and stub renderers, and `pack_export`, which runs them over one document; package inference. No browser, no WASM. |
 | WASM facade | `rust/tcl-spec-studio-wasm` | `wasm-bindgen` cdylib. Every export takes and returns a JSON string. Excluded from the workspace (the glue needs `unsafe`). |
 | Front-end | `rust/tcl-spec-studio/web` | Strict TypeScript, bundled by esbuild into two files: the controller (an IIFE, inlined into the page) and the editor chunk (an ES module, loaded on demand). Generates its form from the schema; knows no field names. |
 | Language server | `rust/tcl-lsp-server-wasm` | The **real** `tcl-lsp-server` `LspService`, compiled to wasm and driven over `postMessage` from a Web Worker. The studio's editors are a client of it. |
@@ -555,15 +555,14 @@ cannot compile-gate; that limitation is stated at each one.
 
 ## The browser is a stack of packs
 
-A dialect's command surface is not one list. It is `commands/tcl/` plus
+A dialect's command surface is not one list. It is `rust/tcl-dialect-tcl/src/` plus
 whatever layers on it, and that is the shape a spec author works in: the
 `.rs` renderer emits a path into one of those directories, and "which pack
 does this belong in" is the first question an author has, not the last. So
-the registry names **provenance**. `SPEC_PACKS`
-(`rust/tcl-registry/src/commands/mod.rs`) is the table of the thirteen
-`commands/<id>/` authoring modules, each with the label and blurb a browser
-uses for it, and `spec_pack_of` (`registry.rs`) says which of them declares a
-spec.
+the registry names **provenance**. Each installed surface (`tcl_registry::Surface`,
+listed by `tcl_catalogue::SHIPPED`) carries the label and blurb a browser
+uses for it and the `source_dir` of the crate that authors it, and
+`spec_pack_of` (`registry.rs`) says which of them declares a spec.
 
 **Provenance is not availability.** `SpecSurface` already says where a
 command is *reachable from*; a pack says where its spec is *written down*.
@@ -583,11 +582,11 @@ disagree with the registry. `spec_packs_of(name)` is the by-name question
 asked on purpose: it backs the "also declared in" note, where the question
 really is about the name.
 
-Two things are deliberately not rows in `SPEC_PACKS`:
+Two cases are worth stating:
 
-| Absent | Why |
+| Case | Provenance |
 |---|---|
-| `tmsh` | The tmsh shell's specs are a filtered view of the same `commands/iapps/` sources, so their provenance is `iapps` — the directory an author would open. A consumer that wants the tmsh *surface* is asking `SpecSurface`'s question, and asks it there. |
+| `tmsh` | The tmsh shell's specs are authored once, in `rust/tcl-lib-tmsh/src/`, and reach the iApps layer through a surface view, so their provenance is `tmsh` in both layers — the directory an author would open. A consumer that wants the tmsh *surface* is asking `SpecSurface`'s question, and asks it there. |
 | The EDA vendor libraries | They ship as bundled `.tclspec` loadables under `specs/` and reach a registry through `tcl_spectcl::bundled`, so their provenance is the pack *file*, which the loader reports. `spec_pack_of` answers `None` for any pack-loaded spec — a bundled library, a workspace pack, the document under the author's cursor — rather than guessing. |
 
 `command_index` carries `pack` and `also_in` per command, and
@@ -611,7 +610,7 @@ reports; `studio.ts` paints them.
 | Unfiled | A command whose pack the catalogue does not describe is filed under a bare heading rather than dropped: an unknown dialect has an empty catalogue, and a browser showing nothing would be worse. |
 
 Gate: `rust/tcl-registry-it/tests/it_4/spec_pack_provenance.rs` proves every command
-in every browsable dialect resolves to a pack that is a real `commands/<id>/`
+in every browsable dialect resolves to a pack whose `source_dir` is a real
 directory, and that the iRules `close` files under `irules` while Tcl 9.0's
 files under `tcl`. The studio's own tests prove the catalogue's counts sum to
 the index, so no command can fall between sections.
@@ -713,8 +712,8 @@ understands string-valued fields never sees the hook arrive.
 
 ## Renderer contract
 
-`render_rs::render` produces a complete `tcl-registry/src/commands/<pack>/`
-module: the AGPL copyright banner, a module doc line, the imports the emitted
+`render_rs::render` produces a complete command module for a surface crate's
+`src/` directory: the AGPL copyright banner, a module doc line, the imports the emitted
 literals need, hoisted `const` tables for options / forms / subcommands, and a
 `spec()` returning the `CommandSpec`.
 
@@ -745,7 +744,7 @@ it; the procedure is at the top of that test file.
 
 ### The pack module
 
-`render_rs::render_pack_module` emits `commands/<pack>/mod.rs`: the banner,
+`render_rs::render_pack_module` emits the surface crate's `src/lib.rs`: the banner,
 a `mod <stem>;` per command, and a `<pack>_command_specs()` collector
 returning `vec![<stem>::spec(), …]`, stems sorted and deduplicated. It is
 pure bookkeeping: one `module_stem` feeds both the `.rs` path
@@ -759,13 +758,13 @@ to one underscore would put such pairs at one path, where `pack_export`
 writes one file over the other and `render_pack_module` — which
 deduplicates, because Rust declares a module once — emits a single `mod`
 line: a command silently missing from the contribution. The generated
-`mod.rs` carries `#![allow(non_snake_case)]`, as an inner attribute above
+`lib.rs` carries `#![allow(non_snake_case)]`, as an inner attribute above
 the `mod` lines, exactly like the hand-written packs whose stems have the
 same shape.
 
-The import is `use crate::spec::CommandSpec;`. The file is written *into*
-`tcl-registry`, which does not alias itself, so `use tcl_registry::…` there
-is `E0432`; no shipped `commands/*/mod.rs` names the crate.
+The import is `use tcl_registry::spec::CommandSpec;`, and each command module
+imports `tcl_registry::prelude::*`: a surface crate is a dependent of the
+registry core, so it names the core by its crate name.
 
 A residual collision survives any naming rule: `a-b` and `a_b` differ only
 in a character no identifier carries, as do the operator commands `+` and
@@ -777,16 +776,15 @@ change is the author's, not a renderer's.
 `Whole` is the drop-in above. `Addition` is what a directory the registry
 *already ships* gets: no banner, no collector body, and a comment block
 saying — before anything else on the page — that this is not a file to
-write over `commands/tcl/mod.rs`, followed by the `mod` lines and the
+write over `rust/tcl-dialect-tcl/src/lib.rs`, followed by the `mod` lines and the
 collector rows to merge into the one that is there. `pack_export` chooses
-by asking `tcl_registry::commands::SPEC_PACKS` whether the directory is a
-shipped pack's, gives the addition the `rs-mod-add` kind and a
-`mod.rs.additions` path, and the pane labels the row *add to the pack's
-mod.rs* and drops the section's "drop-in" promise. A whole-file `mod.rs`
+by asking the installed set whether `pack` names a built surface, gives the addition the `rs-mod-add` kind and a
+`lib.rs.additions` path, and the pane labels the row *add to the pack's
+lib.rs* and drops the section's "drop-in" promise. A whole-file `lib.rs`
 offered for `tcl` holds only the commands in this document; applying it
 deletes the other several hundred.
 
-An empty pack gets no `mod.rs`: a collector of nothing is a file with no
+An empty pack gets no `lib.rs`: a collector of nothing is a file with no
 reason to exist.
 
 ## Stub renderer contract
@@ -822,27 +820,27 @@ every artefact one document produces, in one call:
 |---|---|---|
 | `spectcl` | `<name>.tclspec` | `PackStore::canonical` — the pack re-rendered from its drafts, not the text as typed; the DSL pane's own download is the text |
 | `rs`, one per command | `suggested_path(command, pack)` | `render_rs::render`, with `command` beside it |
-| `rs-mod` | `rust/tcl-registry/src/commands/<pack>/mod.rs` | `render_pack_module`, `ModuleForm::Whole` — a directory the registry does not ship; absent for an empty pack |
-| `rs-mod-add` | `…/<pack>/mod.rs.additions` | `ModuleForm::Addition` — the lines to add to a shipped pack's `mod.rs`, in its place |
+| `rs-mod` | `<source_dir>/lib.rs` (`rust/tcl-lib-<pack>/src/lib.rs` for a surface that is not installed) | `render_pack_module`, `ModuleForm::Whole` — a surface the catalogue does not ship; absent for an empty pack |
+| `rs-mod-add` | `<source_dir>/lib.rs.additions` | `ModuleForm::Addition` — the lines to add to a shipped surface's `lib.rs`, in its place |
 | `stub-file` | `<dialect>.tcl.stubs` | `render_stub`, `Mode::File` |
 | `stub-inline` | `stubs.tcl` | `render_stub`, `Mode::Inline` |
 
 The reply also carries `collisions`: `{path, commands}` for every path two
 commands were rendered to. Nothing is dropped for one — both `.rs` files are
-in the list — but the `mod.rs` can only declare that module once, so the pack
+in the list — but the `lib.rs` can only declare that module once, so the pack
 would ship one of them. The pane says so above the list and tags the rows;
 `web/src/packExport.ts` writes the sentence, as it writes every other one.
 
-`pack` is the registry directory the `.rs` files are filed under and the
+`pack` is the surface id whose crate directory the `.rs` files are filed under and the
 collector is named after; the reply's `pack` is the document's `speclib`
 name. Two facts, kept apart on the page: the directory is `#packDir` in the
 pack panel, beside the name, because it is about every `.rs` and the
-`mod.rs` rather than the command that happens to be open.
+`lib.rs` rather than the command that happens to be open.
 
 **The directory is seeded from the document, not from a real pack.**
 `#packDir` follows the `speclib` name — `mylib` proposes `mylib` — until the
 author types their own. Seeding a populated authoring directory such as
-`tcl` instead would offer `commands/tcl/mod.rs` holding this document's
+`tcl` instead would offer `rust/tcl-dialect-tcl/src/lib.rs` holding this document's
 handful of commands as a drop-in. The collector identifier is
 the directory with each punctuation run collapsed (`my-lib` →
 `my_lib_command_specs`), because a `speclib` name is free text and an

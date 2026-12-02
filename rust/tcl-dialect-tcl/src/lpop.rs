@@ -68,7 +68,7 @@ pub fn spec() -> CommandSpec {
         // recognise `lpop` as an RMW target the minifier must not rename
         // out from under it). Unlike `ledit` (whose manpage explicitly
         // rules out sublist indices, so it deliberately stays off the
-        // hash-bucket trait — see `commands/tcl/ledit.rs`), `lpop`
+        // hash-bucket trait — see `ledit.rs`), `lpop`
         // descends into nested sublists exactly like `lset`: the manpage
         // states that additional index arguments "address an element
         // within a sublist designated by the previous indexing
@@ -82,7 +82,7 @@ pub fn spec() -> CommandSpec {
         // `BYTE_COMPILED`; `lpop` is the same kind of real core builtin
         // (it has its own dedicated manual page, unlike the Tcl-coded
         // `foreachLine`/`readFile`/`writeFile` library procs — see
-        // `commands/tcl/foreachline.rs`), so it carries `BYTE_COMPILED` too.
+        // `foreachline.rs`), so it carries `BYTE_COMPILED` too.
         traits: Traits::READS_BEFORE_WRITE
             | Traits::FIRST_ARG_VARNAME
             | Traits::FRAME_HASH_BUILTIN

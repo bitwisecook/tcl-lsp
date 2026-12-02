@@ -205,7 +205,7 @@ default it was not asked for.
   installed. Both engines are release-pinnable
   (`Vm::set_runtime_version` / `set_dialect_profile`, `Interp::set_runtime_version`).
 - **Some of the registry's folders are a second implementation.**
-  `fold_range` in `rust/tcl-registry/src/commands/tcl/string_.rs` runs the
+  `fold_range` in `rust/tcl-dialect-tcl/src/string_.rs` runs the
   `string range` route over its literal words
   (`evaluate_literal(&STRING_RANGE, …)`), and `fold_regsub`
   (`tcl_cmd_core::regex::regsub::<AreEngine>`) and `parse_index`
@@ -2088,7 +2088,7 @@ The rule, stated once:
   `evaluate` and `facts` route fields. The loader resolves an id through
   `tcl_registry::installed().native_hook(id, family)`, so an id resolves
   to whichever installed surface registers it. The Tcl surface's table,
-  `rust/tcl-registry/src/commands/tcl/hooks.rs`, registers 47 `const_fold`
+  `rust/tcl-dialect-tcl/src/hooks.rs`, registers 47 `const_fold`
   rows and 4 `const_fold_versioned` rows, every folder a shipped spec
   carries, under the scope each hangs off (the `::tcl::dict::` commands
   included), so a rendered shipped spec reloads with the folder it came
@@ -2116,7 +2116,7 @@ worked example:
 
 | id | function | file |
 |---|---|---|
-| `string::range::const_fold` | `fold_range` | `rust/tcl-registry/src/commands/tcl/string_.rs` |
+| `string::range::const_fold` | `fold_range` | `rust/tcl-dialect-tcl/src/string_.rs` |
 | `string::replace::const_fold` | `fold_replace` | the same file |
 | `string::is::const_fold_versioned` | `fold_is` | the same file |
 | `format::const_fold_versioned` | `fold_format` | `commands/tcl/format_.rs` |

@@ -90,7 +90,7 @@ const CURRENT_PROCESS_FORMS: &[tcl_registry::forms::CommandForm] =
 /// never shrink to a "superceded by chan ..." pointer: there is no
 /// `chan pid` subcommand in any version (`chan`'s own ensemble tops
 /// out at `blocked`/`close`/…/`truncate` — see
-/// `commands/tcl/chan_.rs`), so `pid` stays the only spelling
+/// `chan_.rs`), so `pid` stays the only spelling
 /// throughout.
 ///
 /// `surface: Some(SpecSurface::ALL_TCL)` here is deliberate, not an
@@ -102,7 +102,7 @@ const CURRENT_PROCESS_FORMS: &[tcl_registry::forms::CommandForm] =
 /// out by plain intersection — there is no disable list. Expect layers a
 /// real OS process model on a
 /// real Tcl core and leaves plain `pid` untouched; it adds its own,
-/// separate `exp_pid` command (`commands/expect/exp_pid.rs`) for the
+/// separate `exp_pid` command (`rust/tcl-lib-expect/src/exp_pid.rs`) for the
 /// *spawned child's* pid rather than replacing this one. No other
 /// modelled dialect (iApps, tmsh, the EDA vendor shells, Tk, incr Tcl)
 /// disables or alters `pid`.
@@ -134,7 +134,7 @@ pub fn spec() -> CommandSpec {
         // pipeline's decimal-string process identifiers — a list, except
         // on a channel that is not a pipeline, where tclsh answers a pure
         // string. The hook below is that per-form refinement, the same
-        // split already documented on `scan` (`commands/tcl/scan_.rs`).
+        // split already documented on `scan` (`scan_.rs`).
         return_type: Some(TclType::Int),
         // One positional (`fileId`) is the pipeline form, whose result is the
         // pipeline's decimal-string pids rather than this process's id — and

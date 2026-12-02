@@ -1,4 +1,4 @@
-# Port of rust/tcl-registry/src/commands/tcl/foreach_.rs
+# Port of rust/tcl-dialect-tcl/src/foreach_.rs
 #
 # Exercises: stepped arity, a repeated-argument layout with an excluded
 # trailing body, a clause grammar whose group row cites that layout, a

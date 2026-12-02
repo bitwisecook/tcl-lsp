@@ -44,7 +44,7 @@ const FORMS: &[FormSpec] = &[FormSpec {
 /// and deliberate (same pattern as `open`, also banned from the TMM sandbox).
 /// Expect registers its own unrelated `exit` (`-onexit`/`-noexit`, closing
 /// spawned processes rather than the interpreter) as a fully separate spec
-/// under `commands/expect/exit.rs`, loaded only for the `EXPECT` dialect, so
+/// under `rust/tcl-lib-expect/src/exit.rs`, loaded only for the `EXPECT` dialect, so
 /// no dialect-specific form is needed here either.
 pub fn spec() -> CommandSpec {
     CommandSpec {

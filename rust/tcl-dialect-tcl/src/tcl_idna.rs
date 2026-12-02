@@ -37,8 +37,8 @@
 //! dialects' base runtimes predates Tcl 9.0 regardless.
 //!
 //! Distinct from `tcl::idna::encode` / `tcl::idna::decode`
-//! (`commands/stdlib/tcl__idna__encode.rs` /
-//! `commands/stdlib/tcl__idna__decode.rs`) — those are the older,
+//! (`rust/tcl-lib-cookiejar/src/tcl__idna__encode.rs` /
+//! `rust/tcl-lib-cookiejar/src/tcl__idna__decode.rs`) — those are the older,
 //! unrelated single-word helper commands bundled with the `cookiejar`
 //! package, not subcommands of this ensemble.
 

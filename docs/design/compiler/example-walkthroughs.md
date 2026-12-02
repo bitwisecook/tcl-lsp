@@ -678,15 +678,18 @@ of that infrastructure and how the pieces connect.
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-Every command lives in its own module at
-`rust/tcl-registry/src/commands/<dialect>/<name>.rs`, which exposes a single
+Every command lives in its own module of a surface crate —
+`rust/tcl-dialect-tcl/src/<name>.rs` for core Tcl,
+`rust/tcl-lib-<package>/src/<name>.rs` for a library — which exposes a single
 `pub fn spec() -> CommandSpec` (`rust/tcl-registry/src/spec.rs`) returning a
-struct literal.  Each dialect's `mod.rs` collects those into a
-`Vec<CommandSpec>` from one `<dialect>_command_specs()` function that lists
-every `spec()` call in a `vec![]`, and `CommandRegistry`
-(`rust/tcl-registry/src/registry.rs`) merges the vectors into a unified lookup
-table.  There is no registration decorator and no per-command type — a command
-exists in a dialect because its `spec()` appears in that dialect's vector.
+struct literal.  Each crate's `lib.rs` collects those into a
+`Vec<CommandSpec>` from one collector function that lists every `spec()`
+call in a `vec![]` and names it in the crate's `SURFACE`; every entry point
+installs `tcl_catalogue::SHIPPED`, and `CommandRegistry`
+(`rust/tcl-registry/src/registry.rs`) merges the installed surfaces into a
+unified lookup table.  There is no registration decorator and no per-command
+type — a command exists in a dialect because its `spec()` appears in an
+installed surface that reaches that dialect.
 
 ### Defining a command
 
@@ -696,7 +699,7 @@ Most fields come from a base constant via struct-update syntax
 only what differs from the base.  Taint metadata is data on the same literal
 (`taint_source`, `taint_output_sink`, …), not a second callback.
 
-**Concrete example** — `string` (`rust/tcl-registry/src/commands/tcl/string_.rs`):
+**Concrete example** — `string` (`rust/tcl-dialect-tcl/src/string_.rs`):
 
 ```rust
 use crate::prelude::*;
@@ -2565,7 +2568,7 @@ taint_output_sink: Some("IRULE3001"),
 **`string tolower`** — a pure subcommand, but *not* a sanitiser:
 
 ```rust
-// rust/tcl-registry/src/commands/tcl/string_.rs
+// rust/tcl-dialect-tcl/src/string_.rs
 SubCommand {
     name: "tolower",
     arity: Arity::new(1, 3),

@@ -394,7 +394,7 @@ not here.
 | File | Role |
 |---|---|
 | `rust/tcl-cmd-core/src/trace.rs` | shared option/op-list parsing, canonical op order, legacy letter rendering, error catalogue |
-| `rust/tcl-registry/src/commands/tcl/trace.rs` | the `trace` spec — the option set per release, including the 8.x-only legacy forms |
+| `rust/tcl-dialect-tcl/src/trace.rs` | the `trace` spec — the option set per release, including the 8.x-only legacy forms |
 | `runtime/rust/src/cmd_trace.rs` | the `trace` command for the tree-walking runtime |
 | `runtime/rust/src/interp.rs` | `fire_var_trace`, `fire_cmd_trace`, the dispatch-side execution hook |
 | `runtime/rust/src/frame.rs` | per-frame variable cells the variable-trace key resolves against |

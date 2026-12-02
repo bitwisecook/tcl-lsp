@@ -1,4 +1,4 @@
-# Port of rust/tcl-registry/src/commands/tcllib/uri__geturl.rs
+# Port of rust/tcl-lib-uri/src/uri_geturl.rs
 # and rust/tcl-lib-http/src/http__geturl.rs
 #
 # The tcllib `uri::geturl` is thin — package gating, hover, side effects — so

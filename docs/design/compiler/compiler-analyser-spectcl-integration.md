@@ -994,7 +994,7 @@ Where the designs disagree about order:
 
 A procedure that reads a line, opens a log file under `catch`, and writes the
 line to it. The line is tainted (`gets` carries `Traits::TAINT_SOURCE`,
-`rust/tcl-registry/src/commands/tcl/gets_.rs:83`).
+`rust/tcl-dialect-tcl/src/gets_.rs:83`).
 
 **Source:**
 

@@ -34,7 +34,7 @@ pub const fn spec() -> CommandSpec {
             .union(Traits::NEVER_INLINE_BODY)
             .union(Traits::IRULES_TOP_LEVEL_ONLY)
             // The body is stored for later invocation, exactly as in the
-            // Tcl `proc` spec — see `commands/tcl/proc_.rs`.
+            // Tcl `proc` spec — see `rust/tcl-dialect-tcl/src/proc_.rs`.
             .union(Traits::DEFERS_BODY)
             .union(Traits::BODY_RUNS_IN_OWN_FRAME),
         surface: Some(SpecSurface::IRULES),

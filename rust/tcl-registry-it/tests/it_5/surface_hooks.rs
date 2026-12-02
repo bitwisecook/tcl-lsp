@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The Tcl surface's hook table, through the installed set: the registrations
-//! generic core modules read in place of naming `commands::tcl`
+//! generic core modules read in place of naming `tcl_dialect_tcl`
 //! (`docs/design/registry/registry-split/02-behaviour-to-surfaces.md`).
 
 use tcl_dialect::TclVersion;

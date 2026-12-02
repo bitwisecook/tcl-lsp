@@ -19,8 +19,8 @@
 // Packs as the browser's top level: which authoring pack declares a command,
 // and how a dialect's commands divide between them.
 //
-// A dialect is not a flat thousand names — it is `commands/tcl/` plus
-// `commands/tk/` plus whatever else reaches it, and that is the shape a spec
+// A dialect is not a flat thousand names — it is the `tcl` surface plus
+// `tk` plus whatever else reaches it, and that is the shape a spec
 // author works in. Everything here is a pure function of what the wasm module
 // reports, so the DOM half stays a rendering of a decision made here.
 

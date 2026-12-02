@@ -163,7 +163,7 @@ flowchart TB
   `LOADABLE_DIALECTS`. It builds from `from_surfaces(tcl_catalogue::SHIPPED)`
   and the bundled packs instead.
 - The fixtures in `a_registry_owner_file_is_never_scanned` (line 1371) add one
-  path per new crate. `rust/tcl-registry/src/commands/tcl/if_.rs` becomes
+  path per new crate. `rust/tcl-dialect-tcl/src/if_.rs` becomes
   `rust/tcl-dialect-tcl/src/if_.rs`.
 
 The other path-bound gates and scripts:

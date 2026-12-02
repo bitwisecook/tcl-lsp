@@ -94,8 +94,8 @@ static const jim_subcmd_type package_command_table[] = {
 
 ## Consumer bindings
 
-- [rust/tcl-registry/src/commands/tcl/package_.rs](../../../../rust/tcl-registry/src/commands/tcl/package_.rs), `jim_spec`: Authored nearest-family Jim package catalogue retains list and names and excludes C ifneeded; this binding supplies no guest execution claim.
-- [rust/tcl-registry/src/commands/tcl/package_.rs](../../../../rust/tcl-registry/src/commands/tcl/package_.rs), `commands::tcl::package_::tests::jim_package_inventory_keeps_hidden_list_and_excludes_ifneeded` (linked): The authored genuine Jim-point catalogue preserves the five declared operations, zero-argument list/names List metadata, and no inherited ifneeded body descriptor; no native process is executed by this test.
+- [rust/tcl-dialect-tcl/src/package_.rs](../../../../rust/tcl-dialect-tcl/src/package_.rs), `jim_spec`: Authored nearest-family Jim package catalogue retains list and names and excludes C ifneeded; this binding supplies no guest execution claim.
+- [rust/tcl-dialect-tcl/src/package_.rs](../../../../rust/tcl-dialect-tcl/src/package_.rs), `commands::tcl::package_::tests::jim_package_inventory_keeps_hidden_list_and_excludes_ifneeded` (linked): The authored genuine Jim-point catalogue preserves the five declared operations, zero-argument list/names List metadata, and no inherited ifneeded body descriptor; no native process is executed by this test.
 
 ## Evidence
 

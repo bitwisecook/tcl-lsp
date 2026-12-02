@@ -94,7 +94,7 @@ pub enum ByteArrayEffect {
     ///
     /// `string map` / `replace` / `insert` / `cat` / `repeat` / `trim` /
     /// `trimleft` / `trimright` (see each subcommand's doc comment in
-    /// `commands/tcl/string_.rs` for the per-version evidence and the
+    /// `rust/tcl-dialect-tcl/src/string_.rs` for the per-version evidence and the
     /// operand-conditional exceptions), the read-modify-write builder
     /// `append`, and the whole-command string builders `format` / `join` /
     /// `concat` / `split` / `subst` / `regsub`.

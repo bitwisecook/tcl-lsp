@@ -120,10 +120,9 @@ fn the_identity_census_is_closed() {
 /// uses — the census closes in both directions, so a module drifts
 /// out of the table when its last command leaves the catalogue.
 ///
-/// `oo::util` is the one row provided from outside this module: its
-/// three commands (`link`, `mymethod`, `classvariable`) are `TclOO`
-/// helpers filed under `commands::tcl`, because the same names have a
-/// core 9.0 route beside the tcllib one.
+/// `oo::util` is the one row added by hand: its three commands (`link`,
+/// `mymethod`, `classvariable`) share their names with the core 9.0
+/// `TclOO` helpers in `tcl-dialect-tcl`, which are filed under `tcl`.
 #[test]
 fn the_module_table_carries_no_unused_rows() {
     tcl_catalogue::install().unwrap();

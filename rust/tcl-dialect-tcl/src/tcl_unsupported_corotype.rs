@@ -79,7 +79,7 @@ fn make_spec(name: &'static str) -> CommandSpec {
         // patch-level evidence. Not universal (`surface: None`) either: absent
         // from 8.4/8.5 (no coroutines at all there), and — being a
         // standard-Tcl-core internal with no sibling registration anywhere
-        // under `commands/irules|iapps|expect|tk|itcl|eda_*` — absent from
+        // in any other surface crate or EDA pack — absent from
         // every non-Tcl-version dialect too, all of which fall outside
         // `TCL86_PLUS`. That same version gate is all that is needed to
         // exclude this command from iRules: `TCL86_PLUS` carries no iRules

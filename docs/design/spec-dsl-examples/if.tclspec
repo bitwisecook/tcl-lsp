@@ -1,4 +1,4 @@
-# Port of rust/tcl-registry/src/commands/tcl/if_.rs
+# Port of rust/tcl-dialect-tcl/src/if_.rs
 #
 # Not one of the eight assigned ports: `if` is here because it is the only
 # consumer of the clause-shape defect (E004), and the DSL's whole answer to

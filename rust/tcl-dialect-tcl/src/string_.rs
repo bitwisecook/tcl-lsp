@@ -570,7 +570,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         // Tcl 8.4) optionally writes its `varname` argument, and the
         // static spec can't see whether a given call uses it — the same
         // shape as `encoding convertfrom`/`convertto`'s `-failindex`,
-        // resolved there the same way (see `commands/tcl/encoding_.rs`).
+        // resolved there the same way (see `encoding_.rs`).
         // `classify_side_effects` (`tcl-compiler/src/side_effects.rs`)
         // trusts a subcommand's pure flag unconditionally and never even
         // looks at `side_effects` when it's set, so marking this pure

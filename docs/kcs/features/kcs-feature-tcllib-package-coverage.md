@@ -59,8 +59,9 @@ Hovering `crc::crc16` shows its summary, synopsis, and `-format` /
 
 ## Where the data lives
 
-Each package is a set of `CommandSpec` entries in
-[`tcl-registry`](../../design/compiler/command-registry.md) under
-`rust/tcl-registry/src/commands/tcllib/`. Command names, arity bounds,
+Each package is a set of `CommandSpec` entries in its own surface crate,
+`rust/tcl-lib-<package>/` (for example `rust/tcl-lib-struct-set/`), which
+[`tcl-catalogue`](../../design/compiler/command-registry.md) installs into
+the registry. Command names, arity bounds,
 options, enum values, and hover text are derived from the upstream
 tcllib manual pages.

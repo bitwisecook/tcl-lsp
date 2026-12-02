@@ -62,10 +62,8 @@
 //! `auto_qualify`, `auto_reset`, `bgerror`, `tcl_findLibrary`) is kept out
 //! of iRules by its own non-`IRULES` `dialects` group, and `parray.rs`
 //! documents the identical kind of gap for its own, unrelated
-//! `library/parray.tcl` proc. No dialect-specific override anywhere under
-//! `commands/irules`, `commands/expect`, `commands/eda_*`,
-//! `commands/iapps`, `commands/tk`, or `commands/itcl` registers a
-//! competing `tclLog`. Whether real iRules genuinely exposes a working
+//! `library/parray.tcl` proc. No other surface crate (iRules, Expect,
+//! iApps, Tk, itcl) or EDA pack registers a competing `tclLog`. Whether real iRules genuinely exposes a working
 //! `tclLog` is not confirmed, so `Some(SpecSurface::ALL_TCL)` — the
 //! conservative value the sibling `disabled_in_irules.rs`,
 //! `tclpkgsetup.rs`, and `tclpkgunknown.rs` also carry — stands here,

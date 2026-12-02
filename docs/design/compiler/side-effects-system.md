@@ -430,7 +430,7 @@ SideEffect {
    declared on the spec.
 4. **Add to CommandSpec** — set `side_effects: &[SideEffect { … }]` on the spec.
 5. **Add SubCommand entries if needed** — if subcommands have different read/write profiles, set `side_effects` on each `SubCommand`.
-6. **Do not declare purity** — it is derived from complete facts domains, which come from C-source evidence (`scripts/dev/tcl_command_evidence.py`, generating `rust/tcl-registry/src/commands/closed_evidence/table.rs`). On a pure command the classifier forces its hints read-only; on an ensemble a pure subcommand makes the call pure with no effects.
+6. **Do not declare purity** — it is derived from complete facts domains, which come from C-source evidence (`scripts/dev/tcl_command_evidence.py`, generating `rust/tcl-dialect-tcl/src/closed_evidence/table.rs`). On a pure command the classifier forces its hints read-only; on an ensemble a pure subcommand makes the call pure with no effects.
 7. **Mark mutator subcommands** — set `mutator: true` on write subcommands. This is what stops a pure command's mutating subcommand from being classified pure, sending it to the hints arm instead.
 
 ### Checklist

@@ -261,7 +261,7 @@ fn a_residual_path_collision_is_reported_beside_the_files() {
     );
 }
 
-/// `commands/tcl/` is a real, populated directory. A whole-file `mod.rs`
+/// `tcl` is a shipped surface with a populated crate. A whole-file `lib.rs`
 /// offered for it is a drop-in that deletes every command already there.
 #[test]
 fn a_shipped_directory_is_exported_as_an_addition_not_a_replacement() {

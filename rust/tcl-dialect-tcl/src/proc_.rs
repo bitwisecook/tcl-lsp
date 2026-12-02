@@ -98,7 +98,7 @@ pub fn spec() -> CommandSpec {
         // if and when the newly-defined procedure is itself later
         // invoked — one more hop than either trait models. That is why
         // `proc` stays off both here even though it shares `apply`'s
-        // exact `{args} body` grammar (see `commands/tcl/apply.rs`).
+        // exact `{args} body` grammar (see `apply.rs`).
         arity: Arity::exact(3),
         arg_roles: &[
             (0, ArgRole::Name),

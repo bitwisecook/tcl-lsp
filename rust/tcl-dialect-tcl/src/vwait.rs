@@ -70,7 +70,7 @@
 //! SpecSurface::package("bpf")]`, a genuine embedded Tcl 9.0 core, and it does
 //! not ban `vwait`), so it resolves both the command and the new options
 //! today, the same way `tcl::process`'s identical `TCL90_PLUS` gate does
-//! (`commands/tcl/tcl_process.rs`).
+//! (`tcl_process.rs`).
 use tcl_dialect::model::Family;
 use tcl_dialect::model::SpecSurface;
 use tcl_dialect::surface;

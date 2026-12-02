@@ -166,7 +166,7 @@ fn family_string_dict_list_ops() {
 /// "bad option \"-stride\"". So in *real* Tcl, `lsearch -stride` is **9.0-only**
 /// (distinct from `lsort -stride`, which is genuinely 8.6+ / TIP 351).
 ///
-/// `commands/tcl/lsearch_.rs` therefore gates `-stride` to `TCL90`, not to
+/// `rust/tcl-dialect-tcl/src/lsearch_.rs` therefore gates `-stride` to `TCL90`, not to
 /// `TCL86_PLUS`: the 8.6+ switch of that name is `lsort`'s TIP 351 `-stride`,
 /// a different command's option. So `switch_names(TCL86)` does not report it —
 /// matching tclsh8.6.14.

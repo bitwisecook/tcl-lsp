@@ -1,4 +1,4 @@
-# Port of rust/tcl-registry/src/commands/irules/http__header.rs
+# Port of rust/tcl-lib-irules/src/http__header.rs
 #
 # Exercises: an iRules taint source that is also a subcommand-scoped output
 # sink, layer/profile event requirements, a dialect-only command, and

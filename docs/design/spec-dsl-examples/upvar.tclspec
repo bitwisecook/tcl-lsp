@@ -1,4 +1,4 @@
-# Port of rust/tcl-registry/src/commands/tcl/upvar_.rs
+# Port of rust/tcl-dialect-tcl/src/upvar_.rs
 #
 # The frame_effect hard case.  The descriptor itself turns out to be two
 # closed enums, so it is fully declarative — the difficulty is not saying

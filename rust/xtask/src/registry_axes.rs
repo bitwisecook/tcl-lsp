@@ -1493,7 +1493,7 @@ mod tests {
     fn a_registry_owner_file_is_never_scanned() {
         for excluded in [
             "rust/tcl-registry/src/registry.rs",
-            "rust/tcl-registry/src/commands/tcl/if_.rs",
+            "rust/tcl-dialect-tcl/src/if_.rs",
             "rust/tcl-lib-bpf/src/when.rs",
             "rust/tcl-dialect-tcl/src/if_.rs",
             "rust/tcl-catalogue/src/lib.rs",

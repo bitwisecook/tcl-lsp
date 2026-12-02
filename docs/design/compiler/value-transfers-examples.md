@@ -1449,7 +1449,8 @@ literal spelling. The other lines report nothing:
 ## The declarations behind the examples
 
 Each excerpt below is a declaration as it is in the tree: a command spec in
-the Rust command registry (`rust/tcl-registry/src/commands/`), or a command
+a surface crate of the Rust command registry (`rust/tcl-dialect-tcl/src/`,
+`rust/tcl-lib-<package>/src/`), or a command
 in a `.tclspec` pack that `tcl spec export` loads with no notice. A spec's
 `semantics` field names the value-transfer specialisation
 (`rust/tcl-registry/src/value_transfer/`): `SemanticsDeclaration::Declared`
@@ -1460,7 +1461,7 @@ none.
 
 ### `incr`, `append`, `lappend`: a cell update
 
-`rust/tcl-registry/src/commands/tcl/incr_.rs`, with the fields this page
+`rust/tcl-dialect-tcl/src/incr_.rs`, with the fields this page
 does not read left out:
 
 ```rust,ignore

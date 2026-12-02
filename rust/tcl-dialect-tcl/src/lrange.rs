@@ -114,8 +114,8 @@ pub fn spec() -> CommandSpec {
         // brace-quoted (e.g. `lrange {a b c} 0 {2}`) — it needs
         // `NOT_PROC_FACTORY` to keep the proc-factory signature scanner
         // from mistaking such a call for a `proc`-defining wrapper. Same
-        // reasoning as `lindex` (commands/tcl/lindex.rs) and `ledit`
-        // (commands/tcl/ledit.rs), whose bare `listVar first last` form is
+        // reasoning as `lindex` (lindex.rs) and `ledit`
+        // (ledit.rs), whose bare `listVar first last` form is
         // the identical collision shape.
         traits: Traits::FRAMELESS_RUNTIME
             | Traits::NOT_PROC_FACTORY

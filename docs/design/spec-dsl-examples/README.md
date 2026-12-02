@@ -1036,7 +1036,7 @@ Three details are load-bearing and none is negotiable:
 - **Bounds-checked.** `oo::class create` with no body word emits nothing
   rather than a role pointing past the end.
 
-That is `oo_class_arg_roles` (`rust/tcl-registry/src/commands/tcl/oo_class.rs`)
+That is `oo_class_arg_roles` (`rust/tcl-dialect-tcl/src/oo_class.rs`)
 exactly: `args.first()` → `manufacturer(word)` → `definition_body_at` →
 `(body < args.len())`.
 
@@ -1155,7 +1155,7 @@ authorable and are paired in two directions: `BREAKS_LOOP`,
 `CONTINUES_LOOP`, and `CATCHABLE_THROW`
 (`Traits` in `rust/tcl-registry/src/traits.rs`) go on the command that
 *performs* the non-normal completion — `break` carries `BREAKS_LOOP`
-(`rust/tcl-registry/src/commands/tcl/break_.rs`) — and
+(`rust/tcl-dialect-tcl/src/break_.rs`) — and
 `HAS_LOOP_BODY` goes on the command that *accepts* one, such as
 `foreach`. Between them a pack can describe break/continue/raise
 without touching `CompletionDescriptor`. A library-defined code —

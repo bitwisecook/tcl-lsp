@@ -166,7 +166,7 @@ export interface IndexEntry {
   subcommands: number;
   options: number;
   deprecated: boolean;
-  /** The `commands/<pack>/` module this very spec is declared in. */
+  /** The installed surface this very spec is declared in. */
   pack: string;
   /** The other packs declaring the same name — `close` is tcl, expect, irules. */
   also_in: string[];

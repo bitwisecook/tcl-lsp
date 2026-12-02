@@ -111,7 +111,7 @@
 // signature scanner
 // (`tcl_compiler::signature_scan::handlers::maybe_record_factory_candidate`)
 // misreads as a factory wrapper — same reasoning as `lrange`
-// (commands/tcl/lrange.rs) and `lindex` (commands/tcl/lindex.rs) — so
+// (lrange.rs) and `lindex` (lindex.rs) — so
 // it needs `NOT_PROC_FACTORY` too. Deterministic given its arguments
 // with no side effects, so a repeated call is worth flagging as
 // redundant like its `lindex`/`linsert`/`lrange` siblings

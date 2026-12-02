@@ -53,7 +53,7 @@ use crate::value_transfer::{DeclaredStructure, EvalRoute};
 /// leaks them once, so every registry and index shares one copy.
 #[derive(Debug)]
 pub struct Surface {
-    /// The provenance key: the `commands/<id>/` directory, or the pack name.
+    /// The surface's id, which is also its provenance key.
     pub id: &'static str,
     /// Author-facing name.
     pub label: &'static str,

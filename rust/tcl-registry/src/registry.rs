@@ -340,7 +340,7 @@ pub use native_registration::NativeCompilerHooks;
 pub use object_model::MethodDispatchKind;
 pub use snapshot::{RegistrySemanticKey, RegistrySnapshot};
 
-/// The `commands/<pack>/` module that declares `spec`.
+/// The installed surface that declares `spec`.
 ///
 /// `None` for a spec that reached the registry from a `.tclspec` pack — the
 /// bundled EDA libraries, a workspace pack, the document under a spec

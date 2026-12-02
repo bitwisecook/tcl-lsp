@@ -958,11 +958,11 @@ Both build profiles remain `Unknown`; iApp's measured width selects
   event and priority cases against the current model. Agreement, explained
   divergence and unavailable model answers remain distinct outcomes.
 
-`rust/tcl-registry/src/f5/tmsh_syntax.rs` owns the BIG-IP-independent tmsh syntax
+`rust/tcl-lib-tmsh/src/tmsh_syntax.rs` owns the BIG-IP-independent tmsh syntax
 axis and its `tmsh::modify cli version active` transition. Literal syntax
 versions can select that axis; dynamic versions remain `Unknown`. The
 transition is script-scoped: it lasts for the rest of the cli script and the
-caller's version is restored on return ([§12](#tmsh-cli-version-scope-and-restricted-roles)). `rust/tcl-registry/src/f5/iapp_metadata.rs`
+caller's version is restored on return ([§12](#tmsh-cli-version-scope-and-restricted-roles)). `rust/tcl-lib-iapps/src/iapp_metadata.rs`
 owns action-local target constraints, `role-acl` and `run-as`; an omitted
 principal means the calling user. Those documentary contracts do not claim
 unmeasured appliance behaviour.

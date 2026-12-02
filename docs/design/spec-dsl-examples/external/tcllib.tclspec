@@ -129,7 +129,7 @@ command struct::tree {
             # pairing runs in two directions: `walk` accepts a loop body,
             # so it carries HAS_LOOP_BODY; the commands that PERFORM the
             # break/continue carry BREAKS_LOOP / CONTINUES_LOOP on
-            # themselves (rust/tcl-registry/src/commands/tcl/break_.rs:40),
+            # themselves (rust/tcl-dialect-tcl/src/break_.rs:40),
             # not on the loop.
             traits {HAS_LOOP_BODY}
 
@@ -239,7 +239,7 @@ command struct::graph {
 # ---------------------------------------------------------------------------
 # fileutil::traverse (traverse.tcl:23-282) -- a snit::type, not TclOO. The
 # generic `snit::type` definer grammar is ALREADY modelled
-# (rust/tcl-registry/src/commands/tcllib/snit__type.rs: definition_body:
+# (rust/tcl-lib-snit/src/snit_type.rs: definition_body:
 # Some(&SNIT_GRAMMAR)) -- folding/navigation inside this file's body work
 # today with no registry change. What's missing is data ABOUT this specific
 # type: its 3 options (each a documented CommandPrefix with a different

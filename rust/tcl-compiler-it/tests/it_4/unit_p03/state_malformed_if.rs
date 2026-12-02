@@ -32,7 +32,7 @@ use tcl_core_types::DiagCode;
 // reimplemented here (see `emit_e004_clause_shape_diagnostic`).
 // Every case is cross-checked against tclsh 8.6 and Tcl 9.0.4's
 // `TclNRIfObjCmd` source; see the truth table in
-// `tcl-registry/src/commands/tcl/if_.rs`'s own tests for the
+// `rust/tcl-dialect-tcl/src/if_.rs`'s own tests for the
 // grammar-level cases this integration layer doesn't repeat.
 
 fn e004_diags(src: &str) -> Vec<tcl_compiler::analyser::types::Diagnostic> {

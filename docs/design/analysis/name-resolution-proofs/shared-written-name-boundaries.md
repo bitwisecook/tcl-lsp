@@ -69,7 +69,7 @@ External bigip execution is not tested for this software boundary question. Fixe
 - [rust/tcl-syntax/src/naming/native.rs](../../../../rust/tcl-syntax/src/naming/native.rs), `NativeNameProtocol::namespace_qualifier_bytes`: Select the same original CString extent before the C shared boundary; the genuine Jim branch and original result roles remain separate.
 - [rust/tcl-cmd-core/src/namespace.rs](../../../../rust/tcl-cmd-core/src/namespace.rs), `last_sep_run`: Thin Core neutral counted qualifier/root/tail boundary adapter, independent of selected Native input or namespace existence.
 - [rust/tcl-registry/src/state_transition.rs](../../../../rust/tcl-registry/src/state_transition.rs), `namespace_qualifiers_bytes`: Thin Registry counted qualifier adapter; actual callers retain their separate operation input extent.
-- [rust/tcl-registry/src/commands/tcl/namespace_.rs](../../../../rust/tcl-registry/src/commands/tcl/namespace_.rs), `fold_tail`: Counted authored fold delegates the shared tail; a source fold supplies no original runtime result or native compiler authority.
+- [rust/tcl-dialect-tcl/src/namespace_.rs](../../../../rust/tcl-dialect-tcl/src/namespace_.rs), `fold_tail`: Counted authored fold delegates the shared tail; a source fold supplies no original runtime result or native compiler authority.
 - [rust/tcl-lexer/src/ranges.rs](../../../../rust/tcl-lexer/src/ranges.rs), `scan_array_index`: Actual nested ASCII bare-variable boundary delegates the dependency-free core scanner, retaining selected braced/array styles and the existing structural worker.
 - [rust/tcl-vm/src/cmd_math.rs](../../../../rust/tcl-vm/src/cmd_math.rs), `m_mathfunc`: Actual selected stock identity uses Registry direct-global math function knowledge; a missing descriptor retains a typed Host refusal rather than a guessed terminal label.
 - [rust/tcl-core-types/src/naming.rs](../../../../rust/tcl-core-types/src/naming.rs), `scan_var_name_end`: Existing ASCII variable-name worker owns complete bare-name colon runs; no dialect-high-byte door is added to the narrow array-index caller.
@@ -89,6 +89,6 @@ External bigip execution is not tested for this software boundary question. Fixe
 
 - [rust](../../../../rust)
 - [rust/tcl-syntax/src](../../../../rust/tcl-syntax/src)
-- [rust/tcl-registry/src/commands](../../../../rust/tcl-registry/src/commands)
+- [rust/tcl-dialect-tcl/src](../../../../rust/tcl-dialect-tcl/src)
 - [rust/tcl-spec-studio/src](../../../../rust/tcl-spec-studio/src)
 - [rust/tcl-spectcl/src](../../../../rust/tcl-spectcl/src)

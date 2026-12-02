@@ -1,4 +1,4 @@
-# Port of rust/tcl-registry/src/commands/tcl/oo_class.rs
+# Port of rust/tcl-dialect-tcl/src/oo_class.rs
 #
 # Exercises: a definition-body grammar referenced by name, manufacturer-method
 # rows, an argument-role resolver DERIVED from those rows instead of written

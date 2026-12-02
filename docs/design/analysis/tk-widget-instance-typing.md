@@ -122,7 +122,7 @@ resolves it with no widget-specific code at all.
 ## The model
 
 1. **Registry data** (widget-constructor `CommandSpec`s under
-   `rust/tcl-registry/src/commands/tk/`): each gets
+   `rust/tcl-lib-tk/src/`): each gets
    `creates_instance_at: Some(0)`. Widgets with a real `SUBCOMMANDS` table
    additionally get a self-referential
    `object_class: Some(&<WIDGET>_CLASS)` whose `instance_methods` is the

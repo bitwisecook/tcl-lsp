@@ -297,13 +297,13 @@ fn frameless_runtime_covers_the_audited_allow_list() {
         // `tcl-vm/src/cmd_list.rs::cmd_ledit`); a flat single-variable
         // read-modify-write with no eval fallback and no sublist-index
         // descent (unlike `lset`, which deliberately stays off this
-        // list) — see `commands/tcl/ledit.rs`.
+        // list) — see `rust/tcl-dialect-tcl/src/ledit.rs`.
         "ledit",
         "lrepeat",
         "lassign",
         // Tcl 9.0+: a flat native dispatch over `tcl-cmd-core::lseq`
         // (`tcl-vm/src/cmd_lseq.rs::cmd_lseq`) that evaluates nothing —
-        // see `commands/tcl/lseq.rs`.
+        // see `rust/tcl-dialect-tcl/src/lseq.rs`.
         "lseq",
         "concat",
         "split",
@@ -330,7 +330,7 @@ fn frameless_runtime_covers_the_audited_allow_list() {
         // builds its return-options dict directly with no eval
         // fallback of any kind (it never touches `vm`), structurally
         // identical to `cmd_error` in this respect. See
-        // `commands/tcl/throw_.rs`.
+        // `rust/tcl-dialect-tcl/src/throw_.rs`.
         "throw",
         // `::tcl::unsupported::corotype coroName` (and its
         // namespace-relative `tcl::unsupported::corotype` spelling) — a
@@ -338,12 +338,12 @@ fn frameless_runtime_covers_the_audited_allow_list() {
         // (`tcl-vm/src/cmd_coro.rs::cmd_corotype`): no eval fallback, no
         // `Frame` of its own. Both spellings share the same `make_spec`
         // and so the same traits. See
-        // `commands/tcl/tcl_unsupported_corotype.rs`.
+        // `rust/tcl-dialect-tcl/src/tcl_unsupported_corotype.rs`.
         "::tcl::unsupported::corotype",
         "tcl::unsupported::corotype",
         // `::tcl::unsupported::representation value` — describes the
         // value it was handed and runs nothing. See
-        // `commands/tcl/tcl_unsupported_representation.rs`.
+        // `rust/tcl-dialect-tcl/src/tcl_unsupported_representation.rs`.
         "::tcl::unsupported::representation",
         "tcl::unsupported::representation",
     ]

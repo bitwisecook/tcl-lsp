@@ -7,10 +7,11 @@ providers, and the CLI/MCP surfaces all read the same specs, so a command this
 layer calls unknown is unknown everywhere, and an event-ordering fact it gets
 wrong drifts through every consumer at once.
 
-Specs are organised as per-dialect packs under
-`rust/tcl-registry/src/commands/`: `tcl`, `stdlib`, `tcllib`, `tk`, `itcl`,
-`expect`, `irules`, `iapps`, `bpf`, `ticklecharts`, `argparse`, `spectcl`, and
-`sslictcl` (`SPEC_PACKS` in `commands/mod.rs` is the list).
+Specs are organised as surface crates, one per dialect or package:
+`rust/tcl-dialect-tcl`, `rust/tcl-dialect-jim`, and a `rust/tcl-lib-<package>`
+crate for each bundled library, Tcllib package, `tk`, `itcl`, `expect`,
+`irules`, `iapps`, `tmsh`, `bpf`, `ticklecharts`, `argparse`, `spectcl`, and
+`sslictcl` (`tcl_catalogue::SHIPPED` is the list).
 
 `sdc_base`, `upf`, and the EDA vendor libraries are **not** among them: they
 ship as bundled `.tclspec` loadables under `specs/`, loaded by `tcl-spectcl` and
@@ -93,7 +94,8 @@ compiled-in one — the loader builds the same `CommandSpec`.
   nested descriptor types.
 - `rust/tcl-registry/src/registry.rs`, `command_table.rs`,
   `command_snapshot.rs` — lookup, masking, visibility, snapshots.
-- `rust/tcl-registry/src/commands/` — the per-dialect spec packs.
+- `rust/tcl-dialect-*/` and `rust/tcl-lib-*/` — the surface crates, listed by
+  `rust/tcl-catalogue/src/lib.rs`.
 - `rust/tcl-registry/src/dialects.rs`, `version.rs`, `version_range.rs`,
   `lifecycle.rs` — dialect and release-axis gating.
 - `rust/tcl-registry/src/arg_role.rs`, `traits.rs`, `arity.rs`, `forms.rs`,

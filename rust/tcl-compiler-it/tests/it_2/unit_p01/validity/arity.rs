@@ -628,7 +628,7 @@ fn e003_top_level_call_before_rename_onto_builtin_still_fires() {
     );
 }
 // E003 tight-range + registry arity-data corrections (verified against
-// tclsh 9.0.4). See `rust/tcl-registry/src/commands/tcl/{lmap,global,
+// tclsh 9.0.4). See `rust/tcl-dialect-tcl/src/{lmap,global,
 // variable,auto_load,auto_import}_.rs`.
 
 /// Return the source text E003 highlights, so range tightness can be

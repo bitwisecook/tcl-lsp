@@ -40,8 +40,8 @@
 //! structurally blind to heap that nothing owns: a `Box::leak`ed `&'static`
 //! string belongs to no salsa ingredient, so a reverted fix here would leak
 //! ~500 KiB per edit and this figure would not move at all. That class is
-//! pinned directly, by pointer identity, in `tcl-registry`'s
-//! `commands::tcl::mathop_generated::tests::specs_are_built_once_and_never_releaked`
+//! pinned directly, by pointer identity, in `tcl-dialect-tcl`'s
+//! `mathop_generated::tests::specs_are_built_once_and_never_releaked`
 //! and its `mathfunc_generated` twin: two `specs()` calls must hand back
 //! the *same* allocations, which equal-but-freshly-leaked strings would
 //! fail. Those two tests guard the `Box::leak` class directly; this one

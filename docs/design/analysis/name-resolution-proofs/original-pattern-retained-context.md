@@ -33,8 +33,8 @@ This is a Rust implementation contract; no native observation or executed Rust r
 ## Consumer bindings
 
 - [rust/tcl-registry/src/resolved_invocation.rs](../../../../rust/tcl-registry/src/resolved_invocation.rs), `ResolvedInvocation::authored_source_pattern_arguments`: Select pattern kind and effective ordinals from the already retained descriptors, roles and option availability.
-- [rust/tcl-registry/src/commands/tcl/glob_.rs](../../../../rust/tcl-registry/src/commands/tcl/glob_.rs), `glob_arg_roles`: Use the selected structured option grammar and exact cardinality without inventing dynamic payload values.
-- [rust/tcl-registry/src/commands/tcl/string_.rs](../../../../rust/tcl-registry/src/commands/tcl/string_.rs), `match_arg_roles`: Keep member-local roles on the selected option grammar and adapt them only through the actual argument offset.
+- [rust/tcl-dialect-tcl/src/glob_.rs](../../../../rust/tcl-dialect-tcl/src/glob_.rs), `glob_arg_roles`: Use the selected structured option grammar and exact cardinality without inventing dynamic payload values.
+- [rust/tcl-dialect-tcl/src/string_.rs](../../../../rust/tcl-dialect-tcl/src/string_.rs), `match_arg_roles`: Keep member-local roles on the selected option grammar and adapt them only through the actual argument offset.
 - [rust/tcl-lsp-core/src/hover.rs](../../../../rust/tcl-lsp-core/src/hover.rs), `original_pattern_format_hover`: Use the sealed source schema and each independently retained original operand; captured values receive no source anchor.
 - [rust/tcl-lsp-core/src/semantic_tokens/original.rs](../../../../rust/tcl-lsp-core/src/semantic_tokens/original.rs), `registry_overrides`: Use the same source pattern projection and effective ordinal to original token correspondence.
 - [rust/tcl-lsp-core/src/hover.rs](../../../../rust/tcl-lsp-core/src/hover.rs), `registry_pattern_format_hover`: Route all retained source domains through the same authentic embedded-language inventory; no nominal fallback when ownership is missing.

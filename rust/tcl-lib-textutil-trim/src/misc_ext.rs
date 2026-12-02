@@ -99,14 +99,9 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
         .collect()
 }
 
-/// Apply [`textutil_submodule_trait_sources`]'s canonical traits onto their
-/// matching `specs` entries in place. A missing name is a silent no-op — the
-/// pairing is exhaustively checked by the `registry_commands.rs` contract
-/// test instead of panicking here.
 /// A row in a package command table: name, arity, synopsis, and summary.
 type Row = (&'static str, Arity, &'static [&'static str], &'static str);
 
-/// `(submodule-qualified name, that command's canonical spec)` pairs: every
 pub fn specs() -> Vec<CommandSpec> {
     let specs: Vec<CommandSpec> = GROUPS
         .iter()

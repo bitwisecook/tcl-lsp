@@ -1,4 +1,4 @@
-# Port of rust/tcl-registry/src/commands/tcl/return_.rs.
+# Port of rust/tcl-dialect-tcl/src/return_.rs.
 #
 # The worked example tricky-surfaces.md asks for by name: "the one shipped
 # option-arity hook (`return -errorstack`) as the worked example of a hook
