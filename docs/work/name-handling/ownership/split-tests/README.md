@@ -1,5 +1,8 @@
 # Crate split test survey — incomplete draft
 
+**Registry P1 update (commit `3f105947a`):** the catalogue and installed integration harness now exist, and the process-wide `TCL_REGISTRY_TEST_INSTALL` fallback was removed. Registry rows, counts, file paths and fallback results below are a pre-P1 survey snapshot, not a current census or rerun. Two install-contract cases changed; see [P1 reconciliation](registry-p1-reconciliation.md). Reconcile the remaining identities, installs and package memberships before mechanical use.
+
+
 The 264a stage subsequently completed on 2 December 2026 (plan item 264a and `handover/264a/end-of-stage.md`). References and row labels saying P04–P12 were “paused” describe the survey snapshot, not their present status. The original task excludes those moves: retain both recorded target alternatives without selecting one until the individual test identity, current fate and split subject are reconciled. The numerical filters below deliberately retain their historical labels.
 
 Decisions on the survey's open questions, 1 December 2026: [decisions.md](decisions.md).
