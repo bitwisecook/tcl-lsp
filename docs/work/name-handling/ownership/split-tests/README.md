@@ -1,8 +1,8 @@
 # Crate split test survey
 
-The partition is a draft. The per-test ledgers record the observed contract, proposed home, installation needs, baseline and overlap. The matching module rollup has the same filename without `-tests`. Categories are `a` for a direct move, `b` for a public rewrite, `c` for proposed retirement, `b?` for a conditional rewrite and `?` for a held case.
+The per-test ledgers record the observed contract, proposed home, installation needs, baseline and overlap. The matching module rollup has the same filename without `-tests`. Categories are `a` for a direct move, `b` for a public rewrite, `c` for proposed retirement, `b?` for a conditional rewrite and `?` for a held case.
 
-The four owner questions have recorded answers. Placement holds now concern public exports, portable fixtures, cross-crate assertions and the item 499 record for private checks. See [owner answers](owner-questions.md#owner-answers-2-december-2026) and [earlier decisions](decisions.md).
+Use the exact IDs in each package and the setup recorded for each test process. Held rows stay in their current harness until the named coverage or fixture issue is resolved. The four owner questions have recorded answers. Placement holds now concern public exports, portable fixtures, cross-crate assertions and the item 499 record for private checks. See [owner answers](owner-questions.md#owner-answers-2-december-2026) and [earlier decisions](decisions.md).
 
 | Extraction | Count and classification | Packages and holds |
 |---|---|---|
