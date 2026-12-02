@@ -1338,6 +1338,60 @@ fn literal_dictionary_builder(
     tcl_registry::const_fold::fold_list(&refs)
 }
 
+fn dictionary_value_at_body(
+    fu: &crate::compilation_unit::FunctionUnit,
+    block: BlockId,
+    preceding: &[crate::ir::Statement],
+    name: &str,
+    registry: &tcl_registry::CommandRegistry,
+) -> Option<String> {
+    use crate::analyses::{ConstValue, LatticeValue};
+    use crate::ir::Statement;
+
+    if let Some(symbol) = fu.ssa.var_symbol(name)
+        && let Some(body) = fu.ssa.blocks.get(&block)
+        && let Some(version) = body
+            .statements
+            .get(preceding.len())
+            .and_then(|stmt| stmt.uses.get(&symbol))
+    {
+        if let Some(LatticeValue::Const(ConstValue::String(value))) =
+            fu.sccp.values.get(&(symbol, *version))
+        {
+            return Some(value.clone());
+        }
+        if let Some(definition) = body.statements[..preceding.len()]
+            .iter()
+            .rev()
+            .find(|stmt| stmt.defs.get(&symbol) == Some(version))
+        {
+            match &definition.statement {
+                Statement::AssignConst { value, .. } => return Some(value.clone()),
+                Statement::AssignValue { value, .. } => {
+                    return literal_dictionary_builder(value, registry);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    // Qualified ensemble implementation calls may omit the SSA use.
+    for statement in preceding.iter().rev() {
+        match statement {
+            Statement::AssignConst {
+                name: binding,
+                value,
+                ..
+            } if crate::naming::normalise_var_name(binding) == name => {
+                return Some(value.clone());
+            }
+            Statement::Barrier { .. } => break,
+            _ => {}
+        }
+    }
+    None
+}
+
 /// `dict with` / `dict update` key-aware suppression: record the dict-var
 /// names and, when the dict value is a same-block literal (or an
 /// interprocedurally-propagated SCCP const), the variables the registry's
@@ -1378,59 +1432,8 @@ fn harvest_dict_with_suppression(
                 continue;
             }
             s.dict_vars.insert(dvar.clone());
-            // Resolve the dict's value to harvest its keys.  Prefer the SCCP
-            // CONST of the SPECIFIC version read by this dict-with (so
-            // interprocedurally-propagated literals — a caller passing `{}` —
-            // are honoured), falling back to a same-block literal `set`.  A
-            // known value (even empty) harvests its keys; only a value that
-            // resolves to neither marks the dict shape unknown.
-            let mut literal: Option<String> = None;
-            if let Some(dsym) = fu.ssa.var_symbol(&dvar)
-                && let Some(sb) = fu.ssa.blocks.get(&bn)
-                && let Some(ver) = sb
-                    .statements
-                    .get(idx)
-                    .and_then(|s| s.uses.get(&dsym).copied())
-                && let Some(crate::analyses::LatticeValue::Const(
-                    crate::analyses::ConstValue::String(v),
-                )) = fu.sccp.values.get(&(dsym, ver))
-            {
-                literal = Some(v.clone());
-            }
-            if literal.is_none()
-                && let Some(symbol) = fu.ssa.var_symbol(&dvar)
-                && let Some(ssa_block) = fu.ssa.blocks.get(&bn)
-                && let Some(version) = ssa_block
-                    .statements
-                    .get(idx)
-                    .and_then(|stmt| stmt.uses.get(&symbol))
-                && let Some(definition) = ssa_block.statements[..idx]
-                    .iter()
-                    .rev()
-                    .find(|stmt| stmt.defs.get(&symbol) == Some(version))
-            {
-                literal = match &definition.statement {
-                    Statement::AssignConst { value, .. } => Some(value.clone()),
-                    Statement::AssignValue { value, .. } => {
-                        literal_dictionary_builder(value, registry)
-                    }
-                    _ => None,
-                };
-            }
-            if literal.is_none() {
-                for prev in block.statements[..idx].iter().rev() {
-                    match prev {
-                        Statement::AssignConst { name, value, .. }
-                            if crate::naming::normalise_var_name(name) == dvar =>
-                        {
-                            literal = Some(value.clone());
-                            break;
-                        }
-                        Statement::Barrier { .. } => break,
-                        _ => {}
-                    }
-                }
-            }
+            let literal =
+                dictionary_value_at_body(fu, bn, &block.statements[..idx], &dvar, registry);
             let Some(binders) = literal
                 .as_deref()
                 .and_then(|literal| dict_body(registry, command, args, literal))
