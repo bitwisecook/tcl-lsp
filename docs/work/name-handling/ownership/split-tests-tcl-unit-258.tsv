@@ -1,3 +1,4 @@
+# Completed 264a history confirms 525 landed same-ID tests, 0 trimmed renames and 8 item-499 deletions. Per-test fields preserve historical baselines and unselected split alternatives.
 # Completed 264a history confirms 288 landed same-ID tests, 1 trimmed renames and 72 item-499 deletions. Per-test fields preserve historical baselines and unselected split alternatives.
 # P07 completed in c109f597: 28 of the 31 inventoried optimiser source rows are historical at their recorded paths. Exact move-commit evidence confirms six landed integration tests and 22 item-499 deletions. The per-test join preserves historical baseline flags and does not establish unchanged assertions. Other source locations require independent reconciliation.
 # Incomplete file-level candidate survey, excluding item 286 LSP work. Current source, exact-name integration and historical unlocated rows are separate. See per-test TSV.
