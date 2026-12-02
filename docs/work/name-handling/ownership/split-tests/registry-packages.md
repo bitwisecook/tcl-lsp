@@ -217,7 +217,7 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P214 has 2 installed mathop registration candidates; retain release and rename controls, verify native-model seam.
 - R264-P215 has 3 no-install Tcl source descriptor rewrite candidates; public fixture needs verification.
 - R264-P216 has 3 no-install native lowering descriptor candidates; later 117a owner and exports remain unverified.
-- R264-P217 has 5 no-install generated mathfunc candidates; public equivalence and pointer-identity coverage remain unverified.
+- R264-P217 has five no-install generated mathfunc cases. Two retain the generator-local absence and pointer-identity assertions.
 - R264-P218 is an installed generated math-handler candidate with native-model seam.
 - R264-P219 has 2 no-install TclOO helper candidates; oo::util ownership and public fixture remain unverified.
 - R264-P220 has 2 no-install core filename-glob contract candidates; verify public exports.
@@ -380,7 +380,7 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P377 has 2 no-install Tcl channel protocol units; post-split lookup remains unverified.
 - R264-P378 has 1 no-command-install channel oracle candidate; witness fixtures and 117a overlap remain unverified.
 - R264-P379 has 1 shipped-install channel configuration candidate; live seed and closure remain unverified.
-- R264-P380 has 4 no-command-install Tcl mathop generator candidates; public parity and identity remain unverified.
+- R264-P380 has four no-install Tcl mathop cases. Three retain the generator-local scope, including the bare-name absence controls and name-pointer identity.
 - R264-P381 has 4 no-command-install native procedure candidates; item 117a owner and fixture paths remain unverified.
 - R264-P382 has 5 no-install cross-provider special-variable candidates; raw-row catalogue parity remains unverified.
 - R264-P383 has 2 shipped-install startup candidates; live seed and optional witnesses remain unverified.
@@ -604,3 +604,5 @@ The named grammar lookup prerequisite landed in `dbce08557`. Its installed loade
 P4 did not relocate registry tests in dbce08557. In the taint surface survey, the before/after iRules load test is a core registry visibility candidate. Preserve a single comparison through the public query in registry-it. The Tcl/HTTP sink test and Tcl/iRules transform test each exercise separately authored facts. Split their assertions by owner, including the current Tcl string map controls from c9ed12bca. All three are conditional and outside the current execution groups pending fixture verification.
 
 The snapshot fixture trace supports detached registry candidates for the four private cache/interner checks and the public descriptor-coordinate collision check. Use one shared static synthetic descriptor where equality between independent nonempty stores matters, since snapshot keys encode descriptor addresses. The public coordinate collision test already inserts all the descriptors it asserts. Keep the private cold-cache and forced fingerprint checks owner-local, and preserve public hash/key, old-generation and result assertions. These fixture rewrites remain unexecuted.
+
+The cache retirement case has a public installed-harness plan using Arc and Weak ownership. Keep that case isolated so the refcounts are meaningful. The synthetic pruning case uses a detached store and stays beside the private pruning function. The epoch case separates real installation from a detached retirement sweep. Keep each historical baseline result pending replay.
