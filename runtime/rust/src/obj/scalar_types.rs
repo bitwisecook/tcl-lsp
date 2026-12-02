@@ -331,8 +331,8 @@ pub(crate) fn native_scalar_cache(
 /// object type name authenticates a native cache.
 pub(crate) fn stock_list_input_class(
     value: *mut TclObj,
-) -> tcl_registry::native_stock_list::NativeStockListInputClass {
-    use tcl_registry::native_stock_list::NativeStockListInputClass as Class;
+) -> tcl_native_model::native_stock_list::NativeStockListInputClass {
+    use tcl_native_model::native_stock_list::NativeStockListInputClass as Class;
     let kind = obj_type_ptr(value);
     if kind.is_null()
         || core::ptr::eq(kind, &JIM_STRING_TYPE)

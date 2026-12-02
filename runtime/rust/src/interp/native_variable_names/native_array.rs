@@ -22,7 +22,6 @@ use super::{
     obj, Code, Interp, NativeVariableNameLookupPurpose, OriginalArguments,
     OriginalCVariableCapture, Owned, TclObj, ValueError, ValueOps,
 };
-use tcl_registry::native_dictionary::NativeDictionaryDialect;
 
 enum OriginalArraySetValues {
     List {
@@ -403,7 +402,7 @@ impl Interp {
             let selected = self
                 .native_invocation_dialect()
                 .native_dictionary_root_protocol(
-                    tcl_registry::native_dictionary::NativeDictionaryRootPurpose::ArraySet,
+                    tcl_native_model::native_dictionary::NativeDictionaryRootPurpose::ArraySet,
                 )
                 .ok_or_else(|| {
                     self.report_cmd_error(

@@ -84,7 +84,7 @@ int main(int argc,char**argv){int route;(void)argc;Tcl_FindExecutable(argv[0]);f
 ## Consumer bindings
 
 - [rust/tcl-registry/src/native_stock_list.rs](../../../../rust/tcl-registry/src/native_stock_list.rs), `NativeStockListLengthProtocol::normal_cache_disposition`: Storage-class/normal-result cache selection independent of arbitrary object effects.
-- [rust/tcl-registry/src/native_stock_list/tests.rs](../../../../rust/tcl-registry/src/native_stock_list/tests.rs), `native_stock_list::tests::empty_list_root_provider_requires_generic_normal_result` (linked): Generic empty-provider class closure is independently selected; no compiled pooled object or source freshness grant.
+- [rust/tcl-native-model/src/native_stock_list/tests.rs](../../../../rust/tcl-native-model/src/native_stock_list/tests.rs), `native_stock_list::tests::empty_list_root_provider_requires_generic_normal_result` (linked): Generic empty-provider class closure is independently selected; no compiled pooled object or source freshness grant.
 
 ## Evidence
 

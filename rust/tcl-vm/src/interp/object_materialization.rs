@@ -53,8 +53,8 @@ impl ObjectMaterialization {
 
     pub(crate) const fn length_protocol(
         self,
-    ) -> tcl_registry::native_stock_list::NativeObjectLengthProtocol {
-        tcl_registry::native_stock_list::NativeObjectLengthProtocol::from_materialization(
+    ) -> tcl_native_model::native_stock_list::NativeObjectLengthProtocol {
+        tcl_native_model::native_stock_list::NativeObjectLengthProtocol::from_materialization(
             self.recipe(),
         )
     }

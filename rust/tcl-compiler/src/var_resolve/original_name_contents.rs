@@ -25,7 +25,6 @@ use super::{
 };
 use crate::command_binding::original_name_value::OriginalProducedNameValue;
 use tcl_names::place::{Place, PlaceKind};
-use tcl_registry::native_dictionary::NativeDictionaryDialect;
 use tcl_registry::{CommandRegistry, TraceOperation};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

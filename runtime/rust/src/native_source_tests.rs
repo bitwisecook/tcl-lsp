@@ -270,7 +270,7 @@ fn original_jim_source_length_preserves_resident_bytes_and_child_source() {
         .unwrap();
         assert_eq!(
             obj::stock_list_input_class(parent.as_ptr()),
-            tcl_registry::native_stock_list::NativeStockListInputClass::JimSource
+            tcl_native_model::native_stock_list::NativeStockListInputClass::JimSource
         );
         let mut observed = String::new();
         writeln!(

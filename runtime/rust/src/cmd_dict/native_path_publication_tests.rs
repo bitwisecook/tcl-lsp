@@ -15,8 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-
-use tcl_registry::native_dictionary::NativeDictionaryDialect;
 fn original_result(rows: &str) -> (i64, Vec<u8>) {
     let fields = rows
         .lines()

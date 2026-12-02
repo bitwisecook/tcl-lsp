@@ -1040,12 +1040,12 @@ impl EnteredNativeDictionary {
     /// before its sharing decision. A duplicate stays rc0 until publication.
     pub(crate) fn prepare_original(
         original: *mut TclObj,
-        selected: tcl_registry::native_dictionary::NativeDictionaryRootProtocol,
+        selected: tcl_native_model::native_dictionary::NativeDictionaryRootProtocol,
         protocol: NativeStringProtocol,
         currency: &crate::interp::native_operation_currency::NativeOperationCurrency,
         stage_check: NativeDictionaryStageCheck,
     ) -> Result<Self, ValueError> {
-        use tcl_registry::native_dictionary::NativeDictionaryRootSharing;
+        use tcl_native_model::native_dictionary::NativeDictionaryRootSharing;
         dictionary_stage_current_checked(original, Some(currency), Some(stage_check.as_ref()))?;
         if selected.sharing == NativeDictionaryRootSharing::AfterConversion {
             return Self::prepare_after_conversion(

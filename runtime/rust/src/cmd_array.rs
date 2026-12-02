@@ -22,8 +22,6 @@
 //!
 //! Implemented: `set`/`get`/`names`/`exists`/`size`/`unset` and native searches. (`statistics`,
 //! `-exact`/`-regexp` name modes follow.)
-
-use tcl_registry::native_dictionary::NativeDictionaryDialect;
 use tcl_registry::{ArgRole, InvocationWord, InvocationWords};
 
 use crate::interp::native_arguments::OriginalArguments;

@@ -19,7 +19,6 @@
 //! The `dict` ensemble over the VM's typed dictionary representation.
 
 use std::rc::Rc;
-use tcl_registry::native_dictionary::NativeDictionaryDialect;
 
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
 use tcl_runtime_api::{Code, Completion};
@@ -464,7 +463,7 @@ fn dictionary_append(
         &objects, |vm, prepared| {
             tcl_cmd_core::native_dictionary::update_prepared_member_if(&objects, prepared, key, |member| {
                 if member.is_some() && sources.is_empty()
-                    && policy.empty == tcl_registry::native_dictionary::NativeDictionaryEmptyAppend::StoreOnly {
+                    && policy.empty == tcl_native_model::native_dictionary::NativeDictionaryEmptyAppend::StoreOnly {
                     Ok(None)
                 } else {
                     append_member_values(vm, member, sources).map(Some)
@@ -503,11 +502,11 @@ pub(crate) fn dictionary_path_update_bytes(
         .native_invocation_dialect()
         .native_dictionary_path_publication()
     {
-        Some(tcl_registry::native_dictionary::NativeDictionaryPathPublication::COriginalName) => {
+        Some(tcl_native_model::native_dictionary::NativeDictionaryPathPublication::COriginalName) => {
             vm.dictionary_variable_update_bytes(name, publication, &objects, operation)
         }
         Some(
-            tcl_registry::native_dictionary::NativeDictionaryPathPublication::JimOriginalVariable,
+            tcl_native_model::native_dictionary::NativeDictionaryPathPublication::JimOriginalVariable,
         ) => {
             if !matches!(
                 publication,
@@ -592,7 +591,7 @@ pub(crate) fn append_member_values(
     original: Option<&Value>,
     sources: &[Value],
 ) -> Result<Value, tcl_cmd_core::CmdError> {
-    use tcl_registry::native_dictionary::NativeDictionaryMissingAppendMember;
+    use tcl_native_model::native_dictionary::NativeDictionaryMissingAppendMember;
     let policy = vm
         .native_invocation_dialect()
         .native_dictionary_append_policy()
@@ -613,7 +612,7 @@ pub(crate) fn append_member_values(
     } else {
         original
     };
-    if let tcl_registry::native_dictionary::NativeDictionaryAppendInputs::Concatenate(cat) =
+    if let tcl_native_model::native_dictionary::NativeDictionaryAppendInputs::Concatenate(cat) =
         policy.inputs
         && sources.len() > 1
     {

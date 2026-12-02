@@ -31,7 +31,6 @@ use crate::{
 };
 use std::rc::{Rc, Weak};
 use tcl_cmd_core::CmdError;
-use tcl_registry::native_dictionary::NativeDictionaryDialect;
 use tcl_syntax::{native_string::NativeStringProtocol, value::ValueError};
 
 pub(crate) enum JimDictionaryPathFailure {
@@ -201,7 +200,7 @@ impl OriginalJimDictionaryRoot {
                     .interpreter
                     .native_invocation_dialect()
                     .native_dictionary_root_protocol(
-                        tcl_registry::native_dictionary::NativeDictionaryRootPurpose::VariableSet,
+                        tcl_native_model::native_dictionary::NativeDictionaryRootPurpose::VariableSet,
                     )
                     .ok_or(ValueError::CommandProtocolUnavailable(
                         "actual Jim member-root publication",
@@ -426,11 +425,11 @@ impl Interp {
         name: *mut TclObj,
         keys: &[*mut TclObj],
         value: Option<*mut TclObj>,
-        purpose: tcl_registry::native_dictionary::NativeDictionaryRootPurpose,
+        purpose: tcl_native_model::native_dictionary::NativeDictionaryRootPurpose,
         arguments: &OriginalArguments,
     ) -> Result<Option<*mut TclObj>, JimDictionaryPathFailure> {
         let reached = (|| -> Result<Option<*mut TclObj>, JimDictionaryPathFailure> {
-            use tcl_registry::native_dictionary::NativeDictionaryMissingRoot;
+            use tcl_native_model::native_dictionary::NativeDictionaryMissingRoot;
             arguments.check()?;
             let selected = self
                 .native_invocation_dialect()
@@ -829,7 +828,7 @@ impl Interp {
                 name,
                 &[key],
                 Some(value),
-                tcl_registry::native_dictionary::NativeDictionaryRootPurpose::VariableSet,
+                tcl_native_model::native_dictionary::NativeDictionaryRootPurpose::VariableSet,
                 &arguments,
             );
             drop(members);
@@ -906,7 +905,7 @@ impl Interp {
             name,
             &[key],
             None,
-            tcl_registry::native_dictionary::NativeDictionaryRootPurpose::ExistingVariableUnset,
+            tcl_native_model::native_dictionary::NativeDictionaryRootPurpose::ExistingVariableUnset,
             &arguments,
         );
         members

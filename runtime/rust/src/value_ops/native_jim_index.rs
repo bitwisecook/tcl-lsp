@@ -27,7 +27,6 @@ use tcl_cmd_core::{
     native_jim_index::{self, NativeJimIndexObjects},
     CmdError,
 };
-use tcl_registry::native_stock_list::ObjectLengthDialect;
 use tcl_syntax::{
     native_jim_index::{JimIndex, JimIndexExpression},
     native_string::NativeStringProtocol,
@@ -995,7 +994,7 @@ pub(crate) fn list_length_using<E: From<ValueError>>(
                 ))
                 .map_err(Into::into);
         }
-        use tcl_registry::native_stock_list::{
+        use tcl_native_model::native_stock_list::{
             LogicalListLengthProvider, NativeObjectLengthAction,
         };
         let protocol = interpreter

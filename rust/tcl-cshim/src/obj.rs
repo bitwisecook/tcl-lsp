@@ -41,7 +41,6 @@ use std::cell::{Cell, RefCell};
 use std::ffi::{c_char, c_void};
 use std::ptr::NonNull;
 use std::rc::{Rc, Weak};
-use tcl_registry::native_stock_list::ObjectLengthDialect;
 
 use tcl_engine_api::{EngineError, NativeStringStorageIdentity, Value};
 use tcl_syntax::list::{self, ListError};

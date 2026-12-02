@@ -20,7 +20,6 @@
 
 use super::{CapturedVariableUpdate, Local, Value, VarTraceCell, Vm};
 use tcl_cmd_core::native_dictionary::NativeDictionaryObjects;
-use tcl_registry::native_dictionary::NativeDictionaryDialect;
 use tcl_runtime_api::{Completion, VariableUpdateResult};
 
 /// The native caller's write receiver, independent of dictionary transformation.
@@ -137,7 +136,7 @@ impl Vm {
         operation: impl FnOnce(&mut Self, O::Prepared) -> Result<Value, Completion<Value>>,
     ) -> Result<VariableUpdateResult<Value>, Completion<Value>> {
         if self.native_invocation_dialect().native_dictionary_path_publication()
-            != Some(tcl_registry::native_dictionary::NativeDictionaryPathPublication::JimOriginalVariable)
+            != Some(tcl_native_model::native_dictionary::NativeDictionaryPathPublication::JimOriginalVariable)
         {
             return Err(self.refuse_host_command("original Jim dictionary path worker is unavailable".into()));
         }

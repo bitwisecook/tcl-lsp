@@ -21,7 +21,6 @@
 use super::{Code, Interp};
 use crate::value_ops::{RuntimeAppendValue, RuntimeDictionaryObjects};
 use tcl_cmd_core::native_dictionary::NativeDictionaryObjects;
-use tcl_registry::native_dictionary::NativeDictionaryDialect;
 use tcl_syntax::native_variable_name::NativeVariableNameLookupPurpose as Purpose;
 use tcl_syntax::value::ValueOps;
 
@@ -36,7 +35,7 @@ impl Interp {
         ) -> Result<RuntimeAppendValue, tcl_cmd_core::CmdError>,
     ) -> Code {
         match self.native_invocation_dialect().native_dictionary_variable_lookup() {
-            Some(tcl_registry::native_dictionary::NativeDictionaryVariableLookup::ExistingRootWithElementCreation) => {}
+            Some(tcl_native_model::native_dictionary::NativeDictionaryVariableLookup::ExistingRootWithElementCreation) => {}
             None => return self.report_cmd_error(tcl_syntax::value::ValueError::CommandProtocolUnavailable(
                 "native dictionary variable lookup").into()),
         }

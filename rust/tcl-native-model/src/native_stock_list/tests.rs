@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_native_model::InvocationDialect;
+use crate::InvocationDialect;
 
 #[test]
 fn object_length_dispatch_requires_actual_storage_and_distinct_logical_origin() {
@@ -76,8 +76,8 @@ fn object_length_dispatch_requires_actual_storage_and_distinct_logical_origin() 
 fn legacy_descriptor_length_route_does_not_issue_stock_cache_evidence() {
     use NativeStockListInputClass as Class;
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-        let dialect = tcl_native_model::InvocationDialect::of_profile(
-            crate::model::ingress::resolve_environment(profile).unit_profile(),
+        let dialect = crate::InvocationDialect::of_profile(
+            crate::test_profiles::resolve_environment(profile).unit_profile(),
         );
         let engine = dialect.native_object_length_protocol().unwrap();
         assert_eq!(

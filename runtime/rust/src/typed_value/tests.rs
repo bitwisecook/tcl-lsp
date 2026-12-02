@@ -948,7 +948,7 @@ fn jim_completion_cache_has_no_string_updater() {
 
 #[test]
 fn native_string_count_keeps_exact_units_origin_and_duplicate_cache() {
-    use tcl_registry::native_stock_list::NativeStockListInputClass;
+    use tcl_native_model::native_stock_list::NativeStockListInputClass;
     use tcl_syntax::native_object::NativeObjectCacheSnapshot as Cache;
     use tcl_syntax::native_string::NativeStringProtocol;
     for version in VERSIONS {

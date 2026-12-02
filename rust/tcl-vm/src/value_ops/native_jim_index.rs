@@ -915,7 +915,7 @@ pub(super) fn list_length_using<E: From<ValueError>>(
 ) -> Result<usize, E> {
     current(interpreter, value)?;
     let reached = (|interpreter: &mut Vm| -> Result<usize, E> {
-        use tcl_registry::native_stock_list::NativeObjectLengthAction;
+        use tcl_native_model::native_stock_list::NativeObjectLengthAction;
         let purpose = interpreter
             .object_materialization()
             .ok_or(ValueError::CommandProtocolUnavailable("object list length"))?;

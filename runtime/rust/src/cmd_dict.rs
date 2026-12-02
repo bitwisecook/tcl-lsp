@@ -33,7 +33,6 @@ use crate::frame::VarError;
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::obj::{self, TclObj};
 use crate::parse;
-use tcl_registry::native_dictionary::NativeDictionaryDialect;
 
 /// Register the `dict` ensemble.
 pub fn install(interp: &mut Interp) {
@@ -676,7 +675,7 @@ fn append(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     prepared,
                     &key,
                     |original| {
-                        use tcl_registry::native_dictionary::{
+                        use tcl_native_model::native_dictionary::{
                             NativeDictionaryAppendInputs as Inputs,
                             NativeDictionaryEmptyAppend as Empty,
                             NativeDictionaryMissingAppendMember as Missing,
@@ -921,13 +920,13 @@ fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         .native_invocation_dialect()
         .native_dictionary_path_publication()
         == Some(
-            tcl_registry::native_dictionary::NativeDictionaryPathPublication::JimOriginalVariable,
+            tcl_native_model::native_dictionary::NativeDictionaryPathPublication::JimOriginalVariable,
         )
     {
         return original_jim_dictionary_path(
             interp,
             argv,
-            tcl_registry::native_dictionary::NativeDictionaryRootPurpose::VariableSet,
+            tcl_native_model::native_dictionary::NativeDictionaryRootPurpose::VariableSet,
         );
     }
     match native_variable_objects(interp, argv[2]) {
@@ -957,18 +956,19 @@ fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 fn original_jim_dictionary_path(
     interp: &mut Interp,
     argv: &[*mut TclObj],
-    purpose: tcl_registry::native_dictionary::NativeDictionaryRootPurpose,
+    purpose: tcl_native_model::native_dictionary::NativeDictionaryRootPurpose,
 ) -> Code {
     let arguments = match crate::interp::native_arguments::OriginalArguments::enter(interp, argv) {
         Ok(arguments) => arguments,
         Err(error) => return interp.report_cmd_error(error),
     };
-    let (keys, value) =
-        if purpose == tcl_registry::native_dictionary::NativeDictionaryRootPurpose::VariableSet {
-            (&argv[3..argv.len() - 1], Some(argv[argv.len() - 1]))
-        } else {
-            (&argv[3..], None)
-        };
+    let (keys, value) = if purpose
+        == tcl_native_model::native_dictionary::NativeDictionaryRootPurpose::VariableSet
+    {
+        (&argv[3..argv.len() - 1], Some(argv[argv.len() - 1]))
+    } else {
+        (&argv[3..], None)
+    };
     let reached =
         interp.mutate_original_jim_dictionary_path(argv[2], keys, value, purpose, &arguments);
     if let Err(error) = arguments.check() {
@@ -1101,13 +1101,13 @@ fn unset(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         .native_invocation_dialect()
         .native_dictionary_path_publication()
         == Some(
-            tcl_registry::native_dictionary::NativeDictionaryPathPublication::JimOriginalVariable,
+            tcl_native_model::native_dictionary::NativeDictionaryPathPublication::JimOriginalVariable,
         )
     {
         return original_jim_dictionary_path(
             interp,
             argv,
-            tcl_registry::native_dictionary::NativeDictionaryRootPurpose::VariableUnset,
+            tcl_native_model::native_dictionary::NativeDictionaryRootPurpose::VariableUnset,
         );
     }
     match native_variable_objects(interp, argv[2]) {

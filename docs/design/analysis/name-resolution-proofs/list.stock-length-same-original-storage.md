@@ -79,7 +79,7 @@ int main(void){int route,mode;for(route=0;route<2;route++)for(mode=0;mode<17;mod
 ## Consumer bindings
 
 - [rust/tcl-registry/src/native_stock_list.rs](../../../../rust/tcl-registry/src/native_stock_list.rs), `NativeStockListLengthProtocol::normal_cache_disposition`: Storage-class/normal-result cache selection independent of arbitrary object effects.
-- [rust/tcl-registry/src/native_stock_list/tests.rs](../../../../rust/tcl-registry/src/native_stock_list/tests.rs), `native_stock_list::tests::stock_length_native_same_object_matrix` (linked): Compares204 retained same-object primary disposition rows with selected storage purpose.
+- [rust/tcl-native-model/src/native_stock_list/tests.rs](../../../../rust/tcl-native-model/src/native_stock_list/tests.rs), `native_stock_list::tests::stock_length_native_same_object_matrix` (linked): Compares204 retained same-object primary disposition rows with selected storage purpose.
 - [runtime/rust/src/value_ops.rs](../../../../runtime/rust/src/value_ops.rs), `value_ops::tests::physical_list_length_matches_all_204_native_storage_rows` (linked): Compare actual runtime values and stored primary/residency to all204 original rows; substituted unavailable classes remain scoped.
 
 ## Evidence

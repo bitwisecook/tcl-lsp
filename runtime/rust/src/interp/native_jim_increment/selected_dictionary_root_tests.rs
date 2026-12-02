@@ -19,7 +19,7 @@
 //! Original Jim root scheduling and captured storage, independent of native runs.
 use super::*;
 use std::cell::{Cell, RefCell};
-use tcl_registry::native_dictionary::NativeDictionaryRootPurpose as Purpose;
+use tcl_native_model::native_dictionary::NativeDictionaryRootPurpose as Purpose;
 
 thread_local! {
     static OWNER: RefCell<Option<Interp>> = const { RefCell::new(None) };

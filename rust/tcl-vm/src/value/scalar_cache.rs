@@ -359,8 +359,8 @@ impl Value {
 
     pub(crate) fn stock_list_input_class(
         &self,
-    ) -> tcl_registry::native_stock_list::NativeStockListInputClass {
-        use tcl_registry::native_stock_list::NativeStockListInputClass as Class;
+    ) -> tcl_native_model::native_stock_list::NativeStockListInputClass {
+        use tcl_native_model::native_stock_list::NativeStockListInputClass as Class;
         match &*self.0.intrep.borrow() {
             IntRep::Str | IntRep::NativeString { .. } | IntRep::JimString(_) => Class::String,
             IntRep::List { .. } => Class::List,
