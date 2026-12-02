@@ -1,0 +1,826 @@
+{
+ "cells": [
+  {
+   "label": "http-host-resp",
+   "event": "HTTP_RESPONSE",
+   "call": "HTTP::host",
+   "stack": "tcp-http",
+   "why": "registry legal / loader invalid"
+  },
+  {
+   "label": "http-method-resp",
+   "event": "HTTP_RESPONSE",
+   "call": "HTTP::method",
+   "stack": "tcp-http",
+   "why": "registry legal / loader invalid"
+  },
+  {
+   "label": "http-path-resp",
+   "event": "HTTP_RESPONSE",
+   "call": "HTTP::path",
+   "stack": "tcp-http",
+   "why": "registry legal / loader invalid"
+  },
+  {
+   "label": "http-query-resp",
+   "event": "HTTP_RESPONSE",
+   "call": "HTTP::query",
+   "stack": "tcp-http",
+   "why": "registry legal / loader invalid"
+  },
+  {
+   "label": "http-path-srvconn",
+   "event": "SERVER_CONNECTED",
+   "call": "HTTP::path",
+   "stack": "tcp-http",
+   "why": "registry legal / loader invalid"
+  },
+  {
+   "label": "http-status-reqsend",
+   "event": "HTTP_REQUEST_SEND",
+   "call": "HTTP::status",
+   "stack": "tcp-http",
+   "why": "registry legal / loader invalid"
+  },
+  {
+   "label": "http-retry-req",
+   "event": "HTTP_REQUEST",
+   "call": "HTTP::retry {GET / HTTP/1.1\r\nHost: x\r\n\r\n}",
+   "stack": "tcp-http",
+   "why": "registry legal / loader invalid"
+  },
+  {
+   "label": "lb-reselect-req",
+   "event": "HTTP_REQUEST",
+   "call": "LB::reselect",
+   "stack": "tcp-http",
+   "why": "registry legal / loader invalid"
+  },
+  {
+   "label": "ssl-cert-count-ca",
+   "event": "CLIENT_ACCEPTED",
+   "call": "SSL::cert count",
+   "stack": "tcp-clientssl-http",
+   "why": "registry legal / loader invalid"
+  },
+  {
+   "label": "ssl-handshake-ca",
+   "event": "CLIENT_ACCEPTED",
+   "call": "SSL::is_renegotiation_secure",
+   "stack": "tcp-clientssl-http",
+   "why": "registry legal / loader invalid"
+  },
+  {
+   "label": "json-root-req",
+   "event": "HTTP_REQUEST",
+   "call": "JSON::root",
+   "stack": "tcp-http",
+   "why": "registry legal / loader invalid"
+  },
+  {
+   "label": "dns-tsig-lbsel",
+   "event": "LB_SELECTED",
+   "call": "DNS::tsig exists",
+   "stack": "tcp-http",
+   "why": "registry legal / loader invalid"
+  },
+  {
+   "label": "uri-query-ca",
+   "event": "CLIENT_ACCEPTED",
+   "call": "URI::query \"/a?b=1&c=2\" c",
+   "stack": "tcp-http",
+   "why": "registry illegal / loader valid"
+  },
+  {
+   "label": "uri-query-lbsel",
+   "event": "LB_SELECTED",
+   "call": "URI::query \"/a?b=1&c=2\" b",
+   "stack": "tcp-http",
+   "why": "registry illegal / loader valid"
+  },
+  {
+   "label": "flow-priority-req",
+   "event": "HTTP_REQUEST",
+   "call": "FLOW::priority",
+   "stack": "tcp-http",
+   "why": "registry illegal / loader valid"
+  },
+  {
+   "label": "sse-field-req",
+   "event": "HTTP_REQUEST",
+   "call": "SSE::field get data",
+   "stack": "tcp-http",
+   "why": "registry illegal / loader valid"
+  },
+  {
+   "label": "lb-decisionlog-srvconn",
+   "event": "SERVER_CONNECTED",
+   "call": "LB::enable_decisionlog",
+   "stack": "tcp-http",
+   "why": "registry illegal / loader valid"
+  },
+  {
+   "label": "rewrite-disable-ca",
+   "event": "CLIENT_ACCEPTED",
+   "call": "REWRITE::disable",
+   "stack": "tcp-http",
+   "why": "registry illegal / loader valid"
+  },
+  {
+   "label": "imid-lbsel",
+   "event": "LB_SELECTED",
+   "call": "imid",
+   "stack": "tcp-http",
+   "why": "registry illegal / loader valid"
+  },
+  {
+   "label": "flow-this-lbsel",
+   "event": "LB_SELECTED",
+   "call": "FLOW::this",
+   "stack": "tcp-http",
+   "why": "registry illegal / loader valid"
+  },
+  {
+   "label": "datagram-ip-lbsel",
+   "event": "LB_SELECTED",
+   "call": "DATAGRAM::ip tos",
+   "stack": "tcp-http",
+   "why": "registry illegal / loader valid"
+  },
+  {
+   "label": "http-method-srvconn",
+   "event": "SERVER_CONNECTED",
+   "call": "HTTP::method",
+   "stack": null,
+   "why": "registry illegal / loader valid / dep {FASTHTTP}"
+  },
+  {
+   "label": "http-payload-ca",
+   "event": "CLIENT_ACCEPTED",
+   "call": "HTTP::payload length",
+   "stack": "tcp-http",
+   "why": "registry illegal / loader valid / dep {HTTP ICAP}"
+  },
+  {
+   "label": "ssl-sessionsecret-req",
+   "event": "HTTP_REQUEST",
+   "call": "SSL::sessionsecret",
+   "stack": "tcp-clientssl-http",
+   "why": "registry illegal / loader valid / dep {CLIENTSSL SERVERSSL PERSIST}"
+  },
+  {
+   "label": "http2-version-ca",
+   "event": "CLIENT_ACCEPTED",
+   "call": "HTTP2::version",
+   "stack": "http2",
+   "why": "registry illegal / loader valid / dep HTTP2"
+  },
+  {
+   "label": "http2-active-req",
+   "event": "HTTP_REQUEST",
+   "call": "HTTP2::active",
+   "stack": "http2",
+   "why": "control: registry legal / loader valid"
+  },
+  {
+   "label": "ssl-alpn-chello",
+   "event": "CLIENTSSL_CLIENTHELLO",
+   "call": "SSL::alpn",
+   "stack": "http2",
+   "why": "oracle invalid-warn / loader invalid / registry legal"
+  },
+  {
+   "label": "access-session-classif",
+   "event": "CLASSIFICATION_DETECTED",
+   "call": "ACCESS::session sid",
+   "stack": null,
+   "why": "oracle invalid / loader valid / registry legal"
+  },
+  {
+   "label": "diameter-retry-reqdata",
+   "event": "HTTP_REQUEST_DATA",
+   "call": "DIAMETER::retry 1",
+   "stack": null,
+   "why": "oracle invalid / loader invalid-warn / registry illegal"
+  },
+  {
+   "label": "compress-method-ri",
+   "event": "RULE_INIT",
+   "call": "COMPRESS::method prefer gzip",
+   "stack": null,
+   "why": "oracle invalid / loader invalid-warn"
+  },
+  {
+   "label": "close-ri",
+   "event": "RULE_INIT",
+   "call": "close $c",
+   "stack": null,
+   "why": "oracle invalid / loader valid"
+  },
+  {
+   "label": "proc-ri",
+   "event": "RULE_INIT",
+   "call": "proc",
+   "stack": null,
+   "why": "oracle invalid / loader valid"
+  },
+  {
+   "label": "timing-ri",
+   "event": "RULE_INIT",
+   "call": "timing",
+   "stack": null,
+   "why": "oracle invalid / loader valid"
+  },
+  {
+   "label": "priority-ri",
+   "event": "RULE_INIT",
+   "call": "priority",
+   "stack": null,
+   "why": "oracle invalid / loader valid"
+  }
+ ],
+ "loader_verify": {
+  "http-host-resp": {
+   "verdict": "invalid",
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (HTTP_RESPONSE)][HTTP::host]"
+  },
+  "http-method-resp": {
+   "verdict": "invalid",
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (HTTP_RESPONSE)][HTTP::method]"
+  },
+  "http-path-resp": {
+   "verdict": "invalid",
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (HTTP_RESPONSE)][HTTP::path]"
+  },
+  "http-query-resp": {
+   "verdict": "invalid",
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (HTTP_RESPONSE)][HTTP::query]"
+  },
+  "http-path-srvconn": {
+   "verdict": "invalid",
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (SERVER_CONNECTED)][HTTP::path]"
+  },
+  "http-status-reqsend": {
+   "verdict": "invalid",
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (HTTP_REQUEST_SEND)][HTTP::status]"
+  },
+  "http-retry-req": {
+   "verdict": "invalid",
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (HTTP_REQUEST)][HTTP::retry {GET / HTTP/1.1"
+  },
+  "lb-reselect-req": {
+   "verdict": "invalid",
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (HTTP_REQUEST)][LB::reselect]"
+  },
+  "ssl-cert-count-ca": {
+   "verdict": "invalid",
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (CLIENT_ACCEPTED)][SSL::cert count]"
+  },
+  "ssl-handshake-ca": {
+   "verdict": "invalid",
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (CLIENT_ACCEPTED)][SSL::is_renegotiation_secure]"
+  },
+  "json-root-req": {
+   "verdict": "invalid",
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (HTTP_REQUEST)][JSON::root]"
+  },
+  "dns-tsig-lbsel": {
+   "verdict": "invalid",
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (LB_SELECTED)][DNS::tsig exists]"
+  },
+  "uri-query-ca": {
+   "verdict": "valid",
+   "msg": ""
+  },
+  "uri-query-lbsel": {
+   "verdict": "valid",
+   "msg": ""
+  },
+  "flow-priority-req": {
+   "verdict": "invalid",
+   "msg": "/Common/bnc4_rv:3: warning: [The following errors were not caught before. Please correct the script in order to avoid future disruption. {badEventContext {command is not valid in current event context (HTTP_REQUEST)} {35 15}}][FLOW::priority] /Common/bnc4_rv:3: warning: [The following errors were not caught before. Please correct the script in order to avoid future disruption. \"invalid argument ; "
+  },
+  "sse-field-req": {
+   "verdict": "valid",
+   "msg": ""
+  },
+  "lb-decisionlog-srvconn": {
+   "verdict": "valid",
+   "msg": ""
+  },
+  "rewrite-disable-ca": {
+   "verdict": "invalid",
+   "msg": "/Common/bnc4_rv:3: warning: [The following errors were not caught before. Please correct the script in order to avoid future disruption. {badEventContext {command is not valid in current event context (CLIENT_ACCEPTED)} {38 17}}][REWRITE::disable]"
+  },
+  "imid-lbsel": {
+   "verdict": "valid",
+   "msg": ""
+  },
+  "flow-this-lbsel": {
+   "verdict": "valid",
+   "msg": ""
+  },
+  "datagram-ip-lbsel": {
+   "verdict": "valid",
+   "msg": ""
+  },
+  "http-method-srvconn": {
+   "verdict": "valid",
+   "msg": ""
+  },
+  "http-payload-ca": {
+   "verdict": "valid",
+   "msg": ""
+  },
+  "ssl-sessionsecret-req": {
+   "verdict": "valid",
+   "msg": ""
+  },
+  "http2-version-ca": {
+   "verdict": "invalid",
+   "msg": "/Common/bnc4_rv:3: warning: [The following errors were not caught before. Please correct the script in order to avoid future disruption. {badEventContext {command is not valid in current event context (CLIENT_ACCEPTED)} {38 15}}][HTTP2::version]"
+  },
+  "http2-active-req": {
+   "verdict": "valid",
+   "msg": ""
+  },
+  "ssl-alpn-chello": {
+   "verdict": "invalid",
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (CLIENTSSL_CLIENTHELLO)][SSL::alpn]"
+  },
+  "access-session-classif": {
+   "verdict": "valid",
+   "msg": ""
+  },
+  "diameter-retry-reqdata": {
+   "verdict": "invalid",
+   "msg": "/Common/bnc4_rv:3: warning: [The following errors were not caught before. Please correct the script in order to avoid future disruption. {badEventContext {command is not valid in current event context (HTTP_REQUEST_DATA)} {40 18}}][DIAMETER::retry 1] 01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (HTTP_REQUEST_DATA)][DIAMETER::ret"
+  },
+  "compress-method-ri": {
+   "verdict": "valid",
+   "msg": ""
+  },
+  "close-ri": {
+   "verdict": "valid",
+   "msg": ""
+  },
+  "proc-ri": {
+   "verdict": "invalid",
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in the current scope][proc]"
+  },
+  "timing-ri": {
+   "verdict": "invalid",
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in the current scope][timing]"
+  },
+  "priority-ri": {
+   "verdict": "invalid",
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in the current scope][priority]"
+  }
+ },
+ "loader_load": {
+  "http-host-resp": {
+   "rc": 1,
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (HTTP_RESPONSE)][HTTP::host]  Unexpected Error: Loading configuration process failed."
+  },
+  "http-method-resp": {
+   "rc": 1,
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (HTTP_RESPONSE)][HTTP::method]  Unexpected Error: Loading configuration process failed."
+  },
+  "http-path-resp": {
+   "rc": 1,
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (HTTP_RESPONSE)][HTTP::path]  Unexpected Error: Loading configuration process failed."
+  },
+  "http-query-resp": {
+   "rc": 1,
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (HTTP_RESPONSE)][HTTP::query]  Unexpected Error: Loading configuration process failed."
+  },
+  "http-path-srvconn": {
+   "rc": 1,
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (SERVER_CONNECTED)][HTTP::path]  Unexpected Error: Loading configuration process failed."
+  },
+  "http-status-reqsend": {
+   "rc": 1,
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (HTTP_REQUEST_SEND)][HTTP::status]  Unexpected Error: Loading configuration process failed."
+  },
+  "http-retry-req": {
+   "rc": 1,
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (HTTP_REQUEST)][HTTP::retry {GET / HTTP/1.1 Host: x  }]  Unexpected Error: Loading configuration process failed."
+  },
+  "lb-reselect-req": {
+   "rc": 1,
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (HTTP_REQUEST)][LB::reselect]  Unexpected Error: Loading configuration process failed."
+  },
+  "ssl-cert-count-ca": {
+   "rc": 1,
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (CLIENT_ACCEPTED)][SSL::cert count]  Unexpected Error: Loading configuration process failed."
+  },
+  "ssl-handshake-ca": {
+   "rc": 1,
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (CLIENT_ACCEPTED)][SSL::is_renegotiation_secure]  Unexpected Error: Loading configuration process failed."
+  },
+  "json-root-req": {
+   "rc": 1,
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (HTTP_REQUEST)][JSON::root]  Unexpected Error: Loading configuration process failed."
+  },
+  "dns-tsig-lbsel": {
+   "rc": 1,
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (LB_SELECTED)][DNS::tsig exists]  Unexpected Error: Loading configuration process failed."
+  },
+  "uri-query-ca": {
+   "rc": 0,
+   "msg": ""
+  },
+  "uri-query-lbsel": {
+   "rc": 0,
+   "msg": ""
+  },
+  "flow-priority-req": {
+   "rc": 0,
+   "msg": "There were warnings: /Common/bnc4_rv:3: warning: [The following errors were not caught before. Please correct the script in order to avoid future disruption. {badEventContext {command is not valid in current event context (HTTP_REQUEST)} {35 15}}][FLOW::priority] /Common/bnc4_rv:3: warning: [The following errors were not caught before. Please correct the script in order to avoid future disruption."
+  },
+  "sse-field-req": {
+   "rc": 0,
+   "msg": ""
+  },
+  "lb-decisionlog-srvconn": {
+   "rc": 0,
+   "msg": ""
+  },
+  "rewrite-disable-ca": {
+   "rc": 0,
+   "msg": "There were warnings: /Common/bnc4_rv:3: warning: [The following errors were not caught before. Please correct the script in order to avoid future disruption. {badEventContext {command is not valid in current event context (CLIENT_ACCEPTED)} {38 17}}][REWRITE::disable]"
+  },
+  "imid-lbsel": {
+   "rc": 0,
+   "msg": ""
+  },
+  "flow-this-lbsel": {
+   "rc": 0,
+   "msg": ""
+  },
+  "datagram-ip-lbsel": {
+   "rc": 0,
+   "msg": ""
+  },
+  "http-method-srvconn": {
+   "rc": 0,
+   "msg": ""
+  },
+  "http-payload-ca": {
+   "rc": 0,
+   "msg": ""
+  },
+  "ssl-sessionsecret-req": {
+   "rc": 0,
+   "msg": ""
+  },
+  "http2-version-ca": {
+   "rc": 0,
+   "msg": "There were warnings: /Common/bnc4_rv:3: warning: [The following errors were not caught before. Please correct the script in order to avoid future disruption. {badEventContext {command is not valid in current event context (CLIENT_ACCEPTED)} {38 15}}][HTTP2::version]"
+  },
+  "http2-active-req": {
+   "rc": 0,
+   "msg": ""
+  },
+  "ssl-alpn-chello": {
+   "rc": 1,
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (CLIENTSSL_CLIENTHELLO)][SSL::alpn]  Unexpected Error: Loading configuration process failed."
+  },
+  "access-session-classif": {
+   "rc": 0,
+   "msg": ""
+  },
+  "diameter-retry-reqdata": {
+   "rc": 1,
+   "msg": "There were warnings: /Common/bnc4_rv:3: warning: [The following errors were not caught before. Please correct the script in order to avoid future disruption. {badEventContext {command is not valid in current event context (HTTP_REQUEST_DATA)} {40 18}}][DIAMETER::retry 1]  01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in current event context (HTTP_REQUES"
+  },
+  "compress-method-ri": {
+   "rc": 0,
+   "msg": "There were warnings: /Common/bnc4_rv:3: warning: [command is not valid in RULE_INIT (RULE_INIT)][COMPRESS::method prefer gzip]"
+  },
+  "close-ri": {
+   "rc": 0,
+   "msg": ""
+  },
+  "proc-ri": {
+   "rc": 1,
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in the current scope][proc]  Unexpected Error: Loading configuration process failed."
+  },
+  "timing-ri": {
+   "rc": 1,
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in the current scope][timing]  Unexpected Error: Loading configuration process failed."
+  },
+  "priority-ri": {
+   "rc": 1,
+   "msg": "01070151:3: Rule [/Common/bnc4_rv] error: /Common/bnc4_rv:3: error: [command is not valid in the current scope][priority]  Unexpected Error: Loading configuration process failed."
+  }
+ },
+ "loader": {
+  "http-host-resp": "invalid",
+  "http-method-resp": "invalid",
+  "http-path-resp": "invalid",
+  "http-query-resp": "invalid",
+  "http-path-srvconn": "invalid",
+  "http-status-reqsend": "invalid",
+  "http-retry-req": "invalid",
+  "lb-reselect-req": "invalid",
+  "ssl-cert-count-ca": "invalid",
+  "ssl-handshake-ca": "invalid",
+  "json-root-req": "invalid",
+  "dns-tsig-lbsel": "invalid",
+  "uri-query-ca": "valid",
+  "uri-query-lbsel": "valid",
+  "flow-priority-req": "invalid-warn",
+  "sse-field-req": "valid",
+  "lb-decisionlog-srvconn": "valid",
+  "rewrite-disable-ca": "invalid-warn",
+  "imid-lbsel": "valid",
+  "flow-this-lbsel": "valid",
+  "datagram-ip-lbsel": "valid",
+  "http-method-srvconn": "valid",
+  "http-payload-ca": "valid",
+  "ssl-sessionsecret-req": "valid",
+  "http2-version-ca": "invalid-warn",
+  "http2-active-req": "valid",
+  "ssl-alpn-chello": "invalid",
+  "access-session-classif": "valid",
+  "diameter-retry-reqdata": "invalid",
+  "compress-method-ri": "invalid-warn",
+  "close-ri": "valid",
+  "proc-ri": "invalid-scope",
+  "timing-ri": "invalid-scope",
+  "priority-ri": "invalid-scope"
+ },
+ "runtime": {
+  "tcp-http": {
+   "rule": "when HTTP_RESPONSE {\nset bnc4_rc [catch { eval [list HTTP::host] } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|HTTP_RESPONSE|http-host-resp|eval|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\nset bnc4_rc [catch { eval [list HTTP::method] } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|HTTP_RESPONSE|http-method-resp|eval|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\nset bnc4_rc [catch { eval [list HTTP::path] } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|HTTP_RESPONSE|http-path-resp|eval|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\nset bnc4_rc [catch { eval [list HTTP::query] } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|HTTP_RESPONSE|http-query-resp|eval|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\n}\nwhen SERVER_CONNECTED {\nset bnc4_rc [catch { eval [list HTTP::path] } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|SERVER_CONNECTED|http-path-srvconn|eval|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\nset bnc4_rc [catch { LB::enable_decisionlog } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|SERVER_CONNECTED|lb-decisionlog-srvconn|literal|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\n}\nwhen HTTP_REQUEST_SEND {\nset bnc4_rc [catch { eval [list HTTP::status] } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|HTTP_REQUEST_SEND|http-status-reqsend|eval|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\n}\nwhen HTTP_REQUEST {\nset bnc4_rc [catch { eval [list HTTP::retry {GET / HTTP/1.1 Host: x }] } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|HTTP_REQUEST|http-retry-req|eval|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\nset bnc4_rc [catch { eval [list LB::reselect] } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|HTTP_REQUEST|lb-reselect-req|eval|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\nset bnc4_rc [catch { eval [list JSON::root] } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|HTTP_REQUEST|json-root-req|eval|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\nset bnc4_rc [catch { FLOW::priority } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|HTTP_REQUEST|flow-priority-req|literal|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\nset bnc4_rc [catch { SSE::field get data } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|HTTP_REQUEST|sse-field-req|literal|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\n}\nwhen LB_SELECTED {\nset bnc4_rc [catch { eval [list DNS::tsig exists] } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|LB_SELECTED|dns-tsig-lbsel|eval|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\nset bnc4_rc [catch { URI::query \"/a?b=1&c=2\" b } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|LB_SELECTED|uri-query-lbsel|literal|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\nset bnc4_rc [catch { imid } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|LB_SELECTED|imid-lbsel|literal|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\nset bnc4_rc [catch { FLOW::this } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|LB_SELECTED|flow-this-lbsel|literal|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\nset bnc4_rc [catch { DATAGRAM::ip tos } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|LB_SELECTED|datagram-ip-lbsel|literal|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\n}\nwhen CLIENT_ACCEPTED {\nset bnc4_rc [catch { URI::query \"/a?b=1&c=2\" c } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|CLIENT_ACCEPTED|uri-query-ca|literal|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\nset bnc4_rc [catch { REWRITE::disable } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|CLIENT_ACCEPTED|rewrite-disable-ca|literal|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\nset bnc4_rc [catch { HTTP::payload length } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|CLIENT_ACCEPTED|http-payload-ca|literal|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\n}",
+   "rule_load": {
+    "rc": 0,
+    "out": "command is not valid in current event context (HTTP_REQUEST)} {2140 15}}][FLOW::priority ]\n/Common/bnc4_rv:18: warning: [The following errors were not caught before. Please correct the script in order to avoid future disruption. \"invalid argument ; expected syntax spec: ((clientside|serverside)|ANY_CHARS|FLOW_PRIORITY) \"2140 15][FLOW::priority ]\n/Common/bnc4_rv:30: warning: [The following errors were not caught before. Please correct the script in order to avoid future disruption. {badEventContext {command is not valid in current event context (CLIENT_ACCEPTED)} {3731 17}}][REWRITE::disable ]\n"
+   },
+   "vs_load": {
+    "rc": 0,
+    "out": "Loading configuration...\n  /var/tmp/bnc_960c89e2.conf"
+   },
+   "traffic": [
+    "000\n000\n"
+   ],
+   "log": [
+    "BNCv4|CLIENT_ACCEPTED|http-payload-ca|literal|1|Operation not supported (line 1) /     invoked from within / \"HTTP::payload length \"|end",
+    "BNCv4|CLIENT_ACCEPTED|rewrite-disable-ca|literal|1|Unknown error (line 1) (line 1) /     invoked from within / \"REWRITE::disable \"|end",
+    "BNCv4|CLIENT_ACCEPTED|uri-query-ca|literal|0|2|end",
+    "BNCv4|HTTP_REQUEST_SEND|http-status-reqsend|eval|1|ERR_ARG (line 1) /     invoked from within / \"HTTP::status\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list HTTP::status] \"|end",
+    "BNCv4|HTTP_REQUEST|flow-priority-req|literal|0|3|end",
+    "BNCv4|HTTP_REQUEST|http-retry-req|eval|0||end",
+    "BNCv4|HTTP_REQUEST|json-root-req|eval|1|cannot find JSON cache /     invoked from within / \"JSON::root\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list JSON::root] \"|end",
+    "BNCv4|HTTP_REQUEST|lb-reselect-req|eval|0||end",
+    "BNCv4|HTTP_REQUEST|sse-field-req|literal|1|Operation not supported (line 1) /     invoked from within / \"SSE::field get data \"|end",
+    "BNCv4|HTTP_RESPONSE|http-host-resp|eval|1|ERR_ARG (line 1) /     invoked from within / \"HTTP::host\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list HTTP::host] \"|end",
+    "BNCv4|HTTP_RESPONSE|http-method-resp|eval|1|ERR_ARG (line 1) /     invoked from within / \"HTTP::method\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list HTTP::method] \"|end",
+    "BNCv4|HTTP_RESPONSE|http-path-resp|eval|1|ERR_ARG (line 1) /     invoked from within / \"HTTP::path\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list HTTP::path] \"|end",
+    "BNCv4|HTTP_RESPONSE|http-query-resp|eval|1|ERR_ARG (line 1) /     invoked from within / \"HTTP::query\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list HTTP::query] \"|end",
+    "BNCv4|LB_SELECTED|datagram-ip-lbsel|literal|0||end",
+    "BNCv4|LB_SELECTED|dns-tsig-lbsel|eval|1|DNS commmand not allowed outside DNS events. (line 1) /     invoked from within / \"DNS::tsig exists\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list DNS::tsig exists] \"|end",
+    "BNCv4|LB_SELECTED|flow-this-lbsel|literal|0|192.168.9.24,19970,192.168.9.80,40520,3998,6|end",
+    "BNCv4|LB_SELECTED|flow-this-lbsel|literal|0|192.168.9.24,19970,192.168.9.80,40532,3998,6|end",
+    "BNCv4|LB_SELECTED|imid-lbsel|literal|1|invalid command name \"imid\"|end",
+    "BNCv4|LB_SELECTED|uri-query-lbsel|literal|0|1|end",
+    "BNCv4|SERVER_CONNECTED|http-path-srvconn|eval|1|Invalid context (line 1) /     invoked from within / \"HTTP::path\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list HTTP::path] \"|end",
+    "BNCv4|SERVER_CONNECTED|lb-decisionlog-srvconn|literal|0||end"
+   ],
+   "tcl_errors": [],
+   "cleanup": []
+  },
+  "tcp-clientssl-http": {
+   "rule": "when CLIENT_ACCEPTED {\nset bnc4_rc [catch { eval [list SSL::cert count] } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|CLIENT_ACCEPTED|ssl-cert-count-ca|eval|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\nset bnc4_rc [catch { eval [list SSL::is_renegotiation_secure] } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|CLIENT_ACCEPTED|ssl-handshake-ca|eval|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\n}\nwhen HTTP_REQUEST {\nset bnc4_rc [catch { SSL::sessionsecret } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|HTTP_REQUEST|ssl-sessionsecret-req|literal|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\n}",
+   "rule_load": {
+    "rc": 0,
+    "out": "Loading configuration...\n  /var/tmp/bnc_d93f94d4.conf"
+   },
+   "vs_load": {
+    "rc": 0,
+    "out": "Loading configuration...\n  /var/tmp/bnc_23a6e88d.conf"
+   },
+   "traffic": [
+    "200\n200\n"
+   ],
+   "log": [
+    "BNCv4|CLIENT_ACCEPTED|ssl-cert-count-ca|eval|1|SSL hudfilter not reached or not in chain (line 1) /     invoked from within / \"SSL::cert count\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list SSL::cert count] \"|end",
+    "BNCv4|CLIENT_ACCEPTED|ssl-handshake-ca|eval|1|SSL hudfilter not reached or not in chain (line 1) /     invoked from within / \"SSL::is_renegotiation_secure\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list SSL::is_renegotiation_se|end",
+    "BNCv4|HTTP_REQUEST|ssl-sessionsecret-req|literal|0||end"
+   ],
+   "tcl_errors": [],
+   "cleanup": []
+  },
+  "http2": {
+   "rule": "when CLIENT_ACCEPTED {\nset bnc4_rc [catch { HTTP2::version } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|CLIENT_ACCEPTED|http2-version-ca|literal|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\n}\nwhen HTTP_REQUEST {\nset bnc4_rc [catch { HTTP2::active } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|HTTP_REQUEST|http2-active-req|literal|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\n}\nwhen CLIENTSSL_CLIENTHELLO {\nset bnc4_rc [catch { eval [list SSL::alpn] } bnc4_r]; regsub -all {[\\r\\n|]+} $bnc4_r { / } bnc4_r; log local0. \"BNCv4|CLIENTSSL_CLIENTHELLO|ssl-alpn-chello|eval|$bnc4_rc|[string range $bnc4_r 0 200]|end\"\n}",
+   "rule_load": {
+    "rc": 0,
+    "out": "Loading configuration...\n  /var/tmp/bnc_d43b2fe1.conf\nThere were warnings:\n/Common/bnc4_rv:2: warning: [The following errors were not caught before. Please correct the script in order to avoid future disruption. {badEventContext {command is not valid in current event context (CLIENT_ACCEPTED)} {44 15}}][HTTP2::version ]\n"
+   },
+   "vs_load": {
+    "rc": 0,
+    "out": "Loading configuration...\n  /var/tmp/bnc_43bfecd9.conf"
+   },
+   "traffic": [
+    "200 2\n200 2\n"
+   ],
+   "log": [
+    "BNCv4|CLIENTSSL_CLIENTHELLO|ssl-alpn-chello|eval|0|h2|end",
+    "BNCv4|CLIENT_ACCEPTED|http2-version-ca|literal|1|Operation not supported (line 1) /     invoked from within / \"HTTP2::version \"|end",
+    "BNCv4|HTTP_REQUEST|http2-active-req|literal|0|1|end"
+   ],
+   "tcl_errors": [],
+   "cleanup": []
+  }
+ },
+ "runtime_by_label": {
+  "http-payload-ca": [
+   {
+    "mode": "literal",
+    "rc": 1,
+    "result": "Operation not supported (line 1) /     invoked from within / \"HTTP::payload length \""
+   }
+  ],
+  "rewrite-disable-ca": [
+   {
+    "mode": "literal",
+    "rc": 1,
+    "result": "Unknown error (line 1) (line 1) /     invoked from within / \"REWRITE::disable \""
+   }
+  ],
+  "uri-query-ca": [
+   {
+    "mode": "literal",
+    "rc": 0,
+    "result": "2"
+   }
+  ],
+  "http-status-reqsend": [
+   {
+    "mode": "eval",
+    "rc": 1,
+    "result": "ERR_ARG (line 1) /     invoked from within / \"HTTP::status\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list HTTP::status] \""
+   }
+  ],
+  "flow-priority-req": [
+   {
+    "mode": "literal",
+    "rc": 0,
+    "result": "3"
+   }
+  ],
+  "http-retry-req": [
+   {
+    "mode": "eval",
+    "rc": 0,
+    "result": ""
+   }
+  ],
+  "json-root-req": [
+   {
+    "mode": "eval",
+    "rc": 1,
+    "result": "cannot find JSON cache /     invoked from within / \"JSON::root\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list JSON::root] \""
+   }
+  ],
+  "lb-reselect-req": [
+   {
+    "mode": "eval",
+    "rc": 0,
+    "result": ""
+   }
+  ],
+  "sse-field-req": [
+   {
+    "mode": "literal",
+    "rc": 1,
+    "result": "Operation not supported (line 1) /     invoked from within / \"SSE::field get data \""
+   }
+  ],
+  "http-host-resp": [
+   {
+    "mode": "eval",
+    "rc": 1,
+    "result": "ERR_ARG (line 1) /     invoked from within / \"HTTP::host\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list HTTP::host] \""
+   }
+  ],
+  "http-method-resp": [
+   {
+    "mode": "eval",
+    "rc": 1,
+    "result": "ERR_ARG (line 1) /     invoked from within / \"HTTP::method\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list HTTP::method] \""
+   }
+  ],
+  "http-path-resp": [
+   {
+    "mode": "eval",
+    "rc": 1,
+    "result": "ERR_ARG (line 1) /     invoked from within / \"HTTP::path\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list HTTP::path] \""
+   }
+  ],
+  "http-query-resp": [
+   {
+    "mode": "eval",
+    "rc": 1,
+    "result": "ERR_ARG (line 1) /     invoked from within / \"HTTP::query\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list HTTP::query] \""
+   }
+  ],
+  "datagram-ip-lbsel": [
+   {
+    "mode": "literal",
+    "rc": 0,
+    "result": ""
+   }
+  ],
+  "dns-tsig-lbsel": [
+   {
+    "mode": "eval",
+    "rc": 1,
+    "result": "DNS commmand not allowed outside DNS events. (line 1) /     invoked from within / \"DNS::tsig exists\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list DNS::tsig exists] \""
+   }
+  ],
+  "flow-this-lbsel": [
+   {
+    "mode": "literal",
+    "rc": 0,
+    "result": "192.168.9.24,19970,192.168.9.80,40520,3998,6"
+   },
+   {
+    "mode": "literal",
+    "rc": 0,
+    "result": "192.168.9.24,19970,192.168.9.80,40532,3998,6"
+   }
+  ],
+  "imid-lbsel": [
+   {
+    "mode": "literal",
+    "rc": 1,
+    "result": "invalid command name \"imid\""
+   }
+  ],
+  "uri-query-lbsel": [
+   {
+    "mode": "literal",
+    "rc": 0,
+    "result": "1"
+   }
+  ],
+  "http-path-srvconn": [
+   {
+    "mode": "eval",
+    "rc": 1,
+    "result": "Invalid context (line 1) /     invoked from within / \"HTTP::path\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list HTTP::path] \""
+   }
+  ],
+  "lb-decisionlog-srvconn": [
+   {
+    "mode": "literal",
+    "rc": 0,
+    "result": ""
+   }
+  ],
+  "ssl-cert-count-ca": [
+   {
+    "mode": "eval",
+    "rc": 1,
+    "result": "SSL hudfilter not reached or not in chain (line 1) /     invoked from within / \"SSL::cert count\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list SSL::cert count] \""
+   }
+  ],
+  "ssl-handshake-ca": [
+   {
+    "mode": "eval",
+    "rc": 1,
+    "result": "SSL hudfilter not reached or not in chain (line 1) /     invoked from within / \"SSL::is_renegotiation_secure\" /     (\"eval\" body line 1) /     invoked from within / \"eval [list SSL::is_renegotiation_se"
+   }
+  ],
+  "ssl-sessionsecret-req": [
+   {
+    "mode": "literal",
+    "rc": 0,
+    "result": ""
+   }
+  ],
+  "ssl-alpn-chello": [
+   {
+    "mode": "eval",
+    "rc": 0,
+    "result": "h2"
+   }
+  ],
+  "http2-version-ca": [
+   {
+    "mode": "literal",
+    "rc": 1,
+    "result": "Operation not supported (line 1) /     invoked from within / \"HTTP2::version \""
+   }
+  ],
+  "http2-active-req": [
+   {
+    "mode": "literal",
+    "rc": 0,
+    "result": "1"
+   }
+  ]
+ }
+}

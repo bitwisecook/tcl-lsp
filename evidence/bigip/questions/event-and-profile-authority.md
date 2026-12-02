@@ -22,6 +22,7 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
 | 2026-11-23 | 21.1.0.1 build 0.0.26 | see documents | Answered in the plan | [Event and profile decisions](../../../docs/work/name-handling/evidence/bigip-language-and-release.md#q5-events-and-profiles) · [Attachment cases](../tmsh-21.1-name-handling.md#ssl-rule-attachment) |
+| 2026-12-02 | 21.1.0.1 build 0.0.26 | attach, TMM traffic, rule loader | Attach verdicts for 162 events × 48 stacks match the checker's attach column exactly; 58 events fired, with measured order, side and per-connection/per-request class; 20 disagreements with the registry's order model and 81 events whose registry `implied_profiles` differ from the attach requirement; registry vs loader command/event validity disagrees on 27,381 of 147,098 cells (18,449 registry-legal cells the loader refuses). | [event order](../irule-event-order-21.1.md) · [event/profile graph](../irule-event-profile-graph-21.1.md) · [command/event validity](../irule-command-event-validity-21.1.md) |
 
 ## Original question text
 
