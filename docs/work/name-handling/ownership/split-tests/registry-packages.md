@@ -483,9 +483,9 @@ The G4 install audit found no current named-install macro calls: SHIPPED is the 
 
 Two package-require layout tests join G2: public descriptor callbacks preserve their fixed-input role, byte and refusal assertions, without installing a command store. The relocated fixture still needs compilation.
 
-R264-G14–G21 are separate installed surface packages: DES 1, lambda 1, unicode 1, control 3, struct-list 2, clay 1, ticklecharts 1 and thread 2. Each targets its corresponding `tcl-lib-…-it` harness, retains SHIPPED and the original explicit fixtures, and needs future exports and any narrower install verified. G5 adds four named Tk descriptor cases, retaining Tcl/Tk 9.1 context.
+R264-G14–G19 group nine installed surface tests: DES 1, lambda 1, unicode 1, control 3, struct-list 2 and clay 1. They retain SHIPPED and their explicit fixtures in the proposed library integration harnesses. See the P3 notes below for G20 (Ticklecharts) and G21 (Thread). G5 adds four named Tk descriptor cases, retaining Tcl/Tk 9.1 context.
 
-R264-G22–G25 are separate installed surface packages: report 3, textutil-adjust 1, textutil 1 and csv 1, each targeting its matching `tcl-lib-…-it` harness. G5 adds three Tk callback-role cases, G7 adds five iRules HTTP descriptor cases, and G21 adds one thread pool case. Preserve SHIPPED and original profile or descriptor-insertion fixtures; narrower closure and harness exports remain unverified.
+R264-G22–G25 are separate installed surface packages: report 3, textutil-adjust 1, textutil 1 and csv 1, each targeting its matching `tcl-lib-…-it` harness. G5 adds three Tk callback-role cases and G7 adds five iRules HTTP descriptor cases. Preserve SHIPPED and original profile or descriptor-insertion fixtures; narrower closure and harness exports remain unverified.
 
 R264-G7 includes five iRules taint descriptor cases; retain the SHIPPED fixture and explicit `load_irules()` with the existing query contexts. Generic prefix, surface-admission and colour-implication subjects remain separate.
 
@@ -557,11 +557,11 @@ R264-G1 includes three no-install value-transfer integration cases with detached
 
 R264-G1 adds four detached no-install value-transfer cases for cell writes, synthetic abstention precedence, unavailable facts and proved defaults. Preserve exact input/result controls; item-117b ownership remains separately recorded.
 
-R264-G32 groups two no-install argparse descriptor unit rewrite candidates. Preserve the package gate, global switch names and exact takes-value controls. The future `tcl-lib-argparse` export/fixture is unverified; a companion `tcl-lib-argparse-it` harness may host registry-reading cases without a surface-to-catalogue dev edge.
+R264-G32 groups two proposed no-install argparse descriptor rewrites in registry-it for P3. Use the extracted public descriptor export and preserve package, switch and takes-value assertions.
 
 R264-G1 adds two no-install format-transfer cases with detached literal inputs and compiled release profiles. Preserve exact output, decline and release-ambiguity controls; no interpreter witness is executed by these bodies. Item-117b ownership remains separately recorded.
 
-R264-G33 groups two direct BPF descriptor unit candidates. Preserve the named BPF roster, surface tags and typed lowering-descriptor assertions; verify the full constructor chain and future `tcl-lib-bpf` export. The separate `when` hook cross-surface case stays outside. A companion integration harness remains a future target for installed reads.
+P2 superseded G33. Six BPF cases landed in registry-it, including three direct descriptor tests and three tests with shipped lookup or selection fixtures. The per-test ledger records their landed locations and historical evidence.
 
 R264-G1 adds two no-install handler-chain cases with public detached links and compiled numeral grammar. Preserve first-match, fallthrough, completion-code and release controls; no interpreter is launched. Item-117b ownership remains separately recorded.
 
