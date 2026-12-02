@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 2,190 are in the 487 candidate packages below and 164 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 2,198 are in the 492 candidate packages below and 156 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 Proposed execution grouping R264-G1 combines 236 registry-core no-install unit candidates (231 a, 5 b) from P4, P5, P8, P12, P23, P55, P63, P96, P100, P127, P132, P133, P143, P152, P159, P162, P168, P171, P175, P179, P220, P231, P237, P239, P241, P254, P260, P272, P273, P280, P282, P286, P302, P305, P344, P354, P410, P425 and P475. Each retains its source target; verify fixture parity, exports and overlaps. R264-G2 groups 138 Tcl-surface no-install unit candidates (47 a, 87 b, 4 b?): 37 TclOO grammar, 27 if, 8 interp, 7 subst, 7 variable, 40 command descriptor and 12 fold/list descriptor cases. Module layouts, public descriptor rewrites, captured fixtures and Jim environment seed remain unverified. Remaining cohorts are ungrouped.
 
@@ -415,3 +415,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P472–P480 contain 15 grammar, value-transfer and whitelist candidates. Preserve exact grammar vocabularies, live profile inputs and full registry sweeps; fixture and target exports remain unverified.
 - R264-P481–P483 are individual SpecTcl, Thread and Tk no-install descriptor rewrites; P484 holds 6 Tcl fold candidates with optional oracle/test-support needs; P485 is the fresh-process catalogue installation contract. Verify public exports and fixture parity.
 - R264-P486 has 5 no-install native-format public candidates and P487 has 1 installed registration candidate. Item 117a owner alternatives remain open; private format predicates without proven public equivalents remain outside.
+- R264-P488 keeps 4 no-install doctests with their owning public APIs; the other 2 doctests remain outside pending dependency-legal setup. P489–P492 contain 4 descriptor, display, intrinsic and release-range candidates with distinct fixture requirements.
