@@ -68,7 +68,7 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P57 has 10 installed effective-semantics candidates; preserve cache assertions and cross-surface controls pending instrumentation review.
 - R264-P58 has 8 installed selected-script-timing candidates; preserve Tcl/Jim contexts and callback controls.
 - R264-P59 has 9 installed native-registration candidates; the private cache case remains separate and 117a ownership is unverified.
-- R264-P60 has 8 shipped catalogue SslicTcl pack candidates; retain the profile comparison fixture.
+- R264-G35 supersedes the eight SslicTcl P60 catalogue candidates and the one P467 grammar case. Two installed registry profile checks stay in registry-it. Six authored cases have proposed direct fixtures through the public surface descriptor export or a local registry constructed from only that surface. The mixed grammar projection stays held until its authored and registry assertions can be separated while preserving their agreement. Counts are 2 a, 5 b and 2 b?. The future fixture and grammar exports still require verification.
 - R264-P61 has 4 installed Tcl namespace descriptor candidates; uniqueness and cross-crate parity cases remain separate.
 - R264-P62 has 7 installed Tcl string descriptor/fold candidates; preserve Jim/release controls and verify fixture portability.
 - R264-P63 has 9 no-install environment-ingress candidates using compiled data.
