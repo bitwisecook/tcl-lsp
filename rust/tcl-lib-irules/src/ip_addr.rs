@@ -46,6 +46,7 @@ pub const fn spec() -> CommandSpec {
             synopsis: "ip_addr TYPE IP_ADDR",
             ..FormSpec::DEFAULT
         }],
+        required_package: Some("f5-irules-cmds"),
         lifecycle: Lifecycle::introduced_in("12.1.0"),
         ..CommandSpec::DEFAULT
     }
