@@ -3,7 +3,7 @@
 **Registry P1 update:** commit `3f105947a` moved the catalogue install path and registry integration targets and removed the process-wide test fallback. The package counts and paths below are pre-P1 candidates, not a current census. See [P1 reconciliation](registry-p1-reconciliation.md) before using them.
 
 
-In the pre-P1 package snapshot, 2,354 tests were inventoried. Of those, 2,259 were in 510 candidate packages and 95 were outside them. The per-test ledger contains 2,358 historical census entries. See the [P4](registry-p4-delta.tsv) and [P5](registry-p5-delta.tsv) location deltas for landed tests and one new P4 catalogue check. Use the execution-group IDs in that ledger for current counts. Three larger execution packages are summarised below. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+In the pre-P1 package snapshot, 2,354 tests were inventoried. Of those, 2,259 were in 510 candidate packages and 95 were outside them. The per-test ledger contains 2,358 historical census entries. See the [P4](registry-p4-delta.tsv) and [P5](registry-p5-delta.tsv) location deltas for landed tests and one new P4 catalogue check. Use the execution-group IDs in that ledger for current counts. Execution packages are summarised below. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 ### Execution packages
 
@@ -11,9 +11,14 @@ The per-test execution-group field carries at most one of the following package 
 
 | Package | Counts | Proposed harness and fixture |
 |---|---:|---|
-| R264-CORE1 | 350 (338 a, 11 b, 1 b?) | Core unit and doctest fixtures plus the existing no-install integration entries in G1. Use registry-it for the external tests, and keep private owner fixtures local. |
-| R264-REG1 | 388 (360 a, 28 b) | Registry-it. Reuse recorded harness modules, and isolate each named install from the full shipped fixture. Includes G11–G13 and the single-destination public candidates from G3 and other rows. |
-| R264-TCL1 | 438 (319 a, 113 b, 6 b?) | Tcl surface owner units and tcl-dialect-tcl-it. Includes G2/G4 and single-destination public or public-rewrite rows with explicit Tcl surface paths. |
+| R264-CORE1 | 507 (482 a, 24 b, 1 b?) | Core unit and doctest fixtures plus no-install integration. Includes all 350 G1 rows and 157 additional cases with an exact registry-core owner path and a no-install entry. Use registry-it for the external tests, and keep private owner fixtures local. |
+| R264-REG1 | 477 (440 a, 37 b) | Registry-it. Reuse recorded harness modules, and isolate each named install from the full shipped fixture. Includes G11–G13 and the single-destination public candidates from G3 and other rows. |
+| R264-TCL1 | 481 (352 a, 123 b, 6 b?) | Tcl surface owner units and tcl-dialect-tcl-it. Includes G2/G4 and single-destination public or public-rewrite rows with explicit Tcl surface paths. |
+| R264-CAT1 | 50 (46 a, 4 b) | Catalogue tests at their exact recorded test paths. Keep separate binaries for different process-wide installs. |
+
+The added rows have a single recorded integration test path and category a or b. Existing case-specific fixture and public-export conditions still apply. REG1 adds 89 registry-it rows and TCL1 adds 43 Tcl integration rows. CAT1 groups 50 catalogue-only rows. Smaller G cohorts remain listed below and no existing execution-group membership was replaced.
+
+The 157 added CORE1 rows comprise 118 inline unit candidates and 39 core public test candidates. Their registered install choices record no install. Preserve the test-local fixture and any compiled profile assumptions. Later native-model or value-transfer ownership changes remain item-117a/b cross-references.
 
 Keep each test’s recorded minimum surface or shipped-catalogue setup. Tests with different installed surface lists need distinct processes. Pending fixture, visibility and baseline checks remain in the source rows.
 
@@ -136,7 +141,7 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P113–P117 each have 1 installed named surface membership candidate, respectively Tk, iApps, Expect, Tcl source and tcllib report; preserve cross-profile controls.
 - R264-P118 has 5 installed Tcl keyword-table candidates; preserve Tcl 8.5/8.6 contexts and verify generic resolver ownership.
 - R264-P119 has 5 no-install Tcl channel-option candidates; compiled dialect data needs no surface installation, while public table export remains open.
-- R264-P120 has 5 installed full catalogue provenance candidates; verify manifest-relative source directory paths after extraction.
+- R264-P120/G38 groups five category-a full-catalogue provenance tests in `rust/tcl-catalogue/tests/spec_pack_provenance.rs`. Use the catalogue installer and preserve all shipped packs, live profile selection and the unknown-name control. Both crate manifests resolve `/../..` to the repository root. Replay the descriptor source-directory check after relocation. All five passed in the historical fallback-on run and reported `NOT_INSTALLED` in isolated fallback-off runs.
 - R264-P121 has 4 installed Tcl clock registration candidates; preserve release and compiler-hook controls and verify public fixtures.
 - R264-P122 has 5 installed Tcl differential cell-update candidates; preserve Tcl 8.4–9.1 oracle paths, missing-interpreter skips and host-long controls.
 - R264-P123 has 6 no-install TclOO descriptor rewrite candidates (b?); verify the public aggregate fixture and oo::util surface boundary.
@@ -318,7 +323,7 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P303 has 3 no-install snit handle descriptor candidates; surface ownership and exports remain unverified.
 - R264-P304 has 4 no-install native StringIs unit candidates; item 117a owner remains unverified.
 - R264-P305 has 3 no-install core pattern vocabulary candidates; test helper portability remains unverified.
-- R264-P306 has 2 no-install SpecTcl grammar candidates; exact source destination remains unverified.
+- R264-P306/G39 groups two no-install unit candidates in `rust/tcl-lib-spectcl/src/grammar.rs`. Keep the public grammar and canonical-spelling assertions and drop the disconnected it_4 installer when moving them. Both historical fallback modes passed.
 - R264-P307 has 4 no-install Tcl trace descriptor candidates; public fixture remains unverified.
 - R264-P308 has 2 no-install Tcl array descriptor candidates; public fixture remains unverified.
 - R264-P309 has 2 no-install Tcl prefix descriptor candidates; public fixture remains unverified.
@@ -533,7 +538,7 @@ R264-G1 includes seventeen no-install native-result contract units for item 264.
 
 R264-G29 holds four no-install HTTP descriptor unit candidates (b?). Their current local `spec()` fixture checks callback timing/arity, options, release gates and security fields; the `tcl-lib-http` path and owner-local fixture portability remain unverified. A future `tcl-lib-http-it` companion may host registry-reading cases; no new public aggregate export or dev-edge is implied.
 
-R264-G30 groups five `tcl-catalogue/tests/` candidates whose assertions sweep the assembled base or the explicitly loaded iRules view. Retain SHIPPED, the existing explicit layer loads, exact materialized-view checks and nonvacuous controls; do not infer that these fixtures cover every possible overlay. Extracted catalogue fixture parity remains unverified.
+R264-G30 groups six `tcl-catalogue/tests/` candidates whose assertions sweep the assembled base or the explicitly loaded iRules view. Retain SHIPPED, the existing explicit layer loads, exact materialized-view checks and nonvacuous controls; do not infer that these fixtures cover every possible overlay. Extracted catalogue fixture parity remains unverified.
 
 R264-G1 adds thirteen no-install intrinsic-catalogue candidates (12 a, 1 b). Preserve public ID, family, guard and version-axis checks; the hash case needs the named public digest rewrite and existing sha2 dependency verified. Later intrinsic/native-model ownership remains cross-inventory and does not add tests.
 
@@ -618,3 +623,23 @@ P4 did not relocate registry tests in dbce08557. In the taint surface survey, th
 The snapshot fixture trace supports detached registry candidates for the four private cache/interner checks and the public descriptor-coordinate collision check. Use one shared static synthetic descriptor where equality between independent nonempty stores matters, since snapshot keys encode descriptor addresses. The public coordinate collision test already inserts all the descriptors it asserts. Keep the private cold-cache and forced fingerprint checks owner-local, and preserve public hash/key, old-generation and result assertions. These fixture rewrites remain unexecuted.
 
 The cache retirement case has a public installed-harness plan using Arc and Weak ownership. Keep that case isolated so the refcounts are meaningful. The synthetic pruning case uses a detached store and stays beside the private pruning function. The epoch case separates real installation from a detached retirement sweep. Keep each historical baseline result pending replay.
+
+Keep the combined Expect profile membership assertion at `rust/tcl-registry-it/tests/it_3/registry_commands/dialect_membership.rs`. It verifies Expect and Tcl presence plus iRules exclusion in one registry profile. Retain the shipped fixture until a reduced provider set can reproduce all three controls. The Expect descriptor cases moved in P5 remain separate.
+
+R264-G40 groups four category-a registry query cases in `rust/tcl-registry-it/tests/it_2/profile_query_contracts.rs` using the shipped catalogue. The regex cases assert a generic public query over both Tcl and Jim. The other two keep the exact release/profile controls for numeral grammar and selected regsub option filtering. Provider data feeds the queries without adding a dependency to core.
+
+G30 includes the default Tk/idempotent-load check in `rust/tcl-catalogue/tests/shipped_set.rs`. G41 holds one b rewrite in `rust/tcl-dialect-tcl/tests/release_visibility.rs`. Replace the Tcl 9 command lookup with the same five directly constructed Tcl descriptors, then retain all version and F5 filter controls. The six existing library IDs pass both post-P5 modes. Planned fixture changes still need extraction replay.
+
+R264-G42 groups seven paired Tcl and oo::util descriptor assertions in `rust/tcl-registry-it/tests/oo_descriptor_pairs.rs`. The public `Surface::specs` inputs must expose the complete families and both rows for each duplicated name. Key selection by spelling, release gate and package. Neither provider needs to depend on the other. R264-G43 puts two oo::util-only checks in `rust/tcl-lib-oo-util/tests/member_descriptors.rs`. Both proposed targets use direct descriptor fixtures without a surface install. All nine existing direct-fixture unit IDs passed both post-P5 modes.
+
+Keep `qualified_spelling_inherits_the_bare_dialect_and_package_gate` held. It compares the order of a private family constructor with its derived sequence, as well as the public package and release gates. If there is no public ordered observation, record whether that private order has a production reader under item 499 and preserve the gate assertions independently.
+
+R264-G44 groups nine installed public registry contracts. The pinned C source and selected native hooks go to `rust/tcl-registry-it/tests/it_5/native_registration_contracts.rs`, completion and invocation facts to `rust/tcl-registry-it/tests/it_5/invocation_boundaries.rs`, and selected script timing to `rust/tcl-registry-it/tests/it_5/selected_script_timing.rs`. Retain the shipped fixture so Tcl/Jim selection, grammar flags and synthetic refusal controls can be compared in the same registry harness.
+
+R264-G45 proposes five tests in `rust/tcl-registry-it/tests/literal_fold_contracts.rs` without a command-surface install. Preserve both shared utility and registry adapter observations. The private lrange and split wrappers need the corresponding public Tcl descriptor's unversioned callback, since a version-selecting call can change portable output. Carry the local dictionary value fixture and explicit native dialect contexts.
+
+R264-G46 holds three special-variable checks for `rust/tcl-registry-it/tests/special_variable_routes.rs` with the final provider lookup. The current table is static. Keep the original provider/profile controls and verify whether the new collector needs SHIPPED. R264-G47 uses the public Tcl set descriptor and its handle recipe in `rust/tcl-dialect-tcl/tests/set_handle_binding.rs` without an install. R264-G48 keeps the installed zipfs lookup and both compiled release rosters in `rust/tcl-registry-it/tests/it_5/surface_rosters.rs`. All 19 current unit IDs pass the post-P5 baseline in both modes.
+
+R264-G49 retains three installed tests in `rust/tcl-registry-it/tests/it_4/value_transfers/`. Two check the public route from selected Tcl cell or dictionary descriptors to shared plan/evaluation results. The string range test also checks the installed command's declared semantics after its detached evaluation. Preserve the catalogue fixture until a narrower roster reproduces both halves. All three current IDs passed in both post-P5 modes.
+
+Keep the three independent body-role cases held for a provider-by-provider rewrite. The Tcl set/proc zero counts must accompany the fileutil positive count. The structural-body check covers TclOO, Snit and uri. The deferred-body check combines Tcl proc/immediate execution, the iRules when row and generic CommandSpec/SubCommand defaults. Their per-test rows record both the provider destinations and the original registry fixture. Retain the independent controls if split.

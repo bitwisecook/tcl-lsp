@@ -26,7 +26,7 @@ effects are `tcl diag --dialect f5-irules` runs on this tree.
 | `PLUGIN::disable`, `PLUGIN::enable` | no (measurement) | none | none found |
 | `PROFILE::httpclass` | no (measurement) | none | none found |
 | `accumulate`, `local_port`, `remote_port` | no (measurement) | none | none found |
-| `ip_addr` | not in the measurement's list; unchecked | none | unchecked |
+| `ip_addr` | yes (owner's 21.1 extract) | none | restored with a source (decision 3) |
 
 ## Rows with a specific source that 21.1 does not have (8)
 
@@ -78,7 +78,15 @@ procedure, the analyser should read that definition instead.
    `editors/vscode/snippets/tcl.code-snippets`. **Blocked:** the cited
    clouddocs pages redirect to the site root and no copy of the procedures'
    source was found; the owner is asked for it.
-3. **Removed** `ip_addr`.
+3. **`ip_addr` restored as a current command** (owner check, 2 December
+   2026). 21.1.0.1's TMM command table registers it with its own handler,
+   separate from `IP::addr`; the grammar is `ip_addr TYPE IP_ADDR`; the man
+   page and [F5's page](https://clouddocs.f5.com/api/irules/ip_addr.html)
+   say it returns the address of a tmm, tmm interface or localhost,
+   introduced in 12.1.0, valid in any event. The 21.1 checker refuses it in
+   `RULE_INIT`, so the row excludes that event. The earlier row's claim that
+   it was a deprecated alias of `IP::addr` was unfounded, and the quick fix
+   it implied would have rewritten a working command into a different one.
 4. **Added** `every_irules_spec_cites_a_specific_source`
    (`rust/tcl-registry/src/commands/irules/spec_runtime_test.rs`).
 

@@ -1,3 +1,4 @@
+# Current exact outcomes at fd474690124d7d832501538f39fc8fe01196e4ce: P1 value units: 2 ok/ok; P1 evaluator integration: 73 ok/ok; P2 native conformance: 1 FAILED/FAILED, 2 ok/ok; conditional formatter: 1 ok/ok. Installer removal and extracted API replay remain pending.
 # Additional rows record three evaluator integration candidates, one analyser client, one formatter candidate and seven non-counting SCCP client references; earlier counts describe the original 186-row census.
 # Item 280 module/test boundary inventory, checked against every source item in docs/design/compiler/crate-split/04-tcl-values.md.
 # Module-level code disposition follows that design; test scope is the subject of each test, not merely its source file.

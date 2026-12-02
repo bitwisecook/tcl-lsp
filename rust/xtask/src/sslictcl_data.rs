@@ -161,6 +161,22 @@ fn check(root: &Path, max_age_days: Option<u64>) -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+/// Whole 24-hour days from `then` to now.
+fn whole_days_since(then: Timestamp) -> Result<i32> {
+    let span = Span::try_from(Timestamp::now().duration_since(then))
+        .and_then(|span| {
+            span.round(
+                SpanRound::new()
+                    .largest(Unit::Day)
+                    .smallest(Unit::Day)
+                    .mode(RoundMode::Trunc)
+                    .days_are_24_hours(),
+            )
+        })
+        .context("measuring the source data's age")?;
+    Ok(span.get_days())
+}
+
 fn validate_manifest(root: &Path, manifest: &Value, max_age_days: Option<u64>) -> Result<()> {
     let object = manifest
         .as_object()
@@ -194,7 +210,7 @@ fn validate_manifest(root: &Path, manifest: &Value, max_age_days: Option<u64>) -
     }
     if let Some(max_age_days) = max_age_days {
         let oldest = oldest_retrieval.expect("sources is non-empty");
-        let age_days = source_age_days(oldest)?;
+        let age_days = whole_days_since(oldest)?;
         if i64::from(age_days) > i64::try_from(max_age_days).unwrap_or(i64::MAX) {
             bail!(
                 "SslicTcl source data is {age_days} days old (oldest retrieval {oldest}); refresh it with make update-source-data, or set SSLICTCL_SOURCE_DATA_WAIVER with a documented reason"
@@ -260,21 +276,6 @@ fn validate_manifest(root: &Path, manifest: &Value, max_age_days: Option<u64>) -
         }
     }
     Ok(())
-}
-
-fn source_age_days(oldest: Timestamp) -> Result<i32> {
-    let elapsed = Span::try_from(Timestamp::now().duration_since(oldest))
-        .and_then(|span| {
-            span.round(
-                SpanRound::new()
-                    .largest(Unit::Day)
-                    .smallest(Unit::Day)
-                    .mode(RoundMode::Trunc)
-                    .days_are_24_hours(),
-            )
-        })
-        .context("measuring the source data's age")?;
-    Ok(elapsed.get_days())
 }
 
 fn validate_schema(object: &serde_json::Map<String, Value>) -> Result<()> {

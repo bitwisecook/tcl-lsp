@@ -596,6 +596,7 @@ fn runtime_specs_5() -> Vec<CommandSpec> {
         super::ip__tos::spec(),
         super::ip__ttl::spec(),
         super::ip__version::spec(),
+        super::ip_addr::spec(),
         super::ip_protocol::spec(),
         super::ip_tos::spec(),
         super::ip_ttl::spec(),

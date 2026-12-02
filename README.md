@@ -2015,7 +2015,9 @@ in them:
 
 The default is `["git"]`. GitLab Workflow uses `gl-review` for merge-request
 views and `gitlab-remote` for remote files. Reload the desktop window after
-changing the setting. [Setup guide](docs/kcs/kcs-howto-highlight-tcl-in-git-and-review-views.md)
+changing the setting. The code-lens reference count still includes open
+views, because the server counts them before the client filters results.
+[Setup guide](docs/kcs/kcs-howto-highlight-tcl-in-git-and-review-views.md)
 · [VS Code screenshots](https://github.com/bitwisecook/tcl-lsp/pull/2550#screenshots)
 
 Neovim can also show semantic highlighting and hover in Fugitive and Diffview
