@@ -36,7 +36,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::io::Write;
+use std::io::{Read as _, Write};
 use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -58,16 +58,16 @@ pub struct NativeHost {
 }
 
 impl NativeHost {
-    /// A host with every native capability.
+    /// A host with every native capability but standard input ([`Self::with_stdin`]).
     #[must_use]
     pub fn new() -> Self {
         let env = NativeEnv::default();
         Self {
             clock: NativeClock,
-            stdio: NativeStdIo,
+            stdio: NativeStdIo { stdin: false },
             env: env.clone(),
             fs: NativeFs,
-            process: NativeProcess { env },
+            process: NativeProcess { env, stdin: false },
             allow_filesystem: true,
             allow_process: true,
         }
@@ -81,6 +81,16 @@ impl NativeHost {
             allow_process: false,
             ..Self::new()
         }
+    }
+
+    /// Attach the process's standard input: `stdin` reads it and pipelines
+    /// inherit it. Off by default, since an embedder's own stdin may carry a
+    /// protocol (the language server, MCP, the debugger); a shell turns it on.
+    #[must_use]
+    pub fn with_stdin(mut self) -> Self {
+        self.stdio.stdin = true;
+        self.process.stdin = true;
+        self
     }
 }
 
@@ -195,9 +205,23 @@ impl Clock for NativeClock {
     // timezone database, so local time equals UTC until a TZ-capable host wires it.
 }
 
-struct NativeStdIo;
+struct NativeStdIo {
+    stdin: bool,
+}
 
 impl StdIo for NativeStdIo {
+    fn read_stdin(&self, buf: &mut [u8]) -> Result<usize, HostError> {
+        if !self.stdin {
+            return Ok(0);
+        }
+        loop {
+            match std::io::stdin().read(buf) {
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                result => return result.map_err(|e| map_io(&e)),
+            }
+        }
+    }
+
     fn write_stdout(&self, bytes: &[u8]) {
         let _ = std::io::stdout().write_all(bytes);
     }
@@ -538,13 +562,14 @@ fn meta_from(m: &std::fs::Metadata) -> Metadata {
 /// [`NativeEnv`] overrides applied.
 struct NativeProcess {
     env: NativeEnv,
+    stdin: bool,
 }
 
-impl Process for NativeProcess {
-    fn run(&self, args: &[&str]) -> Result<ExecOutput, HostError> {
+impl NativeProcess {
+    fn spawn(&self, args: &[&str], stdin: std::process::Stdio) -> Result<ExecOutput, HostError> {
         let (cmd, rest) = args.split_first().ok_or(HostError::NotFound)?;
         let mut command = std::process::Command::new(cmd);
-        command.args(rest);
+        command.args(rest).stdin(stdin);
         for (key, value) in self.env.overrides.borrow().iter() {
             // A NUL cannot reach a child's environment: C's `environ` cuts
             // there, and `Command` would refuse to spawn at all.
@@ -556,12 +581,34 @@ impl Process for NativeProcess {
                 None => command.env_remove(key),
             };
         }
-        let output = command.output().map_err(|e| map_io(&e))?;
+        let child = command
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .map_err(|e| map_io(&e))?;
+        let pid = child.id();
+        let output = child.wait_with_output().map_err(|e| map_io(&e))?;
         Ok(ExecOutput {
+            pid,
             status: output.status.code().unwrap_or(-1),
             stdout: output.stdout,
             stderr: output.stderr,
         })
+    }
+}
+
+impl Process for NativeProcess {
+    fn run(&self, args: &[&str]) -> Result<ExecOutput, HostError> {
+        self.spawn(args, std::process::Stdio::null())
+    }
+
+    fn run_with_stdin(&self, args: &[&str]) -> Result<ExecOutput, HostError> {
+        let stdin = if self.stdin {
+            std::process::Stdio::inherit()
+        } else {
+            std::process::Stdio::null()
+        };
+        self.spawn(args, stdin)
     }
 }
 

@@ -44,11 +44,13 @@
 //! overflow.
 
 use std::io::{IsTerminal, Write};
+use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use tcl_compiler::compile_service::BytecodeCompileService;
 use tcl_dialect::TclVersion;
 use tcl_lexer::script_is_complete;
+use tcl_vm::host_native::NativeHost;
 use tcl_vm::{CompileService, Value, Vm};
 
 /// The `CompileService` the VM uses for runtime `eval` / command substitution
@@ -178,13 +180,22 @@ fn usage() {
 /// Build a VM with the compiler-backed `CompileService` and stdout host
 /// output, as `options` ask.
 fn new_vm(options: &Options) -> Vm {
-    build_vm(Box::new(Stdout), options)
+    let mut vm = Vm::with_output(Box::new(Stdout));
+    // `tclvm` is a shell: its `stdin` is the process's, as in `tclsh`.
+    vm.set_host(Rc::new(NativeHost::new().with_stdin()));
+    finish_vm(vm, options)
 }
 
 /// [`configure_vm`] over a fresh VM writing to `output`, with the `load` the
 /// options ask for.
+#[cfg(test)]
 fn build_vm(output: Box<dyn Write>, options: &Options) -> Vm {
-    let mut vm = configure_vm(Vm::with_output(output), options.version);
+    finish_vm(Vm::with_output(output), options)
+}
+
+/// [`configure_vm`], then the `load` the options ask for.
+fn finish_vm(vm: Vm, options: &Options) -> Vm {
+    let mut vm = configure_vm(vm, options.version);
     if options.static_extensions {
         link_static_extensions(&mut vm);
     }
@@ -324,9 +335,8 @@ fn run() -> i32 {
             run_script(&mut vm, &script)
         }
         Mode::Repl => {
-            let stdin = std::io::stdin();
             let mut out = std::io::stdout();
-            repl_loop(&mut new_vm(&options), &mut stdin.lock(), &mut out, true)
+            repl_loop(&mut new_vm(&options), &mut VmStdin, &mut out, true)
         }
         Mode::File { path, argv } => {
             let src = match std::fs::read_to_string(&path) {
@@ -343,15 +353,9 @@ fn run() -> i32 {
         Mode::Stdin => {
             // Like `tclsh`, read stdin a command at a time; only a terminal
             // gets prompts and has results echoed.
-            let stdin = std::io::stdin();
-            let interactive = stdin.is_terminal();
+            let interactive = std::io::stdin().is_terminal();
             let mut out = std::io::stdout();
-            repl_loop(
-                &mut new_vm(&options),
-                &mut stdin.lock(),
-                &mut out,
-                interactive,
-            )
+            repl_loop(&mut new_vm(&options), &mut VmStdin, &mut out, interactive)
         }
     }
 }
@@ -364,7 +368,31 @@ fn run() -> i32 {
 /// same VM, with no command active, as `Tcl_Main` evaluates them. When
 /// `interactive`, prompts (`% ` primary, `> ` continuation) and results go to
 /// `out`; errors go to stderr. Always returns 0 (EOF is a clean exit).
-fn repl_loop<R: std::io::BufRead, W: Write>(
+/// Where the REPL's command text comes from.
+trait LineSource {
+    /// Append the next line (newline included) to `line`; `false` at EOF.
+    fn next_line(&mut self, vm: &mut Vm, line: &mut String) -> bool;
+}
+
+impl<R: std::io::BufRead> LineSource for R {
+    fn next_line(&mut self, _vm: &mut Vm, line: &mut String) -> bool {
+        matches!(self.read_line(line), Ok(n) if n > 0)
+    }
+}
+
+/// The process stdin, read through the VM so a script's `gets stdin` shares
+/// the stream with the command reader, as in `Tcl_Main`.
+struct VmStdin;
+
+impl LineSource for VmStdin {
+    fn next_line(&mut self, vm: &mut Vm, line: &mut String) -> bool {
+        vm.read_stdin_line()
+            .map(|next| line.push_str(&next))
+            .is_some()
+    }
+}
+
+fn repl_loop<R: LineSource, W: Write>(
     vm: &mut Vm,
     reader: &mut R,
     out: &mut W,
@@ -382,9 +410,8 @@ fn repl_loop<R: std::io::BufRead, W: Write>(
     let mut line = String::new();
     loop {
         line.clear();
-        match reader.read_line(&mut line) {
-            Ok(0) | Err(_) => break, // EOF (Ctrl-D) or read error
-            Ok(_) => {}
+        if !reader.next_line(vm, &mut line) {
+            break; // EOF (Ctrl-D) or read error
         }
         buffer.push_str(&line);
 

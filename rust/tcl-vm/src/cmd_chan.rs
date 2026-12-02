@@ -20,11 +20,12 @@
 //! `seek`, `tell`, `fconfigure`, and channel-aware `puts`.
 //!
 //! Channels back onto the real filesystem (the test host). Read channels
-//! preload the file contents (test inputs are small); writable channels,
-//! read-write ones included, hold an `std::fs::File`. The predefined `stdin`/`stdout`/`stderr` are not
-//! stored in the channel table — they are handled by name: `stdout` follows the
-//! VM's captured output, `stderr` the process stderr, and `stdin` is always at
-//! end-of-file (non-interactive).
+//! preload the file contents (test inputs are small), and a read-only command
+//! pipeline (`open |cmd`) runs to completion and preloads its output; writable
+//! channels, read-write ones included, hold an `std::fs::File`. The predefined
+//! `stdin`/`stdout`/`stderr` are not stored in the channel table — they are
+//! handled by name: `stdout` follows the VM's captured output, `stderr` the
+//! process stderr, and `stdin` reads the host's standard input on demand.
 
 use std::fs::OpenOptions;
 use std::io::{Read as _, Seek as _, SeekFrom, Write as _};
@@ -34,18 +35,121 @@ use tcl_cmd_core::channel::{
     ChannelConfig, channel_output_error, config_list, config_value, encode_output,
     is_standard_channel, resolve_open_access_mode, set_config_value,
 };
+use tcl_platform::{ExecOutput, HostError};
 use tcl_runtime_api::Completion;
 
 use crate::command::{completion_from_tcl_error, err_with_code};
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 
+/// Buffered input with a byte cursor and C's end-of-file flag, which is set
+/// only once a read wanted more than the source had.
+#[derive(Default)]
+pub(crate) struct ReadBuf {
+    data: Vec<u8>,
+    pos: usize,
+    eof: bool,
+    /// Consumed bytes are dropped (standard input); a preloaded buffer keeps
+    /// them for `seek`.
+    streaming: bool,
+}
+
+/// Where a [`ReadBuf`] gets more bytes: appends to the vector and returns how
+/// many arrived, `0` at end-of-file.
+type Refill<'a> = &'a mut dyn FnMut(&mut Vec<u8>) -> Result<usize, HostError>;
+
+impl ReadBuf {
+    fn preloaded(data: Vec<u8>) -> Self {
+        Self {
+            data,
+            ..Self::default()
+        }
+    }
+
+    pub(crate) fn streaming() -> Self {
+        Self {
+            streaming: true,
+            ..Self::default()
+        }
+    }
+
+    fn refill(&mut self, more: Refill<'_>) -> Result<bool, HostError> {
+        if self.streaming && self.pos > 0 {
+            self.data.drain(..self.pos);
+            self.pos = 0;
+        }
+        let read = more(&mut self.data)?;
+        self.eof = read == 0;
+        Ok(read > 0)
+    }
+
+    /// The next line, its newline kept only when `keep_newline`; `None` when
+    /// the source is exhausted.
+    fn line(&mut self, more: Refill<'_>, keep_newline: bool) -> Result<Option<Vec<u8>>, HostError> {
+        let mut scanned = self.pos;
+        loop {
+            if let Some(i) = self.data[scanned..].iter().position(|&b| b == b'\n') {
+                let end = scanned + i;
+                let line = self.data[self.pos..end + usize::from(keep_newline)].to_vec();
+                self.pos = end + 1;
+                return Ok(Some(line));
+            }
+            scanned = self.data.len() - self.pos;
+            if !self.refill(more)? {
+                let line = self.data[self.pos..].to_vec();
+                self.pos = self.data.len();
+                return Ok((!line.is_empty()).then_some(line));
+            }
+            scanned += self.pos;
+        }
+    }
+
+    /// Up to `count` bytes (everything left for `None`).
+    fn take(&mut self, count: Option<usize>, more: Refill<'_>) -> Result<Vec<u8>, HostError> {
+        while count.is_none_or(|n| self.data.len() - self.pos < n) {
+            if !self.refill(more)? {
+                break;
+            }
+        }
+        let end = count.map_or(self.data.len(), |n| (self.pos + n).min(self.data.len()));
+        let bytes = self.data[self.pos..end].to_vec();
+        self.pos = end;
+        Ok(bytes)
+    }
+}
+
+/// Read standard input through the host, keeping the buffer on the VM so every
+/// interpreter shares it.
+fn with_stdin<T>(
+    vm: &mut Vm,
+    op: impl FnOnce(&mut ReadBuf, Refill<'_>) -> Result<T, HostError>,
+) -> Result<T, HostError> {
+    let host = vm.host_rc();
+    let mut more = |data: &mut Vec<u8>| {
+        let mut chunk = [0u8; 4096];
+        let read = host.stdio().read_stdin(&mut chunk)?;
+        data.extend_from_slice(&chunk[..read]);
+        Ok(read)
+    };
+    op(&mut vm.stdin, &mut more)
+}
+
+/// The next line of standard input, newline included — how `Tcl_Main` reads a
+/// piped script, sharing the buffer with the script's own `gets stdin`.
+pub(crate) fn stdin_script_line(vm: &mut Vm) -> Option<String> {
+    with_stdin(vm, |buf, more| buf.line(more, true))
+        .ok()
+        .flatten()
+        .map(|line| String::from_utf8_lossy(&line).into_owned())
+}
+
 /// An open file channel.
 pub(crate) enum Channel {
-    /// A readable channel: whole-file contents with a byte cursor.
+    /// A readable channel: whole-file contents, or a finished pipeline's
+    /// output together with how the pipeline ended (reported by `close`).
     Read {
-        data: Vec<u8>,
-        pos: usize,
+        buf: ReadBuf,
+        pipeline: Option<ExecOutput>,
         config: ChannelConfig,
     },
     /// A writable channel over the file itself; `readable` for the read-write
@@ -87,7 +191,8 @@ pub(crate) fn register(vm: &mut Vm) {
 }
 
 /// `open fileName ?access?` — supports the common access strings
-/// (`r r+ w w+ a a+`). Pipes (`|cmd`) and serial ports are unsupported.
+/// (`r r+ w w+ a a+`) and read-only single-command pipelines (`|cmd ?arg …?`).
+/// Writable pipelines, redirections and serial ports are unsupported.
 fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let (name, mode) = match args {
         [n] => (n.to_str().to_string(), "r".to_string()),
@@ -96,9 +201,6 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         [n, m, _perm] => (n.to_str().to_string(), m.to_str().to_string()),
         _ => return err("wrong # args: should be \"open fileName ?access? ?permissions?\""),
     };
-    if name.starts_with('|') {
-        return err("command pipelines are not supported");
-    }
     let m = mode.trim();
     let version = vm.runtime_version();
     let access = match resolve_open_access_mode(version, m) {
@@ -107,12 +209,19 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     };
     let config = ChannelConfig::for_open_access(version, vm.system_encoding(), access);
 
+    if let Some(pipeline) = name.strip_prefix('|') {
+        if access.is_writable() {
+            return err("command pipelines open for writing are not supported");
+        }
+        return open_pipeline(vm, pipeline, config);
+    }
+
     if access.is_readable() && !access.is_writable() {
         match std::fs::read(&name) {
             Ok(data) => {
                 let id = vm.add_channel(Channel::Read {
-                    data,
-                    pos: 0,
+                    buf: ReadBuf::preloaded(data),
+                    pipeline: None,
                     config,
                 });
                 ok(Value::string(id))
@@ -149,6 +258,71 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
+/// Run a read-only pipeline to completion; its output becomes the channel's
+/// contents and its exit status and stderr wait for `close`.
+fn open_pipeline(vm: &mut Vm, pipeline: &str, config: ChannelConfig) -> Completion<Value> {
+    let words = match Value::string(pipeline).as_list() {
+        Ok(words) => words
+            .iter()
+            .map(|w| w.to_str().to_string())
+            .collect::<Vec<_>>(),
+        Err(error) => return completion_from_tcl_error(error),
+    };
+    if words
+        .iter()
+        .any(|w| w == "|" || w == "|&" || w.starts_with(['<', '>']) || w.starts_with("2>"))
+    {
+        return err("command pipeline stages and redirections are not supported");
+    }
+    let Some(program) = words.first() else {
+        return err("illegal use of | or |& in command");
+    };
+    let host = vm.host_rc();
+    let Some(process) = host.process() else {
+        return err(
+            "command pipelines are not available: this platform provides no subprocess support",
+        );
+    };
+    let args: Vec<&str> = words.iter().map(String::as_str).collect();
+    match process.run_with_stdin(&args) {
+        Ok(mut output) => {
+            let data = std::mem::take(&mut output.stdout);
+            let id = vm.add_channel(Channel::Read {
+                buf: ReadBuf::preloaded(data),
+                pipeline: Some(output),
+                config,
+            });
+            ok(Value::string(id))
+        }
+        Err(error) => err(format!(
+            "couldn't execute \"{program}\": {}",
+            error.reason()
+        )),
+    }
+}
+
+/// `close`'s verdict on a finished pipeline: C reports its stderr text as the
+/// error, else a non-zero exit as `child process exited abnormally`.
+fn close_pipeline(output: &ExecOutput) -> Completion<Value> {
+    let code =
+        (output.status != 0).then(|| format!("CHILDSTATUS {} {}", output.pid, output.status));
+    let mut stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+    if stderr.ends_with('\n') {
+        stderr.pop();
+    }
+    let message = if !output.stderr.is_empty() {
+        stderr
+    } else if code.is_some() {
+        "child process exited abnormally".to_string()
+    } else {
+        return ok(Value::empty());
+    };
+    match code {
+        Some(code) => err_with_code(message, &code),
+        None => err(message),
+    }
+}
+
 fn io_reason(e: &std::io::Error) -> String {
     match e.kind() {
         std::io::ErrorKind::NotFound => "no such file or directory".to_string(),
@@ -165,10 +339,13 @@ fn cmd_close(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if is_std(&id) {
         return ok(Value::empty());
     }
-    if vm.remove_channel(&id) {
-        ok(Value::empty())
-    } else {
-        err(format!("can not find channel named \"{id}\""))
+    match vm.remove_channel(&id) {
+        Some(Channel::Read {
+            pipeline: Some(output),
+            ..
+        }) => close_pipeline(&output),
+        Some(_) => ok(Value::empty()),
+        None => err(format!("can not find channel named \"{id}\"")),
     }
 }
 
@@ -224,43 +401,26 @@ fn cmd_gets(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if id == "stdout" || id == "stderr" {
         return not_readable(&id);
     }
-    if is_std(&id) {
-        // stdin is non-interactive: immediate EOF.
-        return match var {
-            Some(name) => {
-                if let Err(c) = vm.set_var(&name, Value::string("")) {
-                    return c;
-                }
-                ok(Value::int(-1))
+    let line = if id == "stdin" {
+        with_stdin(vm, |buf, more| buf.line(more, false)).map_err(|e| e.reason())
+    } else {
+        match vm.channel_mut(&id) {
+            Some(Channel::Read { buf, .. }) => {
+                buf.line(&mut |_| Ok(0), false).map_err(|e| e.reason())
             }
-            None => ok(Value::string("")),
-        };
-    }
-    let line = match vm.channel_mut(&id) {
-        Some(Channel::Read { data, pos, .. }) => {
-            if *pos >= data.len() {
-                None
-            } else {
-                let start = *pos;
-                let mut end = start;
-                while end < data.len() && data[end] != b'\n' {
-                    end += 1;
-                }
-                *pos = if end < data.len() { end + 1 } else { end };
-                Some(data[start..end].to_vec())
-            }
+            Some(Channel::Write {
+                file,
+                readable: true,
+                eof,
+                ..
+            }) => read_file_line(file, eof).map_err(|e| io_reason(&e)),
+            Some(Channel::Write { .. }) => return not_readable(&id),
+            None => return err(format!("can not find channel named \"{id}\"")),
         }
-        Some(Channel::Write {
-            file,
-            readable: true,
-            eof,
-            ..
-        }) => match read_file_line(file, eof) {
-            Ok(line) => line,
-            Err(e) => return err(format!("error reading \"{id}\": {}", io_reason(&e))),
-        },
-        Some(Channel::Write { .. }) => return not_readable(&id),
-        None => return err(format!("can not find channel named \"{id}\"")),
+    };
+    let line = match line {
+        Ok(line) => line,
+        Err(reason) => return err(format!("error reading \"{id}\": {reason}")),
     };
     // Strip a trailing CR for CRLF inputs.
     let line = line.map(|mut bytes| {
@@ -327,18 +487,22 @@ fn cmd_read(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             }
         },
     };
-    let bytes = match vm.channel_mut(&id) {
-        Some(Channel::Read { data, pos, .. }) => {
-            let start = *pos;
-            let end = count.map_or(data.len(), |n| start.saturating_add(n).min(data.len()));
-            *pos = end;
-            data[start..end].to_vec()
+    let bytes = if id == "stdin" {
+        with_stdin(vm, |buf, more| buf.take(count, more)).map_err(|e| e.reason())
+    } else {
+        match vm.channel_mut(&id) {
+            Some(Channel::Read { buf, .. }) => {
+                buf.take(count, &mut |_| Ok(0)).map_err(|e| e.reason())
+            }
+            Some(Channel::Write { file, eof, .. }) => {
+                read_file(file, eof, count).map_err(|e| io_reason(&e))
+            }
+            None => Ok(Vec::new()),
         }
-        Some(Channel::Write { file, eof, .. }) => match read_file(file, eof, count) {
-            Ok(bytes) => bytes,
-            Err(e) => return err(format!("error reading \"{id}\": {}", io_reason(&e))),
-        },
-        None => Vec::new(),
+    };
+    let bytes = match bytes {
+        Ok(bytes) => bytes,
+        Err(reason) => return err(format!("error reading \"{id}\": {reason}")),
     };
     let mut bytes = &bytes[..];
     if nonewline && bytes.last() == Some(&b'\n') {
@@ -352,11 +516,14 @@ fn cmd_eof(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return err("wrong # args: should be \"eof channelId\"");
     };
     let id = chan.to_str();
+    if &*id == "stdin" {
+        return ok(Value::bool(vm.stdin.eof));
+    }
     if is_std(&id) {
-        return ok(Value::bool(&*id == "stdin"));
+        return ok(Value::bool(false));
     }
     match vm.channel_mut(&id) {
-        Some(Channel::Read { data, pos, .. }) => ok(Value::bool(*pos >= data.len())),
+        Some(Channel::Read { buf, .. }) => ok(Value::bool(buf.eof)),
         Some(Channel::Write { eof, .. }) => ok(Value::bool(*eof)),
         None => err(format!("can not find channel named \"{id}\"")),
     }
@@ -386,7 +553,9 @@ fn cmd_tell(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     };
     let id = chan.to_str();
     match vm.channel_mut(&id) {
-        Some(Channel::Read { pos, .. }) => ok(Value::int(i64::try_from(*pos).unwrap_or(i64::MAX))),
+        Some(Channel::Read { buf, .. }) => {
+            ok(Value::int(i64::try_from(buf.pos).unwrap_or(i64::MAX)))
+        }
         Some(Channel::Write { file, .. }) => ok(Value::int(
             file.stream_position()
                 .map_or(-1, |pos| i64::try_from(pos).unwrap_or(i64::MAX)),
@@ -421,16 +590,17 @@ fn cmd_seek(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Some(Err(error)) => return vm.cmd_error(error),
     };
     match vm.channel_mut(&id) {
-        Some(Channel::Read { data, pos, .. }) => {
+        Some(Channel::Read { buf, .. }) => {
             let base = match origin {
-                1 => i64::try_from(*pos).unwrap_or(0),
-                2 => i64::try_from(data.len()).unwrap_or(0),
+                1 => i64::try_from(buf.pos).unwrap_or(0),
+                2 => i64::try_from(buf.data.len()).unwrap_or(0),
                 _ => 0,
             };
             let np = base
                 .saturating_add(offset)
-                .clamp(0, i64::try_from(data.len()).unwrap_or(i64::MAX));
-            *pos = usize::try_from(np).unwrap_or(0);
+                .clamp(0, i64::try_from(buf.data.len()).unwrap_or(i64::MAX));
+            buf.pos = usize::try_from(np).unwrap_or(0);
+            buf.eof = false;
         }
         Some(Channel::Write { file, eof, .. }) => {
             let from = match origin {

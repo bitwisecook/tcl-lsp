@@ -538,6 +538,9 @@ pub struct Vm {
     /// Mutable standard-channel handles shared by every interpreter in this
     /// VM, just like the process-wide handles in C Tcl.
     pub(crate) standard_channels: RefCell<tcl_cmd_core::channel::StandardChannelConfigs>,
+    /// Standard input read so far and not yet consumed, shared like the
+    /// process-wide `stdin` handle in C Tcl.
+    pub(crate) stdin: crate::cmd_chan::ReadBuf,
     /// Mutable `encoding system` state shared by the interpreter tree. The
     /// host supplies its initial value; changing it affects only channels
     /// opened afterwards.
@@ -2208,6 +2211,7 @@ impl Vm {
             }],
             activation_depth: 0,
             standard_channels,
+            stdin: crate::cmd_chan::ReadBuf::streaming(),
             system_encoding,
             alias_backrefs: Vec::new(),
             precision: 0,
@@ -13199,6 +13203,13 @@ impl Vm {
         }
     }
 
+    /// The next line of the host's standard input (newline included), or
+    /// `None` at end-of-file: a driver reading its script from stdin must read
+    /// it here, so the script's own `gets stdin` continues from the same place.
+    pub fn read_stdin_line(&mut self) -> Option<String> {
+        crate::cmd_chan::stdin_script_line(self)
+    }
+
     /// Register a freshly opened channel, returning its minted id (`file3`, …).
     pub(crate) fn add_channel(&mut self, chan: crate::cmd_chan::Channel) -> String {
         let id = format!("file{}", self.chan_counter);
@@ -13219,8 +13230,8 @@ impl Vm {
     }
 
     /// Close and drop a channel by id, returning `true` if it existed.
-    pub(crate) fn remove_channel(&mut self, id: &str) -> bool {
-        self.channels.remove(id).is_some()
+    pub(crate) fn remove_channel(&mut self, id: &str) -> Option<crate::cmd_chan::Channel> {
+        self.channels.remove(id)
     }
 
     /// Register a user procedure under its canonical (namespace-qualified)

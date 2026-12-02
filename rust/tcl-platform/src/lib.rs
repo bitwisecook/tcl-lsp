@@ -164,6 +164,8 @@ pub struct Metadata {
 /// The output of a finished subprocess ([`Process::run`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExecOutput {
+    /// The child's process id (`CHILDSTATUS pid …`); `0` where unknown.
+    pub pid: u32,
     /// The process exit status.
     pub status: i32,
     /// Captured standard output.
@@ -305,6 +307,12 @@ pub trait StdIo {
     fn flush_stdout(&self) {}
     /// Flush buffered standard error (`flush stderr`). Defaults to a no-op.
     fn flush_stderr(&self) {}
+    /// Read up to `buf.len()` bytes of standard input, blocking until some
+    /// arrive; `Ok(0)` is end-of-file. Defaults to an empty standard input for
+    /// a host with none (the browser, or one whose stdin carries a protocol).
+    fn read_stdin(&self, _buf: &mut [u8]) -> Result<usize, HostError> {
+        Ok(0)
+    }
 }
 
 /// Environment variables and the working directory (`env`, `pwd`, `cd`).
@@ -346,6 +354,11 @@ pub trait Sockets {}
 pub trait Process {
     /// Run `args[0]` with `args[1..]`, capturing output to completion.
     fn run(&self, args: &[&str]) -> Result<ExecOutput, HostError>;
+    /// As [`Process::run`], but the child inherits the host's standard input
+    /// when the host has one (`open |cmd`). Defaults to [`Process::run`].
+    fn run_with_stdin(&self, args: &[&str]) -> Result<ExecOutput, HostError> {
+        self.run(args)
+    }
 }
 
 /// The host environment a Tcl runtime executes in: the aggregate of the
