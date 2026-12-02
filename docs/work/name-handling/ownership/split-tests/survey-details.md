@@ -118,8 +118,7 @@ item 264 extraction design assigns the F5 build, execution, and command rows
 to distinct owners and defers that crate. Use item 264's explicit row owners
 for this partition. [Registry extraction design](../../../../design/registry/registry-split/03-extract-crates.md)
 
- For item 293, the
-F5 source-event helper test reads the registry through its fixture; the two
+For item 293, the F5 source-event helper test reads the registry through its fixture; the two
 flow-helper tests do not show that dependency in the focused runs. All three
 have exact candidate homes and fixture limits. See the [F5 ledger](../split-tests-f5-explain-293-tests.tsv).
 

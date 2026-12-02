@@ -3,7 +3,7 @@
 **Registry P1 update:** commit `3f105947a` moved the catalogue install path and registry integration targets and removed the process-wide test fallback. The package counts and paths below are pre-P1 candidates, not a current census. See [P1 reconciliation](registry-p1-reconciliation.md) before using them.
 
 
-In the pre-P1 package snapshot, 2,354 tests were inventoried. Of those, 2,259 were in 510 candidate packages and 95 were outside them. The per-test ledger contains 2,358 historical census entries. See the [P4](registry-p4-delta.tsv) and [P5](registry-p5-delta.tsv) location deltas for landed tests and one new P4 catalogue check. Use the execution-group IDs in that ledger for current counts. Three larger execution packages are summarised below. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+In the pre-P1 package snapshot, 2,354 tests were inventoried. Of those, 2,259 were in 510 candidate packages and 95 were outside them. The per-test ledger contains 2,358 historical census entries. See the [P4](registry-p4-delta.tsv) and [P5](registry-p5-delta.tsv) location deltas for landed tests and one new P4 catalogue check. Use the execution-group IDs in that ledger for current counts. Execution packages are summarised below. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 ### Execution packages
 
@@ -12,8 +12,11 @@ The per-test execution-group field carries at most one of the following package 
 | Package | Counts | Proposed harness and fixture |
 |---|---:|---|
 | R264-CORE1 | 350 (338 a, 11 b, 1 b?) | Core unit and doctest fixtures plus the existing no-install integration entries in G1. Use registry-it for the external tests, and keep private owner fixtures local. |
-| R264-REG1 | 388 (360 a, 28 b) | Registry-it. Reuse recorded harness modules, and isolate each named install from the full shipped fixture. Includes G11–G13 and the single-destination public candidates from G3 and other rows. |
-| R264-TCL1 | 438 (319 a, 113 b, 6 b?) | Tcl surface owner units and tcl-dialect-tcl-it. Includes G2/G4 and single-destination public or public-rewrite rows with explicit Tcl surface paths. |
+| R264-REG1 | 477 (440 a, 37 b) | Registry-it. Reuse recorded harness modules, and isolate each named install from the full shipped fixture. Includes G11–G13 and the single-destination public candidates from G3 and other rows. |
+| R264-TCL1 | 481 (352 a, 123 b, 6 b?) | Tcl surface owner units and tcl-dialect-tcl-it. Includes G2/G4 and single-destination public or public-rewrite rows with explicit Tcl surface paths. |
+| R264-CAT1 | 50 (46 a, 4 b) | Catalogue tests at their exact recorded test paths. Keep separate binaries for different process-wide installs. |
+
+The added rows have a single recorded integration test path and category a or b. Existing case-specific fixture and public-export conditions still apply. REG1 adds 89 registry-it rows and TCL1 adds 43 Tcl integration rows. CAT1 groups 50 catalogue-only rows. Smaller G cohorts remain listed below and no existing execution-group membership was replaced.
 
 Keep each test’s recorded minimum surface or shipped-catalogue setup. Tests with different installed surface lists need distinct processes. Pending fixture, visibility and baseline checks remain in the source rows.
 
