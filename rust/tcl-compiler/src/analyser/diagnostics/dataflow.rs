@@ -655,6 +655,9 @@ file; this call falls through to the 'unknown' handler."
             }) {
                 continue;
             }
+            if crate::optimiser::elimination::store_observed_outside_ssa(fu, var) {
+                continue;
+            }
             // Suppress dead stores in SCCP-unreachable blocks —
             // O107 already reports the whole block as dead, and
             // re-flagging individual stores inside it adds noise.
@@ -922,6 +925,9 @@ file; this call falls through to the 'unknown' handler."
                 continue;
             }
             if observed_by_unseen_calls.contains(var.as_str()) {
+                continue;
+            }
+            if crate::optimiser::elimination::store_observed_outside_ssa(fu, var) {
                 continue;
             }
             // A synthetic may-def (base refresh / element fan) is not a

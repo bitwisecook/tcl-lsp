@@ -1062,17 +1062,6 @@ fn emit_dead_stores_and_unused(
         crate::place_bridge::element_writes_observed_by_reads(&fu.cfg, &fu.name, reg)
     });
 
-    // Bases this function writes an element of. A scalar store to such a
-    // base is observed by the element store, which raises while the
-    // variable is a scalar (`set y 0; set y(c) 3`); deleting the scalar
-    // store would remove that error (#2350, #2351).
-    let element_written_bases: HashSet<&str> = fu
-        .def_use
-        .chains
-        .keys()
-        .filter_map(|(var, _)| var.split_once('(').map(|(base, _)| base))
-        .collect();
-
     // Collect one DseEntry per dead chain then sort + emit.
     let mut entries: Vec<DseEntry> = Vec::new();
 
@@ -1132,7 +1121,7 @@ fn emit_dead_stores_and_unused(
         {
             continue;
         }
-        if !var.contains('(') && element_written_bases.contains(var.as_str()) {
+        if store_observed_outside_ssa(fu, var) {
             continue;
         }
         // Traced anywhere in the module, under the canonical `::`-stripped
@@ -1176,6 +1165,20 @@ fn emit_dead_stores_and_unused(
     }
 
     emit_dse_entries(ctx, fu, entries)
+}
+
+/// Whether a store to `var` is observed in a way the SSA records no use for:
+/// the empty name's by-name reads (`[set {}]`, #2260), and a scalar a later
+/// element store of the same base observes, since that store raises while
+/// the name is a scalar (`set y 0; set y(c) 3`, #2350, #2351).
+pub(crate) fn store_observed_outside_ssa(fu: &FunctionUnit, var: &str) -> bool {
+    crate::naming::normalise_var_name(var).is_empty()
+        || (!var.contains('(')
+            && fu
+                .def_use
+                .chains
+                .keys()
+                .any(|(other, _)| other.split_once('(').is_some_and(|(base, _)| base == var)))
 }
 
 /// Whether the store `chain` defines is one the name-level SSA cannot call
@@ -2099,6 +2102,13 @@ pub(crate) fn scan_scope_aliases(
                 for i in crate::var_scoping::scope_alias_local_indices(registry, command, args) {
                     if let Some(a) = args.get(i) {
                         aliases.insert(a.clone());
+                        // `variable ::cfg` / `global ::ns::cfg` bind the
+                        // local tail `cfg` (#2412).
+                        if let Some((_, tail)) = a.rsplit_once("::")
+                            && !tail.is_empty()
+                        {
+                            aliases.insert(tail.to_owned());
+                        }
                     }
                 }
                 // A dynamic `$`-target names no static local and is skipped;
