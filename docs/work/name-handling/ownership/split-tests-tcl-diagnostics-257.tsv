@@ -1,3 +1,4 @@
+# Exact current compiler-it it_3 P02 false-positive join at fecfa50d5: 576 matched rows, including all 115 G5 combined-absence cases. Historical fields and proposed targets are unchanged. See split-tests/diagnostics-it3-fp-baseline.tsv.
 # Snapshot warning: e5779829 changed P04 source locations after this census. Twenty-three per-test rows no longer have their named function at the recorded compiler path; see the per-test ledger before using source counts or moves.
 # Historical fate review: ninety of the 98 unmatched old identities are now traced to eighty-two completed deletions and eight renamed/trimmed tests; none is a duplicate move.
 # Per-test reconciliation: 564 current source (115 a, 109 b?, 340 ?); 3032 relocated exact-name (196 a, 1034 b, 956 b?, 204 ?, 642 unreviewed P04); 10 relocated current unmatched (10 b?, baselines unestablished); 98 historical unlocated (not current). Categories describe evidence, not unique crate assignments.
