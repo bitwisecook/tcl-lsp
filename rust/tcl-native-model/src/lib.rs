@@ -40,6 +40,7 @@ pub mod native_binary_usage;
 pub mod native_binary_value;
 pub mod native_boolean_truth;
 pub mod native_bytecode;
+pub mod native_channel_options;
 pub mod native_clock;
 pub mod native_command_creation;
 pub mod native_command_literal;
@@ -56,6 +57,7 @@ pub mod native_error_log;
 pub mod native_error_objects;
 pub mod native_eval_object;
 pub mod native_event;
+pub mod native_exec_options;
 pub mod native_expression_error;
 pub mod native_index_lookup;
 /// Independent native info version-reporting sources.
@@ -65,6 +67,7 @@ pub mod native_interpreter_options;
 /// Jim Enum and immediate-string original cache recipes.
 pub mod native_jim_enum;
 pub mod native_jim_exists;
+pub mod native_jim_info;
 pub mod native_jim_local;
 /// Selected variable-table hash and entry-order policy.
 pub mod native_jim_lookup;
@@ -88,6 +91,7 @@ pub mod native_scripted_distribution;
 pub mod native_string_length;
 pub mod native_string_materialization;
 pub mod native_tcloo_bootstrap;
+pub mod native_tcloo_info;
 pub mod native_tcloo_method_cache;
 pub mod native_tcloo_method_definition;
 pub mod native_unset_options;

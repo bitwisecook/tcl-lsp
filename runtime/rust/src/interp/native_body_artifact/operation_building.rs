@@ -80,9 +80,9 @@ impl Builder<'_> {
                 .as_ref()
                 .expect("actual ensemble configuration");
             let selector =
-                tcl_registry::native_ensemble::original_ensemble_selector(&captured, dialect)
+                tcl_native_model::native_ensemble::original_ensemble_selector(&captured, dialect)
                     .map_err(|_| unavailable("native original ensemble selector geometry"))?;
-            let selection = tcl_registry::native_ensemble::select_worker_from_original_target(
+            let selection = tcl_native_model::native_ensemble::select_worker_from_original_target(
                 configuration,
                 selector.as_ref().and_then(|word| word.literal.as_deref()),
                 selector.as_ref().map(|word| word.shape),
@@ -135,7 +135,7 @@ impl Builder<'_> {
                     },
                     prerequisite,
                     |ensemble, configuration, member, shape| {
-                        tcl_registry::native_ensemble::select_worker_from_original_target(
+                        tcl_native_model::native_ensemble::select_worker_from_original_target(
                             configuration,
                             member,
                             shape,

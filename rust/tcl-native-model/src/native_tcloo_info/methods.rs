@@ -22,68 +22,14 @@ use super::{
     CmdError, InfoOoEnsembleKind, InvocationDialect, NativeStringProtocol,
     NativeTclooVariableInfoProtocol, TclVersion,
 };
-use crate::prelude::{ArgValue, OptionSpec, OptionValue};
 use tcl_cmd_core::prefix::OptionTable;
 
-const SCOPE_VALUES: [ArgValue; 3] = [
-    ArgValue {
-        value: "private",
-        detail: "Only true-private local methods.",
-        ..ArgValue::DEFAULT
-    },
-    ArgValue {
-        value: "public",
-        detail: "Only exported local methods.",
-        ..ArgValue::DEFAULT
-    },
-    ArgValue {
-        value: "unexported",
-        detail: "Only ordinary unexported local methods.",
-        ..ArgValue::DEFAULT
-    },
-];
-
-/// The same release-filtered catalogue used by the native option table.
-pub const METHOD_INFO_OPTIONS: [OptionSpec; 4] = [
-    OptionSpec {
-        name: "-all",
-        detail: "Include inherited methods unless an explicit scope is selected.",
-        ..OptionSpec::DEFAULT
-    },
-    OptionSpec {
-        name: "-localprivate",
-        detail: "Select the native direct-instance private method flag.",
-        ..OptionSpec::DEFAULT
-    },
-    OptionSpec {
-        name: "-private",
-        detail: "Include unexported methods; this does not expose true-private methods.",
-        ..OptionSpec::DEFAULT
-    },
-    OptionSpec {
-        name: "-scope",
-        value: OptionValue::enumerated(&SCOPE_VALUES, true, "scope"),
-        detail: "Select exactly one local method visibility class.",
-        surface: Some(tcl_dialect::model::SpecSurface::TCL90_PLUS),
-        ..OptionSpec::DEFAULT
-    },
-];
-const LEGACY_NAMES: [&str; 3] = [
-    METHOD_INFO_OPTIONS[0].name,
-    METHOD_INFO_OPTIONS[1].name,
-    METHOD_INFO_OPTIONS[2].name,
-];
-const MODERN_NAMES: [&str; 4] = [
-    METHOD_INFO_OPTIONS[0].name,
-    METHOD_INFO_OPTIONS[1].name,
-    METHOD_INFO_OPTIONS[2].name,
-    METHOD_INFO_OPTIONS[3].name,
-];
-const SCOPES: [&str; 3] = [
-    SCOPE_VALUES[0].value,
-    SCOPE_VALUES[1].value,
-    SCOPE_VALUES[2].value,
-];
+/// The method-info option names before Tcl 9.0's `-scope`.
+pub const METHOD_INFO_LEGACY_NAMES: [&str; 3] = ["-all", "-localprivate", "-private"];
+/// The method-info option names from Tcl 9.0.
+pub const METHOD_INFO_MODERN_NAMES: [&str; 4] = ["-all", "-localprivate", "-private", "-scope"];
+/// The `-scope` values, in the native table's order.
+pub const METHOD_INFO_SCOPES: [&str; 3] = ["private", "public", "unexported"];
 
 /// Release-selected method enumeration options, without an OO target grant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -120,9 +66,9 @@ impl NativeTclooMethodInfoProtocol {
         OptionTable::abbreviating(
             "option",
             if self.version >= TclVersion::V9_0 {
-                &MODERN_NAMES
+                &METHOD_INFO_MODERN_NAMES
             } else {
-                &LEGACY_NAMES
+                &METHOD_INFO_LEGACY_NAMES
             },
         )
     }
@@ -140,7 +86,7 @@ impl NativeTclooMethodInfoProtocol {
     ) -> Result<NativeTclooMethodInfoSelection, CmdError> {
         self.parse_with(args.len(), |index, scope| {
             let table = if scope {
-                OptionTable::abbreviating("scope", &SCOPES)
+                OptionTable::abbreviating("scope", &METHOD_INFO_SCOPES)
             } else {
                 self.options()
             };
@@ -241,7 +187,7 @@ mod tests {
             NativeTclooMethodInfoProtocol::select(InvocationDialect::for_version(version)).unwrap();
         selected.parse_with(args.len(), |i, scope| {
             let table = if scope {
-                OptionTable::abbreviating("scope", &SCOPES)
+                OptionTable::abbreviating("scope", &METHOD_INFO_SCOPES)
             } else {
                 selected.options()
             };

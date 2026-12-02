@@ -20,6 +20,7 @@
 
 use tcl_cmd_core::{CmdError, platform::ExecSwitch, prefix::OptionTable};
 use tcl_dialect::{DialectProfile, TclVersion, model::SpecSurface};
+use tcl_native_model::native_exec_options::exec_switch;
 
 /// Resolve one leading `exec` word to its switch under `profile`, from the
 /// switches this spec makes available there, matched exactly as C's
@@ -50,10 +51,5 @@ pub fn resolve_exec_switch(
         "option"
     };
     let index = OptionTable::exact_only(noun, &available).index_of_in(word.as_bytes(), release)?;
-    Ok(match available[index] {
-        "-ignorestderr" => ExecSwitch::IgnoreStderr,
-        "-keepnewline" => ExecSwitch::KeepNewline,
-        "-encoding" => ExecSwitch::Encoding,
-        _ => ExecSwitch::EndOfSwitches,
-    })
+    Ok(exec_switch(available[index]))
 }

@@ -45,7 +45,7 @@
 //! [`TclVersion::dialect_profile_name`]: tcl_dialect::TclVersion::dialect_profile_name
 
 use std::sync::{Mutex, OnceLock};
-use tcl_registry::native_jim_info::JimInfoDialect;
+use tcl_registry::JimInfoDialect;
 
 use tcl_dialect::model::SurfaceQuery;
 use tcl_dialect::DialectProfile;

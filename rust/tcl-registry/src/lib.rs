@@ -129,7 +129,7 @@ pub mod model;
 pub mod native_argument_role_hook;
 pub mod native_array_compilation;
 pub mod native_channel_options;
-pub mod native_command_literal;
+pub use tcl_native_model::native_command_literal;
 pub mod native_compilation;
 pub use tcl_native_model::{native_compiler_word_projection, native_compiler_words};
 pub mod native_control_compilation;
@@ -172,7 +172,7 @@ pub mod normal_source_case;
 pub mod purity;
 
 pub mod native_dictionary_each_compilation;
-pub mod native_ensemble;
+pub use tcl_native_model::native_ensemble;
 pub mod native_handler_path;
 pub mod native_info_exists_compilation;
 pub mod native_instruction_plan;
@@ -193,6 +193,12 @@ mod native_try;
 pub mod native_unset_compilation;
 pub mod native_upvar_compilation;
 pub mod native_vwait;
+pub use native_channel_options::resolve_fconfigure_option;
+pub use native_exec_options::resolve_exec_switch;
+pub use native_jim_info::{
+    JimInfoDialect, NativeJimInfoDispatch, NativeJimInfoProtocol, NativeJimInfoReport,
+};
+pub use native_tcloo_info::info_oo_subcommands;
 pub use native_try::{JimTryDialect, NativeTryClauseArgument, NativeTryClauseFailure};
 mod command_descriptor_key;
 pub mod option_effect;
