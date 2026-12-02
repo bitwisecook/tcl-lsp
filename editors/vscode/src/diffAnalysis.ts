@@ -35,9 +35,10 @@ import * as vscode from "vscode";
  * working-tree file (`file:` scheme), analysed exactly like any open file, so
  * the squiggles a diff shows are that file's own correct, current, *whole-file*
  * diagnostics (the `git:` original side, a `tclLsp.viewOnlySchemes` entry by
- * default, gets highlighting only; `clientCore` drops its diagnostics). They
- * are shown by default; this setting is for reading a change without the
- * analyser's noise, since most findings predate the change under review.
+ * default, gets highlighting only; the server publishes no diagnostics for
+ * it). They are shown by default; this setting is for reading a change
+ * without the analyser's noise, since most findings predate the change under
+ * review.
  *
  * The gating happens in the `handleDiagnostics` middleware: the real diagnostics
  * are remembered per URI, but an empty set is handed to the client whenever the

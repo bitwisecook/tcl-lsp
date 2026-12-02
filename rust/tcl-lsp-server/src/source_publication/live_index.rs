@@ -38,13 +38,16 @@ struct IndexPublicationSites {
 const INDEX_SEED_DEBOUNCE: std::time::Duration = std::time::Duration::from_millis(100);
 
 impl Backend {
-    /// Mark the matching `didOpen` revision safe for Salsa-backed providers.
-    pub(super) async fn mark_open_salsa_published_if_current(
+    /// Advance the matching `didOpen` revision to `publication`: `Salsa` for a
+    /// workspace document still awaiting its index seed, `Indexed` for a view,
+    /// which has no index seed to wait for.
+    pub(super) async fn mark_open_published_if_current(
         &self,
         uri: &Uri,
         text: &str,
         dialect: &str,
         version: i32,
+        publication: DocumentPublication,
     ) -> DocumentSourceResult<bool> {
         let mut docs = self.documents.lock("did_open_salsa_published").await;
         let Some(doc) = docs.get_mut(uri) else {
@@ -59,7 +62,7 @@ impl Backend {
         )?;
         admission.check_uri(uri)?;
         DocumentPathAdmission::with_current(&[admission.as_ref()], self.store.as_ref(), || {
-            doc.publication = DocumentPublication::Salsa;
+            doc.publication = publication;
         })?;
         drop(docs);
         self.live_publication_advanced.notify_waiters();
@@ -249,7 +252,7 @@ impl Backend {
             if !doc.matches_live_source_publication(text, dialect, revision) {
                 return Ok(false);
             }
-            if doc.backing_file_deleted {
+            if doc.outside_index() {
                 return Ok(true);
             }
         }

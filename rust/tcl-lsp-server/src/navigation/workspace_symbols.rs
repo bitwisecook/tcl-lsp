@@ -310,9 +310,7 @@ impl Backend {
     ) -> OpenWorkspaceSymbolSnapshot {
         let unindexed: Vec<(Uri, DocumentState)> = docs
             .iter()
-            .filter(|(uri, doc)| {
-                !doc.backing_file_deleted && !index.contains_document(uri.as_str())
-            })
+            .filter(|(uri, doc)| !doc.outside_index() && !index.contains_document(uri.as_str()))
             .map(|(uri, doc)| (uri.clone(), doc.clone()))
             .collect();
         // Snapshot ordinary index hits under the same read lock that
@@ -323,7 +321,7 @@ impl Backend {
             query,
             limit,
             docs.iter()
-                .filter_map(|(uri, doc)| doc.backing_file_deleted.then_some(uri.as_str())),
+                .filter_map(|(uri, doc)| doc.outside_index().then_some(uri.as_str())),
         );
         // An indexed hit names the bytes current at this index
         // snapshot. Open sources can be captured atomically under the

@@ -19,8 +19,8 @@
 //! Cross-document edits for a renamed procedure or class.
 
 use super::{
-    AnalysisResult, Backend, DocumentSourceResult, FromStr, Position, Range, RenameContext,
-    TextEdit, Uri, WorkspaceRenameCaller, WorkspaceSourcePlanToken, core_rename,
+    AnalysisResult, Backend, DocumentSourceResult, DocumentState, FromStr, Position, Range,
+    RenameContext, TextEdit, Uri, WorkspaceRenameCaller, WorkspaceSourcePlanToken, core_rename,
 };
 
 impl Backend {
@@ -95,6 +95,17 @@ impl Backend {
             analysis,
             position: pos,
         } = caller;
+        // The commit below would put a buffer that is kept out of the index
+        // (an orphan or a view) back into it.
+        if self
+            .documents
+            .lock("workspace_resolved_rename")
+            .await
+            .get(uri)
+            .is_some_and(DocumentState::outside_index)
+        {
+            return Ok(());
+        }
         let (rehoming_guard, symbols) = self
             .resolved_symbol_index_snapshot_for_binding(uri, source, analysis, pos)
             .await?;

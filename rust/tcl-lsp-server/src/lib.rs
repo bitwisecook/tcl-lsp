@@ -277,6 +277,15 @@ struct DocumentState {
     /// go-to-definition to a path the editor cannot open.  Cleared when the
     /// path comes back (`didOpen`, a save, or a watched `CREATED`/`CHANGED`).
     backing_file_deleted: bool,
+    /// The document is a read-only view of code outside the workspace — a Git
+    /// revision or a merge-request diff, on a scheme the client listed in
+    /// `initializationOptions.viewOnlySchemes`. Fixed at `didOpen`.
+    ///
+    /// It is analysed for its own providers (semantic tokens, hover) exactly
+    /// like an orphaned buffer, and like one it never joins the cross-document
+    /// index or the Salsa project: an old revision's procs must not resolve,
+    /// or widen the arity of, calls in the workspace's own files.
+    view_only: bool,
     /// How far deferred publication has caught up with this exact live
     /// revision. Semantic tokens need the Salsa boundary; cross-document
     /// providers need the indexed boundary.
@@ -751,6 +760,10 @@ pub struct BackendState {
     /// pulled or synchronised `tclLsp` setting, which a workspace's own
     /// settings file can write. A client that says nothing is trusted.
     workspace_trust: Mutex<tcl_dialect::model::WorkspaceTrust>,
+    /// `initializationOptions.viewOnlySchemes`: URI schemes whose documents
+    /// are read-only views of code outside the workspace (see
+    /// [`DocumentState::view_only`]). Lower-case; never `file` or `untitled`.
+    view_only_schemes: std::sync::Mutex<Vec<String>>,
     /// The workspace's loaded `SpecTcl` packs (`docs/design/registry/spec-packs.md`).
     ///
     /// Workspace scope, deliberately: the set is loaded at `initialized` and
@@ -1187,6 +1200,7 @@ impl Backend {
             signature_help_disabled_commands: Mutex::new(Vec::new()),
             spec_pack_paths: Mutex::new(Vec::new()),
             workspace_trust: Mutex::new(tcl_dialect::model::WorkspaceTrust::default()),
+            view_only_schemes: std::sync::Mutex::new(Vec::new()),
             spec_packs: Arc::new(Mutex::new(PublishedPackSet::default())),
             spec_pack_reload: Arc::new(Mutex::new(None)),
             studio_sources: Mutex::new(studio_source::StudioSources::default()),

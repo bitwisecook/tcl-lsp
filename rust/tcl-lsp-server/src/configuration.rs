@@ -47,7 +47,8 @@ pub(super) use setting_parsers::collapse_inlay_alias;
 pub(super) use setting_parsers::read_ini_layer;
 pub(super) use setting_parsers::{
     BigipVersionSetting, default_optimiser_profile, normalize_config_payload,
-    settings_environment_kind_enabled, settings_non_ascii_mode, workspace_trust_in,
+    settings_environment_kind_enabled, settings_non_ascii_mode, view_only_schemes_in,
+    workspace_trust_in,
 };
 #[cfg(test)]
 pub(super) use setting_parsers::{parse_bigip_version, parse_non_ascii_mode};
