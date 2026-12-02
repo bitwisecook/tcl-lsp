@@ -367,7 +367,11 @@ impl OriginalOptimiserSourceOrigin {
     }
     pub(crate) fn is_current_analysis_context(&self) -> bool {
         self.0.analysis_context.evaluator_revision
-            == u64::from(tcl_registry::pack_hooks::evaluator_generation().0)
+            == u64::from(
+                tcl_registry::facts::HookDispatch::thread()
+                    .evaluator_generation()
+                    .0,
+            )
     }
     pub(crate) fn source_analysis_entry_for_current_analysis(
         &self,

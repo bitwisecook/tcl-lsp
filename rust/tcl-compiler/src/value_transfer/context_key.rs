@@ -43,7 +43,7 @@ pub struct AnalysisContextKey {
     /// The precision tier the request runs at.
     pub tier: AnalysisTier,
     /// The generation of the building thread's evaluator host
-    /// ([`tcl_registry::pack_hooks::evaluator_generation`]): which host
+    /// ([`tcl_registry::facts::HookDispatch::evaluator_generation`]): which host
     /// serves the declared implementations, and in what health, so a
     /// host-present and a host-absent worker never share a lattice.
     pub evaluator_revision: u64,
@@ -97,7 +97,11 @@ impl AnalysisContextKey {
             overlay_generation: registry.overlay_generation(),
             bindings: mutations.snapshot(),
             tier: AnalysisTier::Deep,
-            evaluator_revision: u64::from(tcl_registry::pack_hooks::evaluator_generation().0),
+            evaluator_revision: u64::from(
+                tcl_registry::facts::HookDispatch::thread()
+                    .evaluator_generation()
+                    .0,
+            ),
             connection_scoped: ConnectionScoped::default(),
             deferred_writes: crate::ir::DeferredWrites::default(),
         }

@@ -81,8 +81,8 @@ The existing `value_transfer::FactView` (an operand fact) keeps its name; the co
 | Package | What | State |
 |---|---|---|
 | P0 | This survey | done |
-| P1 | `tcl_registry::facts`: `FactView`, `SpecRef`, `HookDispatch`, with contract tests in `tcl-registry-it` | |
-| P2 | One dispatch table: `pack_hooks::dispatch`, the native-table readers and the compiler's generation reads go through `HookDispatch` | |
+| P1 | `tcl_registry::facts`: `FactView`, `SpecRef`, `HookDispatch`, with contract tests in `tcl-registry-it` (`it_5/fact_view.rs`) | done |
+| P2 | One dispatch table: `pack_hooks::dispatch`, the native-table readers and the compiler's generation reads go through `HookDispatch` | done: `pack_hooks::dispatch` is crate-private, and the thunks, `value_transfer::declared`, the owned evaluator, the loader's three `-native` lookups, `definer`, `native_jim_info`, the compiler's snit grammar and its four generation reads call `HookDispatch` |
 | P3 | The compiler takes `FactView` everywhere; `CommandRegistry` stays only where a registry is built or adapted | |
 | P4 | Callers of the compiler (`tcl-codegen`, `tcl-lsp-core`, the `-it` crates and the rest) adapt with `registry.facts()` | |
 | P5 | Host installation: the owned evaluator's receiver is installed by its thread's root closure; the two name matches are renamed | |

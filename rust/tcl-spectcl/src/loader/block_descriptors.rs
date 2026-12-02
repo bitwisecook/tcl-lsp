@@ -187,13 +187,13 @@ pub(super) fn case_list_block(stmts: &[Stmt], log: &mut Log) -> CaseListSpec {
 /// its name, so the list is the one both sides read.
 #[must_use]
 pub fn shipped_definition_bodies() -> Vec<(&'static str, &'static DefinitionBodyGrammar)> {
-    let installed = tcl_registry::installed();
-    installed
-        .native_hook_ids(|hooks| hooks.definition_body)
+    let hooks = tcl_registry::facts::HookDispatch::thread();
+    hooks
+        .native_ids(|table| table.definition_body)
         .into_iter()
         .filter_map(|name| {
-            installed
-                .native_hook(name, |hooks| hooks.definition_body)
+            hooks
+                .native(name, |table| table.definition_body)
                 .map(|grammar| (name, grammar))
         })
         .collect()
@@ -201,7 +201,7 @@ pub fn shipped_definition_bodies() -> Vec<(&'static str, &'static DefinitionBody
 
 /// The installed definer grammar `name` names.
 pub(super) fn shipped_definition_body(name: &str) -> Option<&'static DefinitionBodyGrammar> {
-    tcl_registry::installed().native_hook(name, |hooks| hooks.definition_body)
+    tcl_registry::facts::HookDispatch::thread().native(name, |hooks| hooks.definition_body)
 }
 
 /// The shipped case-list descriptors a pack may name.

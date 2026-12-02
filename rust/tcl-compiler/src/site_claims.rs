@@ -53,10 +53,14 @@ pub fn pack_fact_stamp(
 
 /// The building thread's evaluator revision: the generation of the host
 /// that serves declared implementations
-/// ([`tcl_registry::pack_hooks::evaluator_generation`]).
+/// ([`tcl_registry::facts::HookDispatch::evaluator_generation`]).
 #[must_use]
 pub fn evaluator_revision() -> u64 {
-    u64::from(tcl_registry::pack_hooks::evaluator_generation().0)
+    u64::from(
+        tcl_registry::facts::HookDispatch::thread()
+            .evaluator_generation()
+            .0,
+    )
 }
 
 /// The stamp a site compiled against `registry` records for a spec from

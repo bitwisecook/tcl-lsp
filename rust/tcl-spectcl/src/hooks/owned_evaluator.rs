@@ -681,7 +681,7 @@ mod tests {
             if self.reenter {
                 assert!(!pack_hooks::slot_available(slot));
                 assert!(matches!(
-                    pack_hooks::dispatch(slot, call),
+                    tcl_registry::facts::HookDispatch::thread().answer(slot, call),
                     HookAnswer::Abstain
                 ));
             }

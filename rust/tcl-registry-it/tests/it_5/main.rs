@@ -23,6 +23,7 @@
 
 mod dialect_profile;
 mod documented_examples;
+mod fact_view;
 mod sslictcl_pack;
 mod surface_hooks;
 mod tcl91_dialect;

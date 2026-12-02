@@ -107,6 +107,7 @@ pub mod expr_surface;
 pub mod extension_default;
 pub mod extension_host;
 pub mod f5;
+pub mod facts;
 pub mod forms;
 pub mod frame_effect;
 pub mod handle_binding;
