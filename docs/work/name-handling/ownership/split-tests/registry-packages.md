@@ -11,12 +11,14 @@ The per-test execution-group field carries at most one of the following package 
 
 | Package | Counts | Proposed harness and fixture |
 |---|---:|---|
-| R264-CORE1 | 350 (338 a, 11 b, 1 b?) | Core unit and doctest fixtures plus the existing no-install integration entries in G1. Use registry-it for the external tests, and keep private owner fixtures local. |
+| R264-CORE1 | 507 (482 a, 24 b, 1 b?) | Core unit and doctest fixtures plus no-install integration. Includes all 350 G1 rows and 157 additional cases with an exact registry-core owner path and a no-install entry. Use registry-it for the external tests, and keep private owner fixtures local. |
 | R264-REG1 | 477 (440 a, 37 b) | Registry-it. Reuse recorded harness modules, and isolate each named install from the full shipped fixture. Includes G11–G13 and the single-destination public candidates from G3 and other rows. |
 | R264-TCL1 | 481 (352 a, 123 b, 6 b?) | Tcl surface owner units and tcl-dialect-tcl-it. Includes G2/G4 and single-destination public or public-rewrite rows with explicit Tcl surface paths. |
 | R264-CAT1 | 50 (46 a, 4 b) | Catalogue tests at their exact recorded test paths. Keep separate binaries for different process-wide installs. |
 
 The added rows have a single recorded integration test path and category a or b. Existing case-specific fixture and public-export conditions still apply. REG1 adds 89 registry-it rows and TCL1 adds 43 Tcl integration rows. CAT1 groups 50 catalogue-only rows. Smaller G cohorts remain listed below and no existing execution-group membership was replaced.
+
+The 157 added CORE1 rows comprise 118 inline unit candidates and 39 core public test candidates. Their registered install choices record no install. Preserve the test-local fixture and any compiled profile assumptions. Later native-model or value-transfer ownership changes remain item-117a/b cross-references.
 
 Keep each test’s recorded minimum surface or shipped-catalogue setup. Tests with different installed surface lists need distinct processes. Pending fixture, visibility and baseline checks remain in the source rows.
 
