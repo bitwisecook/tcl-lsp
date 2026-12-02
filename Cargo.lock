@@ -335,7 +335,7 @@ name = "bigip-report-gen-rust"
 version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
- "chrono",
+ "jiff",
  "js-sys",
  "md-5",
  "minijinja",
@@ -623,7 +623,6 @@ dependencies = [
  "iana-time-zone",
  "js-sys",
  "num-traits",
- "serde",
  "wasm-bindgen",
  "windows-link",
 ]
@@ -1473,7 +1472,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1497,11 +1496,11 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
- "chrono",
  "clap",
  "clap_complete",
  "flate2",
  "indexmap",
+ "jiff",
  "regex",
  "rpassword",
  "russh",
@@ -2143,12 +2142,14 @@ checksum = "c5e77cbfb9fff4798e283c2d69dff39fc2c45e7da017e5ce95b654e46ea41236"
 dependencies = [
  "jiff-core",
  "jiff-static",
+ "jiff-tzdb-platform",
  "js-sys",
  "log",
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
  "wasm-bindgen",
+ "windows-link",
 ]
 
 [[package]]
@@ -2170,6 +2171,21 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "jiff-tzdb"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "12e71a1b68a875a44a33bb7a1dd84392cb77145a3367a552a3cfe6a4f5cf3afc"
+
+[[package]]
+name = "jiff-tzdb-platform"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc65b284afcfa8f6cf189c7274c805505314a7ab975c60e1f548bff56525420e"
+dependencies = [
+ "jiff-tzdb",
 ]
 
 [[package]]
@@ -3471,14 +3487,14 @@ dependencies = [
 
 [[package]]
 name = "rmcp"
-version = "3.11.0"
+version = "3.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "391f153431ab68664d946513ea0cb3edbca78eaf99c5a983036cacab6220d85b"
+checksum = "fc4fa9a7558c480e1817c0f02e9a73782001ac1f47fb9d26cc073915963282ea"
 dependencies = [
  "base64 0.23.1",
- "chrono",
  "futures",
  "indexmap",
+ "jiff",
  "libc",
  "pastey",
  "percent-encoding",
@@ -3499,9 +3515,9 @@ dependencies = [
 
 [[package]]
 name = "rmcp-macros"
-version = "3.11.0"
+version = "3.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3598e3f36f4af2b5219b133baf7d97a2197039225adc3d4acf3dd8805b5a2aef"
+checksum = "43c1bf063ba32333267a8bc282ec33ae0edf56bf74890118cb0c7bf910a7a1c0"
 dependencies = [
  "darling",
  "proc-macro2",
@@ -3739,7 +3755,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3879,7 +3895,6 @@ version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ab508826f74a77ca9d5aba6ff19b522583ee3eaf28a19384ff3d0e5835fadf6e"
 dependencies = [
- "chrono",
  "dyn-clone",
  "ref-cast",
  "schemars_derive",
@@ -4495,10 +4510,10 @@ name = "tcl-bigip-query"
 version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
- "chrono",
  "dns-lookup",
  "indexmap",
  "ipnet",
+ "jiff",
  "libm",
  "regex",
  "rustls",
@@ -4560,8 +4575,12 @@ dependencies = [
 name = "tcl-catalogue"
 version = "0.1.0"
 dependencies = [
+ "tcl-dialect",
  "tcl-lib-argparse",
  "tcl-lib-bpf",
+ "tcl-lib-itcl",
+ "tcl-lib-spectcl",
+ "tcl-lib-sslictcl",
  "tcl-lib-thread",
  "tcl-lib-ticklecharts",
  "tcl-registry",
@@ -4637,6 +4656,7 @@ name = "tcl-cmd-core"
 version = "0.1.0"
 dependencies = [
  "data-encoding",
+ "jiff",
  "md-5",
  "sha1",
  "sha2 0.11.1",
@@ -5085,6 +5105,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-lib-itcl"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-spectcl"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-sslictcl"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-lib-thread"
 version = "0.1.0"
 dependencies = [
@@ -5144,6 +5188,8 @@ dependencies = [
  "tcl-dialect",
  "tcl-irules",
  "tcl-lexer",
+ "tcl-lib-itcl",
+ "tcl-lib-sslictcl",
  "tcl-lsp-core",
  "tcl-names",
  "tcl-native-model",
@@ -5322,8 +5368,8 @@ name = "tcl-pkg"
 version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
- "chrono",
  "flate2",
+ "jiff",
  "serde",
  "serde_json",
  "sha2 0.11.1",
@@ -5355,6 +5401,7 @@ dependencies = [
 name = "tcl-platform"
 version = "0.1.0"
 dependencies = [
+ "jiff",
  "libc",
 ]
 
@@ -5400,6 +5447,9 @@ dependencies = [
  "tcl-lexer",
  "tcl-lib-argparse",
  "tcl-lib-bpf",
+ "tcl-lib-itcl",
+ "tcl-lib-spectcl",
+ "tcl-lib-sslictcl",
  "tcl-lib-thread",
  "tcl-lib-ticklecharts",
  "tcl-native-model",
@@ -5522,6 +5572,7 @@ dependencies = [
  "tcl-compiler",
  "tcl-dialect",
  "tcl-lexer",
+ "tcl-lib-itcl",
  "tcl-registry",
  "tcl-spec-studio",
  "tcl-spectcl",
@@ -5564,6 +5615,9 @@ dependencies = [
  "tcl-engine-api",
  "tcl-engine-tclvm",
  "tcl-lexer",
+ "tcl-lib-itcl",
+ "tcl-lib-spectcl",
+ "tcl-lib-sslictcl",
  "tcl-lsp-core",
  "tcl-native-model",
  "tcl-pkg-model",
@@ -5647,6 +5701,7 @@ version = "0.1.0"
 name = "tcl-vm"
 version = "0.1.0"
 dependencies = [
+ "jiff",
  "js-sys",
  "num-bigint 0.5.1",
  "num-integer",
@@ -5729,10 +5784,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6639,7 +6694,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6898,8 +6953,8 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "cargo-config2",
- "chrono",
  "clap",
+ "jiff",
  "jsonc-parser",
  "pulldown-cmark",
  "regex",

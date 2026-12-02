@@ -1080,6 +1080,11 @@ commands included, not only "every variable in the frame".
 
 ### The path rows have exceptions
 
+The W103 acceptance check must exercise Tcl 8.4 and a later release on the
+same `file join` of a normalised base and a simple filename. W103 remains
+where the 8.4 input could use tilde expansion. A proven non-pipe lead can
+clear the pipeline warning and leaves the containment check independent.
+
 *Value shape, advisory twins and trust* cited Tcl 8.4–9.1 and Jim for
 `file normalize` and `file join`. Two inputs break that:
 

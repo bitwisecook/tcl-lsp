@@ -170,6 +170,18 @@ configuration:
 dialect = tcl8.4
 ```
 
+**Project** (`.tcl-lsp.ini` in the workspace root):
+```ini
+[project]
+dialect = jim
+```
+
+Jim Tcl uses the canonical setting `jim` and also accepts `jimtcl` and `jimsh`.
+With a per-file hint, the editor language ID `tcl-jim`, a `tcl-dialect`
+directive or a `jimsh` shebang selects the same environment through the
+priority chain above. Workspace settings changes re-resolve open documents
+that use the configured default.
+
 ## Where detection runs
 
 - **VS Code extension** (`detectDialectFromDocument` in `extension.ts`):

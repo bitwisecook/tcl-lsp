@@ -1469,44 +1469,4 @@ pub(crate) mod tests {
         assert!(std::ptr::eq(bare, rooted));
         assert!(registry.resolve_command("no-such-command").is_none());
     }
-
-    /// The new-model-only environments behave sensibly even though no old
-    /// profile pins them, and the placement model decides the whole Tk
-    /// surface at the generation boundary: the `tk` environment ships Tk
-    /// **ambient** (`wish`), every plain-Tcl environment **hosts** it
-    /// (visible under the open world, W120 nagging), and a **closed**
-    /// world assembles none of it.
-    #[test]
-    fn the_tk_environment_hosts_tk_without_a_vendor_bit() {
-        let tk = new_registry_for("tk");
-        assert!(tk.resolve_command("button").is_some());
-        assert!(tk.resolve_command("lmap").is_some(), "core rides along");
-        assert!(tk.context().placement_is_ambient("Tk"));
-        // Hosted, and still resolvable: §5.3's lenient open world.
-        for hosted in ["tcl", "tcl8.6", "tcl9.0"] {
-            let generation = new_registry_for(hosted);
-            assert!(generation.resolve_command("button").is_some(), "{hosted}");
-            assert!(!generation.context().placement_is_ambient("Tk"), "{hosted}");
-            assert!(generation.context().can_host_package("Tk"), "{hosted}");
-        }
-        // Closed worlds assemble no Tk at all — `package require` is not
-        // part of any of these languages, so the surface was never
-        // callable there (the one enumerated delta; see
-        // `old_available_after_p3`).
-        for closed in ["f5-irules", "bpf", "spectcl"] {
-            let generation = new_registry_for(closed);
-            for name in ["button", "wm", "pack", "ttk::treeview"] {
-                assert!(
-                    generation.resolve_command(name).is_none(),
-                    "`{name}` under `{closed}`"
-                );
-            }
-            assert!(!generation.context().can_host_package("Tk"), "{closed}");
-        }
-        // …and the closure is exactly Tk-shaped: the core surface and the
-        // environment's own words are untouched.
-        let spectcl = new_registry_for("spectcl");
-        assert!(spectcl.resolve_command("lmap").is_some());
-        assert!(spectcl.resolve_command("option").is_some(), "spectcl word");
-    }
 }

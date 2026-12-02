@@ -23,8 +23,9 @@
 //! vocabulary table in `docs/design/f5/sslictcl-vocabulary.md`, not C-Tcl
 //! behaviour — `SslicTcl` is our own DSL, so the table *is* its oracle.
 use tcl_dialect::model::SpecSurface;
+use tcl_lib_sslictcl::SSLICTCL_GRAMMARS;
 use tcl_registry::ArgRole;
-use tcl_registry::definer::{DefinerFamily, SSLICTCL_GRAMMARS};
+use tcl_registry::definer::DefinerFamily;
 use tcl_registry::model::ingress::static_context_for;
 
 /// The complete `(statement → members)` map of the vocabulary, in the order
@@ -462,7 +463,7 @@ fn enumerated_value_domains_offer_their_canonical_spellings() {
 #[test]
 fn the_document_grammar_names_the_top_level_declarations() {
     crate::install_surfaces();
-    let document = &tcl_registry::definer::SSLICTCL_DOCUMENT_GRAMMAR;
+    let document = &tcl_lib_sslictcl::SSLICTCL_DOCUMENT_GRAMMAR;
     assert_eq!(document.family, DefinerFamily::SslicTcl);
     let members: Vec<&str> = document.members.iter().map(|m| m.keyword).collect();
     assert_eq!(

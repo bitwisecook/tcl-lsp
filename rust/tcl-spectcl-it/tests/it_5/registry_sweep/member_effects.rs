@@ -30,9 +30,11 @@ fn every_definition_grammar() -> Vec<(
     String,
     &'static tcl_registry::definer::DefinitionBodyGrammar,
 )> {
+    use tcl_lib_itcl::ITCL_GRAMMAR;
+    use tcl_lib_spectcl::SPECTCL_GRAMMARS;
+    use tcl_lib_sslictcl::SSLICTCL_GRAMMARS;
     use tcl_registry::definer::{
-        ITCL_GRAMMAR, SNIT_GRAMMAR, SNIT_WIDGET_GRAMMAR, SPECTCL_GRAMMARS, SSLICTCL_GRAMMARS,
-        TCLOO_CONFIGURABLE_GRAMMAR, TCLOO_GRAMMAR,
+        SNIT_GRAMMAR, SNIT_WIDGET_GRAMMAR, TCLOO_CONFIGURABLE_GRAMMAR, TCLOO_GRAMMAR,
     };
     let mut out: Vec<(
         String,

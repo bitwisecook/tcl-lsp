@@ -33,6 +33,9 @@ authors.workspace = true
 tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
 # Installs the shipped command surfaces before the first registry read.
 tcl-catalogue = { path = "../tcl-catalogue" }
+tcl-lib-itcl = { path = "../tcl-lib-itcl" }
+tcl-lib-spectcl = { path = "../tcl-lib-spectcl" }
+tcl-lib-sslictcl = { path = "../tcl-lib-sslictcl" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-codegen = { path = "../tcl-codegen" }
 tcl-compiler = { path = "../tcl-compiler" }

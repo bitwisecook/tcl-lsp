@@ -46,3 +46,33 @@ fn fields_doc_matches_the_schema() {
          tcl-spec-studio --test it_2 reference_doc::"
     );
 }
+
+#[test]
+fn the_rendered_doc_covers_every_group_and_field() {
+    crate::install_surfaces();
+    let doc = tcl_spec_studio::reference::render_fields_doc();
+    for group in tcl_spec_studio::schema::GROUPS {
+        assert!(doc.contains(&format!("\n## {group}\n")), "missing {group}");
+    }
+    for field in tcl_spec_studio::schema::COMMAND_FIELDS
+        .iter()
+        .chain(tcl_spec_studio::schema::SUBCOMMAND_FIELDS)
+    {
+        assert!(
+            doc.contains(&format!("### `{}`", field.key)),
+            "missing field {}",
+            field.key
+        );
+    }
+    for field in tcl_spec_studio::schema::NESTED_FIELDS {
+        assert!(
+            doc.contains(&format!("### `{}.{}`", field.owner, field.key)),
+            "missing nested field {}.{}",
+            field.owner,
+            field.key
+        );
+    }
+    for entry in tcl_spec_studio::catalogue::TRAITS.iter() {
+        assert!(doc.contains(entry.key), "missing trait {}", entry.key);
+    }
+}
