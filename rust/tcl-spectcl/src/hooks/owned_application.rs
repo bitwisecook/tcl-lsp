@@ -40,7 +40,9 @@ use tcl_runtime_api::closed_native_consumer::{
 use tcl_spec_hooks::HostConfig;
 use tcl_spec_hooks::private_application::PrivateApplicationVm;
 
-use super::owned_evaluator::{OWNED_PROFILE, OwnedApplicationEvaluator, OwnedFoldLineage};
+use super::owned_evaluator::{
+    InstallHost, OWNED_PROFILE, OwnedApplicationEvaluator, OwnedFoldLineage,
+};
 use crate::install::OwnedHookRegistry;
 use crate::pack::PackSet;
 
@@ -94,7 +96,7 @@ pub fn execute_owned_application_source(
     std::thread::Builder::new()
         .stack_size(stack)
         .name("owned-application-consumer".into())
-        .spawn(move || owned_execution(&packs, &source))
+        .spawn(move || owned_execution(&packs, &source, pack_hooks::install_host))
         .map_err(|_| ClosedSourceRefusal::Execution)?
         .join()
         .map_err(|_| ClosedSourceRefusal::Execution)?
@@ -109,12 +111,13 @@ fn owned_profile() -> Result<&'static tcl_dialect::DialectProfile, ClosedSourceR
 fn owned_execution(
     packs: &PackSet,
     source: &str,
+    install: InstallHost,
 ) -> Result<OwnedApplicationExecution, ClosedSourceRefusal> {
     let profile = owned_profile()?;
     let installed = crate::install::bounded_owned_hook_registry(profile, packs)
         .ok_or(ClosedSourceRefusal::Budget)?;
     let registry = Arc::clone(installed.registry());
-    let answered = answer_phase(installed, source, profile)?;
+    let answered = answer_phase(installed, source, profile, install)?;
     execution_phase(&registry, profile, source, answered)
 }
 
@@ -134,8 +137,9 @@ fn answer_phase(
     installed: Arc<OwnedHookRegistry>,
     source: &str,
     profile: &'static tcl_dialect::DialectProfile,
+    install: InstallHost,
 ) -> Result<Answered, ClosedSourceRefusal> {
-    let owner = OwnedApplicationEvaluator::new(installed, HostConfig::default())?;
+    let owner = OwnedApplicationEvaluator::new(installed, HostConfig::default(), install)?;
     let selected = select_application_folds(source, owner.registry().facts(), profile)?;
     let mut answers = Vec::new();
     let mut folds = Vec::new();
