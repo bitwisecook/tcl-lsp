@@ -159,7 +159,6 @@ fn directive_resolves_environment_names_and_aliases() {
 /// compared without regard to case.
 #[test]
 fn a_registered_environment_resolves_through_the_directive_and_shebang_tiers() {
-    crate::install_surfaces();
     use std::sync::Arc;
     use tcl_dialect::model::{
         BuildProfileId, CoreProfileSelector, DetectionFacts, EnvironmentDefinition, EnvironmentId,
@@ -167,6 +166,7 @@ fn a_registered_environment_resolves_through_the_directive_and_shebang_tiers() {
         WorldPolicy,
     };
     use tcl_registry::model::{EnvironmentSource, sync_environment_sources};
+    crate::install_surfaces();
 
     let source = "# tcl-dialect: directive-probe-shell\nset x 1\n";
     let alias = "# tcl-dialect: probe-shell\nset x 1\n";
@@ -341,8 +341,8 @@ fn version_guard_in_braced_data_ignored() {
 /// pack file gets the full editor experience with no configuration."
 #[test]
 fn tclspec_extension_selects_the_spectcl_dialect() {
-    crate::install_surfaces();
     use tcl_registry::dialects::{detect_dialect, dialect_from_extension};
+    crate::install_surfaces();
 
     assert_eq!(dialect_from_extension("mylib.tclspec"), Some("spectcl"));
     // Case-folded and path-qualified, like every other extension rule.
@@ -364,8 +364,8 @@ fn tclspec_extension_selects_the_spectcl_dialect() {
 /// cannot reach.
 #[test]
 fn the_speclib_directive_is_a_content_signature() {
-    crate::install_surfaces();
     use tcl_registry::dialects::detect_dialect;
+    crate::install_surfaces();
 
     let pack = "speclib mylib 1.0 {\n    command with_var { arity 2 }\n}\n";
     assert_eq!(detect_dialect(pack, Some("mylib.tcl"), "tcl9.0"), "spectcl");
@@ -390,8 +390,8 @@ fn the_speclib_directive_is_a_content_signature() {
 /// to its own surface, and round-trips through the catalogue.
 #[test]
 fn spectcl_is_a_catalogued_dialect() {
-    crate::install_surfaces();
     use tcl_dialect::model::{Family, PackageFloor, SurfaceLayer, SurfaceQuery};
+    crate::install_surfaces();
 
     assert_eq!(
         tcl_dialect::DialectProfile::find("spectcl")
@@ -420,8 +420,8 @@ fn spectcl_is_a_catalogued_dialect() {
 /// `SslicTcl` dialect with no configuration, exactly as a `.tclspec` does.
 #[test]
 fn sslictcl_extension_selects_the_sslictcl_dialect() {
-    crate::install_surfaces();
     use tcl_registry::dialects::{detect_dialect, dialect_from_extension};
+    crate::install_surfaces();
 
     assert_eq!(dialect_from_extension("site.sslictcl"), Some("sslictcl"));
     // Case-folded and path-qualified, like every other extension rule.
@@ -450,8 +450,8 @@ fn sslictcl_extension_selects_the_sslictcl_dialect() {
 /// followed by an integer.
 #[test]
 fn the_sslictcl_header_is_a_content_signature() {
-    crate::install_surfaces();
     use tcl_registry::dialects::detect_dialect;
+    crate::install_surfaces();
 
     let doc = "sslictcl 1\n\nendpoint www {\n    hostname www.example.com\n}\n";
     assert_eq!(detect_dialect(doc, Some("site.tcl"), "tcl9.0"), "sslictcl");
@@ -486,8 +486,8 @@ fn the_sslictcl_header_is_a_content_signature() {
 /// Tcl. A whole-word match would have routed every one of these.
 #[test]
 fn the_word_sslictcl_alone_does_not_route_a_tcl_script() {
-    crate::install_surfaces();
     use tcl_registry::dialects::detect_dialect;
+    crate::install_surfaces();
 
     for source in [
         "set format sslictcl\n",
@@ -518,8 +518,8 @@ fn the_word_sslictcl_alone_does_not_route_a_tcl_script() {
 /// to its own surface, and round-trips through the catalogue.
 #[test]
 fn sslictcl_is_a_catalogued_dialect() {
-    crate::install_surfaces();
     use tcl_dialect::model::{Family, PackageFloor, SurfaceLayer, SurfaceQuery};
+    crate::install_surfaces();
 
     assert_eq!(
         tcl_dialect::DialectProfile::find("sslictcl")
@@ -549,8 +549,8 @@ fn sslictcl_is_a_catalogued_dialect() {
 /// spellings) work exactly like the long-standing vendor ones.
 #[test]
 fn catalog_owned_extensions_route_to_their_dialect() {
-    crate::install_surfaces();
     use tcl_registry::dialects::dialect_from_extension;
+    crate::install_surfaces();
 
     for profile in tcl_dialect::DialectProfile::all() {
         for row in profile.file_extensions {

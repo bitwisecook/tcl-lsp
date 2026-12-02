@@ -28,7 +28,6 @@ use super::*;
 /// twice is one route.
 #[test]
 fn the_capability_is_part_of_the_route_identity() {
-    crate::install_surfaces();
     static INPUTS: [DeclaredInput; 1] = [DeclaredInput::Operand {
         index: 0,
         exactness: Exactness::Exact,
@@ -39,6 +38,7 @@ fn the_capability_is_part_of_the_route_identity() {
         ContextDependency::ImplementationIdentity,
     ];
     static FEWER_DEPENDS: [ContextDependency; 1] = [ContextDependency::TclProfile];
+    crate::install_surfaces();
     let base = EvaluatorCapability {
         identity: ImplementationIdentity {
             pack: "tenant",

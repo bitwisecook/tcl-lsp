@@ -435,8 +435,11 @@ impl Vm {
         {
             return ControlFlow::Break(Tick::Return(refused));
         }
+        // Generic invokes already hold their evaluated words and resolve their
+        // live target at dispatch. Replaying here would repeat substitutions.
         if instr.op != Op::START_CMD
             && instr.source_command_boundary.is_start()
+            && !matches!(instr.op, Op::INVOKE_STK1 | Op::INVOKE_STK4 | Op::INVOKE_EXPANDED)
             && !f
                 .entered_commands
                 .iter()

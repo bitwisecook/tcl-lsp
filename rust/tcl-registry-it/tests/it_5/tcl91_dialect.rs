@@ -107,8 +107,8 @@ fn unicode_is_91_only_with_normalization_subcommands() {
 
 #[test]
 fn grapheme_is_91_only_with_its_ensemble_arities() {
-    crate::install_surfaces();
     use tcl_registry::ArgRole;
+    crate::install_surfaces();
     // generic/tclGrapheme.c (9.1.0; absent from 9.1b0): `tclGraphemeImplMap`,
     // arities from each subcommand's `Tcl_WrongNumArgs`.
     let r = reg();
@@ -150,8 +150,8 @@ fn grapheme_is_91_only_with_its_ensemble_arities() {
 
 #[test]
 fn timer_is_91_only_with_scheduler_side_effects() {
-    crate::install_surfaces();
     use tcl_registry::side_effects::SideEffectTarget;
+    crate::install_surfaces();
     // doc/timer.n (9.1): subcommands in/at/idle/sleep/cancel/info.  Scheduling
     // an event mutates interpreter state (same model as `after`); `info` is a
     // pure query.
@@ -209,9 +209,9 @@ fn subst_positive_forms_are_91_only() {
 /// at 9.1 it names the only kind that runs.
 #[test]
 fn subst_positive_family_is_91_only() {
-    crate::install_surfaces();
     use tcl_registry::InvocationArguments;
     use tcl_registry::substitution::SubstitutionKinds;
+    crate::install_surfaces();
     let r = reg();
     let spec = r.get("subst").expect("subst registered");
     let positive = spec
@@ -263,9 +263,9 @@ fn subst_positive_family_is_91_only() {
 /// unreadable. Skips with a note when no `tclsh9.1` is on `PATH`.
 #[test]
 fn subst_mixed_families_error_matches_tclsh91() {
-    crate::install_surfaces();
     use tcl_registry::InvocationArguments;
     use tcl_registry::substitution::SubstitutionKinds;
+    crate::install_surfaces();
     let r = reg();
     let spec = r.get("subst").expect("subst registered");
     let messages: Vec<&str> = spec
@@ -317,11 +317,11 @@ fn tcl90_commands_persist_in_91() {
 
 #[test]
 fn tcl91_math_commands_are_pure_and_91_only() {
-    crate::install_surfaces();
     // C Tcl 9.1b0 generic/tclBasic.c: DivModObjCmd / FracExpObjCmd / ModFObjCmd
     // / RemQuoObjCmd — pure numeric ops returning a two-element list.  The C
     // source is the authoritative reference for these.
     use tcl_registry::types::TclType;
+    crate::install_surfaces();
     let r = reg();
     for name in ["divmod", "frexp", "modf", "remquo"] {
         let spec = r.get(name).unwrap_or_else(|| panic!("{name} registered"));
@@ -348,11 +348,11 @@ fn tcl91_math_commands_are_pure_and_91_only() {
 
 #[test]
 fn lfilter_is_a_91_list_loop() {
-    crate::install_surfaces();
     // C Tcl 9.1b0 generic/tclBasic.c: `Tcl_LfilterObjCmd` / `TclCompileLfilterCmd`
     // — a byte-compiled loop (like `lmap`) returning the filtered sublist.
     use tcl_registry::traits::Traits;
     use tcl_registry::types::TclType;
+    crate::install_surfaces();
     let r = reg();
     let spec = r.get("lfilter").expect("lfilter registered");
     assert!(spec.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "9.1"))));
@@ -371,11 +371,11 @@ fn lfilter_is_a_91_list_loop() {
 
 #[test]
 fn coroutine_probe_and_inject_run_arbitrary_code() {
-    crate::install_surfaces();
     // doc/coroutine.n (9.1): `coroprobe` evaluates a command in the coroutine
     // now; `coroinject` schedules one for the next resume.  Both run arbitrary
     // code → an Unknown read+write effect (like `eval` / `uplevel`).
     use tcl_registry::side_effects::SideEffectTarget;
+    crate::install_surfaces();
     let r = reg();
     for name in ["coroprobe", "coroinject"] {
         let spec = r.get(name).unwrap_or_else(|| panic!("{name} registered"));

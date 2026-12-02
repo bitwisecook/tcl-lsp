@@ -176,6 +176,13 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+/// Install the shipped surfaces and Jim's, as the binary does, before a test's first registry read.
+#[cfg(test)]
+pub(crate) fn install_surfaces() {
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the surface set installs");
+}
+
 #[cfg(test)]
 mod protocol_tests {
     use super::*;
@@ -258,8 +265,8 @@ mod protocol_tests {
 
     #[test]
     fn package_release_gates_survive_the_mcp_wire_on_the_pinned_ladder() {
-        crate::install_surfaces();
         use tcl_dialect::TclVersion;
+        crate::install_surfaces();
 
         // On the pinned Tcl interpreters, these commands first succeed on
         // 8.5, 8.6 and 9.0 respectively. Tcl 8.4 provides Tcl 8.4 while its
@@ -371,11 +378,4 @@ mod protocol_tests {
             assert_eq!(serde_json::from_str::<Value>(text).unwrap(), payload);
         }
     }
-}
-
-/// Install the shipped surfaces and Jim's, as the binary does, before a test's first registry read.
-#[cfg(test)]
-pub(crate) fn install_surfaces() {
-    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
-        .expect("the surface set installs");
 }

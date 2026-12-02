@@ -184,8 +184,8 @@ fn every_cell_update_has_a_registry_owned_route() {
 /// target by default, and none for a route that reads no storage.
 #[test]
 fn incoming_targets_default_to_the_cell_update_target() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::builtins::STRING_RANGE;
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     let incr = resolve_semantics(reg.get("incr").expect("incr"), None, None);
     let incr = incr.semantics().expect("the derived cell update");
@@ -208,8 +208,8 @@ fn incoming_targets_default_to_the_cell_update_target() {
 /// declines an unbound one, since reading an absent variable is an error.
 #[test]
 fn the_cell_write_route_writes_and_reads_the_exact_value() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::cell_write::CELL_WRITE;
+    crate::install_surfaces();
     let write = TestInputs::new(
         "set",
         vec![literal("v", Some(ArgRole::VarWrite)), literal(" a ", None)],

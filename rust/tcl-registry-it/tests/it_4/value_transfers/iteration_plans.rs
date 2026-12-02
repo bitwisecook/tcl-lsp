@@ -29,12 +29,12 @@ use super::*;
 /// error.
 #[test]
 fn the_source_layout_answers_an_iteration_plan() {
-    crate::install_surfaces();
     use tcl_registry::FrameLevel;
     use tcl_registry::value_transfer::{
         Binder, BinderName, BindingKind, BodyPlan, CompletionProtocol, ExitRule, IterationPlan,
         LoopResult,
     };
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     for (name, result) in [
         ("foreach", LoopResult::Empty),
@@ -102,9 +102,9 @@ fn the_source_layout_answers_an_iteration_plan() {
 /// last word.
 #[test]
 fn several_lists_step_in_lockstep() {
-    crate::install_surfaces();
     use tcl_registry::FrameLevel;
     use tcl_registry::value_transfer::{BinderName, BodyPlan};
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     for name in ["foreach", "lmap"] {
         let resolved = resolve_semantics(reg.get(name).expect(name), None, None);
@@ -164,11 +164,11 @@ fn several_lists_step_in_lockstep() {
 /// command's error, and the CFG's loop header, a branch, asks neither.
 #[test]
 fn the_loop_plans_name_their_bound_and_step() {
-    crate::install_surfaces();
     use tcl_registry::FrameLevel;
     use tcl_registry::value_transfer::{
         BodyPlan, CompletionProtocol, ExitRule, IterationPlan, LoopResult,
     };
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     let absorbed = CompletionProtocol::Absorb(&[
         tcl_registry::completion::CompletionCode::Break,
@@ -304,11 +304,11 @@ fn dict_body_plan(
 /// value that is no dictionary, is the command's error.
 #[test]
 fn dict_with_binds_the_proven_keys() {
-    crate::install_surfaces();
     use tcl_registry::FrameLevel;
     use tcl_registry::value_transfer::{
         Binder, BinderName, BindingKind, BodyPlan, CompletionProtocol, Reconcile,
     };
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     let plan_of = |sub, qualified, words: &[(&'static str, Option<ArgRole>)], prior| {
         dict_body_plan(&reg, sub, qualified, words, prior)

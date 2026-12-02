@@ -31,9 +31,9 @@ use super::*;
 /// so it is never proven writable.
 #[test]
 fn lassign_lists_its_completion_paths() {
-    crate::install_surfaces();
     use tcl_registry::completion::{CompletionCode, CompletionCodeDomain};
     use tcl_registry::value_transfer::BindingKind;
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     let resolved = resolve_semantics(reg.get("lassign").expect("lassign"), None, None);
     let semantics = resolved.semantics().expect("declared");
@@ -180,8 +180,8 @@ fn regex_stores(answer: &EvalAnswer) -> (String, Vec<(usize, Option<String>)>) {
 /// (`regexp_witnesses_match_every_release_on_path`).
 #[test]
 fn regexp_writes_or_preserves_its_match_variables() {
-    crate::install_surfaces();
     use tcl_registry::TclType;
+    crate::install_surfaces();
     let budget = || Budget::evaluation();
     let t = |text| (text, true);
     let w = |text| (text, false);

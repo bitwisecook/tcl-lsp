@@ -263,9 +263,9 @@ fn switch_oracle(tclsh: &str, witness: SwitchWitness) -> Option<Vec<String>> {
 /// 8.5.
 #[test]
 fn switch_witnesses_match_every_release_on_path() {
-    crate::install_surfaces();
     // The plan's witnesses, which every release that runs them answers.
     const REQUIRED: [usize; 5] = [0, 1, 2, 3, 4];
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     for version in tcl_dialect::TclVersion::ALL {
         let Some(tclsh) = find_tclsh(version.version_string()) else {
@@ -348,11 +348,11 @@ fn run_tcl_file(tclsh: &str, script: &str) -> Option<(bool, String)> {
 /// run; the bare form decides under every one of them.
 #[test]
 fn a_quoted_fallthrough_body_reads_two_ways_on_91() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::{
         Axis, Budget, DeclineReason, FactDomain, LiteralInputs, OperandId, TransferAnswer,
         resolve_semantics,
     };
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     let semantics = resolve_semantics(reg.get("switch").expect("switch"), None, None);
     let semantics = semantics.semantics().expect("switch's selection contract");

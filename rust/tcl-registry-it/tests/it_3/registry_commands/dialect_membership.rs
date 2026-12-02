@@ -459,7 +459,6 @@ fn dialect_name_resolves_to_its_point() {
 /// The set below is the 8.6∩9.0 intersection.
 #[test]
 fn string_subcommands_match_tclsh() {
-    crate::install_surfaces();
     const COMMON: &[&str] = &[
         "cat",
         "compare",
@@ -484,6 +483,7 @@ fn string_subcommands_match_tclsh() {
         "wordend",
         "wordstart",
     ];
+    crate::install_surfaces();
     let (reg, _) = reg_and_set("tcl8.6");
     let spec = reg.get("string").expect("string registered");
     let missing: Vec<&str> = COMMON
@@ -505,11 +505,11 @@ fn string_subcommands_match_tclsh() {
 /// below is the 8.6∩9.0 intersection.
 #[test]
 fn dict_subcommands_match_tclsh() {
-    crate::install_surfaces();
     const COMMON: &[&str] = &[
         "append", "create", "exists", "filter", "for", "get", "incr", "info", "keys", "lappend",
         "map", "merge", "remove", "replace", "set", "size", "unset", "update", "values", "with",
     ];
+    crate::install_surfaces();
     let (reg, _) = reg_and_set("tcl8.6");
     let spec = reg.get("dict").expect("dict registered");
     let missing: Vec<&str> = COMMON
@@ -530,7 +530,6 @@ fn dict_subcommands_match_tclsh() {
 /// intersection (i.e. the 8.6 list).
 #[test]
 fn info_subcommands_match_tclsh() {
-    crate::install_surfaces();
     const COMMON: &[&str] = &[
         "args",
         "body",
@@ -559,6 +558,7 @@ fn info_subcommands_match_tclsh() {
         "tclversion",
         "vars",
     ];
+    crate::install_surfaces();
     let (reg, _) = reg_and_set("tcl8.6");
     let spec = reg.get("info").expect("info registered");
     let missing: Vec<&str> = COMMON

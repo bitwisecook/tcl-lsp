@@ -81,8 +81,8 @@ fn an_irules_command_is_related_along_the_fork_line_and_not_to_jim() {
 /// family of their core.
 #[test]
 fn a_package_is_hosted_by_the_families_of_the_environments_that_ship_it() {
-    crate::install_surfaces();
     use tcl_dialect::model::Family;
+    crate::install_surfaces();
     assert_eq!(package_hosting_families("expect"), [Family::Tcl]);
     assert!(package_hosting_families("Tk").contains(&Family::Tcl));
     assert_eq!(package_hosting_families("no-such-package").len(), 0);

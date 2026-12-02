@@ -1321,7 +1321,6 @@ mod tests {
 
     #[test]
     fn jim_only_option_cannot_satisfy_a_missing_c_option_declaration() {
-        crate::install_surfaces();
         static JIM_OPTION: &[OptionSpec] = &[OptionSpec {
             name: "-safe",
             value: tcl_registry::hover::OptionValue::flag(),
@@ -1332,6 +1331,7 @@ mod tests {
             lifecycle: tcl_registry::lifecycle::Lifecycle::UNSPECIFIED,
             min_abbrev: None,
         }];
+        crate::install_surfaces();
         let query = tcl_registry::model::ingress::static_context_for("tcl8.6")
             .commands()
             .profile()

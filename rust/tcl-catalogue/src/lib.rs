@@ -20,7 +20,7 @@
 //!
 //! Every entry point installs [`SHIPPED`] through [`install`] before its
 //! first registry read, or, when it also links `tcl-spectcl`, the shipped
-//! list plus Jim's SpecTcl surface through [`install_with!`]. Generic crates
+//! list plus Jim's `SpecTcl` surface through [`install_with!`]. Generic crates
 //! never depend on this crate: they read whatever set the entry point
 //! installed ([design](../../docs/design/registry/registry-split/03-extract-crates.md)).
 

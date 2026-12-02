@@ -326,8 +326,8 @@ fn report_namespace_commands_have_specs() {
 /// uses — so `::set` answers identically to the bare spelling.
 #[test]
 fn set_declares_its_handle_binding_for_every_spelling() {
-    crate::install_surfaces();
     use tcl_registry::{BoundHandle, HandleClassSource};
+    crate::install_surfaces();
 
     let reg = CommandRegistry::build_default();
     for spelling in ["set", "::set"] {
@@ -357,8 +357,8 @@ fn set_declares_its_handle_binding_for_every_spelling() {
 /// built-in everywhere).
 #[test]
 fn snit_install_is_a_member_body_binding_not_a_global_command() {
-    crate::install_surfaces();
     use tcl_registry::{BoundHandle, HandleClassSource};
+    crate::install_surfaces();
 
     let reg = CommandRegistry::build_default();
     assert!(
@@ -395,8 +395,8 @@ fn snit_install_is_a_member_body_binding_not_a_global_command() {
 /// grammar fact, not a metaclass-name prefix test.
 #[test]
 fn bare_word_construction_is_declared_per_definer_family() {
-    crate::install_surfaces();
     use tcl_registry::definer::{ITCL_GRAMMAR, SNIT_GRAMMAR, SNIT_WIDGET_GRAMMAR, TCLOO_GRAMMAR};
+    crate::install_surfaces();
 
     // snit(n), "The Type Command": `$type name ?args?` implies `create`;
     // tclsh 9.0.4: `oo::class create ::C {}; ::C x` -> `unknown method "x"`,
@@ -429,8 +429,8 @@ fn bare_word_construction_is_declared_per_definer_family() {
 /// homonymous method creates an ordinary instance and has no definition body.
 #[test]
 fn manufacturer_layout_is_declared_per_definer_family() {
-    crate::install_surfaces();
     use tcl_registry::definer::{SNIT_GRAMMAR, TCLOO_GRAMMAR};
+    crate::install_surfaces();
 
     let create = TCLOO_GRAMMAR.manufacturer("create").unwrap();
     assert_eq!(create.names_instance_at, Some(1));
@@ -549,10 +549,10 @@ fn registered_metaclass_manufacturer_surface_matches_c_tcl() {
 /// error `$obj varname v`.
 #[test]
 fn builtin_object_methods_are_reach_gated() {
-    crate::install_surfaces();
     use tcl_registry::definer::{
         BuiltinMethodReceiver, ITCL_GRAMMAR, MethodReach, SNIT_GRAMMAR, TCLOO_GRAMMAR,
     };
+    crate::install_surfaces();
 
     // `destroy` is the one exported member every TclOO object has: both
     // reaches find it.

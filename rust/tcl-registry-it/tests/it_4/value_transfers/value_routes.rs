@@ -27,8 +27,8 @@ use super::*;
 /// where the target does not decode source as UTF-8).
 #[test]
 fn list_and_length_routes_run_the_shared_cores() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::builtins::{LIST_LENGTH, LIST_OF_ARGS, STRING_LENGTH};
+    crate::install_surfaces();
     let run = |semantics: &dyn CommandSemantics,
                command: &'static str,
                words: &[&'static str],
@@ -324,8 +324,8 @@ fn append_and_list_append_run_the_shared_cores() {
 /// `const_fold` is the same evaluator.
 #[test]
 fn string_range_runs_the_shared_core_with_the_index_grammar() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::builtins::STRING_RANGE;
+    crate::install_surfaces();
     let evaluate = |dialect: Option<&str>, args: [&'static str; 3]| {
         let mut inputs = TestInputs::new(
             "string",
@@ -434,8 +434,8 @@ fn string_range_runs_the_shared_core_with_the_index_grammar() {
 /// `TCL VALUE INDEX`, so a profile naming no release proves neither.
 #[test]
 fn a_malformed_string_range_index_is_the_commands_error() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::builtins::STRING_RANGE;
+    crate::install_surfaces();
     let inputs = |dialect: Option<&str>| {
         let mut inputs = TestInputs::new(
             "string",

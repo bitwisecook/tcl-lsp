@@ -245,7 +245,6 @@ fn template_rebuilt(
 /// escapes, reads and script regions is the output `tclsh` prints.
 #[test]
 fn template_witnesses_match_every_release_on_path() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::{DeclineReason, PlanAnswer, resolve_semantics};
     const WITNESSES: &[(&[&str], &str)] = &[
         (&["-novariables"], "a$b[set b]"),
@@ -267,6 +266,7 @@ fn template_witnesses_match_every_release_on_path() {
         (&[], "a[set b"),
         (&["-nocommands"], "a[set b"),
     ];
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     let semantics = resolve_semantics(reg.get("subst").expect("subst"), None, None);
     let semantics = semantics.semantics().expect("the template plan");

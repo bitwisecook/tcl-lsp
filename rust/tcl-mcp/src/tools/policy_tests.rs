@@ -341,9 +341,9 @@ fn the_diagnostics_tools_list_what_the_policy_hides() {
 /// dropping the entry it empties.
 #[test]
 fn the_diagnostics_tools_collapse_the_optimiser_into_one_entry() {
-    crate::install_surfaces();
     use tcl_compiler::compiler_checks::DiagCode;
     use tcl_lsp_core::diagnostic_policy::PRODUCED_WITHOUT_THE_OPTIMISER;
+    crate::install_surfaces();
 
     let only_the_optimisers: Vec<&str> = DiagCode::ALL
         .iter()
@@ -863,8 +863,8 @@ fn observed_from_analyze(
 /// `Row::ini`, the slot as the call's `disable` / `enable` arguments.
 #[test]
 fn every_row_renders_through_analyze() {
-    crate::install_surfaces();
     use tcl_lsp_core::diagnostic_policy::truth_table::{ROWS, Row, Surface, check};
+    crate::install_surfaces();
 
     let mut failures: Vec<String> = Vec::new();
     for row in ROWS.iter().filter(|row| row.runs_on(Surface::Mcp)) {
@@ -891,10 +891,10 @@ fn every_row_renders_through_analyze() {
 /// quick-fix, O101's fold).
 #[test]
 fn every_row_offers_fixes_for_shown_findings_only() {
-    crate::install_surfaces();
     use tcl_lsp_core::diagnostic_policy::truth_table::{
         ActionView, Observed, ObservedState, ROWS, Row, Surface, check, offered,
     };
+    crate::install_surfaces();
 
     let mut failures: Vec<String> = Vec::new();
     for row in ROWS.iter().filter(|row| row.runs_on(Surface::McpActions)) {
@@ -955,10 +955,10 @@ fn every_row_offers_fixes_for_shown_findings_only() {
 /// slot's `profile` and per-code keys as the call's own arguments.
 #[test]
 fn every_rewrite_row_renders_through_optimize() {
-    crate::install_surfaces();
     use tcl_lsp_core::diagnostic_policy::truth_table::{
         Observed, ObservedState, ROWS, Row, Surface, check,
     };
+    crate::install_surfaces();
 
     let mut failures: Vec<String> = Vec::new();
     for row in ROWS.iter().filter(|row| row.runs_on(Surface::McpRewrite)) {

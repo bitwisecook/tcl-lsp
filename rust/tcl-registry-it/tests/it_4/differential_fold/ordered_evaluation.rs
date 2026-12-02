@@ -487,8 +487,8 @@ fn prefix_route(
 /// absent name and leaves `q` at 2.
 #[test]
 fn the_prefix_rule_over_the_routes_matches_every_release_on_path() {
-    crate::install_surfaces();
     use tcl_registry::ArgRole;
+    crate::install_surfaces();
     let witnesses: [PrefixWitness; 6] = [
         ("lassign", &["new second", "a", "b"], &["b"], "8.5"),
         ("lassign", &["x y z", "a", "b", "c"], &["b"], "8.5"),

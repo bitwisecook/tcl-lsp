@@ -27,9 +27,9 @@ use super::*;
 /// one variable, and a call that names none has nothing to bind.
 #[test]
 fn catch_binds_its_result_and_options_whatever_the_completion() {
-    crate::install_surfaces();
     use tcl_registry::completion::CompletionCodeDomain;
     use tcl_registry::value_transfer::BindingKind;
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     let resolved = resolve_semantics(reg.get("catch").expect("catch"), None, None);
     let semantics = resolved.semantics().expect("declared");
@@ -246,8 +246,8 @@ fn caught_summary(answer: &EvalAnswer) -> (i64, Vec<String>, Vec<String>) {
 /// `lappend` of an absent variable.
 #[test]
 fn catch_completes_with_the_code_its_script_observes() {
-    crate::install_surfaces();
     use tcl_registry::completion::CompletionCode;
+    crate::install_surfaces();
     let text = |text: &str| ExactValueOrUnavailable::exact_text(text);
     let code = |code, level, result: &str| CompletionOutcome::Code {
         code,
@@ -599,8 +599,8 @@ fn catch_declines_a_variable_its_script_left_unknown() {
 /// variables, and declines the counts `wrong # args` answers.
 #[test]
 fn catch_structure_is_a_protected_body() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::{BodyPlan, CompletionProtocol, Reconcile};
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     let resolved = resolve_semantics(reg.get("catch").expect("catch"), None, None);
     let semantics = resolved.semantics().expect("declared");

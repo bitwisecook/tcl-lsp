@@ -32,8 +32,8 @@ use super::*;
 /// completion's, as it was.
 #[test]
 fn a_route_error_is_a_completion() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::BindingKind;
+    crate::install_surfaces();
     let (t, w) = (target, word);
     let array = || bound_as(BindingKind::Array);
     let message = |text: &str| Some(text.to_owned());
@@ -143,8 +143,8 @@ fn a_route_error_is_a_completion() {
 /// b` write `a` first, and the outcome types only the store that ran.
 #[test]
 fn writing_to_an_array_is_the_commands_error_with_its_prefix() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::BindingKind;
+    crate::install_surfaces();
     let (t, w) = (target, word);
     let array = || bound_as(BindingKind::Array);
     let sub = |text: &str| Some(text.to_owned());
@@ -248,8 +248,8 @@ fn writing_to_an_array_is_the_commands_error_with_its_prefix() {
 /// the first from 8.6 and both, run together, before.
 #[test]
 fn scan_goes_on_past_a_write_to_an_array() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::BindingKind;
+    crate::install_surfaces();
     let (t, w) = (target, word);
     let b = [("b", bound_as(BindingKind::Array))];
     let sub = |text: &str| Some(text.to_owned());
@@ -308,8 +308,8 @@ fn scan_goes_on_past_a_write_to_an_array() {
 /// it.
 #[test]
 fn a_write_to_an_array_is_proven_only_where_every_release_agrees() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::BindingKind;
+    crate::install_surfaces();
     let (t, w) = (target, word);
     let cant_set = |name: &str| Some(format!("can't set \"{name}\": variable is array"));
     let b = [("b", bound_as(BindingKind::Array))];
@@ -359,8 +359,8 @@ fn a_write_to_an_array_is_proven_only_where_every_release_agrees() {
 /// existence the rung does not prove decides nothing.
 #[test]
 fn unset_raises_on_the_first_absent_name() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::BindingKind;
+    crate::install_surfaces();
     let (t, w) = (target, word);
     let scalar = || bound_as(BindingKind::Scalar);
     let facts = || [("p", scalar()), ("nosuch", absent()), ("q", scalar())];

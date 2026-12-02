@@ -423,8 +423,8 @@ mod tests {
     /// traced past the cap.
     #[test]
     fn launch_survives_deeply_nested_control_flow() {
-        crate::install_surfaces();
         const DEPTH: usize = 400;
+        crate::install_surfaces();
         let mut src = String::new();
         for _ in 0..DEPTH {
             src.push_str("if {1} {\n");
