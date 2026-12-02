@@ -129,15 +129,15 @@ const ALLOWED: &[(&str, &str)] = &[
         "shipped hooks: each catalogue surface layer is searched for a hook's owner",
     ),
     (
-        "rust/tcl-registry/tests/it_3/detect_dialect.rs",
+        "rust/tcl-registry-it/tests/it_3/detect_dialect.rs",
         "tests: detection agrees with the catalogue",
     ),
     (
-        "rust/tcl-registry/tests/it_4/spec_pack_provenance.rs",
+        "rust/tcl-registry-it/tests/it_4/spec_pack_provenance.rs",
         "tests: pack provenance across every catalogue profile",
     ),
     (
-        "rust/tcl-registry/tests/it_5/dialect_profile.rs",
+        "rust/tcl-registry-it/tests/it_5/dialect_profile.rs",
         "tests: catalogue profile invariants",
     ),
     (

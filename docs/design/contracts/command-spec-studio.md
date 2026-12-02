@@ -610,7 +610,7 @@ reports; `studio.ts` paints them.
 | Chips | A command's pack is a chip wherever the heading is not already saying it — the command palette, the editor's source line — and a name several packs declare says so: `close is also declared in expect, irules.` |
 | Unfiled | A command whose pack the catalogue does not describe is filed under a bare heading rather than dropped: an unknown dialect has an empty catalogue, and a browser showing nothing would be worse. |
 
-Gate: `rust/tcl-registry/tests/it_4/spec_pack_provenance.rs` proves every command
+Gate: `rust/tcl-registry-it/tests/it_4/spec_pack_provenance.rs` proves every command
 in every browsable dialect resolves to a pack that is a real `commands/<id>/`
 directory, and that the iRules `close` files under `irules` while Tcl 9.0's
 files under `tcl`. The studio's own tests prove the catalogue's counts sum to
