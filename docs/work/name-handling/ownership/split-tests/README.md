@@ -1,5 +1,7 @@
 # Crate split test survey — incomplete draft
 
+The 264a stage subsequently completed on 2 December 2026 (plan item 264a and `handover/264a/end-of-stage.md`). References and row labels saying P04–P12 were “paused” describe the survey snapshot, not their present status. The original task excludes those moves: retain both recorded target alternatives without selecting one until the individual test identity, current fate and split subject are reconciled. The numerical filters below deliberately retain their historical labels.
+
 Decisions on the survey's open questions, 1 December 2026: [decisions.md](decisions.md).
 
 These inventories are not yet mechanical move lists. Counts are survey snapshots; `b?` means a candidate public rewrite whose equivalence or destination is unproved. Source/test files were not changed. Each linked per-test TSV records observations, candidate paths, baseline flags and risks; the corresponding module TSV has the same name without `-tests`.

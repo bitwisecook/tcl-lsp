@@ -1,5 +1,7 @@
 # Diagnostic split candidate packages
 
+Status update: 264a completed on 2 December 2026. The P04–P12 “paused” labels in the survey record its historical snapshot; the original scope still excludes those moves and retains their alternative targets pending individual reconciliation.
+
 The following is the survey snapshot of candidate descriptions and caveats. These are not approved moves; the per-test TSV is authoritative for membership and current holds.
 
 | Extraction | Count and a/b/c split | Proposed packages or open boundary |
