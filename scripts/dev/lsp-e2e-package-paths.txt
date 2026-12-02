@@ -28,6 +28,10 @@ rust/tcl-host-native
 rust/tcl-irules
 rust/tcl-irules-it
 rust/tcl-lexer
+rust/tcl-lib-argparse
+rust/tcl-lib-bpf
+rust/tcl-lib-thread
+rust/tcl-lib-ticklecharts
 rust/tcl-lsp-core
 rust/tcl-lsp-core-it
 rust/tcl-lsp-db
