@@ -475,7 +475,28 @@ pub(crate) fn loop_termination_candidate(
     if args.len() <= shape.body || arg_tokens.len() <= shape.body {
         return None;
     }
-    let may_exit = body_may_exit(args[shape.body].as_str(), registry, lexer_config);
+    // Every script word the loop runs, not only its body: a `for`'s start
+    // script can leave too, and a body held in a variable is no script the
+    // scan can read (#2402).
+    let texts: Vec<_> = args.iter().map(String::as_str).collect();
+    let scripts = surface.map_or_default(|surface| {
+        surface.arg_indices_for_role(cmd_name, &texts, tcl_registry::ArgRole::Body)
+    });
+    let may_exit = scripts
+        .into_iter()
+        .chain(std::iter::once(shape.body))
+        .any(|index| {
+            let Some((text, token)) = args.get(index).zip(arg_tokens.get(index)) else {
+                return true;
+            };
+            match token.kind {
+                TokenType::Str => body_may_exit(text, registry, lexer_config),
+                TokenType::Esc if !text.contains('\\') => {
+                    body_may_exit(text, registry, lexer_config)
+                }
+                _ => true,
+            }
+        });
     let words = plan_words(cmd_name, args, registry);
     let counter = words
         .as_ref()
@@ -1709,6 +1730,21 @@ mod tests {
         );
     }
 
+    /// #2402: a `$body` word holds no script the scan can read, and a `for`
+    /// init that leaves the procedure never reaches the body; tclsh 8.4.20
+    /// to 9.1.0 end each of these loops.
+    #[test]
+    fn w241_declines_a_variable_body_and_an_exiting_for_init() {
+        for source in [
+            "proc p {} { set body {return 1}; while 1 $body; return none }\n",
+            "set body {break}; while 1 $body; puts after\n",
+            "proc p {} { for {return 1} {1} {} {}; return none }\n",
+        ] {
+            assert!(codes(source).is_empty(), "{source}: {:?}", codes(source));
+        }
+        assert_eq!(codes("for {set i 0} {1} {} {}\n"), vec!["W241"]);
+    }
+
     #[test]
     fn w241_constant_true_no_exit() {
         assert_eq!(codes("while 1 {puts hi}\n"), vec!["W241"]);
@@ -1837,7 +1873,7 @@ mod tests {
         );
         assert_eq!(
             i230("set n 0\nif {$n} {puts never}\n"),
-            ["Condition '$n' is always false; the alternate branch is unreachable"]
+            ["Condition '$n' is always false; the consequent branch is unreachable"]
         );
     }
 

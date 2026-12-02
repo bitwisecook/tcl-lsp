@@ -901,6 +901,18 @@ fn emit_unreachable(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
             if encloses_live_code(stmt.span(), &live) {
                 continue;
             }
+            // An empty script word (`for {} {0} {} {}`'s step or body) is
+            // the word itself, not a command in it: deleting it would leave
+            // the loop a word short (#2307, #2403).
+            if ctx
+                .source
+                .get(span.start() as usize..span.end() as usize)
+                .and_then(|text| text.trim().strip_prefix('{'))
+                .and_then(|text| text.strip_suffix('}'))
+                .is_some_and(|inner| inner.trim().is_empty())
+            {
+                continue;
+            }
             ctx.report(Optimisation::new(
                 DiagCode::O107,
                 "Eliminate unreachable dead code",
@@ -1109,6 +1121,9 @@ fn emit_dead_stores_and_unused(
         {
             continue;
         }
+        if store_observed_outside_ssa(fu, var) {
+            continue;
+        }
         // Traced anywhere in the module, under the canonical `::`-stripped
         // spelling — the store is observed by the trace
         // callback, so it is neither dead nor unused.
@@ -1150,6 +1165,20 @@ fn emit_dead_stores_and_unused(
     }
 
     emit_dse_entries(ctx, fu, entries)
+}
+
+/// Whether a store to `var` is observed in a way the SSA records no use for:
+/// the empty name's by-name reads (`[set {}]`, #2260), and a scalar a later
+/// element store of the same base observes, since that store raises while
+/// the name is a scalar (`set y 0; set y(c) 3`, #2350, #2351).
+pub(crate) fn store_observed_outside_ssa(fu: &FunctionUnit, var: &str) -> bool {
+    crate::naming::normalise_var_name(var).is_empty()
+        || (!var.contains('(')
+            && fu
+                .def_use
+                .chains
+                .keys()
+                .any(|(other, _)| other.split_once('(').is_some_and(|(base, _)| base == var)))
 }
 
 /// Whether the store `chain` defines is one the name-level SSA cannot call
@@ -2073,6 +2102,13 @@ pub(crate) fn scan_scope_aliases(
                 for i in crate::var_scoping::scope_alias_local_indices(registry, command, args) {
                     if let Some(a) = args.get(i) {
                         aliases.insert(a.clone());
+                        // `variable ::cfg` / `global ::ns::cfg` bind the
+                        // local tail `cfg` (#2412).
+                        if let Some((_, tail)) = a.rsplit_once("::")
+                            && !tail.is_empty()
+                        {
+                            aliases.insert(tail.to_owned());
+                        }
                     }
                 }
                 // A dynamic `$`-target names no static local and is skipped;
@@ -2304,6 +2340,23 @@ mod tests {
         ctx.ir_module = Some(&cu.ir_module);
         run(&mut ctx, &cu);
         ctx.optimisations
+    }
+
+    /// #2350, #2351: an element store raises while its base is a scalar, so
+    /// the scalar store before it is observed and stays.
+    #[test]
+    fn scalar_store_before_an_element_store_is_kept() {
+        for src in [
+            "set y 0; set y(c) 3; puts [array exists y]",
+            "proc p {} {catch {set y 1; set y(a) 2} m; return $m}\nputs [p]",
+        ] {
+            let opts = run_pass_with_module(src);
+            assert!(
+                opts.iter()
+                    .all(|o| !matches!(o.code, DiagCode::O109 | DiagCode::O126)),
+                "{src}: {opts:?}",
+            );
+        }
     }
 
     /// The trace names `::g`, the store is spelled `g`, and

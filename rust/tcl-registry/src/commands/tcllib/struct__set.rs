@@ -69,6 +69,10 @@ const SUBCOMMANDS: &[SubCommand] = &[
         semantics: SemanticsDeclaration::Declared(
             &crate::value_transfer::builtins::ROUTE_UNAUTHORED,
         ),
+        // Rewrites the set variable it names (#2419).
+        arg_roles: &[(0, ArgRole::VarWrite)],
+        traits: Traits::READS_BEFORE_WRITE.union(Traits::UNCONDITIONAL_VARIABLE_WRITE),
+        mutator: true,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -79,6 +83,10 @@ const SUBCOMMANDS: &[SubCommand] = &[
         semantics: SemanticsDeclaration::Declared(
             &crate::value_transfer::builtins::ROUTE_UNAUTHORED,
         ),
+        // Rewrites the set variable it names (#2419).
+        arg_roles: &[(0, ArgRole::VarWrite)],
+        traits: Traits::READS_BEFORE_WRITE.union(Traits::UNCONDITIONAL_VARIABLE_WRITE),
+        mutator: true,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -151,6 +159,10 @@ const SUBCOMMANDS: &[SubCommand] = &[
         semantics: SemanticsDeclaration::Declared(
             &crate::value_transfer::builtins::ROUTE_UNAUTHORED,
         ),
+        // Rewrites the set variable it names (#2419).
+        arg_roles: &[(0, ArgRole::VarWrite)],
+        traits: Traits::READS_BEFORE_WRITE.union(Traits::UNCONDITIONAL_VARIABLE_WRITE),
+        mutator: true,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -161,6 +173,10 @@ const SUBCOMMANDS: &[SubCommand] = &[
         semantics: SemanticsDeclaration::Declared(
             &crate::value_transfer::builtins::ROUTE_UNAUTHORED,
         ),
+        // Rewrites the set variable it names (#2419).
+        arg_roles: &[(0, ArgRole::VarWrite)],
+        traits: Traits::READS_BEFORE_WRITE.union(Traits::UNCONDITIONAL_VARIABLE_WRITE),
+        mutator: true,
         ..SubCommand::DEFAULT
     },
 ];

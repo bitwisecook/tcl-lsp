@@ -785,6 +785,14 @@ fn all_dialect_command_names() -> &'static AllDialectCommandNames {
 /// must fall back to `set`; `TclOO` method-context commands are also authored
 /// bare but do not exist as `::my`, `::self`, and so on. A namespaced spelling
 /// such as `::oo::Helpers::self` remains an ordinary qualified fallback.
+/// The global spelling of a relative qualified name (`tcl::dict::set` →
+/// `::tcl::dict::set`): Tcl falls back to the global namespace when the
+/// current one has no such child, so a builtin's relative spelling is the
+/// builtin (#2233, #2247). `None` for a rooted or unqualified name.
+fn relative_qualified_rooted(name: &str) -> Option<String> {
+    (!name.starts_with("::") && name.contains("::")).then(|| format!("::{name}"))
+}
+
 fn rooted_fallback_allowed(rooted: &str, spec: &CommandSpec) -> bool {
     rooted.strip_prefix("::").is_none_or(|unrooted| {
         unrooted.contains("::") || !spec.traits.contains(Traits::TCLOO_METHOD_CONTEXT)
@@ -2132,6 +2140,16 @@ impl CommandRegistry {
         if let Some(spec) = self.by_name.get(name).and_then(|v| v.last().copied()) {
             return Some(spec);
         }
+        // A relative spelling reaches the global command only where this
+        // registry's own profile has it; elsewhere it stays unknown, as the
+        // spelling Tcl would fail to resolve.
+        if let Some(rooted) = relative_qualified_rooted(name) {
+            let specs = self.by_name.get(rooted.as_str())?;
+            return match self.own_surface_query() {
+                Some(query) => self.best_visible(specs, Some(query)),
+                None => specs.last().copied(),
+            };
+        }
         let unrooted = name.strip_prefix("::")?;
         let spec = self.by_name.get(unrooted)?.last().copied()?;
         rooted_fallback_allowed(name, spec).then_some(spec)
@@ -2248,6 +2266,9 @@ impl CommandRegistry {
     ) -> Option<&'static CommandSpec> {
         if let Some(specs) = self.by_name.get(name) {
             return self.best_visible(specs, dialect);
+        }
+        if let Some(rooted) = relative_qualified_rooted(name) {
+            return self.best_visible(self.by_name.get(rooted.as_str())?, dialect);
         }
         let unrooted = name.strip_prefix("::")?;
         let spec = self.best_visible(self.by_name.get(unrooted)?, dialect)?;

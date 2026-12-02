@@ -611,7 +611,16 @@ fn tail_call_o122_loop_conversion_from_switch_arm() {
     //   recursive: `proc walk {tree} { switch [lindex $tree 0] { leaf { return [lindex $tree 1] } node { walk [lindex $tree 2] } } }`
     //   loop:      `proc walk {tree} { while {1} { switch … { leaf { return [lindex $tree 1] } node { set tree [lindex $tree 2] } } } }`
     //   `walk {node x {node y {leaf z 42}}}` ⇒ z  (both forms)
-    let walk = "proc walk {tree} {\n    switch [lindex $tree 0] {\n        leaf {\n            return [lindex $tree 1]\n        }\n        node {\n            walk [lindex $tree 2]\n        }\n    }\n}\n";
+    //
+    // Without a `default` arm an unmatched subject falls off the end and the
+    // procedure returns; the loop would run forever, so it stays recursive
+    // (#2411).
+    let no_default = "proc walk {tree} {\n    switch [lindex $tree 0] {\n        leaf {\n            return [lindex $tree 1]\n        }\n        node {\n            walk [lindex $tree 2]\n        }\n    }\n}\n";
+    assert!(
+        !optimised(no_default, TCL).contains("while {1}"),
+        "a switch with no default arm can fall through"
+    );
+    let walk = "proc walk {tree} {\n    switch [lindex $tree 0] {\n        leaf {\n            return [lindex $tree 1]\n        }\n        node {\n            walk [lindex $tree 2]\n        }\n        default {\n            return {}\n        }\n    }\n}\n";
     assert!(
         opt_fires(walk, TCL, "O121") || opt_fires(walk, TCL, "O122"),
         "switch-arm tail call must be detected"

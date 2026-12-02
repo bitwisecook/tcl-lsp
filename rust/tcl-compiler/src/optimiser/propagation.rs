@@ -1857,7 +1857,10 @@ fn try_fold_static_proc_call(
     if !ctx.command_mutations.trusts_proc_binding(&qname) {
         return;
     }
-    if !summary.can_fold_static_calls {
+    if !summary.can_fold_static_calls
+        || returns_from_a_substitution(cu, &qname)
+        || uses_a_rebound_builtin(ctx, cu, &qname)
+    {
         return;
     }
     let literal_words = tokens.and_then(|tokens| {
@@ -1917,11 +1920,17 @@ fn try_fold_return_terminator(
     span: tcl_lexer::Span,
     value: Option<&str>,
     expr: Option<&crate::expr_ast::ExprNode>,
-    _braced: bool,
+    braced: bool,
     constants: &std::collections::HashMap<String, String>,
     procedures: &std::collections::HashMap<String, crate::ir::Procedure>,
 ) {
     use crate::naming::normalise_var_name;
+
+    // A braced `return {$x}` / `return {[expr …]}` returns its text: nothing
+    // in it substitutes, so nothing in it folds (#2391).
+    if braced {
+        return;
+    }
 
     // O115: `return [expr {[expr {E}]}]` → `return [expr {E}]`. Checked
     // before the `expr.is_some()` early-return below because the return
@@ -1985,13 +1994,26 @@ fn try_fold_return_terminator(
         return;
     };
     let v = raw.trim();
-    let name = if let Some(n) = v.strip_prefix("${").and_then(|s| s.strip_suffix('}')) {
-        n.to_owned()
-    } else if let Some(n) = v.strip_prefix('$') {
-        n.to_owned()
-    } else {
+    // Only a word that is one plain `$name` / `${name}` reference folds: a
+    // quoted word holding more (`"$r [string length abc]"`) is not the
+    // variable's value alone (#2340), and the statement span of a `${…}`
+    // reference to a name with other characters can stop short of its
+    // closing brace (#2442).
+    let Some(name) = v
+        .strip_prefix("${")
+        .and_then(|s| s.strip_suffix('}'))
+        .or_else(|| v.strip_prefix('$'))
+    else {
         return;
     };
+    if name.is_empty()
+        || !name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b':'))
+    {
+        return;
+    }
+    let name = name.to_owned();
     let normalised = normalise_var_name(&format!("${name}")).to_owned();
     let Some(resolved) = constants.get(&name).or_else(|| constants.get(&normalised)) else {
         return;
@@ -2192,6 +2214,11 @@ fn visit_call_cmd_subst_folds(
         if !single {
             continue;
         }
+        // A braced `{[cmd]}` word is literal text, never a substitution
+        // (#2433).
+        if tokens.argv_kinds.get(i).copied() == Some(tcl_lexer::TokenType::Str) {
+            continue;
+        }
         let Some(text) = tokens.argv_texts.get(i) else {
             continue;
         };
@@ -2296,7 +2323,10 @@ fn try_o103_proc_fold(
     // Nor a proc whose bare name is later `rename`d over or `interp
     // alias`ed elsewhere in the module — see the sibling gate in
     // `try_fold_static_proc_call` for the miscompile this prevents.
-    if !ctx.command_mutations.trusts_proc_binding(&qname) {
+    if !ctx.command_mutations.trusts_proc_binding(&qname)
+        || returns_from_a_substitution(cu, &qname)
+        || uses_a_rebound_builtin(ctx, cu, &qname)
+    {
         return None;
     }
     let args = parse_static_call_args(ctx, inner, 1, constants);
@@ -2330,6 +2360,45 @@ fn try_o103_proc_fold(
         return None;
     };
     Some((summary.qualified_name.clone(), replacement))
+}
+
+/// Whether `qname`'s body returns from inside a command substitution
+/// (`set x [expr {[return 7] + 1}]`): the procedure leaves there, before
+/// the `return` its summary reads (#2394).
+fn returns_from_a_substitution(cu: &CompilationUnit, qname: &str) -> bool {
+    cu.ir_module
+        .procedures
+        .get(qname)
+        .and_then(|proc| proc.body_source.as_deref())
+        .is_some_and(|body| {
+            body.match_indices('[').any(|(at, _)| {
+                body[at + 1..]
+                    .trim_start()
+                    .strip_prefix("return")
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', '\t', '\n', ']']))
+            })
+        })
+}
+
+/// Whether `qname`'s body names a builtin the module rebinds somewhere
+/// (`proc ::n::expr` shadows `expr` inside `::n`): the summary's constant
+/// return was computed with builtin semantics (#2217).
+fn uses_a_rebound_builtin(ctx: &PassContext<'_>, cu: &CompilationUnit, qname: &str) -> bool {
+    let Some(registry) = ctx.registry else {
+        return false;
+    };
+    cu.ir_module
+        .procedures
+        .get(qname)
+        .and_then(|proc| proc.body_source.as_deref())
+        .is_some_and(|body| {
+            body.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == ':'))
+                .filter(|word| !word.is_empty())
+                .any(|word| {
+                    registry.get(word).is_some()
+                        && !ctx.command_mutations.observed_binding_is_the_builtin(word)
+                })
+        })
 }
 
 /// Whether a procedure's argument-independent constant return answers a
@@ -2426,6 +2495,9 @@ fn fold_builtin_cmd_subst_raw(
         defining_class: oo.map(|f| f.defining_class.as_str()),
         trusts: &trusts,
         lookup_var: &lookup,
+        availability: dialect.map(|profile| {
+            tcl_registry::model::ingress::static_context_for_profile(profile).context()
+        }),
     }
     .fold_cmd_subst(inner)
     .filter(|value| {
@@ -2458,6 +2530,9 @@ fn literal_words(
         defining_class: oo.map(|f| f.defining_class.as_str()),
         trusts: &trusts,
         lookup_var: &lookup,
+        availability: dialect.map(|profile| {
+            tcl_registry::model::ingress::static_context_for_profile(profile).context()
+        }),
     }
     .literal_words(inner)
 }
@@ -2540,6 +2615,42 @@ fn is_whole_word_cmd_subst(inside: &str) -> bool {
 /// carrying `$`, `[`, `]`, `\`, or `"` is left unfolded.  `$var`
 /// substitutions and any non-foldable `[cmd]` are kept verbatim; at
 /// least one successful fold is required to emit.
+/// Whether splicing `result` directly after `prefix` would let a backslash
+/// escape in `prefix` (`\x41` under 8.4/8.5, `\u4`, `\12`) read the result's
+/// leading characters as more of its own: the substitution boundary ends the
+/// escape, the spliced text would not (#2434). Measured by the lexer's escape
+/// extents under the target release, or under every grammar when the target
+/// names none.
+fn escape_would_absorb(
+    prefix: &str,
+    result: &str,
+    config: tcl_lexer::LexerConfig,
+    dialect: Option<&tcl_dialect::DialectProfile>,
+) -> bool {
+    let pinned = [config.escapes];
+    let grammars = if dialect
+        .and_then(tcl_dialect::DialectProfile::runtime_version)
+        .is_some()
+    {
+        pinned.as_slice()
+    } else {
+        tcl_dialect::EscapeSyntax::ALL
+    };
+    let joined = format!("{prefix}{result}");
+    grammars.iter().any(|&escapes| {
+        let mut i = 0;
+        while let Some(offset) = prefix.get(i..).and_then(|rest| rest.find('\\')) {
+            let start = i + offset;
+            let end = tcl_lexer::backslash_escape_end_in(&joined, start, escapes);
+            if end > prefix.len() {
+                return true;
+            }
+            i = end.max(start + 1);
+        }
+        false
+    })
+}
+
 fn visit_string_interpolation_cmd_subs(
     ctx: &mut PassContext<'_>,
     span: tcl_lexer::Span,
@@ -2613,6 +2724,12 @@ fn visit_string_interpolation_cmd_subs(
                     if !result
                         .bytes()
                         .any(|b| matches!(b, b'$' | b'[' | b']' | b'\\' | b'"'))
+                        && !escape_would_absorb(
+                            &inside[last..start],
+                            &result,
+                            tcl_lexer::LexerConfig::for_profile(ctx.dialect),
+                            ctx.dialect,
+                        )
                     {
                         out.push_str(&inside[last..start]);
                         out.push_str(&result);
@@ -4515,6 +4632,34 @@ mod tests {
         assert!(!has_o115("proc ::f {x} { puts [expr {[someproc]}] }"));
     }
 
+    /// #2430: `string cat` arrives in 8.6 and `string reverse` in 8.5;
+    /// tclsh 8.4.20 / 8.5.19 raise `bad option` for the missing one, so the
+    /// fold declines under those releases and takes the value from 8.6 on.
+    #[test]
+    fn o129_declines_a_string_subcommand_the_release_lacks() {
+        let folds = |release: &str, src: &str| -> Vec<String> {
+            let context = tcl_registry::model::ingress::static_context_for(release);
+            let profile =
+                tcl_registry::model::ingress::resolve_environment(release).analyser_profile();
+            crate::optimiser::manager::optimise_with_dialect(src, context.commands(), Some(profile))
+                .into_iter()
+                .filter(|o| o.code == DiagCode::O129 && !o.hint_only)
+                .map(|o| o.replacement)
+                .collect()
+        };
+        let cat = "puts [string cat a b c]";
+        let reverse = "puts [string reverse abc]";
+        assert!(folds("tcl8.4", cat).is_empty());
+        assert!(folds("tcl8.5", cat).is_empty());
+        assert!(folds("tcl8.4", reverse).is_empty());
+        assert_eq!(folds("tcl8.5", reverse), vec!["cba".to_string()]);
+        assert_eq!(folds("tcl8.6", cat), vec!["abc".to_string()]);
+        // #2434: 8.4 and 8.5 read every hex digit after `\x`; 8.6 reads two.
+        let escaped = "puts \"\\x41[string length abc]\"";
+        assert!(folds("tcl8.4", escaped).is_empty());
+        assert_eq!(folds("tcl8.6", escaped), vec!["\"\\x413\"".to_string()]);
+    }
+
     #[test]
     fn o129_folds_pure_builtin_cmd_subst() {
         // A pure-builtin cmd-sub with constant
@@ -4766,6 +4911,19 @@ mod tests {
         // Soundness guard: a result that would re-introduce a `$`
         // substitution into the `\"…\"` is not spliced.
         assert!(fold("puts \"v=[string cat {$} x]\"").is_empty());
+        // #2434: a digit spliced after a variable-width escape would be read
+        // as part of it, so the fold declines; a complete escape does not.
+        for src in [
+            "puts \"\\x41[string length abc]\"",
+            "puts \"\\u4[string length abc]\"",
+            "puts \"\\1[string length abc]\"",
+        ] {
+            assert!(fold(src).is_empty(), "{src}");
+        }
+        assert_eq!(
+            fold("puts \"\\u0041[string length abc]\""),
+            vec!["\"\\u00413\"".to_string()],
+        );
     }
 
     #[test]

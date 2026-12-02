@@ -705,14 +705,11 @@ fn unused_variable_elimination_o126() {
     let ret = "proc calcDb {mag} {\n    set db [expr {10*log($mag)}]\n    return $db\n}\n";
     assert!(!opt_fires(ret, TCL, "O126"));
 
-    // A braced (literal) `return {$result}` does not read the variable, so the
-    // `set` is dead. tclsh: `return {$result}` returns the literal text
-    // "$result", independent of the variable. Rust folds `return {$result}`
-    // ⇒ `return 42` here (O100), proving the variable is dead either way.
+    // A braced (literal) `return {$result}` does not read the variable:
+    // tclsh returns the literal text "$result", so the return is never
+    // folded to the variable's value (#2391).
     let braced = "proc foo {} {\n    set result 42\n    return {$result}\n}\n";
-    // Rust applies O100 to fold the constant variable into the (literal) return;
-    // the assignment becomes provably unused. Confirm the literal is preserved.
-    assert!(optimised(braced, TCL).contains("return 42") || opt_fires(braced, TCL, "O126"));
+    assert!(optimised(braced, TCL).contains("return {$result}"));
 }
 
 // Cross-event DSE — stores consumed by a later event must survive

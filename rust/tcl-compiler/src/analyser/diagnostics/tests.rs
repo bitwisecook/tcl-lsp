@@ -2175,6 +2175,54 @@ fn e003_not_emitted_for_leading_switches() {
     }
 }
 
+/// #2233, #2247: a relative or rooted spelling of an ensemble's
+/// implementation command is the builtin, available wherever `dict` is.
+#[test]
+fn qualified_dict_implementation_spellings_are_available() {
+    for source in [
+        "set d {a 1}\ntcl::dict::set d k v\nputs $d",
+        "set d {a 1}\n::tcl::dict::with d {puts $a}",
+    ] {
+        assert!(!has_code(source, "tcl8.6", "W002"), "{source}");
+    }
+}
+
+/// #2260, #2350, #2351, #2412: stores a later read observes in a way the
+/// SSA does not record are neither dead nor unused.
+#[test]
+fn observed_stores_draw_no_dead_or_unused_hint() {
+    for source in [
+        "proc p {} {set {} 5; puts [set {}]}; p",
+        "set y 0; set y(c) 3; puts [array exists y]",
+        "proc p {} {catch {set y 1; set y(a) 2} m; return $m}\nputs [p]",
+        "proc init2 {} {variable ::cfg2; set cfg2 2}\ninit2\nputs $cfg2",
+    ] {
+        for code in ["W211", "W220"] {
+            assert!(!has_code(source, "tcl8.6", code), "{code}: {source}");
+        }
+    }
+}
+
+#[test]
+fn socket_server_form_counts_only_its_port_as_positional() {
+    assert!(
+        !has_code("socket -server accept 1234", "tcl8.6", "E002"),
+        "the server callback is the value of -server; only the port is positional"
+    );
+    assert!(
+        has_code("socket -server accept", "tcl8.6", "E002"),
+        "the server form still requires its port"
+    );
+    assert!(
+        !has_code("socket example.com 80", "tcl8.6", "E002"),
+        "the client form still accepts host and port"
+    );
+    assert!(
+        has_code("socket example.com", "tcl8.6", "E002"),
+        "the client form still requires both host and port"
+    );
+}
+
 #[test]
 fn e003_not_emitted_for_value_taking_leading_option() {
     // `-start` consumes a value word, so
@@ -7507,6 +7555,24 @@ fn i231_messages(source: &str, dialect: &str) -> Vec<String> {
     let per_item = collect(Analyser::new().analyse_per_item(source, dialect));
     assert_eq!(whole, per_item, "{dialect}: the two walks agree\n{source}");
     whole
+}
+
+/// #2375: a decided `if` inside a switch arm or at the switch's join is an
+/// `if`: it is never I231, whatever block the lowering placed it in. tclsh
+/// 8.4 to 9.1 print `A` for each program.
+#[test]
+fn a_decided_if_beside_a_switch_is_never_a_switch_arm() {
+    for source in [
+        "set x a\nswitch -- $x { a {puts A} b {puts B} }\nif {$x eq \"z\"} {puts never}",
+        "set x a\nswitch -- $x { a {puts A; if {$x eq \"z\"} {puts never}} b {puts B} }",
+    ] {
+        let body = in_proc(source);
+        let messages = i231_messages(&body, "tcl8.6");
+        assert!(
+            messages.iter().all(|m| !m.contains("$x eq")),
+            "{body}: {messages:?}"
+        );
+    }
 }
 
 /// `source` as the body of a procedure, which the per-item walk analyses on

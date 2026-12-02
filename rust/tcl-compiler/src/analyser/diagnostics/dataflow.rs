@@ -647,12 +647,15 @@ file; this call falls through to the 'unknown' handler."
                 continue;
             }
             // Aliases and cross-event names can be read outside this scope.
+            // Other observations, such as a scalar used by an element store,
+            // are also absent from the SSA def-use chains.
             let var_base = crate::naming::normalise_var_name(var);
             if [var.as_str(), var_base].into_iter().any(|name| {
                 scope_aliases.contains(name)
                     || fu.cfg.alias_observed_vars.contains(name)
                     || cross_event_vars.contains(name)
-            }) {
+            }) || crate::optimiser::elimination::store_observed_outside_ssa(fu, var)
+            {
                 continue;
             }
             // Suppress dead stores in SCCP-unreachable blocks —
@@ -922,6 +925,9 @@ file; this call falls through to the 'unknown' handler."
                 continue;
             }
             if observed_by_unseen_calls.contains(var.as_str()) {
+                continue;
+            }
+            if crate::optimiser::elimination::store_observed_outside_ssa(fu, var) {
                 continue;
             }
             // A synthetic may-def (base refresh / element fan) is not a
@@ -1993,9 +1999,9 @@ file; this call falls through to the 'unknown' handler."
     /// path is feasible), emit an Info-level diagnostic so the
     /// LSP can highlight the dead arm.
     ///
-    /// Code selection:
-    /// - Block name starts with ``switch_`` → I231 (switch-arm).
-    /// - Block name starts with ``if_`` → I230 (constant if).
+    /// Code selection, by the branch's own target blocks:
+    /// - a target named ``switch_…`` → I231 (switch-arm).
+    /// - a target named ``if_…`` → I230 (constant if).
     /// - Otherwise → I230 with the generic
     ///   ``"Branch condition '...' is constant"`` message.
     ///
@@ -2050,13 +2056,17 @@ file; this call falls through to the 'unknown' handler."
             // is no loop test, whatever its block's name.
             let is_loop = fu.cfg.loop_nodes.contains_key(false_target);
 
-            let names = [
-                branch.block.as_str(),
+            // The lowering names a branch's own targets after the command
+            // that built it (`if_then` / `if_next`, `switch_arm_body` /
+            // `switch_next` / `switch_default`); the block the branch sits
+            // in names whatever encloses it, so an `if` inside a switch arm
+            // or at the switch's join is still an `if`.
+            let targets = [
                 branch.taken_target.as_str(),
                 branch.not_taken_target.as_str(),
             ];
-            let is_switch = names.iter().any(|n| n.starts_with("switch_"));
-            let is_if = names.iter().any(|n| n.starts_with("if_"));
+            let is_switch = targets.iter().any(|n| n.starts_with("switch_"));
+            let is_if = targets.iter().any(|n| n.starts_with("if_"));
             // Suppress the idiomatic infinite loop `while 1 { … }`:
             // a constant-TRUE loop condition is intentional, not a bug (a
             // constant-FALSE loop still flags its unreachable body).
@@ -2090,7 +2100,7 @@ file; this call falls through to the 'unknown' handler."
                 } else {
                     format!(
                         "Condition '{}' is always false; \
-                         the alternate branch is unreachable",
+                         the consequent branch is unreachable",
                         branch.condition,
                     )
                 };

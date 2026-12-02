@@ -3824,6 +3824,7 @@ impl<'a> LatticeDriver<'a> {
             defining_class: f.defining_class,
             trusts: &trusts,
             lookup_var: &lookup,
+            availability: None,
         }
         .fold_cmd_subst(inner)?;
         Some((exact_to_lattice(&ExactValue::from_literal(&folded)), None))
