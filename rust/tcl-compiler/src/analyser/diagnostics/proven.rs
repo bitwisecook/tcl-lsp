@@ -471,7 +471,7 @@ impl Analyser {
             &words.arg_single,
         );
         self.record_dsl_format_sites(cmd_name, site.cmd_tok, &words.args, &words.arg_tokens);
-        self.emit_w121_invalid_subnet_mask(&words.args, &words.arg_tokens);
+        self.emit_w121_invalid_subnet_mask(cmd_name, &words.args, &words.arg_tokens);
         self.emit_w303_redos(cmd_name, &words.args, &words.arg_tokens);
         self.emit_w127_closed_value_args(cmd_name, &words.args, &words.arg_tokens, site.cmd_tok);
         self.emit_w127_closed_option_values(cmd_name, &words.args, &words.arg_tokens, site.cmd_tok);

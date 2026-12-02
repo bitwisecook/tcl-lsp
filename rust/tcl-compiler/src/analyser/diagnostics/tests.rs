@@ -205,6 +205,19 @@ fn nested_welded_brace_reports_e204() {
 }
 
 #[test]
+fn procedure_body_does_not_duplicate_subnet_warning() {
+    let source = "proc p {} { set m 255.0.255.0; return $m }\n";
+    let diagnostics = Analyser::new().analyse(source, "tcl8.6").diagnostics;
+    assert_eq!(
+        diagnostics
+            .iter()
+            .filter(|diagnostic| diagnostic.code == DiagCode::W121)
+            .count(),
+        2
+    );
+}
+
+#[test]
 fn subnet_mask_helpers() {
     assert!(is_valid_subnet_mask(255, 255, 255, 0));
     assert!(is_valid_subnet_mask(0, 0, 0, 0));
