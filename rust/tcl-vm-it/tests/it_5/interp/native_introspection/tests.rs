@@ -24,16 +24,19 @@ include!("../../../../../tcl-registry/tests/data/native_introspection_compilatio
 
 #[test]
 fn compiled_introspection_preserves_thirty_three_native_original_header_windows() {
+    crate::install_surfaces();
     original_windows(false);
 }
 
 #[test]
 fn compiled_arrays_preserve_forty_eight_native_original_header_and_local_windows() {
+    crate::install_surfaces();
     original_windows(true);
 }
 
 #[test]
 fn compiled_array_make_preserves_the_native_write_array_error_category() {
+    crate::install_surfaces();
     for engine in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile(engine));
         let completion = crate::fixture::eval(

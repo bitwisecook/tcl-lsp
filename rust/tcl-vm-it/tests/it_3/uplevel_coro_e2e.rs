@@ -66,6 +66,7 @@ fn assert_releases(releases: &[TclVersion], src: &str, expected: &str) {
 /// lands in the caller's frame, whose local the body then returns.
 #[test]
 fn yield_inside_uplevel_1() {
+    crate::install_surfaces();
     assert_releases(
         &COROUTINE_RELEASES,
         r"proc inner {} { uplevel 1 { set x [yield a]; lappend log $x } }
@@ -79,6 +80,7 @@ list [coroutine c1 outer] [c1 resumed] [info commands c1]",
 /// is visible while it is parked, and the body is back at level 1 after.
 #[test]
 fn yield_inside_uplevel_global() {
+    crate::install_surfaces();
     assert_releases(
         &COROUTINE_RELEASES,
         r"set g 0
@@ -95,6 +97,7 @@ list $made $g [c2] $g",
 /// the suspension, and `info level` reports that frame.
 #[test]
 fn uplevel_2_keeps_target_frame_across_resume() {
+    crate::install_surfaces();
     assert_releases(
         &COROUTINE_RELEASES,
         r"proc a6 {} { set k a6; b6 }
@@ -109,6 +112,7 @@ list [coroutine co6 a6] [co6 QQ]",
 /// `yield`.
 #[test]
 fn uplevel_runs_in_target_namespace_across_resume() {
+    crate::install_surfaces();
     assert_releases(
         &COROUTINE_RELEASES,
         r"namespace eval ns11 { proc p {} { ::q11 } }
@@ -123,6 +127,7 @@ c11 r11",
 /// redirect restores its own frames in turn.
 #[test]
 fn nested_uplevels_restore_levels() {
+    crate::install_surfaces();
     assert_releases(
         &COROUTINE_RELEASES,
         r"proc i13 {} { uplevel 1 { uplevel #0 { set ::g13 [yield s13] }; info level } }
@@ -135,6 +140,7 @@ list [coroutine c13 apply {{} { list [i13] [info level] }}] [c13 G] $::g13",
 /// aside; later redirects resolve levels as before.
 #[test]
 fn deleting_a_coroutine_parked_in_uplevel_restores_frames() {
+    crate::install_surfaces();
     assert_releases(
         &COROUTINE_RELEASES,
         r"proc d8 {} { set mine 1; uplevel 1 { yield } }
@@ -151,6 +157,7 @@ list [info level] [info commands c8] [via]",
 /// at the target level, not another for the `uplevel` command itself.
 #[test]
 fn uplevel_error_stack_records_one_up() {
+    crate::install_surfaces();
     assert_releases(
         &COROUTINE_RELEASES,
         r"proc e9 {} { uplevel 1 { error boom9 } }
@@ -164,6 +171,7 @@ string match {INNER * UP 1 CALL e9 CALL f9} [dict get $o -errorstack]",
 /// `uplevel 1` reads and writes the caller's locals.
 #[test]
 fn uplevel_1_reads_caller_locals() {
+    crate::install_surfaces();
     assert_releases(
         &ALL_RELEASES,
         r"proc p5 {} { set acc {}; foreach i {1 2 3} { p5i; if {$i == 2} { break } }; return $acc }
@@ -176,6 +184,7 @@ p5",
 /// A completion code raised inside the body is the `uplevel`'s own.
 #[test]
 fn uplevel_passes_error_code_out() {
+    crate::install_surfaces();
     assert_releases(
         &ALL_RELEASES,
         r"proc p5b {} { set r [catch {uplevel 1 {return -code error xx}} m]; list $r $m }
@@ -188,6 +197,7 @@ p5b",
 /// `break`: the proc boundary turns it into an error.
 #[test]
 fn uplevel_break_leaves_the_proc() {
+    crate::install_surfaces();
     assert_releases(
         &ALL_RELEASES,
         r"proc w {} { set acc {}; foreach i {1 2 3} { p5c }; return $acc }
@@ -201,6 +211,7 @@ list [catch w m] $m",
 /// target level before the parse error (#1603).
 #[test]
 fn uplevel_runs_clean_prefix_before_parse_error() {
+    crate::install_surfaces();
     assert_releases(
         &ALL_RELEASES,
         r#"proc t10 {} { catch {uplevel 1 {set pre ran; set x "}} m; return $m }
@@ -213,6 +224,7 @@ o10"#,
 /// A level beyond the stack is still rejected.
 #[test]
 fn uplevel_bad_level() {
+    crate::install_surfaces();
     assert_releases(
         &ALL_RELEASES,
         r"proc b14 {} { uplevel 5 {set x} }
@@ -224,6 +236,7 @@ list [catch b14 m] $m",
 /// The body runs in the target frame's namespace and level.
 #[test]
 fn uplevel_target_namespace_and_level() {
+    crate::install_surfaces();
     assert_releases(
         &ALL_RELEASES,
         r"namespace eval ns15 { proc p {} { set loc L; ::q15 } }
@@ -236,6 +249,7 @@ ns15::p",
 /// `uplevel #0` from nested procs runs at level 0.
 #[test]
 fn uplevel_global_from_nested_procs() {
+    crate::install_surfaces();
     assert_releases(
         &ALL_RELEASES,
         r"proc a16 {} { b16 }
@@ -248,6 +262,7 @@ a16",
 /// Two `uplevel 1` bodies share the caller's frame.
 #[test]
 fn uplevel_writes_reach_the_caller() {
+    crate::install_surfaces();
     assert_releases(
         &ALL_RELEASES,
         r"proc u17 {} { uplevel 1 {set y 7}; uplevel 1 {incr y} }

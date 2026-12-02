@@ -84,6 +84,7 @@ fn observe(vm: &mut Vm, index: usize) -> Vec<String> {
 
 #[test]
 fn original_counted_map_prefix_vectors_match_all_20_c_public_windows() {
+    crate::install_surfaces();
     // naming.ensemble.original-counted-map-prefix-construction
     // docs/design/analysis/name-resolution-proofs/ensemble-original-counted-map-prefix-construction.md
     let mut compared = 0;

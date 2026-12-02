@@ -266,6 +266,7 @@ fn both(body: &str, want: &str) {
 #[test]
 fn zero_to_a_negative_power_is_a_domain_error_not_divide_by_zero() {
     const WANT: &str = "err {exponentiation of zero by negative power} {ARITH DOMAIN {exponentiation of zero by negative power}}";
+    crate::install_surfaces();
     for body in [
         "0 ** -1",
         "0 ** -2",
@@ -281,6 +282,7 @@ fn zero_to_a_negative_power_is_a_domain_error_not_divide_by_zero() {
 #[test]
 fn divide_by_zero_keeps_its_own_class() {
     const WANT: &str = "err {divide by zero} {ARITH DIVZERO {divide by zero}}";
+    crate::install_surfaces();
     for body in ["1 / 0", "1 % 0", "(2**70) / 0", "(2**70) % 0"] {
         both(body, WANT);
     }
@@ -288,6 +290,7 @@ fn divide_by_zero_keeps_its_own_class() {
 
 #[test]
 fn the_exponent_ceiling_refuses_instead_of_allocating() {
+    crate::install_surfaces();
     for body in ["2 ** 268435456", "3 ** 268435456", "(2**70) ** 268435456"] {
         both(body, "err {exponent too large} NONE");
     }
@@ -295,6 +298,7 @@ fn the_exponent_ceiling_refuses_instead_of_allocating() {
 
 #[test]
 fn the_collapsing_bases_still_answer_at_any_exponent() {
+    crate::install_surfaces();
     both("0 ** 268435456", "ok 0");
     both("1 ** 268435456", "ok 1");
     both("-1 ** 268435456", "ok 1");
@@ -309,6 +313,7 @@ fn the_collapsing_bases_still_answer_at_any_exponent() {
 
 #[test]
 fn floor_division_and_modulus_match_the_oracle() {
+    crate::install_surfaces();
     both("-7 / 2", "ok -4");
     both("-7 % 2", "ok 1");
     both("7 % -2", "ok -1");
@@ -319,6 +324,7 @@ fn floor_division_and_modulus_match_the_oracle() {
 
 #[test]
 fn shift_edges_match_the_oracle() {
+    crate::install_surfaces();
     both("2 >> 100000000000000000000", "ok 0");
     both("-2 >> 100000000000000000000", "ok -1");
     both("-1 >> 100000000000000000000", "ok -1");
@@ -372,6 +378,7 @@ fn both_at(body: &str, want: &str, version: tcl_dialect::TclVersion) {
 /// const-folder's answer.
 #[test]
 fn entier_and_round_of_a_beyond_wide_float_are_exact() {
+    crate::install_surfaces();
     both("entier(1e300)", &format!("ok {E1E300}"));
     both("entier(1e20)", "ok 100000000000000000000");
     both("entier(-1e20)", "ok -100000000000000000000");
@@ -394,6 +401,7 @@ fn entier_and_round_of_a_beyond_wide_float_are_exact() {
 
 #[test]
 fn wide_windows_the_exact_truncation() {
+    crate::install_surfaces();
     both("wide(1e20)", "ok 7766279631452241920");
     both("wide(-1e20)", "ok -7766279631452241920");
     both("wide(1e19)", "ok -8446744073709551616");
@@ -403,6 +411,7 @@ fn wide_windows_the_exact_truncation() {
 
 #[test]
 fn isqrt_of_a_beyond_wide_float_is_exact() {
+    crate::install_surfaces();
     both("isqrt(1e300)", &format!("ok {ISQRT_1E300}"));
 }
 
@@ -412,6 +421,7 @@ fn isqrt_of_a_beyond_wide_float_is_exact() {
 #[test]
 fn int_follows_the_vms_release() {
     use tcl_dialect::TclVersion::{V8_6, V9_0};
+    crate::install_surfaces();
     both_at("int(1e20)", "100000000000000000000", V9_0);
     both_at("int(-1e20)", "-100000000000000000000", V9_0);
     both_at("int(2**64+1)", "18446744073709551617", V9_0);
@@ -444,6 +454,7 @@ const ISQRT_1E300: &str = "10000000000000000262523801276022097797585031084923714
 /// generator.
 #[test]
 fn srand_reproduces_cs_reciprocal_multiply_scaling() {
+    crate::install_surfaces();
     both("srand(251)", "ok 0.001964418684115828");
     both("srand(1)", "ok 7.826369259425611e-6");
     both("srand(0)", "ok 0.24257829889775176");
@@ -456,6 +467,7 @@ fn srand_reproduces_cs_reciprocal_multiply_scaling() {
 /// scalings disagreed. tclsh 8.6.16/9.0.4: `0.9833050970841688`.
 #[test]
 fn the_145th_draw_after_srand_1_matches_the_oracle() {
+    crate::install_surfaces();
     let out = run(
         "expr {srand(1)}\nset v {}\nfor {set i 2} {$i <= 145} {incr i} { set v [expr {rand()}] }\nset v",
     );
@@ -468,6 +480,7 @@ fn the_145th_draw_after_srand_1_matches_the_oracle() {
 /// with errorCode `NONE` (tclsh 9.0.4); 8.6.18 words it.
 #[test]
 fn srand_refuses_a_non_integer_operand() {
+    crate::install_surfaces();
     both("srand(1.5)", "err {} NONE");
     both("srand(\"abc\")", "err {} NONE");
     both_at_raw(
@@ -509,6 +522,7 @@ fn both_at_raw(body: &str, want: &str, version: tcl_dialect::TclVersion) {
 #[test]
 fn an_infinity_in_an_integer_conversion_is_ioverflow() {
     const WANT: &str = "err {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}";
+    crate::install_surfaces();
     for body in [
         "entier(Inf)",
         "int(Inf)",
@@ -527,6 +541,7 @@ fn an_infinity_in_an_integer_conversion_is_ioverflow() {
 #[test]
 fn a_nan_operand_carries_the_double_nan_code() {
     const WANT: &str = "err {floating point value is Not a Number} {TCL VALUE DOUBLE NAN}";
+    crate::install_surfaces();
     for body in [
         "entier(NaN)",
         "int(NaN)",
@@ -542,6 +557,7 @@ fn a_nan_operand_carries_the_double_nan_code() {
 
 #[test]
 fn domain_errors_keep_their_own_class() {
+    crate::install_surfaces();
     both(
         "sqrt(-1)",
         "err {domain error: argument not in valid range} {ARITH DOMAIN {domain error: argument not in valid range}}",
@@ -554,6 +570,7 @@ fn domain_errors_keep_their_own_class() {
 
 #[test]
 fn boolean_context_errors_carry_their_codes() {
+    crate::install_surfaces();
     for body in [
         "\"abc\" ? 1 : 2",
         "\"abc\" && 1",
@@ -578,6 +595,7 @@ fn boolean_context_errors_carry_their_codes() {
 #[test]
 fn operand_type_errors_follow_the_release_wording() {
     use tcl_dialect::TclVersion::{V8_6, V9_0};
+    crate::install_surfaces();
     let rows: &[(&str, &str, &str, &str)] = &[
         (
             "!\"abc\"",

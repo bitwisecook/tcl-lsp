@@ -120,6 +120,7 @@ const LIVE_METADATA_CASES: [(&str, [&str; 4]); 10] = [
 /// A read trace's failure keeps its code through the command's return.
 #[test]
 fn successful_completions_place_live_error_metadata_after_control_keys() {
+    crate::install_surfaces();
     let mut mismatches = Vec::new();
     for (source, expected) in LIVE_METADATA_CASES {
         for (release, expected) in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"]
@@ -143,6 +144,7 @@ fn successful_completions_place_live_error_metadata_after_control_keys() {
 /// follows the control keys (tclsh 8.6.18, 9.0.4 and 9.1.0).
 #[test]
 fn array_get_trace_failure_places_live_metadata_after_control_keys() {
+    crate::install_surfaces();
     let source = "proc tr args {error boom}; array set A {x 1}; trace add variable A read tr; list [catch {array get A} m o] $m $o";
     let expected = "0 {} {-code 0 -level 0 -errorcode {TCL READ VARNAME} -errorinfo {boom\n    while executing\n\"error boom\"\n    (procedure \"tr\" line 1)\n    invoked from within\n\"tr A x read\"\n    (read trace on \"A(x)\")} -errorline 1}";
     for release in ["tcl8.6", "tcl9.0", "tcl9.1"] {

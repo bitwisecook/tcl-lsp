@@ -58,6 +58,7 @@ fn unhex(value: &str) -> Vec<u8> {
 }
 #[test]
 fn original_compiled_list_index_preserves_95_native_headers_and_completions() {
+    crate::install_surfaces();
     // Native proof naming.list-index.literal-native-instruction-coordinates:
     // docs/design/analysis/name-resolution-proofs/list-index-literal-native-instruction-coordinates.md
     // Native proof naming.list-index.multi-path-and-empty-validation:
@@ -98,6 +99,7 @@ fn original_compiled_list_index_preserves_95_native_headers_and_completions() {
 }
 #[test]
 fn original_namespace_array_index_compilation_enters_its_retained_child() {
+    crate::install_surfaces();
     for &(engine, _) in TABLES {
         let mut vm =
             crate::fixture::interpreter(tcl_dialect::DialectProfile::find(engine).unwrap());
@@ -145,6 +147,7 @@ mod original_objects {
     ];
     #[test]
     fn original_index_getters_match_45_native_header_and_result_windows() {
+        crate::install_surfaces();
         // Native proof naming.list-index.original-integer-and-end-offset-headers:
         // docs/design/analysis/name-resolution-proofs/list-index-original-integer-and-end-offset-headers.md
         // Native proof naming.list-index.original-list-path-and-invalid-conversion:

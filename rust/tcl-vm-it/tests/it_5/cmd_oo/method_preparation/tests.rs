@@ -22,6 +22,7 @@ use crate::prelude::*;
 
 #[test]
 fn original_method_preparation_keeps_entered_record_after_table_withdrawal_and_fresh_same_name() {
+    crate::install_surfaces();
     // tclsh 8.6.18 and 9.0.4: `ORIGINAL REPLACEMENT`.
     let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile("tcl9.1"));
     let completion = crate::fixture::eval(

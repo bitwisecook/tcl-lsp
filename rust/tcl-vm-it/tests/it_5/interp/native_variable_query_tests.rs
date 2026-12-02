@@ -62,6 +62,7 @@ macro_rules! query_rows {
     ($name:ident, $engine:literal, $provider:literal) => {
         #[test]
         fn $name() {
+            crate::install_surfaces();
             compare_queries(
                 $engine,
                 include_str!(concat!(

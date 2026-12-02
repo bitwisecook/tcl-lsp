@@ -40,6 +40,7 @@ fn native_cache_carriers_preserve_original_aliases_and_owned_table_lifetime() {
         }
     }
     crate::install_surfaces();
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_dialect_profile(
         tcl_registry::model::ingress::resolve_environment("tcl9.0").unit_profile(),

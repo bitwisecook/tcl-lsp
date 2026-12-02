@@ -56,6 +56,7 @@ fn arithmetic_profiles() -> Vec<&'static tcl_dialect::DialectProfile> {
 
 #[test]
 fn native_integer_arithmetic_uses_the_selected_engine_on_both_paths() {
+    crate::install_surfaces();
     let cases = [
         (
             "9223372036854775807 * 2",
@@ -97,6 +98,7 @@ fn native_integer_arithmetic_uses_the_selected_engine_on_both_paths() {
 
 #[test]
 fn native_literal_and_final_string_conversion_are_distinct() {
+    crate::install_surfaces();
     for profile in arithmetic_profiles() {
         let policy = tcl_native_model::InvocationDialect::of_profile(profile)
             .arithmetic()

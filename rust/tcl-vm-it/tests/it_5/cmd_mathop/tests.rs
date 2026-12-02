@@ -22,6 +22,7 @@ use crate::prelude::*;
 
 #[test]
 fn original_jim_namespace_info_guard_retains_its_original_headers() {
+    crate::install_surfaces();
     // naming.mathop.original-jim-source-and-helper-context
     // docs/design/analysis/name-resolution-proofs/mathop-original-jim-source-and-helper-context.md
     // This compares the unchanged original guarded Jim source and public
@@ -59,6 +60,7 @@ fn original_jim_namespace_info_guard_retains_its_original_headers() {
 
 #[test]
 fn selected_mathop_identity_matches_all_60_native_name_and_argv_controls() {
+    crate::install_surfaces();
     // naming.mathop.original-jim-source-and-helper-context
     // docs/design/analysis/name-resolution-proofs/mathop-original-jim-source-and-helper-context.md
     // The pinned current Jim distribution reconfirms these ten unchanged
@@ -111,6 +113,7 @@ fn selected_mathop_identity_matches_all_60_native_name_and_argv_controls() {
 
 #[test]
 fn original_mathop_compilation_matches_all_84_native_controls() {
+    crate::install_surfaces();
     // naming.mathop.original-jim-source-and-helper-context
     // docs/design/analysis/name-resolution-proofs/mathop-original-jim-source-and-helper-context.md
     // Current Jim independently reconfirms these fourteen unchanged guarded

@@ -19,6 +19,7 @@
 mod tests {
     #[test]
     fn original_match_source_visits_pattern_then_subject_under_authentic_compiler() {
+        crate::install_surfaces();
         for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
             let profile = tcl_dialect::DialectProfile::find(engine).unwrap();
             let mut vm = crate::fixture::interpreter(profile);

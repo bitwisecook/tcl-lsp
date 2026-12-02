@@ -22,6 +22,7 @@ use super::*;
 
 #[test]
 fn literal_catch_reports_incomplete_body_before_substitution_side_effects() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `1 0 {missing "}`
     assert_eq!(
         run(
@@ -34,6 +35,7 @@ fn literal_catch_reports_incomplete_body_before_substitution_side_effects() {
 
 #[test]
 fn literal_catch_executes_complete_prefix_before_later_parse_error() {
+    crate::install_surfaces();
     // Tcl evaluates a script command at a time. A malformed later command is
     // caught only after every complete prefix command has already run.
     // tclsh 9.0.4: `1 1 {missing "}`
@@ -48,6 +50,7 @@ fn literal_catch_executes_complete_prefix_before_later_parse_error() {
 
 #[test]
 fn nested_try_executes_complete_phase_prefix_before_later_parse_error() {
+    crate::install_surfaces();
     // The specialised try body reaches its handler only after the complete
     // prefix ran; the specialised handler likewise runs its complete prefix
     // before its malformed tail escapes to the enclosing catch.
@@ -73,6 +76,7 @@ fn nested_try_executes_complete_phase_prefix_before_later_parse_error() {
 /// command-at-a-time parse boundary too.
 #[test]
 fn generic_top_level_catch_executes_prefix_before_fatal_tail() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `1 1 {missing "}`
     assert_eq!(
         run("set side 0; set c catch; set code [$c {incr side; set x \"} msg]; list $code $side $msg").1,
@@ -84,6 +88,7 @@ fn generic_top_level_catch_executes_prefix_before_fatal_tail() {
 /// dispatch. The catch result must not depend on registry-specialised lowering.
 #[test]
 fn plain_dispatch_catch_executes_prefix_before_fatal_tail() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `1 1 {missing "}`
     assert_eq!(
         run_with_plain_runtime_compiler(
@@ -101,6 +106,7 @@ fn plain_dispatch_catch_executes_prefix_before_fatal_tail() {
 /// 9.0.4 parse message from the fatal tail.
 #[test]
 fn generic_top_level_try_executes_prefix_before_fatal_tail() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `{{missing "} 1} 1`
     assert_eq!(
         run("set side 0; set t try; \
@@ -115,6 +121,7 @@ fn generic_top_level_try_executes_prefix_before_fatal_tail() {
 /// same compiler-owned command-prefix plan as the optimised generic path.
 #[test]
 fn plain_dispatch_try_executes_prefix_before_fatal_tail() {
+    crate::install_surfaces();
     // tclsh 9.0.4: `{{missing "} 1} 1`
     assert_eq!(
         run_with_plain_runtime_compiler(
@@ -130,6 +137,7 @@ fn plain_dispatch_try_executes_prefix_before_fatal_tail() {
 /// Eval executes completed commands before a later fatal parse boundary.
 #[test]
 fn eval_executes_prefix_before_fatal_tail() {
+    crate::install_surfaces();
     // tclsh 8.6.18 / 9.0.4: `1 1 {missing "}`
     assert_eq!(
         run(
@@ -180,6 +188,7 @@ fn eval_executes_prefix_before_fatal_tail() {
 /// `proc` time.
 #[test]
 fn a_procedure_body_that_does_not_parse_raises_on_entry_not_at_definition() {
+    crate::install_surfaces();
     // tclsh 8.6.18 / 9.0.4: `p 1 1 {missing "}`
     assert_eq!(
         run("set ::side 0; proc p {} {incr ::side; set x \"}; \
@@ -229,6 +238,7 @@ fn a_procedure_body_that_does_not_parse_raises_on_entry_not_at_definition() {
 /// code 0 while the caller received code 1.
 #[test]
 fn a_deferred_parse_error_is_raised_before_the_activation_is_torn_down() {
+    crate::install_surfaces();
     // tclsh 8.6.18 / 9.0.4: `1` — the trace is seeded with the message and
     // carries the `eval` body frame.
     assert_eq!(
@@ -269,6 +279,7 @@ fn a_deferred_parse_error_is_raised_before_the_activation_is_torn_down() {
 /// `if`/`while`/`for`/`foreach`.
 #[test]
 fn control_runtime_body_parse_errors() {
+    crate::install_surfaces();
     // `set "q"zzz` is a hard parse error (text after a close-quote).
     // tclsh: `extra characters after close-quote`
     let m = "extra characters after close-quote";
@@ -291,6 +302,7 @@ fn control_runtime_body_parse_errors() {
 /// the leading message only.
 #[test]
 fn control_runtime_condition_parse_error() {
+    crate::install_surfaces();
     // tclsh leading line: `extra characters after close-quote`
     let (ok, msg, _) = run("set c while; $c {[set \"q\"zzz 1]} {set z 1}");
     assert!(!ok);
@@ -308,6 +320,7 @@ fn control_runtime_condition_parse_error() {
 /// message (#2172).
 #[test]
 fn a_deferred_parse_error_names_the_malformed_command() {
+    crate::install_surfaces();
     // tclsh 8.6.18 / 9.0.4, identical.
     assert_eq!(
         run("set c catch; $c {set a 1; set x \"} m o; dict get $o -errorinfo").1,
@@ -325,6 +338,7 @@ fn a_deferred_parse_error_names_the_malformed_command() {
 /// row here but the first.
 #[test]
 fn the_named_command_stops_at_the_unterminated_delimiter() {
+    crate::install_surfaces();
     // All five verified against tclsh 8.6.18 and 9.0.4, which agree.
     //
     // The body is passed braced where it is brace-balanced and quoted where it
@@ -383,6 +397,7 @@ fn the_named_command_stops_at_the_unterminated_delimiter() {
 /// tclsh 9.0.4 quotes `set x [list "`, the command up to the open quote.
 #[test]
 fn an_inner_construct_failure_logs_the_command_up_to_it() {
+    crate::install_surfaces();
     assert_eq!(
         run("set c catch; $c {set a 1; set x [list \"oops]} m o; dict get $o -errorinfo").1,
         "missing \"\n    while executing\n\"set x [list \"\"",

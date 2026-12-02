@@ -36,6 +36,7 @@ fn unhex(input: &str) -> Vec<u8> {
 
 #[test]
 fn original_jim_dictionary_library_bodies_and_formals_are_real_procedures() {
+    crate::install_surfaces();
     // Native proof: naming.jim.scripted-dictionary-worker-body-and-dispatch
     // docs/design/analysis/name-resolution-proofs/jim-scripted-dictionary-worker-body-and-dispatch.md
     // The fixture proves public body/formal bytes. Header equality below checks
@@ -99,6 +100,7 @@ fn original_jim_dictionary_library_bodies_and_formals_are_real_procedures() {
 
 #[test]
 fn native_jim_scripted_dictionary_completion_and_forwarding_observations() {
+    crate::install_surfaces();
     let rows = include_str!("../../../../tcl-vm/tests/data/native_jim_dictionary/observations.tsv");
     let mut compared = 0;
     for row in rows.lines() {
@@ -124,6 +126,7 @@ fn native_jim_scripted_dictionary_completion_and_forwarding_observations() {
 
 #[test]
 fn repinning_keeps_replacement_and_deletion_of_actual_library_generations() {
+    crate::install_surfaces();
     let mut vm = jim();
     let replaced = vm
         .try_eval_source("proc {dict update} {args} {return REPLACED}")
@@ -152,6 +155,7 @@ fn repinning_keeps_replacement_and_deletion_of_actual_library_generations() {
 
 #[test]
 fn native_jim_dictionary_worker_requires_explicit_distribution_initialisation() {
+    crate::install_surfaces();
     // Native proof: naming.jim.dictionary-core-versus-stdlib-bootstrap
     // docs/design/analysis/name-resolution-proofs/jim-dictionary-core-versus-stdlib-bootstrap.md
     // The actual same interpreter's invocation/caller-value fields are tested;

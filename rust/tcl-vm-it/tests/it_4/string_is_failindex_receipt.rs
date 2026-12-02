@@ -126,6 +126,7 @@ fn eval(vm: &mut Vm, source: &str) -> (Code, String) {
 
 #[test]
 fn private_ascii_failindex_handle_uses_generic_dispatch_and_observes_rebinding() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(profile, Box::new(std::io::sink()));
     let emitted = Rc::new(RefCell::new(Vec::new()));
@@ -205,6 +206,7 @@ fn private_ascii_failindex_handle_uses_generic_dispatch_and_observes_rebinding()
 
 #[test]
 fn private_ascii_failindex_keeps_operand_effects_errors_and_rebinding() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(profile, Box::new(std::io::sink()));
     vm.set_compiler(Box::new(BytecodeCompileService::for_profile(profile)));
@@ -235,6 +237,7 @@ fn private_ascii_failindex_keeps_operand_effects_errors_and_rebinding() {
 
 #[test]
 fn private_ascii_strict_failindex_rejects_empty_and_sets_index() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(profile, Box::new(std::io::sink()));
     vm.set_compiler(Box::new(BytecodeCompileService::for_profile(profile)));

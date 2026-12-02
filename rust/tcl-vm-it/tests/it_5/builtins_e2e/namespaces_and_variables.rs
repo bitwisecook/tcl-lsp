@@ -27,6 +27,7 @@ use super::*;
 /// ensemble-resolution codegen).
 #[test]
 fn ensemble_resolved_body_commands_execute() {
+    crate::install_surfaces();
     // namespace eval — the invokeReplace form.
     out_eq(
         "namespace eval ::ns { variable c 5 }\nputs [set ::ns::c]\n",
@@ -50,6 +51,7 @@ fn ensemble_resolved_body_commands_execute() {
 /// error. Pinned to tclsh 9.0.
 #[test]
 fn namespace_nav_shared() {
+    crate::install_surfaces();
     let setup = "namespace eval a { namespace eval b {}; namespace eval c {} }; ";
     assert_eq!(run(&format!("{setup}namespace parent ::a")).1, "::");
     assert_eq!(run(&format!("{setup}namespace parent ::a::b")).1, "::a");
@@ -76,6 +78,7 @@ fn namespace_nav_shared() {
 
 #[test]
 fn namespace_export_import() {
+    crate::install_surfaces();
     out_eq(
         "namespace eval foo { namespace export greet\nproc greet {} { return hi }\nproc secret {} { return no } }\nnamespace import ::foo::*\nputs [greet]\n",
         "hi\n",
@@ -89,6 +92,7 @@ fn namespace_export_import() {
 
 #[test]
 fn namespace_eval_upvar_alias() {
+    crate::install_surfaces();
     // tcltest idiom: a `namespace eval` body aliases an array element to a
     // namespace variable, which a proc then reads/writes via `variable`.
     out_eq(
@@ -103,6 +107,7 @@ fn namespace_eval_upvar_alias() {
 
 #[test]
 fn upvar_to_namespace_array_element() {
+    crate::install_surfaces();
     // `upvar` to an array element whose base is a `variable`-linked namespace
     // array resolves through the link.
     out_eq(
@@ -113,6 +118,7 @@ fn upvar_to_namespace_array_element() {
 
 #[test]
 fn array_element_traces_are_distinct() {
+    crate::install_surfaces();
     // A trace on `a(x)` fires only for `a(x)`, not `a(y)`.
     out_eq(
         "proc cb {n1 n2 op} { puts $n2 }\ntrace add variable a(x) write cb\nset a(x) 1\nset a(y) 2\n",
@@ -127,6 +133,7 @@ fn array_element_traces_are_distinct() {
 
 #[test]
 fn upvar_to_array_element() {
+    crate::install_surfaces();
     // `upvar 0 arr(key) alias` aliases a scalar to an array element.
     out_eq(
         "proc f {} { set a(x) 1; upvar 0 a(x) al; set al 9; return $a(x) }\nputs [f]\n",
@@ -140,6 +147,7 @@ fn upvar_to_array_element() {
 
 #[test]
 fn variable_traces() {
+    crate::install_surfaces();
     // Write trace fires after the write with `name1 name2 op`.
     out_eq(
         "proc cb {n1 n2 op} { puts \"$n1 $n2 $op\" }\ntrace add variable x write cb\nset x 5\n",
@@ -221,6 +229,7 @@ fn variable_traces() {
 /// line below is byte-pinned against tclsh 8.6.16 and 9.0.4.
 #[test]
 fn write_trace_error_keeps_the_stored_value() {
+    crate::install_surfaces();
     out_eq(
         "proc cb {n1 n2 op} { error nope }\nset x 1\ntrace add variable x write cb\ncatch {set x 2} m\nputs \"$m / $x\"\n",
         "can't set \"x\": nope / 2\n",
@@ -261,6 +270,7 @@ fn write_trace_error_keeps_the_stored_value() {
 
 #[test]
 fn namespace_eval_and_procs() {
+    crate::install_surfaces();
     out_eq(
         "namespace eval foo { proc bar {} { return hi } }\nputs [foo::bar]\n",
         "hi\n",
@@ -278,6 +288,7 @@ fn namespace_eval_and_procs() {
 
 #[test]
 fn namespace_introspection() {
+    crate::install_surfaces();
     out_eq("puts [namespace current]\n", "::\n");
     out_eq(
         "namespace eval foo { puts [namespace current] }\n",
@@ -294,6 +305,7 @@ fn namespace_introspection() {
 
 #[test]
 fn namespace_variables() {
+    crate::install_surfaces();
     out_eq(
         "namespace eval foo { variable v 42 }\nputs $::foo::v\n",
         "42\n",
@@ -316,6 +328,7 @@ fn namespace_variables() {
 
 #[test]
 fn namespace_array_variables() {
+    crate::install_surfaces();
     out_eq(
         "namespace eval foo { variable a\nset a(x) 1\nset a(y) 2 }\nputs [lsort [array names ::foo::a]]\n",
         "x y\n",
@@ -330,6 +343,7 @@ fn namespace_array_variables() {
 
 #[test]
 fn namespace_code_inscope() {
+    crate::install_surfaces();
     out_eq(
         "namespace eval foo { variable v 7 }\nputs [namespace inscope ::foo { set v }]\n",
         "7\n",
@@ -342,6 +356,7 @@ fn namespace_code_inscope() {
 
 #[test]
 fn rename_rejects_existing_destination() {
+    crate::install_surfaces();
     // Renaming onto an existing command errors (both commands stay intact),
     // matching Tcl; a fresh destination renames normally.
     let (ok, _result, _out) = run("rename set puts\n");

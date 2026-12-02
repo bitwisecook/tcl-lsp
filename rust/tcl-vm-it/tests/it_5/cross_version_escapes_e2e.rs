@@ -237,6 +237,7 @@ const VECTORS: &[Vector] = &[
 
 #[test]
 fn escape_grammar_follows_the_emulated_release() {
+    crate::install_surfaces();
     for v in VECTORS {
         assert_eq!(
             vm_output(v.script, TclVersion::V8_4),
@@ -276,6 +277,7 @@ fn escape_grammar_follows_the_emulated_release() {
 /// system Tcl — the pinned expectations above still run.
 #[test]
 fn vectors_match_real_tclsh_when_available() {
+    crate::install_surfaces();
     let mut checked = 0usize;
     for v in VECTORS {
         if let Some(out) = tclsh_output("TCLSH85", &[], v.script) {
@@ -301,6 +303,7 @@ fn vectors_match_real_tclsh_when_available() {
 /// second must not retune the first.
 #[test]
 fn a_second_interpreter_does_not_change_the_first_ones_grammar() {
+    crate::install_surfaces();
     let script = "set s \"\\x4142\"\nputs \"[string length $s] [scan $s %c]\"\n";
     let older = vm_output(script, TclVersion::V8_5);
     let newer = vm_output(script, TclVersion::V9_0);

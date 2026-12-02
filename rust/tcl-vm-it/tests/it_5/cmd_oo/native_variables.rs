@@ -73,6 +73,7 @@ mod tests {
 
     #[test]
     fn compiled_and_dynamic_declared_variables_match_original_native_controls() {
+        crate::install_surfaces();
         // Native proof: naming.interpreter.legacy-eval-object-result-boundary
         // docs/design/analysis/name-resolution-proofs/legacy-eval-object-result-boundary.md
         // Native proof: naming.tcloo.resident-variable-public-api-counted-keys

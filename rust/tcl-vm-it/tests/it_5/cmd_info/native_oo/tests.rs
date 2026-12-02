@@ -22,6 +22,7 @@ use crate::prelude::*;
 
 #[test]
 fn specialized_object_info_executes_original_operand_before_native_getter() {
+    crate::install_surfaces();
     for engine in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         let profile = tcl_dialect::DialectProfile::find(engine).unwrap();
         let mut vm = crate::fixture::core(profile);
@@ -52,6 +53,7 @@ fn specialized_object_info_executes_original_operand_before_native_getter() {
 
 #[test]
 fn string_nested_operand_geometry_preserves_quoted_options_and_repeated_calls() {
+    crate::install_surfaces();
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
         let profile = tcl_vm::test_support::profile(engine);
         let mut vm = crate::fixture::interpreter(profile);

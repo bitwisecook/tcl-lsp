@@ -26,6 +26,7 @@ use super::*;
 /// removal must consult the same surface gate as ordinary dispatch.
 #[test]
 fn hidden_builtin_cannot_escape_through_rename_or_hide() {
+    crate::install_surfaces();
     let src = concat!(
         "puts \"direct=[catch {lassign {a b} x y} msg];$msg\"\n",
         "puts \"rename=[catch {rename lassign la} msg];$msg\"\n",
@@ -67,6 +68,7 @@ fn hidden_builtin_cannot_escape_through_rename_or_hide() {
 /// either would expose `lassign` to an emulated 8.4 VM.
 #[test]
 fn hidden_builtin_stays_hidden_through_children_imports_and_aliases() {
+    crate::install_surfaces();
     let src = concat!(
         "interp create child\n",
         "namespace export lassign\n",
@@ -152,6 +154,7 @@ fn hidden_builtin_stays_hidden_through_children_imports_and_aliases() {
 /// remains invocable, matching Tcl's non-destructive failure contract.
 #[test]
 fn hide_and_expose_collisions_preserve_bindings_and_traces() {
+    crate::install_surfaces();
     let src = concat!(
         "proc a {} {return A}; proc b {} {return B}\n",
         "proc cb args {lappend ::events [lindex $args end]}\n",
@@ -181,6 +184,7 @@ fn hide_and_expose_collisions_preserve_bindings_and_traces() {
 
 #[test]
 fn child_command_hide_and_expose_collisions_propagate_without_mutation() {
+    crate::install_surfaces();
     let src = concat!(
         "interp create kid\n",
         "kid eval {proc a {} {return A}; proc cb args {lappend ::events [lindex $args end]}}\n",
@@ -214,6 +218,7 @@ fn child_command_hide_and_expose_collisions_propagate_without_mutation() {
 /// the same collision owner rather than contextual command lookup.
 #[test]
 fn expose_uses_exact_global_destination_in_every_entry_point() {
+    crate::install_surfaces();
     let src = concat!(
         "proc a {} {return root-global}; interp hide {} a held\n",
         "namespace eval n {proc b {} {return root-local}; interp expose {} held b; puts \"root=[b],[::b]\"}\n",
@@ -242,6 +247,7 @@ fn expose_uses_exact_global_destination_in_every_entry_point() {
 
 #[test]
 fn hide_expose_moves_traces_without_callbacks() {
+    crate::install_surfaces();
     let src = concat!(
         "proc a {} {return A}; proc cb args {lappend ::events [lindex $args end]}\n",
         "trace add command a {rename delete} cb; trace add execution a enter cb\n",
@@ -264,6 +270,7 @@ fn hide_expose_moves_traces_without_callbacks() {
 
 #[test]
 fn root_invokehidden_dispatches_without_exposing_the_command() {
+    crate::install_surfaces();
     let src = concat!(
         "proc a {} {return A}\n",
         "interp hide {} a held\n",
@@ -285,6 +292,7 @@ fn root_invokehidden_dispatches_without_exposing_the_command() {
 
 #[test]
 fn child_hide_expose_moves_traces_for_named_and_by_id_forms() {
+    crate::install_surfaces();
     let src = concat!(
         "interp create named; interp create byid\n",
         "named eval {proc a {} {return N}; proc cb args {lappend ::events [lindex $args end]}; trace add execution a enter cb}\n",

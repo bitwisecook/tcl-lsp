@@ -39,6 +39,7 @@ fn original_result(rows: &str) -> (i64, Vec<u8>) {
 
 #[test]
 fn original_coroutine_holder_lifecycle_matches_all_native_public_results() {
+    crate::install_surfaces();
     // Native proof: naming.coroutine.original-constructed-holder-lifecycle
     // docs/design/analysis/name-resolution-proofs/coroutine-original-constructed-holder-lifecycle.md
     // The complete originals preserve independent relative resumes/rename/delete;

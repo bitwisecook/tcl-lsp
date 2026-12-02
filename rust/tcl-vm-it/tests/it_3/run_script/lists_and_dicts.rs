@@ -25,6 +25,7 @@ use super::*;
 /// as 0. Regression for linsert-2.2 / linsert-2.3.
 #[test]
 fn compiled_linsert_rejects_bad_index() {
+    crate::install_surfaces();
     let (ok, result, _) = run("catch {linsert a b} m\nset m");
     assert!(ok, "script should complete: {result}");
     assert_eq!(
@@ -44,6 +45,7 @@ fn compiled_linsert_rejects_bad_index() {
 /// for lreplace.test's ledit battery.
 #[test]
 fn ledit_edits_in_place_and_reports_array_miss() {
+    crate::install_surfaces();
     let (ok, result, _) = run("set l {1 2 3 4 5}\nledit l 1 1 a b\nset l");
     assert!(ok, "script should complete: {result}");
     assert_eq!(result, "1 a b 3 4 5");
@@ -63,6 +65,7 @@ fn ledit_edits_in_place_and_reports_array_miss() {
 /// command name").
 #[test]
 fn lset_runtime_builtin() {
+    crate::install_surfaces();
     // Dispatched indirectly so it cannot be inlined → exercises the builtin.
     let (ok, result, _) = run("set c lset\ncatch {$c} m\nset m");
     assert!(ok, "script should complete: {result}");
@@ -79,6 +82,7 @@ fn lset_runtime_builtin() {
 /// `lrepeat` rejects a negative count with C's exact message (lrepeat-1.4).
 #[test]
 fn lrepeat_negative_count_message() {
+    crate::install_surfaces();
     let (ok, result, _) = run("catch {lrepeat -3 1} m\nset m");
     assert!(ok, "script should complete: {result}");
     assert_eq!(result, "bad count \"-3\": must be integer >= 0");
@@ -89,6 +93,7 @@ fn lrepeat_negative_count_message() {
 /// trimmed list back. Out-of-range / non-integer indices error like C.
 #[test]
 fn lpop_removes_and_returns_element() {
+    crate::install_surfaces();
     let (ok, result, _) = run("set l {a b c d}\nset got [lpop l]\nlist $got $l");
     assert!(ok, "script should complete: {result}");
     assert_eq!(result, "d {a b c}");
@@ -110,6 +115,7 @@ fn lpop_removes_and_returns_element() {
 /// huge plain index.
 #[test]
 fn compiled_lrange_handles_end_plus_n() {
+    crate::install_surfaces();
     // `end+1` as the last index includes through the end.
     let (ok, result, _) = run("join [lrange {a b c} 0 end+1] -");
     assert!(ok, "script should complete: {result}");
@@ -127,6 +133,7 @@ fn compiled_lrange_handles_end_plus_n() {
 /// key path updates the sub-dict in place.
 #[test]
 fn dict_with_maps_and_reflects() {
+    crate::install_surfaces();
     // Modified `a`, removed `b` (unset), new `c` not added back.
     assert_eq!(
         run("set d {a 1 b 2}\ndict with d {set a 9; unset b; set c 3}\nset d").1,
@@ -146,6 +153,7 @@ fn dict_with_maps_and_reflects() {
 /// errors (`can't read`) rather than silently creating an empty variable.
 #[test]
 fn append_lappend_shared_core() {
+    crate::install_surfaces();
     assert_eq!(run("set x ab\nappend x cd ef").1, "abcdef");
     assert_eq!(run("lappend y a b\nlappend y c").1, "a b c");
     // no-values read returns the value (set) and errors (unset).
@@ -165,6 +173,7 @@ fn append_lappend_shared_core() {
 /// `-nocase`. Pinned against tclsh 9.0.
 #[test]
 fn lsort_shared_comparison() {
+    crate::install_surfaces();
     assert_eq!(run("lsort -dictionary {x10 x9 x100}").1, "x9 x10 x100");
     assert_eq!(run("lsort -integer {10 9 100 2}").1, "2 9 10 100");
     assert_eq!(run("lsort -real {1.5 1.25 10.0}").1, "1.25 1.5 10.0");
@@ -193,6 +202,7 @@ fn lseq_shared() {
             String::new(),
         )
     }
+    crate::install_surfaces();
     // Integer forms (count-only, ranges, by-step, count keyword, n n).
     assert_eq!(run("lseq 5").1, "0 1 2 3 4");
     assert_eq!(run("lseq 0").1, "");
@@ -226,6 +236,7 @@ fn lseq_shared() {
 /// the VM's `ValueOps` list operations) behave identically end-to-end.
 #[test]
 fn list_core_helpers() {
+    crate::install_surfaces();
     assert_eq!(run("puts [llength {a b c}]").2, "3\n");
     assert_eq!(run("puts [lindex {a b c} 1]").2, "b\n");
     assert_eq!(run("puts [lindex {a b c} end]").2, "c\n");
@@ -243,6 +254,7 @@ fn list_core_helpers() {
 /// VM's old lenient path silently returned empty).
 #[test]
 fn lindex_bad_index_errors() {
+    crate::install_surfaces();
     let (ok, result, _out) = run("lindex {a b c} foo");
     assert!(!ok);
     assert!(result.contains("bad index"), "got: {result}");
@@ -252,6 +264,7 @@ fn lindex_bad_index_errors() {
 /// list-backed `dict_pairs`/`new_dict` seam).
 #[test]
 fn dict_core_helpers() {
+    crate::install_surfaces();
     assert_eq!(run("puts [dict get {a 1 b 2} b]").2, "2\n");
     assert_eq!(run("puts [dict size {a 1 b 2}]").2, "2\n");
     assert_eq!(run("puts [dict keys {a 1 b 2}]").2, "a b\n");
@@ -269,6 +282,7 @@ fn dict_core_helpers() {
 /// A missing key errors faithfully.
 #[test]
 fn dict_get_missing_key_errors() {
+    crate::install_surfaces();
     let (ok, result, _out) = run("dict get {a 1} z");
     assert!(!ok);
     assert!(result.contains("not known in dictionary"), "got: {result}");
@@ -279,6 +293,7 @@ fn dict_get_missing_key_errors() {
 /// top-level stack form route through these opcodes; verified against tclsh 9.0.
 #[test]
 fn lset_list_and_flat() {
+    crate::install_surfaces();
     // Single index (LSET_LIST).
     assert_eq!(run("set l {a b c}; lset l 1 X; puts $l").2, "a X c\n");
     assert_eq!(run("set l {a b c}; lset l end 9; puts $l").2, "a b 9\n");
@@ -318,6 +333,7 @@ fn lset_list_and_flat() {
 #[test]
 fn opcode_reverse_lindex_multi_str_replace() {
     use tcl_bytecode::{Instruction, Op, Operand};
+    crate::install_surfaces();
     // REVERSE 2 then concat: push x,y → reverse → y,x → "yx".
     let r = run_asm(
         &["x", "y"],
@@ -377,6 +393,7 @@ fn opcode_reverse_lindex_multi_str_replace() {
 /// three the empty string.
 #[test]
 fn compiled_list_index_implements_tcl_lindex_list() {
+    crate::install_surfaces();
     assert_eq!(run("set i {1 0}; set r [lindex {{a b} {c d}} $i]").1, "c");
     assert_eq!(
         run("set i {}; set r [lindex {{a b} {c d}} $i]").1,
@@ -411,6 +428,7 @@ fn compiled_list_index_implements_tcl_lindex_list() {
 /// invokeReplace`), matching tclsh 9.0, rather than a plain generic invoke.
 #[test]
 fn dict_toplevel_ensemble() {
+    crate::install_surfaces();
     assert_eq!(run("dict set d k v; puts $d").2, "k v\n");
     assert_eq!(
         run("dict set d a 1; dict set d b 2; puts $d").2,

@@ -30,6 +30,7 @@ fn bytes(vm: &mut Vm, value: &Value) -> Vec<u8> {
 
 #[test]
 fn coroutine_probe_and_injection_keep_opaque_names_and_original_arguments() {
+    crate::install_surfaces();
     let mut vm = native();
     let ready = crate::fixture::eval(
         &mut vm,
@@ -66,6 +67,7 @@ fn coroutine_probe_and_injection_keep_opaque_names_and_original_arguments() {
 
 #[test]
 fn coroutine_original_name_lookup_reports_a_missing_name_as_a_guest_error() {
+    crate::install_surfaces();
     let missing = Value::from_string_bytes(b"absent\xff".as_slice());
     let mut vm = native();
     let error = crate::fixture::call(&mut vm, "::tcl::unsupported::corotype", &[missing]);

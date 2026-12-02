@@ -25,6 +25,7 @@ fn rejected_selector_uses_the_actual_mutable_sort_result_and_preserves_sort_erro
     const ORIGINAL: &str = include_str!(
         "../../../../../../runtime/rust/tests/data/native_jim_namespace_subcommand/table-20261015.tsv"
     );
+    crate::install_surfaces();
     for (label, setup, head, body) in [
         (
             "MISSING_REPLACED_SORT",

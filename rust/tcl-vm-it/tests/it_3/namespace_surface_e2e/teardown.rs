@@ -31,6 +31,7 @@ use super::*;
 /// 8.6.16 and 9.0.4 both complete the rename and invoke the ensemble.
 #[test]
 fn renaming_an_ensemble_into_a_retained_namespace_still_dispatches() {
+    crate::install_surfaces();
     assert_eq!(
         run("namespace eval E { proc sub {} { return S }\n\
              \x20   namespace export sub; namespace ensemble create }\n\
@@ -46,6 +47,7 @@ fn renaming_an_ensemble_into_a_retained_namespace_still_dispatches() {
 
 #[test]
 fn deleting_a_namespace_clears_paths_in_both_directions() {
+    crate::install_surfaces();
     // (a) another namespace's path loses the deleted entry, and a recreated
     // namespace does not resurrect it. tclsh 8.6.16 / 9.0.4: {} then the
     // `invalid command name` the empty path implies.
@@ -68,6 +70,7 @@ fn deleting_a_namespace_clears_paths_in_both_directions() {
 
 #[test]
 fn deleting_a_namespace_clears_its_own_path_and_unknown_handler() {
+    crate::install_surfaces();
     // (b) a recreated namespace starts clean. tclsh 8.6.16 / 9.0.4: {} / {}.
     assert_eq!(
         run("namespace eval a {}\n\
@@ -89,6 +92,7 @@ fn deleting_a_namespace_clears_its_own_path_and_unknown_handler() {
 
 #[test]
 fn an_unset_namespace_unknown_is_empty_outside_the_global_namespace() {
+    crate::install_surfaces();
     // Only the global namespace carries `::unknown` by default.
     assert_eq!(run("namespace unknown"), "::unknown");
     assert_eq!(
@@ -107,6 +111,7 @@ fn an_unset_namespace_unknown_is_empty_outside_the_global_namespace() {
 
 #[test]
 fn deleting_a_namespace_deletes_its_ensembles() {
+    crate::install_surfaces();
     // (c) `Tcl_DeleteNamespace`'s `while (nsPtr->ensembles != NULL)` loop —
     // the command lives in the global table but belongs to ::ens1.
     assert_eq!(
@@ -130,6 +135,7 @@ fn deleting_a_namespace_deletes_its_ensembles() {
 
 #[test]
 fn namespace_owned_ensemble_trace_precedes_the_dying_marker() {
+    crate::install_surfaces();
     // Tcl_DeleteNamespace drains nsPtr->ensembles before setting NS_DYING.
     // A global command owned by ::N therefore remains visible as an ensemble
     // while its delete trace also sees the namespace token as live; both are
@@ -150,6 +156,7 @@ fn namespace_owned_ensemble_trace_precedes_the_dying_marker() {
 
 #[test]
 fn namespace_owned_ensembles_retire_live_heads_in_creation_order() {
+    crate::install_surfaces();
     // Tcl_CreateEnsemble pushes each token at the head of nsPtr->ensembles and
     // Tcl_DeleteNamespace removes one live head at a time. A delete callback's
     // newly-created ensemble is consequently the next head, ahead of the older
@@ -179,6 +186,7 @@ fn namespace_owned_ensembles_retire_live_heads_in_creation_order() {
 
 #[test]
 fn parent_teardown_reaches_each_child_after_parent_commands() {
+    crate::install_surfaces();
     // Tcl drains a parent's owned ensembles while both namespace tokens are
     // live, then marks only the parent dying and retires its ordinary command
     // table. The child remains live until its own recursive ensemble phase.
@@ -212,6 +220,7 @@ fn parent_teardown_reaches_each_child_after_parent_commands() {
 
 #[test]
 fn child_namespace_teardown_uses_tcl_string_hash_order() {
+    crate::install_surfaces();
     // TclDeleteNamespaceChildren snapshots the parent's childTable with
     // Tcl_FirstHashEntry/Tcl_NextHashEntry, not namespace creation order.
     // Each child's owned ensemble makes that recursive order observable. Exact
@@ -232,6 +241,7 @@ fn child_namespace_teardown_uses_tcl_string_hash_order() {
 
 #[test]
 fn namespace_teardown_uses_command_table_tcl_string_hash_order() {
+    crate::install_surfaces();
     // TclTeardownNamespace snapshots nsPtr->cmdTable with
     // Tcl_FirstHashEntry/Tcl_NextHashEntry before deleting each token, so the
     // delete traces fire in the retained TCL_STRING_KEYS bucket order rather
@@ -252,6 +262,7 @@ fn namespace_teardown_uses_command_table_tcl_string_hash_order() {
 
 #[test]
 fn command_table_hash_order_records_table_growth() {
+    crate::install_surfaces();
     // RebuildTable quadruples the bucket array once numEntries reaches three
     // times numBuckets and re-pushes each chain head-first, reversing it.
     // Thirteen commands cross the first threshold. Exact Tcl 9.0.4 oracle
@@ -272,6 +283,7 @@ fn command_table_hash_order_records_table_growth() {
 
 #[test]
 fn command_table_hash_order_retains_capacity_across_deletions() {
+    crate::install_surfaces();
     // Tcl_DeleteHashEntry never shrinks the bucket array, so commands created
     // after a bulk deletion land in the grown table and precede the survivors.
     // Exact Tcl 9.0.4 oracle result.
@@ -291,6 +303,7 @@ fn command_table_hash_order_retains_capacity_across_deletions() {
 
 #[test]
 fn command_table_hash_order_moves_a_redefined_command() {
+    crate::install_surfaces();
     // TclCreateObjCommandInNs deletes the existing hash entry and creates a
     // fresh one, so redefining `one` moves it to its bucket head. Exact Tcl
     // 9.0.4 oracle result.
@@ -322,6 +335,7 @@ fn command_table_hash_order_moves_a_redefined_command() {
 
 #[test]
 fn namespace_teardown_visits_a_callback_created_command_in_the_next_pass() {
+    crate::install_surfaces();
     // TclTeardownNamespace loops while cmdTable is non-empty, so a command a
     // delete callback creates is torn down by a second snapshot, after every
     // entry of the first one. Exact Tcl 9.0.4 oracle result.
@@ -347,6 +361,7 @@ fn namespace_teardown_visits_a_callback_created_command_in_the_next_pass() {
 
 #[test]
 fn namespace_teardown_defers_a_callback_recreated_command_to_the_next_pass() {
+    crate::install_surfaces();
     // A redefinition inside the delete callback unlinks the dying token's own
     // entry (Tcl_DeleteCommandFromToken's CMD_DYING branch), so the
     // replacement is a distinct token the current snapshot no longer names and
@@ -374,6 +389,7 @@ fn namespace_teardown_defers_a_callback_recreated_command_to_the_next_pass() {
 
 #[test]
 fn namespace_teardown_skips_a_command_a_callback_already_deleted() {
+    crate::install_surfaces();
     // CMD_TRACE_ACTIVE is per Command, not interpreter-wide: `one` fires its
     // own delete trace nested inside six's callback, and the snapshot entry
     // for it is gone by the time the loop reaches it. Exact Tcl 9.0.4 oracle
@@ -396,6 +412,7 @@ fn namespace_teardown_skips_a_command_a_callback_already_deleted() {
 
 #[test]
 fn namespace_teardown_places_imports_at_their_hash_positions() {
+    crate::install_surfaces();
     // An imported redirect occupies an ordinary cmdTable entry, so it retires
     // at its own hash position rather than in a separate pass over the
     // namespace's imports. Exact Tcl 9.0.4 oracle result.
@@ -432,6 +449,7 @@ fn namespace_teardown_places_imports_at_their_hash_positions() {
 
 #[test]
 fn namespace_teardown_retires_each_sources_import_tree_before_the_next_entry() {
+    crate::install_surfaces();
     // Tcl_DeleteCommandFromToken walks the deleted command's ImportRef list
     // depth-first straight after its own delete trace, so a source's whole
     // import tree fires before the next cmdTable entry. Exact Tcl 9.0.4 oracle
@@ -455,6 +473,7 @@ fn namespace_teardown_retires_each_sources_import_tree_before_the_next_entry() {
 
 #[test]
 fn a_delete_callbacks_own_trace_dies_with_the_dying_token() {
+    crate::install_surfaces();
     // `Tcl_DeleteCommandFromToken` frees the whole `cmdPtr->tracePtr` list
     // after `CallCommandTraces`. A trace the callback registers on the command
     // being deleted attaches to that same dying token, so it never fires — not
@@ -512,6 +531,7 @@ fn a_delete_callbacks_own_trace_dies_with_the_dying_token() {
 
 #[test]
 fn a_replacements_trace_survives_the_deletion_that_created_it() {
+    crate::install_surfaces();
     // The other half of the same rule: a callback that *binds* a replacement
     // at the vacated name registers on that new token, whose own trace list C
     // never touches. Only the dying token's list is freed. Exact Tcl 9.0.4
@@ -555,6 +575,7 @@ fn a_replacements_trace_survives_the_deletion_that_created_it() {
 
 #[test]
 fn a_refused_alias_rename_keeps_the_command_tables_growth() {
+    crate::install_surfaces();
     // `TclRenameCommand` creates the destination hash entry *before*
     // `TclPreventAliasLoop` and deletes it again on a refusal, so the transient
     // twelfth entry rebuilds the eleven-command table from 4 buckets to 16 and
@@ -587,6 +608,7 @@ fn a_refused_alias_rename_keeps_the_command_tables_growth() {
 
 #[test]
 fn deleting_a_namespace_fully_retires_its_visible_ensemble_once() {
+    crate::install_surfaces();
     // The ensemble lives in the global command table but is owned by ::N.
     // Namespace teardown fires and removes its delete trace. A later, distinct
     // ::E lifecycle must not inherit that trace. Exact Tcl 9.0.4 oracle result.
@@ -612,6 +634,7 @@ fn deleting_a_namespace_fully_retires_its_visible_ensemble_once() {
 
 #[test]
 fn deleting_a_namespace_fully_retires_ordinary_commands_once() {
+    crate::install_surfaces();
     // Ordinary namespace members use the same command-token deletion
     // lifecycle as explicitly renamed commands. The trace fires once during
     // teardown and cannot attach to a later command at the vacated name.
@@ -632,6 +655,7 @@ fn deleting_a_namespace_fully_retires_ordinary_commands_once() {
 
 #[test]
 fn namespace_delete_marks_the_namespace_dying_before_command_traces() {
+    crate::install_surfaces();
     // The namespace token is already non-existent, but the dying command is
     // still visible during its delete trace. A callback may replace and invoke
     // that command; the replacement remains in the dying table only until
@@ -685,6 +709,7 @@ fn namespace_delete_marks_the_namespace_dying_before_command_traces() {
 
 #[test]
 fn namespace_exists_uses_namespace_name_canonicalisation() {
+    crate::install_surfaces();
     // A trailing separator run belongs to namespace-name grammar and drops;
     // it must not be preserved as the empty command tail. Exact Tcl 9.0.4
     // oracle result (and a regression for namespace_colon_runs_e2e).
@@ -697,6 +722,7 @@ fn namespace_exists_uses_namespace_name_canonicalisation() {
 
 #[test]
 fn namespace_delete_retires_callback_created_hidden_ensemble_imports() {
+    crate::install_surfaces();
     // The callback creates a namespace-owned ensemble, imports it, and moves
     // that import to the hidden table. Namespace teardown must revisit the
     // live command/ensemble frontier and retire the hidden import through its
@@ -724,6 +750,7 @@ fn namespace_delete_retires_callback_created_hidden_ensemble_imports() {
 
 #[test]
 fn namespace_path_checks_that_every_entry_exists() {
+    crate::install_surfaces();
     // (d) `NamespacePathCmd` resolves each entry with
     // `TclGetNamespaceFromObj` before installing the path.
     assert_eq!(
@@ -745,6 +772,7 @@ fn namespace_path_checks_that_every_entry_exists() {
 
 #[test]
 fn namespace_delete_accepts_the_global_root() {
+    crate::install_surfaces();
     // Tcl 9.0.4 accepts the command and tears down the tree.
     assert_eq!(run("namespace delete ::"), "");
     assert_eq!(
@@ -756,6 +784,7 @@ fn namespace_delete_accepts_the_global_root() {
 
 #[test]
 fn namespace_origin_reports_its_own_usage_for_both_bad_arities() {
+    crate::install_surfaces();
     let usage = "wrong # args: should be \"namespace origin name\"";
     assert_eq!(run("catch {namespace origin} m; set m"), usage);
     assert_eq!(run("catch {namespace origin set extra} m; set m"), usage);
@@ -763,6 +792,7 @@ fn namespace_origin_reports_its_own_usage_for_both_bad_arities() {
 
 #[test]
 fn namespace_children_matches_tcls_string_hash_iteration_order() {
+    crate::install_surfaces();
     let setup = "namespace eval order {}
                  foreach n {one two three four five six seven eight nine ten} {
                      namespace eval ::order::$n {}
@@ -781,6 +811,7 @@ fn namespace_children_matches_tcls_string_hash_iteration_order() {
 
 #[test]
 fn namespace_children_retains_tcls_hash_capacity_after_deletion() {
+    crate::install_surfaces();
     assert_eq!(
         run("namespace eval p {}
              foreach n {a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11} {

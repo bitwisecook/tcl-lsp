@@ -56,6 +56,7 @@ fn run(src: &str) -> (bool, String) {
 
 #[test]
 fn vm_dispatch_matches_every_vector() {
+    crate::install_surfaces();
     for v in vectors() {
         let script = vector_script(&v);
         let (ok, out) = run(&script);
@@ -76,4 +77,10 @@ fn vm_dispatch_matches_every_vector() {
             v.call,
         );
     }
+}
+
+/// Installs the shipped command surfaces; every test calls it before its
+/// first registry read, so the binary needs no test-install fallback.
+fn install_surfaces() {
+    tcl_registry::install_shipped().expect("the shipped surface set installs");
 }

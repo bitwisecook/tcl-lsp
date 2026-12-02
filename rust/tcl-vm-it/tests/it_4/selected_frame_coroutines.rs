@@ -71,6 +71,7 @@ fn check(source: &str, expected: &str) {
 
 #[test]
 fn caller_write() {
+    crate::install_surfaces();
     check(
         r"proc inner {} {uplevel 1 {yield HELLO;set x AFTER}};proc outer {} {set x BEFORE;inner;set x};list [coroutine C outer] [C]",
         "HELLO AFTER",
@@ -79,6 +80,7 @@ fn caller_write() {
 
 #[test]
 fn selected_proc_upvar() {
+    crate::install_surfaces();
     check(
         r"proc step {} {upvar 1 x link;yield HELLO;set link AFTER};proc inner {} {uplevel 1 {step}};proc outer {} {set x BEFORE;inner;set x};list [coroutine C outer] [C]",
         "HELLO AFTER",
@@ -87,6 +89,7 @@ fn selected_proc_upvar() {
 
 #[test]
 fn hidden_link() {
+    crate::install_surfaces();
     check(
         r"proc inner {} {upvar 1 x link;uplevel 1 {yield HELLO;set x AFTER};list $link [info level]};proc outer {} {set x BEFORE;list [inner] $x};list [coroutine C outer] [C]",
         "HELLO {{AFTER 2} AFTER}",
@@ -95,6 +98,7 @@ fn hidden_link() {
 
 #[test]
 fn selected_namespace() {
+    crate::install_surfaces();
     check(
         r"namespace eval N {proc inner {} {uplevel 1 {yield HELLO;set x AFTER;helper}};proc helper {} {set ::called N};proc outer {} {set x BEFORE;inner;list $x $::called [namespace current]}};list [coroutine C N::outer] [C]",
         "HELLO {AFTER N ::N}",
@@ -103,6 +107,7 @@ fn selected_namespace() {
 
 #[test]
 fn global_target() {
+    crate::install_surfaces();
     check(
         r"proc inner {} {set x LOCAL;uplevel #0 {yield HELLO;set x GLOBAL};list $x $::x [info level]};list [coroutine C inner] [C]",
         "HELLO {LOCAL GLOBAL 1}",
@@ -111,6 +116,7 @@ fn global_target() {
 
 #[test]
 fn error_restores_caller() {
+    crate::install_surfaces();
     check(
         r"proc inner {} {set x INNER;set code [catch {uplevel 1 {yield HELLO;set x AFTER;error BOOM}} value];list $code $value $x [info level]};proc outer {} {set x BEFORE;list [inner] $x};list [coroutine C outer] [C]",
         "HELLO {{1 BOOM INNER 2} AFTER}",
@@ -119,6 +125,7 @@ fn error_restores_caller() {
 
 #[test]
 fn return_restores_caller() {
+    crate::install_surfaces();
     check(
         r"proc inner {} {uplevel 1 {yield HELLO;return DONE};error UNREACHED};proc outer {} {set x OUTER;list [inner] $x};list [coroutine C outer] [C]",
         "HELLO {DONE OUTER}",
@@ -127,6 +134,7 @@ fn return_restores_caller() {
 
 #[test]
 fn nested_selection() {
+    crate::install_surfaces();
     check(
         r"proc deep {} {uplevel #0 {yield HELLO;set ::g GLOBAL}};proc inner {} {uplevel 1 {deep;set x AFTER}};proc outer {} {set x BEFORE;inner;list $x $::g};list [coroutine C outer] [C]",
         "HELLO {AFTER GLOBAL}",
@@ -135,6 +143,7 @@ fn nested_selection() {
 
 #[test]
 fn twice_yield() {
+    crate::install_surfaces();
     check(
         r"proc inner {} {uplevel 1 {set x ONE;yield $x;set x TWO;yield $x;set x THREE}};proc outer {} {set x BEFORE;inner;set x};list [coroutine C outer] [C] [C]",
         "ONE TWO THREE",
@@ -143,6 +152,7 @@ fn twice_yield() {
 
 #[test]
 fn delete_hidden_owners() {
+    crate::install_surfaces();
     check(
         r"set events {};proc gone {tag args} {lappend ::events $tag};proc inner {} {set b INNER;trace add variable b unset {gone inner};uplevel 1 {yield HELLO;set a AFTER}};proc outer {} {set a OUTER;trace add variable a unset {gone outer};inner};set first [coroutine C outer];rename C {};list $first $events [info commands C]",
         "HELLO {inner outer} {}",
@@ -151,6 +161,7 @@ fn delete_hidden_owners() {
 
 #[test]
 fn delete_nested_owners() {
+    crate::install_surfaces();
     check(
         r"set events {};proc gone {tag args} {lappend ::events $tag};proc deep {} {set c DEEP;trace add variable c unset {gone deep};uplevel #0 {yield HELLO}};proc inner {} {set b INNER;trace add variable b unset {gone inner};uplevel 1 {deep}};proc outer {} {set a OUTER;trace add variable a unset {gone outer};inner};set first [coroutine C outer];rename C {};list $first $events [info commands C]",
         "HELLO {deep inner outer} {}",
@@ -159,6 +170,7 @@ fn delete_nested_owners() {
 
 #[test]
 fn two_coroutines() {
+    crate::install_surfaces();
     check(
         r"proc inner {tag} {uplevel 1 {yield READY;incr x};set tag};proc outer {n} {set x $n;inner $n;set x};set a [coroutine A outer 10];set b [coroutine B outer 20];list $a $b [A] [B]",
         "READY READY 11 21",
@@ -167,6 +179,7 @@ fn two_coroutines() {
 
 #[test]
 fn shifted_error_stack_survives_suspension() {
+    crate::install_surfaces();
     check(
         r"proc inner {} {catch {uplevel 1 {yield HELLO;error BOOM}} result options;set stack [dict get $options -errorstack];list $result [lrange $stack 0 3]};proc outer {} {inner};list [coroutine C outer] [C]",
         "HELLO {BOOM {INNER {returnImm BOOM {}} UP 1}}",
@@ -175,6 +188,7 @@ fn shifted_error_stack_survives_suspension() {
 
 #[test]
 fn selected_namespace_token_survives_namespace_deletion() {
+    crate::install_surfaces();
     check(
         r"namespace eval N {proc inner {} {uplevel 1 {yield HELLO;set x AFTER}};proc outer {} {set x BEFORE;inner;set x}};set first [coroutine C N::outer];namespace delete N;list $first [C] [namespace exists N]",
         "HELLO AFTER 0",
@@ -183,6 +197,7 @@ fn selected_namespace_token_survives_namespace_deletion() {
 
 #[test]
 fn malformed_body_preserves_prefix_writes_and_restores_caller() {
+    crate::install_surfaces();
     check(
         r#"proc inner {} {set x INNER;set body {set x TARGET; "};set code [catch {uplevel 1 $body} result];list $code $x [info level]};proc outer {} {set x BEFORE;list [inner] $x};outer"#,
         "{1 INNER 2} TARGET",
@@ -191,6 +206,7 @@ fn malformed_body_preserves_prefix_writes_and_restores_caller() {
 
 #[test]
 fn malformed_tail_after_yield_preserves_selected_prefix_and_restores_caller() {
+    crate::install_surfaces();
     check(
         r#"proc inner {} {set x INNER;set body {yield HELLO;set x TARGET; "};set code [catch {uplevel 1 $body} result];list $code $x [info level]};proc outer {} {set x BEFORE;list [inner] $x};list [coroutine C outer] [C]"#,
         "HELLO {{1 INNER 2} TARGET}",
@@ -199,6 +215,7 @@ fn malformed_tail_after_yield_preserves_selected_prefix_and_restores_caller() {
 
 #[test]
 fn caught_quoted_error_after_yield_reads_the_selected_live_cell() {
+    crate::install_surfaces();
     check(
         r#"proc inner {} {uplevel 1 {set code [catch {set x [yield a]; error "boom-$x"} result]; list $code $result $x [info level]}};proc outer {} {set x BEFORE;inner};list [coroutine C outer] [C b]"#,
         "a {1 boom-b b 1}",

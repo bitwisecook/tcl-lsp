@@ -24,6 +24,7 @@ use super::*;
 /// bad-option error, not a wrong-arg-count error (string-10.2).
 #[test]
 fn string_map_three_args_bad_option() {
+    crate::install_surfaces();
     let (ok, result, _) = run("catch {string map {a b} abba oops} m\nset m");
     assert!(ok, "script should complete: {result}");
     assert_eq!(result, "bad option \"a b\": must be -nocase");
@@ -34,6 +35,7 @@ fn string_map_three_args_bad_option() {
 /// boundary via the byte-array convention. Pinned against tclsh 9.0.
 #[test]
 fn binary_encode_decode_shared() {
+    crate::install_surfaces();
     assert_eq!(run("binary encode hex abc").1, "616263");
     assert_eq!(run("binary decode hex 616263").1, "abc");
     assert_eq!(run("binary encode base64 hello").1, "aGVsbG8=");
@@ -77,6 +79,7 @@ fn binary_encode_decode_shared() {
 /// big-endian ints, `*` counts, and the round-trip. Pinned against tclsh 9.0.
 #[test]
 fn binary_format_scan_shared() {
+    crate::install_surfaces();
     // codes the VM lacked before sharing: f/d floats, W (64-bit big-endian).
     assert_eq!(
         run("binary scan [binary format f 1.5] H* h; set h").1,
@@ -105,6 +108,7 @@ fn binary_format_scan_shared() {
 /// the VM's `ValueOps`) behave identically end-to-end.
 #[test]
 fn string_core_helpers() {
+    crate::install_surfaces();
     assert_eq!(run("puts [string length hello]").2, "5\n");
     assert_eq!(run("puts [string index hello 1]").2, "e\n");
     assert_eq!(run("puts [string range hello 1 3]").2, "ell\n");
@@ -129,6 +133,7 @@ fn string_core_helpers() {
 /// surfaced through `tcl-cmd-core`'s `CmdError` from `ValueError`.
 #[test]
 fn string_repeat_bad_count_errors() {
+    crate::install_surfaces();
     let (ok, result, _out) = run("string repeat ab x");
     assert!(!ok);
     assert_eq!(result, "expected integer but got \"x\"");
@@ -137,6 +142,7 @@ fn string_repeat_bad_count_errors() {
 /// Case conversions (with the `?first? ?last?` range form), `replace`, `insert`.
 #[test]
 fn string_case_replace_insert() {
+    crate::install_surfaces();
     assert_eq!(run("puts [string toupper hello]").2, "HELLO\n");
     assert_eq!(run("puts [string toupper hello 0 2]").2, "HELlo\n");
     assert_eq!(run("puts [string tolower HELLO 1]").2, "HeLLO\n");
@@ -150,6 +156,7 @@ fn string_case_replace_insert() {
 /// `string cat` and the `string trim` family, served by the shared core.
 #[test]
 fn string_cat_and_trim() {
+    crate::install_surfaces();
     assert_eq!(run("puts [string cat foo bar baz]").2, "foobarbaz\n");
     assert_eq!(run("puts \"[string trim {  hi  }]<\"").2, "hi<\n");
     assert_eq!(run("puts \"[string trimleft xxabc x]<\"").2, "abc<\n");
@@ -159,6 +166,7 @@ fn string_cat_and_trim() {
 /// `string is` classification, served by the shared core (`string_is`).
 #[test]
 fn string_is_classes() {
+    crate::install_surfaces();
     assert_eq!(run("puts [string is alpha abc]").2, "1\n");
     assert_eq!(run("puts [string is alpha abc1]").2, "0\n");
     assert_eq!(run("puts [string is integer 123]").2, "1\n");
@@ -173,6 +181,7 @@ fn string_is_classes() {
 /// `format` rendering, served by the shared core over `ValueOps`.
 #[test]
 fn format_core() {
+    crate::install_surfaces();
     assert_eq!(run("puts [format %d-%s 5 hi]").2, "5-hi\n");
     assert_eq!(run("puts [format %05d 42]").2, "00042\n");
     assert_eq!(run("puts [format %05d -42]").2, "-0042\n");
@@ -188,6 +197,7 @@ fn format_core() {
 /// `string first` / `string last` (character-indexed substring search).
 #[test]
 fn string_first_last() {
+    crate::install_surfaces();
     assert_eq!(run("puts [string first bc abcbc]").2, "1\n");
     assert_eq!(run("puts [string first bc abcbc 2]").2, "3\n");
     assert_eq!(run("puts [string last bc abcbc]").2, "3\n");
@@ -199,6 +209,7 @@ fn string_first_last() {
 #[test]
 fn opcode_str_class() {
     use tcl_bytecode::{Instruction, Op, Operand};
+    crate::install_surfaces();
     let asm = |lit: &str, class: &str| {
         let id = i32::from(tcl_bytecode::str_class_id(class).unwrap());
         run_asm(
@@ -225,6 +236,7 @@ fn opcode_str_class() {
 #[test]
 fn opcode_regexp() {
     use tcl_bytecode::{Instruction, Op, Operand};
+    crate::install_surfaces();
     let asm = |pat: &str, subj: &str, cflags: i32| {
         run_asm(
             &[pat, subj],
@@ -254,6 +266,7 @@ fn opcode_regexp() {
 /// `set` (the codegen's `pop` ate `storeStk`'s operand instead of the value).
 #[test]
 fn string_is_boolean_inline_try_cvt_to_boolean() {
+    crate::install_surfaces();
     assert_eq!(run("set x [string is boolean foo]").1, "0");
     assert_eq!(run("set x [string is boolean {}]").1, "1");
     // The stack-corruption case: `$x` has to be readable afterwards.
@@ -276,6 +289,7 @@ fn string_is_boolean_inline_try_cvt_to_boolean() {
 /// Clamping a bad spec to 0/-1 returned a plausible substring instead.
 #[test]
 fn compiled_str_index_and_range_reject_bad_indices() {
+    crate::install_surfaces();
     let bad = |spec: &str| {
         format!("bad index \"{spec}\": must be integer?[+-]integer? or end?[+-]integer?")
     };
@@ -306,6 +320,7 @@ fn compiled_str_index_and_range_reject_bad_indices() {
 /// (otherwise unimplemented) opcode; verified against tclsh 9.0.
 #[test]
 fn invoke_replace_string_ensemble() {
+    crate::install_surfaces();
     assert_eq!(
         run("set x [string equal -nocase ABC abc]; puts $x").2,
         "1\n"
@@ -328,6 +343,7 @@ fn invoke_replace_string_ensemble() {
 /// unimplemented on both sides.)
 #[test]
 fn encoding_command() {
+    crate::install_surfaces();
     // The unset default follows the host locale (`iso8859-1` under C/POSIX), so
     // the fixture pins the system encoding itself.
     assert_eq!(run("encoding system utf-8; encoding system").1, "utf-8");

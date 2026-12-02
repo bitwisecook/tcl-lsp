@@ -35,6 +35,7 @@ mod native_fixture_tests {
     #[test]
     fn try_grammar_binding_and_finally_match_fixed_native_results() {
         const CASES: &str = include_str!("../../../tcl-vm/tests/data/native_try/cases.tsv");
+        crate::install_surfaces();
         let engines = [
             (
                 "tcl8.6",
@@ -82,6 +83,7 @@ mod native_fixture_tests {
 
     #[test]
     fn original_try_source_without_actual_core_keeps_native_preflight_refusal() {
+        crate::install_surfaces();
         // naming.embedding.original-host-publication-and-fact-transport
         // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
         // An authored profile/compiler is not a genuine native-core constructor.

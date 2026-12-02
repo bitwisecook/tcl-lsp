@@ -59,6 +59,7 @@ fn assert_every_release(src: &str, expected: &str) {
 /// returns the empty yield value) and the resume completes the require.
 #[test]
 fn yield_inside_ifneeded_loader_suspends_and_resumes_the_require() {
+    crate::install_surfaces();
     assert_every_release(
         r"package forget t
 set created [coroutine coro1 apply {{} {
@@ -77,6 +78,7 @@ list $created [catch {coro1} msg] $msg [package provide t] [info commands coro1]
 /// it suspends the same way, and the resume value reaches its `yield`.
 #[test]
 fn yield_inside_package_unknown_callback_suspends_the_require() {
+    crate::install_surfaces();
     assert_every_release(
         r"package forget u
 set previous [package unknown]
@@ -97,6 +99,7 @@ list $created $resumed $::got",
 /// suspension; its variables are globals, and the caller's frame is intact.
 #[test]
 fn suspended_loader_runs_at_level_zero_and_restores_the_caller() {
+    crate::install_surfaces();
     assert_every_release(
         r"package forget pc
 package ifneeded pc 1.0 {
@@ -123,6 +126,7 @@ list $created [cC global] $::lv $::gvar",
 /// with the loader's own diagnostic.
 #[test]
 fn resumed_loader_completion_is_checked_like_a_synchronous_one() {
+    crate::install_surfaces();
     assert_every_release(
         r"set out {}
 foreach {name script} {
@@ -154,6 +158,7 @@ y 1 {attempt to provide package n 1.0 failed: no version of package n provided} 
 /// completes afterwards.
 #[test]
 fn circular_dependency_marker_survives_suspension() {
+    crate::install_surfaces();
     assert_every_release(
         r"package forget c s
 package ifneeded c 1.0 {yield y8; package provide c 1.0}
@@ -173,6 +178,7 @@ list $created [list $cycle [dict get $opts -errorcode]] $resumed $self",
 /// moves one loader on and both packages end up provided.
 #[test]
 fn nested_require_inside_a_suspending_loader() {
+    crate::install_surfaces();
     assert_every_release(
         r"package forget outer inner
 package ifneeded inner 1.0 {yield y5inner; package provide inner 1.0}
@@ -192,6 +198,7 @@ list $created [coro5] [coro5] [package provide inner] [package provide outer]",
 /// marker.
 #[test]
 fn loaders_completing_out_of_order_retire_their_own_markers() {
+    crate::install_surfaces();
     assert_every_release(
         r"package forget pj1 pj2
 package ifneeded pj1 1.0 {yield j1; package provide pj1 1.0}
@@ -205,6 +212,7 @@ list $created [package require pj2] $::r [package provide pj1] [package provide 
 /// `yieldto` and a `catch` around the `yield` work inside a loader too.
 #[test]
 fn yieldto_and_caught_yield_inside_a_loader() {
+    crate::install_surfaces();
     assert_every_release(
         r"package forget pk pl
 package ifneeded pk 1.0 {yieldto string cat kk; package provide pk 1.0}
@@ -223,6 +231,7 @@ list [coroutine cK apply {{} {package require pk}}] [cK] \
 /// the same name.
 #[test]
 fn deleting_a_suspended_coroutine_retires_its_require() {
+    crate::install_surfaces();
     assert_every_release(
         r"package forget d
 package ifneeded d 1.0 {package provide d 1.0; yield y4}
@@ -261,6 +270,7 @@ list $created $during $after $again $unknownCreated $unknownAgain $replaced",
 /// already provided is withdrawn.
 #[test]
 fn self_deleting_coroutine_yield_retires_its_require() {
+    crate::install_surfaces();
     assert_every_release(
         r"package forget sd
 package ifneeded sd 1.0 {
@@ -294,6 +304,7 @@ list $created $gone $again $pcreated [package provide sp]",
 /// is not circular.
 #[test]
 fn failed_injection_unwinds_a_coroutine_parked_in_a_loader() {
+    crate::install_surfaces();
     let src = r"package forget pi
 package ifneeded pi 1.0 {package provide pi 1.0; yield y; package provide pi 1.0}
 set created [coroutine ci apply {{} {package require pi}}]
@@ -315,6 +326,7 @@ list $created $after [package require pi]";
 /// cannot suspend, as in C; the failed loader leaves no marker behind.
 #[test]
 fn require_across_a_host_reentry_still_cannot_yield() {
+    crate::install_surfaces();
     assert_every_release(
         r"package forget ls
 package ifneeded ls 1.0 {yield inner; package provide ls 1.0}

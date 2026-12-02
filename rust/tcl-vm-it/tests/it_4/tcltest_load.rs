@@ -89,6 +89,7 @@ impl Drop for FixtureDir {
 /// built-in script, or bypasses `package unknown` / `package ifneeded`.
 #[test]
 fn init_library_sources_the_selected_init_and_require_discovers_its_package() {
+    crate::install_surfaces();
     let library = FixtureDir::new();
     fs::write(
         library.0.join("init.tcl"),
@@ -143,6 +144,7 @@ fn init_library_sources_the_selected_init_and_require_discovers_its_package() {
 /// `package require`, never by a direct source in the driver.
 #[test]
 fn real_tcl_9_0_4_init_discovers_tcltest_via_package_require() {
+    crate::install_surfaces();
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let Some(source_tree) = locate_source_tree(&repo_root, TclVersion::V9_0, None)
         .expect("Tcl 9 source tree discovery")
@@ -178,6 +180,7 @@ fn real_tcl_9_0_4_init_discovers_tcltest_via_package_require() {
 /// break, continue, return, and custom return codes in both discovery hooks.
 #[test]
 fn upstream_package_badresult_definitions_pass_after_real_startup() {
+    crate::install_surfaces();
     let Some((ok, error, output)) = run_upstream_definitions(
         "package.test",
         "test package-3.35.1 {",
@@ -201,6 +204,7 @@ fn upstream_package_badresult_definitions_pass_after_real_startup() {
 /// `package ifneeded` loader and its resume completes the require (#2200).
 #[test]
 fn upstream_package_require_coroutine_support_passes_after_real_startup() {
+    crate::install_surfaces();
     let Some((ok, error, output)) = run_upstream_definitions(
         "package.test",
         "test package-3.54 {",
@@ -293,6 +297,7 @@ fn run_upstream_definitions(
 /// from Rust after tcltest closes it.
 #[test]
 fn upstream_channel_output_cases_use_real_tcltest() {
+    crate::install_surfaces();
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let Some(source_tree) = locate_source_tree(&repo_root, TclVersion::V9_0, None)
         .expect("Tcl 9 source tree discovery")
@@ -365,6 +370,7 @@ fn upstream_channel_output_cases_use_real_tcltest() {
 /// real init/require path and emits the summary that xtask parses.
 #[test]
 fn upstream_set_stem_emits_a_parseable_summary_after_real_startup() {
+    crate::install_surfaces();
     let Some((ok, error, output)) = run_upstream_definitions(
         "set.test",
         "test set-1.1 {",
@@ -386,6 +392,7 @@ fn upstream_set_stem_emits_a_parseable_summary_after_real_startup() {
 /// element removal, and whole-array destruction during `array get`.
 #[test]
 fn upstream_array_get_read_trace_definitions_pass_after_real_startup() {
+    crate::install_surfaces();
     let Some((ok, error, output)) = run_upstream_definitions(
         "trace.test",
         "test trace-1.11 {",
@@ -408,6 +415,7 @@ fn upstream_array_get_read_trace_definitions_pass_after_real_startup() {
 /// upstream bodies in this harness.
 #[test]
 fn upstream_dict_info_definitions_pass_after_real_startup() {
+    crate::install_surfaces();
     let Some((ok, error, output)) = run_upstream_definitions(
         "dict.test",
         "test dict-10.1 {",
@@ -428,6 +436,7 @@ fn upstream_dict_info_definitions_pass_after_real_startup() {
 /// complete error options, including `-errorinfo`.
 #[test]
 fn upstream_var_search_mutation_handlers_receive_errorinfo() {
+    crate::install_surfaces();
     let Some((ok, error, output)) = run_upstream_definitions(
         "var.test",
         "test var-23.10 {",
@@ -449,6 +458,7 @@ fn upstream_var_search_mutation_handlers_receive_errorinfo() {
 /// surrounding `uplevel` invocation returns.
 #[test]
 fn upstream_error_shifted_context_definitions_pass_after_real_startup() {
+    crate::install_surfaces();
     let Some((ok, error, output)) = run_upstream_definitions(
         "error.test",
         "test error-4.6 {",
@@ -467,6 +477,7 @@ fn upstream_error_shifted_context_definitions_pass_after_real_startup() {
 
 #[test]
 fn upstream_error_stack_reset_preserves_shifted_context() {
+    crate::install_surfaces();
     let Some((ok, error, output)) = run_upstream_definitions(
         "error.test",
         "test error-6.10 {",
@@ -485,6 +496,7 @@ fn upstream_error_stack_reset_preserves_shifted_context() {
 
 #[test]
 fn upstream_invalid_error_stack_preserves_shifted_context() {
+    crate::install_surfaces();
     let Some((ok, error, output)) = run_upstream_definitions(
         "result.test",
         "test result-6.4 {",
@@ -505,6 +517,7 @@ fn upstream_invalid_error_stack_preserves_shifted_context() {
 /// deferred command/variable teardown, including re-entrant delete traces.
 #[test]
 fn upstream_namespace_active_deletion_definitions_pass_after_real_startup() {
+    crate::install_surfaces();
     let Some((ok, error, output)) = run_upstream_definitions(
         "namespace.test",
         "test namespace-7.1 {",

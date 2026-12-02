@@ -70,6 +70,7 @@ const NAMESPACE_STORE_ROWS: [(&str, &str); 6] = [
 
 #[test]
 fn namespace_stores_match_native_existing_root_fresh_and_declared_controls() {
+    crate::install_surfaces();
     // Native proof: naming.variable.namespace-store-frame-and-fallback
     // docs/design/analysis/name-resolution-proofs/namespace-store-frame-and-fallback.md
     let cases = [

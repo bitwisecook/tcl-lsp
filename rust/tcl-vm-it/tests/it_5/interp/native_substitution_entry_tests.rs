@@ -36,6 +36,7 @@ fn substitution_entry_requires_selected_handler_and_independent_source_context()
             panic!("a template must never reach the ordinary script fallback")
         }
     }
+    crate::install_surfaces();
     for engine in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile(engine));
         let snapshot = crate::fixture::root_compilation_entry(&mut vm);

@@ -140,6 +140,7 @@ struct DictionaryProcess<'a> {
 
 #[test]
 fn dictionary_body_writeback_compares_original_native_observation_windows() {
+    crate::install_surfaces();
     // Native proofs: naming.dictionary.update-with-body-and-observer-frontiers;
     // docs/design/analysis/name-resolution-proofs/dictionary-update-with-body-and-observer-frontiers.md
     // naming.dictionary.c85-original-update-write-error-object-lifetime
@@ -246,6 +247,7 @@ fn dictionary_body_writeback_compares_original_native_observation_windows() {
 
 #[test]
 fn c85_dictionary_write_error_retains_defined_host_storage() {
+    crate::install_surfaces();
     // Native proof: naming.dictionary.c85-original-update-write-error-object-lifetime
     // docs/design/analysis/name-resolution-proofs/dictionary-c85-original-update-write-error-object-lifetime.md
     // Current-build private counters and public bytes are separate evidence.
@@ -306,6 +308,7 @@ fn c85_dictionary_write_error_retains_defined_host_storage() {
 
 #[test]
 fn c86_dictionary_write_error_retains_its_own_defined_host_storage() {
+    crate::install_surfaces();
     // naming.dictionary.original-update-write-error-object-lifetime
     // docs/design/analysis/name-resolution-proofs/dictionary-original-update-write-error-object-lifetime.md
     // The native counter window is independent of the VM's safe policy.
@@ -367,6 +370,7 @@ fn c86_dictionary_write_error_retains_its_own_defined_host_storage() {
 
 #[test]
 fn c86_dictionary_with_write_error_retains_independent_defined_host_storage() {
+    crate::install_surfaces();
     // naming.dictionary.original-with-write-error-object-lifetime
     // docs/design/analysis/name-resolution-proofs/dictionary-original-with-write-error-object-lifetime.md
     // The native witness samples WithFinish before final free. Subsequent
@@ -439,6 +443,7 @@ fn c86_dictionary_with_write_error_retains_independent_defined_host_storage() {
 fn dictionary_command_and_local_cell_publication_match_345_complete_native_processes() {
     const CASES: &str =
         include_str!("../../../../tcl-vm/tests/data/native_dictionary_rmw/cases.tsv");
+    crate::install_surfaces();
     let sources = CASES
         .lines()
         .map(|row| tcl_test_support::fixture::tsv_split_once(row).unwrap())

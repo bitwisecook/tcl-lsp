@@ -33,6 +33,7 @@ fn automatic_error_frames_follow_original_cold_rename_and_selected_key_lifetimes
             Ok(())
         }
     }
+    crate::install_surfaces();
     let cases: &[(&str, &[u8])] = &[
         (
             "proc P {n} {if {$n} {rename P Q; Q 0; error fail}; return ok}\nset c [catch {P 1} result options]\nputs [list $c $result [dict get $options -errorinfo]]\n",

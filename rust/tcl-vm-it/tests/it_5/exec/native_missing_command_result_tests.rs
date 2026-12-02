@@ -22,6 +22,7 @@ use tcl_vm::{Code, Value};
 
 #[test]
 fn a_missing_lmap_reports_an_invalid_command_name() {
+    crate::install_surfaces();
     // Native proof: naming.each-loop.original-lmap-collection
     // docs/design/analysis/name-resolution-proofs/each-loop-original-lmap-collection.md
     // Original native_each_loop case4 records the result String window after

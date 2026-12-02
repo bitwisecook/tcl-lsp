@@ -29,6 +29,7 @@ use tcl_runtime_api::guard::{GuardDomain, GuardDomains, GuardError};
 #[test]
 fn every_trace_firing_intrinsic_fires_a_trace_here() {
     use tcl_registry::IntrinsicId;
+    crate::install_surfaces();
     for member in IntrinsicId::ALL
         .iter()
         .copied()
@@ -60,6 +61,7 @@ fn every_trace_firing_intrinsic_fires_a_trace_here() {
 /// token brings it back; a profile pin keeps the attestation.
 #[test]
 fn an_unrelated_mutation_keeps_the_guard_and_a_rebinding_drops_it() {
+    crate::install_surfaces();
     let mut vm = compiled_vm();
     vm.register_guarded_builtin("guarded", guarded_builtin, GUARDED_IDENTITY);
     let domains = GuardDomains::one(GuardDomain::CommandEnvironment);
@@ -132,6 +134,7 @@ fn an_unrelated_mutation_keeps_the_guard_and_a_rebinding_drops_it() {
 /// handler or the command it names moves `UnknownHandling`.
 #[test]
 fn lookup_events_move_the_namespace_and_unknown_handling_domains() {
+    crate::install_surfaces();
     let setup = "namespace eval src {proc p {} {}; namespace export p}";
     let rows: [(GuardDomain, &str, &str); 10] = [
         (GuardDomain::Namespace, "", "namespace eval created {}"),
@@ -202,6 +205,7 @@ fn probe_guarded(vm: &mut Vm, _args: &[Value]) -> Completion<Value> {
 /// from that namespace and only from it.
 #[test]
 fn a_shadowing_definition_drops_the_guard_only_for_calls_from_its_namespace() {
+    crate::install_surfaces();
     let mut vm = compiled_vm();
     vm.register_guarded_builtin("guarded", guarded_builtin, GUARDED_IDENTITY);
     vm.register("probe", probe_guarded);
@@ -230,6 +234,7 @@ fn a_shadowing_definition_drops_the_guard_only_for_calls_from_its_namespace() {
 #[test]
 fn the_sweep_attests_only_the_builtin_it_registered() {
     use tcl_registry::IntrinsicId;
+    crate::install_surfaces();
     // Tcl 8.4's `string` is a builtin the sweep attests.
     let mut vm = release_vm(tcl_dialect::TclVersion::V8_4);
     let length = GuardIdentity::registry_intrinsic_with_semantics(
@@ -265,6 +270,7 @@ fn the_sweep_attests_only_the_builtin_it_registered() {
 /// engine's `TclOO` roots, absences, and nothing a script defines.
 #[test]
 fn the_backing_report_says_what_the_command_table_holds() {
+    crate::install_surfaces();
     let mut vm = compiled_vm();
     let before = tcl_runtime_api::BackingReport::from_entries(vm.backing_report());
     assert_eq!(before.of("set"), RegisteredBacking::Builtin);

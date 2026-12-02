@@ -56,6 +56,7 @@ fn assert_row(vm: &mut Vm, result: &Completion<Value>, rows: &str, label: &str) 
 
 #[test]
 fn private_query_and_opaque_original_bodies_match_native_c9_controls() {
+    crate::install_surfaces();
     // Native proof: naming.tcloo.private-definition-mode
     // docs/design/analysis/name-resolution-proofs/private-definition-mode.md
     // Native proof: naming.tcloo.private-original-script-bytes
@@ -122,6 +123,7 @@ fn private_query_and_opaque_original_bodies_match_native_c9_controls() {
 
 #[test]
 fn method_option_layout_and_private_scope_match_original_native_controls() {
+    crate::install_surfaces();
     // Native proof: naming.tcloo.method-original-option-layout
     // docs/design/analysis/name-resolution-proofs/method-original-option-layout.md
     // Native proof: naming.tcloo.true-private-provider-scope

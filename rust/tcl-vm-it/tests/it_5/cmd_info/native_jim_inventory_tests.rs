@@ -228,6 +228,7 @@ const CONTROLS: &[OriginalControl] = &[
 
 #[test]
 fn original_jim_inventory_and_current_helper_sources_match_all_native_columns() {
+    crate::install_surfaces();
     // Native proof: naming.info.original-command-inventory-option-and-scope
     // docs/design/analysis/name-resolution-proofs/info-original-command-inventory-option-and-scope.md
     // Native proof: naming.info.original-rooted-core-command-inventory-option-and-scope
@@ -332,6 +333,7 @@ fn assert_original_alias_public_window(case: &str, observed: &[u8], captured: &[
 
 #[test]
 fn original_alias_queries_and_inventory_compare_all_24_native_windows() {
+    crate::install_surfaces();
     // naming.alias.jim-original-query-and-inventory
     // docs/design/analysis/name-resolution-proofs/alias-jim-original-query-and-inventory.md
     // Original source bytes and captured streams are immutable. The last Jim
@@ -386,6 +388,7 @@ const ALIAS_EXTENT_CONTROLS: &[OriginalControl] = &[
 
 #[test]
 fn original_alias_diagnostic_extents_match_all_12_native_public_windows() {
+    crate::install_surfaces();
     // naming.alias.jim-original-alias-diagnostic-name-extent
     // docs/design/analysis/name-resolution-proofs/alias-jim-original-alias-diagnostic-name-extent.md
     // Whole unchanged ASCII source programs produce the name bytes through
@@ -462,6 +465,7 @@ const PROCEDURE_USAGE_CONTROLS: &[OriginalControl] = &[
 
 #[test]
 fn original_procedure_usage_extents_match_all_24_native_public_windows() {
+    crate::install_surfaces();
     // naming.procedure.original-called-name-and-formal-usage-extents
     // docs/design/analysis/name-resolution-proofs/procedure-original-called-name-and-formal-usage-extents.md
     // Four unchanged ASCII source programs produce their NUL through binary
@@ -522,6 +526,7 @@ const INFO_DISPATCH_CONTROLS: &[OriginalControl] = &[
 
 #[test]
 fn original_info_dispatch_matches_all_12_native_public_windows() {
+    crate::install_surfaces();
     // naming.info.original-missing-and-empty-selector-dispatch
     // docs/design/analysis/name-resolution-proofs/info-original-missing-and-empty-selector-dispatch.md
     // Both original ASCII sources catch the original invocation and retain its

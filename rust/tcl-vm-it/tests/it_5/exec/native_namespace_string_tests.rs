@@ -39,6 +39,7 @@ const INPUTS: [&[u8]; 10] = [
 // Native proof: naming.namespace.original-counted-tail-compiler-and-runtime
 // docs/design/analysis/name-resolution-proofs/original-counted-tail-compiler-and-runtime.md
 fn original_namespace_tail_matches_one_hundred_counted_native_windows() {
+    crate::install_surfaces();
     let mut windows = 0;
     for (engine, table) in tail_windows() {
         let mut vm =
@@ -119,6 +120,7 @@ const QUALIFIERS_INPUTS: [&[u8]; 20] = [
 // Native proof: naming.namespace.original-counted-qualifiers-compiler-and-runtime
 // docs/design/analysis/name-resolution-proofs/original-counted-qualifiers-compiler-and-runtime.md
 fn original_namespace_qualifiers_matches_two_hundred_forty_counted_native_windows() {
+    crate::install_surfaces();
     // naming.namespace.original-counted-qualifiers-compiler-and-runtime
     // docs/design/analysis/name-resolution-proofs/original-counted-qualifiers-compiler-and-runtime.md
     let mut windows = 0;

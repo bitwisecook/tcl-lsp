@@ -22,6 +22,7 @@ use super::*;
 
 #[test]
 fn interp_hide_and_expose_failures_keep_typed_tcl_identities() {
+    crate::install_surfaces();
     // Exercise the current interpreter, a named child, and the child's own
     // command entry point. Names with spaces also prove that lookup codes are
     // encoded as Tcl lists rather than joined diagnostic strings. Exact Tcl
@@ -76,6 +77,7 @@ fn interp_hide_and_expose_failures_keep_typed_tcl_identities() {
 
 #[test]
 fn interp_visibility_qualifier_validation_is_shared_by_every_entry_form() {
+    crate::install_surfaces();
     // The one-word `$child` shorthand uses that word for both roles. Hide
     // diagnoses the hidden-token role first; expose diagnoses its visible
     // destination first. Explicit forms also validate each distinct role.
@@ -111,6 +113,7 @@ fn interp_visibility_qualifier_validation_is_shared_by_every_entry_form() {
 
 #[test]
 fn tcloo_roots_follow_their_introducing_release() {
+    crate::install_surfaces();
     // Real tclsh 8.4/8.5 have no TclOO at all.
     for release in ["tcl8.4", "tcl8.5"] {
         assert_eq!(
@@ -135,6 +138,7 @@ fn tcloo_roots_follow_their_introducing_release() {
 
 #[test]
 fn a_script_created_object_is_release_invariant() {
+    crate::install_surfaces();
     // The gate must consult the registry for the engine-installed roots only:
     // an object command that happens to share a registry name is user code.
     assert_eq!(
@@ -148,6 +152,7 @@ fn a_script_created_object_is_release_invariant() {
 
 #[test]
 fn a_hidden_tcloo_root_cannot_be_renamed_back_into_view() {
+    crate::install_surfaces();
     // The removal seam is gated too, so the gate cannot be walked around.
     assert_eq!(
         run_at("catch {rename oo::class fresh} m; set m", "tcl8.4"),
@@ -163,6 +168,7 @@ fn a_hidden_tcloo_root_cannot_be_renamed_back_into_view() {
 /// disappear exactly as it would have under its original name.
 #[test]
 fn a_renamed_tcloo_root_still_gates_by_its_registry_identity() {
+    crate::install_surfaces();
     // `oo::configurable` is TIP 558 (9.0); renaming it does not make it an
     // 8.6 command.
     assert_eq!(

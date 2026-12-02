@@ -83,6 +83,7 @@ impl tcl_platform::Host for FormatterHost {
 }
 #[test]
 fn original_package_version_string_uses_actual_formatter_and_full_first_failure() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     // Supplied software formatter forwarding and first cause only; no C84 minimum-integer formatter equivalence.
@@ -133,6 +134,7 @@ fn original_package_version_string_uses_actual_formatter_and_full_first_failure(
 }
 #[test]
 fn original_embedding_package_provide_uses_actual_database_protocol() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     // Selected software package protocol only; the suffix input is a fixed source control, not an additional native observation.

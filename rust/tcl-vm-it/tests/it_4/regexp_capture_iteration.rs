@@ -103,6 +103,7 @@ const PREF_3: &str = "puts [regexp -inline {(a+|b+)*c} aabbc]";
 
 #[test]
 fn iteration_captures_match_every_release() {
+    crate::install_surfaces();
     for oracle in tcl_test_support::required_tclshs(&TclVersion::ALL)
         .expect("matching original C interpreters")
     {

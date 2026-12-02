@@ -91,6 +91,7 @@ fn push_lit(lits: &mut LiteralTable, s: &str) -> Instruction {
 /// options dict carrying `-code`/`-errorcode`/`-errorinfo` (catch-3.1-ish).
 #[test]
 fn inline_catch_error_path_binds_result_and_opts() {
+    crate::install_surfaces();
     let (code, result) = run_body(
         "proc p {} {\n  set r [catch {nosuchcmd} msg opts]\n  list $r $msg [dict get $opts -code] [dict get $opts -errorcode]\n}",
         "::p",
@@ -105,6 +106,7 @@ fn inline_catch_error_path_binds_result_and_opts() {
 /// The ok path still binds code 0 and the body's result.
 #[test]
 fn inline_catch_ok_path() {
+    crate::install_surfaces();
     let (code, result) = run_body(
         "proc p {} {\n  set r [catch {list a b} msg]\n  list $r $msg\n}",
         "::p",
@@ -117,6 +119,7 @@ fn inline_catch_ok_path() {
 /// return before the proc boundary sees it (C catch-4.x family).
 #[test]
 fn inline_catch_absorbs_return() {
+    crate::install_surfaces();
     let (code, result) = run_body(
         "proc p {} {\n  set r [catch {return x} msg]\n  list $r $msg\n}",
         "::p",
@@ -128,6 +131,7 @@ fn inline_catch_absorbs_return() {
 /// A `break`/`continue` returned by the body is caught as 3 / 4.
 #[test]
 fn inline_catch_absorbs_break_and_continue() {
+    crate::install_surfaces();
     let (code, result) = run_body(
         "proc p {} {\n  set b [catch {break} m1]\n  set c [catch {continue} m2]\n  list $b $c\n}",
         "::p",
@@ -140,6 +144,7 @@ fn inline_catch_absorbs_break_and_continue() {
 /// (the child activation delivers its error into the caller's live range).
 #[test]
 fn inline_catch_absorbs_child_proc_error() {
+    crate::install_surfaces();
     let (code, result) = run_body(
         "proc boom {} {error kaboom}\nproc p {} {\n  set r [catch {boom} msg]\n  list $r $msg\n}",
         "::p",
@@ -172,6 +177,7 @@ fn inline_catch_absorbs_child_proc_error() {
 /// pc-containment).
 #[test]
 fn nested_ranges_fire_inner_then_outer_not_handler() {
+    crate::install_surfaces();
     let mut lits = LiteralTable::new();
     let mut labels: HashMap<String, usize> = HashMap::new();
     let mut instrs: Vec<Instruction> = Vec::new();
@@ -226,6 +232,7 @@ fn nested_ranges_fire_inner_then_outer_not_handler() {
 /// read runs in the same frame.
 #[test]
 fn inline_catch_publishes_error_info() {
+    crate::install_surfaces();
     let src = "proc p {} {\n  set r [catch {nosuchcmd} msg]\n  string match {invalid command name*} $::errorInfo\n}";
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(BytecodeCompileService::default()));
@@ -241,6 +248,7 @@ fn inline_catch_publishes_error_info() {
 /// for constructs the VM protects via its activation stack) must not absorb.
 #[test]
 fn decorative_begin_catch_stays_inert() {
+    crate::install_surfaces();
     let mut lits = LiteralTable::new();
     let instrs = vec![
         Instruction::new(Op::BEGIN_CATCH4, vec![Operand::Imm(0)]),
@@ -289,6 +297,7 @@ fn run_return_code_branch(code_lit: &str) -> (Code, String) {
 
 #[test]
 fn return_code_branch_dispatches_each_code() {
+    crate::install_surfaces();
     for (code_lit, want) in [
         ("1", "landed_error"),
         ("2", "landed_return"),
@@ -307,6 +316,7 @@ fn return_code_branch_dispatches_each_code() {
 /// reports a catchable error instead of aborting.
 #[test]
 fn return_code_branch_rejects_ok_and_junk() {
+    crate::install_surfaces();
     let (code, result) = run_return_code_branch("0");
     assert_eq!(code, Code::Error);
     assert_eq!(result, "returnCodeBranch: TOS is TCL_OK");
@@ -321,6 +331,7 @@ fn return_code_branch_rejects_ok_and_junk() {
 /// options dict drives the completion (C `Tcl_SetReturnOptions`).
 #[test]
 fn return_stk_applies_code_from_options() {
+    crate::install_surfaces();
     let mut lits = LiteralTable::new();
     let instrs = vec![
         push_lit(&mut lits, "-code 1 -level 0"),
@@ -339,6 +350,7 @@ fn return_stk_applies_code_from_options() {
 /// stack — C only routes non-OK codes to `processExceptionReturn`.
 #[test]
 fn return_stk_ok_outcome_continues() {
+    crate::install_surfaces();
     let mut lits = LiteralTable::new();
     let instrs = vec![
         push_lit(&mut lits, "-level 0 -code 0"),
@@ -359,6 +371,7 @@ fn return_stk_ok_outcome_continues() {
 /// "an error in the option dictionary overrides the result").
 #[test]
 fn return_stk_malformed_options_error() {
+    crate::install_surfaces();
     let mut lits = LiteralTable::new();
     let instrs = vec![
         push_lit(&mut lits, "odd list here!"),
@@ -380,6 +393,7 @@ fn return_stk_malformed_options_error() {
 /// boundary exactly like the `return` command.
 #[test]
 fn return_stk_plain_return() {
+    crate::install_surfaces();
     let mut lits = LiteralTable::new();
     let instrs = vec![
         push_lit(&mut lits, ""),
@@ -400,6 +414,7 @@ fn return_stk_plain_return() {
 /// `pushReturnOpts` the ok options dict (C's untouched interp state).
 #[test]
 fn epilogue_reads_without_catch() {
+    crate::install_surfaces();
     let instrs = vec![
         Instruction::new(Op::PUSH_RETURN_CODE, vec![]),
         Instruction::new(Op::PUSH_RETURN_OPTS, vec![]),
@@ -421,6 +436,7 @@ fn epilogue_reads_without_catch() {
 /// catch the first's `-code 1` / `-errorinfo`.
 #[test]
 fn sequential_catch_does_not_inherit_earlier_error_options() {
+    crate::install_surfaces();
     let (code, result) = run_body(
         "proc p {} {\n  set r1 [catch {nosuchcmd} m1 o1]\n  set r2 [catch {list ok} m2 o2]\n  list $r1 $r2 [dict get $o1 -code] [dict get $o2 -code]\n}",
         "::p",
@@ -439,6 +455,7 @@ fn sequential_catch_does_not_inherit_earlier_error_options() {
 /// outer epilogue then runs with no absorption of its own.
 #[test]
 fn outer_range_does_not_inherit_inner_ranges_absorption() {
+    crate::install_surfaces();
     let mut lits = LiteralTable::new();
     let mut labels: HashMap<String, usize> = HashMap::new();
     let mut instrs: Vec<Instruction> = Vec::new();

@@ -149,6 +149,7 @@ const VECTORS: &[Vector] = &[
 
 #[test]
 fn command_surface_follows_the_emulated_release() {
+    crate::install_surfaces();
     for v in VECTORS {
         assert_eq!(
             vm_output(v.script, TclVersion::V8_4),
@@ -189,6 +190,7 @@ fn command_surface_follows_the_emulated_release() {
 /// bytecode instruction that raises it at runtime.
 #[test]
 fn expansion_parse_error_inside_catch_is_catchable_at_8_4() {
+    crate::install_surfaces();
     let src = "puts [catch {llength [list {*}{a b}]} m]\nputs $m\n";
     assert_eq!(
         vm_output(src, TclVersion::V8_4),
@@ -203,6 +205,7 @@ fn expansion_parse_error_inside_catch_is_catchable_at_8_4() {
 /// `catch`-shaped vectors (whose divergence is on stdout) are comparable.
 #[test]
 fn vectors_match_real_tclsh_when_available() {
+    crate::install_surfaces();
     let mut checked = 0usize;
     for v in VECTORS {
         if !v.script.contains("catch") && !v.script.contains("info commands") {
