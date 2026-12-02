@@ -501,3 +501,5 @@ R264-G2 adds four Tcl special-variable data candidates with no current install. 
 R264-G7 includes five further iRules descriptor cases: structural sink options, CloudDocs source, `when` symbol/body metadata and BIG-IP 21.1 version gates. Preserve SHIPPED, explicit F5 contexts and load helpers; other-provider controls and whole-set sweeps remain separate.
 
 R264-G27 groups twelve no-install iRules event-table unit candidates. Provisional **R264-IRULES1** combines G27 with the 33 installed G7 candidates: 45 a tests in the iRules owner unit and separate `tcl-lib-irules-it` harness. Event mechanisms remain core until item 304; preserve the named event-table assertions and verify the future surface layout, SHIPPED fixture and exports. No independent scanner or mixed-provider cases join this bundle.
+
+R264-G28 groups twelve no-install Tk descriptor unit candidates. Provisional **R264-TK1** combines G28 with 20 installed G5 candidates: 32 a tests in the Tk owner unit and separate `tcl-lib-tk-it` harness. Preserve the Tk release, callback, lifecycle and documentation assertions; future surface layout, public exports and SHIPPED fixture parity remain unverified.
