@@ -752,8 +752,10 @@ fn mapping_pairs(mapping: &str) -> Option<Vec<[String; 2]>> {
     }
     Some(
         elements
-            .chunks_exact(2)
-            .map(|kv| [kv[0].to_string(), kv[1].to_string()])
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|[key, value]| [key.to_string(), value.to_string()])
             .collect(),
     )
 }
