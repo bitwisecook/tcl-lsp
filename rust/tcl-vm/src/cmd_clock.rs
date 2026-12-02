@@ -109,11 +109,10 @@ fn cmd_clock(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         millis: i64::try_from(host.clock().now_millis()).unwrap_or(i64::MAX),
         micros: i64::try_from(host.clock().now_micros()).unwrap_or(i64::MAX),
     };
-    let offset = move |ts: i64| host.clock().local_offset_secs(ts);
     let grammar = vm
         .kernel_release_policy()
         .map_or_else(tcl_dialect::ClockGrammar::default, |policy| policy.clock);
-    match core_clock::dispatch(vm, args, &now, &offset, grammar) {
+    match core_clock::dispatch(vm, args, &now, host.clock(), grammar) {
         Ok(v) => ok(v),
         Err(e) => vm.cmd_error(e),
     }
