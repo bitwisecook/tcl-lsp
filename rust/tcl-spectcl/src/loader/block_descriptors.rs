@@ -181,31 +181,27 @@ pub(super) fn case_list_block(stmts: &[Stmt], log: &mut Log) -> CaseListSpec {
     spec
 }
 
-/// The shipped definer grammars a pack may name — `definition_body NAME` —
-/// with the name each is written under. The studio seeds a grammar whose data
-/// is one of these as its name, so the list is the one both sides read.
-pub const SHIPPED_DEFINITION_BODIES: &[(&str, &DefinitionBodyGrammar)] = &[
-    ("tcloo", &tcl_registry::definer::TCLOO_GRAMMAR),
-    (
-        "tcloo-abstract",
-        &tcl_registry::definer::TCLOO_ABSTRACT_GRAMMAR,
-    ),
-    (
-        "tcloo-configurable",
-        &tcl_registry::definer::TCLOO_CONFIGURABLE_GRAMMAR,
-    ),
-    ("snit", &tcl_registry::definer::SNIT_GRAMMAR),
-    ("snit-widget", &tcl_registry::definer::SNIT_WIDGET_GRAMMAR),
-    ("itcl", &tcl_registry::definer::ITCL_GRAMMAR),
-    ("clay", &tcl_registry::definer::CLAY_GRAMMAR),
-];
+/// The definer grammars a pack may name — `definition_body NAME` — with the
+/// name each is written under, from the installed surfaces' hook tables in
+/// install order. The studio seeds a grammar whose data is one of these as
+/// its name, so the list is the one both sides read.
+#[must_use]
+pub fn shipped_definition_bodies() -> Vec<(&'static str, &'static DefinitionBodyGrammar)> {
+    let installed = tcl_registry::installed();
+    installed
+        .native_hook_ids(|hooks| hooks.definition_body)
+        .into_iter()
+        .filter_map(|name| {
+            installed
+                .native_hook(name, |hooks| hooks.definition_body)
+                .map(|grammar| (name, grammar))
+        })
+        .collect()
+}
 
-/// The shipped definer grammar `name` names.
+/// The installed definer grammar `name` names.
 pub(super) fn shipped_definition_body(name: &str) -> Option<&'static DefinitionBodyGrammar> {
-    SHIPPED_DEFINITION_BODIES
-        .iter()
-        .find(|(shipped, _)| *shipped == name)
-        .map(|(_, grammar)| *grammar)
+    tcl_registry::installed().native_hook(name, |hooks| hooks.definition_body)
 }
 
 /// The shipped case-list descriptors a pack may name.

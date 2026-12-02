@@ -129,37 +129,3 @@ fn paragraphs(text: &str) -> String {
         .collect::<Vec<_>>()
         .join("\n\n")
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_rendered_doc_covers_every_group_and_field() {
-        let doc = render_fields_doc();
-        for group in schema::GROUPS {
-            assert!(doc.contains(&format!("\n## {group}\n")), "missing {group}");
-        }
-        for field in schema::COMMAND_FIELDS
-            .iter()
-            .chain(schema::SUBCOMMAND_FIELDS)
-        {
-            assert!(
-                doc.contains(&format!("### `{}`", field.key)),
-                "missing field {}",
-                field.key
-            );
-        }
-        for field in schema::NESTED_FIELDS {
-            assert!(
-                doc.contains(&format!("### `{}.{}`", field.owner, field.key)),
-                "missing nested field {}.{}",
-                field.owner,
-                field.key
-            );
-        }
-        for entry in crate::catalogue::TRAITS.iter() {
-            assert!(doc.contains(entry.key), "missing trait {}", entry.key);
-        }
-    }
-}

@@ -20,7 +20,7 @@
 //! statements to each other.
 //!
 //! [`tcl_sslictcl::vocabulary::DECLARATIONS`] is the contract: what the loader
-//! reads. `tcl_registry::commands::sslictcl` is the same vocabulary as command
+//! reads. `tcl_lib_sslictcl` is the same vocabulary as command
 //! specs and definition-body grammars, which is what gives an editor
 //! completion, hover, signature help, semantic tokens, folding, and document
 //! symbols. A word added to one and not the other is invisible in the other

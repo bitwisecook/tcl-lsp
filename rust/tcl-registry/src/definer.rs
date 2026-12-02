@@ -233,15 +233,12 @@ member_effect_spellings! {
 
 mod builtin_methods;
 mod command_installation;
-mod itcl;
 mod member_arguments;
 mod member_effect;
 mod native_declarations;
 mod property_accessors;
 mod slots;
 mod snit;
-mod spectcl;
-mod sslictcl;
 mod tcloo;
 
 pub use builtin_methods::{
@@ -252,7 +249,6 @@ pub use command_installation::{
     DefinitionDispatcher, ManufacturerMethod, SourceFactoryInitialiserPresence,
     SourceTwoWordFactoryInitialiser,
 };
-pub use itcl::ITCL_GRAMMAR;
 pub use member_arguments::{
     SourceDefinitionMemberBodyPresentation, SourceDefinitionMemberScriptArgument,
 };
@@ -273,20 +269,6 @@ pub use property_accessors::{
 };
 pub use slots::{SlotOp, SlotSpec};
 pub use snit::{SNIT_GRAMMAR, SNIT_WIDGET_GRAMMAR};
-pub use spectcl::{
-    SPECTCL_BODY_SCOPE_GRAMMAR, SPECTCL_CASE_LIST_GRAMMAR, SPECTCL_CLAUSE_GRAMMAR_GRAMMAR,
-    SPECTCL_COMMAND_GRAMMAR, SPECTCL_DEFINITION_BODY_GRAMMAR, SPECTCL_DOCUMENT_GRAMMAR,
-    SPECTCL_EVENT_REQUIRES_GRAMMAR, SPECTCL_GRAMMARS, SPECTCL_HOVER_GRAMMAR,
-    SPECTCL_OBJECT_CLASS_GRAMMAR, SPECTCL_PACK_GRAMMAR, SPECTCL_STATE_TRANSITIONS_GRAMMAR,
-    SPECTCL_VALUES_GRAMMAR, SPECTCL_WORLD_EFFECTS_GRAMMAR,
-};
-pub use sslictcl::{
-    SSLICTCL_ANCHOR_GRAMMAR, SSLICTCL_CERTIFICATE_GRAMMAR, SSLICTCL_CHAIN_GRAMMAR,
-    SSLICTCL_CHECK_GRAMMAR, SSLICTCL_CIPHER_GRAMMAR, SSLICTCL_DOCUMENT_GRAMMAR,
-    SSLICTCL_ENDPOINT_GRAMMAR, SSLICTCL_GRADE_GRAMMAR, SSLICTCL_GRAMMARS, SSLICTCL_HSTS_GRAMMAR,
-    SSLICTCL_POLICY_GRAMMAR, SSLICTCL_PROTOCOL_GRAMMAR, SSLICTCL_TESTSSL_IMPORT_GRAMMAR,
-    SSLICTCL_TRUST_PROGRAM_GRAMMAR,
-};
 #[cfg(test)]
 use tcloo::TCL90_MEMBERS;
 use tcloo::TCLOO_METHOD_VISIBILITY_ARGUMENT;
@@ -566,7 +548,7 @@ pub struct MemberSpec {
 impl MemberSpec {
     /// An ordinary [`MemberKind::Flat`] member.
     #[must_use]
-    const fn flat(
+    pub const fn flat(
         keyword: &'static str,
         arg_roles: &'static [(u8, ArgRole)],
         effect: MemberEffect,
@@ -591,7 +573,11 @@ impl MemberSpec {
     /// A member whose every argument references an entity of `kind`
     /// (`superclass A B`, `export m`).
     #[must_use]
-    const fn all_refs(keyword: &'static str, kind: MemberRefKind, effect: MemberEffect) -> Self {
+    pub const fn all_refs(
+        keyword: &'static str,
+        kind: MemberRefKind,
+        effect: MemberEffect,
+    ) -> Self {
         Self {
             keyword,
             arg_roles: NO_ROLES,
@@ -654,7 +640,7 @@ impl MemberSpec {
     /// — an inner member keyword follows at argument 0, and there is no bare
     /// script-block form.
     #[must_use]
-    const fn wrapper(keyword: &'static str, shift: WrapperShift) -> Self {
+    pub const fn wrapper(keyword: &'static str, shift: WrapperShift) -> Self {
         Self {
             keyword,
             arg_roles: NO_ROLES,
@@ -737,7 +723,7 @@ impl MemberSpec {
     /// [`Self::indices_for_call`], so option-bearing members remain registry
     /// data.
     #[must_use]
-    const fn optional_argument(mut self, optional: OptionalMemberArgument) -> Self {
+    pub const fn optional_argument(mut self, optional: OptionalMemberArgument) -> Self {
         self.optional_argument = Some(optional);
         self
     }
@@ -1195,16 +1181,16 @@ impl DefinitionBodyGrammar {
 // member is described here.
 
 /// `method NAME PARAMS BODY` — shared by `TclOO` and snit.
-const METHOD_ROLES: &[(u8, ArgRole)] = &[
+pub const METHOD_ROLES: &[(u8, ArgRole)] = &[
     (0, ArgRole::Name),
     (1, ArgRole::ParamList),
     (2, ArgRole::Body),
 ];
 
 /// `constructor PARAMS BODY`.
-const CTOR_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::ParamList), (1, ArgRole::Body)];
+pub const CTOR_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::ParamList), (1, ArgRole::Body)];
 /// A single trailing body (`destructor BODY`, `typeconstructor BODY`, …).
-const BODY0_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::Body)];
+pub const BODY0_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::Body)];
 /// `forward NAME TARGET ?arg…?` — the method name at 0, then the delegated
 /// command name at 1 (a command reference the walker follows for navigation).
 const FORWARD_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::Name), (1, ArgRole::CommandName)];
@@ -1216,11 +1202,11 @@ const VAR0_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::VarWrite)];
 const NO_ROLES: &[(u8, ArgRole)] = &[];
 
 /// `method NAME PARAMS BODY` on the instances.
-const INSTANCE_METHOD: MemberEffect =
+pub const INSTANCE_METHOD: MemberEffect =
     callable(MemberReceiver::Instance, CallableRole::Method, METHOD_SLOTS);
 /// `classmethod` / `typemethod` / itcl's class-scoped `proc NAME PARAMS BODY`,
 /// on the class or type object.
-const TYPE_METHOD: MemberEffect = callable(
+pub const TYPE_METHOD: MemberEffect = callable(
     MemberReceiver::TypeObject,
     CallableRole::Method,
     METHOD_SLOTS,
@@ -1234,13 +1220,13 @@ const TYPE_PROCEDURE: MemberEffect = callable(
     METHOD_SLOTS,
 );
 /// `constructor PARAMS BODY`.
-const CONSTRUCTOR: MemberEffect = callable(
+pub const CONSTRUCTOR: MemberEffect = callable(
     MemberReceiver::Instance,
     CallableRole::Constructor,
     (None, Some(0), Some(1)),
 );
 /// `destructor BODY`.
-const DESTRUCTOR: MemberEffect = callable(
+pub const DESTRUCTOR: MemberEffect = callable(
     MemberReceiver::Instance,
     CallableRole::Destructor,
     (None, None, Some(0)),
@@ -1271,17 +1257,20 @@ const fn callable(
 }
 
 /// A [`MemberEffect::StateDeclaration`] of `scope`.
-const fn state(scope: StateScope) -> MemberEffect {
+#[must_use]
+pub const fn state(scope: StateScope) -> MemberEffect {
     MemberEffect::StateDeclaration { scope }
 }
 
 /// A [`MemberEffect::Relation`] feeding `slot`.
-const fn relation(slot: RelationSlot) -> MemberEffect {
+#[must_use]
+pub const fn relation(slot: RelationSlot) -> MemberEffect {
     MemberEffect::Relation { slot }
 }
 
 /// A wrapper that moves nothing and declares `visibility`.
-const fn declaring(visibility: DeclaredMemberVisibility) -> WrapperShift {
+#[must_use]
+pub const fn declaring(visibility: DeclaredMemberVisibility) -> WrapperShift {
     WrapperShift {
         receiver: None,
         visibility: Some(visibility),
@@ -1293,12 +1282,14 @@ const fn declaring(visibility: DeclaredMemberVisibility) -> WrapperShift {
 /// state, relation or visibility of a runtime object — the
 /// [`MemberEffect::Configuration`] row the `SpecTcl` and `SslicTcl`
 /// grammars are built from.
-const fn setting(keyword: &'static str, arg_roles: &'static [(u8, ArgRole)]) -> MemberSpec {
+#[must_use]
+pub const fn setting(keyword: &'static str, arg_roles: &'static [(u8, ArgRole)]) -> MemberSpec {
     MemberSpec::flat(keyword, arg_roles, MemberEffect::Configuration)
 }
 
 /// A document-grammar statement whose words carry no role — see [`setting`].
-const fn setting_word(keyword: &'static str) -> MemberSpec {
+#[must_use]
+pub const fn setting_word(keyword: &'static str) -> MemberSpec {
     MemberSpec::keyword_only(keyword, MemberEffect::Configuration)
 }
 
@@ -1313,6 +1304,3 @@ mod original_forward_tests;
 
 #[cfg(test)]
 mod original_member_presentation_tests;
-
-#[cfg(test)]
-mod implicit_receiver_variable_tests;

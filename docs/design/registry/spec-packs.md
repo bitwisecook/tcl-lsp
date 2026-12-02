@@ -125,7 +125,7 @@ of 15 loads, release build:
 The canonical extension is **`.tclspec`** — the editor extensions and the
 LSP register it as Tcl in the SpecTcl dialect, so a pack file gets the full
 editor experience with no configuration. A compiled-in command pack for
-SpecTcl itself (`rust/tcl-registry/src/commands/spectcl/`) — `speclib`,
+SpecTcl itself (`rust/tcl-lib-spectcl/src/`) — `speclib`,
 `command`, `option`, `arg`, `subcommand`, the hook statements — with its
 `definition_body` grammar gives authoring highlighting, completion, and
 misspelled-trait diagnostics from the same machinery it configures.

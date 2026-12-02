@@ -77,8 +77,8 @@ fn semantic_operation_catalogue() -> Value {
 /// The shipped definer grammars a `definition_body` can name.
 fn definition_body_catalogue() -> Value {
     Value::Array(
-        tcl_spectcl::SHIPPED_DEFINITION_BODIES
-            .iter()
+        tcl_spectcl::shipped_definition_bodies()
+            .into_iter()
             .map(|(name, grammar)| {
                 let doc = format!(
                     "the shipped {:?} grammar ({} members)",
@@ -91,10 +91,10 @@ fn definition_body_catalogue() -> Value {
     )
 }
 
-fn custom_catalogues() -> [(&'static str, Value); 7] {
+fn custom_catalogues(definition_body: Value) -> [(&'static str, Value); 7] {
     [
         ("semanticOperation", semantic_operation_catalogue()),
-        ("definitionBody", definition_body_catalogue()),
+        ("definitionBody", definition_body),
         (
             "optionPlacement",
             json!([
@@ -181,8 +181,16 @@ fn custom_catalogues() -> [(&'static str, Value); 7] {
 }
 
 /// The variant catalogues the form's pickers read, keyed by catalogue id.
+/// The `definitionBody` picker lists the grammars the installed surfaces
+/// register, so a process reads this after its install.
 #[must_use]
 pub fn catalogues() -> Value {
+    catalogue_values(definition_body_catalogue())
+}
+
+/// [`catalogues`] with `definition_body` as the `definitionBody` picker: every
+/// other catalogue is the vocabulary's own and needs no installed surface.
+pub(crate) fn catalogue_values(definition_body: Value) -> Value {
     let standard: [(&str, &[catalogue::Variant]); 32] = [
         ("argRole", catalogue::ARG_ROLES),
         ("tclType", catalogue::TCL_TYPES),
@@ -228,6 +236,6 @@ pub fn catalogues() -> Value {
     ];
     let mut values = serde_json::Map::new();
     values.extend(standard.map(|(id, variants)| (id.to_owned(), catalogue_entries(id, variants))));
-    values.extend(custom_catalogues().map(|(id, value)| (id.to_owned(), value)));
+    values.extend(custom_catalogues(definition_body).map(|(id, value)| (id.to_owned(), value)));
     Value::Object(values)
 }

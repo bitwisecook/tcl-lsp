@@ -772,9 +772,6 @@ mod tests;
 mod registry_snapshot_tests;
 
 #[cfg(test)]
-mod original_document_grammar_tests;
-
-#[cfg(test)]
 mod native_return_effect_ingress_tests;
 
 #[cfg(test)]

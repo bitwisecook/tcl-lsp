@@ -214,7 +214,7 @@ byte-identical text.
 
 ## The vocabulary as registry data
 
-The registry pack (`rust/tcl-registry/src/commands/sslictcl/`) states the same
+The registry pack (`rust/tcl-lib-sslictcl/src/`) states the same
 table a second time, in the shape the editor surfaces read:
 
 - **The document is a definition body too.** `SSLICTCL_DOCUMENT_GRAMMAR` names
@@ -314,7 +314,7 @@ declared member (`hostname a b c` → `E003`) is still an arity error.
 | Profile, environment, editor identity | `rust/tcl-dialect/src/profile.rs`, `src/model/environment.rs` |
 | Package surface constant | `SpecSurface::SSLICTCL` |
 | Detection (extension + header signature) | `rust/tcl-registry/src/dialects.rs` |
-| Command pack | `rust/tcl-registry/src/commands/sslictcl/` |
+| Command pack | `rust/tcl-lib-sslictcl/src/` |
 | Block grammars | `SSLICTCL_*_GRAMMAR` / `SSLICTCL_GRAMMARS` in `rust/tcl-registry/src/definer.rs` |
 | Loader, vocabulary table, policy, emitter | `rust/tcl-sslictcl/src/{dsl,vocabulary,policy,emit}.rs` |
 | Editor projection (diagnostics, outline) | `rust/tcl-lsp-core/src/{sslictcl_diagnostics,declaration_outline}.rs` |
