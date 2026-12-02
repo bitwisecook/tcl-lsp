@@ -334,10 +334,18 @@ fn cmd_load(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             (file.to_str().to_string(), package.to_str().to_string())
         }
         _ => {
-            return crate::command::native_wrong_arguments_message(
-                vm,
-                "wrong # args: should be \"load ?-global? ?-lazy? ?--? fileName ?packageName? ?interp?\"",
-            );
+            let usage = match thread_release(vm) {
+                Some(release) if release < tcl_dialect::TclVersion::V8_6 => {
+                    "wrong # args: should be \"load fileName ?packageName? ?interp?\""
+                }
+                Some(tcl_dialect::TclVersion::V8_6) => {
+                    "wrong # args: should be \"load ?-global? ?-lazy? ?--? fileName ?packageName? ?interp?\""
+                }
+                _ => {
+                    "wrong # args: should be \"load ?-global? ?-lazy? ?--? fileName ?prefix? ?interp?\""
+                }
+            };
+            return crate::command::native_wrong_arguments_message(vm, usage);
         }
     };
     if file.is_empty() {

@@ -76,6 +76,44 @@ fn caught_under(script: &str, release: Option<tcl_dialect::TclVersion>) -> Strin
     completion.result.to_str().to_string()
 }
 
+#[test]
+fn load_usage_tracks_the_selected_tcl_release() {
+    use tcl_dialect::TclVersion::{V8_4, V8_5, V8_6, V9_0, V9_1};
+    for (version, usage) in [
+        (V8_4, "load fileName ?packageName? ?interp?"),
+        (V8_5, "load fileName ?packageName? ?interp?"),
+        (
+            V8_6,
+            "load ?-global? ?-lazy? ?--? fileName ?packageName? ?interp?",
+        ),
+        (
+            V9_0,
+            "load ?-global? ?-lazy? ?--? fileName ?prefix? ?interp?",
+        ),
+        (
+            V9_1,
+            "load ?-global? ?-lazy? ?--? fileName ?prefix? ?interp?",
+        ),
+    ] {
+        let mut vm =
+            tcl_vm::test_support::native_vm_for_release(version, Box::new(std::io::sink()));
+        let profile =
+            tcl_registry::model::ingress::resolve_environment(version.dialect_profile_name())
+                .analyser_profile();
+        vm.set_compiler(Box::new(BytecodeCompileService::for_profile(profile)));
+        vm.enable_threads(
+            std::sync::Arc::new(|| Box::new(BytecodeCompileService::default())),
+            std::sync::Arc::new(std::sync::Mutex::new(Box::new(std::io::sink()))),
+        );
+        let completion = vm
+            .try_eval_source("load")
+            .expect("original source provider");
+        assert!(!completion.code.is_ok());
+        let result = completion.result.to_str();
+        assert!(result.contains(usage), "{version:?}: {result}");
+    }
+}
+
 #[track_caller]
 fn expect(cases: &[(&str, &str)]) {
     for &(script, expected) in cases {

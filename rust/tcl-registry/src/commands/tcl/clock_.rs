@@ -850,7 +850,7 @@ mod tests {
                 InvocationDialect::for_version(version)
                     .clock_complete_stock_ensemble_members()
                     .is_some(),
-                version == TclVersion::V9_0
+                matches!(version, TclVersion::V9_0 | TclVersion::V9_1)
             );
         }
         assert_eq!(

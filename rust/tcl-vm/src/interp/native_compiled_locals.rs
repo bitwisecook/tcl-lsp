@@ -730,7 +730,15 @@ impl Vm {
         } else {
             "no such variable"
         };
-        let existed = self.unset_resolved_checked(name.as_bytes(), &resolved)?;
+        let existed = if let Some(element) = element {
+            let mut spelling = name.as_bytes().to_vec();
+            spelling.push(b'(');
+            spelling.extend_from_slice(element);
+            spelling.push(b')');
+            self.unset_resolved_reporting(&spelling, Some(name.as_bytes()), &resolved)?
+        } else {
+            self.unset_resolved_checked(name.as_bytes(), &resolved)?
+        };
         if let Some(refusal) = self.refused_completion() {
             return Err(refusal);
         }

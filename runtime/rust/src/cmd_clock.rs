@@ -392,6 +392,27 @@ mod bootstrap_tests {
     use crate::interp::{Code, Interp};
     use crate::namespace::{NativeCompilerRecipe, GLOBAL};
 
+    #[test]
+    fn c91_clock_civil_commands_are_available_at_bootstrap() {
+        let mut interp = Interp::with_native_core(
+            crate::interp::default_host(),
+            crate::environment::profile_for_dialect("tcl9.1"),
+            tcl_registry::special_vars::NativeBootstrapInputs::default(),
+        )
+        .unwrap();
+        for member in ["add", "format", "scan"] {
+            assert_eq!(
+                interp.eval_str(format!("clock {member}").as_bytes()),
+                Code::Error
+            );
+            assert!(
+                interp.result_bytes().starts_with(b"wrong # args:"),
+                "{member}: {}",
+                String::from_utf8_lossy(&interp.result_bytes())
+            );
+        }
+    }
+
     fn c86() -> Interp {
         Interp::with_native_core(
             crate::interp::default_host(),
