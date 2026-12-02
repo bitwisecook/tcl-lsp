@@ -19,37 +19,25 @@
 use tcl_registry::prelude::*;
 
 /// Output formatters, each provided by its own package.
-
 const BENCH__OUT_CMDS: &[Row] = &[];
 
 /// (package, command-table) pairs.
-
 const GROUPS: &[(&str, &[Row])] = &[("processman", PROCESSMAN_CMDS)];
 
 /// Normalisers, each provided by its own package.
-
 const PAGE__UTIL__NORM_CMDS: &[Row] = &[];
 
 /// Reflected channel support packages, each named after its command.
-
 const TCL__CHAN_CMDS: &[Row] = &[];
 
 /// `processman::onexit id cmd` — arranges to run `cmd` when process `id`
-
 /// terminates.  Source (processman.tcl 178/256) fires it as a bare
-
 /// `eval $cmd` with **nothing** appended: `cmd` is a deferred Tcl *script*, not
-
 /// a command prefix (so it is deliberately NOT a `command_prefixes` entry).
-
 /// Modelled with `ArgRole::Body` + `BodyKind::Structural` — the same shape as
-
 /// `tcltest::loadscript` — so a literal `{…}` script records its inner calls
-
 /// (references / W123 / call-graph) while SSA does not bind its vars to the
-
 /// caller's frame (the eval happens later, in `::processman::events`).
-
 fn processman_onexit_spec() -> CommandSpec {
     CommandSpec {
         name: "processman::onexit",
@@ -74,7 +62,6 @@ fn processman_onexit_spec() -> CommandSpec {
 }
 
 /// Build command specs for a package from its table.
-
 fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
     table
         .iter()
@@ -90,7 +77,6 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
 }
 
 /// The `processman` package.
-
 const PROCESSMAN_CMDS: &[Row] = &[
     (
         "processman::find_exe",
@@ -139,7 +125,6 @@ const PROCESSMAN_CMDS: &[Row] = &[
 ];
 
 /// A row in a package command table: name, arity, synopsis, and summary.
-
 type Row = (&'static str, Arity, &'static [&'static str], &'static str);
 
 pub fn specs() -> Vec<CommandSpec> {

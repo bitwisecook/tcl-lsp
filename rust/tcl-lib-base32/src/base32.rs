@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// A pure base32 codec command.
-
 fn codec(
     name: &'static str,
     pkg: &'static str,

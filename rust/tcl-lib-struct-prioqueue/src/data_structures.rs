@@ -19,9 +19,7 @@
 use tcl_registry::prelude::*;
 
 /// A `struct::*` container creator command.  The package name is the command
-
 /// name (matching the `struct::list` / `struct::queue` convention).
-
 fn creator(
     name: &'static str,
     synopsis: &'static [&'static str],

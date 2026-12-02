@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `lambda` package — anonymous-proc constructors.
-
 fn lambda_specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec {
@@ -73,6 +72,5 @@ fn lambda_specs() -> Vec<CommandSpec> {
 }
 
 pub fn specs() -> Vec<CommandSpec> {
-    let specs = lambda_specs();
-    specs
+    lambda_specs()
 }

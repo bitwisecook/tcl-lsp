@@ -2100,20 +2100,14 @@ describe("the pack export", () => {
   it("keeps the reader on the file they were reading across a recompute", () => {
     assert.equal(selectedPath(files, "stubs.tcl"), "stubs.tcl");
     // The file they had open is gone — a command deleted, the stub toggled.
-    assert.equal(
-      selectedPath(files, "rust/tcl-lib-mylib/src/gone.rs"),
-      "mylib.tclspec",
-    );
+    assert.equal(selectedPath(files, "rust/tcl-lib-mylib/src/gone.rs"), "mylib.tclspec");
     assert.equal(selectedPath([], "mylib.tclspec"), null);
     assert.equal(selectedPath(files, null), "mylib.tclspec");
   });
 
   it("splits a path into the name a row leads with and the directory under it", () => {
     assert.equal(fileBase("rust/tcl-lib-mylib/src/greet.rs"), "greet.rs");
-    assert.equal(
-      fileDir("rust/tcl-lib-mylib/src/greet.rs"),
-      "rust/tcl-lib-mylib/src",
-    );
+    assert.equal(fileDir("rust/tcl-lib-mylib/src/greet.rs"), "rust/tcl-lib-mylib/src");
     assert.equal(fileBase("mylib.tclspec"), "mylib.tclspec");
     assert.equal(fileDir("mylib.tclspec"), "");
   });

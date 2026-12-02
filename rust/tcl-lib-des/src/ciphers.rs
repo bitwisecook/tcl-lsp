@@ -25,15 +25,10 @@ const IO: &[SideEffect] = &[SideEffect {
 }];
 
 /// Build one block cipher's five-command surface.
-
 ///
-
 /// `ns` is the command namespace (`aes`, `blowfish`, `DES`); `pkg` is the
-
 /// `package require` name.  `primary` names the high-level command word and
-
 /// carries the full documented option table.
-
 struct Cipher {
     ns: &'static str,
     pkg: &'static str,
@@ -198,13 +193,11 @@ fn cipher_specs(c: &Cipher) -> Vec<CommandSpec> {
 }
 
 /// The static option table for one block cipher's high-level command.
-
 struct CipherOpts {
     primary: &'static [OptionSpec],
 }
 
 /// `des` / triple-DES cipher modes.
-
 const DES_MODES: &[ArgValue] = &[
     ArgValue {
         value: "ecb",
@@ -229,7 +222,6 @@ const DES_MODES: &[ArgValue] = &[
 ];
 
 /// Direction values, shared by every block cipher.
-
 const DIR_VALUES: &[ArgValue] = &[
     ArgValue {
         value: "encrypt",

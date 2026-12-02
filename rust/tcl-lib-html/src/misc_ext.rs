@@ -19,15 +19,10 @@
 use tcl_registry::prelude::*;
 
 /// The `html` package (tcllib `html` 1.6). Every command mirrors the real
-
 /// `proc ::html::…` signature in `modules/html/html.tcl`: arities and
-
 /// synopses come straight from the definitions, and the lifecycle records the
-
 /// html-package release that introduced the later additions
-
 /// (`css`/`js`/`css-clear`/`js-clear`/`doctype`, all html 1.4).
-
 const HTML_CMDS: &[HtmlRow] = &[
     (
         "html::author",
@@ -644,7 +639,6 @@ const HTML_CMDS: &[HtmlRow] = &[
 ];
 
 /// Build command specs for the `html` package from its table.
-
 fn html_rows(table: &'static [HtmlRow]) -> Vec<CommandSpec> {
     table
         .iter()
@@ -678,27 +672,16 @@ fn html_rows(table: &'static [HtmlRow]) -> Vec<CommandSpec> {
 }
 
 /// A row in the `html` package command table: name, arity, synopsis,
-
 /// summary, return type, purity (side-effect-free), and the html-package
-
 /// version that introduced the command (`None` = present in every modelled
-
 /// release).
-
 ///
-
 /// The `html` table is modelled richer than the shared 4-tuple [`Row`]
-
 /// because the package mixes pure string transformers (`quoteFormValue`,
-
 /// `nl2br`, `doctype`, …) with state-accumulating generators (`head`,
-
 /// `bodyTag`, `openTag`, …) and carries a handful of version-gated commands
-
 /// (`css`/`js`/`doctype`, new in html 1.4), and every
-
 /// command's real arity and synopsis is needed here rather than a partial set.
-
 type HtmlRow = (
     &'static str,
     Arity,

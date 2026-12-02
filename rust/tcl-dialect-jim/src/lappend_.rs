@@ -22,15 +22,15 @@ use tcl_dialect::model::SpecSurface;
 use tcl_registry::prelude::*;
 
 pub fn jim_spec() -> CommandSpec {
+    static FORMS: std::sync::OnceLock<Box<[tcl_registry::forms::CommandForm]>> =
+        std::sync::OnceLock::new();
     let mut command = tcl_dialect_tcl::jim_base::lappend();
     command.surface = Some(tcl_dialect::surface![SpecSurface::core_in(
         tcl_dialect::model::Family::Jim,
         &[("0.84", None)]
     )]);
-    static FORMS: std::sync::OnceLock<Box<[tcl_registry::forms::CommandForm]>> =
-        std::sync::OnceLock::new();
     command.command_forms = FORMS.get_or_init(|| {
-        let mut form = command.command_forms[0].clone();
+        let mut form = command.command_forms[0];
         form.arg_types = Some(&[]);
         vec![form].into_boxed_slice()
     });

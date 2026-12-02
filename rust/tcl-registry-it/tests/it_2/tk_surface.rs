@@ -196,8 +196,8 @@ mod tests {
 
     #[test]
     fn console_and_consoleinterp_eval_bodies_are_registered_correctly() {
-        crate::install_surfaces();
         use tcl_registry::{ArgRole, Arity};
+        crate::install_surfaces();
         // `console eval` / `consoleinterp eval` / `consoleinterp
         // record` each take exactly one script argument that must resolve as
         // `ArgRole::Body` (so the LSP recurses into it) and must be listed as
@@ -231,13 +231,13 @@ mod tests {
 
     #[test]
     fn ttk_instate_script_arg_is_a_body_with_tight_arity() {
+        use tcl_registry::{ArgRole, Arity, Traits};
         crate::install_surfaces();
         // A sibling case: `pathName instate
         // statespec ?script?` runs `script` as `if {[pathName instate
         // statespec]} script` per the ttk::widget manual page — a real body,
         // same shape as `console eval`, but was declared with an unbounded
         // `Arity::at_least(1)` and no `ArgRole::Body`.
-        use tcl_registry::{ArgRole, Arity, Traits};
         let specs = tk_command_specs();
         for widget in ["ttk::treeview", "ttk::notebook"] {
             let spec = specs.iter().find(|s| s.name == widget).unwrap();
@@ -428,9 +428,9 @@ mod tests {
 
     #[test]
     fn ttk_callback_and_editing_methods_declare_effects() {
-        crate::install_surfaces();
         use tcl_registry::side_effects::SideEffectTarget;
         use tcl_registry::{TclType, Traits};
+        crate::install_surfaces();
 
         let specs = tk_command_specs();
         for widget in ["ttk::button", "ttk::checkbutton", "ttk::radiobutton"] {
@@ -745,8 +745,8 @@ mod tests {
 
     #[test]
     fn instance_method_forms_resolve_query_and_mutation_effects_exactly() {
-        crate::install_surfaces();
         use tcl_registry::{Traits, prelude::SideEffectTarget};
+        crate::install_surfaces();
 
         let registry = instance_metadata_registry();
         let cases: &[(&str, &[&str], &[&str])] = &[
@@ -942,8 +942,8 @@ mod tests {
 
     #[test]
     fn literal_operation_selection_abstains_for_dynamic_unknown_and_ambiguous_words() {
-        crate::install_surfaces();
         use tcl_registry::{InvocationWord, InvocationWords};
+        crate::install_surfaces();
 
         let registry = instance_metadata_registry();
         let dynamic = [
@@ -1237,11 +1237,11 @@ mod tests {
 
     #[test]
     fn text_dump_models_its_synchronous_callback_form() {
-        crate::install_surfaces();
         use tcl_registry::{
             AppendedArity, ArgRole, Traits,
             prelude::{OptionValue, SideEffectTarget},
         };
+        crate::install_surfaces();
 
         let specs = tk_command_specs();
         let text_spec = specs.iter().find(|spec| spec.name == "text").unwrap();
@@ -1330,8 +1330,8 @@ mod tests {
 
     #[test]
     fn tk_91_text_locale_rotation_and_inactive_selection_are_version_gated() {
-        crate::install_surfaces();
         use tcl_registry::Arity;
+        crate::install_surfaces();
 
         let specs = tk_command_specs();
         let floor = tcl_registry::version::requirement_lower_bound;
@@ -1397,8 +1397,8 @@ mod tests {
 
     #[test]
     fn tk_event_binding_bodies_are_explicitly_deferred() {
-        crate::install_surfaces();
         use tcl_registry::{ArgRole, ScriptTiming, Traits};
+        crate::install_surfaces();
 
         let specs = tk_command_specs();
         let bind = specs.iter().find(|spec| spec.name == "bind").unwrap();

@@ -40,13 +40,14 @@ use tcl_registry::spec::CommandSpec;
 /// Return the command specifications for this surface.
 #[must_use]
 pub fn command_specs() -> Vec<CommandSpec> {
-    let mut specs = Vec::new();
-    specs.push(gettimes::spec());
-    specs.push(history::spec());
-    specs.push(lgen::spec());
-    specs.push(lstring::spec());
-    specs.push(noop::spec());
-    specs.push(pkg_mkindex::spec());
+    let mut specs = vec![
+        gettimes::spec(),
+        history::spec(),
+        lgen::spec(),
+        lstring::spec(),
+        noop::spec(),
+        pkg_mkindex::spec(),
+    ];
     specs.extend(reference_library_helpers::specs());
     specs.push(tcl_tm_path::spec());
     specs.extend(tcl_tm_path::member_specs());

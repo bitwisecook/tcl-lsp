@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `hook` ensemble command.
-
 fn hook_spec() -> CommandSpec {
     CommandSpec {
         name: "hook",
@@ -37,7 +36,6 @@ fn hook_spec() -> CommandSpec {
 }
 
 /// The `hook` ensemble's sub-commands.
-
 const HOOK_SUBS: &[SubCommand] = &[
     SubCommand {
         name: "bind",
@@ -79,17 +77,11 @@ const HOOK_SUBS: &[SubCommand] = &[
 ];
 
 /// `hook bind subject hook observer binding` (hook.tcl 97-137) sets `binding`
-
 /// — a command prefix fired via `uplevel #0 [list {*}$binding {*}$args]` when
-
 /// the hook is called, so the appended count is whatever the matching
-
 /// `hook call subject hook ?arg…?` passes ⇒ `Unknown`.  The 1/2/3-arg forms
-
 /// are query variants (and an empty 4th arg is a delete), so only the full
-
 /// four-word set form names a callback.
-
 fn hook_bind_command_prefixes(args: CommandPrefixArguments<'_>) -> Vec<(u8, AppendedArity)> {
     if args.len() == 4 {
         vec![(3, AppendedArity::Unknown)]
@@ -109,6 +101,5 @@ fn hook_bind_script_timing(args: tcl_registry::InvocationArguments<'_>) -> Vec<(
 }
 
 pub fn specs() -> Vec<CommandSpec> {
-    let specs = vec![hook_spec()];
-    specs
+    vec![hook_spec()]
 }

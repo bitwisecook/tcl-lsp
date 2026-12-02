@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// A pure password-hashing command (`md5crypt`, `aprcrypt`).
-
 fn crypt(
     name: &'static str,
     synopsis: &'static [&'static str],

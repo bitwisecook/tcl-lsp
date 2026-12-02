@@ -154,6 +154,7 @@ const OPTION_RELATIONS: &[OptionRelation] = &[OptionRelation {
 }];
 
 /// Command spec for `source`.
+#[must_use]
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "source",
@@ -281,8 +282,6 @@ pub fn spec() -> CommandSpec {
         ..CommandSpec::DEFAULT
     }
 }
-
-/// Current Jim reads one filename; native encoding and -nopkg options are absent.
 
 #[cfg(test)]
 mod tests {

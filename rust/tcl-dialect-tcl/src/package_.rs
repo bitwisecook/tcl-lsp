@@ -60,6 +60,7 @@ pub const fn package_descriptor(resolver: StateTransitionResolver) -> StateTrans
     }
 }
 
+#[must_use]
 pub fn package_transition(transition: PackageTransition) -> StateTransitions {
     let mut transitions = StateTransitions::default();
     transitions.push(StateTransition::Package(transition));
@@ -167,6 +168,7 @@ fn ifneeded_transitions(arguments: InvocationArguments<'_>) -> StateTransitions 
     })
 }
 
+#[must_use]
 pub fn forget_transitions(arguments: InvocationArguments<'_>) -> StateTransitions {
     if arguments.len() < 2 {
         return StateTransitions::default();

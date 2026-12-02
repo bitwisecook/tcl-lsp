@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `base32::core` package — building blocks for base32 codecs.
-
 fn base32_core_specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec {

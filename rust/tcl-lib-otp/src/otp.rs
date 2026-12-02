@@ -45,7 +45,6 @@ fn otp(
 }
 
 /// The shared option table for every `otp-*` command.
-
 const OTP_OPTS: &[OptionSpec] = &[
     OptionSpec {
         name: "-hex",

@@ -63,9 +63,7 @@ fn the_corpus_has_its_measured_row_counts() {
     for row in PRIORITY_VECTORS {
         assert!(row.section.contains('§'));
     }
-    for row in EVENT_CONTEXT_VECTORS {
-        assert!(row.section().contains('§'), "{}", row.command);
-    }
+    assert!(EventContextVector::SECTION.contains('§'));
     assert_eq!(
         EventContextVector::PROBE_SET,
         ProbeSetId::EVENT_CONTEXT,

@@ -34,25 +34,15 @@ const HOVER: HoverSnippet = HoverSnippet {
 };
 
 /// Traits shared by both the core and `ooutil` entries.
-
 ///
-
 /// `CREATES_SCOPE_ALIAS` marks that, like
-
 /// `variable`, `global`, and `namespace upvar`, `classvariable` binds a
-
 /// local name to a cell that lives in **another frame** — here the defining
-
 /// class's namespace, shared by every instance. Consumers key off that one
-
 /// trait (`var_scoping::scope_alias_local_indices`, which feeds the W211
-
 /// unused-variable exemption, the optimiser's dead-store elimination, SCCP,
-
 /// and shimmer thunking), so the fact belongs on the spec rather than in
-
 /// any one of them.
-
 const TRAITS: Traits = Traits::LANGUAGE_KEYWORD
     .union(Traits::TCLOO_METHOD_CONTEXT)
     .union(Traits::TCLOO_REQUIRES_METHOD_FRAME)
@@ -65,25 +55,16 @@ const SIDE_EFFECTS: &[SideEffect] = &[SideEffect {
 }];
 
 /// `classvariable name ?name ...?` — **every** word is a name, with no
-
 /// interleaved values (`variable`'s layout strides by two; this one by one).
-
 ///
-
 /// Without this, only the first word carried a `VarWrite` role, so
-
 /// `classvariable a b` bound `a` and left `b` looking unbound — a false
-
 /// W210 on the second and later names.
-
 static REPEATED: &[RepeatedArgLayout] = &[RepeatedArgLayout::strided(ArgRole::VarWrite, 0, 1)];
 
 /// The Tcllib `ooutil` package's own `::oo::Helpers::classvariable`, the
-
 /// only way to get this spelling under Tcl 8.6/8.7 (core `TclOO` gained it
-
 /// only in 9.0 — see the module doc).
-
 #[must_use]
 pub fn spec_ooutil_86() -> CommandSpec {
     CommandSpec {

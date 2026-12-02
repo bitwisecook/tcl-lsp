@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `debug` ensemble command.
-
 fn debug_spec() -> CommandSpec {
     CommandSpec {
         name: "debug",
@@ -37,7 +36,6 @@ fn debug_spec() -> CommandSpec {
 }
 
 /// The `debug` ensemble's sub-commands.
-
 const DEBUG_SUBS: &[SubCommand] = &[
     SubCommand {
         name: "2array",
@@ -154,6 +152,5 @@ const DEBUG_SUBS: &[SubCommand] = &[
 ];
 
 pub fn specs() -> Vec<CommandSpec> {
-    let specs = vec![debug_spec()];
-    specs
+    vec![debug_spec()]
 }

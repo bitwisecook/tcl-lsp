@@ -33,6 +33,7 @@ const FORMS: &[FormSpec] = &[FormSpec {
 }];
 
 /// Command spec for `expr`.
+#[must_use]
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "expr",

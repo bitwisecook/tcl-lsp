@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `stringprep` package — `register`, `stringprep`, and `compare`.
-
 fn stringprep_specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec {
@@ -81,7 +80,6 @@ fn stringprep_specs() -> Vec<CommandSpec> {
 }
 
 /// Options for `stringprep::register`.
-
 const REGISTER_OPTS: &[OptionSpec] = &[
     OptionSpec {
         name: "-mapping",

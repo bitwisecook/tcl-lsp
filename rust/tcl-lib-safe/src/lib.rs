@@ -40,16 +40,16 @@ use tcl_registry::spec::CommandSpec;
 /// Return the command specifications for this surface.
 #[must_use]
 pub fn command_specs() -> Vec<CommandSpec> {
-    let mut specs = Vec::new();
-    specs.push(safe_interpaddtoaccesspath::spec());
-    specs.push(safe_interpconfigure::spec());
-    specs.push(safe_interpcreate::spec());
-    specs.push(safe_interpdelete::spec());
-    specs.push(safe_interpfindinaccesspath::spec());
-    specs.push(safe_interpinit::spec());
-    specs.push(safe_setlogcmd::spec());
-    specs.push(safe_setsyncmode::spec());
-    specs
+    vec![
+        safe_interpaddtoaccesspath::spec(),
+        safe_interpconfigure::spec(),
+        safe_interpcreate::spec(),
+        safe_interpdelete::spec(),
+        safe_interpfindinaccesspath::spec(),
+        safe_interpinit::spec(),
+        safe_setlogcmd::spec(),
+        safe_setsyncmode::spec(),
+    ]
 }
 
 /// The bundled library surface.

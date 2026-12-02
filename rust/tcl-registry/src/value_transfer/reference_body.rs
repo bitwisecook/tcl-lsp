@@ -1092,16 +1092,6 @@ mod tests {
         }
     }
 
-    /// A subcommand and a switch are read as the command reads them, so an
-    /// abbreviation that runs a callback is refused as the exact spelling is, and
-    /// one that cannot is not refused for looking like it.
-
-    /// The scan is a whitelist and never a blacklist: of every command the shipped
-    /// registry knows, the ones the list does not name are each refused as a
-    /// command off the list, whatever they do — so a command the registry gains
-    /// later is outside the sandbox until someone lists it — and the ones it
-    /// names are not.
-
     /// A body is a function of its parameters. A variable outside the
     /// procedure's frame, a name the body computes, a random number and an
     /// expression function nobody listed are each state the sandbox does not

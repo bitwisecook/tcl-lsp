@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `rcs` package.
-
 const RCS_CMDS: &[Row] = &[
     (
         "rcs::text2dict",
@@ -66,7 +65,6 @@ const RCS_CMDS: &[Row] = &[
 ];
 
 /// Build (non-pure) command specs for a package from its table.
-
 fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
     table
         .iter()
@@ -82,7 +80,6 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
 }
 
 /// A row in a package command table: name, arity, synopsis, and summary.
-
 type Row = (&'static str, Arity, &'static [&'static str], &'static str);
 
 pub fn specs() -> Vec<CommandSpec> {

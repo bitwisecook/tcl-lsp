@@ -166,7 +166,6 @@ fn inherited_context_method_prefix_form_and_options_keep_provider_axis() {
 
 #[test]
 fn inherited_context_unavailable_table_is_not_unknown_and_mixed_option_axes_refuse() {
-    crate::install(&[]).expect("empty surface set installs");
     static MISSING: ObjectClassSpec = ObjectClassSpec {
         class_name: "IncompleteChild",
         instance_methods: &[],
@@ -207,6 +206,7 @@ fn inherited_context_unavailable_table_is_not_unknown_and_mixed_option_axes_refu
         allow_unknown_methods: false,
         method_prefix_matching: PrefixMatching::Strict,
     };
+    crate::install(&[]).expect("empty surface set installs");
     let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert(CommandSpec {
         name: "IncompleteChild",

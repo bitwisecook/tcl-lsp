@@ -34,11 +34,8 @@ const HOVER: HoverSnippet = HoverSnippet {
 };
 
 /// The Tcllib `ooutil` package's own `::oo::Helpers::link`, the only way
-
 /// to get this spelling under Tcl 8.6/8.7 (core `TclOO` gained it only in
-
 /// 9.0 — see the module doc).
-
 #[must_use]
 pub fn spec_ooutil_86() -> CommandSpec {
     CommandSpec {

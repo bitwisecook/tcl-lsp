@@ -26,6 +26,9 @@ fn derived(
     hook_of("vendor::f", definition)
 }
 
+/// A subcommand and a switch are read as the command reads them, so an
+/// abbreviation that runs a callback is refused as the exact spelling is, and
+/// one that cannot is not refused for looking like it.
 #[test]
 fn a_callback_is_found_under_any_abbreviation_the_command_accepts() {
     super::install_surfaces();
@@ -104,6 +107,11 @@ fn what_the_scan_cannot_read_to_the_end_derives_nothing() {
     );
 }
 
+/// The scan is a whitelist and never a blacklist: of every command the shipped
+/// registry knows, the ones the list does not name are each refused as a
+/// command off the list, whatever they do — so a command the registry gains
+/// later is outside the sandbox until someone lists it — and the ones it
+/// names are not.
 #[test]
 fn every_command_the_registry_knows_is_refused_unless_the_whitelist_lists_it() {
     super::install_surfaces();

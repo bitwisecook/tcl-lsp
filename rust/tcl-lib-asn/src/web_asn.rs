@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `asn` package (BER/DER encode + decode primitives).
-
 const ASN_CMDS: &[Row] = &[
     (
         "asn::asnSequence",
@@ -318,7 +317,6 @@ const ASN_CMDS: &[Row] = &[
 ];
 
 /// Build (non-pure) command specs for a package from its table.
-
 fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
     table
         .iter()
@@ -334,10 +332,8 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
 }
 
 /// A row in a package command table: name, arity, synopsis, and summary.
-
 type Row = (&'static str, Arity, &'static [&'static str], &'static str);
 
 pub fn specs() -> Vec<CommandSpec> {
-    let specs = rows("asn", ASN_CMDS);
-    specs
+    rows("asn", ASN_CMDS)
 }

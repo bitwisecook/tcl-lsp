@@ -379,12 +379,12 @@ fn a_floor_on_the_own_query_leaves_it_the_profiles_own_point() {
 /// the point the registry's floors make, however late a floor arrives.
 #[test]
 fn a_command_is_known_here_only_where_the_floored_point_admits_it() {
-    crate::install(&[]).expect("empty surface set installs");
     // The `tk` environment runs on its 8.6 core and ships the Tk that
     // tracks it: its own Tk 8.6 floor admits a Tk 8.6 command whatever
     // weaker floor is declared, and its core never admits a Tk 9 one.
     const FROM_8_6: &[tcl_dialect::model::SpecWindow] = &[("8.6", None)];
     const FROM_9_0: &[tcl_dialect::model::SpecWindow] = &[("9.0", None)];
+    crate::install(&[]).expect("empty surface set installs");
     let probes = [
         synthetic_spec(
             "floor_probe_from_86",

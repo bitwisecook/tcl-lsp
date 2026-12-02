@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `bench` package.
-
 const BENCH_CMDS: &[Row] = &[
     (
         "bench::locate",
@@ -72,7 +71,6 @@ const BENCH_CMDS: &[Row] = &[
 ];
 
 /// Build command specs for a flat package from its table.
-
 fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
     table
         .iter()
@@ -88,7 +86,6 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
 }
 
 /// A row in a flat package command table: name, arity, synopsis, and summary.
-
 type Row = (&'static str, Arity, &'static [&'static str], &'static str);
 
 pub fn specs() -> Vec<CommandSpec> {

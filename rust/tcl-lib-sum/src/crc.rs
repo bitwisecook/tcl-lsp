@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `sum` package — a single `crc::sum` command.
-
 fn sum_cmd() -> CommandSpec {
     CommandSpec {
         name: "crc::sum",
@@ -46,14 +45,12 @@ fn sum_cmd() -> CommandSpec {
 }
 
 /// `-channel` / `-filename` inputs read external data.
-
 const READS: &[SideEffect] = &[SideEffect {
     reads: true,
     ..SideEffect::DEFAULT
 }];
 
 /// Options for the `sum` package command.
-
 const SUM_OPTS: &[OptionSpec] = &[
     OptionSpec {
         name: "-format",
@@ -94,7 +91,5 @@ const SUM_OPTS: &[OptionSpec] = &[
 ];
 
 pub fn specs() -> Vec<CommandSpec> {
-    let mut specs = Vec::new();
-    specs.push(sum_cmd());
-    specs
+    vec![sum_cmd()]
 }

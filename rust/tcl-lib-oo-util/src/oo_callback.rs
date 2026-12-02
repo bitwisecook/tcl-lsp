@@ -29,9 +29,7 @@ const SNIPPET: &str = "Used within the body of a method, constructor, or destruc
 const EXAMPLES: &str = "oo::class create Echo {\n    variable chan\n    constructor {c} {\n        set chan $c\n        fileevent $chan readable [callback Readable]\n    }\n    method Readable {} {\n        if {[gets $chan line] >= 0} {\n            puts $chan $line\n        }\n    }\n}";
 
 /// Hover for one spelling — same page, same prose, only the synopsis line
-
 /// differs, so the two cannot drift apart.
-
 const fn hover(synopsis: &'static [&'static str]) -> HoverSnippet {
     HoverSnippet {
         summary: "build a command prefix that invokes a method of the current object",
@@ -46,21 +44,15 @@ const fn hover(synopsis: &'static [&'static str]) -> HoverSnippet {
 const MYMETHOD_SYNOPSIS: &[&str] = &["mymethod methodName ?arg ...?"];
 
 /// Traits shared by every spelling and every dialect entry below.
-
 ///
-
 /// See the module docs for the tclsh evidence behind each one.
-
 const TRAITS: Traits = Traits::LANGUAGE_KEYWORD
     .union(Traits::TCLOO_METHOD_CONTEXT)
     .union(Traits::TCLOO_REQUIRES_METHOD_FRAME);
 
 /// The Tcllib `ooutil` package's own `::oo::Helpers::mymethod`, the only way
-
 /// to get this spelling under Tcl 8.6/8.7 (core `TclOO` gained it with the
-
 /// 8.7-line work that shipped as 9.0 — see the module doc).
-
 #[must_use]
 pub fn mymethod_spec_ooutil_86() -> CommandSpec {
     CommandSpec {

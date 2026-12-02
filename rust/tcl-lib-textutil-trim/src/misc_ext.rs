@@ -19,31 +19,19 @@
 use tcl_registry::prelude::*;
 
 /// Output formatters, each provided by its own package.
-
 const BENCH__OUT_CMDS: &[Row] = &[];
 
 /// (package, command-table) pairs.
-
 /// The `textutil::trim` package.
-
 ///
-
 /// `trim`/`trimleft`/`trimright` are also re-exported as the flattened
-
 /// `::textutil::trim` / `::textutil::trimleft` / `::textutil::trimright`
-
 /// aliases by the `textutil` umbrella package — see `textutil__trim.rs` /
-
 /// `textutil__trimleft.rs` / `textutil__trimright.rs` for those (gated on
-
 /// `required_package: "textutil"`, not this package). Requiring
-
 /// `textutil::trim` alone grants only these three-segment names (same
-
 /// meta-package-flattening shape as `textutil::adjust`;
-
 /// confirmed against tclsh 9.0.4 + real tcllib-2.0).
-
 const TEXTUTIL__TRIM_CMDS: &[Row] = &[
     (
         "textutil::trim::trim",
@@ -80,15 +68,12 @@ const TEXTUTIL__TRIM_CMDS: &[Row] = &[
 const GROUPS: &[(&str, &[Row])] = &[("textutil::trim", TEXTUTIL__TRIM_CMDS)];
 
 /// Normalisers, each provided by its own package.
-
 const PAGE__UTIL__NORM_CMDS: &[Row] = &[];
 
 /// Reflected channel support packages, each named after its command.
-
 const TCL__CHAN_CMDS: &[Row] = &[];
 
 /// Build command specs for a package from its table.
-
 fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
     table
         .iter()
@@ -115,19 +100,13 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
 }
 
 /// Apply [`textutil_submodule_trait_sources`]'s canonical traits onto their
-
 /// matching `specs` entries in place. A missing name is a silent no-op — the
-
 /// pairing is exhaustively checked by the `registry_commands.rs` contract
-
 /// test instead of panicking here.
-
 /// A row in a package command table: name, arity, synopsis, and summary.
-
 type Row = (&'static str, Arity, &'static [&'static str], &'static str);
 
 /// `(submodule-qualified name, that command's canonical spec)` pairs: every
-
 pub fn specs() -> Vec<CommandSpec> {
     let specs: Vec<CommandSpec> = GROUPS
         .iter()

@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `soundex` package — a single `soundex::knuth` command.
-
 fn soundex_cmd() -> CommandSpec {
     CommandSpec {
         name: "soundex::knuth",
@@ -42,6 +41,5 @@ fn soundex_cmd() -> CommandSpec {
 }
 
 pub fn specs() -> Vec<CommandSpec> {
-    let specs = vec![soundex_cmd()];
-    specs
+    vec![soundex_cmd()]
 }

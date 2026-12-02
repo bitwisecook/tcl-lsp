@@ -101,8 +101,8 @@ fn increment_operand_normalisation_uses_the_selected_compiler_recipe() {
 
 #[test]
 fn selected_constant_pooling_and_result_recipes_follow_native_compilers() {
-    crate::install_surfaces();
     use NativeExpressionResultRecipe as Recipe;
+    crate::install_surfaces();
     for (profile, pooling, arithmetic) in [
         ("tcl8.4", false, Recipe::NumericOperation),
         ("tcl8.5", true, Recipe::PooledValue),

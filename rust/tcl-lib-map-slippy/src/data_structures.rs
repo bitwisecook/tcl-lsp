@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `map::slippy` package (tile-geometry helper).
-
 const MAP_SLIPPY_CMDS: &[Row] = &[(
     "map",
     Arity::at_least(0),
@@ -28,7 +27,6 @@ const MAP_SLIPPY_CMDS: &[Row] = &[(
 )];
 
 /// Build command specs for a flat package from its table.
-
 fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
     table
         .iter()
@@ -44,7 +42,6 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
 }
 
 /// A row in a flat package command table: name, arity, synopsis, and summary.
-
 type Row = (&'static str, Arity, &'static [&'static str], &'static str);
 
 pub fn specs() -> Vec<CommandSpec> {

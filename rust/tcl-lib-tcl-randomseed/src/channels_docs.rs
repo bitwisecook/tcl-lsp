@@ -26,7 +26,6 @@ const RANDOMSEED_CMDS: &[Row] = &[(
 )];
 
 /// The reflected-channel creators (each is its own `tcl::chan::*` package).
-
 const VIRTCHAN_CMDS: &[Row] = &[(
     "tcl::randomseed",
     Arity::exact(0),
@@ -35,7 +34,6 @@ const VIRTCHAN_CMDS: &[Row] = &[(
 )];
 
 /// Build command specs whose package is a single shared name.
-
 fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
     table
         .iter()
@@ -51,7 +49,6 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
 }
 
 /// Build channel-creator specs where each command *is* its own package.
-
 fn self_pkg_rows(table: &'static [Row]) -> Vec<CommandSpec> {
     table
         .iter()
@@ -71,7 +68,6 @@ fn self_pkg_rows(table: &'static [Row]) -> Vec<CommandSpec> {
 }
 
 /// A row in a flat package command table: name, arity, synopsis, and summary.
-
 type Row = (&'static str, Arity, &'static [&'static str], &'static str);
 
 pub fn specs() -> Vec<CommandSpec> {

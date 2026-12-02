@@ -26,7 +26,7 @@
 //! live: `tclsh8.6` with `ooutil` loaded resolves and runs a
 //! `classvariable count` inside a method body exactly as 9.0 core does;
 //! without the `package require`, the same script fails with
-//! `invalid command name "classvariable"`. The oo::util package surface supplies the 8.6 declaration.
+//! `invalid command name "classvariable"`. The `oo::util` package surface supplies the 8.6 declaration.
 use tcl_dialect::model::SpecSurface;
 use tcl_registry::prelude::*;
 

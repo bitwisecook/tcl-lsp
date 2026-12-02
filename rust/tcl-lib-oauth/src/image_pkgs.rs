@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `oauth` package.
-
 const OAUTH_CMDS: &[Row] = &[
     (
         "oauth::config",
@@ -42,7 +41,6 @@ const OAUTH_CMDS: &[Row] = &[
 ];
 
 /// Build (non-pure) command specs for a package from its table.
-
 fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
     table
         .iter()
@@ -58,7 +56,6 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
 }
 
 /// A row in a package command table: name, arity, synopsis, and summary.
-
 type Row = (&'static str, Arity, &'static [&'static str], &'static str);
 
 pub fn specs() -> Vec<CommandSpec> {

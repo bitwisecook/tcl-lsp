@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `comm::comm` ensemble's sub-commands.
-
 const COMM_SUBS: &[SubCommand] = &[
     SubCommand {
         name: "send",
@@ -116,7 +115,6 @@ const COMM_SUBS: &[SubCommand] = &[
 ];
 
 /// Options for `comm::comm send`.
-
 const COMM_SEND_OPTIONS: &[OptionSpec] = &[
     OptionSpec {
         name: "-async",

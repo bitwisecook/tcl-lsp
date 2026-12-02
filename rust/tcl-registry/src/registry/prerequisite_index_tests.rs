@@ -25,7 +25,6 @@
 /// identity, and the dialects run on their own threads.
 #[test]
 fn the_prerequisite_index_selects_what_the_full_scan_selects() {
-    crate::install(&[]).expect("empty surface set installs");
     use crate::native_compilation::{
         NativeBodyCompilation, NativeCompilationGrammar, NativeCompilationSpec,
         NativeCompilerImplementationLookup,
@@ -43,6 +42,7 @@ fn the_prerequisite_index_selects_what_the_full_scan_selects() {
         command: "index_fixture",
         prepended: &["worker"],
     };
+    crate::install(&[]).expect("empty surface set installs");
     let mut default_registry = super::CommandRegistry::from_surfaces(&[]);
     default_registry.insert(crate::CommandSpec {
         name: "index_direct",

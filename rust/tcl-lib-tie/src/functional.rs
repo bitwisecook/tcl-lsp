@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `tie` package — tie an array variable to a persistent data source.
-
 fn tie_specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec {
@@ -83,7 +82,6 @@ fn tie_specs() -> Vec<CommandSpec> {
 }
 
 /// The `tie::info` methods (a closed subcommand set).
-
 const TIE_INFO_METHODS: &[ArgValue] = &[
     ArgValue {
         value: "ties",

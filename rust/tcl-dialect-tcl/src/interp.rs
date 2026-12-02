@@ -1240,6 +1240,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
 ];
 
+#[must_use]
 pub fn spec() -> CommandSpec {
     CommandSpec {
         native_compilation: Some(NATIVE_INTERP),

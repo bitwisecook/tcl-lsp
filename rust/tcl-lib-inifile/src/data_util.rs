@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// The `inifile` package — the option-bearing `ini::open` plus the flat table.
-
 fn inifile_specs() -> Vec<CommandSpec> {
     let mut specs = vec![CommandSpec {
         name: "ini::open",
@@ -49,7 +48,6 @@ fn inifile_specs() -> Vec<CommandSpec> {
 }
 
 /// The flat `ini::*` commands (all but the option-bearing `ini::open`).
-
 const INI_CMDS: &[Row] = &[
     (
         "ini::close",
@@ -145,7 +143,6 @@ const INI_CMDS: &[Row] = &[
 ];
 
 /// Options for `ini::open`.
-
 const INI_OPEN_OPTS: &[OptionSpec] = &[OptionSpec {
     name: "-encoding",
     value: OptionValue::value("encoding"),
@@ -154,7 +151,6 @@ const INI_OPEN_OPTS: &[OptionSpec] = &[OptionSpec {
 }];
 
 /// Commands that touch persistent state (file handles, counters).
-
 const STATEFUL: &[SideEffect] = &[SideEffect {
     reads: true,
     writes: true,
@@ -162,9 +158,7 @@ const STATEFUL: &[SideEffect] = &[SideEffect {
 }];
 
 /// Build specs for a package from its command table, its pure commands
-
 /// declaring pure.
-
 fn rows(pkg: &'static str, table: &'static [Row], pure: SemanticsDeclaration) -> Vec<CommandSpec> {
     table
         .iter()
@@ -175,9 +169,7 @@ fn rows(pkg: &'static str, table: &'static [Row], pure: SemanticsDeclaration) ->
 }
 
 /// A row in a package's command table: name, arity, synopsis, summary, and
-
 /// whether the command mutates state.
-
 type Row = (
     &'static str,
     Arity,
@@ -187,11 +179,8 @@ type Row = (
 );
 
 /// One command in a flat tcllib package.  `stateful` marks a state-mutating
-
 /// command (file / counter side effects); otherwise the command is pure, and
-
 /// declares pure: why no route evaluates it.
-
 fn cmd(
     name: &'static str,
     pkg: &'static str,
@@ -222,6 +211,5 @@ fn cmd(
 }
 
 pub fn specs() -> Vec<CommandSpec> {
-    let specs = inifile_specs();
-    specs
+    inifile_specs()
 }

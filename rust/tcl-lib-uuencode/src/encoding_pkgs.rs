@@ -19,7 +19,6 @@
 use tcl_registry::prelude::*;
 
 /// Options shared by the `-file`-only decoders (`uudecode`, `ydecode`).
-
 const UUDECODE_OPTS: &[OptionSpec] = &[OptionSpec {
     name: "-file",
     value: OptionValue::value("filename"),
@@ -28,7 +27,6 @@ const UUDECODE_OPTS: &[OptionSpec] = &[OptionSpec {
 }];
 
 /// Options for the high-level `uuencode::uuencode`.
-
 const UUENCODE_OPTS: &[OptionSpec] = &[
     OptionSpec {
         name: "-name",
@@ -51,7 +49,6 @@ const UUENCODE_OPTS: &[OptionSpec] = &[
 ];
 
 /// A pure single-argument codec (`::pkg::encode` / `::pkg::decode`).
-
 fn codec(
     name: &'static str,
     pkg: &'static str,
@@ -82,7 +79,6 @@ fn codec(
 }
 
 /// A high-level file-or-string encoder/decoder (reads a file with `-file`).
-
 fn file_codec(
     name: &'static str,
     pkg: &'static str,
@@ -111,7 +107,6 @@ fn file_codec(
 }
 
 /// The `-file` form of the high-level encoders reads a file.
-
 const READS: &[SideEffect] = &[SideEffect {
     reads: true,
     ..SideEffect::DEFAULT
