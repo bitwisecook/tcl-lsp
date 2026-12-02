@@ -159,7 +159,7 @@ reported 1,978 passing and eight failing tests. With
 the poisoned-cache failures were rerun individually as described below.
 The eight fallback-on failures were:
 
-- `commands::tcl::string_::tests::string_value_folds_match_tcl` — fallback-on log records an explicit NUL trim-set case: `["\0hi\0", "\0"]` returned `None`, while the test expected `Some("hi")`. The current fold explicitly declines subjects or trim sets containing NUL, explaining the mismatch. System Tcl 8.6.16 returned `hi` for the explicit NUL trim set; agreement across all supported Tcl and Jim versions remains unverified. A decline is conservative, so reconcile the test and fold eligibility rather than infer wrong runtime execution. The Rust test was not rerun.
+- `commands::tcl::string_::tests::string_value_folds_match_tcl` — fallback-on log records an explicit NUL trim-set case: `["\0hi\0", "\0"]` returned `None`, while the test expected `Some("hi")`. The current fold explicitly declines subjects or trim sets containing NUL, explaining the mismatch. Direct probes with pinned Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.4, 9.1.0 and Jim 0.84-15-g2f8e155 all returned exactly `hi` for the explicit NUL trim set. A decline is conservative, so reconcile the test and fold eligibility rather than infer wrong runtime execution. The Rust test was not rerun.
 - `normal_source_case::tests::normal_case_source_layout_keeps_native_compiler_decline_and_error_residuals`
 - `registry::tests::argument_roles::format_and_pattern_arguments::source_aware_pattern_layouts_accept_proven_options_and_terminators` — fallback-on log records `FilesystemGlob` where the `glob --` case expected `Glob`; the command descriptor declares `FilesystemGlob`, and the pattern API documents that kind for filesystem paths. The expectation appears stale; the Rust test was not rerun.
 - `registry::tests::argument_roles::role_capabilities::clause_grammar_roles_are_declared_capabilities`
@@ -174,17 +174,19 @@ assertions; the Rust tests were not rerun for this source inspection:
 
 - Three `case` projection tests expect `selection_unknown` for a dynamic
   subject with a known clause list. The current helper returns false when the
-  option scan and subject position are known. Whether the flag describes
-  layout uncertainty or body selection needs an owner decision.
+  option scan and subject position are known. The current public `CaseBodyOperands::selection_unknown` documentation defines
+  the flag in terms of layout ambiguity from leading options. It specifies
+  a separate continuation for unknown selection/error. Treat the old flag
+  expectation as suspect and preserve coverage of the separate continuation.
 - `clause_grammar_roles_are_declared_capabilities` reports Jim `loop` Body
   as undeclared. Its clause grammar assigns Body, while the checked static
   roles contain VarWrite; whether the declaration or capability check should
   account for the grammar is unresolved.
-- `resolve_invocation_exposes_subcommand_effects_and_results` expects a read
+- `resolve_invocation_exposes_subcommand_effects_through_one_semantic_view` expects a read
   effect for `HTTP::header insert`; its authored lower-bound setter declares
   writes but not reads. The iRules contract needs checking before deciding
   whether the assertion or metadata is wrong.
-- `authored_source_patterns_keep_native_pattern_types` expects `Glob` for
+- `authored_source_patterns_keep_payload_unknown_and_refuse_uncertain_layout` expects `Glob` for
   two filesystem glob operands and receives `FilesystemGlob`, consistent with
   the separate descriptor mismatch recorded above.
 
