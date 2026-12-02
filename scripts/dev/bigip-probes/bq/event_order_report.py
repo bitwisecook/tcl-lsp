@@ -8,7 +8,7 @@ Usage: event_order_report.py RUNS_DIR REGISTRY_EVENTS_JSONL OUT.json > summary.t
 
 RUNS_DIR holds one `<stack>.json` per stack (event_order.py's `$BQ_RUNS/event-order`). REGISTRY_EVENTS_JSONL is
 `dump_specs meta-events-props`. The registry's master order, once-per-connection and per-request sets and flow
-chains are read from `rust/tcl-registry/src/events/event_order.rs` and `flow_chains.rs`.
+chains are read from `rust/tcl-registry/src/events/event_order.rs` and `rust/tcl-lib-irules/src/flow_chains.rs`.
 """
 
 import collections
@@ -56,7 +56,7 @@ def registry_model():
         return set(re.findall(r'"([A-Z0-9_]+)"', m.group(1))) if m else set()
 
     once, per_req = fnset("once_per_connection"), fnset("per_request")
-    f = open(os.path.join(EV, "flow_chains.rs")).read()
+    f = open(os.path.join(ROOT, "rust/tcl-lib-irules/src/flow_chains.rs")).read()
     chains = {}
     for cid, fn in re.findall(
         r'chain_id: "([a-z_0-9]+)".*?steps: ([a-z_0-9]+)\(\)', f, re.S

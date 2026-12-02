@@ -42,6 +42,7 @@ fn startup_oracle_rosters_come_from_the_selected_registry() {
 
 #[test]
 fn an_active_package_surface_does_not_imply_a_startup_binding() {
+    crate::install(&[]).expect("empty test surface");
     let package = [tcl_dialect::model::PackageFloor::named("Tk")];
     let query = Some(d("tcl8.6").with_packages(&package));
     let tcl = crate::model::ingress::static_context_for("tcl8.6").commands();
@@ -57,6 +58,7 @@ fn an_active_package_surface_does_not_imply_a_startup_binding() {
 }
 
 fn check_startup_oracle(shell: &std::path::Path, dialect: &str) {
+    crate::install(&[]).expect("empty test surface");
     let context = crate::model::ingress::static_context_for(dialect);
     let commands = context.commands();
     let query = Some(context.context().authoring_query());

@@ -18,7 +18,7 @@
 
 //! Ordered static source display under real authored Registry grammars.
 
-use crate::definer::{MemberEffect, MemberKind, MemberRefKind, TCLOO_GRAMMAR};
+use crate::definer::{DefinitionBodyGrammar, MemberEffect, MemberKind, MemberRefKind};
 use crate::{ArgRole, CommandRegistry, PatternType};
 
 /// The ordering policy of the cross-editor static source display, which a
@@ -62,8 +62,13 @@ pub struct StaticTclSourceDisplay {
     pub regex_options: Vec<&'static str>,
 }
 
-fn flat_callable(keyword: &str, name: Option<u8>, params: u8) -> bool {
-    TCLOO_GRAMMAR.member(keyword).is_some_and(|member| {
+fn flat_callable(
+    grammar: &DefinitionBodyGrammar,
+    keyword: &str,
+    name: Option<u8>,
+    params: u8,
+) -> bool {
+    grammar.member(keyword).is_some_and(|member| {
         member.kind == MemberKind::Flat
             && matches!(member.effect, MemberEffect::Callable {
                 name_slot, params_slot: Some(slot), ..
@@ -78,6 +83,7 @@ fn flat_callable(keyword: &str, name: Option<u8>, params: u8) -> bool {
 /// it supplies no package population or current-document availability.
 #[must_use]
 pub fn static_tcl_source_display(registry: &CommandRegistry) -> Option<StaticTclSourceDisplay> {
+    let grammar = crate::definer::tcloo_grammar()?;
     let recipe = crate::installed().static_display()?;
     let named_callables = recipe.named_callables.to_vec();
     for &name in &named_callables {
@@ -86,14 +92,14 @@ pub fn static_tcl_source_display(registry: &CommandRegistry) -> Option<StaticTcl
                 && spec.arg_roles.contains(&(1, ArgRole::ParamList))
                 && spec.arg_roles.contains(&(2, ArgRole::Body))
         });
-        if !procedure && !flat_callable(name, Some(0), 1) {
+        if !procedure && !flat_callable(grammar, name, Some(0), 1) {
             return None;
         }
     }
     let constructors = recipe.constructors.to_vec();
     if constructors
         .iter()
-        .any(|name| !flat_callable(name, None, 0))
+        .any(|name| !flat_callable(grammar, name, None, 0))
     {
         return None;
     }
@@ -117,7 +123,7 @@ pub fn static_tcl_source_display(registry: &CommandRegistry) -> Option<StaticTcl
     }
     let class_references = recipe.class_references.to_vec();
     if class_references.iter().any(|name| {
-        TCLOO_GRAMMAR.member(name).is_none_or(|member| {
+        grammar.member(name).is_none_or(|member| {
             member.kind != MemberKind::Flat || member.all_args_ref != Some(MemberRefKind::Class)
         })
     }) {

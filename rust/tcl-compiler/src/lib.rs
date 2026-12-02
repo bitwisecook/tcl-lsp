@@ -107,6 +107,9 @@ pub mod def_use;
 mod deferred_writes;
 #[doc(hidden)]
 #[cfg(test)]
+mod test_oo_grammar;
+
+#[cfg(test)]
 mod depth_guard;
 pub mod dictionary_bindings;
 pub mod dispatch_proof;

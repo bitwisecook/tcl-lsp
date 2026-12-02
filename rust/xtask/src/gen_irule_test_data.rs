@@ -332,7 +332,7 @@ fn unavailable_host_commands(
 ) -> BTreeSet<String> {
     let mut commands = unavailable_modern_commands(registry, context);
     commands.extend(
-        tcl_registry::irules_policy::SIMULATOR_HOST_EXTENSION_EXCLUSIONS
+        tcl_registry::irules_policy::simulator_host_extension_exclusions()
             .iter()
             .map(|label| (*label).to_owned()),
     );
@@ -349,7 +349,7 @@ fn render_user_surface(commands: &BTreeSet<String>) -> String {
         let _ = writeln!(out, "        {command}");
     }
     out.push_str("    }\n    variable _gen_runtime_compiler_refused {\n");
-    for command in tcl_registry::irules_policy::IRULES_COMPILER_REFUSED {
+    for command in tcl_registry::irules_policy::compiler_refused_commands() {
         let _ = writeln!(out, "        {command}");
     }
     out.push_str("    }\n    variable _gen_runtime_namespace_members {\n");
@@ -440,6 +440,7 @@ mod tests {
 
     #[test]
     fn event_renderer_changes_when_registry_owned_event_data_changes() {
+        crate::install_surfaces();
         let events = EventRegistry::build();
         let original = render_event_data(events.master_order(), events.flow_chains(), &events);
         let changed = [OrderEntry {

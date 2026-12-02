@@ -177,7 +177,7 @@ async fn commit_diagnostic_publication(
     // `did_change_watched_files` has just retired.
     let orphaned = docs
         .get(delivery.uri)
-        .is_some_and(|doc| doc.backing_file_deleted);
+        .is_some_and(DocumentState::outside_index);
     docs.retag("publish_diagnostics_result: index update");
     let (change, mut consumers) =
         update_diagnostic_index(&mut index, &docs, delivery.uri, analysis, orphaned);

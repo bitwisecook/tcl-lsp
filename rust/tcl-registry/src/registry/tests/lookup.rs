@@ -20,92 +20,6 @@
 
 use super::*;
 
-/// Tcl 9.0.4: inside a method the bare words resolve to the receiving
-/// object's `my` command or the `::oo::Helpers` namespace path, while every
-/// global `::keyword` spelling is absent. Generic registry lookup must not
-/// turn those contextual bare specs into nonexistent global commands.
-#[test]
-fn rooted_contextual_commands_do_not_fall_back_to_bare_specs() {
-    let registry = crate::model::ingress::static_context_for("tcl9.0").commands();
-    for (head, expected) in [
-        ("my", MethodDispatchKind::SelfDispatch),
-        ("next", MethodDispatchKind::NextChain),
-        ("nextto", MethodDispatchKind::NextChain),
-        ("self", MethodDispatchKind::Introspection),
-    ] {
-        assert_eq!(registry.method_dispatch_keyword(head), Some(expected));
-        assert_eq!(
-            registry.method_dispatch_keyword(&format!("::{head}")),
-            None,
-            "tclsh9.0.4 has no global ::{head} command"
-        );
-    }
-    for qualified in [
-        "oo::Helpers::next",
-        "::oo::Helpers::next",
-        "oo::Helpers::nextto",
-        "::oo::Helpers::nextto",
-        "oo::Helpers::self",
-        "::oo::Helpers::self",
-    ] {
-        assert_eq!(registry.method_dispatch_keyword(qualified), None);
-    }
-
-    assert!(registry.is_self_receiver_call("self", None));
-    assert!(registry.is_self_receiver_call("self", Some("object")));
-    assert!(!registry.is_self_receiver_call("::self", None));
-    assert!(!registry.is_self_receiver_call("::self", Some("object")));
-    for qualified in ["oo::Helpers::self", "::oo::Helpers::self"] {
-        assert!(
-            registry.is_self_receiver_call(qualified, None),
-            "no-argument {qualified} is the real qualified helper command"
-        );
-        assert!(
-            registry.is_self_receiver_call(qualified, Some("object")),
-            "{qualified} is the real qualified helper command"
-        );
-    }
-
-    for head in [
-        "callback",
-        "classvariable",
-        "link",
-        "my",
-        "mymethod",
-        "next",
-        "nextto",
-        "self",
-    ] {
-        let rooted = format!("::{head}");
-        assert!(registry.get(head).is_some(), "bare {head}");
-        assert!(registry.get(&rooted).is_none(), "rooted {head}");
-        assert!(
-            registry
-                .get_for_surface(&rooted, registry.own_surface_query())
-                .is_none(),
-            "profiled rooted {head}"
-        );
-        assert!(!registry.has_command_in_this_dialect(&rooted), "{rooted}");
-        assert!(!registry.declares_command_at(&rooted), "{rooted}");
-        assert!(
-            !registry.resolves_only_in_method_context(&rooted),
-            "{rooted}"
-        );
-        assert!(!registry.requires_oo_method_frame(&rooted), "{rooted}");
-    }
-    assert!(!registry.binds_method_alias("::link"));
-
-    for (rooted, canonical) in [
-        ("::set", "set"),
-        ("::oo::Helpers::self", "oo::Helpers::self"),
-    ] {
-        assert_eq!(registry.get(rooted).map(|spec| spec.name), Some(canonical));
-        assert!(registry.has_command_in_this_dialect(rooted), "{rooted}");
-        assert!(registry.known_in_any_dialect(rooted), "{rooted}");
-        assert!(registry.declares_command_at(rooted), "{rooted}");
-    }
-}
-
 #[test]
 fn get_for_dialect_picks_the_most_specific_visible_spec() {
     // §5.3/D6 — the single selection rule. Three specs of one name,
@@ -114,7 +28,7 @@ fn get_for_dialect_picks_the_most_specific_visible_spec() {
     //   1. a TCL86-scoped spec (tightest),
     //   2. a wider TCL86|TCL90 spec,
     //   3. a catch-all (`surface: None`).
-    let mut reg = CommandRegistry::build_default();
+    let mut reg = CommandRegistry::from_surfaces(&[]);
     reg.insert(CommandSpec {
         name: "d6_probe",
         surface: Some(SpecSurface::TCL86),
@@ -157,7 +71,7 @@ fn get_for_dialect_breaks_specificity_ties_by_last_registration() {
     // Curated pack overrides re-register a name at the same scope; the
     // later registration must keep winning (the old `.rev()` guarantee,
     // preserved as the D6 tie-break).
-    let mut reg = CommandRegistry::build_default();
+    let mut reg = CommandRegistry::from_surfaces(&[]);
     reg.insert(CommandSpec {
         name: "d6_tie",
         surface: Some(SpecSurface::TCL86),
@@ -232,7 +146,7 @@ fn assert_best_visible_matches_reference(
 
 #[test]
 fn best_visible_matches_reference_for_surface_and_registration_cases() {
-    let registry = CommandRegistry::build_default();
+    let registry = CommandRegistry::from_surfaces(&[]);
     let scoped = synthetic_spec(
         "d6_scoped_singleton",
         Some(SpecSurface::TCL86),
@@ -278,7 +192,7 @@ fn best_visible_matches_reference_for_surface_and_registration_cases() {
 
 #[test]
 fn an_unscoped_pack_override_beats_a_scoped_shipped_spec() {
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     let shipped = synthetic_spec(
         "d6_pack_override_precedence",
         Some(SpecSurface::TCL86),
@@ -316,7 +230,7 @@ fn an_unscoped_pack_override_beats_a_scoped_shipped_spec() {
 fn best_visible_prefers_the_nearer_core_point() {
     use tcl_dialect::model::CorePoints;
 
-    let registry = CommandRegistry::build_default();
+    let registry = CommandRegistry::from_surfaces(&[]);
     let jim_rows = surface![SpecSurface::core_in(Family::Jim, &[("0.80", None)])];
     let own = synthetic_spec("near_own", Some(jim_rows), Traits::empty());
     let inherited = synthetic_spec("near_inherited", Some(SpecSurface::TCL86), Traits::empty());
@@ -364,7 +278,7 @@ fn best_visible_prefers_the_nearer_core_point() {
 
 #[test]
 fn best_visible_matches_reference_for_package_rows() {
-    let registry = CommandRegistry::build_default();
+    let registry = CommandRegistry::from_surfaces(&[]);
     let package = synthetic_spec("d6_package", Some(SpecSurface::EXPECT), Traits::empty());
     let core = synthetic_spec("d6_core", Some(SpecSurface::ALL_TCL), Traits::empty());
     let packages = [PackageFloor::named("expect")];
@@ -389,6 +303,7 @@ fn best_visible_matches_reference_for_package_rows() {
 
 #[test]
 fn best_visible_matches_reference_for_profile_operator_visibility() {
+    crate::install(&[]).expect("empty surface set installs");
     let operator_and_core = surface![
         SpecSurface::core(Family::Tcl),
         SpecSurface::core(Family::F5Irules),
@@ -409,10 +324,12 @@ fn best_visible_matches_reference_for_profile_operator_visibility() {
     // earlier ordinary row must remain selected despite the operator row
     // being registered later. Plain Tcl permits those heads, preserving
     // the later-registration tie-break.
-    let irules = crate::cache::registry_for_profile(tcl_dialect::DialectProfile::irules());
-    assert_best_visible_matches_reference(irules, &specs, irules.own_surface_query());
-    let plain = crate::cache::registry_for_profile(tcl_dialect::DialectProfile::plain_tcl());
-    assert_best_visible_matches_reference(plain, &specs, plain.own_surface_query());
+    let irules = CommandRegistry::from_surfaces(&[])
+        .project_for_profile(tcl_dialect::DialectProfile::irules());
+    assert_best_visible_matches_reference(&irules, &specs, irules.own_surface_query());
+    let plain = CommandRegistry::from_surfaces(&[])
+        .project_for_profile(tcl_dialect::DialectProfile::plain_tcl());
+    assert_best_visible_matches_reference(&plain, &specs, plain.own_surface_query());
     assert_eq!(
         irules
             .best_visible(&specs, irules.own_surface_query())
@@ -432,11 +349,12 @@ fn best_visible_matches_reference_for_profile_operator_visibility() {
 /// profile's own point, so the profile's operator exclusion applies to it.
 #[test]
 fn a_floor_on_the_own_query_leaves_it_the_profiles_own_point() {
+    crate::install(&[]).expect("empty surface set installs");
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let iapps = tcl_dialect::DialectProfile::find("f5-iapps").expect("catalogue profile");
     assert!(!iapps.operators_as_commands);
-    let mut registry = CommandRegistry::build_default().project_for_profile(iapps);
+    let mut registry = CommandRegistry::from_surfaces(&[]).project_for_profile(iapps);
     registry.insert_ambient_package("iapps", "1.0");
     let own = registry.own_surface_query();
     let query = own.expect("a profiled registry has a point");
@@ -461,6 +379,7 @@ fn a_floor_on_the_own_query_leaves_it_the_profiles_own_point() {
 /// the point the registry's floors make, however late a floor arrives.
 #[test]
 fn a_command_is_known_here_only_where_the_floored_point_admits_it() {
+    crate::install(&[]).expect("empty surface set installs");
     // The `tk` environment runs on its 8.6 core and ships the Tk that
     // tracks it: its own Tk 8.6 floor admits a Tk 8.6 command whatever
     // weaker floor is declared, and its core never admits a Tk 9 one.
@@ -479,7 +398,7 @@ fn a_command_is_known_here_only_where_the_floored_point_admits_it() {
         ),
     ];
     for floor in [None, Some("8.5"), Some("9.0")] {
-        let mut authored = CommandRegistry::build_default();
+        let mut authored = CommandRegistry::from_surfaces(&[]);
         for probe in probes {
             authored.insert_static(probe);
         }
@@ -496,147 +415,4 @@ fn a_command_is_known_here_only_where_the_floored_point_admits_it() {
             "under a floor of {floor:?}"
         );
     }
-}
-
-#[test]
-fn get_resolves_global_qualifier_to_builtin() {
-    let reg = CommandRegistry::build_default();
-    assert!(reg.get("::foreach").is_some());
-    assert_eq!(
-        reg.get("::for").map(|s| s.name),
-        reg.get("for").map(|s| s.name)
-    );
-    assert!(reg.get("::nonexistent_command").is_none());
-}
-
-#[test]
-fn switch_names_is_dialect_filtered() {
-    let reg = CommandRegistry::build_default();
-    let regsub = reg.get("regsub").expect("regsub spec");
-    // `-command` is Tcl 9.0+ (TIP 463); the always-available
-    // switches appear in every dialect.
-    let in_86 = regsub.switch_names(Some(SurfaceQuery::core(Family::Tcl, "8.6")));
-    assert!(in_86.contains(&"-all"), "{in_86:?}");
-    assert!(in_86.contains(&"-nocase"), "{in_86:?}");
-    assert!(
-        !in_86.contains(&"-command"),
-        "9.0-only -command leaked into 8.6: {in_86:?}",
-    );
-    let in_90 = regsub.switch_names(Some(SurfaceQuery::core(Family::Tcl, "9.0")));
-    assert!(
-        in_90.contains(&"-command"),
-        "-command missing under 9.0: {in_90:?}",
-    );
-    // No filter → every declared option, no duplicates.
-    let all = regsub.switch_names(None);
-    assert!(all.contains(&"-command"));
-    let mut dedup = all.clone();
-    dedup.sort_unstable();
-    dedup.dedup();
-    assert_eq!(dedup.len(), all.len(), "switch_names returned duplicates");
-}
-
-#[test]
-fn lookup_for_command() {
-    let reg = CommandRegistry::build_default();
-    let spec = reg.get("for").unwrap();
-    assert_eq!(spec.name, "for");
-    assert!(spec.traits.contains(Traits::CONTROL_FLOW));
-    assert!(spec.traits.contains(Traits::HAS_LOOP_BODY));
-    assert_eq!(spec.arity, crate::arity::Arity::exact(4));
-}
-
-#[test]
-fn ttk_widgets_require_tk_8_5() {
-    // ttk (themed Tk) widgets were introduced in Tk 8.5, so they must be
-    // gated out when only an older Tk is guaranteed by `package require`.
-    let reg = CommandRegistry::build_default();
-    for name in [
-        "ttk::button",
-        "ttk::treeview",
-        "ttk::notebook",
-        "ttk::style",
-    ] {
-        let spec = reg.get(name).unwrap_or_else(|| panic!("{name} registered"));
-        assert!(
-            !spec.available_for_version(Some("8.4")),
-            "{name} must not be available under Tk 8.4",
-        );
-        assert!(
-            spec.available_for_version(Some("8.5")),
-            "{name} must be available under Tk 8.5",
-        );
-        assert!(
-            spec.available_for_version(None),
-            "{name} must be permissive when no Tk version is pinned",
-        );
-    }
-}
-
-/// `declares_command_at` answers "is this in a fresh
-/// interpreter's command table", which is strictly narrower than `get`'s
-/// "is this a spelling a call site may write".
-///
-/// Every row is oracle-verified on tclsh 9.0.4 and 8.6.14 via
-/// `info commands <name>` in a fresh `interp create`.
-#[test]
-fn declares_command_at_is_the_fresh_interpreter_command_table() {
-    let reg = crate::model::ingress::static_context_for("tcl9.0").commands();
-    // `info commands ::set` -> ::set
-    for name in ["set", "::set", "puts", "::puts", "if", "foreach"] {
-        assert!(reg.declares_command_at(name), "{name} is a global builtin");
-    }
-    // `info commands ::tcl::mathop::+` -> ::tcl::mathop::+
-    for name in [
-        "tcl::mathop::+",
-        "::tcl::mathop::+",
-        "oo::define",
-        "::oo::define",
-    ] {
-        assert!(
-            reg.declares_command_at(name),
-            "{name} is a namespaced builtin"
-        );
-    }
-    // `info commands ::+` -> {} and `+ 1 2` -> invalid command name "+".
-    // Only qualified mathop names are registered by the Tcl command pack.
-    for name in ["+", "::+", "eq", "::eq", "in", "::in"] {
-        assert!(
-            !reg.declares_command_at(name),
-            "{name} is only callable after `namespace import ::tcl::mathop::*`",
-        );
-    }
-    // A name nothing declares.
-    for name in ["notACommand", "::notACommand", "define"] {
-        assert!(!reg.declares_command_at(name), "{name}");
-    }
-}
-
-/// The answer is per dialect, because the command table is: `HTTP::uri`
-/// exists for iRules and nowhere else.
-#[test]
-fn declares_command_at_is_dialect_specific() {
-    assert!(
-        crate::model::ingress::static_context_for("f5-irules")
-            .commands()
-            .declares_command_at("HTTP::uri"),
-        "iRules declares HTTP::uri",
-    );
-    assert!(
-        !crate::model::ingress::static_context_for("tcl9.0")
-            .commands()
-            .declares_command_at("HTTP::uri"),
-        "plain Tcl does not",
-    );
-}
-
-#[test]
-fn smoke_lookup_set_command() {
-    let reg = CommandRegistry::build_default();
-    let spec = reg.get("set").expect("`set` must be a known command");
-    assert!(
-        spec.arity.min <= 1 && spec.arity.max >= 1,
-        "set must accept at least a variable name: {:?}",
-        spec.arity
-    );
 }

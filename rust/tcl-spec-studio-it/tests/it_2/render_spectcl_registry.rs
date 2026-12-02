@@ -371,7 +371,7 @@ fn independent_profile_facts_are_retained_or_reported_as_an_explicit_loss() {
     });
     assert_eq!(seeded["definition_body"]["profile"], json!("SNIT_PROFILE"));
     let rust = tcl_spec_studio::render_rs::render(&seeded);
-    assert!(rust.contains("profile: crate::definer::SNIT_PROFILE"));
+    assert!(rust.contains("profile: tcl_registry::definer::SNIT_PROFILE"));
     let (text, losses) = render_pack_reporting(&[seeded], "profile");
     assert!(
         losses
@@ -392,18 +392,21 @@ fn independent_profile_facts_are_retained_or_reported_as_an_explicit_loss() {
 
 #[test]
 fn native_object_method_operations_keep_grammar_identity_and_explicit_inline_loss() {
-    use tcl_registry::definer::{DefinitionBodyGrammar, TCLOO_GRAMMAR};
+    use tcl_registry::definer::DefinitionBodyGrammar;
     crate::install_surfaces();
 
     assert_eq!(
         draft::from_command_spec(&tcl_registry::CommandSpec {
             name: "shipped",
-            definition_body: Some(&TCLOO_GRAMMAR),
+            definition_body: Some(tcl_registry::definer::tcloo_grammar().unwrap()),
             ..tcl_registry::CommandSpec::DEFAULT
         })["definition_body"],
         json!("tcloo")
     );
-    let mut methods = TCLOO_GRAMMAR.builtin_object_methods.to_vec();
+    let mut methods = tcl_registry::definer::tcloo_grammar()
+        .unwrap()
+        .builtin_object_methods
+        .to_vec();
     let original = methods
         .iter_mut()
         .find(|method| method.operation.is_some())
@@ -411,7 +414,7 @@ fn native_object_method_operations_keep_grammar_identity_and_explicit_inline_los
     original.detail = "custom object method";
     let grammar = Box::leak(Box::new(DefinitionBodyGrammar {
         builtin_object_methods: Box::leak(methods.clone().into_boxed_slice()),
-        ..TCLOO_GRAMMAR
+        ..*tcl_registry::definer::tcloo_grammar().unwrap()
     }));
     let seeded = draft::from_command_spec(&tcl_registry::CommandSpec {
         name: "custom",
@@ -439,13 +442,16 @@ fn native_object_method_operations_keep_grammar_identity_and_explicit_inline_los
             .is_none()
     );
 
-    let mut methods = TCLOO_GRAMMAR.builtin_object_methods.to_vec();
+    let mut methods = tcl_registry::definer::tcloo_grammar()
+        .unwrap()
+        .builtin_object_methods
+        .to_vec();
     for method in &mut methods {
         method.operation = None;
     }
     let without_operation = Box::leak(Box::new(DefinitionBodyGrammar {
         builtin_object_methods: Box::leak(methods.into_boxed_slice()),
-        ..TCLOO_GRAMMAR
+        ..*tcl_registry::definer::tcloo_grammar().unwrap()
     }));
     let seeded = draft::from_command_spec(&tcl_registry::CommandSpec {
         name: "metadata",

@@ -1981,7 +1981,7 @@ $(OUT_DIR)/extension.browser.js: $(OUT_DIR)/extension.js
 # Depends on: the Rust generator (xtask) + the command/event registries.
 # tcl-registry is the source of truth; the catalog carries the full command
 # surface, including Tk.
-REGISTRY_SRCS := $(shell find $(ROOT)rust/tcl-registry/src $(ROOT)rust/xtask/src -name '*.rs')
+REGISTRY_SRCS := $(shell find $(ROOT)rust/tcl-registry/src $(ROOT)rust/tcl-dialect-* $(ROOT)rust/tcl-lib-* $(ROOT)rust/tcl-catalogue/src $(ROOT)rust/xtask/src -name '*.rs')
 _CATALOG_DEPS := $(REGISTRY_SRCS)
 
 # The VS Code iRules event catalog is generated from the Rust registry.

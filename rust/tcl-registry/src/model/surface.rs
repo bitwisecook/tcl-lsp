@@ -726,44 +726,6 @@ mod tests {
         ));
     }
 
-    /// A tcllib module's package row is applicable over the
-    /// module's own **trains**, not over the whole axis: the version
-    /// range is a property of the declaration, on the module's own axis,
-    /// and a parallel-train module contributes two disjoint ranges.
-    #[test]
-    fn a_tcllib_module_row_carries_its_declared_trains() {
-        let row_for = |package: &'static str| {
-            let spec = CommandSpec {
-                name: "surface-test",
-                surface: Some(SpecSurface::ALL_TCL),
-                required_package: Some(package),
-                tcllib_package: Some(package),
-                ..CommandSpec::DEFAULT
-            };
-            declarations_for_spec(&spec)
-                .into_iter()
-                .find(|row| row.provider == Provider::Package(PackageId::new(package)))
-                .expect("a package row")
-        };
-        // Single train: the whole major line, never the shipped point.
-        let csv = row_for("csv");
-        assert_eq!(csv.applicable.axis(), &VersionAxisId::package("csv"));
-        assert_eq!(csv.applicable.ranges().len(), 1);
-        assert!(csv.applicable.contains(&v("0.10")));
-        assert!(!csv.applicable.contains(&v("1.0")));
-        // Parallel trains: two disjoint ranges on one axis.
-        let tree = row_for("struct::tree");
-        assert_eq!(tree.applicable.ranges().len(), 2);
-        assert!(tree.applicable.contains(&v("1.2.3")));
-        assert!(tree.applicable.contains(&v("2.1.3")));
-        assert!(!tree.applicable.contains(&v("2.0")));
-        // A package the census does not carry keeps the full-axis
-        // fallback — the model has no per-version evidence for it.
-        let http = row_for("http");
-        assert!(http.applicable.contains(&v("0.1")));
-        assert!(http.applicable.contains(&v("99.0")));
-    }
-
     #[test]
     fn a_closed_world_required_package_constrains_every_row() {
         // The `HTTP2::header` shape: an iRules spec gated on the keyed
@@ -837,31 +799,6 @@ mod tests {
         // Hosted libraries are not — a require on one never hides a spec.
         for package in ["Tk", "Itcl", "csv", "http", "tcltest", "struct::graph"] {
             assert!(!is_closed_world_package(package), "{package}");
-        }
-    }
-
-    #[test]
-    fn every_compiled_lifecycle_release_parses() {
-        // `item_history` may drop only unparseable strings; prove there
-        // are none in the compiled catalogue, so the conversion is
-        // lossless in practice.
-        let universe = crate::model::assembly::universe();
-        for name in universe.command_names() {
-            for spec in universe.specs(name) {
-                for release in [
-                    spec.lifecycle.introduced,
-                    spec.lifecycle.deprecated,
-                    spec.lifecycle.retired,
-                ]
-                .into_iter()
-                .flatten()
-                {
-                    assert!(
-                        Version::parse(release).is_ok(),
-                        "{name}: lifecycle release `{release}` must parse"
-                    );
-                }
-            }
         }
     }
 

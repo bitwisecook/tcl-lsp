@@ -223,6 +223,7 @@ impl Backend {
             signature_help_disabled_commands: _,
             spec_pack_paths: _,
             workspace_trust: _,
+            view_only_schemes: _,
             spec_packs: _,
             spec_pack_reload: _,
             studio_sources: _,

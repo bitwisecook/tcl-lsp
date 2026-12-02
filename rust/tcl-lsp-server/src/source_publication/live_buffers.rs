@@ -90,7 +90,7 @@ impl Backend {
         F: Future<Output = DocumentSourceResult<FreshAnalysisSeed>>,
     {
         let admission = self.document_path_admission(uri).await?;
-        {
+        let view_only = {
             let mut publication = self.live_publication_gate.lock().await;
             let generation = self
                 .live_publication_generation
@@ -141,12 +141,13 @@ impl Backend {
                     continue;
                 };
 
-                let current = docs
+                let Some(view_only) = docs
                     .get(uri)
-                    .is_some_and(|doc| doc.matches_open_publication(text, dialect, version));
-                if !current {
+                    .filter(|doc| doc.matches_open_publication(text, dialect, version))
+                    .map(|doc| doc.view_only)
+                else {
                     return Ok(false);
-                }
+                };
                 drop(docs);
 
                 {
@@ -162,7 +163,7 @@ impl Backend {
                             admission: &admission,
                             text,
                             dialect,
-                            project_member: true,
+                            project_member: !view_only,
                         },
                         self.store.as_ref(),
                         &mut || {
@@ -180,14 +181,23 @@ impl Backend {
                 // is budgeted and their fallback tokenises these same live bytes.
                 // Publish that narrower readiness boundary now, so a cold large
                 // file can paint promptly while its cross-document facts finish.
+                // A view never gets those facts, so it is complete here.
+                let reached = if view_only {
+                    DocumentPublication::Indexed
+                } else {
+                    DocumentPublication::Salsa
+                };
                 if !self
-                    .mark_open_salsa_published_if_current(uri, text, dialect, version)
+                    .mark_open_published_if_current(uri, text, dialect, version, reached)
                     .await?
                 {
                     return Ok(false);
                 }
-                break;
+                break view_only;
             }
+        };
+        if view_only {
+            return Ok(true);
         }
 
         // The immediate post-turn retirement above deliberately leaves a
@@ -287,7 +297,7 @@ impl Backend {
             }) else {
                 return Ok(false);
             };
-            let orphaned = current.backing_file_deleted;
+            let orphaned = current.outside_index();
             drop(docs);
 
             Self::set_live_db_source_locked(
@@ -316,7 +326,7 @@ impl Backend {
                 &[admission.as_ref()],
                 self.store.as_ref(),
                 || {
-                    doc.publication = if index_needs_seed && !doc.backing_file_deleted {
+                    doc.publication = if index_needs_seed && !doc.outside_index() {
                         DocumentPublication::Salsa
                     } else {
                         DocumentPublication::Indexed
@@ -361,7 +371,7 @@ impl Backend {
         doc: &mut DocumentState,
     ) -> DocumentSourceResult<()> {
         DocumentPathAdmission::with_current(&[admission], self.store.as_ref(), || {
-            doc.publication = if doc.backing_file_deleted {
+            doc.publication = if doc.outside_index() {
                 DocumentPublication::Indexed
             } else {
                 DocumentPublication::Salsa
@@ -444,7 +454,7 @@ impl Backend {
             else {
                 return Ok(false);
             };
-            let orphaned = current.backing_file_deleted;
+            let orphaned = current.outside_index();
             drop(docs);
 
             self.retire_dialect_source(locks, uri, &admission, text, dialect, orphaned)?;
@@ -459,7 +469,7 @@ impl Backend {
                 return Ok(false);
             }
             self.mark_live_dialect_publication(&admission, doc)?;
-            let orphaned = doc.backing_file_deleted;
+            let orphaned = doc.outside_index();
             drop(docs);
             self.live_publication_advanced.notify_waiters();
             if orphaned {

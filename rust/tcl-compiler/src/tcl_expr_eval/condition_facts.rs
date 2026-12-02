@@ -516,7 +516,7 @@ fn membership_facts(place: &str, list: &str, policy: FoldPolicy) -> Vec<PlaceFac
 
 /// The true edge of `[string is CLASS ?-strict? $x]`: the type every value
 /// the test accepts belongs to
-/// ([`tcl_registry::commands::tcl::string_is_member_type`]), for the one
+/// ([`tcl_registry::string_is::string_is_member_type`]), for the one
 /// variable the test's last word reads. Every other word is literal, and
 /// the head is the registry's command the module has not rebound.
 fn string_is_fact(node: &ExprNode, reading: ConditionReading<'_>) -> Option<PlaceFact> {
@@ -556,7 +556,7 @@ fn string_is_fact(node: &ExprNode, reading: ConditionReading<'_>) -> Option<Plac
         // Class selection consumes the final value's shape, not its contents.
         values.push(String::new());
         let arguments = values.iter().map(String::as_str).collect::<Vec<_>>();
-        let member = tcl_registry::commands::tcl::string_is_member_type_for_dialect(
+        let member = tcl_registry::string_is::string_is_member_type_for_dialect(
             &arguments,
             invocation.dialect?,
         )?;
@@ -599,7 +599,7 @@ fn string_is_fact(node: &ExprNode, reading: ConditionReading<'_>) -> Option<Plac
     {
         return None;
     }
-    let member = tcl_registry::commands::tcl::string_is_member_type(texts.get(1..)?)?;
+    let member = tcl_registry::string_is::string_is_member_type(texts.get(1..)?)?;
     Some(PlaceFact::domain(
         place,
         FactDomain::Type,

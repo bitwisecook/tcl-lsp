@@ -18,11 +18,21 @@
 
 use super::*;
 
+fn registry_with_snapshot_fixture() -> CommandRegistry {
+    static SPEC: crate::CommandSpec = crate::CommandSpec {
+        name: "set",
+        ..crate::CommandSpec::DEFAULT
+    };
+    let mut registry = CommandRegistry::from_surfaces(&[]);
+    registry.insert_static(&SPEC);
+    registry
+}
+
 #[test]
 fn descriptor_coordinates_reuse_only_their_actual_snapshot_and_keep_identity() {
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = registry_with_snapshot_fixture();
     let snapshot = registry.snapshot();
-    let independent = CommandRegistry::build_default().snapshot();
+    let independent = registry_with_snapshot_fixture().snapshot();
     let hash = |value: &RegistrySnapshot| {
         let mut state = std::collections::hash_map::DefaultHasher::new();
         value.hash(&mut state);
@@ -72,7 +82,7 @@ fn descriptor_coordinates_reuse_only_their_actual_snapshot_and_keep_identity() {
 
 #[test]
 fn descriptor_coordinate_cache_preserves_bytes_collisions_and_old_generations() {
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     for name in [
         "snapshot_coordinate_probe",
         "snapshot::",
@@ -115,7 +125,7 @@ fn descriptor_coordinate_cache_preserves_bytes_collisions_and_old_generations() 
 #[test]
 fn snapshot_retains_pack_reference_overlay_and_special_variable_axes() {
     // Software cache contract: no native body or lookup is asserted.
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = registry_with_snapshot_fixture();
     let spec = registry.get("set").unwrap();
     let original = registry.snapshot();
     let origin = crate::pack_origin::PackOrigin {
@@ -158,7 +168,7 @@ fn snapshot_retains_pack_reference_overlay_and_special_variable_axes() {
 
 #[test]
 fn snapshot_retains_original_surface_across_every_mutation_kind() {
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = registry_with_snapshot_fixture();
     let original = registry.snapshot();
     let retained_store = original.shared_registry();
     assert!(std::ptr::eq(retained_store.as_ref(), original.registry()));
@@ -166,7 +176,7 @@ fn snapshot_retains_original_surface_across_every_mutation_kind() {
         original.registry(),
         registry.snapshot().registry()
     ));
-    assert_eq!(original, CommandRegistry::build_default().snapshot());
+    assert_eq!(original, registry_with_snapshot_fixture().snapshot());
     registry.insert_ambient_package("SnapshotPackage", "1.0");
     let ambient = registry.snapshot();
     assert_ne!(original, ambient);
@@ -210,13 +220,13 @@ fn snapshot_retains_original_surface_across_every_mutation_kind() {
 
 #[test]
 fn equal_live_snapshots_share_one_semantic_key() {
-    let first = CommandRegistry::build_default().snapshot();
-    let second = CommandRegistry::build_default().snapshot();
+    let first = CommandRegistry::from_surfaces(&[]).snapshot();
+    let second = CommandRegistry::from_surfaces(&[]).snapshot();
     assert!(Arc::ptr_eq(
         &first.0.semantic_key.0,
         &second.0.semantic_key.0
     ));
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert_ambient_package("SnapshotShare", "1.0");
     let different = registry.snapshot();
     assert!(!Arc::ptr_eq(
@@ -228,8 +238,8 @@ fn equal_live_snapshots_share_one_semantic_key() {
 
 #[test]
 fn equal_hashes_never_make_different_snapshot_contents_equal() {
-    let first = CommandRegistry::build_default().snapshot();
-    let mut registry = CommandRegistry::build_default();
+    let first = CommandRegistry::from_surfaces(&[]).snapshot();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     registry.insert_ambient_package("SnapshotCollision", "2.0");
     let mut second = registry.snapshot();
     drop(registry);
@@ -245,8 +255,8 @@ fn equal_hashes_never_make_different_snapshot_contents_equal() {
 
 #[test]
 fn independently_built_equal_stores_share_one_semantic_key() {
-    let first = CommandRegistry::build_default().snapshot();
-    let second = CommandRegistry::build_default().snapshot();
+    let first = CommandRegistry::from_surfaces(&[]).snapshot();
+    let second = CommandRegistry::from_surfaces(&[]).snapshot();
     assert!(!Arc::ptr_eq(&first.0, &second.0));
     assert!(Arc::ptr_eq(
         &first.semantic_key().0,

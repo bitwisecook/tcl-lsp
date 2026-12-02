@@ -18,8 +18,7 @@
 
 //! Render a draft as a `tcl-registry` command-spec source file.
 //!
-//! The output is a complete, drop-in `rust/tcl-registry/src/commands/<pack>/`
-//! module: the project's AGPL copyright banner, a module doc line, the
+//! The output is a complete, drop-in surface-crate module: the project's AGPL copyright banner, a module doc line, the
 //! imports the emitted literals need, hoisted `const` arrays for the option /
 //! form / subcommand tables, and a `spec()` returning the `CommandSpec`.
 //!
@@ -143,7 +142,7 @@ fn manufacturer_method_expr(entry: &Value, indent: &str) -> String {
             .map_or_else(|| "None".to_owned(), |n| format!("Some({n})"))
     };
     format!(
-        "{indent}crate::definer::ManufacturerMethod {{\n{inner}keyword: {},\n{inner}visibility: crate::definer::MemberVisibility::{},\n{inner}names_instance_at: {},\n{inner}definition_body_at: {},\n{inner}constructor_args_from: {},\n{indent}}},",
+        "{indent}tcl_registry::definer::ManufacturerMethod {{\n{inner}keyword: {},\n{inner}visibility: tcl_registry::definer::MemberVisibility::{},\n{inner}names_instance_at: {},\n{inner}definition_body_at: {},\n{inner}constructor_args_from: {},\n{indent}}},",
         rust_string(as_str(&entry["keyword"])),
         as_str(&entry["visibility"]),
         opt_index("names_instance_at"),
@@ -158,7 +157,7 @@ fn documentation_example_expr(value: &Value, indent: &str) -> String {
         .iter()
         .map(|note| {
             format!(
-                "{inner}    crate::documentation::DocumentationAnnotation::new({}, {}, {}),",
+                "{inner}    tcl_registry::documentation::DocumentationAnnotation::new({}, {}, {}),",
                 note["line"].as_u64().unwrap_or(0),
                 rust_string(as_str(&note["needle"])),
                 rust_string(as_str(&note["label"])),
@@ -170,11 +169,11 @@ fn documentation_example_expr(value: &Value, indent: &str) -> String {
     let carrier = &value["carrier"];
     if carrier.is_null() {
         format!(
-            "{indent}crate::documentation::DocumentationExample::new(\n{inner}{code},\n{inner}{notes},\n{indent}),"
+            "{indent}tcl_registry::documentation::DocumentationExample::new(\n{inner}{code},\n{inner}{notes},\n{indent}),"
         )
     } else {
         format!(
-            "{indent}crate::documentation::DocumentationExample::with_carrier(\n{inner}{code},\n{inner}crate::documentation::DocumentationCarrier::new({}, {}),\n{inner}{notes},\n{indent}),",
+            "{indent}tcl_registry::documentation::DocumentationExample::with_carrier(\n{inner}{code},\n{inner}tcl_registry::documentation::DocumentationCarrier::new({}, {}),\n{inner}{notes},\n{indent}),",
             carrier["line"].as_u64().unwrap_or(0),
             rust_string(as_str(&carrier["needle"])),
         )
@@ -497,7 +496,7 @@ fn extra_imports(draft: &Draft) -> Vec<&'static str> {
             || !as_array(sub.get("setter_constraints").unwrap_or(&Value::Null)).is_empty();
     }
     if needs_inline {
-        imports.push("use crate::hooks::InlineCodegenHookId;");
+        imports.push("use tcl_registry::hooks::InlineCodegenHookId;");
     }
     if needs_diag {
         imports.push("use tcl_core_types::DiagCode;");
@@ -596,7 +595,7 @@ fn module_doc(name: &str, summary: &str) -> String {
     out
 }
 
-/// Render `draft` as a complete `tcl-registry` command-spec source file.
+/// Render `draft` as a complete Rust command-spec file for a surface crate.
 #[must_use]
 pub fn render(draft: &Draft) -> String {
     let default = draft::default_command_draft();
@@ -617,7 +616,7 @@ pub fn render(draft: &Draft) -> String {
         out.push_str(import);
         out.push('\n');
     }
-    out.push_str("use crate::prelude::*;\n\n");
+    out.push_str("use tcl_registry::prelude::*;\n\n");
 
     out.push_str(&const_table(
         "FORMS",
@@ -692,15 +691,12 @@ fn lower_first(s: &str) -> String {
 }
 
 /// The conventional file path for a command spec, relative to the repository
-/// root — e.g. `rust/tcl-registry/src/commands/tcl/lappend_.rs`.
+/// root — e.g. `rust/tcl-dialect-tcl/src/lappend_.rs`.
 ///
-/// The stem follows the convention the registry's 1000-odd command files
-/// already keep: a namespace `::` is a **double** underscore, every other run
-/// of punctuation is a single one. `IP::ttl` is `ip__ttl.rs` and `ip_ttl` is
-/// `ip_ttl.rs` — both are real iRules commands, and collapsing the `::` to one
-/// underscore filed them at the same path, where the second silently replaced
-/// the first. Names that collide with a Rust keyword get the registry's
-/// trailing underscore (`lappend_.rs`).
+/// Tcllib package crates file namespace separators as single underscores.
+/// Other native surfaces use double underscores, so iRules' `IP::ttl`
+/// (`ip__ttl.rs`) and `ip_ttl` (`ip_ttl.rs`) retain distinct paths. A stem
+/// that collides with a Rust keyword receives a trailing underscore.
 #[must_use]
 pub fn suggested_path(name: &str, pack: &str) -> String {
     const KEYWORDS: &[&str] = &[
@@ -714,6 +710,11 @@ pub fn suggested_path(name: &str, pack: &str) -> String {
     // the separator's underscores, and a run of other punctuation would double
     // up into the `::` spelling — neither reads like the module names already
     // in the registry.
+    let separator = if pack.starts_with("tcllib:") {
+        "_"
+    } else {
+        "__"
+    };
     let mut stem = String::new();
     let mut chars = name.chars().peekable();
     while let Some(ch) = chars.next() {
@@ -721,8 +722,8 @@ pub fn suggested_path(name: &str, pack: &str) -> String {
             stem.extend(ch.to_lowercase());
         } else if ch == ':' && chars.peek() == Some(&':') {
             chars.next();
-            if !stem.ends_with("__") {
-                stem.push_str("__");
+            if !stem.ends_with(separator) {
+                stem.push_str(separator);
             }
         } else if !stem.ends_with('_') {
             stem.push('_');
@@ -738,7 +739,35 @@ pub fn suggested_path(name: &str, pack: &str) -> String {
     if KEYWORDS.contains(&stem.as_str()) {
         stem.push('_');
     }
-    format!("rust/tcl-registry/src/commands/{pack}/{stem}.rs")
+    format!("{}/{stem}.rs", pack_source_dir(pack))
+}
+
+/// Resolve a pack's authoring directory from the installed surface. Surface
+/// crates own their paths after the registry split, while the fallback keeps
+/// install-free studio helpers and old packs useful.
+pub(super) fn pack_source_dir(pack: &str) -> String {
+    tcl_registry::try_installed()
+        .and_then(|set| set.surface(pack))
+        .map_or_else(
+            || match pack {
+                "tcl" | "jim" => format!("rust/tcl-dialect-{pack}/src"),
+                _ => {
+                    let name = pack.strip_prefix("tcllib:").unwrap_or(pack);
+                    let stem = name
+                        .split(|ch: char| !ch.is_ascii_alphanumeric())
+                        .filter(|word| !word.is_empty())
+                        .map(str::to_ascii_lowercase)
+                        .collect::<Vec<_>>()
+                        .join("-");
+                    format!("rust/tcl-lib-{stem}/src")
+                }
+            },
+            |surface| surface.source_dir.to_owned(),
+        )
+}
+
+pub(super) fn pack_module_path(pack: &str) -> String {
+    format!("{}/lib.rs", pack_source_dir(pack))
 }
 
 #[cfg(test)]

@@ -67,7 +67,7 @@ test.
 
 ## Method
 
-Each library move used one script: `git mv` the module to `rust/<crate>/src` (its `mod.rs` becomes `lib.rs`), rewrite `crate::` to `tcl_registry::` and `$crate::commands::<m>::` to `$crate::`, point `source_dir` at the new path, write a rows-only `Cargo.toml` (`[lib] test = false`, `doctest = false`), drop the module and its `IN_TREE` row from the core, name the crate in `tcl-catalogue` (and as a `tcl-registry-it` dev-dependency), add it to the workspace, `rust-tests-package-paths.txt`, `python-engine-package-paths.txt`, `ci.yml`'s Python path filter and an `@exclude` row of `rust-test-binary-shards.tsv` (the nextest verifier needs a lib or bin harness per package), then refresh the host lockfiles (`cargo metadata --offline` in each). The module's tests go to `tcl-registry-it` (`it_2::<m>_surface`), rewritten against public API where they named a private item. Then `cargo test -p tcl-registry --lib` and `-p tcl-registry-it -p tcl-catalogue` are compared with the previous package's failure set; a new failure is a core test that read the moved rows.
+Each library move used one script: `git mv` the module to `rust/<crate>/src` (its `mod.rs` becomes `lib.rs`), rewrite `crate::` to `tcl_registry::`, `$crate::commands::<m>::` to `$crate::` and every other `$crate::` (a core path inside a macro body, as in `commands/tk/common.rs`) to `tcl_registry::`, point `source_dir` at the new path, move a `definer/<m>.rs` grammar in as `grammar.rs` (re-exported at the crate root, its readers re-pointed), write a rows-only `Cargo.toml` (`[lib] test = false`, `doctest = false`), drop the module and its `IN_TREE` row from the core, name the crate in `tcl-catalogue` (and as a `tcl-registry-it` dev-dependency), add it to the workspace, `rust-tests-package-paths.txt`, `python-engine-package-paths.txt`, `ci.yml`'s Python path filter and an `@exclude` row of `rust-test-binary-shards.tsv` (the nextest verifier needs a lib or bin harness per package), then refresh the host lockfiles (`cargo metadata --offline` in each). The module's tests, including any `cfg(test)` module that came with it (a `test = false` crate never runs one), go to `tcl-registry-it` (`it_2::<m>_surface`), rewritten against public API where they named a private item. Then `cargo test -p tcl-registry --lib` and `-p tcl-registry-it -p tcl-catalogue` are compared with the previous package's failure set; a new failure is a core test that read the moved rows.
 
 ## How the rebuild set is measured
 
@@ -93,7 +93,14 @@ literal arms against a pin of 0). That is the set every package must keep.
 | P3 | done, 2 December 2026: `tcl-lib-argparse`, `tcl-lib-ticklecharts`, `tcl-lib-thread`, each moved unchanged by `tools`-style extraction (no core visibility change). Their tests are in `tcl-registry-it` `it_2::{argparse,ticklecharts,thread}_surface`: argparse's through its public spec list instead of the private `spec()`; thread's `send_layout` test through the public argument contexts of `thread::send` (the private `SendLayout` is not observed). Two core unit tests that read these surfaces split: `model::declaration`'s argparse frame-effect assertion is in `argparse_surface`, and the native variable-writer census (with its `LEFT_POSSIBLY_UNSET` table) is a shipped-set test in `tcl-catalogue/tests/variable_writers.rs`. Failure sets equal P2's; gates as at the base. |
 | P4 | done, 2 December 2026, in two commits. First, the named-grammar lookup (see *Decisions*): `HookTable` has a `definition_body` family, the tcl, tcllib and itcl surfaces register their grammars, `tcl-spectcl` resolves `definition_body NAME` with `installed().native_hook`, and `tcl_spectcl::shipped_definition_bodies()` replaces the `SHIPPED_DEFINITION_BODIES` const. Second, `tcl-lib-itcl`, `tcl-lib-spectcl`, `tcl-lib-sslictcl`, each with its command module and its `definer/` grammar as `grammar.rs`. Widened for production code (the grammars are built from them): `definer`'s `METHOD_ROLES`, `CTOR_ROLES`, `BODY0_ROLES`, `INSTANCE_METHOD`, `TYPE_METHOD`, `CONSTRUCTOR`, `DESTRUCTOR`, `state`, `relation`, `declaring`, `setting`, `setting_word`, and `MemberSpec::{flat, all_refs, wrapper, optional_argument}`; P9 and P12's grammars use the same set. Tests: see plan item 499's P4 bullet; the six core tests of the earlier attempt that read `expect`'s rows go with P5. Failure sets of `tcl-registry --lib`, `tcl-registry-it`, `tcl-catalogue` and `tcl-spectcl --lib` equal the new base's. |
 | P5 | done, 2 December 2026: `tcl-lib-expect` (command module only; `CaseListSpec::EXPECT` is a constant on a core type and stays). Its six core tests are in `tcl-registry-it` `it_2::expect_surface` and `tcl-catalogue/tests/shipped_set.rs` (the C7 sweep, which also gets a `catalogue-callers` allow row). Failure sets equal the base's; gates 49 of 50 (`registry-axes` as at the base). |
-| P6–P13 | not started |
+| P6 | `tcl-lib-tk` owns the command surface and geometry manager rows. The geometry model stays in the registry core. Registry tests that read Tk rows run in `tcl-registry-it` and the dynamic resolver census runs in `tcl-catalogue`. |
+| P7 | `tcl-lib-iapps` owns iApps rows and metadata. `tcl-lib-tmsh` owns the shared rows and syntax and contributes the same descriptors to both layers. Neither crate links the BIG-IP schema or the other surface crate. The combined `it_2` shard passes 111 tests. |
+| P8 | `tcl-lib-irules` owns the iRules surface, event and profile rows, command-presence lists and native transfers. The registry reads typed surface hooks. Surface tests run in `tcl-registry-it` or `tcl-catalogue`. The seven remaining core failures and moved invocation-effect failure match the earlier baseline. The integration suite also reproduces the pre-extraction `ip_addr` evidence failure. |
+| P9 | `tcl-dialect-tcl` owns the Tcl command rows, hooks, TclOO grammars, closed evidence and standard Tcl data. Generic compiler and runtime consumers query the installed descriptors. Public cases run through the registry integration or catalogue suites, and core-only tests use explicit synthetic descriptors where needed. |
+| P10 | `tcl-dialect-jim` owns the Rust rows and the typed source-stock recipe. Two catalogue entries preserve existing same-name Tcl and Jim precedence. Jim’s SpecTcl roster stays with `tcl-spectcl`. The Jim unit suite passes all 10 tests and the integrated shard reproduces the recorded P9 failures. |
+| P11 | Ten `tcl-lib-*` crates own bundled Tcl library descriptors. Core script helpers and the C test harness have their own surfaces. The catalogue installs the individual surfaces, and xtask retains the stdlib group for its reports. The registry integration shard preserves the existing baseline. |
+| P12 | The catalogue installs 213 Tcllib package surfaces. Package descriptors, version trains, Snit and Clay grammars, native transfers and evidence tables follow their owners. The roster comparison preserves 1,644 Tcllib rows and six TclOO compatibility rows in `tcl-lib-oo-util`. Catalogue package tests pass 25/25. |
+| P13 | Removed the in-core command directory and the remaining test-only fallback. Studio exports use installed surface authoring directories. The retired-API scanner and nextest manifest proof pass. With fallback empty, all 849 core tests, 6 core doctests and 2 installation-contract tests pass. The Tcl fold oracle and 15 integration tests reproduce recorded failures. |
 
 ## Decisions
 
@@ -121,7 +128,7 @@ literal arms against a pin of 0). That is the set every package must keep.
   `rust/tcl-registry/src/commands/<pack>/` and names a shipped grammar as
   `crate::definer::<NAME>_GRAMMAR`. Both stop being true as packages leave;
   the design's studio row ("the installed set and `Surface::source_dir`")
-  covers it, to be done when the renderer is next touched or at P13.
+  covers it. P13 changed the renderer and the web export form to use surface IDs and authoring directories.
 - Upstream, not this item: `runtime/rust` does not build without libtommath
   (`obj/scalar_types.rs:404` names `crate::expr`, which is
   `cfg(have_tommath)`; from `efec6fc5c1`), so `cargo check --workspace` stops
@@ -129,6 +136,35 @@ literal arms against a pin of 0). That is the set every package must keep.
   `xtask-backing` name nothing P4 moved. `docs/generated/value-transfers.md`
   and `semantics-coverage.md` were stale for an upstream iRules row edit and
   are regenerated with P4.
+
+## The six harnesses not run at P3 (2 December 2026, at P5)
+
+Run once at `8a01b388ba` (P5 pushed) and at the base `75e28a6821`, each
+harness alone (`--no-fail-fast`, 4 threads, `RUST_MIN_STACK` 64 MiB,
+`TCL_LIBRARY` unset), and compared by test name:
+
+| Harness | Failing lines (head) | Only at head | Only at base |
+|---|---|---|---|
+| `tcl-lsp-db-it` | 56 | 1 | 0 |
+| `tcl-codegen-it` | 114 | 0 | 0 |
+| `tcl-vm-it` | 69 | 0 | 0 |
+| `tcl-lsp-core-it` | 1,370 (`core_units` 373, as 264a recorded) | 0 | 0 |
+| `tcl-compiler-it` | 1,587 | 2 | 1 |
+| `tcl-lsp-server-it` | 48 | 3 | 2 |
+
+None is 264's. `tcl-compiler-it`: `helper_returning_html_escape_suppresses_irule3001`
+is the base's `..._html_encode_...` renamed by `c9ed12bcab`, and
+`unit_p01::irule2002_drop_in_fix::non_mechanical_replacements_get_no_fix`
+expects `ip_addr`, a row `83ef5f7079` removed (BIG-IP 21.1 does not implement
+it). Rerun alone at head, `tcl-lsp-db-it`'s
+`dialect_seam::the_compilation_unit_sees_the_packs_commands` and
+`tcl-lsp-server-it`'s `bare_autoload_head_repeatedly_reaches_a_closed_library_definition`
+and `opened_workspace_symbols_use_live_text_1854` pass (load-dependent in the
+full run). `document_features::a_pack_declared_configuration_member_declares_no_method`
+fails alone at head and at `f44744ef63` (before P4), and at the base, alone,
+its twin `a_pack_declared_member_spelling_reaches_every_provider` fails
+instead: the two load packs with the same name and command into one process,
+and the second sees the first's grammar (item 556).
 
 ## Checks at the end of this session (2 December 2026, at P3)
 

@@ -43,4 +43,4 @@ This is a Rust source-consumer implementation contract. No native provider obser
 ## Evidence
 
 - [rust/tcl-registry/src/source_configuration_reference.rs](../../../../rust/tcl-registry/src/source_configuration_reference.rs)
-- [rust/tcl-registry/src/commands/irules/class.rs](../../../../rust/tcl-registry/src/commands/irules/class.rs)
+- [rust/tcl-lib-irules/src/class.rs](../../../../rust/tcl-lib-irules/src/class.rs)

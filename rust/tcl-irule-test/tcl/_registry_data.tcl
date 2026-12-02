@@ -6,7 +6,7 @@
 # The `tcl::mathop::{lt,le,gt,ge}` entries are the real Tcl 9.0+ TIP 461
 # operators. `tcl::mathop::{&&,||,@}` are not Tcl commands and must not be
 # reintroduced here -- see
-# rust/tcl-registry/src/commands/tcl/mathop_generated.rs for the operator
+# rust/tcl-dialect-tcl/src/mathop_generated.rs for the operator
 # set the registry actually declares. Entries beyond the mathop block have
 # not been checked against the registry.
 #

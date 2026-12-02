@@ -169,7 +169,7 @@ fn manufacturer_methods_round_trip_without_inventing_defaults() {
     let rendered = crate::render_rs::render(&draft);
     assert!(rendered.contains("manufacturer_methods: &["));
     assert!(rendered.contains("keyword: \"create\""));
-    assert!(rendered.contains("visibility: crate::definer::MemberVisibility::Unexported"));
+    assert!(rendered.contains("visibility: tcl_registry::definer::MemberVisibility::Unexported"));
     assert!(rendered.contains("definition_body_at: None"));
 }
 

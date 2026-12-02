@@ -67,9 +67,9 @@ EDITS: tuple[Edit, ...] = (
     Edit("lexer", "rust/tcl-syntax/src/glob.rs", "tcl-syntax", "f9694053"),
     Edit(
         "registry",
-        "rust/tcl-registry/src/commands/irules/active_members.rs",
-        "tcl-registry",
-        "f9694053",
+        "rust/tcl-lib-irules/src/active_members.rs",
+        "tcl-lib-irules",
+        "2f95b6ec",
     ),
     Edit(
         "analyser",

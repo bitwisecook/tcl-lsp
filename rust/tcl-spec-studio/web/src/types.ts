@@ -236,11 +236,8 @@ export interface StagedFile {
 /**
  * Which artefact one exported file is, from `pack_export`.
  *
- * `rs-mod` and `rs-mod-add` are the same render under the two ways it can be
- * applied: a whole `mod.rs` for a directory the registry does not ship, and
- * the lines to *add* to the one that is already there when it does. They are
- * two kinds rather than a flag because nothing about a drop-in file may read
- * the same as a patch to a populated one.
+ * `rs-mod` contains a complete surface crate `src/lib.rs`.
+ * `rs-mod-add` contains lines to add to an existing surface crate’s `src/lib.rs`.
  */
 export type ExportKind = "spectcl" | "rs" | "rs-mod" | "rs-mod-add" | "stub-file" | "stub-inline";
 
@@ -270,8 +267,8 @@ export interface ExportCollision {
 /**
  * Every artefact the pack produces, in one reply.
  *
- * `pack` is the document's own name (`mylib`), not the registry directory the
- * `.rs` files were rendered into — that is an argument to the call.
+ * `pack` holds the document's name (such as `mylib`). The caller supplies
+ * the Rust surface ID as a separate argument.
  */
 export interface PackExport {
   pack: string;

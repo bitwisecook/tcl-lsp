@@ -23,7 +23,7 @@
 //! answers are correct rather than faked — this metadata must be retained or
 //! the introspection answers cannot be computed.
 
-use tcl_registry::commands::tcl::JimInfoDialect;
+use tcl_registry::native_jim_info::JimInfoDialect;
 use tcl_runtime_api::Completion;
 
 use crate::command::completion_from_cmd_error;
@@ -244,7 +244,7 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 Err(error) => return crate::command::completion_from_cmd_error(vm, error),
             };
             match dispatch {
-                tcl_registry::commands::tcl::NativeJimInfoDispatch::Member {
+                tcl_registry::native_jim_info::NativeJimInfoDispatch::Member {
                     name,
                     arguments,
                     scope,
@@ -273,7 +273,7 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     }
                     (name, &args[arguments - 1..])
                 }
-                tcl_registry::commands::tcl::NativeJimInfoDispatch::Report(report) => {
+                tcl_registry::native_jim_info::NativeJimInfoDispatch::Report(report) => {
                     return native_jim::report(vm, protocol, report, &original);
                 }
             }

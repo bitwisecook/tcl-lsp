@@ -28,7 +28,7 @@
 //! actual installed workers independently of authored command availability.
 
 use std::sync::{Mutex, OnceLock};
-use tcl_registry::commands::tcl::JimInfoDialect;
+use tcl_registry::native_jim_info::JimInfoDialect;
 
 use tcl_dialect::DialectProfile;
 use tcl_dialect::model::SurfaceQuery;

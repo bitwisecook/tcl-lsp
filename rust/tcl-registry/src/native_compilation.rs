@@ -971,9 +971,6 @@ fn static_value_shape(shape: NativeCompilationWordShape) -> bool {
     literal_shape(shape) || shape == NativeCompilationWordShape::BackslashLiteral
 }
 
-#[cfg(test)]
-mod append_compilation_tests;
-
 fn literal_shape(shape: NativeCompilationWordShape) -> bool {
     matches!(
         shape,
@@ -984,23 +981,7 @@ fn literal_shape(shape: NativeCompilationWordShape) -> bool {
 }
 
 #[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod possible_capture_tests;
-
-#[cfg(test)]
 mod tailcall_tests;
-
-#[cfg(test)]
-mod native_command_currency_tests;
-
-#[cfg(test)]
-#[path = "native_compilation/namespace_which_tests.rs"]
-mod namespace_which_tests;
-
-#[cfg(test)]
-mod named_operand_layout_tests;
 
 #[cfg(test)]
 mod simple_word_split_tests;

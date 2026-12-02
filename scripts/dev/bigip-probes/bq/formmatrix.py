@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Plan Q15: the rule loader's event verdict per registry invocation form (not just per bare command).
 
-  formmatrix.py plan <out.json>      subcommand forms (multi-word instantiations of every synopsis) from rust/tcl-registry/src/commands/irules/*.rs, events accepted by the
+  formmatrix.py plan <out.json>      subcommand forms (multi-word instantiations of every synopsis) from rust/tcl-lib-irules/src/*.rs, events accepted by the
                                       21.1 loader (evidence/bigip/irule-event-set-21.1.md), bare verdicts from
                                       scripts/dev/bigip-probes/results/21.1-event-matrix.json
   formmatrix.py run <plan.json> <out.json>   load the chunks with `verify` through one tmsh process on the appliance
@@ -43,9 +43,7 @@ def instantiate(syn: str) -> str:
 
 def plan(out: str) -> None:
     forms = {}
-    for f in sorted(
-        glob.glob(str(ROOT / "rust/tcl-registry/src/commands/irules/*.rs"))
-    ):
+    for f in sorted(glob.glob(str(ROOT / "rust/tcl-lib-irules/src/*.rs"))):
         # Every synopsis: FormSpec rows and the per-subcommand rows. Only multi-word instantiations are kept; the
         # bare command of each is already in 21.1-event-matrix.json.
         for m in re.finditer(r'synopsis:\s*"((?:[^"\\]|\\.)*)"', open(f).read()):

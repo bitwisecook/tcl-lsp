@@ -103,6 +103,55 @@ pub fn resolve_class(input: &str, release: TclVersion) -> Result<&'static str, C
         .map(|i| classes[i])
 }
 
+/// Representation established by a successful class test.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MemberType {
+    /// A strict integer class establishes the integer representation.
+    Integer,
+    /// A strict double class establishes a numeric representation.
+    Numeric,
+    /// The dictionary class establishes the dictionary representation.
+    Dictionary,
+}
+
+/// The type every value a `string is` test accepts holds once it has: what
+/// the true edge of a branch on `[string is CLASS ?-strict? $x]` proves of
+/// `x` (`docs/design/compiler/value-transfers.md` § *Predicate refinement*),
+/// a type and never a value. `args` are the words after `is` — the class, as
+/// Tcl reads it with its abbreviations, the options, and the value last, as
+/// the literal fold reads them.
+///
+/// The test converts the value it accepts, so the type is the representation
+/// the value then holds (`tcl::unsupported::representation`, tclsh 8.6 to
+/// 9.1): an integer class (`integer`, `entier`, `wideinteger`) leaves an
+/// integer, `double` an integer or a double, so `Numeric`, each only under
+/// `-strict`, since without it the empty string, which none converts, passes
+/// every class; `dict` leaves a dictionary, the empty one included. `list`
+/// leaves the empty string a pure string, and `boolean`, `true` and `false`
+/// leave `0` and `1` integers, so neither proves a type, nor does a character
+/// class. `-failindex` writes a variable, and an option spelled any other way
+/// than `-strict` is one this reading does not decide, so either proves
+/// nothing.
+#[must_use]
+pub fn member_type(args: &[&str]) -> Option<MemberType> {
+    let (class, rest) = args.split_first()?;
+    let (_value, options) = rest.split_last()?;
+    let mut strict = false;
+    for option in options {
+        match *option {
+            "-strict" => strict = true,
+            _ => return None,
+        }
+    }
+    let class = resolve_class(class, TclVersion::V9_1).ok()?;
+    match class {
+        "integer" | "entier" | "wideinteger" if strict => Some(MemberType::Integer),
+        "double" if strict => Some(MemberType::Numeric),
+        "dict" => Some(MemberType::Dictionary),
+        _ => None,
+    }
+}
+
 /// The usage error `string is` raises for `args`, its words after `is`,
 /// where their count is wrong before the class is read: below two, or above
 /// five (`StringIsCmd` checks the count first).

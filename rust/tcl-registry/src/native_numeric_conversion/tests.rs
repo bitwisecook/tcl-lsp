@@ -17,11 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use crate::{
-    CommandRegistry, InvocationWord, InvocationWords,
-    native_compilation::NativeCompilationGuard,
-    runtime_expr_validation::{ExpressionPreparationProof, prepare_expression_witness},
-};
+use crate::runtime_expr_validation::{ExpressionPreparationProof, prepare_expression_witness};
 use tcl_native_model::InvocationDialect;
 use tcl_syntax::expr::parser::ExprParseContext;
 
@@ -42,8 +38,10 @@ const FIXTURES: [&str; 5] = [
 ];
 
 fn witness(profile: &str, source: &str) -> PreparedExpressionWitness {
-    let context = crate::model::ingress::static_context_for(profile);
-    let syntax = ExprParseContext::for_profile(context.commands().profile().unwrap());
+    let profile_spec = crate::model::ingress::resolve_known_environment(profile)
+        .unwrap()
+        .unit_profile();
+    let syntax = ExprParseContext::for_profile(profile_spec);
     let ExpressionPreparationProof::Prepared(witness) =
         prepare_expression_witness(source, &syntax, None)
     else {
@@ -104,120 +102,6 @@ fn expression_conversion_requires_the_actual_integer_numeric_branch() {
             );
         }
     }
-}
-
-#[test]
-fn index_conversion_keeps_grouped_objects_and_immediate_indices_separate() {
-    let registry = CommandRegistry::build_default();
-    for version in VERSIONS {
-        let dialect = InvocationDialect::for_version(version);
-        for (head, values, index) in [
-            (
-                "lindex",
-                vec![InvocationWord::Literal("a b"), InvocationWord::Dynamic],
-                1,
-            ),
-            (
-                "lrange",
-                vec![
-                    InvocationWord::Literal("a b"),
-                    InvocationWord::Dynamic,
-                    InvocationWord::Literal("1"),
-                ],
-                1,
-            ),
-        ] {
-            let words = InvocationWords::structured(InvocationWord::Literal(head), &values)
-                .with_dialect(dialect);
-            let facts = registry
-                .resolve_structured_invocation(words, dialect.authoring_query())
-                .resolved()
-                .unwrap()
-                .facts();
-            let production = facts
-                .integer_index_operand_conversion(
-                    words.arguments(),
-                    NativeCompilationSelection::Generic,
-                    index,
-                    NativeCompilationWordShape::Substituted,
-                )
-                .unwrap();
-            assert_eq!(production.requires_non_list_input(), head == "lindex");
-            assert_eq!(production.tcl_version(), version);
-            assert_eq!(
-                production
-                    .with_original_cache_class(NativeNumericOperandClass::Double)
-                    .category(),
-                TclType::Int,
-                "actual normal integer-index continuation is a separate stage"
-            );
-            let inline = NativeCompilationSelection::Inline {
-                operation: facts.operation,
-                guard: if version == TclVersion::V8_4 {
-                    NativeCompilationGuard::ChunkEntry
-                } else {
-                    NativeCompilationGuard::BeforeArguments
-                },
-            };
-            for shape in [
-                NativeCompilationWordShape::Literal,
-                NativeCompilationWordShape::BracedLiteral,
-                NativeCompilationWordShape::QuotedLiteral,
-                NativeCompilationWordShape::Opaque,
-            ] {
-                assert!(
-                    facts
-                        .integer_index_operand_conversion(words.arguments(), inline, index, shape)
-                        .is_none()
-                );
-            }
-            assert!(
-                facts
-                    .integer_index_operand_conversion(
-                        words.arguments(),
-                        NativeCompilationSelection::Unknown,
-                        index,
-                        NativeCompilationWordShape::Substituted
-                    )
-                    .is_none()
-            );
-            assert!(
-                facts
-                    .integer_index_operand_conversion(
-                        words.arguments(),
-                        NativeCompilationSelection::Generic,
-                        0,
-                        NativeCompilationWordShape::Substituted
-                    )
-                    .is_none()
-            );
-        }
-    }
-}
-
-#[test]
-fn jim_index_conversion_declines_c_numeric_operand_production() {
-    let registry = CommandRegistry::build_default();
-    let context = crate::model::ingress::static_context_for("jim");
-    let dialect = InvocationDialect::of_profile(context.commands().profile().unwrap());
-    let values = [InvocationWord::Literal("a b"), InvocationWord::Dynamic];
-    let words = InvocationWords::structured(InvocationWord::Literal("lindex"), &values)
-        .with_dialect(dialect);
-    let facts = registry
-        .resolve_structured_invocation(words, dialect.authoring_query())
-        .resolved()
-        .unwrap()
-        .facts();
-    assert!(
-        facts
-            .integer_index_operand_conversion(
-                words.arguments(),
-                NativeCompilationSelection::Generic,
-                1,
-                NativeCompilationWordShape::Substituted
-            )
-            .is_none()
-    );
 }
 
 #[test]

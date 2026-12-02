@@ -158,52 +158,6 @@ fn case_option_effects_preserve_the_selected_value_width() {
 use tcl_dialect::model::{Family, SurfaceQuery};
 
 use super::*;
-use crate::registry::CommandRegistry;
-
-#[test]
-fn byte_subcommand_resolution_retains_dialect_and_operand_boundaries() {
-    // Native proof: naming.selector.selected-byte-descriptor-lookup
-    // docs/design/analysis/name-resolution-proofs/selected-byte-descriptor-lookup.md
-    let registry = CommandRegistry::build_default();
-    let spec = registry.get("string").expect("registered string");
-    let old = Some(SurfaceQuery::core(Family::Tcl, "8.6"));
-    let current = Some(SurfaceQuery::core(Family::Tcl, "9.1"));
-    assert_eq!(
-        spec.resolve_subcommand_bytes_for_dialect(b"in", old)
-            .map(|s| s.name),
-        Some("index")
-    );
-    assert!(
-        spec.resolve_subcommand_bytes_for_dialect(b"insert", old)
-            .is_none()
-    );
-    assert!(
-        spec.resolve_subcommand_bytes_for_dialect(b"in", current)
-            .is_none()
-    );
-    assert_eq!(
-        spec.resolve_subcommand_bytes_for_dialect(b"insert", current)
-            .map(|s| s.name),
-        Some("insert")
-    );
-    for word in [
-        b"index\0tail".as_slice(),
-        b"index\xff",
-        b"\xc0\x80",
-        b"\xed\xa0\x80",
-    ] {
-        assert!(
-            spec.resolve_subcommand_bytes_for_dialect(word, current)
-                .is_none()
-        );
-    }
-    assert_eq!(
-        spec.resolve_subcommand_for_dialect("index", current)
-            .map(|s| s.name),
-        spec.resolve_subcommand_bytes_for_dialect(b"index", current)
-            .map(|s| s.name)
-    );
-}
 
 #[test]
 fn a_writer_declared_only_by_its_assigned_variable_index_must_say_how_it_writes() {
@@ -243,25 +197,6 @@ fn optional_trailing_placeholders_takes_the_trailing_run() {
     // A variadic tail is not a fixed slot list.
     assert_eq!(optional_trailing_placeholders("cmd ?arg ...?").len(), 0);
     assert_eq!(optional_trailing_placeholders("cmd ?...?").len(), 0);
-}
-
-#[test]
-fn optional_trailing_arg_names_narrows_with_the_dialect() {
-    let registry = CommandRegistry::build_default();
-    // The C Tcl row, selected by release: Jim has a row of its own.
-    let names = |release| {
-        let query = Some(SurfaceQuery::core(Family::Tcl, release));
-        registry
-            .get_for_surface("catch", query)
-            .expect("catch is a registry command")
-            .optional_trailing_arg_names(query, None)
-    };
-    // Tcl 8.5 onward documents `catch script ?resultVarName? ?optionsVarName?`.
-    assert_eq!(names("9.0"), vec!["resultVarName", "optionsVarName"]);
-    // Tcl 8.4's `catch script ?varName?` has no options dictionary, so a
-    // consumer running under that dialect never offers a word the release
-    // has no argument slot for.
-    assert_eq!(names("8.4"), vec!["varName"]);
 }
 
 // `FormSpec` lifecycle in the form-selection queries.

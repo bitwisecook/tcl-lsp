@@ -224,16 +224,13 @@ pub fn pack_catalogue(dialect: &str) -> Value {
 /// pressing Download is exactly the mechanical transcription the studio
 /// exists to remove.
 ///
-/// So the export is the pack: its `.tclspec` source, one `.rs` per command
-/// under `commands/<pack>/`, the `mod.rs` that declares and collects them
-/// (which a contributor otherwise writes by hand — see
-/// [`command-registry.md`](../../../docs/design/compiler/command-registry.md),
-/// "to add a command"), and the dialect stub in both spellings.
+/// The pack export includes its `.tclspec` source, one Rust module per
+/// command, a complete `src/lib.rs` for a new surface crate or additions to
+/// an existing crate's `src/lib.rs`, and the dialect stub in both spellings.
 ///
 /// The reply names the document's `speclib` and the dialect, lists the
-/// commands, and carries every file with the `kind` that says which surface
-/// reads it. `pack` is the registry directory, not the pack's name: it
-/// decides where the `.rs` files land and what the collector is called.
+/// commands, and includes each file's `kind`. The `pack` argument supplies
+/// the Rust surface ID, which determines the target paths and collector name.
 ///
 /// It also carries `collisions`: the paths two commands were both rendered to.
 /// [`render_rs::suggested_path`] keeps the registry's own spelling, so
@@ -283,7 +280,7 @@ pub fn pack_export_from(store: &store::PackStore, pack: &str, dialect: &str) -> 
     if !commands.is_empty() {
         // Naming a shipped directory is the ordinary case — a contribution to
         // `tcl` is a handful of commands added to hundreds — and a whole-file
-        // `mod.rs` offered for it is a drop-in that deletes the rest of the
+        // `lib.rs` offered for it is a drop-in that deletes the rest of the
         // pack. Rendered as an addition, it cannot be applied that way.
         let shipped = tcl_registry::installed()
             .surface(pack)
@@ -293,11 +290,7 @@ pub fn pack_export_from(store: &store::PackStore, pack: &str, dialect: &str) -> 
         } else {
             render_rs::ModuleForm::Whole
         };
-        let dir = shipped.map_or_else(
-            || format!("rust/tcl-registry/src/commands/{pack}"),
-            |surface| surface.source_dir.to_owned(),
-        );
-        let dir = format!("{dir}/mod.rs");
+        let dir = render_rs::pack_module_path(pack);
         files.push(json!({
             "kind": if shipped.is_some() { "rs-mod-add" } else { "rs-mod" },
             "path": if shipped.is_some() { format!("{dir}.additions") } else { dir },
@@ -356,7 +349,7 @@ fn live_commands(store: &store::PackStore) -> Vec<(String, draft::Draft)> {
 /// Every path more than one command renders to, with the commands that met
 /// there — `[]` for a pack whose stems are all distinct.
 ///
-/// The `mod.rs` can only declare such a module once, so a collision is a
+/// The surface crate can only declare such a module once, so a collision is a
 /// command the contribution would lose. Reporting it is the whole of the
 /// answer here: which of two names to change is the author's call, not one a
 /// renderer can make for them.

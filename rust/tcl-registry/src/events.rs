@@ -23,19 +23,16 @@
 //! and canonical firing order.
 
 use rustc_hash::{FxHashMap, FxHashSet};
-#[cfg(test)]
-use tcl_lexer::{LexerConfig, SourceSegmentationPurpose, Token};
 
 use crate::lifecycle::{Lifecycle, LifecycleState};
 use crate::side_effects::ConnectionSide;
 
 mod data_collection;
 mod event_order;
-mod event_props_table;
-mod flow_chains;
 mod top_level_declarations;
 mod when_handlers;
 
+use crate::irules_policy::irules_rows;
 pub use data_collection::{
     ASM_PAYLOAD, CACHE_PAYLOAD, CollectionReleaseRequirement, DIAMETER_PAYLOAD,
     DataCollectionAction, DataCollectionBootstrap, DataCollectionOperation, DataCollectionProtocol,
@@ -47,16 +44,16 @@ pub use data_collection::{
     XML_PAYLOAD,
 };
 use event_order::{master_order, once_per_connection, per_request};
-pub(crate) use event_props_table::event_props_table;
-use flow_chains::flow_chains;
+
+pub(crate) fn event_props_table() -> Vec<(&'static str, EventProps)> {
+    irules_rows().map_or_else(Vec::new, |rows| (rows.events)())
+}
 pub use top_level_declarations::{
     BIGIP_EVENT_HANDLER_PRIORITY, EventHandlerPriority, IRULES_EVENT_CLAUSES,
     IRULES_PRIORITY_CLAUSE, IRULES_TIMING_CLAUSE, IRULES_TIMING_SPELLINGS, IrulesCommandPlacement,
     IrulesDeclarationArguments, IrulesDeclarationSlot, IrulesExecutionContext,
     IrulesTopLevelDeclaration, IrulesTopLevelEffect, closed_braced_argument_words,
 };
-#[cfg(test)]
-pub(crate) use when_handlers::WrittenHeadResolver;
 pub use when_handlers::{
     CommandHeadResolver, scan_when_events,
     top_level_when_handler_candidates_with_registry_and_head_resolver, top_level_when_handlers,
@@ -223,7 +220,7 @@ impl EventProps {
     }
 
     /// Default: not side-specific, no transport, flow = true.
-    const DEFAULT: Self = Self {
+    pub const DEFAULT: Self = Self {
         client_side: false,
         server_side: false,
         command_side: ConnectionSide::None,
@@ -538,7 +535,7 @@ impl EventRegistry {
         Self {
             props,
             order: master_order(),
-            flow_chains: flow_chains(),
+            flow_chains: irules_rows().map_or_else(Vec::new, |rows| (rows.flows)()),
             once_per_connection: once_per_connection(),
             per_request: per_request(),
             descriptions: crate::event_descriptions::EVENT_DESCRIPTIONS
@@ -824,9 +821,3 @@ pub fn event_satisfies(
 }
 
 // Full static data — auto-generated.
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-mod original_event_source_config_tests;

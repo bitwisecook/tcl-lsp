@@ -59,17 +59,46 @@ struct Row {
 }
 
 /// The surfaces the matrix covers.
-const GROUPS: &[&str] = &["tcl", "stdlib", "tcllib", "tk", "expect", "irules", "iapps"];
+const GROUPS: &[&str] = &[
+    "tcl", "stdlib", "tcllib", "tk", "expect", "irules", "iapps", "jim",
+];
 
-fn groups() -> Vec<(&'static str, &'static [&'static CommandSpec])> {
+fn groups() -> Vec<(&'static str, Vec<&'static CommandSpec>)> {
     let installed = tcl_registry::installed();
     GROUPS
         .iter()
         .map(|&id| {
-            let surface = installed
-                .surface(id)
-                .unwrap_or_else(|| panic!("the {id} surface is installed"));
-            (surface.id, surface.specs())
+            if id == "tcllib" {
+                let specs = installed
+                    .surfaces()
+                    .iter()
+                    .filter(|surface| surface.id.starts_with("tcllib:"))
+                    .flat_map(|surface| surface.specs().iter().copied())
+                    .collect();
+                return (id, specs);
+            }
+            let ids: &[&str] = if id == "stdlib" {
+                &[
+                    "stdlib-core",
+                    "http",
+                    "msgcat",
+                    "platform",
+                    "safe",
+                    "tcltest",
+                    "test-harness",
+                    "cookiejar",
+                    "opt",
+                    "platform-shell",
+                ]
+            } else {
+                std::slice::from_ref(&id)
+            };
+            (
+                id,
+                ids.iter()
+                    .flat_map(|name| installed.specs_of(name).iter().copied())
+                    .collect(),
+            )
         })
         .collect()
 }

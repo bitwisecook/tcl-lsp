@@ -28,7 +28,7 @@ fn payload_roles(values: &[&str]) -> Vec<(u8, ArgRole)> {
 
 #[test]
 fn arbitrary_literal_hook_never_observes_a_computed_empty_placeholder() {
-    let mut registry = crate::CommandRegistry::build_default();
+    let mut registry = crate::CommandRegistry::from_surfaces(&[]);
     registry.insert(crate::CommandSpec {
         name: "payload-dependent-source-roles",
         arity: crate::Arity::any(),
@@ -68,26 +68,4 @@ fn arbitrary_literal_hook_never_observes_a_computed_empty_placeholder() {
         .unwrap();
     assert!(selected.arg_roles().is_none());
     assert!(!selected.authored_source_argument_roles().1);
-}
-
-#[test]
-fn existing_count_owned_roles_still_accept_unknown_operand_values() {
-    let registry = crate::CommandRegistry::build_default();
-    let values = [
-        crate::InvocationWord::Dynamic,
-        crate::InvocationWord::Literal("destination"),
-    ];
-    let selected = registry
-        .resolve_structured_invocation(
-            crate::InvocationWords::structured(crate::InvocationWord::Literal("lassign"), &values),
-            None,
-        )
-        .resolved()
-        .unwrap();
-    assert!(
-        selected
-            .arg_roles()
-            .unwrap()
-            .contains(&(1, ArgRole::VarWrite))
-    );
 }

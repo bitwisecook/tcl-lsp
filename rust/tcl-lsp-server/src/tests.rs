@@ -158,6 +158,7 @@ fn test_backend_state_over(
         signature_help_disabled_commands: Mutex::new(Vec::new()),
         spec_pack_paths: Mutex::new(Vec::new()),
         workspace_trust: Mutex::new(tcl_dialect::model::WorkspaceTrust::default()),
+        view_only_schemes: std::sync::Mutex::new(Vec::new()),
         spec_packs: Arc::new(Mutex::new(PublishedPackSet::default())),
         spec_pack_reload: Arc::new(Mutex::new(None)),
         studio_sources: Mutex::new(studio_source::StudioSources::default()),

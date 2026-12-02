@@ -45,11 +45,17 @@ fn every_shipped_namespaced_command_keeps_its_separator() {
             {
                 continue;
             }
+            let path = suggested_path(spec.name, pack.id);
+            let stem = path.rsplit('/').next().unwrap();
             assert!(
-                suggested_path(spec.name, pack.id).contains("__"),
-                "{} lost its namespace separator: {}",
-                spec.name,
-                suggested_path(spec.name, pack.id)
+                stem.contains('_'),
+                "{} lost its namespace separator: {path}",
+                spec.name
+            );
+            assert_eq!(
+                stem.contains("__"),
+                !pack.id.starts_with("tcllib:"),
+                "{path}"
             );
             checked += 1;
         }
@@ -97,11 +103,11 @@ fn no_two_shipped_irules_commands_propose_the_same_file() {
     }
     assert_eq!(
         suggested_path("IP::ttl", "irules"),
-        "rust/tcl-registry/src/commands/irules/ip__ttl.rs"
+        "rust/tcl-lib-irules/src/ip__ttl.rs"
     );
     assert_eq!(
         suggested_path("ip_ttl", "irules"),
-        "rust/tcl-registry/src/commands/irules/ip_ttl.rs"
+        "rust/tcl-lib-irules/src/ip_ttl.rs"
     );
 }
 
@@ -146,13 +152,13 @@ fn option_arity_hook_round_trips_once_supplied() {
     let mut filled = opts;
     for opt in &mut filled {
         if as_str(&opt["value"]["arity"]["kind"]) == "Hook" {
-            opt["value"]["arity"]["hook"] = json!("errorstack_value");
+            opt["value"]["arity"]["hook"] = json!("crate::hooks::errorstack_value");
         }
     }
     d.insert("options".into(), Value::Array(filled));
     let out = render(&d);
     assert!(
-        out.contains("arity: OptionArity::Hook(errorstack_value),"),
+        out.contains("arity: OptionArity::Hook(crate::hooks::errorstack_value),"),
         "supplied hook must render:\n{out}"
     );
     assert!(
@@ -169,7 +175,10 @@ fn original_abstract_grammar_rust_render_keeps_the_shared_named_descriptor() {
     let registry = tcl_registry::CommandRegistry::build_default();
     let seeded = draft::from_command_spec(registry.get("oo::abstract").unwrap());
     let rendered = render(&seeded);
-    assert!(rendered.contains("definition_body: Some(&crate::definer::TCLOO_ABSTRACT_GRAMMAR)"));
+    assert!(
+        rendered
+            .contains("definition_body: tcl_registry::definer::named_grammar(\"tcloo-abstract\")")
+    );
     assert!(rendered.contains("manufacturer_methods:"));
 }
 

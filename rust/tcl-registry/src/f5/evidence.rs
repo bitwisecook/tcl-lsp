@@ -28,7 +28,6 @@ mod resolution_contexts;
 use tcl_dialect::compare_versions;
 
 use crate::f5::execution_context::BigIpExecutionContext;
-use crate::irules_policy::{IRULES_COMPILER_REFUSED, IRULES_INTERPRETER_ABSENT};
 
 /// One appliance software build: the release train plus the build number
 /// under it (`21.1.0.1` build `0.0.26`).
@@ -379,13 +378,23 @@ impl EvidenceResolution {
     }
 }
 
+/// Every measured runtime observation in table order.
+pub fn embedded_runtime_evidence() -> impl Iterator<Item = &'static EmbeddedRuntimeEvidence> {
+    static RESOLUTION_CONTEXT_ROWS: std::sync::LazyLock<Vec<EmbeddedRuntimeEvidence>> =
+        std::sync::LazyLock::new(resolution_contexts::rows);
+    let command_presence =
+        crate::irules_policy::irules_rows().map_or(&[][..], |rows| (rows.command_presence)());
+    BASE_RUNTIME_EVIDENCE
+        .iter()
+        .chain(command_presence)
+        .chain(RESOLUTION_CONTEXT_ROWS.iter())
+}
+
 /// Every evidence row for `context`, in table order.
 pub fn evidence_for(
     context: BigIpExecutionContext,
 ) -> impl Iterator<Item = &'static EmbeddedRuntimeEvidence> {
-    EMBEDDED_RUNTIME_EVIDENCE
-        .iter()
-        .filter(move |row| row.context == context)
+    embedded_runtime_evidence().filter(move |row| row.context == context)
 }
 
 /// The **semantic** door: the fact measured in exactly this context on
@@ -400,8 +409,7 @@ pub fn measured_fact(
     build: BigIpBuild,
     kind: RuntimeFactKind,
 ) -> Option<&'static EmbeddedRuntimeEvidence> {
-    EMBEDDED_RUNTIME_EVIDENCE
-        .iter()
+    embedded_runtime_evidence()
         .find(|row| row.context == context && row.build == build && row.fact.kind() == kind)
 }
 
@@ -419,8 +427,7 @@ pub fn assistance_fact(
     requested_release: &'static str,
     kind: RuntimeFactKind,
 ) -> EvidenceResolution {
-    let mut candidates = EMBEDDED_RUNTIME_EVIDENCE
-        .iter()
+    let mut candidates = embedded_runtime_evidence()
         .filter(|row| row.context == context && row.fact.kind() == kind)
         .peekable();
     if candidates.peek().is_none() {
@@ -485,7 +492,6 @@ const fn appliance(probe_set: ProbeSetId, section: &'static str, e4: bool) -> Ev
 // document is exactly the failure mode F8 exists to prevent.
 const PARITY: EvidenceProvenance = appliance(ProbeSetId::CONTEXT_PARITY, "§4a", true);
 const FEATURES: EvidenceProvenance = appliance(ProbeSetId::RELEASE_FEATURES, "§4", false);
-const SURFACE: EvidenceProvenance = appliance(ProbeSetId::PROC_SEMANTICS, "§4b", false);
 const LAB: EvidenceProvenance = appliance(ProbeSetId::TRAFFIC_LAB, "§8", false);
 const HOST: EvidenceProvenance = EvidenceProvenance {
     source: EvidenceSource::HostBinary("/usr/bin/tclsh8.4"),
@@ -534,7 +540,7 @@ const fn surface(
 }
 
 use BigIpExecutionContext::{HostShellTcl, IAppImplementation, TmmIRule, TmshCliScript};
-use CommandPresence::{CompilerRefused, InterpreterAbsent, Present};
+use CommandPresence::Present;
 use DiscriminatorBehaviour::{BehavesAs84, FalsePass};
 
 /// The sixteen features that cleanly separate stock 8.4 from stock 8.5
@@ -581,7 +587,7 @@ const IRULE_MEASURED_DISCRIMINATORS: [(&str, DiscriminatorBehaviour); 4] = [
 /// over the contexts they were actually probed in. Adding a build means
 /// adding rows here; no consumer changes, because every lookup goes
 /// through [`measured_fact`] or [`assistance_fact`].
-pub static EMBEDDED_RUNTIME_EVIDENCE: std::sync::LazyLock<Vec<EmbeddedRuntimeEvidence>> =
+static BASE_RUNTIME_EVIDENCE: std::sync::LazyLock<Vec<EmbeddedRuntimeEvidence>> =
     std::sync::LazyLock::new(|| {
         let mut rows = vec![
             // TmmIRule (§4a).
@@ -721,19 +727,6 @@ pub static EMBEDDED_RUNTIME_EVIDENCE: std::sync::LazyLock<Vec<EmbeddedRuntimeEvi
                 .map(|&(feature, behaviour)| discriminator(TmmIRule, feature, behaviour, PARITY)),
         );
 
-        // §4b's two mechanisms, as per-command TMM surface facts.
-        rows.extend(
-            IRULES_INTERPRETER_ABSENT
-                .iter()
-                .map(|&command| surface(TmmIRule, command, InterpreterAbsent, SURFACE)),
-        );
-        rows.extend(
-            IRULES_COMPILER_REFUSED
-                .iter()
-                .map(|&command| surface(TmmIRule, command, CompilerRefused, SURFACE)),
-        );
-
-        rows.extend(resolution_contexts::rows());
         rows
     });
 
@@ -755,7 +748,7 @@ mod tests {
     #[test]
     fn evidence_rows_are_uniquely_keyed() {
         let mut seen = std::collections::HashSet::new();
-        for evidence in EMBEDDED_RUNTIME_EVIDENCE.iter() {
+        for evidence in embedded_runtime_evidence() {
             assert!(
                 seen.insert((evidence.context, evidence.build, evidence.fact.kind())),
                 "duplicate row for {} / {:?}",
@@ -804,7 +797,7 @@ mod tests {
         ));
 
         // Everything appliance-sourced in a BIG-IP context is proof.
-        for evidence in EMBEDDED_RUNTIME_EVIDENCE.iter() {
+        for evidence in embedded_runtime_evidence() {
             assert_eq!(
                 evidence.is_embedded_runtime_proof(),
                 evidence.context.is_appliance_hosted(),
@@ -963,48 +956,6 @@ mod tests {
     /// F4's concrete case: `exec` is absent in TMM and works in the other
     /// two F5 contexts, so a command fact must never be promoted across
     /// contexts.
-    #[test]
-    fn command_surface_facts_do_not_cross_contexts() {
-        let kind = RuntimeFactKind::CommandSurface("exec");
-        let build = BigIpBuild::MEASURED_21_1_0_1;
-        let presence = |context| match measured_fact(context, build, kind)
-            .unwrap_or_else(|| panic!("{context}: no exec row"))
-            .fact
-        {
-            RuntimeFact::CommandSurface { presence, .. } => presence,
-            other => panic!("{other:?}"),
-        };
-        assert_eq!(presence(TmmIRule), InterpreterAbsent);
-        assert_eq!(presence(TmshCliScript), Present);
-        assert_eq!(presence(IAppImplementation), Present);
-        assert_eq!(measured_fact(HostShellTcl, build, kind), None);
-
-        // The §4b split is complete for TMM: 16 + 15 command rows.
-        let absent = evidence_for(TmmIRule)
-            .filter(|row| {
-                matches!(
-                    row.fact,
-                    RuntimeFact::CommandSurface {
-                        presence: InterpreterAbsent,
-                        ..
-                    }
-                )
-            })
-            .count();
-        let refused = evidence_for(TmmIRule)
-            .filter(|row| {
-                matches!(
-                    row.fact,
-                    RuntimeFact::CommandSurface {
-                        presence: CompilerRefused,
-                        ..
-                    }
-                )
-            })
-            .count();
-        assert_eq!((absent, refused), (16, 15));
-    }
-
     /// §11's E4-conformance delta, as data: only the §4a rows are graded
     /// E4-conforming, so a consumer weighing evidence can tell a ratified
     /// row from a strong-but-non-conforming one. Re-running the other
@@ -1013,7 +964,7 @@ mod tests {
     fn the_e4_delta_is_recorded_per_row() {
         let mut conforming = 0;
         let mut non_conforming = 0;
-        for evidence in EMBEDDED_RUNTIME_EVIDENCE.iter() {
+        for evidence in embedded_runtime_evidence() {
             if evidence.provenance.e4_conforming {
                 assert_eq!(
                     evidence.provenance.section, "§4a",

@@ -58,7 +58,7 @@ mod original_name_operands;
 mod variable_mapping;
 
 use tcl_core_types::NameBytes;
-use tcl_registry::commands::tcl::TclOoPropertyKind;
+use tcl_registry::definer::TclOoPropertyKind;
 use tcl_runtime_api::{Code, Completion, NsId, OoId};
 
 use crate::command::{Command, Param};

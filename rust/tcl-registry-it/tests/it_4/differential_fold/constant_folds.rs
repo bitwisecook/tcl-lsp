@@ -645,7 +645,7 @@ fn binary_format_witnesses_match_every_release_on_path() {
 }
 
 /// The type `string is` proves of a value is the representation its test
-/// leaves it with (`tcl_registry::commands::tcl::string_is_member_type`),
+/// leaves it with (`tcl_registry::string_is::string_is_member_type`),
 /// read back with `tcl::unsupported::representation` under every release
 /// from 8.6 on path: each member a typed class accepts reads as that type —
 /// an integer class as `int`, or `bignum` past the wide range; `double` as
@@ -655,7 +655,7 @@ fn binary_format_witnesses_match_every_release_on_path() {
 #[test]
 fn a_string_is_type_is_the_representation_its_test_leaves() {
     use tcl_registry::TclType;
-    use tcl_registry::commands::tcl::string_is_member_type;
+    use tcl_registry::string_is::string_is_member_type;
     crate::install_surfaces();
     // (class, its option words, members, the first release with the class)
     let classes: [(&str, &[&str], &[&str], &str); 7] = [

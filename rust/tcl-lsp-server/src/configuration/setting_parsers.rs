@@ -189,6 +189,21 @@ pub(in super::super) fn settings_environment_kind_enabled(
 /// top-level key itself, from the editor's own state. Anything else is no
 /// statement: the state stays what it was, trusted when nothing was ever
 /// said.
+/// The `viewOnlySchemes` list a client states in `initializationOptions`,
+/// lower-cased. `file` and `untitled` are the workspace itself and are
+/// dropped, so a stray entry cannot take real files out of the index.
+pub(in super::super) fn view_only_schemes_in(payload: &serde_json::Value) -> Vec<String> {
+    payload
+        .get("viewOnlySchemes")
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(serde_json::Value::as_str)
+        .map(str::to_ascii_lowercase)
+        .filter(|scheme| scheme != "file" && scheme != "untitled")
+        .collect()
+}
+
 pub(in super::super) fn workspace_trust_in(
     payload: &serde_json::Value,
 ) -> Option<tcl_dialect::model::WorkspaceTrust> {

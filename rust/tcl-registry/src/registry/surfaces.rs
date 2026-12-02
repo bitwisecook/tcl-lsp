@@ -163,6 +163,26 @@ pub struct HookTable {
     /// `definition_body NAME`: the definer grammars a pack may name instead
     /// of spelling one out, by the name it writes (`tcloo`, `snit`, `itcl`).
     pub definition_body: &'static [(&'static str, &'static DefinitionBodyGrammar)],
+    /// Private implementation namespaces declared by this surface.
+    pub private_namespaces: &'static [crate::private_tcl_namespaces::PrivateTclNamespace],
+    /// The native Jim core's info operand table, independent of script forms.
+    pub native_jim_info: &'static [(&'static str, &'static [crate::SubCommand])],
+    /// Stock Jim source class recipe, when supplied by the installed surface.
+    pub jim_class_recipe: Option<&'static crate::definer::SourceJimClassRecipeData>,
+    /// Channel-driver option rows declared by this surface.
+    pub channel_options: &'static [crate::channel_options::ChannelOption],
+    /// Callback protocols supplied by a command surface.
+    pub channel_protocols: &'static [(
+        crate::channel_protocols::ChannelCallbackProtocol,
+        &'static [crate::channel_protocols::ChannelMethod],
+        crate::AppendedArity,
+    )],
+    /// Literal body of the Tcl info functions report on an open command table.
+    pub info_functions_script: Option<&'static [u8]>,
+    /// Fixed arity facts for the explicitly authored Tcl 8.4 function simulation.
+    pub authored_fixed_math_arity: Option<fn(&str) -> Option<usize>>,
+    /// Version trains and source evidence for an installed Tcllib package.
+    pub library: Option<&'static crate::model::TcllibModule>,
     /// The clause grammar the native `try` compiler
     /// ([`NativeCompilationGrammar::Try`]) walks.
     ///
@@ -173,6 +193,10 @@ pub struct HookTable {
     ///
     /// [`NativeCompilationGrammar::Conditional`]: crate::native_compilation::NativeCompilationGrammar::Conditional
     pub conditional: Option<&'static ConditionalClauseHooks>,
+    /// Implementations of direct evaluator routes owned by a surface.
+    pub native_transfer: Option<crate::value_transfer::NativeTransferLookup>,
+    /// Authored iRules event, profile and command policy rows.
+    pub irules: Option<&'static crate::irules_policy::IrulesRows>,
     /// The rows of the cross-editor static source display.
     pub static_display: Option<&'static StaticDisplayRecipe>,
 }
@@ -196,8 +220,18 @@ impl HookTable {
         evaluate: &[],
         facts: &[],
         definition_body: &[],
+        private_namespaces: &[],
+        native_jim_info: &[],
+        jim_class_recipe: None,
+        channel_options: &[],
+        channel_protocols: &[],
+        info_functions_script: None,
+        authored_fixed_math_arity: None,
+        library: None,
         try_clauses: None,
         conditional: None,
+        native_transfer: None,
+        irules: None,
         static_display: None,
     };
 }
@@ -302,6 +336,7 @@ impl Surface {
 pub struct SurfaceSet {
     surfaces: &'static [&'static Surface],
     universe: OnceLock<AllDialectCommandNames>,
+    libraries: OnceLock<FxHashMap<&'static str, &'static crate::model::TcllibModule>>,
     pack_by_identity: OnceLock<FxHashMap<usize, &'static str>>,
     packs_by_name: OnceLock<FxHashMap<&'static str, Vec<&'static str>>>,
     taint_sources: OnceLock<FxHashMap<&'static str, TaintColour>>,
@@ -322,6 +357,7 @@ impl SurfaceSet {
         Self {
             surfaces,
             universe: OnceLock::new(),
+            libraries: OnceLock::new(),
             pack_by_identity: OnceLock::new(),
             packs_by_name: OnceLock::new(),
             taint_sources: OnceLock::new(),
@@ -334,6 +370,20 @@ impl SurfaceSet {
     #[must_use]
     pub const fn surfaces(&self) -> &'static [&'static Surface] {
         self.surfaces
+    }
+
+    /// The package's installed identity and version trains.
+    pub(crate) fn library(&self, package: &str) -> Option<&'static crate::model::TcllibModule> {
+        self.libraries
+            .get_or_init(|| {
+                self.surfaces
+                    .iter()
+                    .filter_map(|surface| surface.hooks.library)
+                    .map(|module| (module.package, module))
+                    .collect()
+            })
+            .get(package)
+            .copied()
     }
 
     /// The surfaces every default build loads, in install order.
@@ -385,15 +435,24 @@ impl SurfaceSet {
             .collect()
     }
 
-    /// The installed surface that claims `layer`, and the specs it brings.
+    /// The installed surfaces that contribute to `layer`, in install order.
+    pub(crate) fn layers(
+        &self,
+        layer: SurfaceLayer,
+    ) -> impl Iterator<Item = (&'static Surface, &'static [&'static CommandSpec])> + '_ {
+        self.surfaces
+            .iter()
+            .filter_map(move |&surface| Some((surface, surface.specs_for_layer(layer)?)))
+    }
+
+    /// The first installed surface that claims `layer`, and the specs it
+    /// brings. Use the complete command registry when reading a layer.
     #[must_use]
     pub fn layer(
         &self,
         layer: SurfaceLayer,
     ) -> Option<(&'static Surface, &'static [&'static CommandSpec])> {
-        self.surfaces
-            .iter()
-            .find_map(|&surface| Some((surface, surface.specs_for_layer(layer)?)))
+        self.layers(layer).next()
     }
 
     /// The native implementation `id` names in `family`, from the first
@@ -651,9 +710,5 @@ pub fn installed() -> &'static SurfaceSet {
 #[cold]
 #[inline(never)]
 fn uninstalled_read() -> &'static SurfaceSet {
-    // This crate's own unit tests read the surfaces still in its tree.
-    #[cfg(test)]
-    return install(crate::commands::IN_TREE).unwrap_or_else(|conflict| panic!("{conflict}"));
-    #[cfg(not(test))]
     panic!("{NOT_INSTALLED}")
 }

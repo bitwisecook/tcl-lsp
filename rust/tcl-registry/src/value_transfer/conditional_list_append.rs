@@ -33,7 +33,8 @@ use super::{
     ResolvedSemantics, TargetId,
 };
 
-pub(crate) const CONDITIONAL_LIST_APPEND_LEGACY_EFFECTS: &[SideEffect] = &[SideEffect {
+/// Source-level mutation advertised for the Tcl list append method.
+pub const CONDITIONAL_LIST_APPEND_LEGACY_EFFECTS: &[SideEffect] = &[SideEffect {
     target: SideEffectTarget::Variable,
     reads: true,
     writes: true,
@@ -41,7 +42,7 @@ pub(crate) const CONDITIONAL_LIST_APPEND_LEGACY_EFFECTS: &[SideEffect] = &[SideE
 }];
 
 /// Exact existing stock traits shared with the registry declaration.
-pub(crate) const CONDITIONAL_LIST_APPEND_TRAITS: crate::Traits = crate::Traits::FRAMELESS_RUNTIME
+pub const CONDITIONAL_LIST_APPEND_TRAITS: crate::Traits = crate::Traits::FRAMELESS_RUNTIME
     .union(crate::Traits::NOT_PROC_FACTORY)
     .union(crate::Traits::BYTE_COMPILED)
     .union(crate::Traits::READS_BEFORE_WRITE)
@@ -290,6 +291,40 @@ mod tests {
     };
     use tcl_native_model::InvocationDialect;
 
+    fn fixture_registry(profile: &'static tcl_dialect::DialectProfile) -> CommandRegistry {
+        let mut registry = CommandRegistry::from_surfaces(&[]);
+        registry.set_profile(profile);
+        registry.insert(CommandSpec {
+            name: "lappend",
+            surface: Some(tcl_dialect::model::SpecSurface::ALL_TCL_AND_IRULES),
+            arity: crate::Arity::at_least(1),
+            traits: CONDITIONAL_LIST_APPEND_TRAITS,
+            arg_roles: &[(0, crate::ArgRole::VarWrite)],
+            assigns_variable_at: Some(0),
+            safe_on_uninit: Some(tcl_dialect::model::SpecSurface::ALL_TCL_AND_IRULES),
+            return_type: Some(TclType::List),
+            var_elements_effect: Some(crate::VarElementsEffect::AppendsListElements {
+                values_from: 1,
+            }),
+            lowering_hook: Some(LoweringHookId::AppendOrLappend),
+            native_lowering: Some(NativeLowering::CellReadModifyWrite(CellUpdate::ListAppend)),
+            codegen_hook: Some(crate::hooks::CodegenHookId::Lappend),
+            inferred_storage_type: Some(crate::side_effects::StorageType::List),
+            native_compilation: Some(crate::native_compilation::NativeCompilationSpec {
+                grammar: NativeCompilationGrammar::VariableAppend(NativeAppendKind::List),
+                operation: SemanticOperationId::StructuredLowering(LoweringHookId::AppendOrLappend),
+                body: NativeBodyCompilation::Inherit,
+            }),
+            successful_handler: Some(SuccessfulHandlerSpec::VariableOperands),
+            representation_effect: Some(crate::RepresentationEffect::copy_on_write_container(0, 2)),
+            side_effects: crate::knowledge::Knowledge::declared(
+                CONDITIONAL_LIST_APPEND_LEGACY_EFFECTS,
+            ),
+            ..CommandSpec::DEFAULT
+        });
+        registry
+    }
+
     const EXTRA_EFFECTS: &[SideEffect] = &[
         SideEffect {
             target: SideEffectTarget::Variable,
@@ -319,7 +354,7 @@ mod tests {
         change: SchemaChange,
     ) -> Option<ConditionalSourceListAppend> {
         let profile = crate::model::ingress::resolve_known_environment(environment)?.unit_profile();
-        let mut registry = CommandRegistry::build_default().project_for_profile(profile);
+        let mut registry = fixture_registry(profile);
         match change {
             SchemaChange::Shadow => {
                 let surface = registry.get("lappend")?.surface;
@@ -412,52 +447,6 @@ mod tests {
     }
 
     #[test]
-    fn nonempty_c_list_append_describes_only_the_target_container() {
-        for version in TclVersion::ALL {
-            for arguments in [&["out", "5"][..], &["out", "5", "2.5"][..]] {
-                let relation = selected_relation(
-                    version.dialect_profile_name(),
-                    arguments,
-                    SchemaChange::None,
-                )
-                .expect("selected ordinary nonempty C handler");
-                assert_eq!(relation.target(), TargetId(super::super::OperandId(0)));
-                assert_eq!(relation.appended_operand_count(), arguments.len() - 1);
-                let phase = relation.conditional_direct_phase();
-                assert_eq!(phase.current_target(), relation.target());
-                assert_eq!(phase.evaluated_value_operands(), 1..arguments.len());
-                assert!(phase.conditionally_preserves_lookup());
-                assert_eq!(relation.prior_representation_requirement(), TclType::List);
-                assert_eq!(relation.stored_representation(), TclType::List);
-                assert_eq!(relation.result_representation(), TclType::List);
-                for invalid in [b"{".as_slice(), b"\"", b"{x}tail"] {
-                    assert!(relation.definitely_rejects_literal(invalid));
-                }
-                for conditional in [b"".as_slice(), b"5", b"5 2.5", b"\xff{", b"{\0", b"\"\0"] {
-                    assert!(!relation.definitely_rejects_literal(conditional));
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn list_append_refuses_no_value_and_unaudited_profiles() {
-        for version in TclVersion::ALL {
-            assert!(
-                selected_relation(version.dialect_profile_name(), &["out"], SchemaChange::None)
-                    .is_none()
-            );
-            assert!(
-                selected_relation(version.dialect_profile_name(), &[], SchemaChange::None)
-                    .is_none()
-            );
-        }
-        for environment in ["jim", "tcl", "f5-irules", "tk"] {
-            assert!(selected_relation(environment, &["out", "5"], SchemaChange::None).is_none());
-        }
-    }
-
-    #[test]
     fn list_append_requires_the_raw_and_effective_selected_contract() {
         for change in [
             SchemaChange::Shadow,
@@ -473,87 +462,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn list_append_refuses_unknown_expansion_and_mismatched_input_policy() {
-        let profile = crate::model::ingress::resolve_known_environment("tcl9.0")
-            .unwrap()
-            .unit_profile();
-        let registry = CommandRegistry::build_default().project_for_profile(profile);
-        for last in [InvocationWord::Expanded, InvocationWord::Opaque] {
-            let words = [InvocationWord::Literal("out"), last];
-            let selected = registry.resolve_structured_invocation(
-                InvocationWords::from_arguments(
-                    InvocationWord::Literal("lappend"),
-                    InvocationArguments::structured(&words)
-                        .with_dialect(InvocationDialect::of_profile(profile)),
-                ),
-                Some(profile.surface_query()),
-            );
-            if let Some(selected) = selected.resolved() {
-                let input = LiteralInputs::new(
-                    selected.canonical_command,
-                    None,
-                    &["out", "5"],
-                    Some(profile),
-                );
-                assert!(
-                    selected
-                        .conditional_source_nonempty_list_append(&input)
-                        .is_none()
-                );
-            }
-        }
-        let words = [InvocationWord::Literal("out"), InvocationWord::Literal("5")];
-        let selected = registry
-            .resolve_structured_invocation(
-                InvocationWords::from_arguments(
-                    InvocationWord::Literal("lappend"),
-                    InvocationArguments::structured(&words)
-                        .with_dialect(InvocationDialect::of_profile(profile)),
-                ),
-                Some(profile.surface_query()),
-            )
-            .resolved()
-            .unwrap();
-        let mut changed_policy = InvocationDialect::of_profile(profile);
-        changed_policy.word_values.list = ListParse::Lenient;
-        let changed = registry
-            .resolve_structured_invocation(
-                InvocationWords::from_arguments(
-                    InvocationWord::Literal("lappend"),
-                    InvocationArguments::structured(&words).with_dialect(changed_policy),
-                ),
-                Some(profile.surface_query()),
-            )
-            .resolved()
-            .unwrap();
-        let input = LiteralInputs::new(
-            changed.canonical_command,
-            None,
-            &["out", "5"],
-            Some(profile),
-        );
-        assert!(
-            changed
-                .conditional_source_nonempty_list_append(&input)
-                .is_none()
-        );
-        for other in [
-            None,
-            Some(
-                crate::model::ingress::resolve_known_environment("tcl8.6")
-                    .unwrap()
-                    .unit_profile(),
-            ),
-        ] {
-            let input = LiteralInputs::new(selected.canonical_command, None, &["out", "5"], other);
-            assert!(
-                selected
-                    .conditional_source_nonempty_list_append(&input)
-                    .is_none()
-            );
-        }
-    }
     #[test]
     fn list_append_requires_raw_and_effective_stock_representation() {
         for version in TclVersion::ALL {
@@ -572,7 +480,7 @@ mod tests {
             let baseline = crate::RepresentationEffect::copy_on_write_container(0, 2);
             let extra = crate::RepresentationEffect::CoerceOrdinaryList { operand: 1 };
             for override_at in 0..3 {
-                let mut registry = CommandRegistry::build_default().project_for_profile(profile);
+                let mut registry = fixture_registry(profile);
                 let mut spec = registry.get("lappend").unwrap().clone();
                 assert_eq!(spec.representation_effect, Some(baseline));
                 if override_at != 1 {
@@ -639,7 +547,7 @@ mod tests {
                 .is_some()
             );
             for state_descriptor in [false, true] {
-                let mut registry = CommandRegistry::build_default().project_for_profile(profile);
+                let mut registry = fixture_registry(profile);
                 let mut spec = registry.get("lappend").unwrap().clone();
                 if state_descriptor {
                     spec.state_transitions =
@@ -726,7 +634,7 @@ mod tests {
             crate::Traits::DECLARES_NAMESPACE,
         ] {
             for override_at in 0..3 {
-                let mut registry = CommandRegistry::build_default().project_for_profile(profile);
+                let mut registry = fixture_registry(profile);
                 let mut spec = registry.get("lappend").unwrap().clone();
                 let original_traits = spec.traits;
                 assert!(!original_traits.intersects(extra));
@@ -777,7 +685,7 @@ mod tests {
             .unit_profile();
         let args = ["out", "5"];
         for frame in [true, false] {
-            let mut registry = CommandRegistry::build_default().project_for_profile(profile);
+            let mut registry = fixture_registry(profile);
             let mut spec = registry.get("lappend").unwrap().clone();
             if frame {
                 spec.frame_effect = Some(crate::frame_effect::FrameEffectSpec::UPVAR);
@@ -837,7 +745,7 @@ mod tests {
             Mutation::MissingHandler,
             Mutation::Handler,
         ] {
-            let mut registry = CommandRegistry::build_default().project_for_profile(profile);
+            let mut registry = fixture_registry(profile);
             let mut spec = registry.get("lappend").unwrap().clone();
             let stock_native = spec.native_compilation.unwrap();
             let stock_handler = spec.successful_handler;
@@ -893,29 +801,6 @@ mod tests {
                     .conditional_source_nonempty_list_append(&input)
                     .is_none(),
                 "{mutation:?}: altered raw execution hidden by effective stock contract"
-            );
-        }
-    }
-
-    #[test]
-    fn list_append_shared_stock_traits_keep_the_original_generic_bits() {
-        let original = crate::Traits::FRAMELESS_RUNTIME
-            | crate::Traits::NOT_PROC_FACTORY
-            | crate::Traits::BYTE_COMPILED
-            | crate::Traits::READS_BEFORE_WRITE
-            | crate::Traits::FIRST_ARG_VARNAME
-            | crate::Traits::UNCONDITIONAL_VARIABLE_WRITE;
-        assert_eq!(CONDITIONAL_LIST_APPEND_TRAITS, original);
-        for version in TclVersion::ALL {
-            let profile =
-                crate::model::ingress::resolve_known_environment(version.dialect_profile_name())
-                    .unwrap()
-                    .unit_profile();
-            let registry = CommandRegistry::build_default().project_for_profile(profile);
-            assert_eq!(
-                registry.get("lappend").unwrap().traits,
-                original,
-                "{version:?}"
             );
         }
     }

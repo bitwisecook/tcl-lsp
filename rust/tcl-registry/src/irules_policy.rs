@@ -52,15 +52,53 @@
 //! script widens the realm state (`tcl-compiler`'s
 //! `analyser::diagnostics::validity` / `analyser::commands`).
 
-/// Existing simulator exclusions for extensions supplied by its VM host.
-///
-/// These are authored simulator-surface policy, separate from both modern
-/// Tcl availability and the 31 measured stock-Tcl disabled builtins below.
-/// `tcl-vm` installs `alias` for its C9 host, while the checked simulator
-/// surface already excludes it from F5 user code. This data preserves that
-/// exclusion; it neither declares Tcl-family availability nor attests native
-/// implementation identity, invocation ownership, or an execution capability.
-pub const SIMULATOR_HOST_EXTENSION_EXCLUSIONS: &[&str] = &["::alias"];
+/// Per-surface iRules facts consumed by registry queries.
+#[derive(Debug)]
+pub struct IrulesRows {
+    /// Event property rows.
+    pub events: fn() -> Vec<(&'static str, crate::events::EventProps)>,
+    /// Modelled traffic flows.
+    pub flows: fn() -> Vec<crate::events::FlowChain>,
+    /// Profile graph rows.
+    pub profiles: fn() -> Vec<crate::profiles::ProfileSpec>,
+    /// Protocol namespace requirements.
+    pub protocol_namespaces: fn() -> Vec<crate::profiles::ProtocolNamespaceSpec>,
+    /// Event categories.
+    pub event_facts: &'static [crate::event_facts::EventFacts],
+    /// Commands missing in the interpreter.
+    pub interpreter_absent: &'static [&'static str],
+    /// Commands refused only by the rule loader.
+    pub compiler_refused: &'static [&'static str],
+    /// Host extensions excluded from the simulator.
+    pub simulator_host_extensions: &'static [&'static str],
+    /// Measured TMM command presence.
+    pub command_presence: fn() -> &'static [crate::f5::EmbeddedRuntimeEvidence],
+}
+
+pub(crate) fn irules_rows() -> Option<&'static IrulesRows> {
+    crate::try_installed()?
+        .surfaces()
+        .iter()
+        .find_map(|surface| surface.hooks.irules)
+}
+
+/// Measured commands missing from the TMM interpreter.
+#[must_use]
+pub fn interpreter_absent_commands() -> &'static [&'static str] {
+    irules_rows().map_or(&[], |rows| rows.interpreter_absent)
+}
+
+/// Measured commands refused only by the iRules compiler.
+#[must_use]
+pub fn compiler_refused_commands() -> &'static [&'static str] {
+    irules_rows().map_or(&[], |rows| rows.compiler_refused)
+}
+
+/// Host extensions excluded from the iRules simulator.
+#[must_use]
+pub fn simulator_host_extension_exclusions() -> &'static [&'static str] {
+    irules_rows().map_or(&[], |rows| rows.simulator_host_extensions)
+}
 
 /// Which of the two measured mechanisms keeps one stock builtin out of
 /// iRules source (§4b).
@@ -87,55 +125,13 @@ impl IrulesDisabledClass {
     }
 }
 
-/// The 16 commands **absent from TMM's interpreter** (measurements §4b:
-/// `invalid command name` even through `eval`).
-pub const IRULES_INTERPRETER_ABSENT: &[&str] = &[
-    "auto_execok",
-    "auto_import",
-    "auto_load",
-    "auto_qualify",
-    "cd",
-    "exec",
-    "exit",
-    "fconfigure",
-    "file",
-    "glob",
-    "load",
-    "open",
-    "pwd",
-    "socket",
-    "source",
-    "unknown",
-];
-
-/// The 15 commands **present in TMM's interpreter but refused by the rule
-/// compiler** at load (measurements §4b: reachable via `eval`; `rename`
-/// demonstrably works).
-pub const IRULES_COMPILER_REFUSED: &[&str] = &[
-    "eof",
-    "fblocked",
-    "fcopy",
-    "flush",
-    "gets",
-    "interp",
-    "namespace",
-    "package",
-    "pid",
-    "rename",
-    "seek",
-    "tell",
-    "time",
-    "update",
-    "vwait",
-];
-
 /// The mechanism that keeps `command` out of iRules source, or `None`
 /// when the command is not one of the 31 measured "disabled" builtins.
 #[must_use]
 pub fn irules_disabled_class(command: &str) -> Option<IrulesDisabledClass> {
-    if IRULES_INTERPRETER_ABSENT.contains(&command) {
+    if interpreter_absent_commands().contains(&command) {
         Some(IrulesDisabledClass::InterpreterAbsent)
-    } else if IRULES_COMPILER_REFUSED.contains(&command) {
+    } else if compiler_refused_commands().contains(&command) {
         Some(IrulesDisabledClass::CompilerRefused)
     } else {
         None
@@ -278,7 +274,6 @@ fn measured_utf8_source_outcome(source: &[u8]) -> Option<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tcl_dialect::model::{Family, SurfaceQuery, surface_admits};
 
     #[test]
     fn measured_loader_bytes_do_not_define_runtime_name_or_object_policy() {
@@ -299,7 +294,7 @@ mod tests {
             profile
                 .original_source_refusal(
                     b"when HTTP_REQUEST {set x {A\\
-B}}"
+    B}}"
                 )
                 .is_none()
         );
@@ -324,174 +319,5 @@ B}}"
             profile.original_source_refusal("when HTTP_REQUEST {set 😀 1}".as_bytes()),
             Some(MeasuredIrulesSourceRefusal::NonAsciiUnsupported)
         );
-    }
-
-    /// The §4b split is exact: 16 + 15 disjoint commands, together the
-    /// §5 31-command disabled list.
-    #[test]
-    fn the_split_is_sixteen_plus_fifteen_and_disjoint() {
-        assert_eq!(IRULES_INTERPRETER_ABSENT.len(), 16);
-        assert_eq!(IRULES_COMPILER_REFUSED.len(), 15);
-        for absent in IRULES_INTERPRETER_ABSENT {
-            assert!(
-                !IRULES_COMPILER_REFUSED.contains(absent),
-                "{absent} cannot be in both classes"
-            );
-        }
-        // The §5 disabled list, verbatim.
-        let disabled = [
-            "auto_execok",
-            "auto_import",
-            "auto_load",
-            "auto_qualify",
-            "cd",
-            "eof",
-            "exec",
-            "exit",
-            "fblocked",
-            "fconfigure",
-            "fcopy",
-            "file",
-            "flush",
-            "gets",
-            "glob",
-            "interp",
-            "load",
-            "namespace",
-            "open",
-            "package",
-            "pid",
-            "pwd",
-            "rename",
-            "seek",
-            "socket",
-            "source",
-            "tell",
-            "time",
-            "unknown",
-            "update",
-            "vwait",
-        ];
-        assert_eq!(disabled.len(), 31);
-        for command in disabled {
-            assert!(
-                irules_disabled_class(command).is_some(),
-                "{command} must classify"
-            );
-        }
-        assert_eq!(irules_disabled_class("set"), None);
-        assert_eq!(irules_disabled_class("HTTP::uri"), None);
-        assert_eq!(
-            irules_disabled_class("exec"),
-            Some(IrulesDisabledClass::InterpreterAbsent)
-        );
-        assert_eq!(
-            irules_disabled_class("rename"),
-            Some(IrulesDisabledClass::CompilerRefused)
-        );
-        assert!(IrulesDisabledClass::InterpreterAbsent.is_language_fact());
-        assert!(!IrulesDisabledClass::CompilerRefused.is_language_fact());
-    }
-
-    #[test]
-    fn explicit_runtime_phase_admits_only_the_measured_native_table() {
-        use tcl_dialect::model::InvocationRealm;
-        let context = crate::model::semantic::SemanticContext::for_environment("f5-irules");
-        let registry = context.commands();
-        let loader = context.context().authoring_query();
-        let runtime = loader.with_realm(InvocationRealm::InterpreterRuntime);
-        for &command in IRULES_COMPILER_REFUSED {
-            assert!(
-                registry.get_for_surface(command, Some(loader)).is_none(),
-                "{command}: loader"
-            );
-            assert!(
-                registry.get_for_surface(command, Some(runtime)).is_some(),
-                "{command}: runtime"
-            );
-            assert!(
-                context
-                    .context()
-                    .resolve_spec_in_realm(registry, command, InvocationRealm::InterpreterRuntime,)
-                    .is_some(),
-                "{command}: contextual runtime"
-            );
-            assert!(rule_loader_refuses(command, InvocationRealm::RuleLoader));
-            assert!(!rule_loader_refuses(
-                command,
-                InvocationRealm::InterpreterRuntime
-            ));
-        }
-        for command in IRULES_INTERPRETER_ABSENT
-            .iter()
-            .copied()
-            .chain(["lassign", "const"])
-        {
-            assert!(
-                registry.get_for_surface(command, Some(runtime)).is_none(),
-                "{command}: no ancestor donation"
-            );
-            assert!(
-                context
-                    .context()
-                    .resolve_spec_in_realm(registry, command, InvocationRealm::InterpreterRuntime,)
-                    .is_none(),
-                "{command}: contextual absence"
-            );
-        }
-        for command in ["set", "HTTP::uri"] {
-            assert!(
-                registry.get_for_surface(command, Some(loader)).is_some(),
-                "{command}: positive loader {loader:?}, rows {:?}",
-                registry
-                    .specs(command)
-                    .iter()
-                    .map(|spec| (spec.name, spec.surface, spec.supports_dialect(Some(loader))))
-                    .collect::<Vec<_>>()
-            );
-            assert!(
-                registry.get_for_surface(command, Some(runtime)).is_some(),
-                "{command}: positive runtime"
-            );
-        }
-        let dialect =
-            tcl_native_model::InvocationDialect::of_profile(context.commands().profile().unwrap());
-        let loader_table = registry.effective_semantics_for_dialect(dialect);
-        let runtime_table = registry
-            .effective_semantics_for_dialect_in_realm(dialect, InvocationRealm::InterpreterRuntime);
-        for &command in IRULES_COMPILER_REFUSED {
-            let name = tcl_syntax::naming::normalise_qualified_name(command);
-            assert!(
-                !loader_table.binding_names().contains(&name),
-                "{command}: source table"
-            );
-            assert!(
-                runtime_table.binding_names().contains(&name),
-                "{command}: physical table"
-            );
-        }
-        assert_eq!(runtime.with_realm(InvocationRealm::RuleLoader), loader);
-    }
-
-    /// Every classified command exists in the compiled universe as a Tcl spec
-    /// that does NOT carry an iRules row — the two lists refine the spec-level
-    /// exclusion, they never contradict it.
-    #[test]
-    fn the_classes_refine_the_spec_level_exclusion() {
-        let registry = crate::CommandRegistry::build_default();
-        for command in IRULES_INTERPRETER_ABSENT
-            .iter()
-            .chain(IRULES_COMPILER_REFUSED)
-        {
-            let specs = registry.specs(command);
-            assert!(!specs.is_empty(), "{command} must have a spec");
-            for spec in specs {
-                let gate = spec.surface.expect("stock builtins carry a gate");
-                assert!(
-                    !surface_admits(gate, Some(&SurfaceQuery::any_release(Family::F5Irules))),
-                    "{command} must not carry the IRULES bit"
-                );
-            }
-        }
     }
 }

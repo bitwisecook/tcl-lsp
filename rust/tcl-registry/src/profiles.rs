@@ -28,11 +28,7 @@ use crate::relation::{
     Relation, RelationFactSource, RelationMode, RelationTermKind, TermHolds, closure_over,
 };
 
-mod profile_table;
-mod protocol_namespace_table;
-
-use profile_table::profile_specs;
-use protocol_namespace_table::protocol_namespace_specs;
+use crate::irules_policy::irules_rows;
 
 /// One operand of a [`ProfileRelation`] — a `BIG-IP` profile *type* name.
 ///
@@ -121,7 +117,7 @@ impl ProfileSpec {
     /// Base for the table literals: no explicit version knowledge, so
     /// both bounds inherit the axis baseline. Identity fields are
     /// placeholders — every literal overrides them.
-    const DEFAULT: Self = Self {
+    pub const DEFAULT: Self = Self {
         name: "",
         layer: "",
         side: "",
@@ -217,11 +213,14 @@ impl ProfileRegistry {
     #[must_use]
     pub fn build() -> Self {
         let mut profiles = FxHashMap::default();
-        for spec in profile_specs() {
+        for spec in irules_rows().into_iter().flat_map(|rows| (rows.profiles)()) {
             profiles.insert(spec.name, spec);
         }
         let mut namespaces = FxHashMap::default();
-        for spec in protocol_namespace_specs() {
+        for spec in irules_rows()
+            .into_iter()
+            .flat_map(|rows| (rows.protocol_namespaces)())
+        {
             namespaces.insert(spec.prefix, spec);
         }
         Self {
@@ -562,6 +561,3 @@ fn modification_specs() -> Vec<StackModification> {
         },
     ]
 }
-
-#[cfg(test)]
-mod tests;

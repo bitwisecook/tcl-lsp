@@ -250,35 +250,4 @@ mod tests {
             }
         }
     }
-
-    #[test]
-    fn actual_trim_registration_keeps_jim_and_missing_engine_hooks_separate() {
-        use crate::model::ingress::resolve_environment;
-        use tcl_native_model::InvocationDialect;
-        for engine in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-            let environment = resolve_environment(engine);
-            let profile = environment.unit_profile();
-            let registry = crate::model::ingress::static_context_for_profile(profile).commands();
-            let dialect = InvocationDialect::of_profile(profile);
-            for operation in [
-                NativeStringTrimOperation::Both,
-                NativeStringTrimOperation::Left,
-                NativeStringTrimOperation::Right,
-            ] {
-                let spec = registry
-                    .native_compilation_for_registration(operation.lookup().slot, dialect)
-                    .expect("actual stock private trim registration");
-                assert_eq!(
-                    spec.compiler_hook_presence(dialect),
-                    Some(engine != "tcl8.5")
-                );
-                assert_eq!(
-                    spec.compiler_hook_presence(InvocationDialect::of_profile(
-                        resolve_environment("jim").unit_profile()
-                    )),
-                    Some(false)
-                );
-            }
-        }
-    }
 }

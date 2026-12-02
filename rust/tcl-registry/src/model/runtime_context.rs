@@ -260,6 +260,7 @@ mod tests {
 
     #[test]
     fn a_profiles_context_is_its_environments_own_point() {
+        crate::install(&[]).expect("empty generation test surface set installs");
         for profile in every_profile() {
             let environment = resolve_environment(profile.name);
             let context = runtime_context_for_profile(profile);
@@ -289,6 +290,7 @@ mod tests {
 
     #[test]
     fn a_profiles_context_pins_back_to_that_profile() {
+        crate::install(&[]).expect("empty generation test surface set installs");
         for profile in every_profile() {
             let pinned = pin(&runtime_context_for_profile(profile)).unwrap_or_else(|error| {
                 panic!("{} did not pin: {error}", profile.name);
@@ -304,6 +306,7 @@ mod tests {
 
     #[test]
     fn a_context_the_ingress_disagrees_with_is_not_pinned() {
+        crate::install(&[]).expect("empty generation test surface set installs");
         let context = runtime_context_for_profile(DialectProfile::find("tcl8.6").unwrap());
         let edit = |edit: fn(&mut RuntimeContext)| {
             let mut context = context.clone();
@@ -335,6 +338,7 @@ mod tests {
     #[test]
     fn an_overlay_nothing_installed_is_an_error_and_not_the_plain_generation() {
         const OVERLAY: u64 = 0x0C0_1701;
+        crate::install(&[]).expect("empty generation test surface set installs");
         let profile = DialectProfile::find("tcl9.0").unwrap();
         let mut context = runtime_context_for_profile(profile);
         context.overlay_generation = OVERLAY;
@@ -352,12 +356,13 @@ mod tests {
     #[test]
     fn an_installed_overlay_is_pinned_and_held() {
         const OVERLAY: u64 = 0x0C0_1702;
+        crate::install(&[]).expect("empty generation test surface set installs");
         let profile = DialectProfile::find("tcl9.0").unwrap();
         let installed = crate::registry_for_profile_with_overlay(profile, OVERLAY, |registry| {
-            let mut custom = registry.get("llength").expect("llength spec").clone();
-            custom.name = "overlay::length";
-            custom.surface = None;
-            registry.insert(custom);
+            registry.insert(crate::CommandSpec {
+                name: "overlay::length",
+                ..crate::CommandSpec::DEFAULT
+            });
         });
         let mut context = runtime_context_for_profile(profile);
         context.overlay_generation = OVERLAY;
@@ -378,6 +383,7 @@ mod tests {
 
     #[test]
     fn a_pin_states_its_context_and_the_facts_it_holds_as_an_artefact_would() {
+        crate::install(&[]).expect("empty generation test surface set installs");
         let profile = DialectProfile::find("tcl8.6").unwrap();
         let mut pin = PinnedContext::for_profile(profile);
         let bare = pin.context.identity(&[], intrinsic_table_hash());
@@ -402,6 +408,7 @@ mod tests {
 
     #[test]
     fn the_package_floors_a_context_carries_are_the_hosts_statement() {
+        crate::install(&[]).expect("empty generation test surface set installs");
         let profile = DialectProfile::find("tcl8.6").unwrap();
         let mut context = runtime_context_for_profile(profile);
         context.packages = vec![("vendor".to_owned(), "2.1".to_owned())];

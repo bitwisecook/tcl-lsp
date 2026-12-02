@@ -27,7 +27,7 @@ use crate::command::Param;
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 use std::collections::BTreeSet;
-use tcl_registry::commands::tcl::{
+use tcl_registry::native_tcloo_info::{
     InfoOoEnsembleKind, InfoOoPropertiesOption, info_oo_subcommands,
     resolve_info_oo_properties_option_original,
 };

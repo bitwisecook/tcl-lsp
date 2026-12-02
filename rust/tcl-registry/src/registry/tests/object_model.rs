@@ -72,7 +72,7 @@ fn instance_method_walks_superclasses_breadth_first() {
         method_prefix_matching: PrefixMatching::Strict,
     };
 
-    let mut reg = CommandRegistry::build_default();
+    let mut reg = CommandRegistry::from_surfaces(&[]);
     for oc in [&DIAMOND, &LEFT, &RIGHT, &BASE] {
         reg.insert(CommandSpec {
             name: oc.class_name,
@@ -108,7 +108,7 @@ fn instance_method_at_honours_explicit_package_and_dialect_gates() {
         method_prefix_matching: PrefixMatching::Strict,
     };
 
-    let mut reg = CommandRegistry::build_default();
+    let mut reg = CommandRegistry::from_surfaces(&[]);
     reg.insert(CommandSpec {
         name: CLASS.class_name,
         required_package: Some("Demo"),
@@ -145,60 +145,5 @@ fn instance_method_at_honours_explicit_package_and_dialect_gates() {
         )
         .is_some(),
         "both registry-declared availability axes admit the method"
-    );
-}
-
-#[test]
-fn native_root_factory_descriptor_uses_actual_axes() {
-    let older_profile = tcl_dialect::DialectProfile::find("tcl8.4").unwrap();
-    let mut registry = CommandRegistry::build_default();
-    registry.set_profile(older_profile);
-    for (version, admitted) in [
-        (tcl_dialect::TclVersion::V8_4, false),
-        (tcl_dialect::TclVersion::V8_6, true),
-        (tcl_dialect::TclVersion::V9_0, true),
-        (tcl_dialect::TclVersion::V9_1, true),
-    ] {
-        assert_eq!(
-            registry
-                .native_default_construction_grammar(
-                    "oo::class",
-                    tcl_native_model::InvocationDialect::for_version(version),
-                    tcl_dialect::model::InvocationRealm::RuleLoader,
-                )
-                .is_some(),
-            admitted,
-            "the editor's older profile cannot replace the actual factory release",
-        );
-    }
-    assert!(registry.default_construction_grammar("oo::class").is_none());
-    let physically_projected = CommandRegistry::build_default().project_for_profile(older_profile);
-    for version in [
-        tcl_dialect::TclVersion::V8_6,
-        tcl_dialect::TclVersion::V9_0,
-        tcl_dialect::TclVersion::V9_1,
-    ] {
-        assert!(
-            physically_projected
-                .native_default_construction_grammar(
-                    "oo::class",
-                    tcl_native_model::InvocationDialect::for_version(version),
-                    tcl_dialect::model::InvocationRealm::RuleLoader,
-                )
-                .is_none(),
-            "actual axes cannot restore metadata removed by physical projection"
-        );
-    }
-    let jim = tcl_native_model::InvocationDialect::of_point(
-        tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
-    );
-    assert!(
-        registry
-            .native_default_construction_grammar(
-                "oo::class",
-                jim,
-                tcl_dialect::model::InvocationRealm::RuleLoader,
-            )
-            .is_none()
     );
 }

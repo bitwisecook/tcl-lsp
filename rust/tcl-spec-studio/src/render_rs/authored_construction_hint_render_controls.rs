@@ -19,8 +19,33 @@
 use super::*;
 
 #[test]
-fn actual_shipped_descriptor_survives_studio_projection_and_rust_source_rendering() {
-    let value = crate::draft::definition_body_block(&tcl_registry::definer::SNIT_GRAMMAR);
+fn construction_hint_survives_studio_projection_and_rust_source_rendering() {
+    use tcl_registry::definer::{
+        BareWordConstructionSourceHint, DefinerFamily, DefinitionBodyGrammar, SNIT_PROFILE,
+    };
+    let grammar = DefinitionBodyGrammar {
+        family: DefinerFamily::Snit,
+        profile: SNIT_PROFILE,
+        members: &[],
+        implicit_vars: &[],
+        implicit_receiver_vars: &[],
+        member_body_namespace_path: &[],
+        builtin_type_methods: &[],
+        builtin_object_methods: &[],
+        builtin_terminating_methods: &[],
+        member_body_commands: &[],
+        bare_word_construction: true,
+        bare_word_construction_hint: None,
+        bare_word_construction_source_hint: Some(BareWordConstructionSourceHint {
+            values: &["%AUTO%"],
+            prefixes: &["."],
+        }),
+        dynamic_method_dispatch: false,
+        manufacturers: &[],
+        unknown_dispatch_method: None,
+        property_accessor_methods: &[],
+    };
+    let value = crate::draft::definition_body_block(&grammar);
     assert_eq!(
         value["bare_word_construction_source_hint"]["values"],
         serde_json::json!(["%AUTO%"])
@@ -31,7 +56,7 @@ fn actual_shipped_descriptor_survives_studio_projection_and_rust_source_renderin
     );
     let rendered = definition_body_expr(&value, "").unwrap();
     assert!(rendered.contains(
-        "bare_word_construction_source_hint: Some(crate::definer::BareWordConstructionSourceHint"
+        "bare_word_construction_source_hint: Some(tcl_registry::definer::BareWordConstructionSourceHint"
     ));
     assert!(rendered.contains("values: &[\"%AUTO%\"]"));
     assert!(rendered.contains("prefixes: &[\".\"]"));

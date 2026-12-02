@@ -1043,7 +1043,7 @@ fn cmd_fconfigure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     match rest {
         [] => ok(Value::string(config_list(version, &id, config))),
         [opt] => {
-            let option = match tcl_registry::commands::tcl::resolve_fconfigure_option(
+            let option = match tcl_registry::native_channel_options::resolve_fconfigure_option(
                 vm.dialect_profile(),
                 &opt.to_str(),
             ) {
@@ -1054,7 +1054,7 @@ fn cmd_fconfigure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         }
         values if values.len() % 2 == 0 => {
             for pair in values.as_chunks::<2>().0 {
-                let option = match tcl_registry::commands::tcl::resolve_fconfigure_option(
+                let option = match tcl_registry::native_channel_options::resolve_fconfigure_option(
                     vm.dialect_profile(),
                     &pair[0].to_str(),
                 ) {

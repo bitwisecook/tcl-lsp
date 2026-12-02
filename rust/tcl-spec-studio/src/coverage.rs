@@ -136,8 +136,8 @@ const fn f(name: &'static str, surface: Surface) -> Field {
 
 /// The reason a `&'static` descriptor reference is not editable field by field.
 const NAMED_CONSTANT: &str = "the studio edits the whole descriptor as one Rust expression naming a shared \
-     registry constant (`Some(&definer::SNIT_GRAMMAR)`); authoring a new one is an edit \
-     to the registry module that owns it, not a form field";
+     registry constant; authoring a new one is an edit to the surface that owns it, \
+     not a form field";
 
 // CommandSpec
 
