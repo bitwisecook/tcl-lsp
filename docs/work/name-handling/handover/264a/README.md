@@ -1,5 +1,7 @@
 # Item 264a: end-of-stage pass run, 2 December 2026 (paused 28 November, resumed 1 December)
 
+**[completed]** Status, 2 December 2026: the follow-ups are done or filed (items 500–534 and 548–551); `registry-axes` is the only gate still failing, and it predates 264a. `core_units` (`cargo test -p tcl-lsp-core-it --test core_units`, 4 threads, `TCL_LIBRARY` unset, `RUST_MIN_STACK` 64 MiB because `minify::deeply_nested_if_survives_minify` overflows the default test stack in both trees) fails the same 373 tests at 47f3ef62c5 and at fef26f85e2, with no test failing only at the later commit; the split and the 548/549 edits regressed nothing, and the pre-existing failures are not 264a's.
+
 The owner paused 264a on 28 November and resumed it on 1 December. The compiler side is now finished: `tcl-compiler`, `tcl-codegen` and `tcl-vm` have no registry-reading unit tests left, and the `264a-wip` patches have all landed and been deleted. What follows records how it was done, the bugs it found, and what is left: confirming the LSP side and the end-of-stage pass.
 
 ## End-of-stage pass, 2 December 2026
