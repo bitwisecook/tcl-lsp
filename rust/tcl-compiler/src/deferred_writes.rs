@@ -73,6 +73,7 @@ use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::ir::{DeferredWrites, Module, Script, Statement, WordExpr};
 use crate::ir_helpers::{CommandWord, evaluated_command_substitutions, tokenise_command_words};
 use crate::registry_invocation::EffectiveInvocationWord;
+use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 
 /// The names the callback scripts of `module` write, destroy or bind.
 ///
@@ -86,6 +87,7 @@ pub(crate) fn scan_module(module: &Module, registry: &CommandRegistry) -> Deferr
         module,
         registry,
         config: LexerConfig::for_profile(registry.profile()),
+        var_refs: VarReferenceScanner::for_registry(VarScanOptions::default(), registry),
         procedure_writes: OnceCell::new(),
         bindings: OnceCell::new(),
         out: DeferredWrites::default(),
@@ -158,6 +160,7 @@ struct Scan<'r> {
     module: &'r Module,
     registry: &'r CommandRegistry,
     config: LexerConfig,
+    var_refs: VarReferenceScanner,
     /// What each procedure of the module writes in the global frame, taken
     /// the first time a callback names one.
     procedure_writes: OnceCell<HashMap<String, GlobalWriteInfo>>,
@@ -448,6 +451,10 @@ impl Scan<'_> {
             self.out.any = true;
             return;
         }
+        let reads = self.var_refs.scan_script(text, self.registry);
+        self.out
+            .reads
+            .extend(reads.iter().map(String::as_str).map(Self::read_base));
         for words in tokenise_command_words(text, self.config) {
             self.command(&words, depth);
         }
@@ -490,6 +497,17 @@ impl Scan<'_> {
         let inputs: Vec<InvocationWord<'_>> = args.iter().map(Arg::registry_word).collect();
         self.variable_targets(head, args, &spellings, &inputs);
         self.aliases(head, &inputs);
+        for index in self
+            .registry
+            .arg_indices_for_role(head, &spellings, ArgRole::Expr)
+        {
+            if let Some(Arg::Literal(expr)) = args.get(index) {
+                let reads = self.var_refs.scan_word(expr, self.registry);
+                self.out
+                    .reads
+                    .extend(reads.iter().map(String::as_str).map(Self::read_base));
+            }
+        }
         // A definition's body runs in a frame of its own, whose plain names
         // are its locals; anything else in this script runs where it does, and
         // a callback it stores runs later, read as a registration is.
@@ -579,6 +597,12 @@ impl Scan<'_> {
                 own_frame_global_writes(body, self.registry, bindings, &namespace, procedures);
             self.out.any |= info.opaque_global_frame;
             names.extend(info.names);
+            self.out.reads.extend(
+                info.observed
+                    .iter()
+                    .map(String::as_str)
+                    .map(Self::read_base),
+            );
         }
         for name in &names {
             self.note(name);
@@ -633,6 +657,12 @@ impl Scan<'_> {
             return;
         };
         self.out.any |= info.opaque_global_frame;
+        self.out.reads.extend(
+            info.observed
+                .iter()
+                .map(String::as_str)
+                .map(Self::read_base),
+        );
         let names = info.names.clone();
         for name in &names {
             self.note(name);
@@ -689,6 +719,21 @@ impl Scan<'_> {
             self.note(name);
         }
         self.out.any |= projection.opaque_variable_frame;
+        let reads = self
+            .registry
+            .variable_read_projection(InvocationWords::structured(
+                InvocationWord::Literal(head),
+                inputs,
+            ));
+        self.out.reads_any |= reads.opaque_variable_frame;
+        self.out.reads.extend(
+            reads
+                .literal_names
+                .iter()
+                .chain(&projection.read_before_write_names)
+                .map(String::as_str)
+                .map(Self::read_base),
+        );
         for index in self
             .registry
             .arg_indices_for_role(head, spellings, ArgRole::LoopVarList)
@@ -739,6 +784,11 @@ impl Scan<'_> {
             TransitionSubject::Literal(name) => self.note(name),
             TransitionSubject::Unknown { .. } => self.out.any = true,
         }
+    }
+
+    fn read_base(name: &str) -> String {
+        let start = name.trim_start_matches("::");
+        crate::sccp::place_base(start).to_owned()
     }
 
     /// Record a name: without a leading `::`, and with an element's array.

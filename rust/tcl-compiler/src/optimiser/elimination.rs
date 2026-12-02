@@ -326,6 +326,7 @@ struct RaiseProof<'a> {
     /// Names a scope alias binds, which another frame may unset.
     scope_aliases: HashSet<String>,
     /// Names a module-wide trace guards; a read trace may raise.
+    deferred_reads: Option<&'a crate::ir::DeferredWrites>,
     module_traced: Option<&'a std::collections::BTreeSet<String>>,
     /// Whether every release the profile names creates the cell an `incr`
     /// of an absent place reads (8.5 onwards); 8.4 raises `can't read`.
@@ -454,6 +455,11 @@ impl<'a> RaiseProof<'a> {
             fu,
             scope_aliases: scan_scope_aliases(&fu.cfg, registry),
             module_traced: ctx.ir_module.map(|m| &m.traced_variables),
+            deferred_reads: ctx.ir_module.and_then(|module| {
+                module
+                    .top_level_deferred_reads()
+                    .filter(|_| fu.name == "::top")
+            }),
             incr_creates_absent: ctx
                 .registry
                 .is_some_and(crate::value_transfer::typed_incr_creates_absent),
@@ -1097,6 +1103,12 @@ fn emit_dead_stores_and_unused(
         if store_is_seen_elsewhere(fu, chain, &scope_aliases) {
             continue;
         }
+        if raise_proof
+            .deferred_reads
+            .is_some_and(|reads| reads.may_read(var))
+        {
+            continue;
+        }
         // Traced anywhere in the module, under the canonical `::`-stripped
         // spelling — the store is observed by the trace
         // callback, so it is neither dead nor unused.
@@ -1415,7 +1427,12 @@ fn run_adce_fixpoint(
                 continue;
             }
             let key = &chain.key;
-            if removed.contains(key) || keep_forever.contains(key) {
+            if removed.contains(key)
+                || keep_forever.contains(key)
+                || raise_proof
+                    .deferred_reads
+                    .is_some_and(|reads| reads.may_read(&key.0))
+            {
                 continue;
             }
             let Some(def_block) = fu.cfg.block_id(&chain.definition.block) else {
@@ -2450,6 +2467,21 @@ mod tests {
                 opts.iter().all(|opt| opt.code != DiagCode::O109
                     || !source[opt.span.start() as usize..opt.span.end() as usize]
                         .contains("set g 6")),
+                "{source}: {opts:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_deferred_callback_can_read_an_earlier_store() {
+        for source in [
+            "set x 5\nafter 0 {incr x}\nvwait x\nputs $x\n",
+            "set x 5\nafter 0 {puts $x}\nupdate\nset x 6\nputs $x\n",
+        ] {
+            let opts = crate::optimiser::optimise(source, &registry());
+            assert!(
+                opts.iter()
+                    .all(|opt| opt.code != DiagCode::O109 || opt.span.start() != 0),
                 "{source}: {opts:?}"
             );
         }

@@ -373,7 +373,7 @@ fn couple_propagated_const_dead_stores(
             registry,
             source,
             selected,
-            &cu.ir_module.traced_variables,
+            &cu.ir_module,
             &mut removals,
         );
     }
@@ -413,9 +413,7 @@ struct CoupleCtx<'a> {
     def_count: std::collections::HashMap<&'a str, usize>,
     scope_aliases: std::collections::HashSet<String>,
     rmw_hidden: std::collections::HashSet<String>,
-    /// [`crate::ir::Module::traced_variables`] — canonical (`::`-stripped)
-    /// names under an active variable trace anywhere in the module.
-    traced: &'a std::collections::BTreeSet<String>,
+    module: &'a crate::ir::Module,
 }
 
 fn couple_const_dead_stores_in_function(
@@ -423,7 +421,7 @@ fn couple_const_dead_stores_in_function(
     registry: &CommandRegistry,
     source: &str,
     selected: &[Optimisation],
-    traced: &std::collections::BTreeSet<String>,
+    module: &crate::ir::Module,
     removals: &mut Vec<Optimisation>,
 ) {
     use crate::def_use::DefKind;
@@ -444,7 +442,7 @@ fn couple_const_dead_stores_in_function(
         def_count,
         scope_aliases: super::elimination::scan_scope_aliases(&fu.cfg, registry),
         rmw_hidden: super::elimination::collect_rmw_hidden_reads(fu, registry),
-        traced,
+        module,
     };
 
     for chain in fu.def_use.chains.values() {
@@ -473,7 +471,7 @@ fn couple_const_dead_store_chain(
         def_count,
         scope_aliases,
         rmw_hidden,
-        traced,
+        module,
     } = ctx;
     let empty: HashSet<String> = HashSet::new();
 
@@ -491,7 +489,13 @@ fn couple_const_dead_store_chain(
     if var.starts_with("::")
         || super::elimination::store_is_seen_elsewhere(fu, chain, scope_aliases)
         || rmw_hidden.contains(var)
-        || traced.contains(var.trim_start_matches("::"))
+        || module
+            .traced_variables
+            .contains(var.trim_start_matches("::"))
+        || fu.name == "::top"
+            && module
+                .top_level_deferred_reads()
+                .is_some_and(|reads| reads.may_read(var))
     {
         return None;
     }
