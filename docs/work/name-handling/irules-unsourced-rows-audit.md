@@ -90,4 +90,5 @@ procedure, the analyser should read that definition instead.
 4. **Added** `every_irules_spec_cites_a_specific_source`
    (`rust/tcl-registry/src/commands/irules/spec_runtime_test.rs`).
 
-Done on `work`; the same removals are to be applied to `rust`.
+Done on `work`, and on `rust` through bitwisecook/tcl-lsp#2564 (merged
+2 December 2026 as `214fd9678`).
