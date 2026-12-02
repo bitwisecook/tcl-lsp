@@ -296,6 +296,53 @@ fn dynamic_role_capabilities_cover_every_resolver_and_representative_output() {
     check_grammar("try", &["body", "on", "0", "result", "handler"]);
 }
 
+/// A clause grammar's flat roles are part of `may_have_arg_role`'s answer,
+/// so every role a grammar can assign is one its spec already declares —
+/// in the resolver's closed set (the set a grammar that replaced a
+/// resolver keeps) or in the static table. Otherwise an expansion-blocked
+/// call would abstain differently from a literal one.
+#[test]
+fn clause_grammar_roles_are_declared_capabilities() {
+    super::install_surfaces();
+    let registry = registry_with_every_resolver_surface();
+    let declared = |roles: &[ArgRole], table: &[(u8, ArgRole)], role: ArgRole| {
+        roles.contains(&role) || table.iter().any(|(_, found)| *found == role)
+    };
+    let mut grammars = 0;
+    for specs in registry.command_names().map(|name| registry.specs(name)) {
+        for spec in specs {
+            let owners = std::iter::once((
+                spec.name.to_owned(),
+                spec.clause_grammar,
+                spec.arg_role_resolver_roles,
+                spec.arg_roles,
+            ))
+            .chain(spec.subcommands.iter().map(|sub| {
+                (
+                    format!("{} {}", spec.name, sub.name),
+                    sub.clause_grammar,
+                    sub.arg_role_resolver_roles,
+                    sub.arg_roles,
+                )
+            }));
+            for (owner, grammar, roles, table) in owners {
+                let Some(grammar) = grammar else { continue };
+                grammars += 1;
+                for &role in ArgRole::ALL {
+                    assert!(
+                        !grammar.may_assign(role) || declared(roles, table, role),
+                        "{owner}'s clause grammar can assign {role:?}, which it does not declare"
+                    );
+                }
+            }
+        }
+    }
+    assert!(
+        grammars >= 11,
+        "the clause-grammar catalogue unexpectedly shrank"
+    );
+}
+
 /// The representative rows in the sibling test are hand-picked, so a
 /// resolver nobody thought to list stays unchecked — `control::do` emitted
 /// `ArgRole::Expr` without declaring it for exactly that reason (#2068).

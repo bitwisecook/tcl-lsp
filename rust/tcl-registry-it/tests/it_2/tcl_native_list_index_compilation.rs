@@ -27,10 +27,7 @@ use tcl_registry::native_list_index_compilation::{
     NativeListIndexOperation, NativeListIndexUnavailable, compile_native_list_index,
 };
 
-include!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../tcl-registry/tests/data/native_list_index_compilation/cases.rs"
-));
+include!("../../../tcl-registry/tests/data/native_list_index_compilation/cases.rs");
 pub const TABLES: &[(TclVersion, &str)] = &[
     (
         TclVersion::V8_4,

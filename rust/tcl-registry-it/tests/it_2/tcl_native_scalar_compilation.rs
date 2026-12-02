@@ -28,10 +28,7 @@ use tcl_registry::native_scalar_compilation::{
 };
 use tcl_registry::{SemanticOperationId, native_compiler_words::NativeCompilerWords};
 
-include!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../tcl-registry/tests/data/native_scalar_compilation/cases.rs"
-));
+include!("../../../tcl-registry/tests/data/native_scalar_compilation/cases.rs");
 fn original_scalar_windows() -> [(TclVersion, &'static str); 5] {
     [
         (

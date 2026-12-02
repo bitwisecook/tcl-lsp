@@ -52,6 +52,7 @@ pub fn spec() -> CommandSpec {
         runtime_backing: RuntimeBacking::None,
         arity: Arity::new(3, 5),
         arg_roles: &[(0, ArgRole::VarWrite)],
+        arg_role_resolver_roles: &[ArgRole::Body],
         repeated_args: INTEGER_EXPRESSIONS,
         clause_grammar: Some(&GRAMMAR),
         evaluation_contexts: Some(tcl_registry::evaluation_context::EvaluationContextSpec::CALLER),

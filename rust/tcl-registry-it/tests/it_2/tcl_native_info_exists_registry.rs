@@ -22,10 +22,7 @@ use tcl_registry::NativeWordSelection;
 use tcl_registry::native_compiler_words::NativeCompilerWords;
 use tcl_registry::native_info_exists_compilation::compile_native_info_exists;
 use tcl_syntax::native_string::NativeStringProtocol;
-include!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../tcl-registry/tests/data/native_upvar_info_exists/cases.rs"
-));
+include!("../../../tcl-registry/tests/data/native_upvar_info_exists/cases.rs");
 
 fn capture_plan(source: &[u8], version: TclVersion) -> tcl_lexer::NativeScriptWordsPlan {
     let dialect = tcl_native_model::InvocationDialect::for_version(version);
