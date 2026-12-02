@@ -457,3 +457,5 @@ Fifty-seven ungrouped it_4 value-transfer cases assert shared transfer routes/pl
 Fifteen additional integration cases assert Tcl-authored registry metadata and join G4; generic lookup/body algorithms, Tcl/Jim comparisons and whole-roster sweeps remain outside this cohort.
 
 G4 adds six named Tcl descriptor cases and three curated Tcl 8.6/9.0 oracle comparisons. Preserve their original witness discovery/skip behaviour and SHIPPED fixture; TclOO private/future export and native-compiler comparisons remain outside.
+
+Provisional work package **R264-TCL1** is exactly the union of G2 and G4: 380 tests (294 a, 84 b, 2 b?). It pairs Tcl surface unit tests with the separate `rust/tcl-dialect-tcl-it` installed harness. The G2 unit cases must not acquire a catalogue dev-edge; G4 retains SHIPPED and each documented release/oracle fixture until a narrower surface install is demonstrated. The two b? rows, public rewrites, exports and fixture parity remain open, so this is a planning bundle rather than an approved mechanical move. The per-test `execution_group` column records membership; the union does not add tests.
