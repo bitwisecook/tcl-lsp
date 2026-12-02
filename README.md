@@ -1985,7 +1985,9 @@ in them:
 
 The default is `["git"]`; `gl-review` and `gitlab-remote` are the GitLab
 Workflow extension's merge-request and remote-file views.  Reload the
-window after changing it.  See
+window after changing it.  The code-lens reference count still includes
+open views, because the server counts them before the client filters
+results.  See
 [`docs/kcs/kcs-howto-highlight-tcl-in-git-and-review-views.md`](docs/kcs/kcs-howto-highlight-tcl-in-git-and-review-views.md).
 
 ## Changing how prominent a diagnostic is

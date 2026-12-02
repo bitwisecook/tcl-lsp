@@ -170,10 +170,11 @@ suite("Language Registration", () => {
   test("tclLsp.viewOnlySchemes drives the desktop selector and drops diagnostics", async () => {
     const cfg = vscode.workspace.getConfiguration("tclLsp");
     assert.deepStrictEqual(cfg.get("viewOnlySchemes"), ["git"], "built-in Git is on by default");
-    // `file` must be ignored, or one stray entry would hide every real diagnostic.
+    // `file` must be ignored in any case, or one stray entry would hide every
+    // real diagnostic; other entries match VS Code's lower-case schemes.
     await cfg.update(
       "viewOnlySchemes",
-      ["git", "gl-review", "file"],
+      ["git", "GL-Review", "FILE"],
       vscode.ConfigurationTarget.Global,
     );
     const suppressor = new DiffDiagnosticsSuppressor();
@@ -204,6 +205,32 @@ suite("Language Registration", () => {
       assert.strictEqual(applied.get("gl-review"), 0);
       assert.strictEqual(applied.get("gitlab-remote"), 1);
       assert.strictEqual(applied.get("file"), 1);
+
+      // Rename drops edits aimed at other views in place, so the file
+      // operations and metadata the public API cannot list are kept.
+      const view = vscode.Uri.parse("gl-review:/w/a.tcl");
+      const rename = options.middleware?.provideRenameEdits;
+      assert.ok(rename, "provideRenameEdits middleware should be installed");
+      const doc = await vscode.workspace.openTextDocument({ language: "tcl", content: "x" });
+      const renameToken = new vscode.CancellationTokenSource();
+      try {
+        const edit = new vscode.WorkspaceEdit();
+        edit.replace(doc.uri, new vscode.Range(0, 0, 0, 1), "y");
+        edit.replace(view, new vscode.Range(0, 0, 0, 1), "y");
+        edit.renameFile(vscode.Uri.file("/w/a.tcl"), vscode.Uri.file("/w/b.tcl"));
+        const result = await rename(
+          doc,
+          new vscode.Position(0, 0),
+          "y",
+          renameToken.token,
+          () => edit,
+        );
+        assert.strictEqual(result, edit, "the server's edit is filtered, not rebuilt");
+        assert.strictEqual(edit.get(doc.uri).length, 1);
+        assert.strictEqual(edit.get(view).length, 0);
+      } finally {
+        renameToken.dispose();
+      }
     } finally {
       suppressor.dispose();
       await cfg.update("viewOnlySchemes", undefined, vscode.ConfigurationTarget.Global);
