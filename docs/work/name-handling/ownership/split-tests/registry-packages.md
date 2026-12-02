@@ -1,8 +1,8 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 2,037 are in the 402 candidate packages below and 317 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 2,044 are in the 409 candidate packages below and 310 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
-Proposed execution grouping R264-G1 combines 214 registry-core no-install unit candidates (209 a, 5 b) from P4, P5, P8, P12, P23, P55, P63, P96, P100, P127, P132, P133, P143, P152, P159, P162, P168, P171, P175, P179, P220, P231, P237, P239, P241, P254, P260, P272, P273, P280, P282, P286, P302, P305, P344 and P354. Each retains its source target; verify fixture parity, exports and overlaps. R264-G2 groups 123 Tcl-surface no-install unit candidates (46 a, 74 b, 3 b?): 37 TclOO grammar, 27 if, 8 interp, 7 subst, 7 variable, 31 command descriptor and 6 fold/list descriptor cases. Module layouts, public descriptor rewrites, captured fixtures and Jim environment seed remain unverified. Remaining cohorts are ungrouped.
+Proposed execution grouping R264-G1 combines 214 registry-core no-install unit candidates (209 a, 5 b) from P4, P5, P8, P12, P23, P55, P63, P96, P100, P127, P132, P133, P143, P152, P159, P162, P168, P171, P175, P179, P220, P231, P237, P239, P241, P254, P260, P272, P273, P280, P282, P286, P302, P305, P344 and P354. Each retains its source target; verify fixture parity, exports and overlaps. R264-G2 groups 124 Tcl-surface no-install unit candidates (46 a, 75 b, 3 b?): 37 TclOO grammar, 27 if, 8 interp, 7 subst, 7 variable, 32 command descriptor and 6 fold/list descriptor cases. Module layouts, public descriptor rewrites, captured fixtures and Jim environment seed remain unverified. Remaining cohorts are ungrouped.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -400,3 +400,6 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P400 has 2 no-command-install Tcl string-is fold rewrites; callback parity remains unverified.
 - R264-P401 has 1 no-install string-is grammar isolation rewrite; thread-local restoration remains unverified.
 - R264-P402 has 2 shipped-install string descriptor candidates; live seed and minimum closure remain unverified.
+- R264-P403 has 1 no-install Tcl namespace role rewrite; public fixture remains unverified.
+- R264-P404–P407 each contain 1 installed DES, csv, lambda or unicode descriptor candidate; minimal closures remain unverified.
+- R264-P408–P409 each contain 1 no-install control or generator descriptor candidate; package-local exports remain unverified.
