@@ -4508,10 +4508,17 @@ pub(crate) fn foreach_runs_at_least_once(
     stmt: &Statement,
     rules: tcl_syntax::word_rules::WordValueRules,
 ) -> bool {
-    let Statement::Foreach { iterators, .. } = stmt else {
+    let Statement::Foreach {
+        iterators,
+        is_array_iteration,
+        ..
+    } = stmt
+    else {
         return false;
     };
-    iterators
+    // `array for`'s word names an array, which may be empty.
+    !*is_array_iteration
+        && iterators
         .iter()
         .any(|it| list_literal_nonempty(&it.list_arg, rules))
 }
