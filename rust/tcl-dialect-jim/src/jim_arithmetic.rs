@@ -94,7 +94,6 @@ pub fn specs() -> [CommandSpec; 4] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tcl_registry::CommandRegistry;
 
     /// `jim.c` registers `*` and `+` with 0 or more words and `-` and `/` with
     /// at least 1: Jim 0.84's own `{"-", Jim_SubCoreCommand, 1, -1, "number
@@ -102,11 +101,11 @@ mod tests {
     /// for a bare `-`.
     #[test]
     fn the_arities_are_jims_registered_counts() {
-        crate::install_test_surface();
-        let registry = CommandRegistry::build_default();
+        let specs = specs();
         for (name, minimum) in [("*", 0), ("+", 0), ("-", 1), ("/", 1)] {
-            let spec = registry
-                .get(name)
+            let spec = specs
+                .iter()
+                .find(|spec| spec.name == name)
                 .unwrap_or_else(|| panic!("{name} is specified"));
             assert_eq!(spec.arity, Arity::at_least(minimum), "{name}");
         }

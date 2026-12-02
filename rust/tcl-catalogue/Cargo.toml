@@ -33,6 +33,7 @@ authors.workspace = true
 # tcl-compiler under it: an entry point that also installs Jim's SpecTcl
 # surface uses `install_with!`.
 [dependencies]
+tcl-dialect-jim = { path = "../tcl-dialect-jim" }
 tcl-lib-argparse = { path = "../tcl-lib-argparse" }
 tcl-lib-ticklecharts = { path = "../tcl-lib-ticklecharts" }
 tcl-lib-thread = { path = "../tcl-lib-thread" }

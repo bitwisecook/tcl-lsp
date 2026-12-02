@@ -66,6 +66,7 @@ members = [
     "rust/tcl-registry",
     "rust/tcl-registry-it",
     "rust/tcl-catalogue",
+    "rust/tcl-dialect-jim",
     "rust/tcl-lib-expect",
     "rust/tcl-lib-tk",
     "rust/tcl-lib-iapps",

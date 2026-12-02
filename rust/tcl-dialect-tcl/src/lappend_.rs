@@ -54,12 +54,6 @@ const READ_OR_CREATE: tcl_registry::forms::CommandForm = tcl_registry::forms::Co
     ..tcl_registry::forms::CommandForm::DEFAULT
 };
 const COMMAND_FORMS: &[tcl_registry::forms::CommandForm] = &[READ_OR_CREATE];
-const JIM_COMMAND_FORMS: &[tcl_registry::forms::CommandForm] =
-    &[tcl_registry::forms::CommandForm {
-        // Jim does not parse an existing value as a list without appended values.
-        arg_types: Some(&[]),
-        ..READ_OR_CREATE
-    }];
 
 /// Command spec for `lappend`.
 pub fn spec() -> CommandSpec {
@@ -123,15 +117,4 @@ pub fn spec() -> CommandSpec {
         forms: FORMS,
         ..CommandSpec::DEFAULT
     }
-}
-
-/// Current Jim's no-value form retains existing bytes without list validation.
-pub fn jim_spec() -> CommandSpec {
-    let mut command = spec();
-    command.surface = Some(tcl_dialect::surface![SpecSurface::core_in(
-        tcl_dialect::model::Family::Jim,
-        &[("0.84", None)]
-    )]);
-    command.command_forms = JIM_COMMAND_FORMS;
-    command
 }

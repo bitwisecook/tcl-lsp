@@ -18,6 +18,7 @@ rust/tcl-core-types
 rust/tcl-diagram
 rust/tcl-diagram-it
 rust/tcl-dialect
+rust/tcl-dialect-jim
 rust/tcl-expr
 rust/tcl-f5mku
 rust/tcl-irules

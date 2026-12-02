@@ -90,31 +90,3 @@ pub fn spec() -> CommandSpec {
         ..CommandSpec::DEFAULT
     }
 }
-
-/// Jim's native error accepts a message and optional stack trace.
-pub fn jim_spec() -> CommandSpec {
-    let mut command = spec();
-    command.surface = Some(tcl_dialect::surface![SpecSurface::core_in(
-        tcl_dialect::model::Family::Jim,
-        &[("0.84", None)]
-    )]);
-    command.arity = Arity::new(1, 2);
-    command.forms = &[FormSpec {
-        synopsis: "error message ?stacktrace?",
-        ..FormSpec::DEFAULT
-    }];
-    command.hover = Some(HoverSnippet {
-        summary: "Generate a Jim error",
-        synopsis: &["error message ?stacktrace?"],
-        snippet: "Raises an error with the selected message and optional raw stack trace. The error code is NONE; a third error-code operand is not accepted.",
-        source: "Jim 0.84 Jim_ErrorCoreCommand",
-        examples: "error BOOM",
-        return_value: "Native command result",
-    });
-    command.native_compilation = Some(tcl_registry::native_compilation::NativeCompilationSpec {
-        grammar: tcl_registry::native_compilation::NativeCompilationGrammar::NoHook,
-        operation: tcl_registry::SemanticOperationId::Invoke,
-        body: tcl_registry::native_compilation::NativeBodyCompilation::Inherit,
-    });
-    command
-}

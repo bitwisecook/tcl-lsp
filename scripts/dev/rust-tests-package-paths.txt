@@ -36,6 +36,7 @@ rust/tcl-debugger
 rust/tcl-diagram
 rust/tcl-diagram-it
 rust/tcl-dialect
+rust/tcl-dialect-jim
 rust/tcl-engine-api
 rust/tcl-engine-tclvm
 rust/tcl-engine-tclvm-it

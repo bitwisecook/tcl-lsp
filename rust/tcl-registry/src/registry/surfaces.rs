@@ -167,6 +167,8 @@ pub struct HookTable {
     pub private_namespaces: &'static [crate::private_tcl_namespaces::PrivateTclNamespace],
     /// The native Jim core's info operand table, independent of script forms.
     pub native_jim_info: &'static [(&'static str, &'static [crate::SubCommand])],
+    /// Stock Jim source class recipe, when supplied by the installed surface.
+    pub jim_class_recipe: Option<&'static crate::definer::SourceJimClassRecipeData>,
     /// Channel-driver option rows declared by this surface.
     pub channel_options: &'static [crate::channel_options::ChannelOption],
     /// Callback protocols supplied by a command surface.
@@ -218,6 +220,7 @@ impl HookTable {
         definition_body: &[],
         private_namespaces: &[],
         native_jim_info: &[],
+        jim_class_recipe: None,
         channel_options: &[],
         channel_protocols: &[],
         info_functions_script: None,

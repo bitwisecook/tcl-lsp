@@ -165,6 +165,7 @@
 4	tcl-debugger::bin/tcl-debug	bin	tcl-debugger	tcl-debug
 4	tcl-diagram	lib	tcl-diagram	tcl_diagram
 4	tcl-dialect	lib	tcl-dialect	tcl_dialect
+4	tcl-dialect-jim	lib	tcl-dialect-jim	tcl_dialect_jim
 4	tcl-dialect-tcl	lib	tcl-dialect-tcl	tcl_dialect_tcl
 4	tcl-engine-api	lib	tcl-engine-api	tcl_engine_api
 4	tcl-host-native	lib	tcl-host-native	tcl_host_native

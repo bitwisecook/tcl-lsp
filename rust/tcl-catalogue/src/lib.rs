@@ -28,7 +28,9 @@ use tcl_registry::{InstallConflict, Surface, SurfaceSet};
 
 /// The surfaces every full-catalogue entry point installs, in install order.
 pub static SHIPPED: &[&Surface] = &[
+    &tcl_dialect_jim::PRE_SURFACE,
     &tcl_dialect_tcl::SURFACE,
+    &tcl_dialect_jim::SURFACE,
     &tcl_registry::commands::stdlib::SURFACE,
     &tcl_registry::commands::tcllib::SURFACE,
     &tcl_lib_argparse::SURFACE,

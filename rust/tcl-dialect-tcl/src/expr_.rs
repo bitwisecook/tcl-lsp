@@ -89,19 +89,3 @@ pub fn spec() -> CommandSpec {
         ..CommandSpec::DEFAULT
     }
 }
-
-/// Current Jim consumes one retained expression source object.
-pub fn jim_spec() -> CommandSpec {
-    let mut command = spec();
-    command.surface = Some(tcl_dialect::surface![SpecSurface::core_in(
-        tcl_dialect::model::Family::Jim,
-        &[("0.84", None)]
-    )]);
-    command.arity = Arity::exact(1);
-    command.traits.remove(Traits::EXPR_CONCATENATES_ARGS);
-    command.forms = &[FormSpec {
-        synopsis: "expr expression",
-        ..FormSpec::DEFAULT
-    }];
-    command
-}

@@ -33,7 +33,6 @@ pub(crate) static HOOKS: HookTable = HookTable {
     try_clauses: Some(&super::try_::GRAMMAR),
     conditional: Some(&CONDITIONAL),
     static_display: Some(&super::STATIC_DISPLAY),
-    native_jim_info: &[("info", crate::info_jim::SUBCOMMANDS)],
     private_namespaces: crate::private_namespaces::PRIVATE_TCL_NAMESPACES,
     info_functions_script: Some(crate::mathfunc::INFO_FUNCTIONS_SCRIPT),
     authored_fixed_math_arity: Some(crate::authored_math_functions::arity),

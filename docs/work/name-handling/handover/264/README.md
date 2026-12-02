@@ -97,7 +97,8 @@ literal arms against a pin of 0). That is the set every package must keep.
 | P7 | `tcl-lib-iapps` owns iApps rows and metadata. `tcl-lib-tmsh` owns the shared rows and syntax and contributes the same descriptors to both layers. Neither crate links the BIG-IP schema or the other surface crate. The combined `it_2` shard passes 111 tests. |
 | P8 | `tcl-lib-irules` owns the iRules surface, event and profile rows, command-presence lists and native transfers. The registry reads typed surface hooks. Surface tests run in `tcl-registry-it` or `tcl-catalogue`. The seven remaining core failures and moved invocation-effect failure match the earlier baseline. The integration suite also reproduces the pre-extraction `ip_addr` evidence failure. |
 | P9 | `tcl-dialect-tcl` owns the Tcl command rows, hooks, TclOO grammars, closed evidence and standard Tcl data. Generic compiler and runtime consumers query the installed descriptors. Public cases run through the registry integration or catalogue suites, and core-only tests use explicit synthetic descriptors where needed. |
-| P10–P13 | not started |
+| P10 | `tcl-dialect-jim` owns the Rust rows and the typed source-stock recipe. Two catalogue entries preserve existing same-name Tcl and Jim precedence. Jim’s SpecTcl roster stays with `tcl-spectcl`. The Jim unit suite passes all 10 tests and the integrated shard reproduces the recorded P9 failures. |
+| P11–P13 | not started |
 
 ## Decisions
 

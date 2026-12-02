@@ -1468,6 +1468,7 @@ dependencies = [
 name = "tcl-catalogue"
 version = "0.1.0"
 dependencies = [
+ "tcl-dialect-jim",
  "tcl-dialect-tcl",
  "tcl-lib-argparse",
  "tcl-lib-bpf",
@@ -1552,6 +1553,17 @@ name = "tcl-dialect"
 version = "0.1.0"
 dependencies = [
  "tcl-core-types",
+]
+
+[[package]]
+name = "tcl-dialect-jim"
+version = "0.1.0"
+dependencies = [
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-dialect-tcl",
+ "tcl-native-model",
+ "tcl-registry",
 ]
 
 [[package]]
