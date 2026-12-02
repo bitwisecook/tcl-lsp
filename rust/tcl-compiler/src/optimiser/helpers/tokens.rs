@@ -29,6 +29,23 @@
 
 use tcl_lexer::Span;
 
+/// Opening minus closing braces in `text`, skipping backslash-escaped ones.
+fn brace_balance(text: &str) -> i64 {
+    let mut balance = 0i64;
+    let mut bytes = text.bytes();
+    while let Some(byte) = bytes.next() {
+        match byte {
+            b'\\' => {
+                bytes.next();
+            }
+            b'{' => balance += 1,
+            b'}' => balance -= 1,
+            _ => {}
+        }
+    }
+    balance
+}
+
 /// Return the source text enclosed by `body_span`, stripped of
 /// its outer braces, leading newline, trailing whitespace, and
 /// re-indented to match `stmt_span`'s column.
@@ -56,12 +73,15 @@ pub fn extract_body_text(source: &str, body_span: Span, stmt_span: Span) -> Stri
     let raw = &source[body_range];
     let mut text = raw;
 
-    // Strip one level of braces.
+    // Strip one level of braces. The span may stop at the body's last inner
+    // character rather than on its closer, so a trailing `}` is the outer
+    // closer only when the text after the opener is one `}` short of
+    // balanced: `{for … {}}` ending at the inner `}` keeps it (#2383).
     if let Some(inner) = text.strip_prefix('{') {
         text = inner;
-    }
-    if let Some(inner) = text.strip_suffix('}') {
-        text = inner;
+        if text.ends_with('}') && brace_balance(text) < 0 {
+            text = &text[..text.len() - 1];
+        }
     }
 
     // Strip a single leading newline.
@@ -155,6 +175,18 @@ mod tests {
         let stmt_span = Span::new(0, 22);
         let out = extract_body_text(source, body_span, stmt_span);
         assert_eq!(out, "puts hi");
+    }
+
+    /// #2383: a body span ending on its last inner `}` keeps that brace.
+    #[test]
+    fn extract_body_text_keeps_an_inner_closing_brace() {
+        let source = "if {$c} {for {set j 0} {$j < 3} {incr j} {}}";
+        let stmt_span = Span::new(0, u32::try_from(source.len()).unwrap());
+        let expected = "for {set j 0} {$j < 3} {incr j} {}";
+        for end in [source.len() - 1, source.len()] {
+            let body_span = Span::new(8, u32::try_from(end).unwrap());
+            assert_eq!(extract_body_text(source, body_span, stmt_span), expected);
+        }
     }
 
     #[test]
