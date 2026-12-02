@@ -6600,8 +6600,14 @@ mod tests {
         // ``[list a; set x $user]`` — multi-command script can't be
         // proven safe (last command's result wins, and that's
         // ``set``, not ``list``).
-        let diags = w101_diags("eval [list a\\; set x $user]\n");
+        let diags = w101_diags("proc p {user} {\n    eval [list a; set x $user]\n}\n");
         assert_eq!(diags.len(), 1, "got {diags:?}");
+    }
+
+    #[test]
+    fn analyse_no_w101_for_list_with_escaped_semicolon() {
+        let diags = w101_diags("proc p {user} {\n    eval [list a\\; set x $user]\n}\n");
+        assert!(diags.is_empty(), "got {diags:?}");
     }
 
     #[test]
