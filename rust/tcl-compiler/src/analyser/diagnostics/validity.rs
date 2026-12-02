@@ -3882,7 +3882,7 @@ options. To unset a variable whose name begins with `-`, put `--` before it \
     /// the same argument list, e.g. `client_addr` → `IP::client_addr`),
     /// the diagnostic carries a quick fix swapping exactly the command
     /// head token for the replacement name.  Non-mechanical replacements
-    /// (`ip_addr` → `IP::addr … mask …`, `use pool` → `pool`, prose like
+    /// (`use pool` → `pool`, prose like
     /// `"(removed)"`) keep the message-only warning.
     pub(in crate::analyser) fn emit_irule2002_deprecated_command(
         &mut self,

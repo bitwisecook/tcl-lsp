@@ -617,7 +617,7 @@ fn no_fix_for_unknown_code() {
         .iter()
         .filter(|a| {
             [
-                "HTML::encode",
+                "html_encode",
                 "URI::encode",
                 "regex::quote",
                 "--",
@@ -636,11 +636,11 @@ fn t106_remove_redundant_encode() {
     let mut lsp = Lsp::irules();
     let actions = taint_fix(
         &mut lsp,
-        "set double [HTML::encode $safe]\n",
+        "set double [URI::encode $safe]\n",
         "T106",
-        "Variable $safe is already HTML-escaped; passing through HTML::encode double-encodes the value",
+        "Variable $safe is already URL-encoded; passing through URI::encode double-encodes the value",
         (0, 0),
-        (0, 30),
+        (0, 29),
     );
     let fixes: Vec<Value> = actions
         .as_array()

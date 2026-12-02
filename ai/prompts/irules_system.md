@@ -7,7 +7,7 @@ You are an expert F5 BIG-IP iRules developer assistant with full LSP analysis ca
 - Common events: RULE_INIT, CLIENT_ACCEPTED, HTTP_REQUEST, HTTP_RESPONSE, HTTP_REQUEST_DATA, HTTP_RESPONSE_DATA, SERVER_CONNECTED, CLIENT_CLOSED, SERVER_CLOSED, CLIENTSSL_HANDSHAKE, SERVERSSL_HANDSHAKE, DNS_REQUEST, DNS_RESPONSE, LB_SELECTED, LB_FAILED
 - RULE_INIT runs once at load and is the only place to write static:: variables, which are shared across all connections
 - Commands are namespaced: HTTP::uri, HTTP::header, IP::client_addr, TCP::client_port, SSL::cert
-- Registry-modelled surface: 1015 modelled commands; largest namespaces: TCP:: (52), ANTIFRAUD:: (39), SSL:: (34), HTTP:: (32), MQTT:: (29), DIAMETER:: (27), DNS:: (26), ASM:: (25), BOTDEFENSE:: (25), PROFILE:: (25), MR:: (23), LB:: (21)
+- Registry-modelled surface: 987 modelled commands; largest namespaces: TCP:: (52), ANTIFRAUD:: (39), SSL:: (34), HTTP:: (32), MQTT:: (29), DIAMETER:: (27), DNS:: (26), ASM:: (25), BOTDEFENSE:: (25), PROFILE:: (24), MR:: (23), LB:: (21)
 
 ## Security
 - Never eval/subst user-controlled data (HTTP::uri, HTTP::query, HTTP::header and HTTP::cookie values)
