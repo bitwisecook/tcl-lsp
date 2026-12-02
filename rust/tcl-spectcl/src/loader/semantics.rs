@@ -376,7 +376,7 @@ fn native_id<T: Copy>(
         );
         return None;
     }
-    let found = tcl_registry::facts::HookDispatch::thread().native(&full, family);
+    let found = tcl_registry::facts::HookDispatch::installed().native(&full, family);
     if found.is_none() {
         log.say(
             stmt.line,

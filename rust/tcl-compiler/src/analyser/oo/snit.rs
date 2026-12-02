@@ -239,7 +239,7 @@ impl Analyser {
         let base_implicits = self
             .definition_grammar("snit::type")
             .or_else(|| {
-                tcl_registry::facts::HookDispatch::thread()
+                tcl_registry::facts::HookDispatch::installed()
                     .native("snit", |hooks| hooks.definition_body)
             })
             .map_or(&[][..], |base| base.implicit_vars);

@@ -189,6 +189,16 @@ impl HookDispatch<'static> {
             surfaces: try_installed(),
         }
     }
+
+    /// This thread's dispatch over the installed surfaces, which an entry
+    /// point must have installed: reading a native table before then
+    /// panics, as [`crate::installed`] does.
+    #[must_use]
+    pub fn installed() -> Self {
+        Self {
+            surfaces: Some(crate::installed()),
+        }
+    }
 }
 
 impl<'g> HookDispatch<'g> {
