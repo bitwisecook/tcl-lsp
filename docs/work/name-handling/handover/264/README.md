@@ -100,7 +100,7 @@ literal arms against a pin of 0). That is the set every package must keep.
 | P10 | `tcl-dialect-jim` owns the Rust rows and the typed source-stock recipe. Two catalogue entries preserve existing same-name Tcl and Jim precedence. Jim’s SpecTcl roster stays with `tcl-spectcl`. The Jim unit suite passes all 10 tests and the integrated shard reproduces the recorded P9 failures. |
 | P11 | Ten `tcl-lib-*` crates own bundled Tcl library descriptors. Core script helpers and the C test harness have their own surfaces. The catalogue installs the individual surfaces, and xtask retains the stdlib group for its reports. The registry integration shard preserves the existing baseline. |
 | P12 | The catalogue installs 213 Tcllib package surfaces. Package descriptors, version trains, Snit and Clay grammars, native transfers and evidence tables follow their owners. The roster comparison preserves 1,644 Tcllib rows and six TclOO compatibility rows in `tcl-lib-oo-util`. Catalogue package tests pass 25/25. |
-| P13–P13 | not started |
+| P13 | Removed the in-core command directory and the remaining test-only fallback. Studio exports use installed surface authoring directories. The retired-API scanner and nextest manifest proof pass. With fallback empty, all 849 core tests, 6 core doctests and 2 installation-contract tests pass. The Tcl fold oracle and 15 integration tests reproduce recorded failures. |
 
 ## Decisions
 
@@ -128,7 +128,7 @@ literal arms against a pin of 0). That is the set every package must keep.
   `rust/tcl-registry/src/commands/<pack>/` and names a shipped grammar as
   `crate::definer::<NAME>_GRAMMAR`. Both stop being true as packages leave;
   the design's studio row ("the installed set and `Surface::source_dir`")
-  covers it, to be done when the renderer is next touched or at P13.
+  covers it. P13 changed the renderer and the web export form to use surface IDs and authoring directories.
 - Upstream, not this item: `runtime/rust` does not build without libtommath
   (`obj/scalar_types.rs:404` names `crate::expr`, which is
   `cfg(have_tommath)`; from `efec6fc5c1`), so `cargo check --workspace` stops

@@ -29,21 +29,8 @@
 //! ## Checking that the output actually compiles
 //!
 //! These assertions are structural; they cannot prove the result is valid
-//! Rust. To check that for real, render the specs into the registry and build
-//! it — this catches renderer bugs the structural invariants above cannot,
-//! such as a non-const `|` in a hoisted table, a nested enum payload losing
-//! its type path, an associated function called as a method, or an unmapped
-//! dialect name:
-//!
-//! ```text
-//! # from the repository root, with a throwaway example that calls
-//! # tcl_spec_studio::render_rs::render over command_names("tcl9.0"):
-//! cargo run -p tcl-spec-studio --example gen -- \
-//!     rust/tcl-registry/src/commands/studio_gen_check
-//! # add `pub mod studio_gen_check;` to commands/mod.rs, then:
-//! cargo check -p tcl-registry
-//! # …and revert both when done.
-//! ```
+//! Rust. A compile check can place the generated files in a scratch surface
+//! crate with a `tcl-registry` dependency.
 
 use std::collections::HashMap;
 
@@ -119,7 +106,7 @@ fn every_command_in_every_dialect_renders() {
                 "{dialect}/{name}: the copyright banner must lead every rendered file"
             );
             assert!(
-                source.contains("use crate::prelude::*;"),
+                source.contains("use tcl_registry::prelude::*;"),
                 "{dialect}/{name}: the prelude import is missing"
             );
             assert!(

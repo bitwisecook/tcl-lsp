@@ -100,6 +100,13 @@ struct RetiredPattern {
 /// static_document_context_for, static_document_context_for_profile}` and
 /// `ResolvedContext`'s query surface.
 const RETIRED: &[RetiredPattern] = &[
+    // Per-surface command rows leave the core after the registry split. The
+    // catalogue and surface crates are the remaining registry owners; no
+    // consumer may retain a path through the old aggregate module.
+    RetiredPattern {
+        needle: "tcl_registry::commands::",
+        outside_registry_only: false,
+    },
     // Configured source syntax and geometry are owned by tcl-source.
     RetiredPattern {
         needle: "tcl_compiler::parsing",

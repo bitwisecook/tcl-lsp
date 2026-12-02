@@ -32,7 +32,7 @@ use tcl_registry::{
 
 const CHILD: &str = "TCL_CATALOGUE_INSTALL_CONTRACT_CHILD";
 
-static FIRST_ONLY: [&Surface; 1] = [SHIPPED[0]];
+static TCL_ONLY: [&Surface; 1] = [&tcl_dialect_tcl::SURFACE];
 
 fn no_specs() -> Vec<&'static CommandSpec> {
     Vec::new()
@@ -93,7 +93,7 @@ fn an_uninstalled_read_panics_and_an_install_is_idempotent() {
     assert!(message.contains("01-surface-input.md"), "{message}");
     assert!(tcl_registry::try_installed().is_none());
 
-    let subset = CommandRegistry::from_surfaces(&FIRST_ONLY);
+    let subset = CommandRegistry::from_surfaces(&TCL_ONLY);
     assert!(
         subset.get("set").is_some(),
         "from_surfaces reads no installed set"
@@ -105,8 +105,7 @@ fn an_uninstalled_read_panics_and_an_install_is_idempotent() {
         set,
         tcl_catalogue::install().expect("the same list again")
     ));
-    let conflict: InstallConflict =
-        tcl_registry::install(&FIRST_ONLY).expect_err("a different list");
+    let conflict: InstallConflict = tcl_registry::install(&TCL_ONLY).expect_err("a different list");
     assert_eq!(conflict.offered, vec!["tcl"]);
     assert_eq!(conflict.installed.len(), SHIPPED.len());
     assert!(CommandRegistry::build_default().get("set").is_some());

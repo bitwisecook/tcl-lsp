@@ -370,7 +370,7 @@ fn independent_profile_facts_are_retained_or_reported_as_an_explicit_loss() {
     });
     assert_eq!(seeded["definition_body"]["profile"], json!("SNIT_PROFILE"));
     let rust = tcl_spec_studio::render_rs::render(&seeded);
-    assert!(rust.contains("profile: crate::definer::SNIT_PROFILE"));
+    assert!(rust.contains("profile: tcl_registry::definer::SNIT_PROFILE"));
     let (text, losses) = render_pack_reporting(&[seeded], "profile");
     assert!(
         losses

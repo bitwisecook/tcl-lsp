@@ -1373,7 +1373,7 @@ function packName(): string {
 let seededPackDir: string | null = null;
 
 /**
- * Follow the document's name with the directory field, until the author types
+ * Follow the document's name with the surface ID field, until the author types
  * their own.
  *
  * A contribution to a pack that already exists is the ordinary case and the
@@ -1502,7 +1502,7 @@ function renderExportList(): void {
   const files = listedExportFiles();
   setStatus("exportSummary", exportSummary(exp, dialectLabel(state.dialect), files.length));
 
-  // Two commands at one path is a pack that cannot ship: the `mod.rs` can
+  // Two commands at one path is a pack that cannot ship: the surface crate can
   // declare that module once, so one of them would go missing from the
   // contribution. Said here, above the list, rather than left to the reader
   // to notice two rows with the same name.

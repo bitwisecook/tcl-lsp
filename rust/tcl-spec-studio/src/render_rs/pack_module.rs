@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The `commands/<pack>/mod.rs` that declares each command's module, whole or as an addition to an existing pack.
+//! The surface crate `src/lib.rs` that declares each command's module, whole or as an addition to an existing pack.
 
 use super::*;
 
-/// How the generated `commands/<pack>/mod.rs` is meant to be applied.
+/// How the generated surface crate `src/lib.rs` is meant to be applied.
 ///
 /// The directory is the author's to name, and naming a pack the registry
 /// already ships is the ordinary case — a contribution to `tcl` or `irules`
@@ -32,11 +32,11 @@ pub enum ModuleForm {
     /// The directory is new to the registry: the render is the whole file.
     Whole,
     /// The directory is a pack the registry already ships: the render is the
-    /// lines to add to the `mod.rs` that is already there.
+    /// lines to add to the `lib.rs` that is already there.
     Addition,
 }
 
-/// Render the `commands/<pack>/mod.rs` that declares each command's module
+/// Render the surface crate `src/lib.rs` that declares each command's module
 /// and collects their specs.
 ///
 /// The one file in a pack contribution that is pure bookkeeping: a `mod` line
@@ -50,12 +50,13 @@ pub enum ModuleForm {
 /// registry's double underscore, so `HTTP::header` is `mod http__header` and
 /// rustc's lint rejects the consecutive underscores.
 ///
-/// The import is `crate::spec::CommandSpec`: the file is written *into*
-/// `tcl-registry`, which does not alias itself, so naming the crate would not
-/// resolve.
+/// Surface crates import `CommandSpec` from the registry.
 #[must_use]
 pub fn render_pack_module(commands: &[(String, Draft)], pack: &str, form: ModuleForm) -> String {
-    let stems: Vec<String> = commands.iter().map(|(name, _)| module_stem(name)).collect();
+    let stems: Vec<String> = commands
+        .iter()
+        .map(|(name, _)| module_stem(name, pack))
+        .collect();
     let mut sorted: Vec<&String> = stems.iter().collect();
     sorted.sort_unstable();
     // Two commands whose stems collide own one module line: Rust has no
@@ -75,7 +76,7 @@ pub fn render_pack_module(commands: &[(String, Draft)], pack: &str, form: Module
     for stem in &sorted {
         let _ = writeln!(out, "mod {stem};");
     }
-    out.push_str("\nuse crate::spec::CommandSpec;\n");
+    out.push_str("\nuse tcl_registry::spec::CommandSpec;\n");
     let collector = collector_fn(pack);
     let _ = write!(
         out,
@@ -88,7 +89,7 @@ pub fn render_pack_module(commands: &[(String, Draft)], pack: &str, form: Module
     out
 }
 
-/// The `mod.rs` rendered as an **addition** to a pack the registry already
+/// The `lib.rs` rendered as an **addition** to a pack the registry already
 /// ships: the `mod` lines and collector entries to put into the file that is
 /// already there.
 ///
@@ -97,11 +98,11 @@ pub fn render_pack_module(commands: &[(String, Draft)], pack: &str, form: Module
 /// collector body, and a banner comment that says which it is before anything
 /// else on the page.
 fn render_module_addition(stems: &[&String], pack: &str) -> String {
-    let dir = format!("rust/tcl-registry/src/commands/{pack}/mod.rs");
+    let dir = super::pack_module_path(pack);
     let collector = collector_fn(pack);
     let mut out = String::new();
     out.push_str("// ══════════════════════════════════════════════════════════════════\n");
-    out.push_str("// ADDITIONS — NOT A DROP-IN FILE. DO NOT REPLACE mod.rs WITH THIS.\n");
+    out.push_str("// ADDITIONS — NOT A DROP-IN FILE. DO NOT REPLACE lib.rs WITH THIS.\n");
     out.push_str("// ══════════════════════════════════════════════════════════════════\n");
     out.push_str("//\n");
     let _ = writeln!(out, "// `{pack}` is a pack tcl-registry already ships, and");
@@ -137,6 +138,9 @@ fn render_module_addition(stems: &[&String], pack: &str) -> String {
 /// `my-lib_command_specs`, which is not an identifier. Every non-alphanumeric
 /// run becomes one underscore, exactly as a module stem does.
 fn collector_fn(pack: &str) -> String {
+    if pack.starts_with("tcllib:") {
+        return "specs".to_owned();
+    }
     let mut ident = String::new();
     for ch in pack.chars() {
         if ch.is_alphanumeric() {
@@ -154,8 +158,8 @@ fn collector_fn(pack: &str) -> String {
 }
 
 /// The module name [`suggested_path`] files a command under.
-fn module_stem(name: &str) -> String {
-    suggested_path(name, "x")
+fn module_stem(name: &str, pack: &str) -> String {
+    suggested_path(name, pack)
         .rsplit('/')
         .next()
         .and_then(|file| file.strip_suffix(".rs"))

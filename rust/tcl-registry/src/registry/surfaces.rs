@@ -710,9 +710,5 @@ pub fn installed() -> &'static SurfaceSet {
 #[cold]
 #[inline(never)]
 fn uninstalled_read() -> &'static SurfaceSet {
-    // This crate's own unit tests read the surfaces still in its tree.
-    #[cfg(test)]
-    return install(crate::commands::IN_TREE).unwrap_or_else(|conflict| panic!("{conflict}"));
-    #[cfg(not(test))]
     panic!("{NOT_INSTALLED}")
 }

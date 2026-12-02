@@ -177,8 +177,8 @@ fn a_pack_exports_every_artefact_it_produces() {
         ["spectcl", "rs", "rs", "rs-mod", "stub-file", "stub-inline"]
     );
     let paths: Vec<&str> = files.iter().filter_map(|f| f["path"].as_str()).collect();
-    assert!(paths.contains(&"rust/tcl-registry/src/commands/demo/greet.rs"));
-    assert!(paths.contains(&"rust/tcl-registry/src/commands/demo/mod.rs"));
+    assert!(paths.contains(&"rust/tcl-lib-demo/src/greet.rs"));
+    assert!(paths.contains(&"rust/tcl-lib-demo/src/lib.rs"));
     assert!(paths.contains(&"demo.tclspec"));
 
     // The collector names each module exactly as the rendered path files
@@ -206,22 +206,21 @@ fn a_namespaced_command_is_filed_as_the_registry_files_one() {
     assert!(module.contains("http__header::spec(),"), "{module}");
     assert!(module.contains("#![allow(non_snake_case)]"), "{module}");
     assert!(
-        paths(&export).contains(&"rust/tcl-registry/src/commands/demo/http__header.rs"),
+        paths(&export).contains(&"rust/tcl-lib-demo/src/http__header.rs"),
         "{:?}",
         paths(&export)
     );
 }
 
-/// The `mod.rs` is written *into* `tcl-registry`, which does not alias
-/// itself: `use tcl_registry::CommandSpec;` there is `E0432`, and the
-/// file the studio advertised as a drop-in did not compile.
 #[test]
-fn the_exported_module_compiles_inside_the_registry_crate() {
+fn the_exported_surface_module_imports_the_registry() {
     crate::install_surfaces();
     let export = export_of(&["greet"], "demo", "tcl9.0");
     let module = module_source(&export, "rs-mod");
-    assert!(!module.contains("use tcl_registry::"), "{module}");
-    assert!(module.contains("use crate::spec::CommandSpec;"), "{module}");
+    assert!(
+        module.contains("use tcl_registry::spec::CommandSpec;"),
+        "{module}"
+    );
 }
 
 /// `IP::ttl` and `ip_ttl` are both real iRules commands. Filing them at
@@ -234,11 +233,11 @@ fn two_commands_the_registry_files_apart_are_exported_apart() {
     assert_eq!(export["collisions"], json!([]));
     let paths = paths(&export);
     assert!(
-        paths.contains(&"rust/tcl-registry/src/commands/demo/ip__ttl.rs"),
+        paths.contains(&"rust/tcl-lib-demo/src/ip__ttl.rs"),
         "{paths:?}"
     );
     assert!(
-        paths.contains(&"rust/tcl-registry/src/commands/demo/ip_ttl.rs"),
+        paths.contains(&"rust/tcl-lib-demo/src/ip_ttl.rs"),
         "{paths:?}"
     );
     let module = module_source(&export, "rs-mod");
@@ -256,7 +255,7 @@ fn a_residual_path_collision_is_reported_beside_the_files() {
     assert_eq!(
         export["collisions"],
         json!([{
-            "path": "rust/tcl-registry/src/commands/demo/a_b.rs",
+            "path": "rust/tcl-lib-demo/src/a_b.rs",
             "commands": ["a-b", "a_b"],
         }])
     );
@@ -273,7 +272,7 @@ fn a_shipped_directory_is_exported_as_an_addition_not_a_replacement() {
     assert!(!shipped.contains(&"rs-mod"), "{shipped:?}");
     let paths = paths(&export);
     assert!(
-        !paths.contains(&"rust/tcl-registry/src/commands/tcl/mod.rs"),
+        !paths.contains(&"rust/tcl-dialect-tcl/src/lib.rs"),
         "{paths:?}"
     );
     let module = module_source(&export, "rs-mod-add");

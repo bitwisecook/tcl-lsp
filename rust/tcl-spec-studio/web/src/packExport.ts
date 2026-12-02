@@ -46,23 +46,15 @@ export interface ExportGroup {
 }
 
 /**
- * The registry directory the `.rs` files are rendered into, given what the
- * author has typed and what the document calls itself.
- *
- * The pack's own name is the answer until they say otherwise, and never the
- * literal `tcl` — that is a real, populated authoring directory, so defaulting
- * an untouched export to it would offer `commands/tcl/mod.rs` holding only
- * this document's handful of commands as a drop-in, and applying it would
- * delete every other command in the Tcl pack. It would also name the
- * collector after the wrong pack — a `mylib` document exporting
- * `tcl_command_specs()`.
+ * The Rust surface ID defaults to the document name until the author
+ * supplies a target. It determines the Rust paths and collector name.
  */
 export function packDirectory(typed: string, packName: string): string {
   return typed.trim() || packName.trim() || "pack";
 }
 
 /**
- * The value the directory field should take now the document is named
+ * The value the surface ID field should take now the document is named
  * `packName`, or `null` to leave it exactly as it is.
  *
  * `seeded` is what this function last returned. A field holding anything else
@@ -89,7 +81,7 @@ export function kindLabel(kind: ExportKind): string {
     case "rs-mod":
       return "module collector";
     case "rs-mod-add":
-      return "add to the pack's mod.rs";
+      return "add to the surface crate’s src/lib.rs";
     case "stub-file":
       return "stub file";
     case "stub-inline":
@@ -125,7 +117,7 @@ const GROUPS: { title: string; note: string; kinds: ExportKind[] }[] = [
   },
   {
     title: "Registry sources",
-    note: "Drop-in tcl-registry modules: one per command, plus the mod.rs that declares and collects them.",
+    note: "One Rust module per command and the surface crate’s src/lib.rs.",
     kinds: ["rs", "rs-mod", "rs-mod-add"],
   },
   {
@@ -145,11 +137,8 @@ export function exportGroups(files: ExportFile[]): ExportGroup[] {
   for (const group of GROUPS) {
     const members = files.filter((file) => group.kinds.includes(file.kind));
     if (!members.length) continue;
-    // "Drop-in" is a promise the collector cannot keep for a pack the
-    // registry already ships: there the mod.rs is a set of lines to add, and
-    // the section says so rather than leaving the row to correct it.
     const note = members.some((file) => file.kind === "rs-mod-add")
-      ? "One drop-in tcl-registry module per command. The pack directory already exists, so its mod.rs comes as the lines to add to the file that is there — not as a replacement for it."
+      ? "One Rust module per command plus lines to add to the existing surface crate’s src/lib.rs."
       : group.note;
     groups.push({ title: group.title, note, files: members });
   }
