@@ -515,3 +515,5 @@ R264-G1 adds seven no-install registry package-version API cases using literal i
 R264-G3 includes three generic lookup cases for specificity, last-registration tie breaking and rooted builtin names. Preserve SHIPPED, synthetic insertion order and Tcl profile/unknown-name controls; a narrower fixture and extracted integration harness remain unverified.
 
 R264-G1 includes seventeen no-install native-result contract units for item 264. Compiled `InvocationDialect` environment data is not an installed registry read. Item 117a separately records the later native-model candidate and selector-ownership review; it does not add tests to this package.
+
+R264-G29 holds four no-install HTTP descriptor unit candidates (b?). Their current local `spec()` fixture checks callback timing/arity, options, release gates and security fields; the `tcl-lib-http` path and owner-local fixture portability remain unverified. A future `tcl-lib-http-it` companion may host registry-reading cases; no new public aggregate export or dev-edge is implied.
