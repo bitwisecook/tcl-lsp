@@ -271,6 +271,7 @@ namespace eval ::itest::cmd {
     cmd_http_version {toplevel http_version}
     cmd_ifile {toplevel ifile}
     cmd_imid {toplevel imid}
+    cmd_ip_addr {toplevel ip_addr}
     cmd_ip_protocol {toplevel ip_protocol}
     cmd_ip_tos {toplevel ip_tos}
     cmd_ip_ttl {toplevel ip_ttl}
@@ -941,4 +942,4 @@ namespace eval ::itest::cmd {
     }
 }
 
-# Total stub actions generated: 904
+# Total stub actions generated: 905

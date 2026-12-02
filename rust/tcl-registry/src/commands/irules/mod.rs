@@ -508,6 +508,7 @@ mod ip__stats;
 mod ip__tos;
 mod ip__ttl;
 mod ip__version;
+mod ip_addr;
 mod ip_protocol;
 mod ip_tos;
 mod ip_ttl;

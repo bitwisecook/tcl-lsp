@@ -1134,7 +1134,7 @@ Commands and subcommands that declare no semantics, write no variable, and decla
 | expect | 2496 |
 | f5-bigip | 1 |
 | f5-iapps | 991 |
-| f5-irules | 1068 |
+| f5-irules | 1046 |
 | f5-tmsh | 972 |
 | intel-quartus-eda-tcl | 2546 |
 | mentor-eda-tcl | 2793 |

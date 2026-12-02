@@ -1876,6 +1876,7 @@ namespace eval ::itest::cmd {
         imid
         incr
         info
+        ip_addr
         ip_protocol
         ip_tos
         ip_ttl

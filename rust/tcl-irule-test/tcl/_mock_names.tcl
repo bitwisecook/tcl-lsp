@@ -1059,6 +1059,7 @@ namespace eval ::itest::cmd {
         ip::subtract ::itest::cmd::ip_subtract
         ip::type ::itest::cmd::ip_type
         ip::version ::itest::cmd::ip_version
+        ip_addr ::itest::cmd::cmd_ip_addr
         ip_protocol ::itest::cmd::cmd_ip_protocol
         ip_tos ::itest::cmd::cmd_ip_tos
         ip_ttl ::itest::cmd::cmd_ip_ttl
