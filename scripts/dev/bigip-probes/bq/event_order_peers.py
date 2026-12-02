@@ -27,16 +27,23 @@ Clients:
   mqtt-client HOST PORT     CONNECT, PUBLISH QoS1, PINGREQ, DISCONNECT
   diameter-cer HOST PORT    one Capabilities-Exchange-Request, print the answer's command code
 """
+
 import os, socket, ssl, struct, sys, threading, base64, hashlib
 
-HTML = (b"<html><head><title>bnc4</title></head><body><!-- bnc4 comment -->"
-        b"<a href=\"/x\">backend link</a><p>backend body</p></body></html>\n")
+HTML = (
+    b"<html><head><title>bnc4</title></head><body><!-- bnc4 comment -->"
+    b'<a href="/x">backend link</a><p>backend body</p></body></html>\n'
+)
 
 
 def serve_tcp(port, handle, wrap=None):
-    s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(("0.0.0.0", port)); s.listen(64)
+    s = socket.socket()
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    s.bind(("0.0.0.0", port))
+    s.listen(64)
     while True:
         c, _ = s.accept()
+
         def run(c=c):
             try:
                 if wrap:
@@ -49,6 +56,7 @@ def serve_tcp(port, handle, wrap=None):
                     c.close()
                 except Exception:
                     pass
+
         threading.Thread(target=run, daemon=True).start()
 
 
@@ -69,7 +77,11 @@ def http_handle(c):
         if head is None:
             return
         lines = head.split("\r\n")
-        hdr = {l.split(":", 1)[0].strip().lower(): l.split(":", 1)[1].strip() for l in lines[1:] if ":" in l}
+        hdr = {
+            l.split(":", 1)[0].strip().lower(): l.split(":", 1)[1].strip()
+            for l in lines[1:]
+            if ":" in l
+        }
         n = int(hdr.get("content-length", "0") or 0)
         while len(buf) < n:
             d = c.recv(4096)
@@ -81,8 +93,10 @@ def http_handle(c):
         if path.startswith("/abort"):
             return
         close = path.startswith("/close")
-        resp = (b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: %d\r\n%s\r\n"
-                % (len(HTML), b"Connection: close\r\n" if close else b""))
+        resp = (
+            b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: %d\r\n%s\r\n"
+            % (len(HTML), b"Connection: close\r\n" if close else b"")
+        )
         c.sendall(resp + HTML)
         if close:
             return
@@ -92,25 +106,42 @@ def ws_handle(c):
     head, _ = read_head(c)
     if head is None:
         return
-    hdr = {l.split(":", 1)[0].strip().lower(): l.split(":", 1)[1].strip() for l in head.split("\r\n")[1:] if ":" in l}
+    hdr = {
+        l.split(":", 1)[0].strip().lower(): l.split(":", 1)[1].strip()
+        for l in head.split("\r\n")[1:]
+        if ":" in l
+    }
     if "sec-websocket-key" not in hdr:
-        c.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: %d\r\n\r\n" % len(HTML) + HTML)
+        c.sendall(
+            b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: %d\r\n\r\n"
+            % len(HTML)
+            + HTML
+        )
         return
-    acc = base64.b64encode(hashlib.sha1((hdr["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest())
-    c.sendall(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: "
-              + acc + b"\r\n\r\n")
+    acc = base64.b64encode(
+        hashlib.sha1(
+            (hdr["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()
+        ).digest()
+    )
+    c.sendall(
+        b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: "
+        + acc
+        + b"\r\n\r\n"
+    )
     while True:
         op, payload = ws_read(c)
         if op is None:
             return
         if op == 8:
-            c.sendall(b"\x88\x00"); return
+            c.sendall(b"\x88\x00")
+            return
         c.sendall(ws_frame(op, payload, mask=False))
 
 
 def ws_frame(op, payload, mask):
     hdr = bytes([0x80 | op])
-    ln = len(payload); mbit = 0x80 if mask else 0
+    ln = len(payload)
+    mbit = 0x80 if mask else 0
     if ln < 126:
         hdr += bytes([mbit | ln])
     elif ln < 65536:
@@ -137,7 +168,9 @@ def ws_read(c):
     h = recvn(c, 2)
     if h is None:
         return None, None
-    op = h[0] & 15; ln = h[1] & 127; masked = h[1] & 128
+    op = h[0] & 15
+    ln = h[1] & 127
+    masked = h[1] & 128
     if ln == 126:
         ln = struct.unpack(">H", recvn(c, 2))[0]
     elif ln == 127:
@@ -152,8 +185,12 @@ def ws_read(c):
 def ws_client(host, port):
     c = socket.create_connection((host, int(port)), timeout=5)
     key = base64.b64encode(os.urandom(16)).decode()
-    c.sendall(("GET /ws HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: %s\r\n"
-               "Sec-WebSocket-Version: 13\r\n\r\n" % (host, key)).encode())
+    c.sendall(
+        (
+            "GET /ws HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: %s\r\n"
+            "Sec-WebSocket-Version: 13\r\n\r\n" % (host, key)
+        ).encode()
+    )
     head, _ = read_head(c)
     print("UPGRADE", (head or "").split("\r\n")[0])
     c.sendall(ws_frame(1, b"bnc4 hello", mask=True))
@@ -169,6 +206,7 @@ def rst_mid(host, port):
     c = socket.create_connection((host, int(port)), timeout=5)
     c.sendall(b"GET /half HTTP/1.1\r\nHost: x\r\nX-Partial: yes")
     import time
+
     time.sleep(1)
     c.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
     c.close()
@@ -176,11 +214,14 @@ def rst_mid(host, port):
 
 
 def rst_mid_tls(host, port):
-    ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
     raw = socket.create_connection((host, int(port)), timeout=5)
     c = ctx.wrap_socket(raw, server_hostname=host)
     c.sendall(b"GET /half HTTP/1.1\r\nHost: x\r\nX-Partial: yes")
     import time
+
     time.sleep(1)
     raw.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
     raw.close()
@@ -188,19 +229,29 @@ def rst_mid_tls(host, port):
 
 
 def udp_echo(port):
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(("0.0.0.0", port))
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.bind(("0.0.0.0", port))
     while True:
-        d, a = s.recvfrom(65535); s.sendto(d, a)
+        d, a = s.recvfrom(65535)
+        s.sendto(d, a)
 
 
 def sip_reply(req):
     lines = req.decode("latin-1").split("\r\n")
-    keep = [l for l in lines[1:] if l.split(":", 1)[0].strip().lower() in ("via", "from", "to", "call-id", "cseq")]
-    return ("SIP/2.0 200 OK\r\n" + "\r\n".join(keep) + "\r\nContent-Length: 0\r\n\r\n").encode()
+    keep = [
+        l
+        for l in lines[1:]
+        if l.split(":", 1)[0].strip().lower()
+        in ("via", "from", "to", "call-id", "cseq")
+    ]
+    return (
+        "SIP/2.0 200 OK\r\n" + "\r\n".join(keep) + "\r\nContent-Length: 0\r\n\r\n"
+    ).encode()
 
 
 def sip_udp(port):
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(("0.0.0.0", port))
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.bind(("0.0.0.0", port))
     while True:
         d, a = s.recvfrom(65535)
         if not d.startswith(b"SIP/2.0"):
@@ -217,13 +268,17 @@ def sip_tcp_handle(c):
 
 
 def sip_msg(host, port, transport):
-    return ("OPTIONS sip:bnc4@%s:%s SIP/2.0\r\nVia: SIP/2.0/%s 192.168.9.80:5060;branch=z9hG4bKbnc4%s\r\nMax-Forwards: 70\r\n"
-            "From: <sip:a@192.168.9.80>;tag=bnc4\r\nTo: <sip:bnc4@%s>\r\nCall-ID: bnc4-%s\r\nCSeq: 1 OPTIONS\r\n"
-            "Content-Length: 0\r\n\r\n" % (host, port, transport, os.urandom(3).hex(), host, os.urandom(4).hex())).encode()
+    return (
+        "OPTIONS sip:bnc4@%s:%s SIP/2.0\r\nVia: SIP/2.0/%s 192.168.9.80:5060;branch=z9hG4bKbnc4%s\r\nMax-Forwards: 70\r\n"
+        "From: <sip:a@192.168.9.80>;tag=bnc4\r\nTo: <sip:bnc4@%s>\r\nCall-ID: bnc4-%s\r\nCSeq: 1 OPTIONS\r\n"
+        "Content-Length: 0\r\n\r\n"
+        % (host, port, transport, os.urandom(3).hex(), host, os.urandom(4).hex())
+    ).encode()
 
 
 def sip_client_udp(host, port):
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(3)
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.settimeout(3)
     s.sendto(sip_msg(host, port, "UDP"), (host, int(port)))
     try:
         print("REPLY", s.recv(65535).split(b"\r\n")[0])
@@ -232,7 +287,8 @@ def sip_client_udp(host, port):
 
 
 def sip_client_tcp(host, port):
-    c = socket.create_connection((host, int(port)), timeout=5); c.sendall(sip_msg(host, port, "TCP"))
+    c = socket.create_connection((host, int(port)), timeout=5)
+    c.sendall(sip_msg(host, port, "TCP"))
     try:
         print("REPLY", c.recv(65535).split(b"\r\n")[0])
     except OSError as e:
@@ -243,7 +299,8 @@ def sip_client_tcp(host, port):
 def rl(n):
     out = b""
     while True:
-        b = n % 128; n //= 128
+        b = n % 128
+        n //= 128
         out += bytes([b | (0x80 if n else 0)])
         if not n:
             return out
@@ -257,19 +314,25 @@ def mqtt_handle(c):
             return
         buf += d
         while len(buf) >= 2:
-            t = buf[0] >> 4; mult, n, i = 1, 0, 1
+            t = buf[0] >> 4
+            mult, n, i = 1, 0, 1
             while True:
-                b = buf[i]; n += (b & 127) * mult; mult *= 128; i += 1
+                b = buf[i]
+                n += (b & 127) * mult
+                mult *= 128
+                i += 1
                 if not b & 128:
                     break
             if len(buf) < i + n:
                 break
-            body = buf[i:i + n]; flags = buf[0] & 15; buf = buf[i + n:]
+            body = buf[i : i + n]
+            flags = buf[0] & 15
+            buf = buf[i + n :]
             if t == 1:
                 c.sendall(b"\x20\x02\x00\x00")
             elif t == 3 and (flags >> 1) & 3:
                 tl = struct.unpack(">H", body[:2])[0]
-                c.sendall(b"\x40\x02" + body[2 + tl:4 + tl])
+                c.sendall(b"\x40\x02" + body[2 + tl : 4 + tl])
             elif t == 12:
                 c.sendall(b"\xd0\x00")
             elif t == 14:
@@ -278,27 +341,50 @@ def mqtt_handle(c):
 
 def mqtt_client(host, port):
     c = socket.create_connection((host, int(port)), timeout=5)
-    vh = b"\x00\x04MQTT\x04\x02\x00\x3c"; pl = b"\x00\x04bnc4"
-    c.sendall(b"\x10" + rl(len(vh + pl)) + vh + pl); print("CONNACK", c.recv(4).hex())
+    vh = b"\x00\x04MQTT\x04\x02\x00\x3c"
+    pl = b"\x00\x04bnc4"
+    c.sendall(b"\x10" + rl(len(vh + pl)) + vh + pl)
+    print("CONNACK", c.recv(4).hex())
     body = b"\x00\x01t\x00\x07bnc4 hello"
-    c.sendall(b"\x32" + rl(len(body)) + body); print("PUBACK", c.recv(4).hex())
-    c.sendall(b"\xc0\x00"); print("PINGRESP", c.recv(2).hex())
-    c.sendall(b"\xe0\x00"); c.close()
+    c.sendall(b"\x32" + rl(len(body)) + body)
+    print("PUBACK", c.recv(4).hex())
+    c.sendall(b"\xc0\x00")
+    print("PINGRESP", c.recv(2).hex())
+    c.sendall(b"\xe0\x00")
+    c.close()
 
 
 def avp(code, data, flags=0x40):
     ln = 8 + len(data)
-    return struct.pack(">I", code) + bytes([flags]) + struct.pack(">I", ln)[1:] + data + b"\x00" * ((4 - ln % 4) % 4)
+    return (
+        struct.pack(">I", code)
+        + bytes([flags])
+        + struct.pack(">I", ln)[1:]
+        + data
+        + b"\x00" * ((4 - ln % 4) % 4)
+    )
 
 
 def dia_msg(flags, cmd, hbh, e2e, body):
     ln = 20 + len(body)
-    return bytes([1]) + struct.pack(">I", ln)[1:] + bytes([flags]) + struct.pack(">I", cmd)[1:] + struct.pack(">III", 0, hbh, e2e) + body
+    return (
+        bytes([1])
+        + struct.pack(">I", ln)[1:]
+        + bytes([flags])
+        + struct.pack(">I", cmd)[1:]
+        + struct.pack(">III", 0, hbh, e2e)
+        + body
+    )
 
 
 def dia_ident(host):
-    return (avp(264, host) + avp(296, b"bnc4.example") + avp(257, b"\x00\x01" + socket.inet_aton("192.168.9.80"))
-            + avp(266, struct.pack(">I", 0)) + avp(269, b"bnc4", 0))
+    return (
+        avp(264, host)
+        + avp(296, b"bnc4.example")
+        + avp(257, b"\x00\x01" + socket.inet_aton("192.168.9.80"))
+        + avp(266, struct.pack(">I", 0))
+        + avp(269, b"bnc4", 0)
+    )
 
 
 def diameter_handle(c):
@@ -312,38 +398,58 @@ def diameter_handle(c):
             ln = struct.unpack(">I", b"\x00" + buf[1:4])[0]
             if len(buf) < ln:
                 break
-            m = buf[:ln]; buf = buf[ln:]
+            m = buf[:ln]
+            buf = buf[ln:]
             if m[4] & 0x80:
-                cmd = struct.unpack(">I", b"\x00" + m[5:8])[0]; hbh, e2e = struct.unpack(">II", m[12:20])
-                c.sendall(dia_msg(0x00, cmd, hbh, e2e, avp(268, struct.pack(">I", 2001)) + dia_ident(b"server.bnc4.example")))
+                cmd = struct.unpack(">I", b"\x00" + m[5:8])[0]
+                hbh, e2e = struct.unpack(">II", m[12:20])
+                c.sendall(
+                    dia_msg(
+                        0x00,
+                        cmd,
+                        hbh,
+                        e2e,
+                        avp(268, struct.pack(">I", 2001))
+                        + dia_ident(b"server.bnc4.example"),
+                    )
+                )
 
 
 def diameter_cer(host, port):
     c = socket.create_connection((host, int(port)), timeout=5)
     c.sendall(dia_msg(0x80, 257, 1, 1, dia_ident(b"client.bnc4.example")))
     try:
-        c.settimeout(3); r = c.recv(65535); print("ANSWER cmd", struct.unpack(">I", b"\x00" + r[5:8])[0], "flags", r[4])
+        c.settimeout(3)
+        r = c.recv(65535)
+        print("ANSWER cmd", struct.unpack(">I", b"\x00" + r[5:8])[0], "flags", r[4])
     except OSError as e:
         print("NOREPLY", e)
     c.close()
 
 
 def dns(port):
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(("0.0.0.0", port))
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.bind(("0.0.0.0", port))
     while True:
         d, a = s.recvfrom(65535)
         if len(d) < 12:
             continue
-        q = d[12:]; i = 0
+        q = d[12:]
+        i = 0
         while i < len(q) and q[i]:
             i += 1 + q[i]
-        qd = q[:i + 5]
-        ans = b"\xc0\x0c" + struct.pack(">HHIH", 1, 1, 30, 4) + socket.inet_aton("192.0.2.1")
+        qd = q[: i + 5]
+        ans = (
+            b"\xc0\x0c"
+            + struct.pack(">HHIH", 1, 1, 30, 4)
+            + socket.inet_aton("192.0.2.1")
+        )
         s.sendto(d[:2] + b"\x81\x80" + struct.pack(">HHHH", 1, 1, 0, 0) + qd + ans, a)
 
 
 def tls_wrap(cert, key):
-    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.load_cert_chain(cert, key)
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.load_cert_chain(cert, key)
     return lambda c: ctx.wrap_socket(c, server_side=True)
 
 

@@ -7,23 +7,35 @@ outcomes and missing results do not count.
 
 Usage: argspec_coverage.py [MERGED_JSON]   prints totals and the commands not exercised, grouped by namespace
 """
+
 import json, re, sys
 from collections import defaultdict
 from argspec_report import classify
 
 # the command's own option / value checking, phrased outside argspec_report's arity/type patterns
-OWN = re.compile(r"mandatory option|Not enough arguments for option|Incomplete command|is not supported: |"
-                 r"not a json cache|-user <user> -password", re.I)
+OWN = re.compile(
+    r"mandatory option|Not enough arguments for option|Incomplete command|is not supported: |"
+    r"not a json cache|-user <user> -password",
+    re.I,
+)
 NOT = re.compile(r"Unknown error|from this context|not initialized", re.I)
 
 COUNTS = {"ok", "arity", "type", "value", "object"}
-cases = json.load(open(sys.argv[1] if len(sys.argv) > 1 else "/tmp/claude-501/bq/runs/argspec-merged.json"))["cases"]
+cases = json.load(
+    open(
+        sys.argv[1]
+        if len(sys.argv) > 1
+        else "/tmp/claude-501/bq/runs/argspec-merged.json"
+    )
+)["cases"]
 best = defaultdict(set)
 for c in cases:
     for rt in (c.get("runtime"), c.get("runtime_module")):
         cls = classify(rt)
         res = (rt or {}).get("result") or ""
-        if (cls in COUNTS or (rt or {}).get("rc") == 1 and OWN.search(res)) and not NOT.search(res):
+        if (
+            cls in COUNTS or (rt or {}).get("rc") == 1 and OWN.search(res)
+        ) and not NOT.search(res):
             best[c["command"]].add(cls)
         else:
             best[c["command"]]

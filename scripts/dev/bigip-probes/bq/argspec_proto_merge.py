@@ -7,17 +7,21 @@ its best outcome: executed (rc 0) over a rejection by the command or loader (rc 
 outcomes the later file wins.
 Usage: argspec_proto_merge.py [FAMILY ...]   (default: every file in RUNS/proto)
 """
+
 import glob, json, os, sys
 
 RUNS = "/tmp/claude-501/bq/runs"
 MERGED = f"{RUNS}/argspec-merged.json"
+
 
 def rank(r):
     return {0: 2, 1: 1}.get(r.get("rc"), 0)
 
 
 b = json.load(open(MERGED))
-files = [f"{RUNS}/proto/{f}.json" for f in sys.argv[1:]] or sorted(glob.glob(f"{RUNS}/proto/*.json"))
+files = [f"{RUNS}/proto/{f}.json" for f in sys.argv[1:]] or sorted(
+    glob.glob(f"{RUNS}/proto/*.json")
+)
 for path in files:
     res, n = json.load(open(path)), 0
     for i, rec in res.items():

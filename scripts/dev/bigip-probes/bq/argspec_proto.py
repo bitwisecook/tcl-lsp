@@ -37,6 +37,7 @@ Family keys:
 
 Usage: argspec_proto.py FAMILY --slot N [--fams module_name]
 """
+
 import argparse, importlib, json, os, sys, time
 import lab
 
@@ -49,20 +50,38 @@ def http_traffic(path="/a?q=1", extra="", scheme="http"):
 
 
 FAMS = {
-    "BOTDEFENSE": dict(ns=["BOTDEFENSE"], event="BOTDEFENSE_REQUEST", profiles="tcp {} http {} /Common/@P@bd {}",
-                       setup=["security bot-defense profile /Common/@P@bd { }\n"],
-                       objects=[("security bot-defense profile", "/Common/@P@bd")],
-                       traffic=http_traffic(extra="-A 'Mozilla/5.0'")),
-    "HTTP2": dict(ns=["HTTP2"], event="HTTP_REQUEST",
-                  profiles="tcp {} /Common/@P@cssl2 { context clientside } http {} http2 {}",
-                  setup=["ltm profile client-ssl /Common/@P@cssl2 { defaults-from /Common/clientssl renegotiation disabled }\n"],
-                  objects=[("ltm profile client-ssl", "/Common/@P@cssl2")],
-                  traffic="curl -sk -m8 --http2 -o /dev/null 'https://@VIP@:@PORT@/a?q=1'"),
-    "SIP": dict(ns=["SIP"], event="SIP_REQUEST", profiles="tcp {} sip {}",
-                traffic="printf 'INVITE sip:bq@ex SIP/2.0\\r\\nVia: SIP/2.0/TCP @CLIENT@\\r\\nFrom: <sip:a@x>\\r\\nTo: <sip:bq@ex>\\r\\n"
-                        "Call-ID: bnc1\\r\\nCSeq: 1 INVITE\\r\\nContent-Length: 0\\r\\n\\r\\n' | nc -w3 @VIP@ @PORT@ >/dev/null 2>&1 || true"),
-    "MQTT": dict(ns=["MQTT"], event="MQTT_CLIENT_INGRESS", profiles="tcp {} mqtt {}", ship_peers=True,
-                 traffic="python3 /var/tmp/@P@proto_peers.py mqtt-publish @VIP@ @PORT@ 61fffec3a97a >/dev/null 2>&1 || true"),
+    "BOTDEFENSE": dict(
+        ns=["BOTDEFENSE"],
+        event="BOTDEFENSE_REQUEST",
+        profiles="tcp {} http {} /Common/@P@bd {}",
+        setup=["security bot-defense profile /Common/@P@bd { }\n"],
+        objects=[("security bot-defense profile", "/Common/@P@bd")],
+        traffic=http_traffic(extra="-A 'Mozilla/5.0'"),
+    ),
+    "HTTP2": dict(
+        ns=["HTTP2"],
+        event="HTTP_REQUEST",
+        profiles="tcp {} /Common/@P@cssl2 { context clientside } http {} http2 {}",
+        setup=[
+            "ltm profile client-ssl /Common/@P@cssl2 { defaults-from /Common/clientssl renegotiation disabled }\n"
+        ],
+        objects=[("ltm profile client-ssl", "/Common/@P@cssl2")],
+        traffic="curl -sk -m8 --http2 -o /dev/null 'https://@VIP@:@PORT@/a?q=1'",
+    ),
+    "SIP": dict(
+        ns=["SIP"],
+        event="SIP_REQUEST",
+        profiles="tcp {} sip {}",
+        traffic="printf 'INVITE sip:bq@ex SIP/2.0\\r\\nVia: SIP/2.0/TCP @CLIENT@\\r\\nFrom: <sip:a@x>\\r\\nTo: <sip:bq@ex>\\r\\n"
+        "Call-ID: bnc1\\r\\nCSeq: 1 INVITE\\r\\nContent-Length: 0\\r\\n\\r\\n' | nc -w3 @VIP@ @PORT@ >/dev/null 2>&1 || true",
+    ),
+    "MQTT": dict(
+        ns=["MQTT"],
+        event="MQTT_CLIENT_INGRESS",
+        profiles="tcp {} mqtt {}",
+        ship_peers=True,
+        traffic="python3 /var/tmp/@P@proto_peers.py mqtt-publish @VIP@ @PORT@ 61fffec3a97a >/dev/null 2>&1 || true",
+    ),
 }
 
 
@@ -70,32 +89,52 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("family")
     ap.add_argument("--slot", type=int, required=True)
-    ap.add_argument("--fams", default=None, help="module (in this directory) exporting FAMS")
+    ap.add_argument(
+        "--fams", default=None, help="module (in this directory) exporting FAMS"
+    )
     a = ap.parse_args()
     fams = importlib.import_module(a.fams).FAMS if a.fams else FAMS
     f = fams[a.family]
     P, PORT = f"bnc{a.slot}_", 19920 + a.slot
 
     def sub(s):
-        return (s.replace("@P@", P).replace("@PORT@", str(PORT)).replace("@VIP@", lab.VIP)
-                .replace("@CLIENT@", lab.CLIENT_ADDR))
+        return (
+            s.replace("@P@", P)
+            .replace("@PORT@", str(PORT))
+            .replace("@VIP@", lab.VIP)
+            .replace("@CLIENT@", lab.CLIENT_ADDR)
+        )
 
     cases = json.load(open(MERGED))["cases"]
     only = set(f.get("only") or ())
-    idx = [i for i, c in enumerate(cases)
-           if any(c["command"] == n or c["command"].startswith(n + "::") for n in f["ns"])
-           and (not only or c["command"] in only)]
+    idx = [
+        i
+        for i, c in enumerate(cases)
+        if any(c["command"] == n or c["command"].startswith(n + "::") for n in f["ns"])
+        and (not only or c["command"] in only)
+    ]
     pool, vs, rp = f"/Common/{P}pool", f"/Common/{P}vs", f"/Common/{P}rp"
     objects = [(k, sub(n)) for k, n in f.get("objects", [])]
-    lab.require_absent(("ltm pool", pool), ("ltm virtual", vs), ("ltm rule", rp), *objects)
+    lab.require_absent(
+        ("ltm pool", pool), ("ltm virtual", vs), ("ltm rule", rp), *objects
+    )
     lab.ensure_backend()
-    pool_conf = sub(f["pool"]) if f.get("pool") else (
-        f"ltm pool {pool} {{\n members {{ {lab.CLIENT_ADDR}:{lab.BACKEND_PORT} {{ address {lab.CLIENT_ADDR} }} }}\n monitor none\n}}\n")
+    pool_conf = (
+        sub(f["pool"])
+        if f.get("pool")
+        else (
+            f"ltm pool {pool} {{\n members {{ {lab.CLIENT_ADDR}:{lab.BACKEND_PORT} {{ address {lab.CLIENT_ADDR} }} }}\n monitor none\n}}\n"
+        )
+    )
     out_path = f"{RUNS}/proto/{a.family}.json"
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     results = json.load(open(out_path)) if os.path.exists(out_path) else {}
-    tag = "BNCq" + str(a.slot) + "".join(ch for ch in a.family if ch.isalnum())  # full family name: no cross-family matches
-    proto = f.get("ip_protocol") or ("udp" if f["profiles"].lstrip().startswith("udp") else "tcp")
+    tag = (
+        "BNCq" + str(a.slot) + "".join(ch for ch in a.family if ch.isalnum())
+    )  # full family name: no cross-family matches
+    proto = f.get("ip_protocol") or (
+        "udp" if f["profiles"].lstrip().startswith("udp") else "tcp"
+    )
     try:
         rc, out = lab.load(pool_conf)
         assert rc == 0, out
@@ -103,24 +142,42 @@ def main():
             rc, out = lab.load(sub(conf))
             assert rc == 0, out
         if f.get("ship_peers"):
-            lab.client(f"cat > /var/tmp/{P}proto_peers.py <<'PY'\n" + open("proto_peers.py").read() + "\nPY")
+            lab.client(
+                f"cat > /var/tmp/{P}proto_peers.py <<'PY'\n"
+                + open("proto_peers.py").read()
+                + "\nPY"
+            )
         if f.get("client_setup"):
             lab.client(sub(f["client_setup"]))
         for n, i in enumerate(idx):
             call, cmd = cases[i]["call"], cases[i]["command"]
             ev = (f.get("events") or {}).get(cmd, f["event"])
-            hexit = "if {!$rc} {binary scan $r H* r}; " if (f.get("hex") or cmd in f.get("hexcmds", ())) else ""
-            rule = (f'when {ev} {{ set rc [catch {{ {call} }} r]; {hexit}regsub -all {{[\\r\\n|]+}} $r {{ / }} r; '
-                    f'log local0. "{tag}|{i}|$rc|[string range $r 0 160]|end" }}\n' + sub(f.get("extra_rule", "")))
+            hexit = (
+                "if {!$rc} {binary scan $r H* r}; "
+                if (f.get("hex") or cmd in f.get("hexcmds", ()))
+                else ""
+            )
+            rule = (
+                f"when {ev} {{ set rc [catch {{ {call} }} r]; {hexit}regsub -all {{[\\r\\n|]+}} $r {{ / }} r; "
+                f'log local0. "{tag}|{i}|$rc|[string range $r 0 160]|end" }}\n'
+                + sub(f.get("extra_rule", ""))
+            )
             rec = {"event": ev, "module": "proto-" + a.family}
             rc, out = lab.load(f"ltm rule {rp} {{\n{rule}\n}}\n")
             if rc != 0:
-                msg = " ".join(l for l in out.splitlines() if "error" in l.lower())[:160]
-                rec.update(rc=1 if ("argument" in msg or "syntax" in msg) else None, result="load: " + msg)
+                msg = " ".join(l for l in out.splitlines() if "error" in l.lower())[
+                    :160
+                ]
+                rec.update(
+                    rc=1 if ("argument" in msg or "syntax" in msg) else None,
+                    result="load: " + msg,
+                )
                 lab.delete(("ltm rule", rp))
                 results[str(i)] = rec
                 continue
-            post_objs = [(k, sub(nm).replace("@RP@", rp)) for k, nm in f.get("post_objects", [])]
+            post_objs = [
+                (k, sub(nm).replace("@RP@", rp)) for k, nm in f.get("post_objects", [])
+            ]
             for pc in f.get("post_rule", []):
                 prc, pout = lab.load(sub(pc).replace("@RP@", rp))
                 assert prc == 0, pout
@@ -128,12 +185,24 @@ def main():
                 f"ltm virtual {vs} {{\n destination {sub(f.get('dest', '@VIP@:@PORT@'))}\n mask {f.get('mask', '255.255.255.255')}\n"
                 f" ip-protocol {proto}\n profiles {{ {sub(f['profiles'])} }}\n"
                 + ("" if f.get("no_pool") else f" pool {pool}\n")
-                + ("" if f.get("no_snat") else " source-address-translation { type automap }\n")
+                + (
+                    ""
+                    if f.get("no_snat")
+                    else " source-address-translation { type automap }\n"
+                )
                 + (f" rules {{ {rp} }}\n" if f.get("main_rules", True) else "")
-                + f"{sub(f.get('vs_extra', ''))}}}\n")
+                + f"{sub(f.get('vs_extra', ''))}}}\n"
+            )
             if rc2 != 0:
-                rec.update(rc=None, result="vs-load: " + " ".join(l for l in out2.splitlines()
-                                                                 if "error" in l.lower() or l.startswith("0107"))[:300])
+                rec.update(
+                    rc=None,
+                    result="vs-load: "
+                    + " ".join(
+                        l
+                        for l in out2.splitlines()
+                        if "error" in l.lower() or l.startswith("0107")
+                    )[:300],
+                )
                 lab.delete(*post_objs, ("ltm rule", rp))
                 results[str(i)] = rec
                 continue
@@ -141,8 +210,10 @@ def main():
             lab.client(sub(f["traffic"]))
             time.sleep(f.get("wait", 3))
             got = None
-            for l in lab.bigip(f"grep -h '{tag}|{i}|' /var/log/ltm | tail -5").stdout.splitlines():
-                p = l[l.find(tag + "|"):].split("|")
+            for l in lab.bigip(
+                f"grep -h '{tag}|{i}|' /var/log/ltm | tail -5"
+            ).stdout.splitlines():
+                p = l[l.find(tag + "|") :].split("|")
                 if len(p) >= 4 and p[-1] == "end" and p[1] == str(i):
                     got = {"rc": int(p[2]), "result": "|".join(p[3:-1])}
             rec.update(got or {"rc": None, "result": f"no result: {ev} did not fire"})
@@ -152,7 +223,9 @@ def main():
                 json.dump(results, open(out_path, "w"))
                 print(f"{n + 1}/{len(idx)}", file=sys.stderr, flush=True)
     finally:
-        left = lab.delete(("ltm virtual", vs), ("ltm rule", rp), ("ltm pool", pool), *objects)
+        left = lab.delete(
+            ("ltm virtual", vs), ("ltm rule", rp), ("ltm pool", pool), *objects
+        )
         if f.get("client_teardown"):
             lab.client(sub(f["client_teardown"]))
         if f.get("ship_peers"):
@@ -161,7 +234,10 @@ def main():
         if left:
             print("CLEANUP PROBLEM:", left, file=sys.stderr)
     ok = sum(1 for i in idx if results.get(str(i), {}).get("rc") == 0)
-    print(f"{a.family}: {len(idx)} cases, {ok} rc=0; results in {out_path}", file=sys.stderr)
+    print(
+        f"{a.family}: {len(idx)} cases, {ok} rc=0; results in {out_path}",
+        file=sys.stderr,
+    )
 
 
 if __name__ == "__main__":
