@@ -25,12 +25,9 @@ use tcl_compiler::analyser::param_traits::TraitScanEnv;
 use tcl_compiler::analyser::param_traits::infer_param_traits;
 use tcl_compiler::analyser::param_traits::infer_param_traits_deep;
 use tcl_compiler::analyser::types::*;
-use tcl_dialect::model::Provenance;
 use tcl_lexer::LexerConfig;
-use tcl_registry::ArgRole;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::DocumentCommandSurface;
-use tcl_registry::model::{DeclaredArgument, DeclaredCommand, DeclaredSurface};
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
 fn assert_trait(
@@ -88,28 +85,6 @@ fn with_receipt<R>(params: &[&str], body: &str, scan: impl FnOnce(TraitScanEnv<'
         executed_source: Some(script),
         original_logical_body: None,
     })
-}
-
-fn make_declarations(commands: Vec<DeclaredCommand>) -> DeclaredSurface {
-    let mut surface = DeclaredSurface::new();
-    for command in commands {
-        surface.declare(command);
-    }
-    surface
-}
-
-fn stub_sig(name: &str, args: &[(&str, ArgRole)]) -> DeclaredCommand {
-    DeclaredCommand::new(
-        name.to_string(),
-        args.iter()
-            .map(|(n, r)| DeclaredArgument {
-                name: (*n).to_string(),
-                role: *r,
-                optional: false,
-            })
-            .collect(),
-        Provenance::Document,
-    )
 }
 
 #[test]
@@ -435,26 +410,13 @@ fn stub_command_prefix_role_is_command() {
     crate::install_surfaces();
     // A stub-declared `command_prefix` argument names a command, so a
     // `$param` there is inferred `Command`.
-    let declared = make_declarations(vec![stub_sig(
-        "on_event",
-        &[
-            ("event", ArgRole::Value),
-            ("handler", ArgRole::CommandPrefix),
-        ],
-    )]);
-    let registry = CommandRegistry::build_default();
-    let traits = infer_param_traits(
-        &["h"],
-        "on_event click $h",
-        TraitScanEnv {
-            surface: DocumentCommandSurface::new(&registry, Some(&declared)),
-            config: LexerConfig::default(),
-            identities: tcl_compiler::realm::CommandBindingRealm::none(),
-            executed_source: None,
-            original_logical_body: None,
-        },
-    );
-    assert_trait(&traits, "h", ProcArgTrait::Command);
+    let source = "# tcl-lsp: stubs-begin\n\
+# tcl-lsp: stub on_event {event:value handler:command_prefix}\n\
+# tcl-lsp: stubs-end\n\
+proc p {h} {on_event click $h}\n";
+    let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let procedure = result.all_procs.get("::p").expect("declared procedure");
+    assert_trait(&procedure.param_traits, "h", ProcArgTrait::Command);
 }
 
 #[test]

@@ -1,13 +1,15 @@
 # Item 264a: end-of-stage pass run, 2 December 2026 (paused 28 November, resumed 1 December)
 
+**[completed]** Status, 2 December 2026: the follow-ups are done or filed (items 500–534 and 548–551); `registry-axes` is the only gate still failing, and it predates 264a. `core_units` (`cargo test -p tcl-lsp-core-it --test core_units`, 4 threads, `TCL_LIBRARY` unset, `RUST_MIN_STACK` 64 MiB because `minify::deeply_nested_if_survives_minify` overflows the default test stack in both trees) fails the same 373 tests at 47f3ef62c5 and at fef26f85e2, with no test failing only at the later commit; the split and the 548/549 edits regressed nothing, and the pre-existing failures are not 264a's.
+
 The owner paused 264a on 28 November and resumed it on 1 December. The compiler side is now finished: `tcl-compiler`, `tcl-codegen` and `tcl-vm` have no registry-reading unit tests left, and the `264a-wip` patches have all landed and been deleted. What follows records how it was done, the bugs it found, and what is left: confirming the LSP side and the end-of-stage pass.
 
 ## End-of-stage pass, 2 December 2026
 
 Run and recorded in [end-of-stage.md](end-of-stage.md). fmt, workspace clippy and doctests are clean; every `-it` harness runs with `TCL_REGISTRY_TEST_INSTALL` empty without an install panic (tcl-vm-it's older targets now install the surfaces too), and its remaining failures are pre-existing. Nine of the 13 failing xtask gates pass again. What is left for 264a:
 
-- the 264a-caused gate failures, filed: `kcs-index-links` and `plan-rows` (item 548), `file-sizes` (item 549);
-- the owner decision on the retired-api-gate owner entries below.
+- the 264a-caused gate failures are fixed: `kcs-index-links` and `plan-rows` (item 548) and `file-sizes` (item 549) pass; only `registry-axes`, which predates 264a, still fails;
+- the owner decided on 2 December that none of the retired-api-gate owner entries stays; all five are removed (see Open decisions).
 
 ## Where it stands
 
@@ -37,7 +39,7 @@ Each patch applies with `git apply` onto `work` as of 28 November 2026. The scra
 
 ## Open decisions for the owner
 
-- The retired-api-gate owner entries added for moved tests: P13's `alias.rs` (`command_table_transitions`) and `declared_frame_effects.rs`, P03's `param_traits_command_traits.rs` and `param_traits_resolved_heads.rs`, and P12's `unit_scope/call_recording.rs` (`DeclaredSurface`). Confirm them, or have those tests rewritten. Recommendation: confirm. `alias.rs` is the contract test of the bridge's own public function, and the `DeclaredSurface` files hand-build a fixture surface for the module that owns the query, as their `src` originals did inside owner paths. Building the surface from `# tcl-lsp: stub` lines instead was tried for `call_recording.rs` and gave a different answer (no lifted call for `myexpr {value:expr}`), and the frame-effect edge names (`NAME:::member`, the empty name) have no stub spelling.
+- Decided, 2 December 2026: the five retired-api-gate owner entries for moved tests (P13 `alias.rs` and `declared_frame_effects.rs`, P03 `param_traits_command_traits.rs` and `param_traits_resolved_heads.rs`, P12 `unit_scope/call_recording.rs`) are removed. The tests were rewritten through the public analysis or deleted with reasons recorded under item 499; building a surface from `# tcl-lsp: stub` lines for `call_recording.rs` gave no lifted call for `myexpr {value:expr}` (item 550), and a stub-declared role survives an opaque rename (item 551).
 
 ## How to resume
 

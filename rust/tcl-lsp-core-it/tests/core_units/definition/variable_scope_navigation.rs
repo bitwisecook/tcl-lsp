@@ -3,8 +3,8 @@
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU Affero General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
+// the Free Software Foundation, either version 3 of the License, or (at your
+// option) any later version.
 //
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -652,9 +652,9 @@ fn original_autoload_requests_keep_original_heads_current_input_and_caller_scope
     let position = LineIndex::new(source).position_at_utf16(offset, source);
     let mut resolver = tcl_lsp_core::package_resolver::PackageResolver::default();
     resolver.add_original_tcl_index(
-                "# Tcl autoload index file, version 2.0\nset auto_index(::N::requested) [list source [file join $dir nested.tcl]]\nset auto_index(requested) [list source [file join $dir global.tcl]]\n",
-                std::path::Path::new("/library"), &|_| true,
-            );
+            "# Tcl autoload index file, version 2.0\nset auto_index(::N::requested) [list source [file join $dir nested.tcl]]\nset auto_index(requested) [list source [file join $dir global.tcl]]\n",
+            std::path::Path::new("/library"), &|_| true,
+        );
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let analysis = Analyser::new().analyse(source, dialect);
         let query = |source: &str, analysis: &AnalysisResult| {

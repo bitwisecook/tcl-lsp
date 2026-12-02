@@ -208,7 +208,7 @@ No execution of this question is attached for this provider. An API or command o
 
 ## Consumer bindings
 
-- [rust/tcl-vm-it/tests/it_5/interp/native_index_lookup/native_jim_enum_tests_unit.rs](https://github.com/bitwisecook/tcl-lsp/blob/45dd469d5853b50e8566a54d704dfc6f871f725e/rust/tcl-vm-it/tests/it_5/interp/native_index_lookup/native_jim_enum_tests_unit.rs), `interp::native_index_lookup::native_jim_enum_tests::original_static_option_facade_keeps_jim_counted_enum_currency` (historical test evidence; current coverage may differ): The static option facade preserves the original counted Jim object, installs only the selected Jim table/flag cache, and rejects a cache hit after exact-mode changes.
+- `rust/tcl-vm-it/tests/it_5/interp/native_index_lookup/native_jim_enum_tests_unit.rs` (removed by the 264a test move; coverage gap, no public replacement, item 548), `interp::native_index_lookup::native_jim_enum_tests::original_static_option_facade_keeps_jim_counted_enum_currency` (linked): The static option facade preserves the original counted Jim object, installs only the selected Jim table/flag cache, and rejects a cache hit after exact-mode changes.
 - [runtime/rust/src/interp/native_jim_enum_tests.rs](../../../../runtime/rust/src/interp/native_jim_enum_tests.rs), `interp::native_index_lookup::native_jim_enum_tests::original_static_option_facades_keep_jim_counted_enum_currency` (linked): Both byte-table and string-table runtime facades preserve counted Jim object/cache purpose and exact-mode currency, without issuing a C index cache.
 
 ## Evidence

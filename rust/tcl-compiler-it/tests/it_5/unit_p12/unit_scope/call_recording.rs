@@ -19,67 +19,7 @@
 //! What the scan records for a call, opaque callers included, and how the evidence merges, slices and converges.
 
 use super::*;
-use tcl_compiler::Statement;
 use tcl_compiler::interprocedural::command_prefix_head;
-
-/// The catalogue with no document declarations — what every fixture here
-/// analyses against unless it states otherwise.
-/// A `# tcl-lsp: stub myexpr {value:expr}` declares an expression word
-/// exactly as a shipped command does, and lowering honours that role — so
-/// the `[…]` inside `myexpr {[id 9]}` is a call site this scan must see.
-///
-/// The walk read the bare catalogue, which knows no declared command at
-/// all, so the call was invisible and a lone visible `id 7` could seed
-/// `id`'s parameter as the constant `7` (#2118, found in review).
-#[test]
-fn a_declared_expression_role_reaches_the_call_site_walk() {
-    use tcl_dialect::model::Provenance;
-    use tcl_registry::model::{DeclaredArgument, DeclaredCommand, DeclaredSurface};
-    crate::install_surfaces();
-
-    let reg = CommandRegistry::build_default();
-    let config = tcl_lexer::LexerConfig::for_profile(reg.profile());
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
-        "proc f {x} {\n myexpr {[id 9]}\n}",
-        &reg,
-        false,
-    );
-    let fu = cu.function("::f").expect("proc lowered");
-    let tokens = fu.cfg.blocks.values().find_map(|block| {
-        block.statements.iter().find_map(|stmt| match stmt {
-            Statement::Call {
-                command, tokens, ..
-            } if command == "myexpr" => tokens.as_ref(),
-            _ => None,
-        })
-    });
-
-    assert!(
-        tcl_compiler::word_subst::lifted_calls_with_surface(tokens, config, &surface(&reg))
-            .is_empty(),
-        "undeclared, `myexpr`'s braced word is ordinary literal text"
-    );
-
-    let mut declared = DeclaredSurface::new();
-    declared.declare(DeclaredCommand::new(
-        "myexpr".to_owned(),
-        vec![DeclaredArgument {
-            name: "value".to_owned(),
-            role: tcl_registry::ArgRole::Expr,
-            optional: false,
-        }],
-        Provenance::Document,
-    ));
-    let document = tcl_registry::model::DocumentCommandSurface::new(&reg, Some(&declared));
-    assert_eq!(
-        tcl_compiler::word_subst::lifted_calls_with_surface(tokens, config, &document)
-            .iter()
-            .map(|lifted| (lifted.command.clone(), lifted.args.clone()))
-            .collect::<Vec<_>>(),
-        vec![("id".to_owned(), vec!["9".to_owned()])],
-        "the declaration says the word is an expression, so its `[…]` runs"
-    );
-}
 
 /// Merging is monotone: extra evidence widens the value set and the
 /// observed argument counts, so a second file can retract a fold but

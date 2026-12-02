@@ -34,7 +34,7 @@ No BIG-IP appliance result is attached for this precise native source question.
 
 ## Consumer bindings
 
-- The exact braced Unicode read and original store produce the checked inline edit across the selected dialects. Stale source and missing input refuse. Reporting-map erasure is untested here. [`original_inline_variable_requires_exact_definition_and_unobserved_read`](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor.rs#L3067)
+- The exact braced Unicode read and original store produce the checked inline edit across the selected dialects. Stale source and missing input refuse. Reporting-map erasure is untested here. [`original_inline_variable_requires_exact_definition_and_unobserved_read`](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor/inline_variable_source_behavior.rs#L107)
 
 ## Evidence
 

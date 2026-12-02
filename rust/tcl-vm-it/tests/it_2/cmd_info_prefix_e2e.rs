@@ -29,13 +29,15 @@
 //! where tclsh does real work) are marked `// UNIMPLEMENTED:` and asserted
 //! against the VM's actual (documented) behaviour, not tclsh's.
 
+use std::io::Write;
+use std::rc::Rc;
+use tcl_codegen::compile_service::BytecodeCompileService;
+
+mod ensemble_tables;
+
 // Harness — the `tcl-compiler` compile service plus a captured-output VM.
 
 use std::cell::RefCell;
-use std::io::Write;
-use std::rc::Rc;
-
-use tcl_codegen::compile_service::BytecodeCompileService;
 
 mod release_tables;
 
