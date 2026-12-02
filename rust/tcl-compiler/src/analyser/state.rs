@@ -841,6 +841,8 @@ pub struct Analyser {
     /// existence is then unknowable and the W140 unknown-interpreter
     /// diagnostic abstains file-wide.
     pub(super) dynamic_interp_ops: bool,
+    /// Named children created by a procedure that may execute in another body.
+    pub(super) possible_interp_creates: HashSet<String>,
     /// Per-interpreter **deletion epochs** (temporal identity): `interp
     /// delete` bumps the path's epoch, so a later
     /// re-creation of the same path is a *fresh* domain — its evaluation
@@ -1642,6 +1644,7 @@ impl Analyser {
             objdefine_unresolved_receiver: false,
             interpreters: HashMap::new(),
             dynamic_interp_ops: false,
+            possible_interp_creates: HashSet::new(),
             interp_epochs: HashMap::new(),
             interp_path_stack: Vec::new(),
             safe_interp_stack: Vec::new(),
@@ -3240,6 +3243,7 @@ impl Analyser {
 
     pub(super) fn clear_run_state(&mut self) {
         self.registry = None;
+        self.possible_interp_creates.clear();
         self.context = None;
         self.environment = None;
         self.command_trust = None;

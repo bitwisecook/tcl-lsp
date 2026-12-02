@@ -843,7 +843,7 @@ pub(super) struct UndefSuppression {
     /// At least one dict-with target's value shape is statically unknown.
     dict_with_any_unknown: bool,
     /// Keys provably unpacked by some known-literal dict-with target.
-    dict_with_known_keys: HashSet<String>,
+    dict_with_known_keys: FxHashMap<String, Vec<(BlockId, usize)>>,
     /// The dict-with target variable names themselves.
     dict_vars: HashSet<String>,
     /// Names with a concrete (version > 0) statement/phi definition.
@@ -975,6 +975,24 @@ impl UndefSuppression {
         })
     }
 
+    pub(super) fn written_by_dictionary_before(
+        &self,
+        name: &str,
+        ssa: &crate::ssa::SsaFunction,
+        block: BlockId,
+        index: i32,
+    ) -> bool {
+        self.dict_with_known_keys.get(name).is_some_and(|sites| {
+            sites.iter().any(|&(site, at)| {
+                if site == block {
+                    usize::try_from(index).map_or(true, |index| at < index)
+                } else {
+                    crate::loops::dominates(ssa, site, block)
+                }
+            })
+        })
+    }
+
     /// Whether code the module cannot see runs before the read at `index` of
     /// `block` — earlier in the block, or in a block that dominates it; `index`
     /// -1 is the block's terminator. A read in the statement a marker stands
@@ -1005,7 +1023,7 @@ impl UndefSuppression {
         }
         self.has_dict_with
             && !self.explicitly_defined.contains(name)
-            && self.dict_with_known_keys.contains(name)
+            && self.dict_with_known_keys.contains_key(name)
     }
 }
 
@@ -1281,6 +1299,45 @@ fn concat_barrier_words(tokens: &crate::ir::CommandTokens, first: usize) -> Opti
     Some(joined)
 }
 
+/// Recover a dictionary made from literal key/value pairs when the solver
+/// has no constant for the constructor.
+fn literal_dictionary_builder(
+    value: &str,
+    registry: &tcl_registry::CommandRegistry,
+) -> Option<String> {
+    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+    let (head, args) = crate::value_shapes::parse_command_substitution_with_config(value, config)?;
+    let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+    let call = tcl_registry::model::resolve_call_in_context(registry, None, &head, &refs)?;
+    let (fact, offset) = if let Some(sub) = call.sub {
+        (sub.return_elements, 1)
+    } else {
+        (call.spec.return_elements, 0)
+    };
+    let Some(tcl_registry::ReturnElements::DictOfPairs { from }) = fact else {
+        return None;
+    };
+    let values = refs.get(offset + usize::from(from)..)?;
+    if !values.len().is_multiple_of(2) {
+        return None;
+    }
+    let values: Vec<_> = values
+        .iter()
+        .map(|word| {
+            if let Some(body) = tcl_syntax::word_rules::whole_braced_word(word) {
+                return crate::value_transfer::recorded_word_value(body, true, &config);
+            }
+            let text = word
+                .strip_prefix('"')
+                .and_then(|body| body.strip_suffix('"'))
+                .unwrap_or(word);
+            crate::value_transfer::recorded_word_value(text, false, &config)
+        })
+        .collect::<Option<_>>()?;
+    let refs: Vec<_> = values.iter().map(std::borrow::Cow::as_ref).collect();
+    tcl_registry::const_fold::fold_list(&refs)
+}
+
 /// `dict with` / `dict update` key-aware suppression: record the dict-var
 /// names and, when the dict value is a same-block literal (or an
 /// interprocedurally-propagated SCCP const), the variables the registry's
@@ -1340,20 +1397,25 @@ fn harvest_dict_with_suppression(
             {
                 literal = Some(v.clone());
             }
-            if literal.is_none() {
-                for prev in (0..idx).rev() {
-                    match &block.statements[prev] {
-                        Statement::AssignConst { name, value, .. }
-                            if crate::naming::normalise_var_name(name) == dvar =>
-                        {
-                            literal = Some(value.clone());
-                            break;
-                        }
-                        // A barrier between us and the literal invalidates it.
-                        Statement::Barrier { .. } => break,
-                        _ => {}
+            if literal.is_none()
+                && let Some(symbol) = fu.ssa.var_symbol(&dvar)
+                && let Some(ssa_block) = fu.ssa.blocks.get(&bn)
+                && let Some(version) = ssa_block
+                    .statements
+                    .get(idx)
+                    .and_then(|stmt| stmt.uses.get(&symbol))
+                && let Some(definition) = ssa_block.statements[..idx]
+                    .iter()
+                    .rev()
+                    .find(|stmt| stmt.defs.get(&symbol) == Some(version))
+            {
+                literal = match &definition.statement {
+                    Statement::AssignConst { value, .. } => Some(value.clone()),
+                    Statement::AssignValue { value, .. } => {
+                        literal_dictionary_builder(value, registry)
                     }
-                }
+                    _ => None,
+                };
             }
             let Some(binders) = literal
                 .as_deref()
@@ -1366,7 +1428,10 @@ fn harvest_dict_with_suppression(
                 match binder {
                     // `dict with`: the body binds each key the dictionary holds.
                     DictBinder::Key { name, .. } => {
-                        s.dict_with_known_keys.insert(name);
+                        s.dict_with_known_keys
+                            .entry(name)
+                            .or_default()
+                            .push((bn, idx));
                     }
                     // `dict update d k1 v1 …`: `vN` is bound only when the
                     // dictionary holds `kN` (tclsh leaves it unset otherwise),
@@ -1380,7 +1445,10 @@ fn harvest_dict_with_suppression(
                             .get(variable)
                             .map_or("", |word| crate::naming::normalise_var_name(word));
                         if !valvar.is_empty() {
-                            s.dict_with_known_keys.insert(valvar.to_string());
+                            s.dict_with_known_keys
+                                .entry(valvar.to_owned())
+                                .or_default()
+                                .push((bn, idx));
                         }
                     }
                     DictBinder::Variable { .. } => {}
