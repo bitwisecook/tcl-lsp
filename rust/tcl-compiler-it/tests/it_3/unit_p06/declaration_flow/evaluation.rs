@@ -32,7 +32,7 @@ fn unentered_declaration_suffix_does_not_grant_original_dispatch() {
     let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
-        registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),

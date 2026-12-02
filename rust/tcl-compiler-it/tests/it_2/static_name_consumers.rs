@@ -69,7 +69,7 @@ fn alias_selection_obeys_command_order_before_inspecting_aliases() {
             ]);
         }
         for (source, head, expected, prefix) in cases {
-            let bindings = SourceCommandBindings::analyse(source, config, registry);
+            let bindings = SourceCommandBindings::analyse(source, config, registry.facts());
             let offset = u32::try_from(source.rfind(head).unwrap()).unwrap();
             let binding = bindings.invocation_at_source(head, offset);
             let target = binding

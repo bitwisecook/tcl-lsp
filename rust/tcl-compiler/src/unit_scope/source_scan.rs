@@ -32,7 +32,7 @@ use super::{
 use crate::cfg::CfgModule;
 use crate::ir::Module as IrModule;
 use std::collections::HashSet;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Collect the call sites **another** file contributes, resolved against the
 /// whole project's procedure names.
@@ -61,7 +61,7 @@ use tcl_registry::CommandRegistry;
 #[must_use]
 pub fn scan_source_call_sites<S: std::hash::BuildHasher>(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     declared: Option<&tcl_registry::model::DeclaredSurface>,
     dialect: &'static tcl_dialect::DialectProfile,
     known: &HashSet<String, S>,
@@ -87,7 +87,7 @@ pub fn scan_source_call_sites<S: std::hash::BuildHasher>(
 #[must_use]
 pub fn scan_source_call_sites_with_source_entry<S: std::hash::BuildHasher>(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     declared: Option<&tcl_registry::model::DeclaredSurface>,
     dialect: &'static tcl_dialect::DialectProfile,
     known: &HashSet<String, S>,
@@ -130,7 +130,7 @@ impl ExternalSourceProcedureFacts {
     ) -> Option<Self> {
         let context = input.context_registry();
         crate::registry_invocation::InvocationMetadataContext::for_source_input(
-            context.commands(),
+            context.commands().facts(),
             input,
             input.lexer_config(),
             Some(input.unit_profile()),
@@ -164,7 +164,7 @@ pub fn scan_source_call_sites_with_original_source<S: std::hash::BuildHasher>(
     let context = input.context_registry();
     let mut evidence = scan_source_call_sites_with_entry(
         source,
-        context.commands(),
+        context.commands().facts(),
         declared,
         input.unit_profile(),
         known,
@@ -208,7 +208,7 @@ pub fn scan_source_call_sites_with_source_input<S: std::hash::BuildHasher>(
     let context = input.context_registry();
     scan_source_call_sites_with_entry(
         source,
-        context.commands(),
+        context.commands().facts(),
         declared,
         input.unit_profile(),
         known,
@@ -222,7 +222,7 @@ pub fn scan_source_call_sites_with_source_input<S: std::hash::BuildHasher>(
 
 pub(super) fn lower_source_callers(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     declared: Option<&tcl_registry::model::DeclaredSurface>,
     dialect: &'static tcl_dialect::DialectProfile,
     supplied: SourceCallSiteEntry<'_>,
@@ -261,7 +261,7 @@ pub(super) fn lower_source_callers(
 
 fn scan_source_call_sites_with_entry<S: std::hash::BuildHasher>(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     declared: Option<&tcl_registry::model::DeclaredSurface>,
     dialect: &'static tcl_dialect::DialectProfile,
     known: &HashSet<String, S>,
@@ -277,7 +277,7 @@ fn scan_source_call_sites_with_entry<S: std::hash::BuildHasher>(
     let projected;
     let registry = if registry.profile().is_none() && supplied.input.is_none() {
         projected = registry.project_for_profile(dialect);
-        &projected
+        projected.facts()
     } else {
         registry
     };

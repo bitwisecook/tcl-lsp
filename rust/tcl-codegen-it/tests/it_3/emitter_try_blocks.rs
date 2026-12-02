@@ -24,7 +24,7 @@ fn captured_outputs_retain_argument_positions_when_a_definition_is_withdrawn() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc p {} {catch {set x 1} result options; list $result $options}",
-        registry,
+        registry.facts(),
         false,
     );
     let mut cfg = unit.function("::p").unwrap().cfg.clone();
@@ -46,7 +46,7 @@ fn captured_outputs_retain_argument_positions_when_a_definition_is_withdrawn() {
         .keys()
         .map(|&block| cfg.block_name(block).to_owned())
         .collect();
-    let regions = detect_catch_regions(&cfg, &order, registry);
+    let regions = detect_catch_regions(&cfg, &order, registry.facts());
     assert_eq!(regions.len(), 1);
     let region = regions.values().next().unwrap();
     assert_eq!(region.result_var.as_deref(), Some("result"));
@@ -65,6 +65,6 @@ fn captured_outputs_retain_argument_positions_when_a_definition_is_withdrawn() {
     ] {
         let mut withheld = cfg.clone();
         withheld.metadata_context = owner;
-        assert!(detect_catch_regions(&withheld, &order, registry).is_empty());
+        assert!(detect_catch_regions(&withheld, &order, registry.facts()).is_empty());
     }
 }

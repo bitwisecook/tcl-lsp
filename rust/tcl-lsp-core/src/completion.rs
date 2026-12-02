@@ -32,7 +32,7 @@
 //! synchronous computation over the supplied source and analysis.
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 mod original_context;
 mod original_opaque;
@@ -283,7 +283,7 @@ fn dispatch_receiver_of(word: &tcl_lexer::NativeWord) -> Option<(String, bool)> 
 /// Variable receivers use source-scoped suggestions, independently of physical reads.
 fn logical_completion_receiver_candidate<'a>(
     analysis: &'a AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     head: &tcl_lexer::NativeWord,
     receiver: &str,
     variable: bool,
@@ -305,7 +305,7 @@ fn context_aware_completions(
     line: u32,
     character: u32,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     partial: &str,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<Vec<CompletionItem>> {
@@ -489,7 +489,7 @@ pub fn completions(
     line: u32,
     character: u32,
     analysis: &AnalysisResult,
-    caller_registry: Option<&CommandRegistry>,
+    caller_registry: Option<FactView<'_>>,
     workspace: Option<&crate::workspace_index::WorkspaceIndex>,
     _dialect: &'static tcl_dialect::DialectProfile,
 ) -> Vec<CompletionItem> {
@@ -1006,7 +1006,7 @@ fn noncommand_fuzzy_completion_items(
     source: &str,
     position: (u32, u32, &tcl_lexer::LineIndex),
     analysis: &AnalysisResult,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
     profile: &'static tcl_dialect::DialectProfile,
     prefix: &tcl_lexer::word_parts::WordCursorPrefix,
 ) -> Vec<CompletionItem> {
@@ -1041,7 +1041,7 @@ fn fill_empty_completion_items(
     items: &mut Vec<CompletionItem>,
     position: (&str, u32, u32, &tcl_lexer::LineIndex),
     analysis: &AnalysisResult,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
     profile: &'static tcl_dialect::DialectProfile,
 ) {
     let (source, line, character, line_index) = position;

@@ -134,7 +134,7 @@ fn discard_normal_operand_results(outcomes: &mut SourceOutcomes) {
 fn expression_coercion_values(
     tree: &crate::expr_ast::ExprNode,
     variables: &crate::var_resolve::ResolveContext,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     policy: crate::tcl_expr_eval::FoldPolicy,
     phase: ExpressionCoercionPhase,
 ) -> Option<Vec<String>> {
@@ -225,7 +225,7 @@ fn expression_coercion_values(
 fn expression_reads_already_numeric(
     tree: &crate::expr_ast::ExprNode,
     variables: &crate::var_resolve::ResolveContext,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     crate::native_numeric::numeric_tree(tree, false, |node| {
         let crate::expr_ast::ExprNode::Var { text, .. } = node else {
@@ -417,7 +417,7 @@ fn expression_has_integer_inputs(
     preparation: &SourceExpressionPreparation,
     state: &ModuleCommandBindings,
     reads: &[super::SourceVariableAccess],
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     use crate::expr_ast::ExprNode;
     use tcl_syntax::expr::{BinOp, UnaryOp};
@@ -562,7 +562,7 @@ fn expression_evaluation_completes_normally(
     preparation: &SourceExpressionPreparation,
     state: &ModuleCommandBindings,
     reads: &[super::SourceVariableAccess],
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     state
         .ordinary_literal_pool
@@ -922,7 +922,7 @@ impl super::SourceInvocationBinding {
     /// those actual owners, never command identities parsed from report text.
     pub(crate) fn nested_expression_normalisation_source(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         tokens: &crate::ir::CommandTokens,
         parser: &tcl_syntax::expr::parser::ExprParseContext,
         expected: Option<&crate::expr_ast::ExprNode>,
@@ -983,7 +983,7 @@ impl super::SourceInvocationBinding {
     /// implementation, preparation, effect absence or rewrite permission.
     pub(crate) fn original_expression_child_word(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
         tokens: &crate::ir::CommandTokens,
         expression: (&crate::expr_ast::ExprNode, &str, u32),
@@ -1079,7 +1079,7 @@ impl super::SourceInvocationBinding {
 
     fn normalisation_expression(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         tokens: &crate::ir::CommandTokens,
     ) -> Option<SourceConditionalExpressionEvaluation> {
         if tokens.source_binding.as_ref() != Some(self) {
@@ -1100,7 +1100,7 @@ impl super::SourceInvocationBinding {
 
     pub(super) fn conditional_expression_evaluation_for_original_word(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         tokens: &crate::ir::CommandTokens,
         written: usize,
     ) -> Option<SourceConditionalExpressionEvaluation> {
@@ -1129,7 +1129,7 @@ impl super::SourceInvocationBinding {
     /// checked independently of actual expression preparation.
     pub(crate) fn conditional_expression_evaluation(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         tokens: &crate::ir::CommandTokens,
     ) -> Option<SourceConditionalExpressionEvaluation> {
         let advice =

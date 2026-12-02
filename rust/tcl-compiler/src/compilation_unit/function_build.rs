@@ -38,7 +38,7 @@ use crate::type_infer::{TypePropagationMetadata, propagate_types_with_metadata_c
 use crate::types::TypeLattice;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::AnalysisTier;
 
 #[derive(Clone, Copy)]
@@ -312,7 +312,7 @@ impl FunctionUnit {
         name: impl Into<String>,
         cfg: CfgFunction,
         params: &[String],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: tcl_lexer::LexerConfig,
     ) -> Self {
         Self::build_with_param_constants(name, cfg, params, registry, None, config)
@@ -326,7 +326,7 @@ impl FunctionUnit {
         name: impl Into<String>,
         cfg: CfgFunction,
         params: &[String],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         param_constants: Option<
             &std::collections::HashMap<
                 (String, crate::ssa::Version),

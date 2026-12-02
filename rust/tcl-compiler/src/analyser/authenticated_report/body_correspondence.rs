@@ -19,6 +19,7 @@
 //! Complete report-only body owners from the actual diagnostic source unit.
 
 use std::sync::Arc;
+use tcl_registry::facts::FactView;
 
 use crate::compilation_unit::OriginalOptimiserPreparedUnit;
 use crate::ir::{MethodKind, Procedure, ProcedureBodyKind, ProcedureId};
@@ -27,7 +28,6 @@ use tcl_lexer::{NativeWord, Span};
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::origin::{ExecutedScriptSource, SourceOriginId, SourceOriginKind};
-use tcl_registry::CommandRegistry;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ReportBodyRole {
@@ -74,7 +74,7 @@ pub(super) struct ReportBodyInventory {
 impl ReportBodyInventory {
     pub(super) fn capture(
         prepared: OriginalOptimiserPreparedUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Self> {
         if !prepared.is_whole_source_unit() || !prepared.origin().is_current_analysis_context() {
             return None;
@@ -166,7 +166,7 @@ impl ReportBodyInventory {
 
     fn collect_body_owners(
         module: &crate::ir::Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         bodies: &mut Vec<ReportBodyOwner>,
     ) -> Option<()> {
         for (id, body) in &module.procedures {
@@ -301,7 +301,7 @@ impl ReportBodyInventory {
 
     fn retain_event_words(
         module: &crate::ir::Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         bodies: &mut [ReportBodyOwner],
     ) -> Option<()> {
         // Every additional event card must join an actual retained body, and
@@ -377,7 +377,7 @@ impl ReportBodyInventory {
 
     fn procedure(
         module: &crate::ir::Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         id: ProcedureId,
         body: &Procedure,
         role: ReportBodyRole,
@@ -459,7 +459,7 @@ impl ReportBodyInventory {
 
     fn has_original_report_body(
         module: &crate::ir::Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         id: ProcedureId,
         body: &Procedure,
         purpose: ReportDeclarationPurpose,
@@ -479,7 +479,7 @@ impl ReportBodyInventory {
     fn push(
         bodies: &mut Vec<ReportBodyOwner>,
         module: &crate::ir::Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         id: ProcedureId,
         body: ReportBodyOwner,
     ) -> Option<()> {
@@ -519,7 +519,7 @@ impl ReportBodyInventory {
     // extent only through the same current source card used by the Lowerer.
     fn empty_installed_body(
         module: &crate::ir::Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         id: ProcedureId,
         body: &ReportBodyOwner,
     ) -> Option<()> {
@@ -587,7 +587,7 @@ impl ReportBodyInventory {
     // through the complete current declaration card.
     fn empty_allocated_declaration_body(
         module: &crate::ir::Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         id: ProcedureId,
         body: &ReportBodyOwner,
     ) -> Option<()> {

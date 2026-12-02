@@ -158,7 +158,7 @@ impl OriginalSourceAuthoredCommandPrefix {
         let values = registry_words(&self.target.arguments);
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 InvocationWords::structured(InvocationWord::Literal(&self.target.command), &values)
                     .with_dialect(self.producer.dialect()),
@@ -513,7 +513,7 @@ impl AdviceInvocationContext<'_> {
         let values = registry_words(&arguments);
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                self.context.commands(),
+                self.context.commands().facts(),
                 Some(self.context.context()),
                 InvocationWords::structured(InvocationWord::Literal(&command), &values)
                     .with_dialect(self.dialect),
@@ -591,7 +591,7 @@ impl AdviceInvocationContext<'_> {
         let values = registry_words(&arguments);
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                self.context.commands(),
+                self.context.commands().facts(),
                 Some(self.context.context()),
                 InvocationWords::structured(InvocationWord::Literal(&command), &values)
                     .with_dialect(self.dialect),

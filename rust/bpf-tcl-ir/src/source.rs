@@ -51,7 +51,7 @@ impl OriginalBpfSource {
             module_context: module
                 .registry_snapshot
                 .as_ref()
-                .and_then(|snapshot| module.source_bpf_module_context(snapshot.registry())),
+                .and_then(|snapshot| module.source_bpf_module_context(snapshot.registry().facts())),
             purpose: tcl_lexer::SourceSegmentationPurpose::WholeInput,
             region: Span::new(
                 0,
@@ -329,7 +329,7 @@ pub(crate) fn selected_command(
     tokens
         .source_bpf_command
         .as_ref()
-        .and_then(|binding| binding.descriptor(tokens, args, registry))
+        .and_then(|binding| binding.descriptor(tokens, args, registry.facts()))
         .ok_or_else(|| missing_selection(statement.span()))
 }
 
@@ -341,7 +341,7 @@ pub(crate) fn selected_head<'a>(
     tokens
         .source_bpf_command
         .as_ref()
-        .and_then(|binding| binding.head(tokens, args, registry))
+        .and_then(|binding| binding.head(tokens, args, registry.facts()))
         .ok_or_else(|| missing_selection(statement.span()))
 }
 
@@ -373,9 +373,9 @@ pub(crate) fn selected_original_words<'a>(
         .as_ref()
         .ok_or_else(|| missing_selection(statement.span()))?;
     let _ = binding
-        .descriptor(tokens, args, registry)
+        .descriptor(tokens, args, registry.facts())
         .ok_or_else(|| missing_selection(statement.span()))?;
-    Ok(binding.original_words(tokens, args, registry))
+    Ok(binding.original_words(tokens, args, registry.facts()))
 }
 
 pub(crate) fn selected_argument(
@@ -487,9 +487,13 @@ pub(crate) fn synthetic_operation_call(
             format!("Registry has no BPF operation {operation:?}"),
         )
     })?;
-    let tokens =
-        tcl_compiler::ir::CommandTokens::generated_bpf_operation(operation, &args, span, registry)
-            .ok_or_else(|| missing_selection(span))?;
+    let tokens = tcl_compiler::ir::CommandTokens::generated_bpf_operation(
+        operation,
+        &args,
+        span,
+        registry.facts(),
+    )
+    .ok_or_else(|| missing_selection(span))?;
     Ok(Statement::Call {
         span,
         command: command.to_owned(),
@@ -521,7 +525,7 @@ fn lower_bpf_source_with_config(
 ) -> Module {
     let mut module = lower_to_ir_with_dialect(
         source,
-        registry,
+        registry.facts(),
         // The same profile the lowering is given, so the re-segmentation
         // grammar and the dialect axis can never disagree.
         config,
@@ -609,7 +613,8 @@ fn conditional_statement(
         let (body_text, body_base, body_span) =
             original_literal(body_word, &args[body_index], source)?;
         let mut body =
-            lower_to_ir_with_dialect(body_text, registry, config, registry.profile()).top_level;
+            lower_to_ir_with_dialect(body_text, registry.facts(), config, registry.profile())
+                .top_level;
         discard_execution_proofs(&mut body);
         rebase_script(&mut body, i64::from(body_base));
         if let Some(condition_index) = condition {

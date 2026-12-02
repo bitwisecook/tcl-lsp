@@ -24,7 +24,8 @@ use std::sync::Arc;
 use tcl_lexer::{LexerConfig, NativeWord, Span};
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::namespace::SourceNamespaceKey;
-use tcl_registry::{CommandRegistry, RegistrySemanticKey};
+use tcl_registry::RegistrySemanticKey;
+use tcl_registry::facts::FactView;
 
 /// Conditional source declaration syntax; no publication, frame or Native entry.
 #[derive(Debug, Clone, PartialEq)]
@@ -51,7 +52,7 @@ pub struct OriginalAuthoredProcedureBody {
 
 pub(crate) fn original_authored_procedure_body(
     tokens: &CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalAuthoredProcedureBody> {
     if let Some(geometry) = tokens
         .source_binding

@@ -108,7 +108,7 @@ impl Analyser {
     pub(super) fn emit_var_command_diagnostics(
         &mut self,
         cu: &crate::compilation_unit::CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         if self.var_command_sites.is_empty() && self.cmd_command_sites.is_empty() {
             return;

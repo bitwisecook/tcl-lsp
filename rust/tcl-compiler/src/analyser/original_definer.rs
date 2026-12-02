@@ -50,7 +50,7 @@ impl OriginalClassDefinerSource {
         if grammar.profile.has_native_definition_workers()
             && !context
                 .context()
-                .resolve_spec(context.commands(), declaration.factory().command())?
+                .resolve_spec(context.commands().facts(), declaration.factory().command())?
                 .traits
                 .contains(tcl_registry::Traits::IS_OO_METACLASS)
         {
@@ -88,9 +88,10 @@ impl OriginalClassDefinerSource {
             .factory()
             .matches_context(context)
             .then_some(())?;
-        let descriptor = context
-            .context()
-            .resolve_spec(context.commands(), self.declaration.factory().command())?;
+        let descriptor = context.context().resolve_spec(
+            context.commands().facts(),
+            self.declaration.factory().command(),
+        )?;
         descriptor
             .definition_body
             .is_some_and(|grammar| std::ptr::eq(grammar, self.grammar))
@@ -304,7 +305,7 @@ fn capture_counted_class_declaration(
     let factory = declaration.factory();
     let descriptor = context
         .context()
-        .resolve_spec(context.commands(), factory.command())?;
+        .resolve_spec(context.commands().facts(), factory.command())?;
     descriptor
         .traits
         .contains(tcl_registry::Traits::IS_OO_METACLASS)
@@ -321,7 +322,7 @@ fn capture_counted_class_declaration(
     let arguments = factory.arguments();
     let selector = std::str::from_utf8(arguments.first()?.value.as_deref()?).ok()?;
     let method =
-        tcl_registry::CommandRegistry::manufacturer_method_for_descriptor(descriptor, selector)?;
+        tcl_registry::facts::FactView::manufacturer_method_for_descriptor(descriptor, selector)?;
     (method.visibility == tcl_registry::definer::MemberVisibility::Exported).then_some(())?;
     let name = arguments.get(usize::from(method.names_instance_at?))?;
     let name_input = name.input.as_ref()?.native_input()?;

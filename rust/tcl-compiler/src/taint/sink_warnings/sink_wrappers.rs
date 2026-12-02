@@ -19,14 +19,15 @@
 //! Wrappers around a tainted variable in a sink argument: literal `list` commands, sanitisers and the colours transforms stamp.
 
 use super::super::{
-    CommandRegistry, CommandTokens, SinkCall, TaintColour, TaintSourceContext, WordExpr, WordPart,
+    CommandTokens, SinkCall, TaintColour, TaintSourceContext, WordExpr, WordPart,
     arg_var_names_with_config, is_sanitiser, parse_command_substitution_with_config, reg_colour,
     transform_colour,
 };
+use tcl_registry::facts::FactView;
 
 pub(in super::super) fn standalone_list_wrapper_head(
     argument: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     dialect: Option<tcl_native_model::InvocationDialect>,
 ) -> Option<String> {
@@ -322,7 +323,7 @@ fn retained_wrapper_tokens(
 }
 
 fn proved_wrapper_invocations(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     argument: usize,
     spelling: &str,
@@ -342,7 +343,7 @@ fn proved_wrapper_invocations(
 }
 
 fn normal_wrapper_taint_invocations(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     argument: usize,
     spelling: &str,
@@ -369,7 +370,7 @@ fn normal_wrapper_taint_invocations(
 /// arguments: advice for this diagnostic alone, with no handler target or
 /// dispatch. `None` when any occurrence has no hosted row.
 fn hosted_wrapper_invocations(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
     argument: usize,
     spelling: &str,
@@ -528,7 +529,7 @@ pub(in super::super) fn var_consumed_by_sanitiser(call: &SinkCall<'_>, name: &st
 /// what lets a re-introducing wrapper (`string map {"|" "\n"}` over a
 /// CR/LF-free value) reach its sink.
 pub(in super::super) fn var_wrapper_colours(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source: TaintSourceContext<'_>,
     args: &[String],
     name: &str,

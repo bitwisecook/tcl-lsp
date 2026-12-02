@@ -141,7 +141,7 @@ impl DeclaredProcedureBody {
         &self,
         layouts: &super::super::declaration_layout::DeclarationLayouts,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<std::collections::BTreeSet<String>> {
         let mut agreed = None;
         for row in original_declaration_layouts(layouts.get(&self.declaration)?)? {
@@ -244,7 +244,7 @@ impl SourceCommandBindings {
     pub(in super::super) fn original_declared_procedure_at(
         &self,
         site: &CommandAllocationSite,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<DeclaredProcedureBody> {
         let observations = original_declaration_layouts(self.declaration_layouts.get(site)?)?;
         let mut agreed = None;
@@ -265,7 +265,7 @@ impl SourceCommandBindings {
         &self,
         target: &super::super::SourceCommandTarget,
         state: &super::super::ModuleCommandBindings,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<DeclaredProcedureBody> {
         let input = state.logical_source_name_advice_input()?;
         if !input.has_logical_source_name_context()
@@ -286,6 +286,7 @@ impl SourceCommandBindings {
             || input
                 .context_registry()
                 .commands()
+                .facts()
                 .snapshot()
                 .semantic_key()
                 != registry.snapshot().semantic_key()
@@ -334,7 +335,7 @@ pub(super) fn declared_body(
     site: &CommandAllocationSite,
     tokens: &crate::ir::CommandTokens,
     observation: &DeclarationLayoutObservation,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<DeclaredProcedureBody> {
     let advice = super::super::original_site_operand_layout_advice(
         site,
@@ -420,7 +421,7 @@ fn standalone_procedure_body_recipe(
     site: &CommandAllocationSite,
     tokens: &crate::ir::CommandTokens,
     observation: &DeclarationLayoutObservation,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     advice: &super::super::OriginalCompilationLookupAdvice,
 ) -> Option<DeclaredProcedureBody> {
     if advice.has_unclosed_source_coverage()
@@ -522,7 +523,7 @@ fn logical_procedure_body_recipe(
     site: &CommandAllocationSite,
     tokens: &crate::ir::CommandTokens,
     observation: &DeclarationLayoutObservation,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     input: &crate::analyser::ResolvedAnalysisInput,
     advice: &super::super::OriginalCompilationLookupAdvice,
 ) -> Option<DeclaredProcedureBody> {
@@ -533,6 +534,7 @@ fn logical_procedure_body_recipe(
         || input
             .context_registry()
             .commands()
+            .facts()
             .snapshot()
             .semantic_key()
             != registry.snapshot().semantic_key()
@@ -629,7 +631,7 @@ fn logical_procedure_static_facet(
     site: &CommandAllocationSite,
     tokens: &crate::ir::CommandTokens,
     observation: &DeclarationLayoutObservation,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     input: &crate::analyser::ResolvedAnalysisInput,
     advice: &super::super::OriginalCompilationLookupAdvice,
     body: &DeclaredProcedureBody,
@@ -820,7 +822,7 @@ fn capture_logical_procedure_words(
     site: &CommandAllocationSite,
     tokens: &crate::ir::CommandTokens,
     observation: &DeclarationLayoutObservation,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     input: &crate::analyser::ResolvedAnalysisInput,
     advice: &super::super::OriginalCompilationLookupAdvice,
 ) -> Option<Vec<super::super::logical_word_values::LogicalOriginalWordValue>> {

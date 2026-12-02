@@ -32,7 +32,7 @@ use crate::ir::Statement;
 use crate::registry_invocation::InvocationMetadataContext;
 use std::collections::{BTreeMap, BTreeSet};
 use tcl_core_types::Code as CompletionCode;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::words::NodeId;
 use tcl_source::words::SourceSite;
 
@@ -40,7 +40,7 @@ impl FunctionBuilder {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn emit_catch(
         &mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         statement: &Statement,
         body: &Script,
@@ -102,7 +102,7 @@ impl FunctionBuilder {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn emit_try(
         &mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         statement: &Statement,
         body: &Script,
@@ -190,7 +190,7 @@ impl FunctionBuilder {
     #[allow(clippy::too_many_arguments)]
     fn emit_try_handlers(
         &mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         handlers: &[crate::ir::TryHandler],
         caught: CompletionId,

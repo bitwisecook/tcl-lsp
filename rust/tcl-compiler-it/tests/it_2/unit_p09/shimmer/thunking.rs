@@ -38,10 +38,10 @@ mod tests {
         crate::install_surfaces();
         let cu = CompilationUnit::build_for(
             "for {set i 0} {$i < 10} {incr i} { set x 1 }",
-            &registry(),
+            registry().facts(),
             false,
         );
-        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, &registry());
+        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, registry().facts());
         assert_eq!(w.len(), 0, "unexpected thunking warnings: {w:?}");
     }
 
@@ -53,10 +53,10 @@ mod tests {
         let cu = CompilationUnit::build_for(
             "proc f {items} { foreach a $items { set x \"value\" }\n \
              foreach b $items { set x [list 1 2] } }",
-            &registry(),
+            registry().facts(),
             false,
         );
-        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, &registry());
+        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, registry().facts());
         assert_eq!(w.len(), 0, "sibling loops must not thunk: {w:?}");
     }
 
@@ -67,10 +67,10 @@ mod tests {
         crate::install_surfaces();
         let cu = CompilationUnit::build_for(
             "proc f {} { set r {}\n foreach x {1 2 3} { lappend r $x }\n return [llength $r] }",
-            &registry(),
+            registry().facts(),
             false,
         );
-        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, &registry());
+        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, registry().facts());
         assert_eq!(w.len(), 0, "accumulator promotion must not thunk: {w:?}");
     }
 
@@ -83,10 +83,10 @@ mod tests {
         crate::install_surfaces();
         let cu = CompilationUnit::build_for(
             "proc g {items} { set acc \"\"\n foreach x $items { lappend acc $x\n set acc \"$acc,\" }\n return $acc }",
-            &registry(),
+            registry().facts(),
             false,
         );
-        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, &registry());
+        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, registry().facts());
         assert_eq!(w.len(), 1, "intra-iteration oscillation must thunk: {w:?}");
         assert_eq!(w[0].variable, "acc");
         assert_eq!(w[0].code, tcl_core_types::DiagCode::S102);
@@ -101,10 +101,10 @@ mod tests {
         crate::install_surfaces();
         let cu = CompilationUnit::build_for(
             "proc h {items c} { foreach x $items { if {$c} { set v 1 } else { set v \"s\" }\n puts $v } }",
-            &registry(),
+            registry().facts(),
             false,
         );
-        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, &registry());
+        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, registry().facts());
         assert_eq!(w.len(), 0, "fresh-per-pass variable must not thunk: {w:?}");
     }
 
@@ -115,10 +115,10 @@ mod tests {
         crate::install_surfaces();
         let cu = CompilationUnit::build_for(
             "proc k {items} { set n 0\n foreach x $items { set n [expr {$n + 1}] }\n return $n }",
-            &registry(),
+            registry().facts(),
             false,
         );
-        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, &registry());
+        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, registry().facts());
         assert_eq!(w.len(), 0, "uniform self-reference must not thunk: {w:?}");
     }
 
@@ -126,8 +126,8 @@ mod tests {
     #[test]
     fn thunking_empty_source() {
         crate::install_surfaces();
-        let cu = CompilationUnit::build_for("", &registry(), false);
-        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, &registry());
+        let cu = CompilationUnit::build_for("", registry().facts(), false);
+        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, registry().facts());
         assert_eq!(w, [] as [tcl_compiler::shimmer::ThunkingWarning; 0]);
     }
 
@@ -135,8 +135,9 @@ mod tests {
     #[test]
     fn no_thunking_for_no_loop_variables() {
         crate::install_surfaces();
-        let cu = CompilationUnit::build_for("while {1} { puts \"hello\" }", &registry(), false);
-        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, &registry());
+        let cu =
+            CompilationUnit::build_for("while {1} { puts \"hello\" }", registry().facts(), false);
+        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, registry().facts());
         assert_eq!(w.len(), 0, "unexpected thunking: {w:?}");
     }
 
@@ -151,10 +152,10 @@ mod tests {
         // Non-constant condition so SCCP keeps both edges executable.
         let cu = CompilationUnit::build_for(
             "proc f {n} { set x 0\n while {$n} { set x \"s\"\n set x [list 1] }\n return $x }",
-            &registry(),
+            registry().facts(),
             false,
         );
-        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, &registry());
+        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, registry().facts());
         let has_thunking = w
             .iter()
             .any(|tw| tw.variable == "x" && tw.code == DiagCode::S102);
@@ -173,8 +174,8 @@ mod tests {
         crate::install_surfaces();
         let src = "proc f {} { set x 0\n while {1} { set x [expr {$x + 1}]\n \
                     set x [string range $x 0 end] } }";
-        let cu = CompilationUnit::build_for(src, &registry(), false);
-        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, &registry());
+        let cu = CompilationUnit::build_for(src, registry().facts(), false);
+        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, registry().facts());
         assert_eq!(w.len(), 1, "expected exactly one S102 warning: {w:?}");
         let while_pos = u32::try_from(src.find("while").unwrap()).unwrap();
         assert!(
@@ -198,10 +199,10 @@ mod tests {
             "proc f {n} { set x \"seed\"\n while {$n} { \
              if {$n % 2} { set x [string range $x 0 end] } else { set x [list 1 2] }\n \
              incr n -1 }\n return $x }",
-            &registry(),
+            registry().facts(),
             false,
         );
-        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, &registry());
+        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, registry().facts());
         assert!(
             w.iter().any(|tw| tw.variable == "x"),
             "expected S102 for the self-referential branchy oscillation, got: {w:?}"
@@ -220,10 +221,10 @@ mod tests {
             "proc f {n} { set x \"seed\"\n while {$n} { \
              if {$n % 2} { set x \"value\" } else { set x [list 1 2] }\n \
              incr n -1 }\n return $x }",
-            &registry(),
+            registry().facts(),
             false,
         );
-        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, &registry());
+        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, registry().facts());
         assert_eq!(
             w.len(),
             0,
@@ -243,11 +244,11 @@ mod tests {
         let cu = CompilationUnit::build_for(
             "proc f {} { set arr(a) 0\n while {1} { \
              set arr(a) [expr {$arr(a) + 1}]\n set arr(b) [string range x 0 end] } }",
-            &registry(),
+            registry().facts(),
             false,
         );
         assert!(cu.function("::f").is_some());
-        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, &registry());
+        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, registry().facts());
         assert_eq!(
             w.len(),
             0,
@@ -258,11 +259,11 @@ mod tests {
         let cu = CompilationUnit::build_for(
             "proc f {} { set arr(x) 0\n while {1} { \
              set arr(x) [expr {$arr(x) + 1}]\n set arr(x) [string range $arr(x) 0 end] } }",
-            &registry(),
+            registry().facts(),
             false,
         );
         assert!(cu.function("::f").is_some());
-        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, &registry());
+        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, registry().facts());
         assert!(
             w.iter().any(|w| w.variable == "arr(x)"),
             "the same element oscillating every iteration is a real S102: {w:?}"
@@ -282,10 +283,10 @@ mod tests {
         let cu = CompilationUnit::build_for(
             "proc f {} { trace add variable x write {apply {{n1 n2 op} {}}}\n set x 0\n \
              while {1} { set x [expr {$x + 1}]\n set x [string range $x 0 end] } }",
-            &registry(),
+            registry().facts(),
             false,
         );
-        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, &registry());
+        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, registry().facts());
         assert_eq!(w.len(), 0, "traced variable must not thunk: {w:?}");
     }
 
@@ -301,10 +302,10 @@ mod tests {
             "proc f {n} { set x 0\n \
              while {$n > 0} { if {$n % 2} { set x [expr {$x + $n}] } else { set x \"s$x\" }\n \
              incr n -1 }\n return $x }",
-            &registry(),
+            registry().facts(),
             false,
         );
-        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, &registry());
+        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, registry().facts());
         assert!(
             w.iter().any(|tw| tw.variable == "x"),
             "numeric/string oscillation seeded by an Int entry must fire S102: {w:?}"
@@ -320,10 +321,10 @@ mod tests {
         let cu = CompilationUnit::build_for(
             "proc f {} { set x 0\n \
              while {1} { set x [expr {$x + 1}]\n set x [string range $x 0 end] } }",
-            &registry(),
+            registry().facts(),
             false,
         );
-        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, &registry());
+        let w = tcl_compiler::shimmer::find_thunking_warnings_for_cu(&cu, registry().facts());
         assert!(
             w.iter().any(|tw| tw.variable == "x"),
             "untraced control must still fire S102: {w:?}"

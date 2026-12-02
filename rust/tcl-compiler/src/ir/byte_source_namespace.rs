@@ -24,7 +24,8 @@ use crate::command_binding::SourceAnalysisEntry;
 use tcl_core_types::{ByteNamespacePath, ProcedureModuleId};
 use tcl_lexer::{LexerConfig, SourceImage};
 use tcl_names::namespace::SourceNamespaceKey;
-use tcl_registry::{CommandRegistry, RegistrySemanticKey};
+use tcl_registry::RegistrySemanticKey;
+use tcl_registry::facts::FactView;
 
 /// Original opaque-byte target namespace. Its private constructor belongs to
 /// the actual byte-source lowering driver, without a rendered namespace key.
@@ -46,7 +47,7 @@ impl Module {
     pub(crate) fn retain_original_byte_source_namespace(
         &mut self,
         namespace: &ByteNamespacePath,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         self.original_byte_source_namespace = None;
         if self.native_namespace.as_ref() != Some(namespace)
@@ -88,7 +89,7 @@ impl Module {
     #[doc(hidden)]
     pub fn original_byte_source_namespace_for_codegen(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<&ByteNamespacePath> {
         let owner = self.original_byte_source_namespace.as_ref()?;
         (owner.module == self.procedure_ids.module_id()

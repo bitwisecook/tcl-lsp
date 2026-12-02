@@ -346,7 +346,7 @@ fn loop_header_names(
 
 /// Shared, read-only context for [`classify_thunking_phi`].
 struct ThunkCtx<'a> {
-    registry: &'a tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'a>,
     cfg: &'a CfgFunction,
     ssa: &'a SsaFunction,
     types: &'a HashMap<ValueKey, TypeLattice>,

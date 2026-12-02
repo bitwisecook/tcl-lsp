@@ -30,7 +30,7 @@ fn envelope(
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let resolution =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             InvocationWords::structured(InvocationWord::Literal(head), arguments)
                 .with_dialect(dialect),
@@ -51,7 +51,7 @@ fn implicit_channel_source_envelope_keeps_actual_unknown_effects_and_all_callbac
         let arguments = [InvocationWord::Dynamic];
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 InvocationWords::structured(InvocationWord::Literal("puts"), &arguments)
                     .with_dialect(dialect),

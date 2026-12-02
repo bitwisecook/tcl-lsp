@@ -39,7 +39,7 @@ pub(super) fn seedless_returns(
     ir_module: &crate::ir::Module,
     units: SeedlessUnits<'_>,
     pure: &HashMap<ProcedureId, bool>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> HashMap<ProcedureId, Option<ExactValue>> {
     let module = ModuleProcedures::of_unit(units.unit, registry);

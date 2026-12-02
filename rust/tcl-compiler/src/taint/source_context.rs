@@ -23,7 +23,7 @@ use crate::compilation_unit::FunctionUnit;
 use crate::registry_invocation::InvocationMetadataContext;
 use tcl_dialect::DialectProfile;
 use tcl_lexer::LexerConfig;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 mod authored_body;
 
@@ -50,7 +50,7 @@ impl TaintSinkSource {
         let metadata = binding.original_invocation_metadata_for_module(
             tokens,
             source.module?,
-            input.borrowed_context_registry().commands(),
+            input.borrowed_context_registry().commands().facts(),
         )?;
         if metadata.source_analysis_input() != Some(input) {
             return None;
@@ -140,7 +140,7 @@ impl<'a> TaintSourceContext<'a> {
     }
 
     pub(crate) fn for_input(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         input: Option<&'a ResolvedAnalysisInput>,
         config: LexerConfig,
     ) -> Self {
@@ -168,7 +168,7 @@ impl<'a> TaintSourceContext<'a> {
     /// current top-level graph and individually retained source carriers.
     /// Supplied or withdrawn metadata never selects this compatibility path.
     pub(crate) fn for_unit_function(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         unit: &'a crate::compilation_unit::CompilationUnit,
         function: &'a FunctionUnit,
     ) -> Self {
@@ -207,7 +207,7 @@ impl<'a> TaintSourceContext<'a> {
     /// Current authored bodies select only their separate MAY diagnostic purpose.
     /// Supplied/withdrawn contexts retain their general constructor's refusal.
     pub(crate) fn for_unit_may(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         unit: &'a crate::compilation_unit::CompilationUnit,
         function: &'a FunctionUnit,
     ) -> Self {
@@ -239,7 +239,7 @@ impl<'a> TaintSourceContext<'a> {
     pub(super) fn authored_body_sink(
         self,
         tokens: &crate::ir::CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<crate::registry_invocation::AuthoredSourceTaintInvocation> {
         self.authored_body?.sink_invocation(tokens, registry)
     }
@@ -247,7 +247,7 @@ impl<'a> TaintSourceContext<'a> {
     pub(crate) fn formals_for_unit_body(
         unit: &'a crate::compilation_unit::CompilationUnit,
         body: crate::ir::ProcedureId,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<crate::signature_scan::formal_parameters::SourceProcedureFormalTopology> {
         use crate::signature_scan::formal_parameters::SourceProcedureFormalTopology;
         if unit
@@ -273,7 +273,7 @@ impl<'a> TaintSourceContext<'a> {
             .original_source_formal_topology(body, registry)
     }
 
-    pub(crate) fn for_module(registry: &CommandRegistry, module: &'a crate::ir::Module) -> Self {
+    pub(crate) fn for_module(registry: FactView<'_>, module: &'a crate::ir::Module) -> Self {
         let module_owner = module
             .retained_source_bindings
             .as_deref()
@@ -292,7 +292,7 @@ impl<'a> TaintSourceContext<'a> {
         }
     }
 
-    pub(crate) fn for_function(registry: &CommandRegistry, function: &'a FunctionUnit) -> Self {
+    pub(crate) fn for_function(registry: FactView<'_>, function: &'a FunctionUnit) -> Self {
         Self::for_input(
             registry,
             function.source_metadata_input(),
@@ -301,7 +301,7 @@ impl<'a> TaintSourceContext<'a> {
     }
 
     pub(crate) fn for_module_function(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         module: &'a crate::ir::Module,
         function: &'a FunctionUnit,
     ) -> Self {
@@ -319,7 +319,7 @@ impl<'a> TaintSourceContext<'a> {
 
     /// Independently requested scalar analysis; never a missing-input fallback.
     pub(crate) fn standalone(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: Option<&'static DialectProfile>,
     ) -> Self {
         let dialect = dialect.or_else(|| registry.profile());
@@ -363,7 +363,7 @@ impl<'a> TaintSourceContext<'a> {
         self,
         tokens: &crate::ir::CommandTokens,
         word: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Vec<crate::ir::ProcedureId>> {
         crate::registry_invocation::original_source_procedure_ids_for_word_for_module(
             tokens,
@@ -430,7 +430,7 @@ fn original_unit_source_graph(
 /// metadata selection; argument and result obligations remain separate.
 #[derive(Clone, Copy)]
 pub(crate) struct TaintPropagationInputs<'a> {
-    pub(crate) registry: &'a CommandRegistry,
+    pub(crate) registry: FactView<'a>,
     pub(crate) rendered_props: Option<
         &'a std::collections::HashMap<
             crate::ssa::ValueKey,

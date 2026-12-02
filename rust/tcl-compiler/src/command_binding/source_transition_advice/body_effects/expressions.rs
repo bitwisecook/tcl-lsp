@@ -96,7 +96,7 @@ impl BodyWalk<'_, '_> {
         let mut context = self
             .context
             .dialect
-            .expression_parse_context(self.context.context.commands().profile());
+            .expression_parse_context(self.context.context.commands().facts().profile());
         context.lexer_grammar = self.context.config.grammar_over(context.lexer_grammar);
         context
     }

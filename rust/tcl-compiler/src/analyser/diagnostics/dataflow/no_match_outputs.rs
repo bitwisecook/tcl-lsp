@@ -82,7 +82,7 @@ impl Analyser {
                             ctx.initial_global,
                             ctx.global_aliases,
                             Some(context.context().authoring_query()),
-                            context.commands(),
+                            context.commands().facts(),
                         );
                         if startup.readable {
                             continue;
@@ -106,7 +106,7 @@ impl Analyser {
                             fu,
                             view,
                             symbol,
-                            context.commands(),
+                            context.commands().facts(),
                         ) else {
                             continue;
                         };
@@ -416,7 +416,7 @@ fn original_missing_matcher_read_span(
     fu: &crate::compilation_unit::FunctionUnit,
     view: crate::ssa::SsaSourceView<'_>,
     symbol: crate::ssa::Symbol,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<tcl_lexer::Span> {
     view.source_tokens()?
         .variable_accesses

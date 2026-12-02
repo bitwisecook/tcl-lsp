@@ -33,7 +33,7 @@ fn witness(
     let registry = owner.commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
         &source,
-        registry,
+        registry.facts(),
         false,
         registry.profile().unwrap(),
     );
@@ -53,7 +53,7 @@ fn witness(
         .unwrap_or_else(|| panic!("whole-expression mapping {expression}"));
     bindings
         .preparation_for_context(
-            &FoldPolicy::from_registry(registry)
+            &FoldPolicy::from_registry(registry.facts())
                 .preparation_context()
                 .unwrap(),
         )
@@ -65,8 +65,11 @@ fn witness(
 fn optimised_8_6(source: &str) -> String {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let optimisations =
-        tcl_compiler::optimiser::manager::optimise_with_dialect(source, registry, Some(profile));
+    let optimisations = tcl_compiler::optimiser::manager::optimise_with_dialect(
+        source,
+        registry.facts(),
+        Some(profile),
+    );
     tcl_compiler::optimiser::manager::apply_optimisations(source, &optimisations)
 }
 
@@ -154,7 +157,7 @@ fn a_pooled_result_cannot_be_replaced_by_numeric_normalisation() {
     let registry = owner.commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
         source,
-        registry,
+        registry.facts(),
         false,
         registry.profile().unwrap(),
     );
@@ -168,7 +171,7 @@ fn a_pooled_result_cannot_be_replaced_by_numeric_normalisation() {
             expr,
             "4",
             &Env::new(),
-            FoldPolicy::from_registry(registry),
+            FoldPolicy::from_registry(registry.facts()),
             Some(bindings),
             None,
         ),
@@ -213,13 +216,16 @@ fn native_numeric_inputs_do_not_license_selecting_the_result_object() {
     let owner = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let registry = owner.commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-        source, registry, false, profile,
+        source,
+        registry.facts(),
+        false,
+        profile,
     );
     let mut context = tcl_compiler::optimiser::PassContext::new(
         source,
         tcl_compiler::interprocedural::InterproceduralAnalysis::default(),
     );
-    context.registry = Some(registry);
+    context.registry = Some(registry.facts());
     context.dialect = Some(profile);
     context.ir_module = Some(&unit.ir_module);
     let (expression, span) = unit
@@ -240,7 +246,7 @@ fn native_numeric_inputs_do_not_license_selecting_the_result_object() {
     assert!(bindings.preparation_for_context(&actual).is_some());
     assert!(
         bindings
-            .source_numeric_operands(&actual, registry)
+            .source_numeric_operands(&actual, registry.facts())
             .is_some(),
         "native numeric operand must survive lowerer source proof retention: {}",
         unit.ir_module

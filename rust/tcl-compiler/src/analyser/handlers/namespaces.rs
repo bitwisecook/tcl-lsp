@@ -293,6 +293,7 @@ impl Analyser {
             return;
         };
         let list_append = registry
+            .facts()
             .get("namespace")
             .and_then(|spec| spec.subcommand(&args[0]))
             .is_some_and(|sub| {
@@ -1006,7 +1007,7 @@ impl Analyser {
         let Some((spec, sub_spec)) = self
             .registry
             .as_deref()
-            .and_then(|r| r.get("namespace"))
+            .and_then(|r| r.facts().get("namespace"))
             .and_then(|spec| spec.subcommand(sub).map(|s| (spec, s)))
         else {
             return 0;

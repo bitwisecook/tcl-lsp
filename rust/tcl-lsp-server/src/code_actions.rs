@@ -72,7 +72,7 @@ pub(super) fn code_action_report(
 ) -> core_policy::Report {
     let checks = tcl_lsp_db::compiler_check_diagnostics_uncached_from_analysis(
         &doc.text,
-        &inputs.registry,
+        inputs.registry.facts(),
         analysis,
         inputs.generic_patterns.as_deref(),
         inputs.evidence.as_deref(),
@@ -128,7 +128,7 @@ fn push_dialect_code_actions(
     }
     if inputs.dialect.is_irules()
         && let Some(a) =
-            core_code_actions::profiles_action(source, inputs.analysis, inputs.registry)
+            core_code_actions::profiles_action(source, inputs.analysis, inputs.registry.facts())
     {
         actions.push(a);
     }
@@ -179,7 +179,7 @@ fn push_context_code_actions(
         source,
         range,
         core_definition::CallResolution {
-            registry: Some(registry),
+            registry: Some(registry.facts()),
             program: Some(program),
         },
         Some(analysis),
@@ -188,7 +188,7 @@ fn push_context_code_actions(
     actions.extend(core_code_actions::context_diagnostic_actions_in_analysis(
         source,
         analysis,
-        registry,
+        registry.facts(),
         context_diags,
     ));
 }

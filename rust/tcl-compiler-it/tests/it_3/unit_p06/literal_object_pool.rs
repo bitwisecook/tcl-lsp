@@ -42,7 +42,7 @@ fn analyse(source: &str, unknown_entry: bool) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
-        owner.commands(),
+        owner.commands().facts(),
         SourceAnalysisOptions {
             unknown_entry,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
@@ -107,7 +107,7 @@ fn actual_empty_pool_preserves_independent_original_class_and_proc_publications(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),

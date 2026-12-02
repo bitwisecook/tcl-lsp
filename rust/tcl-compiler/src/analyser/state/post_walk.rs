@@ -46,8 +46,14 @@ impl Analyser {
             let generation = self.analysis_context();
             let registry = generation.commands();
             let mut names: std::collections::HashSet<String> = registry
+                .facts()
                 .command_names()
-                .filter(|name| generation.context().resolve_spec(registry, name).is_some())
+                .filter(|name| {
+                    generation
+                        .context()
+                        .resolve_spec(registry.facts(), name)
+                        .is_some()
+                })
                 .map(str::to_string)
                 .collect();
             self.extend_with_irules_interpreter_present_names(&mut names);
@@ -300,7 +306,7 @@ impl Analyser {
         }
         let diag_registry = self.profile_registry();
         self.flush_disabled_command_diagnostics();
-        self.emit_unresolved_command_diagnostics(&diag_registry);
+        self.emit_unresolved_command_diagnostics(diag_registry.facts());
         self.flush_w143_diagnostics();
         self.flush_w304_diagnostics();
         // Decide every version-gated option relationship *before* the arity
@@ -316,10 +322,10 @@ impl Analyser {
         self.flush_arity_diagnostics();
         self.flush_ctor_arity_diagnostics();
         self.flush_next_arity_diagnostics();
-        self.emit_missing_package_require_diagnostics(&diag_registry);
+        self.emit_missing_package_require_diagnostics(diag_registry.facts());
         // Q8's assistance half. Disjoint from W120 by construction — that
         // fires when the requirement is absent, this when it is merely late.
-        self.emit_package_require_ordering_hints(&diag_registry);
+        self.emit_package_require_ordering_hints(diag_registry.facts());
         trace_phase("command-diagnostics");
         if checkpoint(AnalysisCheckpoint::Diagnostics) {
             return;
@@ -338,7 +344,7 @@ impl Analyser {
         self.flush_objdefine_abort_diagnostics();
         self.emit_lexer_warning_diagnostics();
         self.emit_w116_w117_stub_shadows();
-        self.flush_widget_dispatch_diagnostics(&diag_registry);
+        self.flush_widget_dispatch_diagnostics(diag_registry.facts());
         self.flush_tk_geometry_diagnostics();
         self.flush_version_gate_diagnostics();
         self.flush_dsl_gate_diagnostics();

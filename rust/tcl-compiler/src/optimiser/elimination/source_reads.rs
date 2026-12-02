@@ -22,7 +22,7 @@ use crate::compilation_unit::FunctionUnit;
 use crate::registry_invocation::InvocationMetadataContext;
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 use std::collections::HashSet;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Unknown reads are retained independently of names discovered so far.
 /// They are suppression facts, never receipts for a Native read or cell.
@@ -45,7 +45,7 @@ impl OriginalReadFootprint {
 
 pub(crate) fn original_hidden_reads(
     function: &FunctionUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: Option<InvocationMetadataContext<'_>>,
 ) -> OriginalReadFootprint {
     original_hidden_reads_outside(function, registry, metadata, &[])
@@ -55,7 +55,7 @@ pub(crate) fn original_hidden_reads(
 /// (absolute spans): a statement a selected rewrite deletes reads nothing.
 pub(crate) fn original_hidden_reads_outside(
     function: &FunctionUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: Option<InvocationMetadataContext<'_>>,
     deleted: &[tcl_lexer::Span],
 ) -> OriginalReadFootprint {
@@ -145,7 +145,7 @@ pub(crate) fn original_hidden_reads_outside(
 pub(crate) fn original_textual_reads(
     source: &str,
     function: &FunctionUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashSet<String> {
     let Some(metadata) = function.invocation_metadata_context(registry) else {
         return OriginalReadFootprint {

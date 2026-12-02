@@ -27,7 +27,7 @@ use crate::ssa::{Symbol, ValueKey};
 use crate::taint::{LocalInstanceClasses, TaintCtx, TaintLattice, TaintSourceContext, word_taint};
 use std::collections::{HashMap, HashSet};
 use tcl_lexer::SourceMap;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 // Call-flow resolution (entry-taint worklist)
 
@@ -36,7 +36,7 @@ struct CallFlowInputs<'a> {
     pub(super) taints: &'a HashMap<ValueKey, TaintLattice>,
     pub(super) source: TaintSourceContext<'a>,
     module: &'a crate::ir::Module,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     known: &'a HashSet<crate::ir::ProcedureId>,
     summaries: &'a HashMap<crate::ir::ProcedureId, ProcTaintSummary>,
 }
@@ -148,7 +148,7 @@ pub(super) fn resolve_call_flows(
     fu: &FunctionUnit,
     taints: &HashMap<ValueKey, TaintLattice>,
     instance_classes: &LocalInstanceClasses,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
     source: TaintSourceContext<'_>,
     known: &HashSet<crate::ir::ProcedureId>,
@@ -248,7 +248,7 @@ pub fn resolved_callees(
     cu: &CompilationUnit,
     body_id: Option<crate::ir::ProcedureId>,
     known: &HashSet<crate::ir::ProcedureId>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<crate::ir::ProcedureId> {
     let fu = cu.function_for_body(body_id);
     let Some(fu) = fu else {
@@ -345,7 +345,7 @@ fn substitution_body_span(base: usize, length: usize) -> Option<tcl_lexer::Span>
 fn original_substitution_body<'a>(
     cu: &'a CompilationUnit,
     body_id: ProcedureId,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<(
     &'a str,
     usize,
@@ -379,7 +379,7 @@ pub fn command_subst_callees(
     cu: &CompilationUnit,
     body_id: ProcedureId,
     known: &HashSet<ProcedureId>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<ProcedureId> {
     let module = &cu.ir_module;
     let mut dependencies = std::collections::BTreeSet::new();

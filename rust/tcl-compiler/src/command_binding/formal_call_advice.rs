@@ -82,7 +82,7 @@ impl DeclarationCallerAliasMemo {
     fn get_or_survey(
         &self,
         allocation: &tcl_names::command::CommandAllocation,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         owner: &crate::registry_invocation::OwnedInvocationMetadataContext,
         survey: impl FnOnce() -> Option<DeclarationCallerAliasSurvey>,
     ) -> Option<std::sync::Arc<DeclarationCallerAliasSurvey>> {
@@ -116,7 +116,7 @@ impl SourceCommandBindings {
     pub(crate) fn declaration_caller_alias_arguments_with(
         &self,
         invocation: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         owner: &crate::registry_invocation::OwnedInvocationMetadataContext,
         memo: Option<&super::original_name_value::OriginalRealmQueryMemo>,
     ) -> Option<Vec<String>> {
@@ -164,7 +164,7 @@ impl SourceCommandBindings {
     fn declaration_caller_alias_survey(
         &self,
         allocation: &tcl_names::command::CommandAllocation,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         owner: &crate::registry_invocation::OwnedInvocationMetadataContext,
     ) -> Option<DeclarationCallerAliasSurvey> {
         let callee = self
@@ -239,7 +239,7 @@ impl SourceCommandBindings {
     pub(crate) fn declaration_formal_call_values(
         &self,
         offset: u32,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         owner: &crate::registry_invocation::OwnedInvocationMetadataContext,
     ) -> Option<Vec<DeclarationFormalCallValue>> {
         let origin = self.root_origin.as_ref()?;

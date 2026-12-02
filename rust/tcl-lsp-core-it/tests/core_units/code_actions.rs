@@ -512,7 +512,7 @@ mod package_presence {
         };
         let registry = tcl_registry::CommandRegistry::build_default();
         assert_eq!(
-            package_require_actions(source, range, &registry, Some(&analysis), &[]),
+            package_require_actions(source, range, registry.facts(), Some(&analysis), &[]),
             [] as [tcl_lsp_core::code_actions::CodeAction; 0]
         );
     }
@@ -557,7 +557,7 @@ mod package_presence {
         };
         assert_eq!(package_named(source, &analysis, "http"), Some(false));
         assert_eq!(
-            package_require_actions(source, range, &registry, Some(&analysis), &[]).len(),
+            package_require_actions(source, range, registry.facts(), Some(&analysis), &[]).len(),
             1
         );
         assert_eq!(
@@ -567,7 +567,7 @@ mod package_presence {
         analysis.body_lexer_config.as_mut().unwrap().strict_quoting ^= true;
         assert_eq!(package_named(source, &analysis, "http"), None);
         assert_eq!(
-            package_require_actions(source, range, &registry, Some(&analysis), &[]),
+            package_require_actions(source, range, registry.facts(), Some(&analysis), &[]),
             [] as [tcl_lsp_core::code_actions::CodeAction; 0]
         );
     }

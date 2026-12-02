@@ -52,9 +52,7 @@ use tcl_registry::value_transfer::{
 use tcl_registry::value_transfer::{
     AnalysisInputs, CommandSemantics, EvalAnswer, ExactValue, ValueIdentity,
 };
-use tcl_registry::{
-    CommandRegistry, InvocationWord, InvocationWordKind, InvocationWords, ResolvedInvocation,
-};
+use tcl_registry::{InvocationWord, InvocationWordKind, InvocationWords, ResolvedInvocation};
 
 use crate::analyses::{ConstValue, LatticeValue};
 #[cfg(test)]
@@ -248,7 +246,7 @@ pub(crate) struct CatchEndRecord {
 /// analysis context every answer is memoised under, and the route
 /// explanations the run records for the statement it is evaluating.
 pub(crate) struct LatticeDriver<'a> {
-    registry: &'a CommandRegistry,
+    registry: tcl_registry::facts::FactView<'a>,
     /// Terminal unavailable, explicit standalone, or the actual retained generation.
     metadata_context: Option<crate::registry_invocation::InvocationMetadataSelection<'a>>,
     source_metadata_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
@@ -826,7 +824,7 @@ impl<'a> LatticeDriver<'a> {
     pub(crate) fn detached(folds: Option<BuiltinFoldInputs<'a>>, policy: FoldPolicy) -> Self {
         let registry = match folds {
             Some(f) => f.registry,
-            None => tcl_registry::default_registry(),
+            None => tcl_registry::default_registry().facts(),
         };
         Self::outside_a_run(registry, folds, policy)
     }
@@ -834,14 +832,17 @@ impl<'a> LatticeDriver<'a> {
     /// A driver for a loop enumeration outside a run, over `registry` with no
     /// fold inputs, so it takes the registry's table for every head
     /// ([`Self::enumeration_trusts`]).
-    pub(crate) fn over_registry(registry: &'a CommandRegistry, policy: FoldPolicy) -> Self {
+    pub(crate) fn over_registry(
+        registry: tcl_registry::facts::FactView<'a>,
+        policy: FoldPolicy,
+    ) -> Self {
         Self::outside_a_run(registry, None, policy)
     }
 
     /// A driver with no run around it: no traced place, no escaping one, no
     /// deferred write and no existence rung.
     fn outside_a_run(
-        registry: &'a CommandRegistry,
+        registry: tcl_registry::facts::FactView<'a>,
         folds: Option<BuiltinFoldInputs<'a>>,
         policy: FoldPolicy,
     ) -> Self {
@@ -968,7 +969,7 @@ pub(crate) struct ProvenReadFacts<'a> {
     reached: &'a HashSet<crate::cfg::BlockId>,
     /// The registry whose const-folds prove a whole-word command
     /// substitution; `None` proves none.
-    folds: Option<&'a CommandRegistry>,
+    folds: Option<tcl_registry::facts::FactView<'a>>,
 }
 
 /// One host evaluated under `LocalWrites`.

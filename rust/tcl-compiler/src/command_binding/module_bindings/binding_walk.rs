@@ -28,7 +28,7 @@ use crate::ir_helpers::{evaluated_command_substitutions_with_replay, nested_bodi
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_names::namespace::SourceNamespaceKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl ModuleCommandBindings {
     /// Registry head and prepended arguments for the shared expression-word
@@ -84,7 +84,7 @@ pub(super) fn observe_binding_state(
 // Flow-sensitive recursive join over every structured IR form.
 pub(super) fn collect_normal_binding_states(
     script: &Script,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     initial: &ModuleCommandBindings,
     namespace: &crate::ir::ExecutionNamespace,
     retained_roots: &mut RetainedBindingRoots,
@@ -367,7 +367,7 @@ fn command_binding_site_is_exact(
 /// incomplete parse or computed command head widens the command domain.
 fn apply_embedded_transitions(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &mut ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
     source_order_mode: bool,
@@ -384,7 +384,7 @@ fn apply_embedded_transitions(
 
 pub(in super::super) fn apply_embedded_transitions_in(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &mut ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
     source_order_mode: bool,
@@ -440,7 +440,7 @@ pub(in super::super) fn apply_embedded_transitions_in(
 
 fn apply_embedded_command_transition(
     words: &[crate::ir_helpers::CommandWord],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &mut ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
     source_order_mode: bool,

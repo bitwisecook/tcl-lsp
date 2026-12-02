@@ -677,7 +677,7 @@ fn collect(
             out.barriers.push(effects);
             continue;
         }
-        let Some(spec) = registry.get(head) else {
+        let Some(spec) = registry.facts().get(head) else {
             out.barriers.push(effects);
             continue;
         };
@@ -689,11 +689,14 @@ fn collect(
             base,
             at,
         };
-        if let Some(body) = namespace_body_index(registry, head, &args) {
-            collect_namespace_body(command, &args, registry, head, body, &context, out);
+        if let Some(body) = namespace_body_index(registry.facts(), head, &args) {
+            collect_namespace_body(command, &args, registry.facts(), head, body, &context, out);
             continue;
         }
-        for body in registry.arg_indices_for_role(head, &args, tcl_registry::ArgRole::Body) {
+        for body in registry
+            .facts()
+            .arg_indices_for_role(head, &args, tcl_registry::ArgRole::Body)
+        {
             if let Some(token) = command.argv.get(body + 1)
                 && let (Some(start), Some(end)) = (
                     base.checked_add(token.span.start()),
@@ -703,7 +706,7 @@ fn collect(
                 out.unavailable_scopes.push((start, end));
             }
         }
-        if registry.get(head).is_none_or(|spec| {
+        if registry.facts().get(head).is_none_or(|spec| {
             matches!(
                 spec.lowering_hook,
                 Some(
@@ -716,8 +719,8 @@ fn collect(
         }) {
             out.barriers.push(at);
         }
-        let pairs = assigned_name_value_indices(registry, head, &args);
-        let declares = registry.get(head).is_some_and(|spec| {
+        let pairs = assigned_name_value_indices(registry.facts(), head, &args);
+        let declares = registry.facts().get(head).is_some_and(|spec| {
             spec.traits
                 .contains(tcl_registry::Traits::CREATES_SCOPE_ALIAS)
         });
@@ -729,7 +732,11 @@ fn collect(
             out.barriers.push(at);
             continue;
         }
-        for index in registry.arg_indices_for_role(head, &args, tcl_registry::ArgRole::VarWrite) {
+        for index in
+            registry
+                .facts()
+                .arg_indices_for_role(head, &args, tcl_registry::ArgRole::VarWrite)
+        {
             let Some(name) = args.get(index).filter(|name| is_plain_scalar_name(name)) else {
                 out.barriers.push(at);
                 continue;
@@ -754,7 +761,7 @@ fn collect(
 fn collect_namespace_body(
     command: &tcl_source::segment::SegmentedCommand,
     args: &[&str],
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     head: &str,
     body: usize,
     context: &PathCollectionContext<'_>,

@@ -51,7 +51,7 @@ fn generate_empty_toplevel_terminates() {
     crate::install_surfaces();
     let cfg = trivial_cfg();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let asm = generate(&mut ctx, &cfg);
     assert_eq!(asm.name, "::top");
     assert_ne!(asm.instructions, [] as [tcl_bytecode::Instruction; 0]);
@@ -112,7 +112,7 @@ fn analysis_completion_graph_is_rejected_before_any_emission() {
         span: Some(sp()),
     });
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let result =
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| generate(&mut ctx, &cfg)));
     assert!(result.is_err());
@@ -134,7 +134,7 @@ fn inline_body_error_region_uses_semantic_context_not_command_text() {
         compiled: tcl_compiler::cfg::CompiledAt::NEVER,
     });
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.set_source(source);
 
     let asm = generate(&mut ctx, &cfg);
@@ -148,7 +148,7 @@ fn inline_body_error_region_uses_semantic_context_not_command_text() {
     );
     assert_eq!(region.cmd_text, source);
 
-    let mut source_less = CodegenCtx::new(false, &[], &registry);
+    let mut source_less = CodegenCtx::new(false, &[], registry.facts());
     let source_less_asm = generate(&mut source_less, &cfg);
     assert!(
         source_less_asm.error_regions.is_empty(),
@@ -186,7 +186,7 @@ fn generate_stamps_statement_source_span() {
         braced: false,
     });
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let asm = generate(&mut ctx, &cfg);
 
     // The store-into-x instruction came from the AssignConst statement.
@@ -236,7 +236,7 @@ fn generate_simple_set() {
         braced: false,
     });
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let asm = generate(&mut ctx, &cfg);
     // Should contain push and store (tail pop is folded away)
     let ops: Vec<Op> = asm.instructions.iter().map(|i| i.op).collect();
@@ -249,7 +249,7 @@ fn generate_proc_empty_body() {
     crate::install_surfaces();
     let cfg = CfgFunction::new("::foo", "entry_0");
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     // Give the entry block a return terminator
     let mut cfg = cfg;
     let entry = cfg.entry;
@@ -334,7 +334,7 @@ fn generate_if_diamond() {
 
     let registry = CommandRegistry::build_default();
 
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let asm = generate(&mut ctx, &cfg);
     let ops: Vec<Op> = asm.instructions.iter().map(|i| i.op).collect();
     // Should include a conditional jump (maybe shrunk to 1-byte)

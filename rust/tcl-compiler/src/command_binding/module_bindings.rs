@@ -32,7 +32,8 @@ use std::hash::Hash;
 use std::sync::Arc;
 use tcl_names::command::SourceCommandKey;
 use tcl_names::namespace::SourceNamespaceKey;
-use tcl_registry::{CommandBindingDefinitionKind, CommandBindingTransition, CommandRegistry};
+use tcl_registry::facts::FactView;
+use tcl_registry::{CommandBindingDefinitionKind, CommandBindingTransition};
 
 mod binding_transitions;
 mod binding_walk;
@@ -88,7 +89,7 @@ impl ModuleCommandBindings {
     #[must_use]
     pub(crate) fn analyse_with_options(
         module: &Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         options: SourceAnalysisOptions<'_>,
     ) -> Self {
         if let Some(observed) = Self::analyse_retained_source(module, registry, options) {
@@ -100,7 +101,7 @@ impl ModuleCommandBindings {
     /// Prefer the source kernel's actual execution history over IR replay.
     fn analyse_retained_source(
         module: &Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         options: SourceAnalysisOptions<'_>,
     ) -> Option<Self> {
         if let Some(retained) = &module.retained_source_bindings
@@ -160,7 +161,7 @@ impl ModuleCommandBindings {
     /// An IR-only caller supplies executable roots without an original source instance.
     fn analyse_retained_roots(
         module: &Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         options: SourceAnalysisOptions<'_>,
     ) -> Self {
         use crate::analysis_control::{AnalysisCheckpoint, checkpoint};
@@ -312,13 +313,13 @@ fn retained_procedure_names(
 
 pub(super) fn discarded_procedure_history(
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> DiscardedProcedureHistory {
     fn walk(
         script: &Script,
         namespace: &crate::ir_helpers::ExecutionNamespace,
         retained_procedures: &HashSet<(String, tcl_lexer::Span)>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         occurrences: &mut HashMap<String, usize>,
         history: &mut DiscardedProcedureHistory,
         depth: u32,
@@ -407,7 +408,7 @@ pub(super) fn discarded_procedure_history(
 
 pub(super) fn procedure_declaration(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<(String, Option<String>)> {
     use tcl_registry::SemanticOperationId;
     use tcl_registry::hooks::LoweringHookId;
@@ -479,7 +480,7 @@ fn recovered_procedure_source(body: &str, qname: &str) -> Module {
 /// Shared ownership for a binding walk. Normal historical analysis leaves the
 /// timeline absent; source-order projection records statement snapshots.
 struct BindingWalkContext<'a> {
-    pub(super) registry: &'a CommandRegistry,
+    pub(super) registry: FactView<'a>,
     retained_roots: &'a mut RetainedBindingRoots,
     timeline: Option<&'a mut SourceBindingTimeline>,
     source_order_mode: bool,
@@ -490,7 +491,7 @@ fn interpret_binding_source(
     offset: u32,
     namespace: &str,
     frame: &tcl_names::variable::VariableExecutionFrame,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &ModuleCommandBindings,
     retained: &mut RetainedBindingRoots,
 ) -> BindingWalkOutcome {

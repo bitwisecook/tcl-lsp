@@ -78,13 +78,13 @@ fn compile_to_wasm(src: &str) -> Result<Vec<u8>, String> {
         let registry = CommandRegistry::build_default();
         let unit = CompilationUnit::build_for_with_config(
             &src,
-            &registry,
+            registry.facts(),
             false,
             tcl_lexer::LexerConfig::for_profile(registry.profile()),
         );
         compile_wasm(
             &unit,
-            &registry,
+            registry.facts(),
             WasmCompileOptions::hosted()
                 .for_eval_only_test_host()
                 .with_data_base(0),

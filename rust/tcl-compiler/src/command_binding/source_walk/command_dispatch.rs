@@ -28,13 +28,13 @@ use super::super::{
 use super::execution_context::source_selected_context_boxed;
 use super::outcomes::{boxed_source_branch, boxed_source_outcomes, opaque_source_invocation};
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Clone a binding branch outside recursive frames, retaining it on the heap.
 #[inline(never)]
 /// The registry entry a literal head names.
 pub(in super::super) fn registry_head(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     effective: &[crate::registry_invocation::EffectiveInvocationWord],
 ) -> Option<&'static tcl_registry::CommandSpec> {
     let crate::registry_invocation::EffectiveInvocationWord::Literal(head) = effective.first()?

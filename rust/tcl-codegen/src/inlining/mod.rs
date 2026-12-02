@@ -81,6 +81,7 @@ mod live;
 mod live_rename;
 pub(crate) mod reference;
 use live::LiveEntry;
+use tcl_registry::facts::FactView;
 mod rename;
 
 use std::collections::HashMap;
@@ -89,7 +90,6 @@ use tcl_lexer::LexerConfig;
 
 use tcl_compiler::ir::{CommandTokens, Module, Procedure, Script, Statement};
 use tcl_compiler::var_escape::ProcEscapeSummary;
-use tcl_registry::CommandRegistry;
 use tcl_syntax::word_rules::WordValueRules;
 
 mod eligibility;
@@ -108,7 +108,7 @@ use splice::record_local_base;
 
 struct InliningSummaries<'a> {
     module: &'a Module,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     escapes: &'a HashMap<tcl_core_types::BodyFrameId, ProcEscapeSummary>,
     /// The calls a pack's reference body answers, by where each stands.
     reference_sites: Option<&'a reference::Sites>,
@@ -480,7 +480,7 @@ fn trace_native_inline_decline(stage: &str, proc: &Procedure, summary: Option<&P
 fn build_inlinable_map(
     module: &Module,
     summaries: &InliningSummaries<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashMap<tcl_compiler::ir::ProcedureId, InlineSpec> {
     // The transform binds ordinary positional cells, ordered defaults and a
     // final rest slot. Name-only Jim headers cannot issue that activation;
@@ -570,7 +570,7 @@ fn build_inlinable_map(
 
 /// What the one procedure of `definition` splices in, decided in the module the
 /// definition was lowered in: its own text, bindings and frame.
-fn reference_inline_spec(definition: &Module, registry: &CommandRegistry) -> Option<InlineSpec> {
+fn reference_inline_spec(definition: &Module, registry: FactView<'_>) -> Option<InlineSpec> {
     let escape =
         tcl_compiler::var_escape::analyse_var_escape_with_registry(definition, true, registry);
     let summaries = InliningSummaries {
@@ -611,7 +611,7 @@ impl InlineSpec {
 /// the module so host eval / `info procs` / `rename` observers still see
 /// them.
 #[must_use]
-pub fn inline_module(module: Module, registry: &CommandRegistry) -> Module {
+pub fn inline_module(module: Module, registry: FactView<'_>) -> Module {
     inline_procedures(module, registry, &Inlining::Everything)
 }
 
@@ -636,7 +636,7 @@ pub fn inline_module(module: Module, registry: &CommandRegistry) -> Module {
 #[must_use]
 pub fn inline_reference_bodies(
     mut module: Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     profile: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Module {
@@ -669,7 +669,7 @@ pub fn inline_reference_bodies(
 #[must_use]
 pub(crate) fn inline_reference_bodies_live(
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     profile: &'static tcl_dialect::DialectProfile,
     options: tcl_compiler::command_binding::SourceAnalysisOptions<'_>,

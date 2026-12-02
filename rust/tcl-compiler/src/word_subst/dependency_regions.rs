@@ -34,7 +34,7 @@ pub(crate) struct OriginalSourceDependencyRegions {
 pub(crate) fn original_source_dependency_regions(
     tokens: &CommandTokens,
     words: &[tcl_lexer::NativeWord],
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     profile: Option<&tcl_dialect::DialectProfile>,
 ) -> Option<OriginalSourceDependencyRegions> {
     if tokens.synthetic.is_some() || !tokens.original_words_match_argv_text() {

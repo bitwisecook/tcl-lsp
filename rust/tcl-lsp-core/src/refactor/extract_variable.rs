@@ -20,7 +20,8 @@
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, LineIndex, SourceImage, Span};
-use tcl_registry::{CommandRegistry, SemanticOperationId, hooks::LoweringHookId};
+use tcl_registry::facts::FactView;
+use tcl_registry::{SemanticOperationId, hooks::LoweringHookId};
 
 use super::{RefactorEdit, Refactoring};
 use crate::code_actions::ActionKind;
@@ -380,7 +381,7 @@ impl LogicalVariableExtractionRecipe {
 }
 
 fn unique_logical_command<'a>(
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     analysis: &AnalysisResult,
     hook: LoweringHookId,
 ) -> Option<&'a str> {
@@ -528,7 +529,7 @@ fn original_assignment_candidate(
 
 fn assignment_candidate_unit(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
     input: &tcl_compiler::analyser::ResolvedAnalysisInput,
 ) -> tcl_compiler::compilation_unit::CompilationUnit {
@@ -536,7 +537,7 @@ fn assignment_candidate_unit(
     CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry,
+            registry: registry,
             config,
             dialect: Some(input.unit_profile()),
             defer_top_level: false,

@@ -87,7 +87,7 @@ pub fn semantic_tokens(db: &dyn TclDb, file: SourceFile, config: AnalyserConfig)
     tcl_lsp_core::semantic_tokens::full_with_cu_and_analysis(
         file.text(db),
         tcl_lsp_core::profile_for_dialect(file.dialect(db)),
-        &registry,
+        registry.facts(),
         cu.as_deref(),
         analysis,
     )
@@ -325,7 +325,7 @@ pub fn semantic_tokens_project(
     tcl_lsp_core::semantic_tokens::full_with_cu_and_facts(
         file.text(db),
         tcl_lsp_core::profile_for_dialect(file.dialect(db)),
-        &registry,
+        registry.facts(),
         cu.as_deref(),
         tcl_lsp_core::semantic_tokens::WorkspaceTokenFacts {
             classes: Some(&classes),

@@ -207,8 +207,8 @@ impl Analyser {
             .lexer_config()
             .grammar_over(input.unit_profile().grammar);
         context.script_encoding = input.script_encoding();
-        context.registry_generation = generation.commands().generation();
-        context.overlay_generation = generation.commands().overlay_generation();
+        context.registry_generation = generation.commands().facts().generation();
+        context.overlay_generation = generation.commands().facts().overlay_generation();
         let mut inputs = LiteralInputs::new(canonical, None, &words, Some(input.unit_profile()))
             .with_context(context);
         for &(index, role) in roles {
@@ -247,7 +247,7 @@ impl Analyser {
             .strip_prefix('[')
             .and_then(|s| s.strip_suffix(']'))
             .unwrap_or(trimmed);
-        if !crate::const_subst::head_may_fold(&registry, inner) {
+        if !crate::const_subst::head_may_fold(registry.facts(), inner) {
             return None;
         }
         let trust = self.whole_file_command_trust()?;
@@ -261,7 +261,7 @@ impl Analyser {
         };
         let operand = self.retained_value_word(value_token)?;
         crate::const_subst::ConstSubstCtx {
-            registry: &registry,
+            registry: registry.facts(),
             resolution_namespace: &self.command_resolution_namespace(scope_path),
             namespace_context: None,
             version,

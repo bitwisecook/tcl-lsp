@@ -32,7 +32,8 @@ use std::sync::Arc;
 use tcl_names::command::BindingKind;
 use tcl_names::origin::{ExecutedScriptMapping, ExecutedScriptSource};
 use tcl_names::origin::{SourceOriginId, SourceOriginKind};
-use tcl_registry::{CommandRegistry, StateTransition, TransitionSubject};
+use tcl_registry::facts::FactView;
+use tcl_registry::{StateTransition, TransitionSubject};
 
 /// A selected standard-distribution loader contract supplied by the driver.
 /// Package-name advertisements alone never create this provenance.
@@ -247,7 +248,7 @@ impl ModuleCommandBindings {
         &mut self,
         facts: &tcl_registry::InvocationFacts,
         invocation: tcl_registry::InvocationWords<'_>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         operands: &crate::variable_bindings::OriginalVariableInvocation,
     ) {
         let mut places =
@@ -287,7 +288,7 @@ impl ModuleCommandBindings {
         &mut self,
         places: &[tcl_names::place::Place],
         observer_places: &[tcl_names::place::Place],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         if places.is_empty() {
             return;
@@ -507,13 +508,14 @@ fn declared_surface_loader(
         return None;
     }
     let registry = baseline.registry_owner.as_ref()?.registry();
-    let profile = registry.profile()?;
+    let profile = registry.facts().profile()?;
     if profile.is_irules() || profile.package_protocol() != Some(tcl_dialect::PackageProtocol::Tcl)
     {
         return None;
     }
     let policy = state.original_command_world.selected_policy()?;
-    let mut loader = crate::lowering::declared_surface_package_loader(registry, package, policy)?;
+    let mut loader =
+        crate::lowering::declared_surface_package_loader(registry.facts(), package, policy)?;
     loader.required_core_family = Some(family);
     Some(loader)
 }
@@ -641,7 +643,8 @@ pub(super) fn autoload_defines_nothing(
         || command.is_some_and(|command| {
             state.baseline.registry_owner.as_ref().is_some_and(|owner| {
                 let registry = owner.registry();
-                registry.get(command).is_some() || registry.known_in_any_dialect(command)
+                registry.facts().get(command).is_some()
+                    || registry.facts().known_in_any_dialect(command)
             })
         })
     {

@@ -78,7 +78,7 @@ impl Backend {
                 &new_name_worker,
                 &analysis_for_worker,
                 core_definition::CallResolution {
-                    registry: Some(&registry_worker),
+                    registry: Some(registry_worker.facts()),
                     program: Some(core_definition::ProgramExports {
                         uri: &uri_key,
                         oracle: exports.as_ref(),
@@ -463,7 +463,7 @@ impl Backend {
         // focused replacement or final publication check.
         if local_rejected
             && core_rename::is_safe_symbol_name(new_name)
-            && !core_rename::is_builtin_command_name(new_name, registry)
+            && !core_rename::is_builtin_command_name(new_name, registry.facts())
         {
             let _ = self
                 .resolve_workspace_symbols_for_binding(uri, &doc.text, analysis, pos)

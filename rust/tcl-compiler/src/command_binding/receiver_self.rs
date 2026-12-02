@@ -79,7 +79,7 @@ impl ModuleCommandBindings {
         body: &super::DeferredSourceBody,
         declaring_provider: &super::SourceCommandTarget,
         receiver_kind: Option<CalledBodyReceiver>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         if !body.receiver_method {
             return;
@@ -368,7 +368,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn declared_self_method_candidates(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Vec<&super::SourceReceiverMethodEntry> {
         let Some(snapshot) = self.lookup_state.as_ref() else {
             return Vec::new();
@@ -426,7 +426,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn receiver_self_method_entry(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(
         &super::SourceCommandTarget,
         &super::SourceReceiverMethodEntry,
@@ -483,7 +483,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn receiver_next_method_entry(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&super::SourceReceiverMethodEntry> {
         use tcl_registry::{
             RuntimeBacking, native_compilation::NativeCompilationGrammar,
@@ -588,7 +588,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn receiver_self_builtin_candidates(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<SourceReceiverBuiltinCandidates> {
         let snapshot = self.lookup_state.as_ref()?;
         let state = &snapshot.state;

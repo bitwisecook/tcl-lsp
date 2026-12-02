@@ -22,7 +22,7 @@ use crate::ir::CommandTokens;
 use crate::ir::Module;
 use crate::ir::Script;
 use crate::ir::Statement;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 
 /// Read one unchanged literal argument under its original Module and grammar.
@@ -30,7 +30,7 @@ use tcl_source::words::WordExpr;
 /// entry, variable lookup, physical storage and Normal completion.
 #[doc(hidden)]
 pub fn original_literal_argument_data_for_module(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     module: &Module,
     tokens: &CommandTokens,
     argument: usize,
@@ -78,7 +78,7 @@ impl<'a> OriginalSourceArgument<'a> {
 
 #[doc(hidden)]
 pub fn original_source_argument_for_module<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     module: &Module,
     tokens: &'a CommandTokens,
     argument: usize,
@@ -240,7 +240,7 @@ pub fn original_lowered_expression_syntax(
 /// These lexical operands grant no evaluation, lookup, frame or read authority.
 #[doc(hidden)]
 pub fn original_command_words_for_module(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     module: &Module,
     tokens: &CommandTokens,
 ) -> Option<(tcl_lexer::LexerConfig, Vec<tcl_lexer::NativeWord>)> {

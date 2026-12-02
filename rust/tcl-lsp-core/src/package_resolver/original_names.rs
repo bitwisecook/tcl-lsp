@@ -818,7 +818,7 @@ fn tcl_index_entry_frame(index_dir: &Path) -> Arc<tcl_compiler::analyser::EntryP
 fn analyse_package_index(
     content: &str,
     profile: &'static tcl_dialect::DialectProfile,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: LexerConfig,
     path: &Path,
     native_commands: Option<usize>,
@@ -837,7 +837,7 @@ fn analyse_package_index(
 fn analyse_index_with(
     content: &str,
     profile: &'static tcl_dialect::DialectProfile,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: LexerConfig,
     path: &Path,
     native_commands: Option<usize>,
@@ -928,7 +928,7 @@ fn original_package_entries_full(
         tcl_registry::model::ingress::static_context_for(version.dialect_profile_name()).commands();
     let profile = tcl_dialect::DialectProfile::find(version.dialect_profile_name())
         .expect("C loader release");
-    let analysis = analyse_package_index(content, profile, registry, config, index, None);
+    let analysis = analyse_package_index(content, profile, registry.facts(), config, index, None);
     let Some(bindings) = analysis.retained_command_realm() else {
         return Vec::new();
     };
@@ -937,7 +937,7 @@ fn original_package_entries_full(
     if super::reachability::scan_with_analysis(
         content,
         &analysis,
-        registry,
+        registry.facts(),
         config,
         &mut |reached| {
             let Some(words) = reached.original_words else {
@@ -1280,7 +1280,7 @@ fn survey_index_entries_using(
     policy: NamePolicyProtocol,
     capture: impl FnOnce(
         &'static tcl_dialect::DialectProfile,
-        &tcl_registry::CommandRegistry,
+        tcl_registry::facts::FactView<'_>,
         usize,
     ) -> Option<IndexSurveyContext>,
 ) -> Option<Vec<OriginalAutoIndexRegistration>> {
@@ -1308,7 +1308,7 @@ fn survey_index_entries_using(
     let profile = tcl_dialect::DialectProfile::find(version.dialect_profile_name())
         .expect("C loader release");
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
-    let captured = capture(profile, registry, plan.commands.len())?;
+    let captured = capture(profile, registry.facts(), plan.commands.len())?;
     let fresh = matches!(captured, IndexSurveyContext::Source(_));
     if fresh && plan.fatal_tail.is_some() {
         return None;

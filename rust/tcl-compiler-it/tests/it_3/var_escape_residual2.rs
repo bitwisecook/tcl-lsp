@@ -157,7 +157,7 @@ impl EscapeSummaries {
 }
 
 fn escape_cu(src: &str) -> EscapeSummaries {
-    let cu = CompilationUnit::build_for(src, registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let by_body = analyse_var_escape_cu(&cu, true);
     EscapeSummaries {
         source: EscapeSource::Unit(Box::new(cu)),
@@ -167,7 +167,7 @@ fn escape_cu(src: &str) -> EscapeSummaries {
 
 /// CFG/SSA summaries with the interprocedural pass *off* — raw per-proc result.
 fn escape_cu_raw(src: &str) -> EscapeSummaries {
-    let cu = CompilationUnit::build_for(src, registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let by_body = analyse_var_escape_cu(&cu, false);
     EscapeSummaries {
         source: EscapeSource::Unit(Box::new(cu)),
@@ -177,7 +177,7 @@ fn escape_cu_raw(src: &str) -> EscapeSummaries {
 
 /// IR-walk escape summaries (the inliner's path), interprocedural on.
 fn escape_ir(src: &str) -> EscapeSummaries {
-    let module = lower_to_ir(src, registry());
+    let module = lower_to_ir(src, registry().facts());
     let by_body = analyse_var_escape(&module, true);
     EscapeSummaries {
         source: EscapeSource::Ir(Box::new(module)),
@@ -189,7 +189,7 @@ fn escape_ir(src: &str) -> EscapeSummaries {
 /// return the raw [`CfgEscapeResult`] (the per-`(name, version)` map before it is
 /// collapsed into a `ProcEscapeSummary`).
 fn cfg_result(src: &str) -> CfgEscapeResult {
-    let cu = CompilationUnit::build_for(src, registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     analyse_cfg_function(
         &cu.top_level.cfg,
         &cu.top_level.ssa,

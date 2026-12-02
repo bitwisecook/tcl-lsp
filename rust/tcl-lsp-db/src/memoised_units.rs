@@ -34,7 +34,7 @@ use tcl_compiler::compilation_unit::{
     CompilationUnit, FunctionUnit, LatticeRequest, UnitBuildOptions,
 };
 use tcl_compiler::ir::Script;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Interned identity of one top-level `proc`'s **offset-0** static body source
 /// (incremental per-item IR *lowering*).  A `proc`
@@ -96,7 +96,7 @@ pub fn original_lower_proc_body<'db>(
     tcl_compiler::lowering::OriginalBodyLoweringTemplate::lower(
         key.body_text(db),
         key.namespace(db),
-        registry,
+        registry.facts(),
         key.lexer_config(db),
         profile,
     )
@@ -350,14 +350,14 @@ type LatticeMemoState<'a, 'db> = (
 fn build_lattice_memo_candidate<'db>(
     db: &'db dyn TclDb,
     req: &LatticeRequest<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     registry_snapshot: &tcl_registry::RegistrySnapshot,
     epoch: u64,
     state: LatticeMemoState<'_, 'db>,
 ) -> FunctionUnit {
     let (context, lattice_keys, returned_candidates) = state;
     let context = *context.get_or_insert_with(|| lattice_memo_context(db, req));
-    let template = BodyLatticeInputs::retain_original_worker_template(req, registry);
+    let template = BodyLatticeInputs::retain_original_worker_template(req, registry.facts());
     if let Some(template) = template {
         let template_context = CfgContext::new(
             db,
@@ -383,7 +383,7 @@ fn build_lattice_memo_candidate<'db>(
         }
     }
     if let Some(inputs) =
-        tcl_compiler::body_analysis_capsule::BodyLatticeInputs::retain(req, registry)
+        tcl_compiler::body_analysis_capsule::BodyLatticeInputs::retain(req, registry.facts())
         && let Some(bindings) = inputs.command_bindings()
     {
         let analytical_context = CfgContext::new(
@@ -414,7 +414,7 @@ fn build_lattice_memo_candidate<'db>(
     let key = lattice_request_key(
         db,
         req,
-        BodyLatticeInputs::retain_original_worker_request(req, registry)
+        BodyLatticeInputs::retain_original_worker_request(req, registry.facts())
             .unwrap_or_else(|| BodyLatticeInputs::from(req.body.clone())),
         context,
         registry_snapshot,
@@ -627,7 +627,7 @@ pub(super) fn lattice_request_key<'db>(
                 })
                 .flatten(),
             plain_command_dispatch: req.plain_command_dispatch,
-            metadata_context: req.original_metadata_context(registry.registry()),
+            metadata_context: req.original_metadata_context(registry.registry().facts()),
             source_metadata_input: req.source_metadata_input.cloned(),
             irules_event_body: req.irules_event_body.cloned(),
             command_trust: req.command_trust.snapshot(),

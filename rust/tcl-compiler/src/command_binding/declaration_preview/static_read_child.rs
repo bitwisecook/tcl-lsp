@@ -53,7 +53,7 @@ impl OriginalProcedureStaticReadAlternatives {
             crate::word_subst::checked_original_lifted_calls_with_metadata_context(
                 tokens,
                 self.input.lexer_config(),
-                registry,
+                registry.facts(),
                 metadata,
             )
         );
@@ -88,14 +88,14 @@ impl OriginalProcedureStaticReadAlternatives {
         }
         let child_metadata = child_read_guard!(
             "child.invocation_metadata",
-            binding.original_invocation_metadata_for_input(child, &self.input, registry)
+            binding.original_invocation_metadata_for_input(child, &self.input, registry.facts())
         );
         if child_metadata.source_analysis_input() != metadata.source_analysis_input() {
             return super::trace_static_read_refusal("child.input", None);
         }
         let advice = child_read_guard!(
             "child.operand_advice",
-            binding.original_conditional_operand_layout_advice(child, registry)
+            binding.original_conditional_operand_layout_advice(child, registry.facts())
         );
         child_read_guard!(
             "child.scope",
@@ -106,7 +106,7 @@ impl OriginalProcedureStaticReadAlternatives {
             child_read_guard!(
                 "child.declaration_metadata_query",
                 advice
-                    .original_declaration_metadata_context(registry, child)
+                    .original_declaration_metadata_context(registry.facts(), child)
                     .ok()
             )
         );
@@ -115,7 +115,11 @@ impl OriginalProcedureStaticReadAlternatives {
         }
         let selected = child_read_guard!(
             "child.invocation_flow",
-            crate::registry_invocation::declaration_invocation_flow(registry, child, &advice)
+            crate::registry_invocation::declaration_invocation_flow(
+                registry.facts(),
+                child,
+                &advice
+            )
         );
         child_read_guard!(
             "child.effects",
@@ -361,13 +365,13 @@ impl OriginalProcedureStaticReadAlternatives {
         let binding = child_read_guard!("child.binding", child.source_binding.as_ref());
         let source = child_read_guard!(
             "child.source_operand_advice",
-            binding.declaration_source_operand_layout_advice(registry, child)
+            binding.declaration_source_operand_layout_advice(registry.facts(), child)
         );
         Some(child_read_guard!(
                 "child.role_matrix",
                 source
                     .with_conditional_registry_facts(
-                        registry,
+                        registry.facts(),
                         child,
                         |facts, effective, _values| {
                             if !facts.arg_roles_complete {
@@ -411,7 +415,7 @@ impl OriginalProcedureStaticReadAlternatives {
                                 let receipt = child_read_guard!(
                                     "child.scalar_operand",
                                     binding.declaration_source_variable_operand_advice(
-                                        registry, child, word
+                                        registry.facts(), child, word
                                     )
                                 );
                                 if !receipt.matches_original_scalar_read(name) {

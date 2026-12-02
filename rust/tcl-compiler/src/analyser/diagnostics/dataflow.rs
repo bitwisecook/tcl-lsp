@@ -137,7 +137,7 @@ fn startup_read_facts(
     initial_global: bool,
     global_aliases: &HashSet<String>,
     dialect: Option<SurfaceQuery<'_>>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> StartupReadFacts {
     let (startup_name, global_binding) =
         super::helpers::startup_cell_binding(cell, initial_global, global_aliases);
@@ -201,7 +201,7 @@ impl Analyser {
     pub(super) fn emit_w128_renamed_command(
         &mut self,
         cu: &crate::compilation_unit::CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         use crate::ir::Statement;
 
@@ -409,7 +409,7 @@ fn function_declaration_flow(
     fu: &crate::compilation_unit::FunctionUnit,
     procedure: &crate::ir::Procedure,
     image: &tcl_lexer::SourceImage,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<std::sync::Arc<crate::command_binding::DeclarationFlowReport>> {
     fu.ssa.blocks.iter().find_map(|(&block, data)| {
         (0..data.statements.len())

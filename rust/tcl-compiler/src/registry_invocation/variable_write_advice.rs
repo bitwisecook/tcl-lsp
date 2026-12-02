@@ -20,9 +20,10 @@
 
 use super::declaration_assistance::DeclarationVariableReceiver;
 use super::{
-    CommandRegistry, CommandTokens, RegistryInvocationResolution, RegistryInvocationShape,
+    CommandTokens, RegistryInvocationResolution, RegistryInvocationShape,
     catalogue_invocation_assistance,
 };
+use tcl_registry::facts::FactView;
 
 /// Actual hosted Registry roles remain readonly source advice. Expansion
 /// withdraws direct written ordinals; alias/destruction roles stay separate.
@@ -130,7 +131,7 @@ pub(crate) fn logical_source_variable_write_advice(
 /// remains unknown; unanimous known shapes cannot close its residual. A
 /// captured/expanded argument cannot manufacture a written name position.
 pub(crate) fn original_variable_write_advice<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: impl Into<super::InvocationMetadataContext<'a>>,
     tokens: &CommandTokens,
 ) -> Option<Vec<DeclarationVariableReceiver>> {
@@ -161,7 +162,7 @@ pub(crate) fn original_variable_write_advice<'a>(
 }
 
 fn write_arguments(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: super::InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
     shape: &RegistryInvocationShape,

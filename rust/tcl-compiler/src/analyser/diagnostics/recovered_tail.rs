@@ -59,7 +59,7 @@ impl Analyser {
         let verdicts = commands
             .iter()
             .filter(|command| !command.is_partial && command.span.start() > cut)
-            .filter_map(|command| self.recovered_tail_verdict(&registry, command, cut))
+            .filter_map(|command| self.recovered_tail_verdict(registry.facts(), command, cut))
             .collect();
         Some((cut, verdicts))
     }
@@ -114,7 +114,11 @@ impl Analyser {
                 {
                     continue;
                 }
-                verdicts.extend(self.recovered_tail_verdict(&registry, command, span.start()));
+                verdicts.extend(self.recovered_tail_verdict(
+                    registry.facts(),
+                    command,
+                    span.start(),
+                ));
             }
         }
         self.result.diagnostics.extend(verdicts);
@@ -180,7 +184,7 @@ impl Analyser {
 
     fn recovered_tail_verdict(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         command: &SegmentedCommand,
         cut: u32,
     ) -> Option<Diagnostic> {
@@ -258,7 +262,7 @@ impl Analyser {
     /// the dialect excludes or an ambiguous option prefix. No fix is offered
     /// in the tail.
     fn recovered_tail_selector_verdict(
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         head: &str,
         arguments: &[&str],
         command: &SegmentedCommand,

@@ -45,11 +45,12 @@
 
 use std::sync::OnceLock;
 use tcl_core_types::DiagCode;
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::{Token, TokenType};
 use tcl_registry::events::{EventProps, EventRegistry, EventRequires};
 use tcl_registry::profiles::ProfileRegistry;
-use tcl_registry::{ArgRole, CommandRegistry, Traits};
+use tcl_registry::{ArgRole, Traits};
 
 use super::state::Analyser;
 use super::types::Severity;
@@ -224,7 +225,7 @@ impl Analyser {
         };
         let Some(spec) = crate::environment_ingress::irules_context()
             .context()
-            .resolve_spec(registry, cmd_name)
+            .resolve_spec(registry.facts(), cmd_name)
         else {
             return;
         };
@@ -233,7 +234,10 @@ impl Analyser {
         let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
         let requirements = spec.event_requirements_for_args(&arg_refs);
 
-        if registry.is_irules_call_legal_in_event(cmd_name, &arg_refs, event, events, profiles) {
+        if registry
+            .facts()
+            .is_irules_call_legal_in_event(cmd_name, &arg_refs, event, events, profiles)
+        {
             // Legal — only an informational profile hint may fire.  Namespace
             // profiles (`HTTP::respond` ⇒ HTTP) take precedence over the
             // command's own `event_requires.profiles`.
@@ -291,7 +295,9 @@ impl Analyser {
 
         // Illegal — produce a detailed warning.
         if spec.excluded_events.contains(&event) {
-            let valid = registry.irules_events_for_call(cmd_name, &arg_refs, events, profiles);
+            let valid = registry
+                .facts()
+                .irules_events_for_call(cmd_name, &arg_refs, events, profiles);
             let mut hint = String::new();
             if !valid.is_empty() {
                 let shown: Vec<&str> = valid.iter().take(5).copied().collect();
@@ -352,11 +358,15 @@ impl Analyser {
             return;
         };
         let registry = generation.commands();
-        let Some(spec) = generation.context().resolve_spec(registry, cmd_name) else {
+        let Some(spec) = generation
+            .context()
+            .resolve_spec(registry.facts(), cmd_name)
+        else {
             return;
         };
         let head = spec.descriptor_key().label();
-        let Some(plan) = crate::value_transfer::resolved_iteration_plan(registry, head, args)
+        let Some(plan) =
+            crate::value_transfer::resolved_iteration_plan(registry.facts(), head, args)
         else {
             return;
         };
@@ -417,7 +427,7 @@ impl Analyser {
         context: tcl_registry::events::IrulesExecutionContext,
     ) {
         let misplaced = self.registry.as_ref().is_some_and(|registry| {
-            registry.irules_command_placement(cmd_name, context)
+            registry.facts().irules_command_placement(cmd_name, context)
                 == tcl_registry::events::IrulesCommandPlacement::RequiresTopLevel
         });
         if !misplaced {
@@ -445,7 +455,7 @@ impl Analyser {
         let Some(registry) = self.registry.as_deref() else {
             return;
         };
-        if registry.irules_command_placement(cmd_name, context)
+        if registry.facts().irules_command_placement(cmd_name, context)
             != tcl_registry::events::IrulesCommandPlacement::RequiresEventOrProcedure
         {
             return;
@@ -492,7 +502,7 @@ impl Analyser {
         let Some(registry) = self.registry.as_deref() else {
             return;
         };
-        let Some(policy) = registry.event_handler_priority(cmd_name) else {
+        let Some(policy) = registry.facts().event_handler_priority(cmd_name) else {
             return;
         };
         let words: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -508,7 +518,7 @@ impl Analyser {
         ) else {
             return;
         };
-        match registry.read_irules_event_declaration(arguments) {
+        match registry.facts().read_irules_event_declaration(arguments) {
             Some(Ok(tcl_registry::events::IrulesTopLevelDeclaration::Event {
                 priority, ..
             })) => {
@@ -599,7 +609,7 @@ impl Analyser {
         let is_unsafe = self
             .registry
             .as_ref()
-            .is_some_and(|r| r.is_unsafe(cmd_name));
+            .is_some_and(|r| r.facts().is_unsafe(cmd_name));
         if !is_unsafe {
             return;
         }
@@ -801,7 +811,7 @@ impl Analyser {
                     let place = crate::var_resolve::resolve_substitution_access(
                         &access.original_spelling,
                         &access.variable_context,
-                        registry,
+                        registry.facts(),
                         tcl_registry::TraceOperation::Read,
                     );
                     if crate::connection_scope::cell_from_place(&place)
@@ -833,7 +843,7 @@ impl Analyser {
                     name,
                     &ingress.variable_context,
                     false,
-                    registry,
+                    registry.facts(),
                     tcl_registry::TraceOperation::Read,
                 );
                 crate::connection_scope::cell_from_place(&place)
@@ -874,7 +884,7 @@ impl Analyser {
     fn irules_branch_selector_words(&self, cmd_name: &str, args: &[String]) -> Option<Vec<usize>> {
         let registry = self.registry.as_deref()?;
         let words: Vec<&str> = args.iter().map(String::as_str).collect();
-        let traits = registry.invocation_traits(
+        let traits = registry.facts().invocation_traits(
             cmd_name,
             &words,
             Some(self.analysis_context().context().authoring_query()),
@@ -882,8 +892,12 @@ impl Analyser {
         if !traits.contains(Traits::CONTROL_FLOW) || traits.contains(Traits::HAS_LOOP_BODY) {
             return None;
         }
-        let bodies = registry.arg_indices_for_role(cmd_name, &words, ArgRole::Body);
-        let written = registry.arg_indices_for_role(cmd_name, &words, ArgRole::VarWrite);
+        let bodies = registry
+            .facts()
+            .arg_indices_for_role(cmd_name, &words, ArgRole::Body);
+        let written = registry
+            .facts()
+            .arg_indices_for_role(cmd_name, &words, ArgRole::VarWrite);
         Some(
             words
                 .iter()
@@ -905,7 +919,7 @@ impl Analyser {
                     .as_deref()
                     .map_or_else(Default::default, |registry| {
                         collect_debug_flag_names(
-                            registry,
+                            registry.facts(),
                             &self.source,
                             &self.head_identities,
                             self.file_lexer_config(),
@@ -942,7 +956,7 @@ fn names_static_variable(name: &str) -> bool {
 /// kernel's positioned bindings and shared analysis CFG, including possible
 /// body regions, instead of reparsing command heads or introducing a walker.
 fn collect_debug_flag_names(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source: &str,
     resolver: &crate::realm::CommandBindingRealm,
     config: tcl_lexer::LexerConfig,
@@ -1040,7 +1054,7 @@ fn collect_debug_flag_names(
 /// A statement whose writes the flag index cannot see: a barrier, an opaque
 /// native call, or a call whose script bodies lowering left unlowered (a
 /// `switch` with no single layout under 8.4, BIGIP-NAME-074).
-fn has_unseen_effects(statement: &crate::ir::Statement, registry: &CommandRegistry) -> bool {
+fn has_unseen_effects(statement: &crate::ir::Statement, registry: FactView<'_>) -> bool {
     match statement {
         crate::ir::Statement::Barrier { .. } | crate::ir::Statement::NativeCall { .. } => true,
         crate::ir::Statement::Call { args, .. } => {

@@ -70,7 +70,7 @@ fn authored_index_bounds_keep_selected_operations_and_effective_count_axes() {
         ),
     ] {
         let selected = tcl_registry::model::assembly::resolve_invocation_in_context(
-            registry,
+            registry.facts(),
             Some(context.context()),
             head,
             &args,
@@ -87,7 +87,7 @@ fn authored_index_bounds_keep_selected_operations_and_effective_count_axes() {
     ] {
         assert!(
             tcl_registry::model::assembly::resolve_invocation_in_context(
-                registry,
+                registry.facts(),
                 Some(context.context()),
                 head,
                 &args

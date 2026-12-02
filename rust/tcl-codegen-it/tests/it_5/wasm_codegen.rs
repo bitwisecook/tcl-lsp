@@ -36,10 +36,10 @@ fn compile_wasm(source: &str) -> WasmModule {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let unit = CompilationUnit::build_for(source, &registry, false);
+    let unit = CompilationUnit::build_for(source, registry.facts(), false);
     compile_wasm_unit(
         &unit,
-        &registry,
+        registry.facts(),
         WasmCompileOptions::hosted()
             .for_eval_only_test_host()
             .with_data_base(0),
@@ -52,10 +52,10 @@ fn compile_wasm_based(source: &str, data_base: i64) -> WasmModule {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let unit = CompilationUnit::build_for(source, &registry, false);
+    let unit = CompilationUnit::build_for(source, registry.facts(), false);
     compile_wasm_unit(
         &unit,
-        &registry,
+        registry.facts(),
         WasmCompileOptions::hosted()
             .for_eval_only_test_host()
             .with_data_base(data_base),
@@ -78,10 +78,10 @@ fn compile_wasm_analysed_authored(source: &str) -> WasmModule {
 }
 
 fn compile_wasm_analysed_with(registry: &CommandRegistry, source: &str) -> WasmModule {
-    let unit = CompilationUnit::build_for(source, registry, false);
+    let unit = CompilationUnit::build_for(source, registry.facts(), false);
     compile_wasm_unit(
         &unit,
-        registry,
+        registry.facts(),
         WasmCompileOptions::hosted().with_semantic_optimisations(
             SemanticOptimisationConfig::new()
                 .with_enabled(SemanticOptimisationPassId::LegacyAnalysisSpecialisation),
@@ -103,10 +103,11 @@ fn an_emitted_module_carries_its_identity_manifest() {
         let registry = CommandRegistry::build_default().project_for_profile(
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         );
-        let unit = CompilationUnit::build_for_dialect("set x 1\n", &registry, false, dialect);
+        let unit =
+            CompilationUnit::build_for_dialect("set x 1\n", registry.facts(), false, dialect);
         let mut module = compile_wasm_unit(
             &unit,
-            &registry,
+            registry.facts(),
             WasmCompileOptions::hosted()
                 .for_eval_only_test_host()
                 .with_data_base(0),
@@ -135,9 +136,9 @@ fn default_compilation_keeps_legacy_analysis_specialisations_disabled() {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let unit = CompilationUnit::build_for("set x 1\n", &registry, false);
+    let unit = CompilationUnit::build_for("set x 1\n", registry.facts(), false);
     let mut module =
-        compile_wasm_unit(&unit, &registry, WasmCompileOptions::hosted()).into_module();
+        compile_wasm_unit(&unit, registry.facts(), WasmCompileOptions::hosted()).into_module();
     let wat = module.to_wat();
 
     assert!(wat.contains(r#""tcl_eval_code""#), "{wat}");
@@ -150,10 +151,10 @@ fn analysis_specialisation_requires_its_explicit_pass() {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let unit = CompilationUnit::build_for("set x 1\n", &registry, false);
+    let unit = CompilationUnit::build_for("set x 1\n", registry.facts(), false);
     let mut module = compile_wasm_unit(
         &unit,
-        &registry,
+        registry.facts(),
         WasmCompileOptions::hosted()
             .with_semantic_optimisation(SemanticOptimisationPassId::LegacyAnalysisSpecialisation),
     )
@@ -1101,10 +1102,10 @@ fn compile_native(source: &str) -> WasmModule {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0");
     compile_wasm_unit(
         &unit,
-        &registry,
+        registry.facts(),
         WasmCompileOptions::runtime_linked().native_tier(),
     )
     .into_module()
@@ -1200,7 +1201,7 @@ fn compile_native_refusal_proc(source: &str) -> WasmModule {
     let unit = CompilationUnit::build_with_source_entry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: &registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             dialect: Some(profile),
@@ -1211,7 +1212,7 @@ fn compile_native_refusal_proc(source: &str) -> WasmModule {
     );
     let output = compile_wasm_unit(
         &unit,
-        &registry,
+        registry.facts(),
         WasmCompileOptions::runtime_linked().native_tier(),
     );
     assert!(
@@ -1568,7 +1569,7 @@ fn compile_semantic_refusal_invocation() -> WasmModule {
     let unit = CompilationUnit::build_with_source_entry(
         "error boom\n",
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: &registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             dialect: Some(profile),
@@ -1577,7 +1578,12 @@ fn compile_semantic_refusal_invocation() -> WasmModule {
         },
         &entry,
     );
-    compile_wasm_unit(&unit, &registry, WasmCompileOptions::runtime_linked()).into_module()
+    compile_wasm_unit(
+        &unit,
+        registry.facts(),
+        WasmCompileOptions::runtime_linked(),
+    )
+    .into_module()
 }
 
 #[test]
@@ -1710,10 +1716,10 @@ proc branch {x} { if {$x} { set y yes } }
 proc plain {x} { set y $x }
 set r [grow hi]
 ";
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0");
     let output = compile_wasm_unit(
         &unit,
-        &registry,
+        registry.facts(),
         WasmCompileOptions::runtime_linked().native_tier(),
     );
     let binding = |name: &str| {

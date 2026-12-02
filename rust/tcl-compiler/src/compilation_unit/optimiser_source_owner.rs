@@ -20,7 +20,7 @@
 
 use super::{CompilationUnit, UnitBuildOptions};
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Original complete source-build request, issued by the actual source pipeline.
 /// Equality compares independently retained input values, never report names or
@@ -84,6 +84,7 @@ impl OriginalOptimiserPreparedUnit {
             || input
                 .borrowed_context_registry()
                 .commands()
+                .facts()
                 .snapshot()
                 .semantic_key()
                 != options.registry.snapshot().semantic_key()
@@ -139,13 +140,13 @@ impl OriginalOptimiserPreparedUnit {
     ) -> bool {
         self.0.dialect == dialect
     }
-    pub(super) fn matches_registry(&self, registry: &CommandRegistry) -> bool {
+    pub(super) fn matches_registry(&self, registry: FactView<'_>) -> bool {
         self.0.origin.0.registry.semantic_key() == registry.snapshot().semantic_key()
     }
     pub(crate) fn matches_worker(
         &self,
         unit: &CompilationUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
     ) -> bool {
         self.matches_unit(unit)
@@ -217,7 +218,7 @@ impl CompilationUnit {
     /// Build the raw optimiser's genuine summary while retaining its source issuer.
     pub(crate) fn prepare_raw_optimiser_interprocedural(
         &mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
     ) -> bool {
         let original = self
@@ -259,7 +260,7 @@ impl CompilationUnit {
     }
     pub(crate) fn original_optimiser_prepared_unit(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
     ) -> Option<OriginalOptimiserPreparedUnit> {
         self.optimiser_source_owner
@@ -271,7 +272,7 @@ impl CompilationUnit {
     /// This neither rebuilds a unit nor changes runtime or host eligibility.
     pub(crate) fn original_full_report_prepared_unit(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalOptimiserPreparedUnit> {
         self.optimiser_source_owner
             .as_ref()
@@ -298,7 +299,7 @@ impl CompilationUnit {
     #[must_use]
     pub fn original_optimiser_top_level_view(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
     ) -> Option<Self> {
         Some(
@@ -336,7 +337,7 @@ impl OriginalInterproceduralTaintRequest {
     pub fn body_capsule(
         &self,
         body: crate::ir::ProcedureId,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<crate::body_analysis_capsule::BodyAnalysisCapsule> {
         crate::body_analysis_capsule::BodyAnalysisCapsule::retain(
             Arc::clone(&self.unit),
@@ -347,7 +348,7 @@ impl OriginalInterproceduralTaintRequest {
     pub(super) fn accepts(
         &self,
         body: crate::ir::ProcedureId,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         report: &crate::body_analysis_capsule::OriginalInterproceduralTaintReport,
     ) -> bool {
         self.body_capsule(body, registry)
@@ -376,7 +377,7 @@ impl OriginalOptimiserSourceOrigin {
     pub(crate) fn source_analysis_entry_for_current_analysis(
         &self,
         source: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
         external: Option<&crate::unit_scope::CallSiteEvidence>,
     ) -> Option<Arc<crate::command_binding::SourceAnalysisEntry>> {
@@ -386,7 +387,7 @@ impl OriginalOptimiserSourceOrigin {
     fn matches_source_request(
         &self,
         source: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
         external: Option<&crate::unit_scope::CallSiteEvidence>,
     ) -> bool {
@@ -399,7 +400,7 @@ impl OriginalOptimiserSourceOrigin {
     pub(crate) fn rebuild_for_current_analysis(
         &self,
         source: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
         external: Option<&crate::unit_scope::CallSiteEvidence>,
     ) -> Option<CompilationUnit> {

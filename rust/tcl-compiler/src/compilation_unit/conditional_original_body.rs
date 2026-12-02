@@ -19,12 +19,12 @@
 //! Conditional CFG and lattice facts for an authentic original child body.
 
 use super::{CompilationUnit, FunctionLatticeInputs, FunctionUnit, ModuleTraceFacts, UnitDialect};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl CompilationUnit {
     fn conditional_original_body_input(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         original_function: &FunctionUnit,
         #[cfg(test)] trace_enabled: bool,
         #[cfg(test)] trace: &impl Fn(&str, bool),
@@ -106,7 +106,7 @@ impl CompilationUnit {
     /// report labels supply no body, namespace or entered-frame assumptions.
     pub(crate) fn conditional_original_body_unit(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         original_function: &FunctionUnit,
         parent: &crate::ir::CommandTokens,
         argument: usize,

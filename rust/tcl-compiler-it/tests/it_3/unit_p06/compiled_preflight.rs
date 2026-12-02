@@ -35,7 +35,7 @@ fn analyse(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::default(),
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
         SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
@@ -76,7 +76,7 @@ fn original_return_preparation_uses_selected_stack_options_before_result() {
             let inventory = SourceCommandBindings::analyse_with_options(
                 source,
                 tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-                &registry,
+                registry.facts(),
                 SourceAnalysisOptions {
                     native_entry: Some(&entry),
                     invocation_dialect: Some(dialect),
@@ -234,7 +234,7 @@ fn unsupported_expression_compile_success_retains_an_entry_obligation() {
     let analysis = SourceCommandBindings::analyse_with_options(
         "set before 1; expr {future_function(1)}",
         tcl_lexer::LexerConfig::default(),
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
         SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(

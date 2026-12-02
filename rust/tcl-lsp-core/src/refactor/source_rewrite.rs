@@ -233,7 +233,7 @@ fn original_command_at(
 /// horizon, independently of output execution or insertion permissions.
 pub(super) fn selected_proposed_spec(
     analysis: &AnalysisResult,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     at: u32,
     name: &str,
 ) -> Option<&'static tcl_registry::CommandSpec> {

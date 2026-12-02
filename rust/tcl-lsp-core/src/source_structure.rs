@@ -22,7 +22,7 @@ use std::collections::{BTreeSet, VecDeque};
 use std::sync::Arc;
 use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
 use tcl_lexer::{ExecutablePart, LexerConfig, SourceImage, Span};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
@@ -50,7 +50,7 @@ pub use syntax_structure::{SourceSyntaxRegion, SourceSyntaxStructure};
 pub(crate) fn analyse_document(
     source: &str,
     profile: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
 ) -> AnalysisResult {
     document_analyser(profile, registry, config).analyse(source, profile.name)
@@ -62,7 +62,7 @@ pub(crate) fn analyse_document(
 pub(crate) fn analyse_loader_index(
     source: &str,
     profile: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
     frame: Option<Arc<tcl_compiler::analyser::EntryProcedureFrame>>,
     structure_only: bool,
@@ -85,7 +85,7 @@ pub(crate) fn analyse_loader_index(
 
 fn document_analyser(
     profile: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
 ) -> Analyser {
     let generation = crate::context_for_dialect_profile(profile);

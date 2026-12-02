@@ -41,9 +41,9 @@
 
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::Span;
-use tcl_registry::CommandRegistry;
 use tcl_registry::value_transfer::{EvalRoute, NativeEvalId};
 
 use crate::analyses::LatticeValue;
@@ -157,7 +157,7 @@ pub type UriFamilies = HashMap<String, (Option<String>, Option<String>)>;
 /// Descriptor labels follow the shared written-tail convention; their exact
 /// prefix bytes form sibling labels. This catalogue selects no runtime command.
 #[must_use]
-pub fn uri_families(registry: &CommandRegistry) -> UriFamilies {
+pub fn uri_families(registry: FactView<'_>) -> UriFamilies {
     let mut all_names: HashSet<String> = HashSet::new();
     let irules = crate::environment_ingress::irules_context();
     for name in registry.command_names() {
@@ -211,7 +211,7 @@ fn uri_siblings<'a>(
 struct TraceCtx<'a> {
     cfg: &'a CfgFunction,
     /// The registry each call's decomposition is resolved through.
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     ssa: &'a SsaFunction,
     point: Option<(BlockId, usize)>,
     expression_base: Option<u32>,
@@ -1228,7 +1228,7 @@ pub fn find_uri_split_suggestions<S, B>(
     ssa: &SsaFunction,
     sccp_values: Option<&HashMap<ValueKey, LatticeValue, S>>,
     executable_blocks: &HashSet<BlockId, B>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<TaintWarning>
 where

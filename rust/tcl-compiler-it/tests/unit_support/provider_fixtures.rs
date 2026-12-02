@@ -219,8 +219,9 @@ pub fn original_native_module(source: &str, dialect: &str) -> OriginalNativeModu
         native_entry: Some(Arc::new(capture.as_entry().clone())),
         ..SourceAnalysisEntry::default()
     };
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(context.commands(), config)
-        .with_resolved_analysis_input(input);
+    let mut lowerer =
+        tcl_compiler::lowering::Lowerer::with_config(context.commands().facts(), config)
+            .with_resolved_analysis_input(input);
     lowerer.set_source_analysis_options(entry.options());
     lowerer.lower(source);
     let module = lowerer.finish_module(source);

@@ -23,9 +23,10 @@ use tcl_compiler::ir::Statement;
 fn body(source: &str) -> tcl_compiler::ir::Module {
     tcl_compiler::lowering::lower_to_ir(
         source,
-        &tcl_registry::CommandRegistry::build_default().project_for_profile(
+        (&tcl_registry::CommandRegistry::build_default().project_for_profile(
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        ),
+        ))
+            .facts(),
     )
 }
 

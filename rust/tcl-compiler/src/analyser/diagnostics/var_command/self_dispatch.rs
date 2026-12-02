@@ -116,7 +116,7 @@ impl Analyser {
         };
         let Some(spec) = generation
             .context()
-            .resolve_spec(generation.commands(), head)
+            .resolve_spec(generation.commands().facts(), head)
         else {
             return true;
         };

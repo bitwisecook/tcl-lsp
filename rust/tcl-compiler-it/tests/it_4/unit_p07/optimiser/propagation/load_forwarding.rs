@@ -156,7 +156,7 @@ fn depth_exhaustion_blocks_dynamic_name_load_forwarding() {
     }
     let source = format!("proc ::f {{name}} {{ set x 1; set sink {nested}; return $x }}");
     let reg = registry();
-    let cu = CompilationUnit::build_for(&source, &reg, false);
+    let cu = CompilationUnit::build_for(&source, reg.facts(), false);
     assert_eq!(
         cu.function("::f")
             .expect("procedure analysed")
@@ -165,7 +165,7 @@ fn depth_exhaustion_blocks_dynamic_name_load_forwarding() {
         "the depth cap must fail closed before the optimiser runs"
     );
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-    ctx.registry = Some(&reg);
+    ctx.registry = Some(reg.facts());
     ctx.ir_module = Some(&cu.ir_module);
     run(&mut ctx, &cu);
     let opts = ctx.optimisations;

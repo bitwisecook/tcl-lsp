@@ -20,12 +20,13 @@
 
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::{
     LexerConfig, NativeWord, SourceImage, SourceMap, SourceSegmentationPurpose, Span, TokenType,
 };
 use tcl_registry::bpf_op::BpfOpKind;
-use tcl_registry::{CommandRegistry, CommandSpec, RegistrySemanticKey, RegistrySnapshot};
+use tcl_registry::{CommandSpec, RegistrySemanticKey, RegistrySnapshot};
 
 use super::{CommandTokens, Module};
 use tcl_source::words::{WordExpr, WordPart};
@@ -46,7 +47,7 @@ impl SourceBpfModuleContext {
     /// configuration, entry and namespace context. Script correspondence and
     /// complete phase coverage remain separate obligations.
     #[must_use]
-    pub fn matches_module(&self, module: &Module, registry: &CommandRegistry) -> bool {
+    pub fn matches_module(&self, module: &Module, registry: FactView<'_>) -> bool {
         module
             .retained_source_bindings
             .as_ref()
@@ -79,7 +80,7 @@ impl SourceBpfModuleContext {
     pub fn closed_effects_for(
         &self,
         module: &Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         script: &super::Script,
         phase_config: LexerConfig,
     ) -> Option<SourceBpfClosedEffects> {
@@ -139,7 +140,7 @@ impl SourceBpfClosedEffects {
     pub(crate) fn matches(
         &self,
         module: &Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         script: &super::Script,
         config: LexerConfig,
     ) -> bool {
@@ -189,7 +190,7 @@ impl Module {
     #[must_use]
     pub fn source_bpf_module_context(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<SourceBpfModuleContext> {
         let retained = self.retained_source_bindings.as_ref()?;
         retained.positioned_for_module(self, registry)?;
@@ -366,7 +367,7 @@ impl SourceBpfCommand {
         &self,
         tokens: &CommandTokens,
         args: &[String],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Option<&'static CommandSpec>> {
         self.is_current(tokens, args, registry)
             .then_some(self.0.selected)
@@ -379,7 +380,7 @@ impl SourceBpfCommand {
         &'a self,
         tokens: &CommandTokens,
         args: &[String],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<&'a str> {
         self.is_current(tokens, args, registry)
             .then_some(self.0.head.as_str())
@@ -392,7 +393,7 @@ impl SourceBpfCommand {
         &'a self,
         tokens: &CommandTokens,
         args: &[String],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<&'a [NativeWord]> {
         self.is_current(tokens, args, registry).then_some(())?;
         match &self.0.origin {
@@ -406,7 +407,7 @@ impl SourceBpfCommand {
         tokens: &CommandTokens,
         args: &[String],
         context: &SourceBpfModuleContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<()> {
         let selected = self.descriptor(tokens, args, registry)??;
         match selected.bpf_op?.kind {
@@ -448,12 +449,7 @@ impl SourceBpfCommand {
         }
     }
 
-    fn is_current(
-        &self,
-        tokens: &CommandTokens,
-        args: &[String],
-        registry: &CommandRegistry,
-    ) -> bool {
+    fn is_current(&self, tokens: &CommandTokens, args: &[String], registry: FactView<'_>) -> bool {
         self.0.registry == registry.snapshot().semantic_key()
             && self.matches_tokens(tokens)
             && self.0.current.argv_texts.get(1..) == Some(args)
@@ -554,7 +550,7 @@ impl CommandTokens {
         config: LexerConfig,
         purpose: SourceSegmentationPurpose,
         args: &[String],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> bool {
         self.source_bpf_command = None;
         let Some(words) =
@@ -591,7 +587,7 @@ impl CommandTokens {
         operation: BpfOpKind,
         args: &[String],
         span: Span,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Self> {
         let head = registry.bpf_command_for(operation)?;
         let selected = registry.get_for_surface(head, registry.own_surface_query())?;

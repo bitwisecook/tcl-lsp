@@ -26,8 +26,9 @@ use crate::var_resolve::{
 };
 use tcl_names::place;
 use tcl_names::place::{Place, PlaceKind};
+use tcl_registry::facts::FactView;
 use tcl_registry::{
-    CommandRegistry, NamespaceTransition, StateTransition, TraceTarget, TraceTransition, Traits,
+    NamespaceTransition, StateTransition, TraceTarget, TraceTransition, Traits,
     VariableCellAliasTransition,
 };
 
@@ -119,7 +120,7 @@ pub fn source_variable_read_places(
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<Place> {
     source_variable_read_places_with_original_operands_impl(facts, arguments, state, registry, None)
 }
@@ -128,7 +129,7 @@ pub(crate) fn source_variable_read_places_with_original_operands(
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operands: &OriginalVariableInvocation,
 ) -> Vec<Place> {
     source_variable_read_places_with_original_operands_impl(
@@ -144,7 +145,7 @@ pub(super) fn source_variable_read_places_with_original_operands_impl(
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operands: Option<&OriginalVariableInvocation>,
 ) -> Vec<Place> {
     if facts
@@ -192,7 +193,7 @@ pub(crate) fn variable_output_operand_access(
     arguments: tcl_registry::InvocationArguments<'_>,
     index: usize,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Place {
     variable_output_operand_access_with_original_operands_impl(
         facts, arguments, index, state, registry, None,
@@ -204,7 +205,7 @@ pub(crate) fn variable_output_operand_access_with_original_operands(
     arguments: tcl_registry::InvocationArguments<'_>,
     index: usize,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operands: &OriginalVariableInvocation,
 ) -> Place {
     variable_output_operand_access_with_original_operands_impl(
@@ -224,7 +225,7 @@ pub(crate) fn source_variable_definitions_with_original_operands(
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     order: Option<&[usize]>,
     operands: &OriginalVariableInvocation,
 ) -> Vec<(usize, Place)> {
@@ -277,7 +278,7 @@ pub(super) fn variable_output_operand_access_with_original_operands_impl(
     arguments: tcl_registry::InvocationArguments<'_>,
     index: usize,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operands: Option<&OriginalVariableInvocation>,
 ) -> Place {
     let operation = if facts.traits.contains(Traits::DESTROYS_VARIABLE) {
@@ -339,7 +340,7 @@ pub fn uncertain_variable_output_addresses(
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     order: Option<&[usize]>,
 ) -> std::collections::BTreeSet<usize> {
     uncertain_variable_output_addresses_with_original_operands_impl(
@@ -351,7 +352,7 @@ pub(super) fn uncertain_variable_output_addresses_with_original_operands_impl(
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     order: Option<&[usize]>,
     operands: Option<&OriginalVariableInvocation>,
 ) -> std::collections::BTreeSet<usize> {
@@ -430,7 +431,7 @@ pub fn source_variable_write_places_with_output_order(
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     order: Option<&[usize]>,
 ) -> Vec<Place> {
     source_variable_write_places_with_output_order_and_original_operands_impl(
@@ -442,7 +443,7 @@ pub(crate) fn source_variable_write_places_with_output_order_and_original_operan
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     order: Option<&[usize]>,
     operands: &OriginalVariableInvocation,
 ) -> Vec<Place> {
@@ -460,7 +461,7 @@ pub(super) fn source_variable_write_places_with_output_order_and_original_operan
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     order: Option<&[usize]>,
     operands: Option<&OriginalVariableInvocation>,
 ) -> Vec<Place> {
@@ -498,7 +499,7 @@ pub fn source_variable_write_places(
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<Place> {
     let order = default_variable_output_order(facts);
     source_variable_write_places_with_output_order(
@@ -514,7 +515,7 @@ pub(crate) fn source_variable_write_places_with_original_operands(
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operands: &OriginalVariableInvocation,
 ) -> Vec<Place> {
     let order = default_variable_output_order(facts);
@@ -532,7 +533,7 @@ pub(super) fn raw_static_unset_operand_error(
     arguments: tcl_registry::InvocationArguments<'_>,
     index: usize,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operands: Option<&OriginalVariableInvocation>,
 ) -> bool {
     operands.map_or_else(
@@ -553,7 +554,7 @@ fn unordered_source_variable_write_places(
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operands: Option<&OriginalVariableInvocation>,
 ) -> Vec<Place> {
     let mut writes = namespace_destruction_from_facts(facts, state);
@@ -637,7 +638,7 @@ fn source_write_operand_target(
     arguments: tcl_registry::InvocationArguments<'_>,
     index: usize,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operands: Option<&OriginalVariableInvocation>,
     aliases: &[&VariableCellAliasTransition],
 ) -> Place {
@@ -739,7 +740,7 @@ pub fn variable_operand_access(
     arguments: tcl_registry::InvocationArguments<'_>,
     index: usize,
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operation: tcl_registry::TraceOperation,
     whole_array: bool,
 ) -> Place {
@@ -756,7 +757,7 @@ pub(super) fn variable_operand_access_impl(
     arguments: tcl_registry::InvocationArguments<'_>,
     index: usize,
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operation: tcl_registry::TraceOperation,
     whole_array: bool,
     operands: Option<&OriginalVariableInvocation>,
@@ -770,7 +771,7 @@ pub(super) fn variable_operand_access_impl(
 fn scoped_world_write_places(
     facts: &tcl_registry::InvocationFacts,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     writes: &mut Vec<Place>,
 ) {
     use tcl_registry::world_effect::{

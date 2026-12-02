@@ -373,7 +373,7 @@ mod target_survey_query_tests {
             ..CommandSpec::DEFAULT
         });
         let schema = crate::model::resolve_invocation_in_context(
-            &registry,
+            registry.facts(),
             None,
             "survey-form-fixture",
             &["provide", "Tcl"],

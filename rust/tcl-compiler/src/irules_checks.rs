@@ -36,9 +36,9 @@
 use std::collections::HashSet;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::Family;
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::Span;
-use tcl_registry::CommandRegistry;
 use tcl_registry::events::{CollectionReleaseRequirement, PayloadCollectionRequirement};
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
@@ -333,7 +333,7 @@ fn is_irules(dialect: Option<SurfaceQuery<'_>>) -> bool {
 /// Supplied input and positively tagged standalone analysis are distinct routes.
 struct IrulesSourceQuery<'a> {
     unit: &'a CompilationUnit,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     standalone: bool,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
 }
@@ -370,7 +370,7 @@ pub struct ConditionalCollectionSourcePairingAdvice<'unit> {
 #[derive(Clone)]
 struct ConditionalIruleSourceOwner<'unit> {
     unit: &'unit CompilationUnit,
-    registry: &'unit CommandRegistry,
+    registry: FactView<'unit>,
     _handlers: Vec<(
         crate::ir::ProcedureId,
         crate::registry_invocation::OriginalSourceScriptBody,
@@ -391,7 +391,7 @@ impl<'unit> ConditionalCollectionSourcePairingAdvice<'unit> {
     pub(crate) fn diagnostic_source_owner_for(
         &self,
         pairing: &ConditionalCollectionSourcePairing,
-    ) -> Option<(&CompilationUnit, &CommandRegistry)> {
+    ) -> Option<(&CompilationUnit, FactView<'_>)> {
         self.pairings
             .iter()
             .any(|current| std::ptr::eq(current, pairing))
@@ -433,7 +433,7 @@ impl ConditionalIruleSourceFlowAdvice<'_> {
     pub(crate) fn diagnostic_source_owner_for(
         &self,
         finding: &ConditionalIruleSourceFlowFinding,
-    ) -> Option<(&CompilationUnit, &CommandRegistry)> {
+    ) -> Option<(&CompilationUnit, FactView<'_>)> {
         self.findings
             .iter()
             .any(|current| std::ptr::eq(current, finding))
@@ -514,7 +514,7 @@ struct OriginalEvent<'a> {
 fn irules_function_source_config(
     module: &crate::ir::Module,
     function: &FunctionUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     standalone_module: bool,
 ) -> Option<tcl_lexer::LexerConfig> {
     if standalone_module {
@@ -682,7 +682,7 @@ struct HttpFlowState {
 /// `out`, the per-leaf transfer `leaf`, and the state-set `dedupe`.  Bundled so
 /// the mutually-recursive walk helpers stay under the argument limit.
 struct FlowDispatch<'a, L, D> {
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     out: &'a mut Vec<IrulesCheckWarning>,
     leaf: &'a L,
     dedupe: &'a D,

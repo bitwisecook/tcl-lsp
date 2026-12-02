@@ -130,7 +130,7 @@ fn below_threshold_is_analysed() {
     crate::install_surfaces();
     let cfg = chain_cfg(100); // well below the ceiling
     assert!(!is_complexity_guarded(&cfg));
-    let ssa = build_ssa(&cfg, registry());
+    let ssa = build_ssa(&cfg, registry().facts());
     assert_eq!(ssa.blocks.len(), cfg.blocks.len()); // real SSA
 }
 
@@ -201,7 +201,7 @@ fn byte_huge_proc_src() -> String {
 #[test]
 fn normal_proc_is_not_guarded() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("proc small {} { set x 1 }", registry(), false);
+    let cu = CompilationUnit::build_for("proc small {} { set x 1 }", registry().facts(), false);
     let small = cu.fixture_function("::small").expect("::small built");
     assert!(!small.complexity_guarded);
     assert!(!small.ssa.blocks.is_empty(), "real SSA for a normal proc");
@@ -225,7 +225,7 @@ fn normal_proc_is_not_guarded() {
 #[test]
 fn byte_guarded_proc_skips_ssa_and_dataflow() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for(&byte_huge_proc_src(), registry(), false);
+    let cu = CompilationUnit::build_for(&byte_huge_proc_src(), registry().facts(), false);
     let big = cu.fixture_function("::big").expect("::big built");
 
     // Block-light: the block-count half would NOT fire on this body ...
@@ -250,7 +250,7 @@ fn byte_guarded_proc_skips_ssa_and_dataflow() {
 #[test]
 fn guarded_proc_still_recorded() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for(&byte_huge_proc_src(), registry(), false);
+    let cu = CompilationUnit::build_for(&byte_huge_proc_src(), registry().facts(), false);
     // The procedure is present in the unit even though its body was skipped.
     let big = cu.fixture_function("::big").expect("::big still recorded");
     assert_eq!(big.name, "::big");
@@ -269,7 +269,7 @@ fn guarded_proc_still_recorded() {
 #[test]
 fn guarded_proc_excluded_from_analysable_functions() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for(&byte_huge_proc_src(), registry(), false);
+    let cu = CompilationUnit::build_for(&byte_huge_proc_src(), registry().facts(), false);
     assert!(
         cu.fixture_function("::big").is_some(),
         "guarded ::big exists as a unit",
@@ -288,7 +288,7 @@ fn huge_body_does_not_crash_and_is_fast() {
     crate::install_surfaces();
     let src = byte_huge_proc_src();
     let t = std::time::Instant::now();
-    let cu = CompilationUnit::build_for(&src, registry(), false); // must not panic
+    let cu = CompilationUnit::build_for(&src, registry().facts(), false); // must not panic
     let big = cu.fixture_function("::big").expect("::big built");
     assert!(big.complexity_guarded);
     assert!(
@@ -308,7 +308,7 @@ fn sub_ceiling_body_is_not_byte_guarded() {
     let small_literal = "A".repeat(1_024);
     assert!(small_literal.len() < DEEP_ANALYSIS_BODY_BYTES);
     let src = format!("proc modest {{}} {{ set x \"{small_literal}\" }}");
-    let cu = CompilationUnit::build_for(&src, registry(), false);
+    let cu = CompilationUnit::build_for(&src, registry().facts(), false);
     let modest = cu.fixture_function("::modest").expect("::modest built");
     assert!(
         !modest.complexity_guarded,
@@ -345,6 +345,6 @@ fn force_guard_baseline_small_cfg_is_not_block_guarded() {
     let cfg = chain_cfg(3);
     assert!(!is_complexity_guarded(&cfg));
     // Full SSA by default (blocks match the CFG one-to-one).
-    let ssa = build_ssa(&cfg, registry());
+    let ssa = build_ssa(&cfg, registry().facts());
     assert_eq!(ssa.blocks.len(), cfg.blocks.len());
 }

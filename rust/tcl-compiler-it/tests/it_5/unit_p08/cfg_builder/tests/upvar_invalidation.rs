@@ -402,7 +402,7 @@ fn build_cfg_function_does_not_apply_upvar_wiring() {
         "::top",
         &module.top_level,
         true,
-        &native_registry(),
+        native_registry().facts(),
         module.plain_command_dispatch,
     );
     let defs = find_call_defs(&func, "setter").expect("setter call should be in top-level CFG");

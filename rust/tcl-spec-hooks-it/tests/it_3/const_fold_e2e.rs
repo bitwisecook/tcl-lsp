@@ -179,7 +179,7 @@ fn a_pack_fold_body_folds_in_the_optimiser_pipeline() {
     let folders = load();
     let optimisations = optimise_raw(
         "proc ::f {} {\n    set y [mylib::strlen abcde]\n}\n",
-        &folders.registry,
+        folders.registry.facts(),
         None,
     );
     let folded: Vec<String> = optimisations
@@ -204,7 +204,7 @@ fn the_body_abstains_the_way_the_native_folder_declines() {
     assert_eq!((folders.pack)(&["café"]), None);
     let optimisations = optimise_raw(
         "proc ::f {} {\n    set y [mylib::strlen café]\n}\n",
-        &folders.registry,
+        folders.registry.facts(),
         None,
     );
     assert!(
@@ -225,7 +225,7 @@ fn a_dynamic_word_never_reaches_the_body() {
     // an empty string and answer `0`.
     let optimisations = optimise_raw(
         "proc ::f {x} {\n    set y [mylib::strlen $x]\n}\n",
-        &folders.registry,
+        folders.registry.facts(),
         None,
     );
     assert!(
@@ -300,7 +300,7 @@ fn a_versioned_pack_fold_is_told_the_profiles_evaluation_point() {
         });
         let folded: Vec<String> = optimise_raw(
             "proc ::f {} {\n    set y [mylib::release]\n}\n",
-            &registry,
+            registry.facts(),
             Some(dialect),
         )
         .into_iter()

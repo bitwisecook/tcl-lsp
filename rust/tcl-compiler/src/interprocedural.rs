@@ -479,7 +479,7 @@ static EMPTY_OBJECT_TYPES: std::sync::LazyLock<HashMap<String, HashSet<String>>>
 #[must_use]
 pub fn build_interprocedural_analysis(
     ir_module: &crate::ir::Module,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     object_types: ObjectTypeMap<'_>,
     identities: &crate::realm::CommandBindingRealm,
@@ -503,7 +503,7 @@ pub fn build_interprocedural_analysis(
 #[must_use]
 pub(crate) fn build_interprocedural_analysis_for_unit(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     object_types: ObjectTypeMap<'_>,
     identities: &crate::realm::CommandBindingRealm,
@@ -549,7 +549,7 @@ struct SeedlessUnits<'a> {
 
 fn build_interprocedural_analysis_inner(
     ir_module: &crate::ir::Module,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     object_types: ObjectTypeMap<'_>,
     identities: &crate::realm::CommandBindingRealm,
@@ -704,7 +704,7 @@ struct ProcScan<'a> {
     proc: &'a crate::ir::Procedure,
     unit: Option<&'a crate::compilation_unit::CompilationUnit>,
     known: &'a HashSet<ProcedureId>,
-    registry: &'a tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'a>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     object_types: &'a HashMap<String, HashSet<String>>,
     identities: &'a crate::realm::CommandBindingRealm,
@@ -831,7 +831,7 @@ impl Default for LocalFacts {
 #[derive(Clone, Copy)]
 struct ScanCtx<'a> {
     known: &'a HashSet<ProcedureId>,
-    registry: &'a tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'a>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     params: &'a HashSet<String>,
     /// Reporting candidates for standalone Logical method summaries; source

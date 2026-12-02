@@ -32,7 +32,7 @@ fn string_ordering_uses_selected_native_units_and_jim_equality_uses_bytes() {
         let registry = supplied.commands();
         let selected = registry.profile().unwrap();
         let policy = FoldPolicy::for_retained_entry(
-            registry,
+            registry.facts(),
             Some(tcl_native_model::InvocationDialect::of_profile(selected)),
             &tcl_lexer::LexerConfig::from_grammar(selected.grammar),
         );

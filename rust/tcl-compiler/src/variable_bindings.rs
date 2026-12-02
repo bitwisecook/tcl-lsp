@@ -20,10 +20,11 @@
 //! this owner follows cell links and joins state along executable CFG edges.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use tcl_registry::facts::FactView;
 
 #[cfg(test)]
 use tcl_registry::FrameLevel;
-use tcl_registry::{CommandRegistry, VariableAliasTarget, VariableCellAliasTransition};
+use tcl_registry::{VariableAliasTarget, VariableCellAliasTransition};
 
 use crate::cfg::{BlockId, Function};
 use crate::ir::Statement;
@@ -126,7 +127,7 @@ impl OriginalVariableInvocation {
         &self,
         argument_index: usize,
         context: &ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         operation: tcl_registry::TraceOperation,
         whole_array: bool,
     ) -> Place {
@@ -160,7 +161,7 @@ impl OriginalVariableInvocation {
         &self,
         argument_index: usize,
         context: &ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Place {
         let Some(input) = self.input(argument_index, context) else {
             return place::unknown_top();
@@ -187,7 +188,7 @@ impl OriginalVariableInvocation {
         &self,
         argument_index: usize,
         context: &ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Place> {
         let input = self.input(argument_index, context)?;
         if context
@@ -248,7 +249,7 @@ impl ConditionalLogicalScalarStore {
         words: std::sync::Arc<[tcl_source::words::WordExpr]>,
         site: tcl_names::command::CommandAllocationSite,
         (name, value): (String, Option<String>),
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Self> {
         let store = Self {
             before: before.clone(),
@@ -276,7 +277,7 @@ impl ConditionalLogicalScalarStore {
         &self.name
     }
 
-    pub(crate) fn definition_place(&self, registry: &CommandRegistry) -> Option<Place> {
+    pub(crate) fn definition_place(&self, registry: FactView<'_>) -> Option<Place> {
         let after = &self.after;
         // A hosted F5 rule's advisory walk runs under its authored naming
         // simulation and handler context; the cell must still be the
@@ -508,7 +509,7 @@ impl PointResolveContexts {
         &self,
         block: BlockId,
         index: usize,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<&ConditionalLogicalScalarStore> {
         let store = self.logical_scalar_stores.get(&(block, index))?;
         let metadata = self
@@ -556,7 +557,7 @@ impl PointResolveContexts {
         &self,
         block: BlockId,
         index: usize,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> bool {
         self.unknown_argument_points.contains(&(block, index))
             || self.source_tokens_at(block, index).is_some_and(|tokens| {
@@ -709,7 +710,7 @@ impl PointResolveContexts {
 pub fn build_point_resolve_contexts(
     cfg: &Function,
     fn_qname: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> PointResolveContexts {
     build_point_resolve_contexts_with_entry(cfg, ResolveContext::for_function(fn_qname), registry)
 }
@@ -720,7 +721,7 @@ pub fn build_point_resolve_contexts(
 pub fn build_point_resolve_contexts_with_entry(
     cfg: &Function,
     entry: ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> PointResolveContexts {
     let mut result = PointResolveContexts {
         entry: entry.clone(),
@@ -785,11 +786,7 @@ pub fn build_point_resolve_contexts_with_entry(
     result
 }
 
-fn retain_source_tokens(
-    result: &mut PointResolveContexts,
-    cfg: &Function,
-    registry: &CommandRegistry,
-) {
+fn retain_source_tokens(result: &mut PointResolveContexts, cfg: &Function, registry: FactView<'_>) {
     for (&block_id, block) in &cfg.blocks {
         for index in (0..block.statements.len()).chain(std::iter::once(usize::MAX)) {
             if let Some(tokens) = cfg.source_input_tokens_at(block_id, index) {

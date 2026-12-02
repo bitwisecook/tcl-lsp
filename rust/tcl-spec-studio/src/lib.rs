@@ -118,7 +118,11 @@ pub fn browsable_dialects() -> impl Iterator<Item = (&'static str, &'static str)
 #[must_use]
 pub fn format_pack(source: &str) -> String {
     let config = FormatterConfig::for_dialect("spectcl");
-    format_tcl(source, &config, environment::store_for_dialect("spectcl"))
+    format_tcl(
+        source,
+        &config,
+        environment::store_for_dialect("spectcl").facts(),
+    )
 }
 
 /// The command names available in `dialect`, sorted.

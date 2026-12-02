@@ -34,7 +34,7 @@ fn at_dialect(
     let registry = registry(dialect.name);
     let analysis = Analyser::new().analyse(source, dialect.name);
     let cursor = u32::try_from(source.find(needle).expect("needle in source")).unwrap() + 1;
-    inline_proc(source, cursor, &analysis, &registry)
+    inline_proc(source, cursor, &analysis, registry.facts())
 }
 fn at(source: &str, needle: &str) -> Option<Refactoring> {
     at_dialect(

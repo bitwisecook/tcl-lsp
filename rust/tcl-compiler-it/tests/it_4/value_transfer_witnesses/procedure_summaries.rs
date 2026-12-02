@@ -182,7 +182,7 @@ fn o103_summary_path_folds_a_computed_return() {
         let mut unit = summarised_unit(source, dialect);
         let p_id = fixture_id(&unit.ir_module.procedures, "::p");
         unit.procedures.remove(&p_id);
-        let folds = optimise_unit(&unit, registry, Some(profile));
+        let folds = optimise_unit(&unit, registry.facts(), Some(profile));
         assert!(
             folds.iter().any(|fold| fold.code == DiagCode::O103
                 && !fold.hint_only

@@ -19,7 +19,7 @@
 //! Case-list operand projection shared by source execution and possible regions.
 
 use crate::body_execution::BodyOperand;
-use crate::{CaseListSpec, CommandRegistry, InvocationArguments, InvocationFacts};
+use crate::{CaseListSpec, InvocationArguments, InvocationFacts};
 
 /// Possible selected scripts, retaining list element rather than fake argv positions.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -229,10 +229,11 @@ impl CaseListSpec {
 /// Select body locations using the resolved descriptor, not source spelling.
 #[must_use]
 pub fn script_body_flow_in_registry(
-    registry: &CommandRegistry,
+    registry: crate::facts::FactView<'_>,
     facts: &InvocationFacts,
     arguments: InvocationArguments<'_>,
 ) -> crate::script_body_flow::ScriptBodyFlow {
+    let registry = registry.registry();
     if let Some(spec) = registry.get(&facts.canonical_command)
         && let Some(case_list) = spec.case_list
     {

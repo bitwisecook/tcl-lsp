@@ -59,7 +59,7 @@ pub(super) fn command_info(args: &Value) -> Value {
     let reg = registry(IRULES_DIALECT);
     // Query availability through the fixed iRules context over this store.
     let irules = crate::environment::context_for_dialect(IRULES_DIALECT);
-    let Some(spec) = irules.resolve_spec(&reg, command) else {
+    let Some(spec) = irules.resolve_spec(reg.facts(), command) else {
         return json!({ "command": command, "found": false });
     };
     // Optional BIG-IP target release: report the declared version range
@@ -122,7 +122,7 @@ pub(super) fn hover(args: &Value) -> Value {
         arg_u32(args, "line"),
         arg_u32(args, "character"),
         &analysis,
-        commands,
+        commands.map(tcl_registry::CommandRegistry::facts),
     ) {
         Some(h) => json!({ "contents": h.value }),
         None => refused("No hover information at the requested position"),
@@ -143,7 +143,7 @@ pub(super) fn complete(args: &Value) -> Value {
         arg_u32(args, "line"),
         arg_u32(args, "character"),
         &analysis,
-        commands,
+        commands.map(tcl_registry::CommandRegistry::facts),
         None,
         tcl_lsp_core::profile_for_dialect(&dialect),
     );
@@ -229,7 +229,7 @@ pub(super) fn rename(args: &Value) -> Value {
         arg_u32(args, "character"),
         arg_str(args, "new_name"),
         &analysis,
-        commands,
+        commands.map(tcl_registry::CommandRegistry::facts),
     );
     let edits = match outcome {
         Ok(edits) => edits,

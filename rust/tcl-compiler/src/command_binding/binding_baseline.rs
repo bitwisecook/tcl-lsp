@@ -23,8 +23,9 @@ use super::source_analysis_entry::native_compilation_dialect;
 use std::collections::BTreeMap;
 use std::hash::Hash;
 use std::sync::{Arc, OnceLock};
+use tcl_registry::EffectiveRegistrySemantics;
 use tcl_registry::NativeCompiledBodySelection;
-use tcl_registry::{CommandRegistry, EffectiveRegistrySemantics};
+use tcl_registry::facts::FactView;
 
 impl PartialEq for BindingBaseline {
     fn eq(&self, other: &Self) -> bool {
@@ -108,12 +109,12 @@ impl BindingBaseline {
         procedure_compilation(self.compilation_dialect())
     }
 
-    pub(super) fn for_registry(registry: &CommandRegistry) -> Self {
+    pub(super) fn for_registry(registry: FactView<'_>) -> Self {
         Self::for_registry_with_semantics(registry, None)
     }
 
     pub(super) fn for_registry_with_semantics(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         semantics: Option<Arc<EffectiveRegistrySemantics>>,
     ) -> Self {
         let mut baseline = Self {

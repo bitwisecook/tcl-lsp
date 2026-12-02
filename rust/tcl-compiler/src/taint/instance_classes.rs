@@ -22,7 +22,8 @@ use super::{InstanceClassState, TaintSourceContext};
 use crate::ir::{CommandTokens, Statement};
 use crate::registry_invocation::{InvocationMetadataContext, ResolvedStatementInvocation};
 use std::collections::HashSet;
-use tcl_registry::{CommandRegistry, Traits};
+use tcl_registry::Traits;
+use tcl_registry::facts::FactView;
 
 /// Original source operands and selected availability supply this candidate
 /// map only. No created command, live object, successful handler, variable
@@ -111,7 +112,7 @@ impl InstanceOperation {
 }
 
 fn original_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source: TaintSourceContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<ResolvedStatementInvocation> {
@@ -139,7 +140,7 @@ fn original_invocation(
 }
 
 fn source_schema<T>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
     invocation: &ResolvedStatementInvocation,
@@ -155,7 +156,7 @@ fn source_schema<T>(
 }
 
 fn selected_operation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source: TaintSourceContext<'_>,
     tokens: &CommandTokens,
     invocation: &ResolvedStatementInvocation,
@@ -216,7 +217,7 @@ fn selected_operation(
 }
 
 fn bound_factory_value(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source: TaintSourceContext<'_>,
     tokens: &CommandTokens,
     invocation: &ResolvedStatementInvocation,
@@ -265,7 +266,7 @@ fn bound_factory_value(
 // roles come from the same metadata owner; braced script operands remain data.
 fn apply_original_substitutions(
     state: &mut InstanceClassState,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source: TaintSourceContext<'_>,
     tokens: &CommandTokens,
 ) {
@@ -318,7 +319,7 @@ fn apply_original_substitutions(
 /// top-level variable bindings merely because their written names coincide.
 pub(crate) fn transfer_instance_command(
     state: &mut InstanceClassState,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source: TaintSourceContext<'_>,
     tokens: Option<&CommandTokens>,
 ) {
@@ -341,7 +342,7 @@ pub(crate) fn transfer_instance_command(
 pub(super) fn transfer_instance_statement(
     state: &mut InstanceClassState,
     statement: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source: TaintSourceContext<'_>,
     tokens: Option<&CommandTokens>,
 ) {
@@ -430,7 +431,7 @@ fn invalidate_structural_instance_names(
 }
 
 fn standalone_factory_class<'a>(
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     head: &str,
     args: &[String],
 ) -> Option<&'a str> {
@@ -455,7 +456,7 @@ fn literal_receiver(name: &str) -> Option<&str> {
 fn standalone_transfer_instance_statement(
     state: &mut InstanceClassState,
     statement: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) {
     if statement.has_opaque_native_accesses() {
@@ -524,7 +525,7 @@ fn standalone_transfer_instance_lifecycle(
     state: &mut InstanceClassState,
     command: &str,
     args: &[String],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) {
     let transitions = crate::alias::command_table_transitions(registry, command, args);
     if transitions.touches_command_bindings() {

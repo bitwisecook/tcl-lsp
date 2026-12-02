@@ -82,7 +82,7 @@ fn proc_fold_context(cu: &CompilationUnit, name: &str) -> String {
 
 fn run_pass(source: &str) -> Vec<Optimisation> {
     let reg = registry();
-    let cu = CompilationUnit::build_for(source, &reg, false);
+    let cu = CompilationUnit::build_for(source, reg.facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
     // Mirror `optimise_unit_raw`'s production wiring — `run_load_forwarding`
     // (O102) needs `ctx.registry` for its intervening-call purity scan, and
@@ -90,14 +90,14 @@ fn run_pass(source: &str) -> Vec<Optimisation> {
     // fields set, a hand-built `PassContext` silently loses O102 coverage
     // (and O127's pre-existing trace-purity gate), which is exactly the bug
     // this test helper would otherwise mask.
-    ctx.registry = Some(&reg);
+    ctx.registry = Some(reg.facts());
     ctx.ir_module = Some(&cu.ir_module);
     run(&mut ctx, &cu);
     ctx.optimisations
 }
 
 fn fold(src: &str) -> Vec<String> {
-    tcl_compiler::optimiser::optimise_raw(src, &registry(), None)
+    tcl_compiler::optimiser::optimise_raw(src, registry().facts(), None)
         .into_iter()
         .filter(|o| o.code == DiagCode::O129)
         .map(|o| o.replacement)
@@ -108,9 +108,9 @@ fn fold(src: &str) -> Vec<String> {
 fn run_passes_dispatches_propagation() {
     crate::install_surfaces();
     let reg = registry();
-    let cu = CompilationUnit::build_for("set x 9\nputs $x", &reg, false);
+    let cu = CompilationUnit::build_for("set x 9\nputs $x", reg.facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-    ctx.registry = Some(&reg);
+    ctx.registry = Some(reg.facts());
     tcl_compiler::optimiser::run_passes(
         &mut ctx,
         &cu,

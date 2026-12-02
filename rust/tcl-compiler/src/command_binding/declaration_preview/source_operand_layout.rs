@@ -125,7 +125,7 @@ impl OriginalDeclarationSourceOperandLayout {
     /// invocation site. Its caller retains the exact current source attachment.
     pub(in super::super) fn source_metadata_context(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         tokens: &crate::ir::CommandTokens,
     ) -> Result<
         Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
@@ -218,7 +218,7 @@ impl OriginalDeclarationSourceOperandLayout {
 
     pub(in super::super) fn variable_name_is_eligible(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         name: &str,
     ) -> bool {
         if !self.current_original_body()
@@ -299,7 +299,7 @@ impl SourceCommandBindings {
 
     pub(in super::super) fn retain_original_declaration_source_operand_layouts(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         let Some(owner) = &self.original_analysis_owner else {
             return;
@@ -472,7 +472,7 @@ struct OriginalOperandCommandContext<'a> {
     pub(super) site: &'a CommandAllocationSite,
     row: &'a DeclarationLayoutObservation,
     pub(super) parents: &'a Arc<[DeclarationLayoutObservation]>,
-    pub(super) registry: &'a tcl_registry::CommandRegistry,
+    pub(super) registry: tcl_registry::facts::FactView<'a>,
     pub(super) dialect: tcl_native_model::InvocationDialect,
     pub(super) read: &'a OriginalProcedureReadDeclaration,
     pub(super) header: &'a DeclaredProcedureHeader,
@@ -577,7 +577,7 @@ fn original_operand_body_snapshot(
     site: &CommandAllocationSite,
     row: &DeclarationLayoutObservation,
     header: &DeclaredProcedureHeader,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<Arc<SourceLookupSnapshot>> {
     let mut state = row.snapshot.state.clone();
     state.variable_frame = header.frame.clone();
@@ -600,7 +600,7 @@ fn original_source_operand_layout_for_declaration(
     site: &CommandAllocationSite,
     row: &DeclarationLayoutObservation,
     parents: &Arc<[DeclarationLayoutObservation]>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<Vec<OriginalDeclarationSourceOperandLayout>> {
     let tokens = declaration_tokens(site, row)?;
     let advice = super::super::original_site_operand_layout_advice(
@@ -707,7 +707,7 @@ fn original_source_operand_layout_for_declaration(
 fn original_source_operation_continuation(
     layout: &OriginalDeclarationSourceOperandLayout,
     tokens: &crate::ir::CommandTokens,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<OriginalDeclarationSourceOperation> {
     let advice = layout.conditional_source_advice(tokens)?;
     let metadata = layout.source_metadata_context(registry, tokens).ok()?;

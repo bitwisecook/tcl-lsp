@@ -365,7 +365,7 @@ impl AnalysisResult {
     /// or diagnostic execution. Structural LSP indexes borrow this same facet.
     pub(crate) fn retain_logical_class_source_factories(
         &mut self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         let sources = self
             .logical_class_declarations
@@ -406,7 +406,7 @@ impl AnalysisResult {
     pub(crate) fn retain_logical_class_body_sources(
         &mut self,
         module: &crate::ir::Module,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         self.retain_logical_class_source_factories(registry);
         let bodies = self
@@ -734,7 +734,7 @@ impl AnalysisResult {
         &self,
         class: &ClassDef,
         factory: &crate::command_binding::OriginalSourceClassDeclaration,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Vec<crate::command_binding::LogicalSourceClassRelationProvider>> {
         let input = self.resolved_input.as_ref()?;
         let bindings = self.retained_command_realm()?.source_bindings_ref();

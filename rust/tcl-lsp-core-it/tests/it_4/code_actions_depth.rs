@@ -136,7 +136,7 @@ fn irules_checks(
     let cu = CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(environment.unit_profile()),
@@ -146,7 +146,11 @@ fn irules_checks(
         None,
         &input,
     );
-    run_all_checks(&cu, context.commands(), Some(environment.unit_profile()))
+    run_all_checks(
+        &cu,
+        context.commands().facts(),
+        Some(environment.unit_profile()),
+    )
 }
 
 /// Native Tcl 8.6, where the retained command world proves both the taint
@@ -190,7 +194,7 @@ fn tcl_checks(
     let cu = CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: input.lexer_config(),
             dialect: Some(profile),
@@ -200,8 +204,8 @@ fn tcl_checks(
         None,
         &input,
     )
-    .with_interprocedural(registry, Some(profile));
-    run_all_checks(&cu, registry, Some(profile))
+    .with_interprocedural(registry.facts(), Some(profile));
+    run_all_checks(&cu, registry.facts(), Some(profile))
 }
 
 /// Turn a real compiler diagnostic into the `ContextDiagnostic` the LSP hands
@@ -1035,7 +1039,7 @@ fn profiles_action_inserts_header_when_missing() {
     let registry = irules_registry();
     let src = "when HTTP_REQUEST {\n    HTTP::header insert X-Test 1\n}\n";
     let analysis = analyse_dialect(src, "f5-irules");
-    let action = profiles_action(src, &analysis, &registry);
+    let action = profiles_action(src, &analysis, registry.facts());
     // Guard: only assert when this build actually computes a required profile
     // for the HTTP event (keeps the test robust to registry-data evolution).
     let Some(action) = action else {
@@ -1073,7 +1077,7 @@ fn profiles_action_updates_stale_directive() {
         "}\n",
     );
     let analysis = analyse_dialect(src, "f5-irules");
-    let Some(action) = profiles_action(src, &analysis, &registry) else {
+    let Some(action) = profiles_action(src, &analysis, registry.facts()) else {
         return;
     };
     assert_eq!(action.kind, ActionKind::Source);
@@ -1110,7 +1114,7 @@ fn profiles_action_noop_when_directive_already_correct() {
     // Either the build requires exactly HTTP (matching directive -> None) or it
     // computes no requirement (-> None). Both mean: no action.
     assert!(
-        profiles_action(src, &analysis, &registry).is_none(),
+        profiles_action(src, &analysis, registry.facts()).is_none(),
         "an already-correct directive must not be re-offered",
     );
 }
@@ -1124,7 +1128,7 @@ fn profiles_action_none_for_non_irules_content() {
     let src = "set x 1\nputs $x\n";
     let analysis = analyse_dialect(src, "f5-irules");
     assert!(
-        profiles_action(src, &analysis, &registry).is_none(),
+        profiles_action(src, &analysis, registry.facts()).is_none(),
         "no events / commands -> no profile header",
     );
 }
@@ -1242,7 +1246,7 @@ fn out_of_range_positions_never_panic() {
     let _ = tcl_lsp_core::code_actions::package_require_actions(
         src,
         cursor(999, 999),
-        &reg,
+        reg.facts(),
         Some(&analysis),
         &[],
     );
@@ -1362,7 +1366,7 @@ fn context_t101_strip_crlf_fix_clears_its_own_diagnostic() {
     let actions = context_diagnostic_actions_in_analysis(
         src,
         &analysis,
-        &registry,
+        registry.facts(),
         std::slice::from_ref(&diag),
     );
     let fix = find(&actions, "Sanitise").expect("a T101 CR/LF-stripping quick fix");
@@ -1418,7 +1422,7 @@ fn context_t103_regex_quote_fix_clears_its_own_diagnostic() {
     let actions = context_diagnostic_actions_in_analysis(
         src,
         &analysis,
-        &registry,
+        registry.facts(),
         std::slice::from_ref(&diag),
     );
     let fix = find(&actions, "regex::quote").expect("a T103 regex::quote quick fix");

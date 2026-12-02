@@ -28,7 +28,7 @@ pub(super) fn freeze_word(
     name_value: Option<&super::original_name_value::OriginalProducedNameValue>,
     config: tcl_lexer::LexerConfig,
     state: &mut ModuleCommandBindings,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Result<Word, ()> {
     let expanded = matches!(word, WordExpr::Expand { .. });
     let inner = match word {
@@ -174,7 +174,7 @@ impl super::SourceInvocationBinding {
         tokens: &crate::ir::CommandTokens,
         argument: usize,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&str> {
         if !matches!(
             self.original_invocation_source_purpose(tokens, metadata, registry)?,

@@ -117,7 +117,7 @@ impl OriginalHostedProcedureBody {
         &self,
         module: &crate::ir::Module,
         procedure: &crate::ir::Procedure,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         let Some(input) = module.source_metadata_input.as_ref() else {
             return false;
@@ -135,7 +135,7 @@ impl OriginalHostedProcedureBody {
         procedure: &crate::ir::Procedure,
         image: &SourceImage,
         input: &ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         self.matches_source(image, input, registry)
             && procedure.body_kind == crate::ir::ProcedureBodyKind::OriginalDeclaration
@@ -153,13 +153,14 @@ impl OriginalHostedProcedureBody {
         &self,
         image: &SourceImage,
         input: &ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         &self.input == input
             && input.has_hosted_source_name_context()
             && input
                 .borrowed_context_registry()
                 .commands()
+                .facts()
                 .snapshot()
                 .semantic_key()
                 == registry.snapshot().semantic_key()
@@ -195,7 +196,7 @@ fn matching_hosted_body_source(
     site: &CommandAllocationSite,
     image: &SourceImage,
     content: Span,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<ExecutedScriptSource> {
     let mut source = None;
     for alternative in alternatives {
@@ -230,13 +231,14 @@ impl SourceCommandBindings {
     pub(crate) fn original_hosted_procedure_body_cards(
         &self,
         input: &ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Vec<Arc<OriginalHostedProcedureBody>> {
         if !input.has_hosted_source_name_context()
             || !input.unit_profile().is_irules()
             || input
                 .borrowed_context_registry()
                 .commands()
+                .facts()
                 .snapshot()
                 .semantic_key()
                 != registry.snapshot().semantic_key()
@@ -259,7 +261,7 @@ impl SourceCommandBindings {
         site: &CommandAllocationSite,
         alternatives: &[SourceRuleDeclarationCandidate],
         input: &ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalHostedProcedureBody> {
         if self.root_origin.as_ref()? != &site.source {
             return None;
@@ -373,7 +375,7 @@ fn hosted_parameter_index(
 }
 
 fn hosted_declaration_shape(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     text: &str,
     site: &CommandAllocationSite,
     config: tcl_lexer::LexerConfig,

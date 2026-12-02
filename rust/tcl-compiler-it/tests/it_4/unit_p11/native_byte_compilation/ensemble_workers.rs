@@ -87,7 +87,7 @@ fn info_errorstack_keeps_original_worker_and_wrong_arity_fallback() {
             panic!("original native words")
         };
         let NativeByteCommandPlan::Named(selected) =
-            native_byte_command_plan(words, &entry, &registry, context).unwrap()
+            native_byte_command_plan(words, &entry, registry.facts(), context).unwrap()
         else {
             panic!("selected worker")
         };
@@ -122,13 +122,13 @@ fn info_errorstack_keeps_original_worker_and_wrong_arity_fallback() {
         panic!("original native words")
     };
     let NativeByteCommandPlan::Named(original) =
-        native_byte_command_plan(words, &entry, &registry, context).unwrap()
+        native_byte_command_plan(words, &entry, registry.facts(), context).unwrap()
     else {
         panic!("original worker")
     };
     entry.commands[1].token += 1;
     let NativeByteCommandPlan::Named(rebound) =
-        native_byte_command_plan(words, &entry, &registry, context).unwrap()
+        native_byte_command_plan(words, &entry, registry.facts(), context).unwrap()
     else {
         panic!("rebound worker")
     };
@@ -138,7 +138,7 @@ fn info_errorstack_keeps_original_worker_and_wrong_arity_fallback() {
     );
     entry.commands[1].has_execution_trace = true;
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context).unwrap(),
+        native_byte_command_plan(words, &entry, registry.facts(), context).unwrap(),
         NativeByteCommandPlan::Generic
     );
     entry.commands[1].has_execution_trace = false;
@@ -148,7 +148,7 @@ fn info_errorstack_keeps_original_worker_and_wrong_arity_fallback() {
         .unwrap()
         .registry_identity = "::foreign::errorstack".into();
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context),
+        native_byte_command_plan(words, &entry, registry.facts(), context),
         Err(NativeByteCommandUnavailable::Recipe)
     );
 }
@@ -206,7 +206,7 @@ fn dictionary_named_fallback_retains_worker_and_ordered_original_operands() {
             panic!("original source")
         };
         let NativeByteCommandPlan::Named(original) =
-            native_byte_command_plan(words, &entry, &registry, context).unwrap()
+            native_byte_command_plan(words, &entry, registry.facts(), context).unwrap()
         else {
             panic!("selected named fallback {version:?}")
         };
@@ -220,7 +220,7 @@ fn dictionary_named_fallback_retains_worker_and_ordered_original_operands() {
         );
         entry.commands[1].token += 1;
         let NativeByteCommandPlan::Named(rebound) =
-            native_byte_command_plan(words, &entry, &registry, context).unwrap()
+            native_byte_command_plan(words, &entry, registry.facts(), context).unwrap()
         else {
             panic!("rebound worker")
         };
@@ -230,7 +230,7 @@ fn dictionary_named_fallback_retains_worker_and_ordered_original_operands() {
         );
         entry.commands[1].has_execution_trace = true;
         assert_eq!(
-            native_byte_command_plan(words, &entry, &registry, context).unwrap(),
+            native_byte_command_plan(words, &entry, registry.facts(), context).unwrap(),
             NativeByteCommandPlan::Generic
         );
         entry.commands[1].has_execution_trace = false;
@@ -239,7 +239,7 @@ fn dictionary_named_fallback_retains_worker_and_ordered_original_operands() {
             .as_mut()
             .unwrap()
             .registry_identity = "::foreign::incr".into();
-        assert!(native_byte_command_plan(words, &entry, &registry, context).is_err());
+        assert!(native_byte_command_plan(words, &entry, registry.facts(), context).is_err());
     }
 }
 
@@ -291,7 +291,7 @@ fn empty_string_map_identity_requires_original_worker_and_source() {
         panic!("original source")
     };
     let NativeByteCommandPlan::Registered(original) =
-        native_byte_command_plan(words, &entry, &registry, context).unwrap()
+        native_byte_command_plan(words, &entry, registry.facts(), context).unwrap()
     else {
         panic!("selected identity")
     };
@@ -323,7 +323,7 @@ fn empty_string_map_identity_requires_original_worker_and_source() {
     assert!(original.original_instruction(foreign_words).is_none());
     entry.commands[1].has_execution_trace = true;
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context).unwrap(),
+        native_byte_command_plan(words, &entry, registry.facts(), context).unwrap(),
         NativeByteCommandPlan::Generic
     );
     entry.commands[1].has_execution_trace = false;
@@ -332,7 +332,7 @@ fn empty_string_map_identity_requires_original_worker_and_source() {
         .as_mut()
         .unwrap()
         .registry_identity = "::foreign::map".into();
-    assert!(native_byte_command_plan(words, &entry, &registry, context).is_err());
+    assert!(native_byte_command_plan(words, &entry, registry.facts(), context).is_err());
 }
 
 #[test]
@@ -384,7 +384,7 @@ fn string_map_dynamic_fallback_retains_worker_and_ordered_original_operands() {
         panic!("original source")
     };
     let NativeByteCommandPlan::Named(original) =
-        native_byte_command_plan(words, &entry, &registry, context).unwrap()
+        native_byte_command_plan(words, &entry, registry.facts(), context).unwrap()
     else {
         panic!("selected named fallback {version:?}")
     };
@@ -398,7 +398,7 @@ fn string_map_dynamic_fallback_retains_worker_and_ordered_original_operands() {
     );
     entry.commands[1].token += 1;
     let NativeByteCommandPlan::Named(rebound) =
-        native_byte_command_plan(words, &entry, &registry, context).unwrap()
+        native_byte_command_plan(words, &entry, registry.facts(), context).unwrap()
     else {
         panic!("rebound worker")
     };
@@ -408,7 +408,7 @@ fn string_map_dynamic_fallback_retains_worker_and_ordered_original_operands() {
     );
     entry.commands[1].has_execution_trace = true;
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context).unwrap(),
+        native_byte_command_plan(words, &entry, registry.facts(), context).unwrap(),
         NativeByteCommandPlan::Generic
     );
     entry.commands[1].has_execution_trace = false;
@@ -417,7 +417,7 @@ fn string_map_dynamic_fallback_retains_worker_and_ordered_original_operands() {
         .as_mut()
         .unwrap()
         .registry_identity = "::foreign::map".into();
-    assert!(native_byte_command_plan(words, &entry, &registry, context).is_err());
+    assert!(native_byte_command_plan(words, &entry, registry.facts(), context).is_err());
 }
 
 #[test]
@@ -475,7 +475,8 @@ fn configured_byte_worker_uses_its_installed_named_compiler() {
             else {
                 panic!("original native words")
             };
-            let result = native_byte_command_plan(words, &entry, &registry, context).unwrap();
+            let result =
+                native_byte_command_plan(words, &entry, registry.facts(), context).unwrap();
             let NativeByteCommandPlan::Named(selected) = result else {
                 panic!("installed worker compiler")
             };

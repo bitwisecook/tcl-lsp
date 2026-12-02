@@ -27,7 +27,7 @@ use tcl_lexer::{LexerConfig, NativeWord};
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::origin::ExecutedScriptSource;
 use tcl_names::word::SignatureSourceNameKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_syntax::naming::{
     NamePolicyAuthority, NativeNameContext, NativeNameProtocol, NativeNamePurpose,
 };
@@ -174,7 +174,7 @@ impl SelectedWrapperWords {
         let context = input.borrowed_context_registry();
         let grammar = context
             .context()
-            .resolve_spec(context.commands(), call.class().factory().command())?
+            .resolve_spec(context.commands().facts(), call.class().factory().command())?
             .definition_body?;
         if !grammar.profile.members_are_two_word_commands() {
             return None;
@@ -343,7 +343,7 @@ impl SourceCommandBindings {
     pub(super) fn retain_jim_wrapper_future_bodies(
         &mut self,
         config: LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         let Some(policy) = self
             .final_state

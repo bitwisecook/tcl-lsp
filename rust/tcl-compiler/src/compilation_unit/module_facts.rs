@@ -23,7 +23,7 @@ use crate::cfg::CfgModule;
 use crate::ir::Module as IrModule;
 use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// The names an iRules `when` handler of the module may find bound on
 /// entry: every name any handler binds, with the array each element sits
@@ -35,7 +35,7 @@ use tcl_registry::CommandRegistry;
 pub(super) fn connection_scoped_names(
     module: &IrModule,
     cfg_module: &CfgModule,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     options: UnitBuildOptions<'_>,
 ) -> crate::value_transfer::ConnectionScoped {
     let config = options.config;
@@ -90,7 +90,7 @@ pub struct RetainedSourceClassFacts {
 impl RetainedSourceClassFacts {
     pub(super) fn retain(
         module: &IrModule,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         names: Arc<HashSet<String>>,
     ) -> Option<Arc<Self>> {
         if let Some(input) = &module.source_metadata_input {
@@ -121,7 +121,7 @@ impl RetainedSourceClassFacts {
     pub(crate) fn for_module(
         &self,
         module: &IrModule,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<&HashSet<String>> {
         if self.source != module.source
             || self.config != module.lexer_config
@@ -145,7 +145,7 @@ impl RetainedSourceClassFacts {
 }
 
 impl ModuleWideFacts {
-    pub(super) fn collect(source: &str, ir_module: &IrModule, registry: &CommandRegistry) -> Self {
+    pub(super) fn collect(source: &str, ir_module: &IrModule, registry: FactView<'_>) -> Self {
         // Classes come from the signature scanner so this build and the
         // incremental/db build derive an identical set (⇒ identical
         // OBJECT-constructor typing on both paths).
@@ -187,7 +187,7 @@ impl ModuleWideFacts {
 pub(super) fn collect_known_classes(
     source: &str,
     module: &IrModule,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<HashSet<String>> {
     #[cfg(test)]
     let trace_enabled =

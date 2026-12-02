@@ -342,6 +342,7 @@ impl Analyser {
     fn workspace_manufacturer_word(&self, word: &str) -> bool {
         self.analysis_context()
             .commands()
+            .facts()
             .is_manufacturer_method(word)
     }
 
@@ -375,10 +376,11 @@ impl Analyser {
         let input = self.result.resolved_input.as_ref()?;
         let context = self.analysis_context();
         if context.context() != input.availability_context()
-            || context.commands().snapshot().semantic_key()
+            || context.commands().facts().snapshot().semantic_key()
                 != input
                     .context_registry()
                     .commands()
+                    .facts()
                     .snapshot()
                     .semantic_key()
             || self.file_lexer_config() != input.lexer_config()

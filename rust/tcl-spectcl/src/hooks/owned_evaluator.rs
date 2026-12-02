@@ -132,7 +132,7 @@ fn owned_worker(
     let installed = crate::install::bounded_owned_hook_registry(profile, packs)
         .ok_or(ClosedSourceRefusal::Budget)?;
     let owner = OwnedApplicationEvaluator::new(installed, HostConfig::default())?;
-    let selected = select_application_folds(source, owner.registry(), profile)?;
+    let selected = select_application_folds(source, owner.registry().facts(), profile)?;
     let mut folds = Vec::new();
     for fold in &selected {
         if let Some((value, _)) = owner.answer(fold.request())?

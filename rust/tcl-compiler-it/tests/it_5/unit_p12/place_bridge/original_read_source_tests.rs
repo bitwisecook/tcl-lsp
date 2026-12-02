@@ -47,7 +47,7 @@ fn supplied_unit(
     CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry: input.borrowed_context_registry().commands(),
+            registry: input.borrowed_context_registry().commands().facts(),
             defer_top_level: false,
             config: input.lexer_config(),
             dialect: Some(input.unit_profile()),
@@ -108,14 +108,20 @@ fn original_cfg_argument_phase_without_metadata_clobbers_its_consumers() {
     let points = tcl_compiler::variable_bindings::build_point_resolve_contexts(
         &withdrawn,
         &withdrawn.name,
-        registry,
+        registry.facts(),
     );
     assert!(
-        tcl_compiler::place_bridge::read_places_at(statement, block, index, &points, registry)
-            .iter()
-            .any(|place| place.kind == tcl_names::place::PlaceKind::Unknown)
+        tcl_compiler::place_bridge::read_places_at(
+            statement,
+            block,
+            index,
+            &points,
+            registry.facts()
+        )
+        .iter()
+        .any(|place| place.kind == tcl_names::place::PlaceKind::Unknown)
     );
-    let ssa = tcl_compiler::ssa::build_ssa_with_config(&withdrawn, registry, config);
+    let ssa = tcl_compiler::ssa::build_ssa_with_config(&withdrawn, registry.facts(), config);
     assert!(ssa.has_opaque_native_accesses());
     let scalar = &ssa.blocks[&block].statements[index];
     let retained = ssa
@@ -124,7 +130,8 @@ fn original_cfg_argument_phase_without_metadata_clobbers_its_consumers() {
     assert!(scalar.uses.contains_key(&retained));
     assert!(scalar.quoted_uses.contains(&retained));
     let cells =
-        tcl_compiler::cell_state_ssa::build_cell_state_ssa(&withdrawn, &points, registry).unwrap();
+        tcl_compiler::cell_state_ssa::build_cell_state_ssa(&withdrawn, &points, registry.facts())
+            .unwrap();
     assert!(cells.operations().iter().any(|operation| matches!(
         operation,
         tcl_compiler::state_ssa::StateOp::Clobber(_)

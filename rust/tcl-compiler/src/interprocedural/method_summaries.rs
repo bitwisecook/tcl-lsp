@@ -42,7 +42,7 @@ use std::collections::{HashMap, HashSet};
 pub(super) fn build_method_summaries(
     ir_module: &crate::ir::Module,
     known: &HashSet<ProcedureId>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     identities: &crate::realm::CommandBindingRealm,
     declared: Option<&tcl_registry::model::DeclaredSurface>,
@@ -191,7 +191,7 @@ pub(super) fn build_method_summaries(
 #[derive(Clone, Copy)]
 struct MethodScan<'a> {
     method_known: &'a HashSet<ProcedureId>,
-    pub(super) registry: &'a tcl_registry::CommandRegistry,
+    pub(super) registry: tcl_registry::facts::FactView<'a>,
     pub(super) dialect: Option<&'static tcl_dialect::DialectProfile>,
     pub(super) identities: &'a crate::realm::CommandBindingRealm,
     /// The document's own command declarations — see [`ProcScan::declared`].
@@ -278,7 +278,7 @@ fn scan_method_body_facts(
 /// Missing normal binding evidence remains a hazard, never a private local.
 fn original_method_has_outward_write(
     script: &crate::ir::Script,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     source_input: Option<&crate::analyser::ResolvedAnalysisInput>,
 ) -> bool {
     let Some(context) = source_input.map(crate::analyser::ResolvedAnalysisInput::context_registry)
@@ -347,7 +347,7 @@ fn original_method_has_outward_write(
 fn collect_possible_instance_var_writes(
     script: &crate::ir::Script,
     ivars: &HashSet<String>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     source_input: Option<&crate::analyser::ResolvedAnalysisInput>,
     out: &mut HashSet<String>,
 ) {

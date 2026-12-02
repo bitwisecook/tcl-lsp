@@ -19,14 +19,15 @@
 //! One warning per tainted use reaching a classified sink: mitigating colours, safe positions, argument spans and the message.
 
 use super::super::{
-    ArgRole, CommandRegistry, DiagCode, SinkCall, Span, TaintColour, TaintLattice, TaintScan,
-    TaintWarning, Traits, WordExpr, arg_var_names_with_config, reg_colour,
+    ArgRole, DiagCode, SinkCall, Span, TaintColour, TaintLattice, TaintScan, TaintWarning, Traits,
+    WordExpr, arg_var_names_with_config, reg_colour,
 };
 use super::classification::{classify_network_interp_sinks, selected_sink_schema};
 use super::sink_wrappers::{
     list_wrapped_arg_command_is_literal, var_consumed_by_sanitiser, var_wrapper_colours,
 };
 use super::source_reads::{operand_read_taint, original_sink_argument, reference_root_with_config};
+use tcl_registry::facts::FactView;
 
 /// Return `true` when a tainted value `lat` carries a colour that mitigates
 /// the given output-sink code.
@@ -60,7 +61,7 @@ pub(in super::super) fn sink_colour_mitigated(code: DiagCode, lat: TaintLattice)
 /// `replace` subcommand) in `args` and carries the
 /// `HEADER_TOKEN_SAFE` colour — the IRULE3002 extra mitigation.
 pub(in super::super) fn irule3002_name_position_safe(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     args: &[String],
     var_name: &str,
@@ -92,11 +93,7 @@ pub(in super::super) fn irule3002_name_position_safe(
     reference == arg.trim() && reference_root_with_config(reference, config) == Some(var_name)
 }
 
-fn header_name_position(
-    registry: &CommandRegistry,
-    command: &str,
-    args: &[String],
-) -> Option<usize> {
+fn header_name_position(registry: FactView<'_>, command: &str, args: &[String]) -> Option<usize> {
     let arg_refs: Vec<_> = args.iter().map(String::as_str).collect();
     if let Some((position, _)) =
         tcl_registry::taint::header_write_arguments(registry, command, &arg_refs)

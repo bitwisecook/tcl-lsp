@@ -24,7 +24,7 @@ use tcl_compiler::analyses::{ConstValue, LatticeValue};
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_compiler::taint::TaintColour;
 use tcl_lexer::LexerConfig;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::NumericValue;
 
 // Static-substring folding: the aggressive tier's pass between the
@@ -49,7 +49,7 @@ pub(super) fn fold_original_static_substrings(
     let context = input.context_registry();
     let registry = context.commands();
     let Some(unit) =
-        crate::original_invocation::source_compilation_unit(source, &analysis, registry)
+        crate::original_invocation::source_compilation_unit(source, &analysis, registry.facts())
     else {
         return (source.to_owned(), 0, BTreeMap::new());
     };
@@ -60,7 +60,7 @@ pub(super) fn fold_original_static_substrings(
     let mut folds = BTreeMap::new();
     for function in unit.all_body_function_units() {
         if function
-            .invocation_metadata_context_for_module(registry, &unit.ir_module)
+            .invocation_metadata_context_for_module(registry.facts(), &unit.ir_module)
             .is_none()
         {
             continue;
@@ -76,7 +76,11 @@ pub(super) fn fold_original_static_substrings(
                     continue;
                 };
                 let Some(original) = tcl_compiler::ssa::original_analysis_words_for_statement(
-                    &unit, function, block, index, registry,
+                    &unit,
+                    function,
+                    block,
+                    index,
+                    registry.facts(),
                 ) else {
                     continue;
                 };
@@ -105,9 +109,14 @@ pub(super) fn fold_original_static_substrings(
                     else {
                         continue;
                     };
-                    let Some(value) =
-                        fold_original_word_parts(&unit, function, view, parts, registry, config)
-                    else {
+                    let Some(value) = fold_original_word_parts(
+                        &unit,
+                        function,
+                        view,
+                        parts,
+                        registry.facts(),
+                        config,
+                    ) else {
                         continue;
                     };
                     let Some(replacement) =
@@ -140,7 +149,7 @@ fn fold_original_word_parts(
     function: &FunctionUnit,
     view: tcl_compiler::ssa::SsaSourceView<'_>,
     parts: &[tcl_source::words::WordPart],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
 ) -> Option<String> {
     let mut value = String::new();

@@ -592,7 +592,7 @@ impl SourceCommandBindings {
     pub(crate) fn original_class_relation_candidates(
         &self,
         module: &crate::ir::Module,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         relation: &crate::ir::ClassRelation,
     ) -> Option<(
         tcl_names::command::CommandAllocation,
@@ -640,7 +640,7 @@ impl SourceCommandBindings {
     fn original_class_relation_source(
         &self,
         module: &crate::ir::Module,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         relation: &crate::ir::ClassRelation,
     ) -> Option<bool> {
         let retained = module.retained_source_bindings.as_deref()?;

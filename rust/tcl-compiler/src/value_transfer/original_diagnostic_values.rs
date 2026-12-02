@@ -22,7 +22,8 @@
 //! here supplies no Native result, representation, frame, Normal or erasure proof.
 
 use tcl_lexer::{LexerConfig, Span};
-use tcl_registry::{CommandRegistry, RegistrySnapshot};
+use tcl_registry::RegistrySnapshot;
+use tcl_registry::facts::FactView;
 
 use super::{ProvenReadFacts, StatementId, SubstitutionHost};
 use crate::cfg::BlockId;
@@ -48,7 +49,7 @@ impl<'a> OriginalDiagnosticValues<'a> {
     pub fn for_module_function(
         module: &'a Module,
         function: &'a FunctionUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Self> {
         module
             .retained_source_bindings
@@ -116,12 +117,16 @@ impl<'a> OriginalDiagnosticValues<'a> {
             .original_invocation_metadata_for_module(
                 tokens,
                 self.module,
-                self.registry.registry(),
+                self.registry.registry().facts(),
             )?;
         (tokens
             .source_binding
             .as_ref()?
-            .original_invocation_source_purpose(tokens, metadata, self.registry.registry())?
+            .original_invocation_source_purpose(
+                tokens,
+                metadata,
+                self.registry.registry().facts(),
+            )?
             == crate::command_binding::OriginalInvocationSourcePurpose::Logical)
             .then_some(())?;
         let config = metadata.source_analysis_input()?.lexer_config();
@@ -134,7 +139,7 @@ impl<'a> OriginalDiagnosticValues<'a> {
         crate::word_subst::checked_original_lifted_calls_with_metadata_context(
             tokens,
             metadata.source_analysis_input()?.lexer_config(),
-            self.registry.registry(),
+            self.registry.registry().facts(),
             metadata,
         )
     }
@@ -189,7 +194,7 @@ impl<'a> OriginalDiagnosticValues<'a> {
         // without changing this original argument's lexical substitutions.
         let calls = crate::word_subst::checked_original_argument_lifted_calls(
             tokens,
-            self.registry.registry(),
+            self.registry.registry().facts(),
             self.point_metadata(tokens)?,
         )?;
         let (value, _) = super::proven_word_value_with_facts(

@@ -200,7 +200,7 @@ impl SourceCommandBindings {
         input: &crate::signature_scan::scope::SignatureSourceNameInput,
         receiver: crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(
         tcl_names::namespace::SignatureNamespaceScope,
         tcl_core_types::NameBytes,
@@ -277,7 +277,7 @@ impl SourceCommandBindings {
         input: &crate::signature_scan::scope::SignatureSourceNameInput,
         receiver: crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(SourceOriginalVariableFrame, tcl_core_types::NameBytes)> {
         use tcl_syntax::naming::{
             NativeNameContext, NativeVariableInputForm, NativeVariableRootGeometry,
@@ -551,7 +551,7 @@ impl SourceCommandBindings {
         receiver: crate::signature_scan::variable_symbol::OriginalVariableSymbolReceiver,
         alias: &crate::signature_scan::variable_symbol::OriginalVariableAliasReceipt,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         use tcl_syntax::naming::{
             NativeNameContext, NativeVariableInputForm, NativeVariableRootGeometry,

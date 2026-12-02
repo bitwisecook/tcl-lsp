@@ -46,14 +46,14 @@ use tcl_names::command::{
 };
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::origin::{ExecutedScriptSource, SourceOriginId};
+use tcl_registry::facts::FactView;
 
 use crate::cfg::BlockId;
 use crate::cfg::Function as CfgFunction;
 use crate::ir::{Module, Script, Statement};
 use crate::naming::normalise_qualified_name as nqn;
 use tcl_registry::{
-    CommandBindingTransition, CommandRegistry, EffectiveRegistrySemantics, InvocationFacts,
-    StateTransition,
+    CommandBindingTransition, EffectiveRegistrySemantics, InvocationFacts, StateTransition,
 };
 #[cfg(test)]
 use tcl_registry::{NamespaceTransition, TransitionSubject};
@@ -1189,7 +1189,7 @@ pub struct SourceExecutionContext<'a> {
     namespace: &'a str,
     namespace_key: Option<&'a SourceNamespaceKey>,
     config: tcl_lexer::LexerConfig,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     depth: u32,
     frame: &'a tcl_names::variable::VariableExecutionFrame,
     invocation_offset: u32,
@@ -1507,7 +1507,7 @@ pub struct ModuleCommandBindings {
 impl ModuleCommandBindings {
     /// Build the closed may-binding state for every retained executable root.
     #[must_use]
-    pub(crate) fn analyse(module: &Module, registry: &CommandRegistry) -> Self {
+    pub(crate) fn analyse(module: &Module, registry: FactView<'_>) -> Self {
         Self::analyse_with_options(module, registry, module.source_entry.options())
     }
 }
@@ -1561,7 +1561,7 @@ impl Binding {
 /// Catalogue baseline at the supplied key, using exact-first Registry selection.
 /// Rooted method-only names cannot borrow a bare descriptor. This baseline
 /// does not establish a current Native command binding or implementation.
-fn default_binding(qname: &str, registry: &CommandRegistry) -> Binding {
+fn default_binding(qname: &str, registry: FactView<'_>) -> Binding {
     if registry.get(qname).is_some() {
         Binding::of(BindingKind::Builtin)
     } else {
@@ -1590,7 +1590,7 @@ pub struct CommandBinding<'a> {
     block_entry: HashMap<BlockId, ModuleCommandBindings>,
     ordered_blocks: Vec<BlockId>,
     cfg: &'a CfgFunction,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     seed: ModuleCommandBindings,
     lookup_contexts: CfgLookupContexts,
 }

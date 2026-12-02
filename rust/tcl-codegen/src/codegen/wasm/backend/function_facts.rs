@@ -37,8 +37,9 @@ use tcl_compiler::registry_invocation::{
 };
 use tcl_lexer::Span;
 use tcl_names::command::BindingKind;
+use tcl_registry::facts::FactView;
 use tcl_registry::hooks::LoweringHookId;
-use tcl_registry::{CommandRegistry, SemanticOperationId, TclType};
+use tcl_registry::{SemanticOperationId, TclType};
 use tcl_syntax::expr::{BinOp, ExprNode};
 
 pub(super) fn span_key(span: Span) -> (u32, u32) {
@@ -82,7 +83,7 @@ pub(super) struct OriginalProcedureNames<'a> {
 }
 
 impl<'a> OriginalProcedureNames<'a> {
-    pub(super) fn capture(module: &'a Module, registry: &CommandRegistry) -> Option<Self> {
+    pub(super) fn capture(module: &'a Module, registry: FactView<'_>) -> Option<Self> {
         let retained = module.retained_source_bindings.as_ref()?;
         retained.original_top_namespace_for_module(module, registry)?;
         let publications = module
@@ -132,7 +133,7 @@ fn direct_proc_eligible(
     id: tcl_compiler::ir::ProcedureId,
     proc: &Procedure,
     unit: &FunctionUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     mutations: &ModuleCommandMutations,
     redefined_ids: &HashSet<tcl_compiler::ir::ProcedureId>,
 ) -> bool {
@@ -208,7 +209,7 @@ fn direct_proc_eligible(
 /// Retained declarations can withdraw a builtin proof, never supply an implementation.
 pub(super) fn procedure_shadow_obligations(
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     is_top: bool,
 ) -> Option<Vec<(String, Binding)>> {
     if is_top {
@@ -220,7 +221,7 @@ pub(super) fn procedure_shadow_obligations(
 pub(super) fn function_facts(
     unit: &FunctionUnit,
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     mutations: &ModuleCommandMutations,
     is_top: bool,
 ) -> FunctionFacts {
@@ -300,7 +301,7 @@ pub(super) fn function_facts(
 pub(super) fn original_assignment_name(
     unit: &FunctionUnit,
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     statement: &Statement,
     name: &str,
 ) -> Option<String> {
@@ -319,7 +320,7 @@ pub(super) fn original_assignment_name(
 pub(super) fn original_assignment_literal(
     unit: &FunctionUnit,
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     statement: &Statement,
 ) -> Option<String> {
     let (Statement::AssignConst { value, .. } | Statement::AssignValue { value, .. }) = statement
@@ -342,7 +343,7 @@ pub(super) fn original_assignment_literal(
 fn assignment_operation_is_trusted(
     unit: &FunctionUnit,
     context: Option<InvocationMetadataContext<'_>>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     mutations: &ModuleCommandMutations,
     bindings: &CommandBinding<'_>,
     site: (tcl_compiler::cfg::BlockId, usize),
@@ -402,7 +403,7 @@ fn assignment_operation_is_trusted(
 fn plan_leaf_statement(
     facts: &mut FunctionFacts,
     planned_spans: &mut HashSet<(u32, u32)>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     config: tcl_lexer::LexerConfig,
     span: Span,
@@ -458,7 +459,7 @@ pub(super) struct ProcedurePlan<'a> {
 
 pub(super) fn procedure_plan<'a>(
     module: &'a Module,
-    analysis: Option<(&CompilationUnit, &CommandRegistry)>,
+    analysis: Option<(&CompilationUnit, FactView<'_>)>,
     top_idx: u32,
 ) -> ProcedurePlan<'a> {
     let procs: Vec<_> = module

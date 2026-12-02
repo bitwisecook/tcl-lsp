@@ -26,7 +26,7 @@ use tcl_source::segment::SegmentedCommand;
 
 impl Analyser {
     fn logical_segment_invocation_completion(
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
         tokens: &crate::ir::CommandTokens,
         #[cfg(test)] trace: &impl Fn(&str, bool),
@@ -98,7 +98,7 @@ impl Analyser {
         retained: Option<&crate::analyser::ResolvedAnalysisInput>,
         metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         trace: &impl Fn(&str, bool),
     ) {
         trace("source.logical", logical_source);
@@ -160,7 +160,7 @@ impl Analyser {
         };
         let metadata = retained.and_then(|input| {
             crate::registry_invocation::InvocationMetadataContext::for_source_input(
-                registry,
+                registry.facts(),
                 input,
                 self.file_lexer_config(),
                 Some(input.unit_profile()),
@@ -170,7 +170,7 @@ impl Analyser {
             tokens
                 .source_binding
                 .as_ref()?
-                .original_source_advice_purpose(&tokens, metadata, registry)
+                .original_source_advice_purpose(&tokens, metadata, registry.facts())
         });
         let Some(purpose) = purpose else {
             return InvocationCompletion::Unknown;
@@ -184,7 +184,7 @@ impl Analyser {
                 retained,
                 metadata,
                 &tokens,
-                registry,
+                registry.facts(),
                 &trace,
             );
         }
@@ -193,7 +193,7 @@ impl Analyser {
                 return InvocationCompletion::Unknown;
             };
             let Some(selected) = Self::logical_segment_invocation_completion(
-                registry,
+                registry.facts(),
                 metadata,
                 &tokens,
                 #[cfg(test)]
@@ -212,7 +212,7 @@ impl Analyser {
                 return InvocationCompletion::Unknown;
             };
             let completion = invocation.with_argument_words(|words| {
-                registry.invocation_completion_words(
+                registry.facts().invocation_completion_words(
                     &invocation.facts.canonical_command,
                     words.arguments(),
                     invocation
@@ -313,7 +313,7 @@ impl Analyser {
                 }
                 tcl_registry::registry::InvocationCompletion::Terminates => return Some(false),
                 tcl_registry::registry::InvocationCompletion::Unknown => {
-                    if registry.get(seg.name()).is_some() {
+                    if registry.facts().get(seg.name()).is_some() {
                         return None;
                     }
                     if self.static_user_proc_call_falls_through(qname, &seg, depth + 1, stack)? {
@@ -347,7 +347,7 @@ impl Analyser {
         match self.segment_invocation_completion(seg) {
             tcl_registry::registry::InvocationCompletion::FallsThrough => {}
             tcl_registry::registry::InvocationCompletion::Unknown
-                if registry.get(seg.name()).is_none() =>
+                if registry.facts().get(seg.name()).is_none() =>
             {
                 return self
                     .static_user_proc_call_falls_through("", seg, depth + 1, &mut Vec::new())
@@ -356,10 +356,11 @@ impl Analyser {
             _ => return false,
         }
         let is_control = registry
+            .facts()
             .invocation_traits(seg.name(), &args, Some(context.context().authoring_query()))
             .contains(tcl_registry::Traits::CONTROL_FLOW);
         if is_control
-            && registry.control_invocation_valid(
+            && registry.facts().control_invocation_valid(
                 seg.name(),
                 &args,
                 Some(context.context().authoring_query()),

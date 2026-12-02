@@ -31,7 +31,8 @@ use tcl_compiler::realm::CommandBindingRealm;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Token, TokenType, close_quote_offset_in};
 use tcl_registry::definer::DefinitionBodyGrammar;
-use tcl_registry::{ArgRole, CommandRegistry, ScriptTiming};
+use tcl_registry::facts::FactView;
+use tcl_registry::{ArgRole, ScriptTiming};
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
@@ -254,7 +255,7 @@ fn checked_visit(
 pub(crate) fn innermost_analysis_executable_region_at(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cursor: usize,
 ) -> Option<ExecutableRegion> {
     let (config, actual_registry, identities) = analysis_walk_inputs(source, analysis)?;
@@ -294,7 +295,7 @@ pub(crate) fn innermost_analysis_executable_region_at(
 fn analysis_walk_inputs<'a>(
     source: &str,
     analysis: &'a AnalysisResult,
-) -> Option<(LexerConfig, &'a CommandRegistry, &'a CommandBindingRealm)> {
+) -> Option<(LexerConfig, FactView<'a>, &'a CommandBindingRealm)> {
     let config = analysis.body_lexer_config?;
     let input = analysis.resolved_input.as_ref()?;
     let image = tcl_lexer::SourceImage::document(source);
@@ -311,7 +312,7 @@ fn analysis_walk_inputs<'a>(
 struct ExecutableWalker<'a, F> {
     source: &'a str,
     config: LexerConfig,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     availability: Option<SurfaceQuery<'a>>,
     identities: &'a CommandBindingRealm,
     visitor: &'a mut F,

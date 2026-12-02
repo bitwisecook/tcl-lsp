@@ -46,7 +46,7 @@ fn actual_taint_lattice_keeps_availability_and_refuses_missing_source_owners() {
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
         "set measured [string length [gets stdin]]",
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
             dialect: Some(profile),
@@ -56,7 +56,7 @@ fn actual_taint_lattice_keeps_availability_and_refuses_missing_source_owners() {
         Some(&entry),
         std::sync::Arc::clone(&current),
     );
-    let unit = unit.with_interprocedural(registry, Some(profile));
+    let unit = unit.with_interprocedural(registry.facts(), Some(profile));
     let measured = unit.top_level.ssa.var_symbol("measured").unwrap();
     assert!(
         unit.top_level
@@ -84,7 +84,7 @@ fn incoming_global_unit(
     let (owner, native) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
     let mut entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
-        registry,
+        registry.facts(),
         &input,
         config,
         Some(profile),
@@ -93,7 +93,7 @@ fn incoming_global_unit(
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -136,10 +136,10 @@ fn incoming_external_globals_keep_physical_identity_and_independent_provenance()
         ),
     ] {
         let (_owner, unit) = incoming_global_unit(source, &context);
-        let unit = unit.with_interprocedural(registry, Some(profile));
+        let unit = unit.with_interprocedural(registry.facts(), Some(profile));
         let start = u32::try_from(source.find(spelling).unwrap()).unwrap();
         let span = Span::new(start, start + u32::try_from(spelling.len()).unwrap());
-        let read = tcl_compiler::ssa::original_source_read_at_unit(&unit, span, registry)
+        let read = tcl_compiler::ssa::original_source_read_at_unit(&unit, span, registry.facts())
             .expect("actual retained top-level read");
         assert!(std::ptr::eq(read.function(), &raw const unit.top_level));
         let cell = read.function().ssa.cell_key(read.symbol()).unwrap();
@@ -150,7 +150,7 @@ fn incoming_external_globals_keep_physical_identity_and_independent_provenance()
         assert_eq!(global.is_element(), element);
         let solved = tcl_compiler::taint_interproc::solve_interprocedural_taints(
             &unit,
-            registry,
+            registry.facts(),
             Some(profile),
         );
         let incoming = solved.top_taints[&(read.symbol(), 0)];
@@ -161,7 +161,7 @@ fn incoming_external_globals_keep_physical_identity_and_independent_provenance()
         );
         // Unknown represented contents remain a separate warning source.
         assert!(
-            find_taint_warnings_for_cu(&unit, registry, Some(profile))
+            find_taint_warnings_for_cu(&unit, registry.facts(), Some(profile))
                 .iter()
                 .any(|warning| warning.code == DiagCode::T100 && warning.span == span)
         );
@@ -177,8 +177,9 @@ fn incoming_global_projection_refuses_foreign_nonroot_and_recreated_storage() {
     let profile = registry.profile().unwrap();
     let source = "expr {$argv + 1}";
     let (_owner, unit) = incoming_global_unit(source, &context);
-    let read = tcl_compiler::ssa::original_source_read_at_unit(&unit, Span::new(6, 11), registry)
-        .expect("actual retained incoming read");
+    let read =
+        tcl_compiler::ssa::original_source_read_at_unit(&unit, Span::new(6, 11), registry.facts())
+            .expect("actual retained incoming read");
     let cell = read.function().ssa.cell_key(read.symbol()).unwrap();
     let entry = unit.ir_module.source_entry.native_entry.as_deref().unwrap();
     let (_foreign_owner, foreign) =
@@ -206,7 +207,7 @@ fn incoming_global_projection_refuses_foreign_nonroot_and_recreated_storage() {
     let read = tcl_compiler::ssa::original_source_read_at_unit(
         &unit,
         Span::new(start, start + 5),
-        registry,
+        registry.facts(),
     )
     .expect("actual retained non-root read");
     assert!(
@@ -227,12 +228,16 @@ fn incoming_external_globals_use_retained_availability_and_entry() {
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     let (_owner, unit) = incoming_global_unit("expr {$argv + 1}", &context);
-    let read = tcl_compiler::ssa::original_source_read_at_unit(&unit, Span::new(6, 11), registry)
-        .expect("actual retained incoming read")
-        .symbol();
-    let unit = unit.with_interprocedural(registry, Some(profile));
-    let solved =
-        tcl_compiler::taint_interproc::solve_interprocedural_taints(&unit, registry, Some(profile));
+    let read =
+        tcl_compiler::ssa::original_source_read_at_unit(&unit, Span::new(6, 11), registry.facts())
+            .expect("actual retained incoming read")
+            .symbol();
+    let unit = unit.with_interprocedural(registry.facts(), Some(profile));
+    let solved = tcl_compiler::taint_interproc::solve_interprocedural_taints(
+        &unit,
+        registry.facts(),
+        Some(profile),
+    );
     assert!(
         solved.top_taints[&(read, 0)].is_tainted(),
         "an incoming external global reads tainted at entry"
@@ -254,19 +259,19 @@ fn incoming_global_metadata_cannot_replace_genuine_formal_or_gets_sources() {
         ),
     ] {
         let (_owner, unit) = incoming_global_unit(source, &context);
-        let unit = unit.with_interprocedural(registry, Some(profile));
+        let unit = unit.with_interprocedural(registry.facts(), Some(profile));
         let start = u32::try_from(source.find(spelling).unwrap()).unwrap();
         let read = tcl_compiler::ssa::original_source_read_at_unit(
             &unit,
             Span::new(start, start + u32::try_from(spelling.len()).unwrap()),
-            registry,
+            registry.facts(),
         )
         .expect("actual retained gets/rebind read");
         let version = read.version().expect("represented later contents");
         assert!(version > 0);
         let solved = tcl_compiler::taint_interproc::solve_interprocedural_taints(
             &unit,
-            registry,
+            registry.facts(),
             Some(profile),
         );
         let value = solved.top_taints[&(read.symbol(), version)];
@@ -301,10 +306,10 @@ fn global_write_seeding_is_scoped_to_reachable_callees() {
     let cu = CompilationUnit::build_for(
         "proc ::writer {} { set ::state 1 }\n\
              set local $::safe",
-        &registry,
+        registry.facts(),
         false,
     )
-    .with_interprocedural(&registry, None);
+    .with_interprocedural(registry.facts(), None);
     let fu = cu.function("::top").unwrap();
     let local_tainted = fu
         .taints
@@ -325,10 +330,13 @@ fn a_tainted_name_an_opaque_switch_arm_may_overwrite_stays_tainted() {
     crate::install_surfaces();
     for (release, registry) in release_registries() {
         let source = "proc p {s} {\n set u [gets stdin]\n switch -glob -- $s { q* { set u clean } }\n puts $u\n}\n";
-        let cu =
-            tcl_compiler::compilation_unit::CompilationUnit::build_for(source, &registry, false)
-                .with_interprocedural(&registry, None);
-        let found = find_taint_warnings_for_cu(&cu, &registry, None);
+        let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+            source,
+            registry.facts(),
+            false,
+        )
+        .with_interprocedural(registry.facts(), None);
+        let found = find_taint_warnings_for_cu(&cu, registry.facts(), None);
         assert!(
             found.iter().any(|w| w.code == DiagCode::T101),
             "{release}: expected T101 for the sink after the switch, got {found:?}"

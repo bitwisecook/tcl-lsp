@@ -33,7 +33,7 @@ use crate::model::{
 use tcl_compiler::ir::{Script, Statement, SwitchArm, SwitchMode};
 use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_syntax::expr::ast::{ExprNode, expr_text};
 
 // IR walking
@@ -41,7 +41,7 @@ use tcl_syntax::expr::ast::{ExprNode, expr_text};
 pub(super) fn walk_script(
     script: &Script,
     ctx: &mut TranslationContext<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     depth: u32,
     enclosing: &EnclosingContext,
 ) {
@@ -55,7 +55,7 @@ pub(super) fn walk_script(
 fn walk_statement(
     stmt: &Statement,
     ctx: &mut TranslationContext<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     depth: u32,
     enclosing: &EnclosingContext,
 ) {
@@ -192,7 +192,7 @@ fn walk_statement(
                     ctx.analysis,
                     ctx.module,
                     tokens,
-                    registry,
+                    registry.facts(),
                 )
             });
             let static_arguments: Option<Vec<String>> = selected.as_ref().and_then(|words| {
@@ -311,7 +311,7 @@ fn walk_switch_arms(
     arms: &[SwitchArm],
     default_body: Option<&Script>,
     ctx: &mut TranslationContext<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     depth: u32,
     enclosing: &EnclosingContext,
 ) {
@@ -364,7 +364,7 @@ fn walk_switch(
     nocase: bool,
     span: Span,
     ctx: &mut TranslationContext<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     depth: u32,
     enclosing: &EnclosingContext,
 ) {
@@ -470,7 +470,7 @@ fn walk_call(
     args: &[String],
     span: Span,
     ctx: &mut TranslationContext<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     enclosing: &EnclosingContext,
 ) {
     match command {

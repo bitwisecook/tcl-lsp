@@ -763,7 +763,7 @@ fn irule_host_port(body: &str) -> Vec<i64> {
 
     let registry = static_context_for("f5-irules").commands();
     let mut ports = Vec::new();
-    for call in tcl_irules::irules_executable_commands(body, registry) {
+    for call in tcl_irules::irules_executable_commands(body, registry.facts()) {
         let Some(spec) = registry.get(&call.command) else {
             continue;
         };

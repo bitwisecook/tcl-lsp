@@ -87,11 +87,11 @@ fn inherited_context_method_prefix_form_and_options_keep_provider_axis() {
         let registry = context.commands();
         let factory = context
             .context()
-            .resolve_spec(registry, "ContextChild")
+            .resolve_spec(registry.facts(), "ContextChild")
             .unwrap();
         let provider = context
             .context()
-            .resolve_spec(registry, "ContextParent")
+            .resolve_spec(registry.facts(), "ContextParent")
             .unwrap();
         let floor = context
             .context()

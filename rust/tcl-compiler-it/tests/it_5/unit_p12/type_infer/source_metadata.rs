@@ -45,7 +45,7 @@ fn original_type_metadata_retains_actual_availability_and_independent_source_gra
     let unit = CompilationUnit::build_with_context_registry(
         "proc f {lst} {return [llength $lst]}",
         UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             dialect: Some(profile),
             defer_top_level: false,
             config,
@@ -56,7 +56,7 @@ fn original_type_metadata_retains_actual_availability_and_independent_source_gra
         Arc::clone(&actual),
     );
     let function = unit.function("::f").unwrap();
-    let metadata = TypePropagationMetadata::for_function(function, registry).unwrap();
+    let metadata = TypePropagationMetadata::for_function(function, registry.facts()).unwrap();
     assert!(core::ptr::eq(
         metadata.context.unwrap().context(),
         actual.context()
@@ -97,5 +97,5 @@ fn original_type_metadata_retains_actual_availability_and_independent_source_gra
     );
     let mut stale = function.clone();
     stale.source_config.braced_var = tcl_dialect::BracedVarStyle::Tcl9Nesting;
-    assert!(TypePropagationMetadata::for_function(&stale, registry).is_none());
+    assert!(TypePropagationMetadata::for_function(&stale, registry.facts()).is_none());
 }

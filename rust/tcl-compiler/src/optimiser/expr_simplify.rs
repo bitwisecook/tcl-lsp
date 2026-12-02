@@ -304,7 +304,7 @@ fn report_original_expression_candidates(
 fn original_expression_candidate_tokens(
     tokens: &crate::ir::CommandTokens,
     module: &crate::ir::Module,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Option<Vec<crate::ir::CommandTokens>> {
     if config.normalized() != module.lexer_config.normalized() {

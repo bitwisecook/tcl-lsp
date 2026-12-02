@@ -56,7 +56,11 @@ pub fn taint_cascade<'db>(
         |analysis| {
             capsule
                 .unit()
-                .original_interproc_taints_for_body(Some(capsule.body_id()), &registry, analysis)
+                .original_interproc_taints_for_body(
+                    Some(capsule.body_id()),
+                    registry.facts(),
+                    analysis,
+                )
                 .unwrap_or_else(|| (*capsule.function().taints).clone())
         },
     );
@@ -87,7 +91,7 @@ pub fn original_taint_cascade<'db>(
     let capsule = key.capsule(db);
     let registry = capsule.registry_snapshot().shared_registry();
     let dialect = key.effective_dialect(db).map(|profile| profile.profile());
-    Arc::new(capsule.original_interproc_taint_report(&registry, dialect))
+    Arc::new(capsule.original_interproc_taint_report(registry.facts(), dialect))
 }
 
 /// Original fixpoint inputs with independently certified body correspondence.
@@ -126,7 +130,7 @@ pub fn proc_summary_cascade<'db>(
         tcl_compiler::taint_interproc::infer_proc_summary(
             capsule.unit(),
             capsule.body_id(),
-            &registry,
+            registry.facts(),
             capsule.unit().interproc.as_ref(),
             capsule.unit().ir_module.dialect_profile,
             &known,
@@ -153,7 +157,7 @@ pub fn function_checks<'db>(db: &'db dyn TclDb, key: FnLatticeKey<'db>) -> Arc<V
     // Per-procedure memo — procs have no implicit instance variables.
     Arc::new(tcl_compiler::compiler_checks::function_nontaint_checks(
         &fu,
-        registry,
+        registry.facts(),
         dialect_opt,
         None::<&std::collections::HashSet<String>>,
     ))
@@ -222,7 +226,7 @@ pub fn proc_taint_solve<'db>(
     };
     let registry: &CommandRegistry = &registry;
     let external = file.external_call_sites(db).clone();
-    let declared = declared_command_surface(db, file, registry);
+    let declared = declared_command_surface(db, file, registry.facts());
     let (cu, lattice_keys) = build_unit_with_keys(
         db,
         (Some(file), file.text(db)),
@@ -250,14 +254,14 @@ fn solve_checks_for_unit<'db>(
     let cu = retained.as_ref();
     let taints = tcl_compiler::taint_interproc::solve_interprocedural_taints_with(
         cu,
-        registry,
+        registry.facts(),
         dialect_opt,
         &mut |actual, body_id, analysis, known, summaries| {
             let fresh = || {
                 tcl_compiler::taint_interproc::infer_proc_summary(
                     actual,
                     body_id,
-                    registry,
+                    registry.facts(),
                     analysis,
                     dialect_opt,
                     known,
@@ -271,7 +275,7 @@ fn solve_checks_for_unit<'db>(
             let Some(capsule) = tcl_compiler::body_analysis_capsule::BodyAnalysisCapsule::retain(
                 Arc::clone(&retained),
                 body_id,
-                registry,
+                registry.facts(),
             ) else {
                 return fresh();
             };
@@ -312,7 +316,7 @@ fn solve_checks_for_unit<'db>(
                 // rebase.
                 for d in tcl_compiler::compiler_checks::function_nontaint_checks(
                     fu,
-                    registry,
+                    registry.facts(),
                     dialect_opt,
                     cu.method_instance_vars(fu.body_id),
                 ) {
@@ -341,7 +345,7 @@ pub fn proc_taint_solve_for_config<'db>(
     let input = walked_document_input(db, file, config).ok()?;
     let registry = input.borrowed_context_registry().commands();
     let external = file.external_call_sites(db).clone();
-    let declared = declared_command_surface(db, file, registry);
+    let declared = declared_command_surface(db, file, registry.facts());
     let options = supplied_unit_build_options(
         db,
         file,

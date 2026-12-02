@@ -23,8 +23,12 @@ use super::*;
 /// Run the semantic plan selected by the sole public codegen entry point.
 fn run_real_generic_invoke(runtime: &Path, program: &str, expected_code: i32) -> String {
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(program, &registry, false, "tcl9.0");
-    let mut output = compile_wasm(&unit, &registry, WasmCompileOptions::runtime_linked());
+    let unit = CompilationUnit::build_for_dialect(program, registry.facts(), false, "tcl9.0");
+    let mut output = compile_wasm(
+        &unit,
+        registry.facts(),
+        WasmCompileOptions::runtime_linked(),
+    );
     assert!(
         matches!(output.plan, WasmCodegenPlan::GenericInvoke { .. }),
         "literal program should select generic argv, got {:?}",
@@ -66,10 +70,10 @@ fn run_real_guarded_intrinsic_invoke(
     setup: Option<&str>,
 ) -> String {
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(program, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(program, registry.facts(), false, "tcl9.0");
     let options = WasmCompileOptions::runtime_linked()
         .with_semantic_optimisation(SemanticOptimisationPassId::GuardedIntrinsic);
-    let mut output = compile_wasm(&unit, &registry, options);
+    let mut output = compile_wasm(&unit, registry.facts(), options);
     assert!(
         matches!(output.plan, WasmCodegenPlan::GenericInvoke { .. }),
         "literal program should retain semantic invocation evidence, got {:?}",

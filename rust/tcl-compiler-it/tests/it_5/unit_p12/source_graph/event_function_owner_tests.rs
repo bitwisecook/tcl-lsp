@@ -44,7 +44,7 @@ fn build_unit_borrowed(
     let profile = tcl_dialect::DialectProfile::irules();
     let config = LexerConfig::for_file_grammar(profile.grammar);
     let options = UnitBuildOptions {
-        registry: context.commands(),
+        registry: context.commands().facts(),
         defer_top_level: false,
         config,
         dialect: Some(profile),
@@ -78,10 +78,14 @@ fn genuine_rule_loader_events_retain_only_their_current_original_operands() {
         ..module.lexer_config
     };
     for (id, procedure) in &module.procedures {
-        let event = event_body_for_procedure(module, id, procedure, context.commands())
+        let event = event_body_for_procedure(module, id, procedure, context.commands().facts())
             .expect("genuine retained declaration body");
         let word = event
-            .event_word(&module.source, module.lexer_config, context.commands())
+            .event_word(
+                &module.source,
+                module.lexer_config,
+                context.commands().facts(),
+            )
             .expect("original event operand is source geometry");
         assert_eq!(
             module.source.bytes().get(word.span().as_range()),
@@ -89,17 +93,21 @@ fn genuine_rule_loader_events_retain_only_their_current_original_operands() {
         );
         assert!(
             event
-                .event_word(&stale, module.lexer_config, context.commands())
+                .event_word(&stale, module.lexer_config, context.commands().facts())
                 .is_none()
         );
         assert!(
             event
-                .event_word(&module.source, changed_config, context.commands())
+                .event_word(&module.source, changed_config, context.commands().facts())
                 .is_none()
         );
         assert!(
             event
-                .event_word(&module.source, module.lexer_config, foreign.commands())
+                .event_word(
+                    &module.source,
+                    module.lexer_config,
+                    foreign.commands().facts()
+                )
                 .is_none()
         );
     }
@@ -126,17 +134,27 @@ fn assert_ordinary_body_identity(
             &unit.ir_module,
             ordinary_id,
             ordinary,
-            context.commands()
+            context.commands().facts()
         )
         .is_some()
     );
     assert!(
-        event_body_for_function(&unit.ir_module, ordinary_id, ordinary, context.commands())
-            .is_none()
+        event_body_for_function(
+            &unit.ir_module,
+            ordinary_id,
+            ordinary,
+            context.commands().facts()
+        )
+        .is_none()
     );
     assert!(
-        event_body_for_function(&unit.ir_module, ordinary_id, original, context.commands())
-            .is_none()
+        event_body_for_function(
+            &unit.ir_module,
+            ordinary_id,
+            original,
+            context.commands().facts()
+        )
+        .is_none()
     );
 }
 
@@ -148,15 +166,20 @@ fn assert_wrong_body_identity(
     context: &tcl_registry::model::ContextRegistry,
 ) {
     assert!(
-        hosted_procedure_body_for_function(wrong_body, ordinary_id, ordinary, context.commands())
-            .is_none()
+        hosted_procedure_body_for_function(
+            wrong_body,
+            ordinary_id,
+            ordinary,
+            context.commands().facts()
+        )
+        .is_none()
     );
     assert!(
         hosted_procedure_body_for_procedure(
             wrong_body,
             ordinary_id,
             saved_procedure,
-            context.commands()
+            context.commands().facts()
         )
         .is_none()
     );
@@ -171,17 +194,18 @@ fn assert_reissued_body_owners(
 ) {
     let mut changed = unit.ir_module.clone();
     changed.source = SourceImage::document(&format!("{source} "));
-    assert!(event_body_for_function(&changed, id, original, context.commands()).is_none());
+    assert!(event_body_for_function(&changed, id, original, context.commands().facts()).is_none());
     let foreign = build_unit(source, context.clone());
     assert!(
-        event_body_for_function(&foreign.ir_module, id, original, context.commands()).is_none()
+        event_body_for_function(&foreign.ir_module, id, original, context.commands().facts())
+            .is_none()
     );
     assert!(
         event_body_for_function(
             &unit.ir_module,
             id,
             original,
-            tcl_registry::default_registry()
+            tcl_registry::default_registry().facts()
         )
         .is_none()
     );
@@ -194,8 +218,13 @@ fn assert_wrong_entry(
     context: &tcl_registry::model::ContextRegistry,
 ) {
     assert!(
-        hosted_procedure_body_for_function(module, ordinary_id, ordinary, context.commands())
-            .is_none()
+        hosted_procedure_body_for_function(
+            module,
+            ordinary_id,
+            ordinary,
+            context.commands().facts()
+        )
+        .is_none()
     );
 }
 
@@ -206,8 +235,13 @@ fn assert_wrong_kind(
     context: &tcl_registry::model::ContextRegistry,
 ) {
     assert!(
-        hosted_procedure_body_for_function(module, ordinary_id, ordinary, context.commands())
-            .is_none()
+        hosted_procedure_body_for_function(
+            module,
+            ordinary_id,
+            ordinary,
+            context.commands().facts()
+        )
+        .is_none()
     );
 }
 
@@ -218,7 +252,7 @@ fn assert_forged_event_label(
     context: &tcl_registry::model::ContextRegistry,
 ) {
     assert_eq!(
-        event_body_for_function(&unit.ir_module, id, forged, context.commands())
+        event_body_for_function(&unit.ir_module, id, forged, context.commands().facts())
             .unwrap()
             .event(),
         "HTTP_REQUEST"
@@ -236,7 +270,7 @@ fn assert_removed_body(
             module,
             ordinary_id,
             saved_procedure,
-            context.commands()
+            context.commands().facts()
         )
         .is_none()
     );
@@ -252,7 +286,7 @@ fn assert_foreign_registry_body(
             &unit.ir_module,
             ordinary_id,
             ordinary,
-            tcl_registry::default_registry()
+            tcl_registry::default_registry().facts()
         )
         .is_none()
     );
@@ -271,7 +305,8 @@ fn event_function_owner_uses_actual_body_identity_and_ignores_report_names() {
         .iter()
         .find(|(id, _)| unit.ir_module.irules_event_bodies.contains_key(id))
         .unwrap();
-    let event = event_body_for_function(&unit.ir_module, id, original, context.commands()).unwrap();
+    let event =
+        event_body_for_function(&unit.ir_module, id, original, context.commands().facts()).unwrap();
     assert_eq!(event.event(), "HTTP_REQUEST");
     let mut forged = original.clone();
     forged.name = "::when::RULE_INIT".into();
@@ -293,13 +328,18 @@ fn event_function_owner_uses_actual_body_identity_and_ignores_report_names() {
             &unit.ir_module,
             ordinary_id,
             &ordinary,
-            context.commands()
+            context.commands().facts()
         )
         .is_some()
     );
     assert!(
-        event_body_for_function(&unit.ir_module, ordinary_id, &ordinary, context.commands())
-            .is_none()
+        event_body_for_function(
+            &unit.ir_module,
+            ordinary_id,
+            &ordinary,
+            context.commands().facts()
+        )
+        .is_none()
     );
     let mut wrong_entry = unit.ir_module.clone();
     wrong_entry.source_entry.invocation_realm =
@@ -332,8 +372,13 @@ fn event_function_owner_uses_actual_body_identity_and_ignores_report_names() {
         .body_kind = tcl_compiler::ir::ProcedureBodyKind::Named;
     assert_wrong_kind(&wrong_kind, ordinary_id, &ordinary, &context);
     assert!(
-        hosted_procedure_body_for_function(&unit.ir_module, id, &ordinary, context.commands())
-            .is_none()
+        hosted_procedure_body_for_function(
+            &unit.ir_module,
+            id,
+            &ordinary,
+            context.commands().facts()
+        )
+        .is_none()
     );
     assert_foreign_registry_body(&unit, ordinary_id, &ordinary);
     ordinary.original_hosted_procedure_body = ordinary
@@ -344,13 +389,15 @@ fn event_function_owner_uses_actual_body_identity_and_ignores_report_names() {
             &unit.ir_module,
             ordinary_id,
             &ordinary,
-            context.commands()
+            context.commands().facts()
         )
         .is_none()
     );
     forged.irules_event_body = forged
         .irules_event_body
         .map(|event| std::sync::Arc::from(event.as_ref().clone()));
-    assert!(event_body_for_function(&unit.ir_module, id, &forged, context.commands()).is_none());
+    assert!(
+        event_body_for_function(&unit.ir_module, id, &forged, context.commands().facts()).is_none()
+    );
     assert_reissued_body_owners(&unit, id, original, &context, source);
 }

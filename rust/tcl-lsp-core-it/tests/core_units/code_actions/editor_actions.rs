@@ -134,7 +134,7 @@ fn package_actions(src: &str, range: LspRange) -> Vec<CodeAction> {
     let registry = tcl_registry::CommandRegistry::build_default();
     let mut analyser = Analyser::new();
     let analysis = analyser.analyse(src, "tcl9.0").clone();
-    package_require_actions(src, range, &registry, Some(&analysis), &[])
+    package_require_actions(src, range, registry.facts(), Some(&analysis), &[])
 }
 
 /// The titles of the package-require actions for `src` at `range`.
@@ -358,7 +358,7 @@ fn a_grouped_rewrite_is_one_action_with_every_edit() {
     let registry = tcl_registry::CommandRegistry::build_default();
     let pair: Vec<Finding> = tcl_compiler::optimiser::optimise_with_dialect(
         src,
-        &registry,
+        registry.facts(),
         Some(tcl_lsp_core::profile_for_dialect("tcl8.6")),
     )
     .into_iter()
@@ -565,12 +565,12 @@ fn check_actions_honour_disabled_codes() {
     let profile = tcl_dialect::DialectProfile::irules();
     let cu = CompilationUnit::build_for_with_config(
         src,
-        &registry,
+        registry.facts(),
         false,
         LexerConfig::for_dialect("f5-irules"),
     )
-    .with_interprocedural(&registry, Some(profile));
-    let checks = run_all_checks(&cu, &registry, Some(profile));
+    .with_interprocedural(registry.facts(), Some(profile));
+    let checks = run_all_checks(&cu, registry.facts(), Some(profile));
     let analysis = check_analysis(
         src,
         &registry,
@@ -606,8 +606,8 @@ fn check_actions_shimmer_noqa_suppress_honours_disabled_codes() {
 
     let registry = tcl_registry::CommandRegistry::build_default();
     let src = "set x hello\nincr x\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
-    let checks = run_all_checks(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
+    let checks = run_all_checks(&cu, registry.facts(), None);
     let analysis = check_analysis(
         src,
         &registry,
@@ -641,10 +641,10 @@ fn check_actions_shimmer_noqa_suppress_matches_indentation() {
 
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let src = "proc f {} {\n    set x [string repeat 1 2]\n    incr x\n}\n";
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let checks = run_all_checks(
         &cu,
-        registry,
+        registry.facts(),
         Some(tcl_dialect::DialectProfile::find("tcl8.6").unwrap()),
     );
     let analysis = check_analysis(
@@ -682,10 +682,10 @@ fn check_actions_skip_a_diagnostic_a_noqa_already_silences() {
 
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let src = "set x [string repeat 1 2]\n# noqa: S100\nincr x\n";
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let checks = run_all_checks(
         &cu,
-        registry,
+        registry.facts(),
         Some(tcl_dialect::DialectProfile::find("tcl8.6").unwrap()),
     );
     let analysis = check_analysis(
@@ -732,12 +732,12 @@ fn check_actions_surface_irule5002_flow_fix() {
     let profile = tcl_dialect::DialectProfile::irules();
     let cu = CompilationUnit::build_for_with_config(
         src,
-        registry,
+        registry.facts(),
         false,
         LexerConfig::for_dialect("f5-irules"),
     )
-    .with_interprocedural(registry, Some(profile));
-    let checks = run_all_checks(&cu, registry, Some(profile));
+    .with_interprocedural(registry.facts(), Some(profile));
+    let checks = run_all_checks(&cu, registry.facts(), Some(profile));
     let analysis = check_analysis(
         src,
         registry,
@@ -789,10 +789,10 @@ fn check_actions_surface_shimmer_noqa_suppress_action() {
 
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let src = "set x [string repeat 1 2]\nincr x\n";
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let checks = run_all_checks(
         &cu,
-        registry,
+        registry.facts(),
         Some(tcl_dialect::DialectProfile::find("tcl8.6").unwrap()),
     );
     let analysis = check_analysis(
@@ -1273,7 +1273,8 @@ fn package_require_offered_from_an_editor_supplied_diagnostic() {
         message: "Unknown command 'http::foo'".to_string(),
         range: at(0, 0),
     }];
-    let actions = package_require_actions(src, at(0, 2), &registry, Some(&analysis), &context);
+    let actions =
+        package_require_actions(src, at(0, 2), registry.facts(), Some(&analysis), &context);
     assert!(
         actions
             .iter()
@@ -1475,7 +1476,7 @@ fn tn_package_require_not_offered_without_an_analysis() {
     // falling back to scanning the text.
     let registry = tcl_registry::CommandRegistry::build_default();
     assert_eq!(
-        package_require_actions("http::foo\n", at(0, 2), &registry, None, &[]),
+        package_require_actions("http::foo\n", at(0, 2), registry.facts(), None, &[]),
         [] as [tcl_lsp_core::code_actions::CodeAction; 0]
     );
 }

@@ -28,7 +28,7 @@ use crate::ssa::{SsaIncomingSlotRead, SsaSourceView};
 use crate::var_escape::original_slots::OriginalDeclaredProcedureArgumentSlots;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// A proposed argument position in one authentic source declaration.
 /// This identity is independent of every reached physical SSA cell.
@@ -105,7 +105,7 @@ pub enum DeclaredArgumentDecision {
 struct ArgumentInputs<'a> {
     unit: &'a CompilationUnit,
     function: &'a crate::compilation_unit::FunctionUnit,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     declaration: &'a Arc<OriginalDeclaredProcedureArgumentSlots>,
     summary: Option<&'a ProcEscapeSummary>,
     propagated: &'a HashMap<(crate::ir::ProcedureId, usize), Option<TypeLattice>>,
@@ -117,7 +117,7 @@ struct ArgumentInputs<'a> {
 
 pub(super) fn collect(
     unit: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     selection: AotMetadataSelection,
     escape: &HashMap<tcl_core_types::BodyFrameId, ProcEscapeSummary>,
     propagated: &HashMap<(crate::ir::ProcedureId, usize), Option<TypeLattice>>,

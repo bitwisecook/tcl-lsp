@@ -28,6 +28,7 @@
 //! and taint (T100–T101) — and collects results into a flat list.
 
 use tcl_lexer::Span;
+use tcl_registry::facts::FactView;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::gvn::{
@@ -51,7 +52,6 @@ use crate::taint::{
     find_setter_constraint_warnings_for_module_function, is_irules_dialect,
 };
 use crate::uri_split::find_uri_split_suggestions;
-use tcl_registry::CommandRegistry;
 
 mod payload;
 #[cfg(test)]
@@ -115,7 +115,7 @@ impl DiagnosticSourceContext {
         }
     }
 
-    fn for_unit(cu: &CompilationUnit, registry: &CommandRegistry) -> Option<Self> {
+    fn for_unit(cu: &CompilationUnit, registry: FactView<'_>) -> Option<Self> {
         if cu.ir_module.registry_snapshot.as_ref()?.semantic_key()
             != registry.snapshot().semantic_key()
         {
@@ -372,7 +372,7 @@ impl Diagnostic {
 
     fn from_conditional_irule_source(
         unit: &CompilationUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         span: Span,
         code: DiagCode,
         message: &str,
@@ -500,7 +500,7 @@ pub struct CompilerCheckReport {
 #[must_use]
 pub fn run_all_checks(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Diagnostic> {
     run_all_checks_with_generic_patterns(cu, registry, dialect, None)
@@ -513,7 +513,7 @@ pub fn run_all_checks(
 #[must_use]
 pub fn run_all_checks_with_generic_patterns(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     generic_patterns: Option<&[String]>,
 ) -> Vec<Diagnostic> {
@@ -525,7 +525,7 @@ pub fn run_all_checks_with_generic_patterns(
 #[must_use]
 pub fn compiler_check_report_with_generic_patterns(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     generic_patterns: Option<&[String]>,
 ) -> CompilerCheckReport {
@@ -539,7 +539,7 @@ pub fn compiler_check_report_with_generic_patterns(
 #[must_use]
 pub fn run_all_checks_with_solved(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     solved: &crate::taint_interproc::InterprocTaintResult,
 ) -> Vec<Diagnostic> {
@@ -551,7 +551,7 @@ pub fn run_all_checks_with_solved(
 #[must_use]
 pub fn run_all_checks_with_solved_and_patterns(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     solved: &crate::taint_interproc::InterprocTaintResult,
     generic_patterns: Option<&[String]>,
@@ -564,7 +564,7 @@ pub fn run_all_checks_with_solved_and_patterns(
 #[must_use]
 pub fn compiler_check_report_with_solved_and_patterns(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     solved: &crate::taint_interproc::InterprocTaintResult,
     generic_patterns: Option<&[String]>,
@@ -623,7 +623,7 @@ pub fn compiler_check_report_with_solved_and_patterns(
 #[must_use]
 pub fn function_nontaint_checks<S: std::hash::BuildHasher>(
     fu: &FunctionUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     instance_vars: Option<&std::collections::HashSet<String, S>>,
 ) -> Vec<Diagnostic> {
@@ -662,7 +662,7 @@ pub fn function_nontaint_checks<S: std::hash::BuildHasher>(
 #[must_use]
 pub fn shimmer_family_checks<S: std::hash::BuildHasher>(
     fu: &FunctionUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     _dialect: Option<&'static tcl_dialect::DialectProfile>,
     instance_vars: Option<&std::collections::HashSet<String, S>>,
 ) -> Vec<Diagnostic> {
@@ -715,7 +715,7 @@ pub fn shimmer_family_checks<S: std::hash::BuildHasher>(
 /// arrives pre-solved), so the per-procedure cache does not memoise it.
 pub fn push_taint_and_module_checks(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     solved: &crate::taint_interproc::InterprocTaintResult,
     generic_patterns: Option<&[String]>,
@@ -810,7 +810,7 @@ pub fn push_taint_and_module_checks(
 
 fn push_conditional_source_representations(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     out: &mut Vec<Diagnostic>,
 ) {
     for warning in crate::shimmer::conditional_source_shimmer_warnings(cu, registry) {
@@ -828,7 +828,7 @@ fn push_conditional_source_representations(
 
 fn append_conditional_source_diagnostic(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     out: &mut Vec<Diagnostic>,
     mut diagnostic: Diagnostic,
 ) {
@@ -851,7 +851,7 @@ fn append_conditional_source_diagnostic(
 /// This retains provenance, independently of every diagnostic's fix permission.
 pub fn retain_diagnostic_source_context(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     diagnostics: &mut [Diagnostic],
 ) {
     // Implementation contract: naming.editor.original-diagnostic-edit-currency
@@ -897,7 +897,7 @@ pub fn retain_diagnostic_source_context(
 /// with a second, wider span.
 fn push_irules_flow_checks(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     generic_patterns: Option<&[String]>,
     out: &mut Vec<Diagnostic>,

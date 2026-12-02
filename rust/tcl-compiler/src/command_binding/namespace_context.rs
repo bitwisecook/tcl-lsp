@@ -416,7 +416,7 @@ impl super::SourceInvocationBinding {
     pub(crate) fn original_native_root_namespace_context(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<SourceNamespaceKey> {
         let advice = self.original_conditional_operand_layout_advice(tokens, registry)?;
         let metadata = advice

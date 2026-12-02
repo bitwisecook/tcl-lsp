@@ -191,7 +191,7 @@ fn run_wasm(engine: &Engine, src: &str) -> Result<WasmRun, String> {
             let profile = tcl_registry::model::resolve_environment("tcl9.0").unit_profile();
             let context = tcl_registry::model::ingress::context_for_profile(profile);
             let registry = context.commands();
-            let unit = CompilationUnit::build_for_profile(&src, registry, false, profile);
+            let unit = CompilationUnit::build_for_profile(&src, registry.facts(), false, profile);
             let admission = script_admission_plan(
                 &unit.ir_module.top_level,
                 NativeCompilationAdmissionScope::Script,
@@ -201,7 +201,7 @@ fn run_wasm(engine: &Engine, src: &str) -> Result<WasmRun, String> {
             }
             Ok(compile_wasm(
                 &unit,
-                registry,
+                registry.facts(),
                 WasmCompileOptions::hosted()
                     .for_eval_only_test_host()
                     .with_data_base(0),

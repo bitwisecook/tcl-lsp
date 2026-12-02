@@ -182,7 +182,7 @@ impl<'a> DiffDocument<'a> {
             let unit = CompilationUnit::build_with_analysis_input(
                 source,
                 UnitBuildOptions {
-                    registry,
+                    registry: registry.facts(),
                     defer_top_level: false,
                     config,
                     dialect: Some(profile),
@@ -192,9 +192,9 @@ impl<'a> DiffDocument<'a> {
                 None,
                 input,
             )
-            .with_interprocedural(registry, Some(profile))
-            .with_retained_memory_ssa(registry)
-            .with_retained_deep_semantic_analysis(registry);
+            .with_interprocedural(registry.facts(), Some(profile))
+            .with_retained_memory_ssa(registry.facts())
+            .with_retained_deep_semantic_analysis(registry.facts());
             tcl_explorer::ExplorerResult {
                 source: source.to_owned(),
                 dialect: profile.name.to_owned(),
@@ -752,7 +752,7 @@ mod tests {
         );
         assert_eq!(document.analysis.resolved_input.as_ref(), Some(&input));
         let metadata = tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(
-            &registry,
+            registry.facts(),
             &explorer.unit.ir_module,
         )
         .unwrap();

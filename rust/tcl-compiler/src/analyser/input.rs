@@ -236,8 +236,8 @@ pub(crate) fn same_context_generation(
     Arc::ptr_eq(left, right)
         || (left.context() == right.context()
             && (Arc::ptr_eq(left.commands(), right.commands())
-                || left.commands().snapshot().semantic_key()
-                    == right.commands().snapshot().semantic_key()))
+                || left.commands().facts().snapshot().semantic_key()
+                    == right.commands().facts().snapshot().semantic_key()))
 }
 
 impl ResolvedAnalysisInput {

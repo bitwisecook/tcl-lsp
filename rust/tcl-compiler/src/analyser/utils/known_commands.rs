@@ -19,7 +19,7 @@
 //! The known-command universe recovery consults, and whether an earlier `proc` shadows a call.
 
 use std::collections::{HashMap, HashSet};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Build the "known command" name universe consulted by unclosed-delimiter
 /// recovery: the segmenter's scan-to-next heuristic
@@ -54,7 +54,7 @@ use tcl_registry::CommandRegistry;
 #[must_use]
 pub fn recovery_known_commands(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     extra: &SharedNameSet,
     config: tcl_lexer::LexerConfig,
 ) -> RecoveryKnownCommands {

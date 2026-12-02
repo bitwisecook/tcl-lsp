@@ -69,7 +69,7 @@ fn with_receipt<R>(params: &[&str], body: &str, scan: impl FnOnce(TraitScanEnv<'
     let identities = tcl_compiler::realm::document_realm_bindings(
         &source,
         tcl_dialect::DialectProfile::find("tcl9.0").unwrap(),
-        &registry,
+        registry.facts(),
     );
     let command = segment_commands_with_offset_and_config(&source, 0, LexerConfig::default())
         .pop()
@@ -79,7 +79,7 @@ fn with_receipt<R>(params: &[&str], body: &str, scan: impl FnOnce(TraitScanEnv<'
         .unwrap();
     assert_eq!(script.text.try_text().unwrap(), body);
     scan(TraitScanEnv {
-        surface: DocumentCommandSurface::new(&registry, None),
+        surface: DocumentCommandSurface::new(registry.facts(), None),
         config: LexerConfig::default(),
         identities: &identities,
         executed_source: Some(script),
@@ -584,7 +584,7 @@ fn empty_body_returns_empty_map() {
 /// no document binding facts — what a bare-body unit test scans under.
 fn env_for(registry: &CommandRegistry, config: LexerConfig) -> TraitScanEnv<'_> {
     TraitScanEnv {
-        surface: DocumentCommandSurface::new(registry, None),
+        surface: DocumentCommandSurface::new(registry.facts(), None),
         config,
         executed_source: None,
         original_logical_body: None,
@@ -595,7 +595,7 @@ fn env_for(registry: &CommandRegistry, config: LexerConfig) -> TraitScanEnv<'_> 
                 tcl_compiler::realm::document_realm_bindings(
                     "",
                     tcl_dialect::DialectProfile::find("tcl9.0").expect("test native core"),
-                    tcl_registry::default_registry(),
+                    tcl_registry::default_registry().facts(),
                 )
             }))
         },

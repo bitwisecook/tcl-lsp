@@ -133,10 +133,10 @@ fn a_noqa_reaches_every_line_of_the_command_it_precedes() {
     let mut policy = PolicyBuilder::new().build();
     policy.optimiser = OptimiserPolicy::all_on();
     let marked = "# noqa: O101\nproc p {} {\n    return [expr {1 + 2}]\n}\nputs [p]\n";
-    let out = optimise_under_policy(marked, &registry, Some(&input), 1, &policy);
+    let out = optimise_under_policy(marked, registry.facts(), Some(&input), 1, &policy);
     assert!(out.text.contains("return [expr {1 + 2}]"), "{}", out.text);
     let plain = "proc p {} {\n    return [expr {1 + 2}]\n}\nputs [p]\n";
-    let out = optimise_under_policy(plain, &registry, Some(&input), 1, &policy);
+    let out = optimise_under_policy(plain, registry.facts(), Some(&input), 1, &policy);
     assert!(out.text.contains("return 3"), "{}", out.text);
 }
 
@@ -165,7 +165,7 @@ fn an_unavailable_overlay_is_not_a_successfully_empty_report() {
             source,
             file_path: None,
             dialect: tcl9(),
-            registry,
+            registry: registry.facts(),
             pack_overlay: u64::MAX,
             external_call_sites: None,
             script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
@@ -199,7 +199,7 @@ fn an_unavailable_overlay_is_not_a_successfully_empty_report() {
             source: "",
             file_path: None,
             dialect: tcl9(),
-            registry,
+            registry: registry.facts(),
             pack_overlay: 0,
             external_call_sites: None,
             script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
@@ -225,7 +225,7 @@ fn o127_optimise_under_policy_never_applies_half_a_group() {
     let mut policy = PolicyBuilder::new().build();
     policy.optimiser = OptimiserPolicy::all_on();
     let marked = "proc p {y} {\n    set x [llength $y]\n    # noqa\n    puts $x\n}\n";
-    let out = optimise_under_policy(marked, &registry, Some(&input), 1, &policy);
+    let out = optimise_under_policy(marked, registry.facts(), Some(&input), 1, &policy);
     assert!(out.text.contains("set x [llength $y]"), "{}", out.text);
     assert!(
         !out.applied.iter().any(|o| o.code == DiagCode::O127),
@@ -234,7 +234,7 @@ fn o127_optimise_under_policy_never_applies_half_a_group() {
     );
     // Positive control: without the directive the pair applies whole.
     let plain = "proc p {y} {\n    set x [llength $y]\n    puts $x\n}\n";
-    let out = optimise_under_policy(plain, &registry, Some(&input), 1, &policy);
+    let out = optimise_under_policy(plain, registry.facts(), Some(&input), 1, &policy);
     assert_eq!(
         out.applied
             .iter()
@@ -255,7 +255,7 @@ fn optimise_under_policy_never_applies_half_a_group() {
     let mut policy = PolicyBuilder::new().build();
     policy.optimiser = OptimiserPolicy::all_on();
     let marked = "proc f {flag} {set x 1; if {$flag} {\n# noqa: O125\nputs $x} else {puts no}}\n";
-    let out = optimise_under_policy(marked, registry, Some(&input), 1, &policy);
+    let out = optimise_under_policy(marked, registry.facts(), Some(&input), 1, &policy);
     assert!(out.text.contains("set x 1"), "{}", out.text);
     assert!(
         !out.applied.iter().any(|o| o.code == DiagCode::O125),
@@ -264,7 +264,7 @@ fn optimise_under_policy_never_applies_half_a_group() {
     );
     // Positive control: without the directive the pair applies whole.
     let plain = "proc f {flag} {set x 1; if {$flag} {\nputs $x} else {puts no}}\n";
-    let out = optimise_under_policy(plain, registry, Some(&input), 1, &policy);
+    let out = optimise_under_policy(plain, registry.facts(), Some(&input), 1, &policy);
     assert_eq!(
         out.applied
             .iter()
@@ -284,12 +284,12 @@ fn optimise_under_policy_skips_a_rewrite_a_directive_silences() {
     let mut policy = PolicyBuilder::new().build();
     policy.optimiser = OptimiserPolicy::all_on();
     let plain = "set x [expr {1 + 2}]\n";
-    let folded = optimise_under_policy(plain, &registry, Some(&input), 1, &policy);
+    let folded = optimise_under_policy(plain, registry.facts(), Some(&input), 1, &policy);
     assert!(folded.text.contains("set x 3"), "{}", folded.text);
     assert!(folded.applied.iter().any(|o| o.code == DiagCode::O101));
 
     let marked = "# noqa: O101\nset x [expr {1 + 2}]\n";
-    let kept = optimise_under_policy(marked, &registry, Some(&input), 1, &policy);
+    let kept = optimise_under_policy(marked, registry.facts(), Some(&input), 1, &policy);
     assert_eq!(
         kept.text, marked,
         "a `# noqa` on the command keeps the rewrite off"
@@ -300,12 +300,12 @@ fn optimise_under_policy_skips_a_rewrite_a_directive_silences() {
     );
 
     let whole = "# tcl-lsp: disable=*\nset x [expr {1 + 2}]\n";
-    let untouched = optimise_under_policy(whole, &registry, Some(&input), 5, &policy);
+    let untouched = optimise_under_policy(whole, registry.facts(), Some(&input), 5, &policy);
     assert_eq!(untouched.text, whole);
 
     let mut off = policy.clone();
     off.optimiser.enabled = false;
-    let switched = optimise_under_policy(plain, &registry, Some(&input), 5, &off);
+    let switched = optimise_under_policy(plain, registry.facts(), Some(&input), 5, &off);
     assert_eq!(switched.text, plain, "the master switch reaches a rewrite");
 }
 
@@ -327,7 +327,7 @@ fn original_standalone_candidates_keep_the_shared_unit_and_source_currency() {
             source,
             file_path: Some("original-candidates.tcl"),
             dialect: profile,
-            registry: &registry,
+            registry: registry.facts(),
             pack_overlay: 0,
             external_call_sites: None,
             script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
@@ -392,7 +392,7 @@ fn original_standalone_candidates_refuse_current_foreign_availability_config_and
             source,
             file_path: None,
             dialect: profile,
-            registry: &registry,
+            registry: registry.facts(),
             pack_overlay: 0,
             external_call_sites: None,
             script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
@@ -473,7 +473,7 @@ fn standalone_findings_keep_actual_file_boundary_for_directives_and_unit() {
                 source,
                 file_path: Some("boundary.tcl"),
                 dialect: profile,
-                registry: &registry,
+                registry: registry.facts(),
                 pack_overlay: 0,
                 external_call_sites: None,
                 script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
@@ -525,7 +525,7 @@ fn standalone_optimiser_group_keeps_actual_producer_settings() {
             source,
             file_path: Some("settings.tcl"),
             dialect: profile,
-            registry: &registry,
+            registry: registry.facts(),
             pack_overlay: 0,
             external_call_sites: None,
             script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
@@ -581,9 +581,10 @@ fn standalone_optimiser_keeps_the_supplied_leading_bom_policy_for_directives() {
         },
     );
 
-    let suppressed = optimise_under_policy(source, &registry, Some(&skipped_bom), 1, &policy);
+    let suppressed =
+        optimise_under_policy(source, registry.facts(), Some(&skipped_bom), 1, &policy);
     assert_eq!(suppressed.text, source);
-    let applied = optimise_under_policy(source, &registry, Some(&content_bom), 1, &policy);
+    let applied = optimise_under_policy(source, registry.facts(), Some(&content_bom), 1, &policy);
     assert!(applied.text.contains("set x 3"), "{}", applied.text);
 }
 
@@ -596,7 +597,7 @@ fn standalone_optimiser_refuses_missing_or_foreign_analysis_context() {
     let mut policy = PolicyBuilder::new().build();
     policy.optimiser = OptimiserPolicy::all_on();
 
-    let missing = optimise_under_policy(source, &registry, None, 3, &policy);
+    let missing = optimise_under_policy(source, registry.facts(), None, 3, &policy);
     assert_eq!(missing.text, source);
     assert_eq!(
         missing.applied,
@@ -611,7 +612,7 @@ fn standalone_optimiser_refuses_missing_or_foreign_analysis_context() {
         name: "luna_foreign_generation_marker",
         ..tcl_registry::CommandSpec::DEFAULT
     });
-    let refused = optimise_under_policy(source, &foreign_registry, Some(&input), 3, &policy);
+    let refused = optimise_under_policy(source, foreign_registry.facts(), Some(&input), 3, &policy);
     assert_eq!(refused.text, source);
     assert_eq!(
         refused.applied,
@@ -632,7 +633,8 @@ fn supplied_policy_rewrites_keep_actual_source_config_and_refresh_directives() {
     let analysis = supplied_source_analysis(source, context);
     let mut policy = PolicyBuilder::new().build();
     policy.optimiser = OptimiserPolicy::all_on();
-    let result = optimise_under_policy_from_analysis(source, &registry, &analysis, 3, &policy);
+    let result =
+        optimise_under_policy_from_analysis(source, registry.facts(), &analysis, 3, &policy);
     let rewrite = result
         .applied
         .iter()
@@ -658,12 +660,18 @@ fn supplied_policy_rewrites_keep_actual_source_config_and_refresh_directives() {
     let marked_analysis = Analyser::new()
         .with_resolved_input(analysis.resolved_input.as_ref().unwrap().clone())
         .analyse(&marked, "tcl");
-    let kept =
-        optimise_under_policy_from_analysis(&marked, &registry, &marked_analysis, 3, &policy);
+    let kept = optimise_under_policy_from_analysis(
+        &marked,
+        registry.facts(),
+        &marked_analysis,
+        3,
+        &policy,
+    );
     assert_eq!(kept.text, marked);
     assert!(kept.applied.iter().all(|row| row.code != DiagCode::O100));
     assert_eq!(
-        optimise_under_policy_from_analysis(&marked, &registry, &analysis, 3, &policy).applied,
+        optimise_under_policy_from_analysis(&marked, registry.facts(), &analysis, 3, &policy)
+            .applied,
         [] as [tcl_compiler::optimiser::Optimisation; 0]
     );
 }
@@ -680,7 +688,8 @@ fn supplied_policy_rewrites_refuse_missing_unavailable_stale_and_foreign_input()
     let mut policy = PolicyBuilder::new().build();
     policy.optimiser = OptimiserPolicy::all_on();
     assert_ne!(
-        optimise_under_policy_from_analysis(source, &registry, &analysis, 3, &policy).applied,
+        optimise_under_policy_from_analysis(source, registry.facts(), &analysis, 3, &policy)
+            .applied,
         [] as [tcl_compiler::optimiser::Optimisation; 0]
     );
     let mut missing = analysis.clone();
@@ -699,7 +708,8 @@ fn supplied_policy_rewrites_refuse_missing_unavailable_stale_and_foreign_input()
     )
     .resolved_input;
     for refused in vec![missing, unavailable, stale, foreign].into_boxed_slice() {
-        let result = optimise_under_policy_from_analysis(source, &registry, &refused, 3, &policy);
+        let result =
+            optimise_under_policy_from_analysis(source, registry.facts(), &refused, 3, &policy);
         assert_eq!(result.text, source);
         assert_eq!(
             result.applied,

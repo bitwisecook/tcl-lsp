@@ -140,6 +140,7 @@ impl Analyser {
         let generation = self.analysis_context();
         generation
             .commands()
+            .facts()
             .get(cmd_name)
             .is_some_and(|spec| !generation.context().spec_available(spec))
     }

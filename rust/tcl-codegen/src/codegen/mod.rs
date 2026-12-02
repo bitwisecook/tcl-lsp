@@ -63,9 +63,9 @@ pub use tcl_bytecode::*;
 pub use tcl_bytecode::{format, layout};
 
 use std::collections::{BTreeSet, HashMap};
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::Span;
-use tcl_registry::CommandRegistry;
 
 mod error_info;
 mod release_evaluation;
@@ -305,7 +305,7 @@ pub struct CodegenCtx<'r> {
     /// Tk, EDA) drive codegen-hook resolution. Borrowed for the
     /// lifetime of the context — codegen runs synchronously and the
     /// caller already holds the registry that lowering used.
-    pub registry: &'r CommandRegistry,
+    pub registry: FactView<'r>,
     /// Rooted constructed namespace in which command heads emitted directly
     /// by codegen resolve. IR-carried bindings retain their own source-site
     /// namespace and are never rewritten to this value.
@@ -496,7 +496,7 @@ impl<'r> CodegenCtx<'r> {
     /// hooks (`try_bytecoded`); pass the same instance the lowering
     /// pass used so dialect-loaded specs are visible.
     #[must_use]
-    pub fn new(is_proc: bool, params: &[&str], registry: &'r CommandRegistry) -> Self {
+    pub fn new(is_proc: bool, params: &[&str], registry: FactView<'r>) -> Self {
         let compiled_variable_protocol = Some(
             tcl_syntax::naming::NativeCompiledVariableProtocol::authored_tcl(
                 tcl_dialect::TclVersion::V9_0,
@@ -597,7 +597,7 @@ impl<'r> CodegenCtx<'r> {
     pub fn with_native_parameters(
         is_proc: bool,
         params: &[tcl_runtime_api::NameBytes],
-        registry: &'r CommandRegistry,
+        registry: FactView<'r>,
     ) -> Self {
         let mut context = Self::new(is_proc, &[], registry);
         context.lvt = LocalVarTable::from_native_names(params);

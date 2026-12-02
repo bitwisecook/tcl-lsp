@@ -21,8 +21,8 @@
 use super::Lowerer;
 use crate::ir::{CommandBindingSite, CommandTokens, Statement};
 use crate::lowering_hooks::{LoweringCommand, ResolvedLowering};
-use tcl_registry::CommandRegistry;
 use tcl_registry::events::IrulesExecutionContext;
+use tcl_registry::facts::FactView;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_source::segment::SegmentedCommand;
 
@@ -32,7 +32,7 @@ mod structured_hooks;
 
 #[inline(never)]
 pub(super) fn resolved_top_level_priority(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     args: &[Option<String>],
 ) -> Option<u16> {

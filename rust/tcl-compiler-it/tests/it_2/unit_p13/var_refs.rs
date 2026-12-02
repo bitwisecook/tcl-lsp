@@ -34,7 +34,7 @@ fn a_braced_variable_name_does_not_substitute_its_index_text() {
     let registry = default_registry();
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
     assert_eq!(
-        scanner.scan_word("${a($k)}", &registry),
+        scanner.scan_word("${a($k)}", registry.facts()),
         BTreeSet::from(["a".to_owned()])
     );
 }
@@ -63,10 +63,10 @@ fn cache_eviction() {
     // The cache is transparent: an evicted word scans to the same result.
     let reg = default_registry();
     let mut scanner = VarReferenceScanner::with_cache_size(VarScanOptions::default(), 2);
-    let first = scanner.scan_word("$a", &reg);
-    scanner.scan_word("$b", &reg);
-    scanner.scan_word("$c", &reg); // evicts $a
-    assert_eq!(scanner.scan_word("$a", &reg), first);
+    let first = scanner.scan_word("$a", reg.facts());
+    scanner.scan_word("$b", reg.facts());
+    scanner.scan_word("$c", reg.facts()); // evicts $a
+    assert_eq!(scanner.scan_word("$a", reg.facts()), first);
 }
 
 #[test]
@@ -74,8 +74,8 @@ fn cache_works() {
     crate::install_surfaces();
     let reg = default_registry();
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
-    let vars1 = scanner.scan_word("$cached_var", &reg);
-    let vars2 = scanner.scan_word("$cached_var", &reg);
+    let vars1 = scanner.scan_word("$cached_var", reg.facts());
+    let vars2 = scanner.scan_word("$cached_var", reg.facts());
     assert_eq!(vars1, vars2);
 }
 
@@ -85,9 +85,9 @@ fn clear_cache() {
     // Clearing the cache does not change what a word scans to.
     let reg = default_registry();
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
-    let before = scanner.scan_word("$x", &reg);
+    let before = scanner.scan_word("$x", reg.facts());
     scanner.clear_cache();
-    assert_eq!(scanner.scan_word("$x", &reg), before);
+    assert_eq!(scanner.scan_word("$x", reg.facts()), before);
 }
 
 #[test]
@@ -95,7 +95,7 @@ fn empty_input() {
     crate::install_surfaces();
     let reg = default_registry();
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
-    let vars = scanner.scan_word("", &reg);
+    let vars = scanner.scan_word("", reg.facts());
     assert_eq!(vars.len(), 0);
 }
 
@@ -108,7 +108,7 @@ fn index_words_do_not_infer_receiver_roles_from_a_written_head() {
         ..VarScanOptions::default()
     });
     assert_eq!(
-        scanner.scan_word("$a([set k])", &registry),
+        scanner.scan_word("$a([set k])", registry.facts()),
         BTreeSet::from(["a".to_owned()])
     );
 }
@@ -119,12 +119,16 @@ fn lexical_and_standalone_role_results_have_distinct_cache_entries() {
     let registry = default_registry();
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
     assert_eq!(
-        scanner.scan_standalone_word("[set {}]", &registry),
+        scanner.scan_standalone_word("[set {}]", registry.facts()),
         BTreeSet::from([String::new()])
     );
-    assert!(scanner.scan_lexical_word("[set {}]", &registry).is_empty());
+    assert!(
+        scanner
+            .scan_lexical_word("[set {}]", registry.facts())
+            .is_empty()
+    );
     assert_eq!(
-        scanner.scan_standalone_word("[set {}]", &registry),
+        scanner.scan_standalone_word("[set {}]", registry.facts()),
         BTreeSet::from([String::new()])
     );
 }
@@ -134,7 +138,7 @@ fn no_vars() {
     crate::install_surfaces();
     let reg = default_registry();
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
-    let vars = scanner.scan_word("hello world", &reg);
+    let vars = scanner.scan_word("hello world", reg.facts());
     assert_eq!(vars.len(), 0);
 }
 
@@ -148,11 +152,11 @@ fn original_array_index_components_include_nested_variable_reads() {
             LexerConfig::for_dialect(dialect),
         );
         assert_eq!(
-            scanner.scan_word("$a($b($k))", &registry),
+            scanner.scan_word("$a($b($k))", registry.facts()),
             BTreeSet::from(["a".to_owned(), "b".to_owned(), "k".to_owned()])
         );
         assert_eq!(
-            scanner.scan_word("$a([pick $k])", &registry),
+            scanner.scan_word("$a([pick $k])", registry.facts()),
             BTreeSet::from(["a".to_owned(), "k".to_owned()])
         );
     }
@@ -164,10 +168,10 @@ fn original_empty_variable_names_remain_present_reads() {
     let registry = default_registry();
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
     assert_eq!(
-        scanner.scan_word("${}", &registry),
+        scanner.scan_word("${}", registry.facts()),
         BTreeSet::from([String::new()])
     );
-    assert!(scanner.scan_word("literal", &registry).is_empty());
+    assert!(scanner.scan_word("literal", registry.facts()).is_empty());
 }
 
 #[test]
@@ -175,7 +179,7 @@ fn scan_array_var() {
     crate::install_surfaces();
     let reg = default_registry();
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
-    let vars = scanner.scan_word("$arr(idx)", &reg);
+    let vars = scanner.scan_word("$arr(idx)", reg.facts());
     assert!(vars.contains("arr"), "should find array base name");
 }
 
@@ -184,7 +188,7 @@ fn scan_braced_var() {
     crate::install_surfaces();
     let reg = default_registry();
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
-    let vars = scanner.scan_word("${name}", &reg);
+    let vars = scanner.scan_word("${name}", reg.facts());
     assert!(vars.contains("name"), "should find ${{name}}");
 }
 
@@ -194,7 +198,7 @@ fn scan_multiple_vars() {
     let reg = default_registry();
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
     // Use unbraced expression so $a and $b are tokenised as VAR.
-    let vars = scanner.scan_script("set result [expr $a + $b]", &reg);
+    let vars = scanner.scan_script("set result [expr $a + $b]", reg.facts());
     assert!(vars.contains("a"), "should find $a; got {vars:?}");
     assert!(vars.contains("b"), "should find $b; got {vars:?}");
 }
@@ -210,7 +214,7 @@ fn scan_no_recurse() {
         element_qualified: false,
     });
     // With recursion off, $inner inside [cmd $inner] should NOT be found.
-    let vars = scanner.scan_word("[set x $inner]", &reg);
+    let vars = scanner.scan_word("[set x $inner]", reg.facts());
     assert!(
         !vars.contains("inner"),
         "should not recurse into cmd substitution"
@@ -228,7 +232,7 @@ fn scan_script_keeps_brace_quoting_in_a_genuine_script_body_issue_1024() {
     // — unsubstituted.
     let reg = default_registry();
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
-    let vars = scanner.scan_script("set literal {$x}", &reg);
+    let vars = scanner.scan_script("set literal {$x}", reg.facts());
     assert!(
         !vars.contains("x"),
         "a script body's brace-quoted {{$x}} must stay literal; got {vars:?}"
@@ -242,7 +246,7 @@ fn scan_script_still_finds_a_bare_substitution_in_a_script_body_issue_1024() {
     // stop `scan_script` seeing ordinary substitutions.
     let reg = default_registry();
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
-    let vars = scanner.scan_script("set copy $x\nputs [foo $y]", &reg);
+    let vars = scanner.scan_script("set copy $x\nputs [foo $y]", reg.facts());
     assert!(vars.contains("x"), "should find bare $x; got {vars:?}");
     assert!(
         vars.contains("y"),
@@ -255,7 +259,7 @@ fn scan_simple_var() {
     crate::install_surfaces();
     let reg = default_registry();
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
-    let vars = scanner.scan_word("$x", &reg);
+    let vars = scanner.scan_word("$x", reg.facts());
     assert!(vars.contains("x"), "should find $x; got {vars:?}");
 }
 
@@ -269,7 +273,7 @@ fn scan_with_recurse() {
         include_reads_before_write: false,
         element_qualified: false,
     });
-    let vars = scanner.scan_word("[set x $inner]", &reg);
+    let vars = scanner.scan_word("[set x $inner]", reg.facts());
     assert!(
         vars.contains("inner"),
         "should recurse into cmd substitution"
@@ -284,8 +288,8 @@ fn scan_word_and_scan_script_cache_the_same_text_separately_issue_1024() {
     // other.
     let reg = default_registry();
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
-    let as_word = scanner.scan_word("set literal {$x}", &reg);
-    let as_script = scanner.scan_script("set literal {$x}", &reg);
+    let as_word = scanner.scan_word("set literal {$x}", reg.facts());
+    let as_script = scanner.scan_script("set literal {$x}", reg.facts());
     assert!(
         as_word.contains("x"),
         "value-body mode substitutes {{$x}}; got {as_word:?}"
@@ -296,8 +300,8 @@ fn scan_word_and_scan_script_cache_the_same_text_separately_issue_1024() {
     );
     // And the reverse order, on a fresh scanner.
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
-    let as_script = scanner.scan_script("set literal {$x}", &reg);
-    let as_word = scanner.scan_word("set literal {$x}", &reg);
+    let as_script = scanner.scan_script("set literal {$x}", reg.facts());
+    let as_word = scanner.scan_word("set literal {$x}", reg.facts());
     assert!(!as_script.contains("x"), "got {as_script:?}");
     assert!(as_word.contains("x"), "got {as_word:?}");
 }
@@ -310,7 +314,7 @@ fn scan_word_finds_a_var_inside_braces_within_a_value_body() {
     // non-substituting brace-quoted word.
     let reg = default_registry();
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
-    let vars = scanner.scan_word("prefix {$a} suffix $b $c", &reg);
+    let vars = scanner.scan_word("prefix {$a} suffix $b $c", reg.facts());
     assert!(
         vars.contains("a"),
         "should find $a inside {{$a}}; got {vars:?}"
@@ -336,7 +340,7 @@ fn scan_word_keeps_brace_quoting_inside_a_nested_command_substitutions_own_words
     // `bar` itself is never read).
     let reg = default_registry();
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
-    let vars = scanner.scan_word("[foo {$bar} baz]", &reg);
+    let vars = scanner.scan_word("[foo {$bar} baz]", reg.facts());
     assert!(
         !vars.contains("bar"),
         "a nested command's own {{$bar}} argument must stay literal; got {vars:?}"
@@ -351,7 +355,7 @@ fn scan_word_still_recurses_a_nested_command_substitution_inside_a_value_body() 
     // post"` reads `x`).
     let reg = default_registry();
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
-    let vars = scanner.scan_word("pre [bar $x] post", &reg);
+    let vars = scanner.scan_word("pre [bar $x] post", reg.facts());
     assert!(
         vars.contains("x"),
         "should recurse into the nested [bar $x]; got {vars:?}"

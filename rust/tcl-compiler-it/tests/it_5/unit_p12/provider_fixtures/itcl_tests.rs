@@ -38,7 +38,7 @@ fn bindings_for(source: &str, selected: bool, environment: &str) -> SourceComman
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        registry,
+        registry.facts(),
         entry.options(),
     )
 }
@@ -53,7 +53,7 @@ fn itcl_recipe_retains_each_audited_native_engine_and_installed_roster() {
         let analysis = bindings_for(source, true, environment);
         let call = analysis.invocation_at_source("C", offset);
         assert_eq!(
-            call.nominal_definition_name_result(registry),
+            call.nominal_definition_name_result(registry.facts()),
             Some(tcl_registry::definer::DefinitionDispatcher::ItclClass),
             "{environment}"
         );
@@ -70,7 +70,7 @@ fn itcl_recipe_retains_each_audited_native_engine_and_installed_roster() {
         assert!(
             bindings_for(source, false, environment)
                 .invocation_at_source("C", offset)
-                .nominal_definition_name_result(registry)
+                .nominal_definition_name_result(registry.facts())
                 .is_none()
         );
     }
@@ -104,7 +104,7 @@ fn native_itcl_installs_its_own_dispatcher_without_object_class_proofs() {
             "{source}"
         );
         assert_eq!(
-            call.nominal_definition_name_result(registry),
+            call.nominal_definition_name_result(registry.facts()),
             Some(DefinitionDispatcher::ItclClass),
             "{source}"
         );
@@ -137,7 +137,7 @@ fn itcl_dispatcher_requires_loaded_attested_provider_and_current_dependencies() 
         assert!(
             bindings
                 .invocation_at_source("C", offset)
-                .nominal_definition_name_result(registry)
+                .nominal_definition_name_result(registry.facts())
                 .is_none(),
             "{source}"
         );
@@ -161,7 +161,7 @@ fn itcl_private_execution_observers_and_unbounded_definitions_decline_installati
         assert!(
             bindings
                 .invocation_at_source("C", offset)
-                .nominal_definition_name_result(registry)
+                .nominal_definition_name_result(registry.facts())
                 .is_none(),
             "{source}"
         );
@@ -177,5 +177,8 @@ fn itcl_qualified_class_proc_slot_is_separate_from_instance_name_dispatch() {
     let call = bindings.invocation_at_source("N::C::ping", offset);
     assert!(call.proved_target().is_some(), "{call:?}");
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    assert!(call.nominal_definition_name_result(registry).is_none());
+    assert!(
+        call.nominal_definition_name_result(registry.facts())
+            .is_none()
+    );
 }

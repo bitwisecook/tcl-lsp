@@ -29,7 +29,7 @@ pub(crate) fn compile(
     target: NativeSubstitutionTarget<'_>,
     profile: &'static tcl_dialect::DialectProfile,
     entry: NativeSubstitutionCompilationEntry<'_>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Result<tcl_bytecode::ModuleAsm, CompileError> {
     let snapshot = entry.snapshot();
     if target.source.channel() != tcl_lexer::SourceChannel::NativeValue

@@ -41,7 +41,7 @@ fn kinds(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<u32> {
-    full(src, dialect, registry)
+    full(src, dialect, registry.facts())
         .data
         .chunks(5)
         .map(|c| c[3])
@@ -53,7 +53,7 @@ fn decode(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<(u32, u32, u32)> {
-    let st = full(src, dialect, registry);
+    let st = full(src, dialect, registry.facts());
     let mut line = 0u32;
     let mut col = 0u32;
     let mut out = Vec::new();
@@ -75,7 +75,7 @@ fn decode_full(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<(u32, u32, u32, u32, u32)> {
-    let st = full(src, dialect, registry);
+    let st = full(src, dialect, registry.facts());
     let mut line = 0u32;
     let mut col = 0u32;
     let mut out = Vec::new();
@@ -93,7 +93,7 @@ fn decode_full(
 }
 
 fn decode_words(src: &str, registry: &CommandRegistry) -> Vec<(u32, u32, u32, u32, String)> {
-    let st = full(src, tcl(), registry);
+    let st = full(src, tcl(), registry.facts());
     let lines: Vec<&str> = src.split('\n').collect();
     let mut line = 0u32;
     let mut col = 0u32;
@@ -248,7 +248,7 @@ fn builtin_name_as_bareword_arg_is_string() {
 #[test]
 fn variables_classified_as_variable() {
     super::super::install_surfaces();
-    let s = full("set $x 1\n", tcl(), &reg());
+    let s = full("set $x 1\n", tcl(), reg().facts());
     // The `$x` token kind should be Variable.
     let kinds: Vec<u32> = s.data.chunks(5).map(|c| c[3]).collect();
     assert!(

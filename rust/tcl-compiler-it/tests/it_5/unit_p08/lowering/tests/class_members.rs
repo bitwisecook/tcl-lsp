@@ -34,7 +34,7 @@ fn extracts_oo_class_methods() {
                    \x20   method bump {} { incr n }\n\
                    \x20   method get {} { return $n }\n\
                    }\n";
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     let mut keys: Vec<String> = m
         .methods
         .values()
@@ -96,7 +96,7 @@ fn lowers_oo_configurable_class_body() {
                    \x20   property node\n\
                    \x20   method describe {} { return [my configure -node] }\n\
                    }\n";
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     assert!(
         m.methods
             .values()
@@ -127,7 +127,7 @@ fn extracts_oo_define_methods_and_namespaced_class() {
                    oo::define ::app::Widget {\n\
                    \x20   method hide {} { return done }\n\
                    }\n";
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     assert!(
         m.methods
             .values()
@@ -158,7 +158,7 @@ fn objdefine_bodies_produce_per_object_method_units() {
                    \x20   variable z\n\
                    \x20   method probe {} { return $z }\n\
                    }\n";
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     let unit = m
         .methods
         .unique_display("::@objdefine@::k::probe")
@@ -188,7 +188,7 @@ fn objdefine_variables_stay_out_of_the_class_union() {
                    }\n\
                    set k [C new]\n\
                    oo::objdefine $k { variable z }\n";
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     let class_m = fixture_method(&m.methods, "::C::m").expect("unique retained fixture method");
     assert!(
         !class_m.instance_vars.contains("z"),
@@ -209,7 +209,7 @@ fn snit_type_bodies_produce_method_units() {
                    \x20   method bark {} { return \"$name barks\" }\n\
                    \x20   typemethod count {} { return 0 }\n\
                    }\n";
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     let bark = m.methods.unique_display("::Dog::bark").map_or_else(
         || panic!("methods: {:?}", m.methods.keys().collect::<Vec<_>>()),
         |(_, method)| method,
@@ -249,7 +249,7 @@ fn snit_widget_bodies_see_win_and_hull() {
     let src = "snit::widget MyBar {\n\
                    \x20   method redraw {} { return $win }\n\
                    }\n";
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     let redraw = m.methods.unique_display("::MyBar::redraw").map_or_else(
         || panic!("methods: {:?}", m.methods.keys().collect::<Vec<_>>()),
         |(_, method)| method,
@@ -271,7 +271,7 @@ fn itcl_class_bodies_produce_method_units() {
                    \x20   method clean {} { set crumbs 0 }\n\
                    \x20   constructor {} { set crumbs 0 }\n\
                    }\n";
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     let toast = m.methods.unique_display("::Toaster::toast").map_or_else(
         || panic!("methods: {:?}", m.methods.keys().collect::<Vec<_>>()),
         |(_, method)| method,
@@ -311,7 +311,7 @@ fn tcloo_wrapper_members_produce_units() {
                    \x20   private { method hidden {} { return 1 } }\n\
                    \x20   self method direct {} { return 2 }\n\
                    }\n";
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     assert_eq!(
         fixture_method(&m.methods, "::W::make").map_or_else(
             || panic!("methods: {:?}", m.methods.keys().collect::<Vec<_>>()),
@@ -343,7 +343,7 @@ fn tcloo_initialise_body_is_not_a_method_unit() {
                    \x20   initialise { variable cache {} }\n\
                    \x20   method read {} { return 1 }\n\
                    }\n";
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     assert!(
         !m.methods
             .values()
@@ -374,7 +374,7 @@ fn tcloo_self_constructor_and_destructor_lift_no_unit() {
                    \x20   self destructor { set b 2 }\n\
                    \x20   method m {} { return 3 }\n\
                    }\n";
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     assert!(
         m.methods
             .values()
@@ -391,7 +391,7 @@ fn tcloo_self_constructor_and_destructor_lift_no_unit() {
                    \x20   constructor {} { set a 1 }\n\
                    \x20   destructor { set b 2 }\n\
                    }\n";
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     assert_eq!(
         fixture_method(&m.methods, "::T::<constructor>")
             .expect("unique retained fixture method")
@@ -412,7 +412,7 @@ fn objdefine_command_substitution_receiver_abstains() {
     crate::install_surfaces();
     let src = "oo::class create C {}\n\
                    oo::objdefine [C new] { method m {} { return 1 } }\n";
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     assert!(
         !m.methods
             .values()
@@ -427,7 +427,7 @@ fn objdefine_command_substitution_receiver_abstains() {
 fn colliding_method_reports_retain_distinct_bodies_and_constructor_purposes() {
     crate::install_surfaces();
     let source = "namespace eval A {}\noo::class create A::B {method c {} {return LEFT}}\noo::class create A {method B::c {} {return RIGHT}; method <constructor> {} {return NAMED}; constructor {} {set local ACTUAL}; export B::c <constructor>}\n";
-    let module = lower_to_ir(source, &reg());
+    let module = lower_to_ir(source, reg().facts());
     assert_eq!(module.methods.len(), 4);
     assert_eq!(
         module
@@ -482,7 +482,7 @@ fn redefined_oo_method_retains_the_replacement_body() {
                    oo::define C {\n\
                    \x20   method m {} { return 2 }\n\
                    }\n";
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     assert!(
         m.methods
             .values()
@@ -513,20 +513,29 @@ fn unreadable_oo_members_flag_the_class_or_module() {
     // the class is flagged unanalysable.
     let m = lower_to_ir(
         "oo::class create C {\n    method m {} { return 1 }\n    method $n {} { return 2 }\n}\n",
-        &reg(),
+        reg().facts(),
     );
     assert!(m.oo_unanalysed_classes.contains("::C"), "{m:?}");
     assert!(m.oo_evidence.unretained_executable_roots);
     // A dynamic member BODY is a method whose code no scan can read.
-    let m = lower_to_ir("oo::class create C {\n    method m {} $body\n}\n", &reg());
+    let m = lower_to_ir(
+        "oo::class create C {\n    method m {} $body\n}\n",
+        reg().facts(),
+    );
     assert!(m.oo_unanalysed_classes.contains("::C"));
     assert!(m.oo_evidence.unretained_executable_roots);
     // A dynamic CLASS word may touch any class — module-wide flag.
-    let m = lower_to_ir("oo::define $cls { method m {} { return 1 } }\n", &reg());
+    let m = lower_to_ir(
+        "oo::define $cls { method m {} { return 1 } }\n",
+        reg().facts(),
+    );
     assert!(m.oo_evidence.dynamic_target);
     assert!(m.oo_evidence.unretained_executable_roots);
     // A fully-static module sets neither.
-    let m = lower_to_ir("oo::class create C { method m {} { return 1 } }\n", &reg());
+    let m = lower_to_ir(
+        "oo::class create C { method m {} { return 1 } }\n",
+        reg().facts(),
+    );
     assert_eq!(m.oo_unanalysed_classes.len(), 0);
     assert!(!m.oo_evidence.dynamic_target);
     assert!(!m.oo_evidence.unretained_executable_roots);
@@ -553,7 +562,7 @@ fn every_unextracted_oo_body_shape_leaves_module_evidence() {
         // is not represented by a lifted method body.
         "oo::class create C { ::rename ::set ::saved_set }",
     ] {
-        let module = lower_to_ir(source, &reg());
+        let module = lower_to_ir(source, reg().facts());
         assert!(
             module.oo_evidence.unretained_executable_roots,
             "unretained executable definition body was not recorded: {source}"
@@ -571,7 +580,7 @@ fn oo_method_nested_proc_not_registered_globally() {
                    \x20   method m {} { proc helper {} { return 1 }; return 2 }\n\
                    }\n\
                    proc toplevel {} { return 3 }\n";
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     assert!(
         fixture_id_if_present(&m.procedures, "::toplevel").is_some(),
         "procs: {:?}",
@@ -593,7 +602,7 @@ fn oo_method_nested_proc_not_registered_globally() {
 #[test]
 fn no_oo_methods_for_plain_script() {
     crate::install_surfaces();
-    let m = lower_to_ir("proc greet {} { puts hi }", &reg());
+    let m = lower_to_ir("proc greet {} { puts hi }", reg().facts());
     assert_eq!(m.methods.len(), 0);
     assert_eq!(m.redefined_methods.len(), 0);
 }
@@ -603,7 +612,7 @@ fn oo_method_params_use_the_formal_parameter_grammar() {
     crate::install_surfaces();
     let m = lower_to_ir(
         "oo::class create C {\n    method m {a\\ b {c 1}} { return 1 }\n}\n",
-        &reg(),
+        reg().facts(),
     );
     let method = fixture_method(&m.methods, "::C::m").unwrap_or_else(|| {
         panic!(
@@ -615,7 +624,7 @@ fn oo_method_params_use_the_formal_parameter_grammar() {
     // A parameter list Tcl rejects makes the whole class unanalysable.
     let m = lower_to_ir(
         "oo::class create C {\n    method m {{a b c}} { return 1 }\n}\n",
-        &reg(),
+        reg().facts(),
     );
     assert!(m.oo_unanalysed_classes.contains("::C"), "{m:?}");
     assert!(
@@ -636,7 +645,7 @@ fn class_variable_source_union_keeps_decoded_names_and_slot_operation_boundaries
     let vars = |body: &str| {
         let module = lower_to_ir(
             &format!("oo::class create C {{{body}; method m {{}} {{}}}}"),
-            &registry,
+            registry.facts(),
         );
         module.methods.unique_display("::C::m").map_or_else(
             || panic!("{body}: no method ::C::m"),
@@ -684,7 +693,7 @@ fn only_an_unbounded_call_leaves_unretained_executable_roots() {
         let input = analysis.resolved_input.as_ref().unwrap();
         let module = lower_to_ir_with(
             Lowerer::with_config(
-                input.borrowed_context_registry().commands(),
+                input.borrowed_context_registry().commands().facts(),
                 input.lexer_config(),
             )
             .with_resolved_analysis_input(input.clone()),

@@ -79,7 +79,7 @@ fn main() {
         let cu = CompilationUnit::build_with_analysis_input(
             &src,
             UnitBuildOptions {
-                registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(input.unit_profile()),

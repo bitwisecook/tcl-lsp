@@ -97,7 +97,7 @@ pub(super) fn collect_live_names(
     let compilation_unit = crate::original_invocation::source_compilation_unit(
         source,
         &analysis,
-        input.context_registry().commands(),
+        input.context_registry().commands().facts(),
     );
     if let Some(cu) = &compilation_unit {
         for fu in cu.all_body_function_units() {
@@ -201,7 +201,7 @@ pub(super) fn source_alias_uses(
         input,
         dialect: input.unit_profile(),
         config: input.lexer_config(),
-        registry: context.commands(),
+        registry: context.commands().facts(),
         context: &context,
         identities,
     };
@@ -380,7 +380,7 @@ pub(super) fn abbreviate_keywords(
             dialect: input.unit_profile(),
             config: input.lexer_config(),
             context: &context,
-            registry: context.commands(),
+            registry: context.commands().facts(),
             identities,
         },
     )
@@ -633,7 +633,7 @@ pub(super) fn collect_string_literals(
         input,
         dialect: input.unit_profile(),
         config: input.lexer_config(),
-        registry: context.commands(),
+        registry: context.commands().facts(),
         context: &context,
         identities,
     };

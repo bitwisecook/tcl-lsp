@@ -27,7 +27,7 @@ fn analyse(source: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -73,7 +73,7 @@ fn direct_loader_keeps_later_procedure_body_without_installation_proof() {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
@@ -111,7 +111,7 @@ fn direct_loader_registration_preserves_the_later_original_procedure_handler() {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),

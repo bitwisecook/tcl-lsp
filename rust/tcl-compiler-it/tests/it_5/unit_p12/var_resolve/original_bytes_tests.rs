@@ -68,7 +68,7 @@ fn counted_runtime_roots_indices_aliases_and_observers_share_one_cell_owner() {
             input,
             &context,
             false,
-            &registry,
+            registry.facts(),
             TraceOperation::Read,
         );
         assert_eq!(indexed.kind, PlaceKind::ArrayElem);
@@ -87,7 +87,7 @@ fn counted_runtime_roots_indices_aliases_and_observers_share_one_cell_owner() {
                 input,
                 &context,
                 false,
-                &registry,
+                registry.facts(),
                 TraceOperation::Read
             )
             .observed
@@ -97,7 +97,7 @@ fn counted_runtime_roots_indices_aliases_and_observers_share_one_cell_owner() {
                 input,
                 &context,
                 false,
-                &registry,
+                registry.facts(),
                 TraceOperation::Write
             )
             .observed
@@ -109,7 +109,7 @@ fn counted_runtime_roots_indices_aliases_and_observers_share_one_cell_owner() {
             },
             &context,
             false,
-            &registry,
+            registry.facts(),
             TraceOperation::Read,
         );
         context.alias_bindings.insert(exact, target.clone());
@@ -120,7 +120,7 @@ fn counted_runtime_roots_indices_aliases_and_observers_share_one_cell_owner() {
             },
             &context,
             false,
-            &registry,
+            registry.facts(),
             TraceOperation::Read,
         );
         assert_eq!(cell_key(&alias), cell_key(&target));
@@ -149,7 +149,7 @@ fn counted_runtime_input_rejects_missing_or_conflicting_recipe_and_preserves_ext
             input,
             &context,
             false,
-            &registry,
+            registry.facts(),
             TraceOperation::Read,
         );
         assert_eq!(
@@ -175,7 +175,7 @@ fn counted_runtime_input_rejects_missing_or_conflicting_recipe_and_preserves_ext
                 input,
                 &context,
                 false,
-                &registry,
+                registry.facts(),
                 TraceOperation::Read
             )
             .kind,
@@ -189,7 +189,7 @@ fn counted_runtime_input_rejects_missing_or_conflicting_recipe_and_preserves_ext
                 input,
                 &context,
                 false,
-                &registry,
+                registry.facts(),
                 TraceOperation::Read
             )
             .kind,

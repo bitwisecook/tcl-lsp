@@ -113,7 +113,7 @@ impl SequenceCapture<'_> {
     {
         words.filter(|words| {
             words.matches_source(self.image, self.input.lexer_config())
-                && words.matches_registry(self.input.borrowed_context_registry().commands())
+                && words.matches_registry(self.input.borrowed_context_registry().commands().facts())
                 && words.context() == Some(self.input.availability_context())
         })
     }

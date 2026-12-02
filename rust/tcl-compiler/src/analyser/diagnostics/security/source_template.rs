@@ -41,7 +41,8 @@ impl Analyser {
         let registry = original.context().commands();
         let Some(metadata) =
             crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
-                registry, input,
+                registry.facts(),
+                input,
             )
         else {
             return;
@@ -51,7 +52,7 @@ impl Analyser {
                 let performed = schema.substitutions_performed()?;
                 let index = crate::value_transfer::source_template_plan(
                     schema,
-                    registry,
+                    registry.facts(),
                     metadata,
                     original.head().config(),
                 )
@@ -100,7 +101,7 @@ impl Analyser {
             || !module
                 .retained_source_bindings
                 .as_ref()
-                .is_some_and(|owner| owner.matches_module(module, registry))
+                .is_some_and(|owner| owner.matches_module(module, registry.facts()))
         {
             return;
         }
@@ -109,11 +110,13 @@ impl Analyser {
             .chain(cu.methods.values())
             .chain(cu.body_lowering_functions().map(|(_, function)| function))
         {
-            let Some(metadata) = unit.invocation_metadata_context_for_module(registry, module)
+            let Some(metadata) =
+                unit.invocation_metadata_context_for_module(registry.facts(), module)
             else {
                 continue;
             };
-            let Some(purpose) = module.original_invocation_source_purpose(registry, metadata)
+            let Some(purpose) =
+                module.original_invocation_source_purpose(registry.facts(), metadata)
             else {
                 continue;
             };
@@ -121,7 +124,9 @@ impl Analyser {
                 if purpose == crate::command_binding::OriginalInvocationSourcePurpose::Logical {
                     let Some(values) =
                         crate::value_transfer::OriginalDiagnosticValues::for_module_function(
-                            module, unit, registry,
+                            module,
+                            unit,
+                            registry.facts(),
                         )
                     else {
                         continue;

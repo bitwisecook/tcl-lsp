@@ -21,7 +21,7 @@
 use super::{FunctionUnit, original_lattice_worker};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// One procedure's **offset-0** baseline-lattice build request, handed to the
 /// [`ProcLatticeCache`] callback by [`CompilationUnit::build_for_memoized`].
@@ -132,7 +132,7 @@ impl LatticeRequest<'_> {
     #[must_use]
     pub fn original_metadata_context(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> crate::registry_invocation::OwnedInvocationMetadataContext {
         use crate::registry_invocation::OwnedInvocationMetadataContext as Metadata;
         let Some(procedure) = self.original_source_procedure() else {

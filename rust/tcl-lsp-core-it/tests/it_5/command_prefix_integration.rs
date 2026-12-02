@@ -33,7 +33,7 @@ fn call_graph_has_callback_edge() {
     let reg = CommandRegistry::build_default();
     let g = graphs::call_graph(
         SRC,
-        &reg,
+        reg.facts(),
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
     let edges = g["edges"].as_array().expect("edges array");
@@ -252,7 +252,7 @@ fn namespace_unknown_handler_is_a_callback_edge() {
     let src = "proc onUnknown {args} { puts $args }\nproc install {} {\n    namespace unknown onUnknown\n}\n";
     let g = graphs::call_graph(
         src,
-        &reg,
+        reg.facts(),
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
     let edges = g["edges"].as_array().expect("edges array");
@@ -316,7 +316,7 @@ fn coroprobe_records_reference_but_never_arity_checks() {
     let src = "proc worker {args} { yield }\nproc kick {c} {\n    coroprobe $c worker extra\n}\n";
     let g = graphs::call_graph(
         src,
-        &reg,
+        reg.facts(),
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
     let edges = g["edges"].as_array().expect("edges array");
@@ -352,7 +352,7 @@ fn tcllib_struct_list_split_is_a_callback_edge() {
     let src = "proc isEven {n} { expr {$n % 2 == 0} }\nproc part {items} {\n    struct::list split $items isEven evens odds\n}\n";
     let g = graphs::call_graph(
         src,
-        &reg,
+        reg.facts(),
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
     let edges = g["edges"].as_array().expect("edges array");
@@ -393,7 +393,7 @@ fn tk_scale_command_bareword_head_is_a_callback_edge() {
     let src = "package require Tk\nproc onScale {v} { puts $v }\nproc build {} {\n    scale .s -command onScale\n}\n";
     let g = graphs::call_graph(
         src,
-        &reg,
+        reg.facts(),
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
     let edges = g["edges"].as_array().expect("edges array");
@@ -467,7 +467,7 @@ fn mime_getbody_command_option_is_a_callback_edge() {
     let src = "proc onChunk {reason args} { puts $reason }\nproc fetchBody {tok} {\n    mime::getbody $tok -command onChunk\n}\n";
     let g = graphs::call_graph(
         src,
-        &reg,
+        reg.facts(),
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
     let edges = g["edges"].as_array().expect("edges array");
@@ -511,7 +511,7 @@ fn bibtex_recordcommand_option_is_a_callback_edge() {
     let src = "proc saveRecord {token type key data} { }\nproc parseBib {text} {\n    bibtex::parse -recordcommand saveRecord $text\n}\n";
     let g = graphs::call_graph(
         src,
-        &reg,
+        reg.facts(),
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
     let edges = g["edges"].as_array().expect("edges array");
@@ -531,7 +531,7 @@ fn halfpipe_write_command_option_records_callback() {
     let src = "proc onWrite {chan bytes} { }\nproc mk {} {\n    tcl::chan::halfpipe -write-command onWrite\n}\n";
     let g = graphs::call_graph(
         src,
-        &reg,
+        reg.facts(),
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
     let edges = g["edges"].as_array().expect("edges array");
@@ -556,7 +556,7 @@ fn hook_bind_binding_is_a_callback_edge() {
     let src = "proc onEvent {args} { }\nproc wire {} {\n    hook bind subj myHook obs onEvent\n}\n";
     let g = graphs::call_graph(
         src,
-        &reg,
+        reg.facts(),
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
     let edges = g["edges"].as_array().expect("edges array");
@@ -643,7 +643,7 @@ fn struct_graph_walk_command_records_callback_with_arity() {
     let reg = CommandRegistry::build_default();
     let g = graphs::call_graph(
         src,
-        &reg,
+        reg.facts(),
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
     assert!(
@@ -698,7 +698,7 @@ fn struct_tree_walkproc_trailing_prefix_is_recorded() {
     let reg = CommandRegistry::build_default();
     let g = graphs::call_graph(
         src,
-        &reg,
+        reg.facts(),
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
     assert!(
@@ -783,7 +783,7 @@ fn trace_add_variable_write_list_prefix_is_a_reference() {
     let reg = CommandRegistry::build_default();
     let g = graphs::call_graph(
         src,
-        &reg,
+        reg.facts(),
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
     assert!(
@@ -836,7 +836,7 @@ fn fcopy_command_option_is_a_callback_edge() {
     let src = "proc onCopied {count args} { puts $count }\nproc pump {in out} {\n    fcopy $in $out -command onCopied\n}\n";
     let g = graphs::call_graph(
         src,
-        &reg,
+        reg.facts(),
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
     let edges = g["edges"].as_array().expect("edges array");
@@ -866,7 +866,7 @@ fn chan_copy_command_option_matches_fcopy() {
     let src = "proc onCopied {count args} { puts $count }\nproc pump {in out} {\n    chan copy $in $out -command onCopied\n}\n";
     let g = graphs::call_graph(
         src,
-        &reg,
+        reg.facts(),
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
     let edges = g["edges"].as_array().expect("edges array");

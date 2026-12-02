@@ -34,7 +34,7 @@ use std::sync::Arc;
 use tcl_names::command::{BindingKind, CommandAllocationSite};
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::origin::ExecutedScriptSource;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Keep formal value representation and object identity from the same call operands.
 fn retain_called_body_value_formals(
@@ -581,7 +581,7 @@ fn bind_source_parameters(
     parameters: &[tcl_syntax::formal_params::FormalParameter],
     actual: &[Option<&str>],
     body_is_empty: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     numeric_values: Option<&[Option<Arc<native_result::EvaluatedSourceValue>>]>,
 ) -> Option<bool> {
     use tcl_syntax::formal_params::FormalArgumentBinding as Binding;

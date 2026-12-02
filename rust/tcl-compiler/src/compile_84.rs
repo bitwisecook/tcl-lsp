@@ -21,8 +21,8 @@
 
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LexerConfig, TokenType};
-use tcl_registry::CommandRegistry;
 use tcl_registry::compile_84::{Command, Compile, Script, Segmenter, Word};
+use tcl_registry::facts::FactView;
 use tcl_runtime_api::{CompileFailure, CompileUnit};
 
 use tcl_source::segment::SegmentedCommand;
@@ -37,7 +37,7 @@ use tcl_source::segment::SegmentedCommand;
 #[doc(hidden)]
 pub fn compile_failure(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     profile: &DialectProfile,
     unit: CompileUnit,
 ) -> Option<CompileFailure> {

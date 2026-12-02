@@ -30,7 +30,7 @@ use super::{
 };
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_compiler::analyser::{AnalysisResult, ProcDef};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Map a usage count to its sort bucket (lower is better).
 pub(super) fn usage_bucket(count: usize) -> u8 {
@@ -87,7 +87,7 @@ fn builtin_sort_text(name: &str, usage: usize) -> String {
 }
 
 pub(super) fn builtin_completions(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: &'static tcl_dialect::DialectProfile,
     partial: &str,
     usage: &FxHashMap<String, usize>,
@@ -187,7 +187,7 @@ pub(super) fn builtin_completions(
 /// reachable inside an expression only through a `[…]` substitution, which is
 /// a different cursor context.
 pub(super) fn math_function_completions(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     profile: &'static tcl_dialect::DialectProfile,
     partial: &str,
 ) -> Vec<CompletionItem> {
@@ -221,7 +221,7 @@ pub(super) fn math_function_completions(
 /// and reads `built-in`, not like a require-gated stdlib package.
 pub(super) fn command_detail(
     spec: &tcl_registry::CommandSpec,
-    registry: &tcl_registry::registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> String {
     if let Some(pkg) = spec.tcllib_package {
         format!("tcllib ({pkg})")
@@ -380,7 +380,7 @@ pub(super) fn fuzzy_command_fallback(
     line: u32,
     character: u32,
     analysis: &AnalysisResult,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
     dialect: &'static tcl_dialect::DialectProfile,
     line_index: &tcl_lexer::LineIndex,
 ) -> Vec<CompletionItem> {
@@ -549,7 +549,7 @@ fn extend_authored_proc_items(
 
 pub(super) fn extend_builtin_completion_items(
     analysis: &AnalysisResult,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
     profile: &'static tcl_dialect::DialectProfile,
     position: (&str, u32, u32, &tcl_lexer::LineIndex),
     partial: &str,

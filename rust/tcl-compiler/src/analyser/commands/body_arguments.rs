@@ -269,13 +269,14 @@ impl Analyser {
                     return None;
                 }
                 crate::registry_invocation::InvocationMetadataContext::for_analysis_input(
-                    registry, input,
+                    registry.facts(),
+                    input,
                 )?
             }
             _ => generation.into(),
         };
         crate::registry_invocation::logical_structured_invocation_with_metadata_context(
-            registry,
+            registry.facts(),
             metadata,
             tokens,
             Some(self.head_identities.source_bindings_ref()),
@@ -301,9 +302,9 @@ impl Analyser {
             return;
         }
         let view = crate::registry_invocation::invocation_body_assistance(
-            registry,
+            registry.facts(),
             generation.as_ref(),
-            &self.command_surface(registry),
+            &self.command_surface(registry.facts()),
             &tokens,
         );
         let logical = self.selected_body_source_structure(generation.as_ref(), &tokens);
@@ -322,7 +323,7 @@ impl Analyser {
         if body_indices.is_empty() {
             // A body the registry says this command may run, which the
             // analysis could not enter, may store anything in this scope.
-            if logical.is_none() && registry.get(cmd_name).is_some_and(may_run_a_body) {
+            if logical.is_none() && registry.facts().get(cmd_name).is_some_and(may_run_a_body) {
                 self.withdraw_dominating_constants(scope_path);
             }
             return;
@@ -369,7 +370,7 @@ impl Analyser {
             self.dispatch_concatenated_script(args, arg_tokens, body_indices[0], scope_path);
             return;
         }
-        let body_scope = self.selected_body_scope(registry, &view, logical.as_ref(), args);
+        let body_scope = self.selected_body_scope(registry.facts(), &view, logical.as_ref(), args);
         let (_, entered_event, prev_event) =
             self.enter_body_event_context(cmd_name, &view, args, arg_tokens, arg_single);
         let plan = self.prepare_body_clause_variables(
@@ -417,7 +418,7 @@ impl Analyser {
 
     fn selected_body_scope(
         &mut self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         view: &crate::registry_invocation::InvocationBodyAssistance,
         logical: Option<&crate::registry_invocation::LogicalStructuredInvocation>,
         args: &[String],
@@ -722,7 +723,7 @@ impl Analyser {
                 )
             })
             .and_then(|arguments| {
-                registry.irules_top_level_declaration(
+                registry.facts().irules_top_level_declaration(
                     command,
                     arguments,
                     &tcl_registry::events::EventRegistry::build(),

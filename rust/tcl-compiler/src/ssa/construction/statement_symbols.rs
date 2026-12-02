@@ -29,13 +29,13 @@ use crate::var_resolve::{ResolveContext, canonical_variable_key};
 use crate::variable_bindings::PointResolveContexts;
 use std::collections::{HashMap, HashSet};
 use tcl_names::variable::VariableCellKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 fn definition_source_name(
     stmt: &Statement,
     name: &str,
     after: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<VariableCellKey> {
     match stmt {
         Statement::AssignConst { name_braced, .. }
@@ -61,7 +61,7 @@ fn original_structural_definition_key_at(
     block: BlockId,
     index: usize,
     points: &PointResolveContexts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<VariableCellKey> {
     if !matches!(
         statement,
@@ -86,7 +86,7 @@ impl RenameWalk<'_> {
         &self,
         raw_classified: &[(String, UseClass)],
         context: &ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         unknown_arguments: bool,
         classified: &mut Vec<(VariableCellKey, UseClass)>,
     ) {
@@ -121,7 +121,7 @@ impl RenameWalk<'_> {
         raw_classified: &[(String, UseClass)],
         captured: &[(String, VariableCellKey)],
         captured_names: &HashSet<String>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         let point_context = self.points.before_statement(point.0, point.1).clone();
         let context = &point_context;
@@ -192,7 +192,7 @@ impl RenameWalk<'_> {
         &mut self,
         stmt: &Statement,
         point: (BlockId, usize),
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         source_symbols: &mut HashMap<String, Symbol>,
     ) {
         if let Some(input) = self
@@ -258,7 +258,7 @@ impl RenameWalk<'_> {
         &mut self,
         stmt: &Statement,
         point: (BlockId, usize),
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         source_symbols: &mut HashMap<String, Symbol>,
     ) {
         if let Statement::AssignConst { name, .. }
@@ -316,7 +316,7 @@ impl RenameWalk<'_> {
         &mut self,
         point: (BlockId, usize),
         context: &ResolveContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         source_symbols: &mut HashMap<String, Symbol>,
     ) {
         if let Some(invocation) =

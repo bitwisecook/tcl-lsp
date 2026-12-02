@@ -77,8 +77,8 @@ impl Analyser {
     ) {
         let context = self.analysis_context();
         let registry = context.commands();
-        let signed = signed_scan_values(fu, registry, self.profile);
-        let unresolved = unresolved_scans(fu, registry, self.profile);
+        let signed = signed_scan_values(fu, registry.facts(), self.profile);
+        let unresolved = unresolved_scans(fu, registry.facts(), self.profile);
         if signed.is_empty() && unresolved.is_empty() {
             return;
         }
@@ -150,10 +150,15 @@ impl Analyser {
             );
             (!matches!(parsed, ExprNode::Raw { .. })).then_some(parsed)
         };
-        for_each_expression(fu, self.file_lexer_config(), (registry, &parse), &mut check);
+        for_each_expression(
+            fu,
+            self.file_lexer_config(),
+            (registry.facts(), &parse),
+            &mut check,
+        );
         findings.extend(call_consumers(
             fu,
-            (registry, Some(context.as_ref().into())),
+            (registry.facts(), Some(context.as_ref().into())),
             self.file_lexer_config(),
             (&signed, &unresolved),
             &ConfigurationSource {
@@ -181,7 +186,7 @@ type ExpressionParser<'a> = dyn Fn(&str) -> Option<ExprNode> + 'a;
 fn for_each_expression(
     fu: &crate::compilation_unit::FunctionUnit,
     config: tcl_lexer::LexerConfig,
-    (registry, parse): (&tcl_registry::CommandRegistry, &ExpressionParser<'_>),
+    (registry, parse): (tcl_registry::facts::FactView<'_>, &ExpressionParser<'_>),
     visit: &mut impl FnMut(
         &ExprNode,
         SsaSourceView<'_>,
@@ -268,7 +273,7 @@ fn for_each_expression(
 fn unlowered_expressions(
     statement: &Statement,
     config: tcl_lexer::LexerConfig,
-    (registry, parse): (&tcl_registry::CommandRegistry, &ExpressionParser<'_>),
+    (registry, parse): (tcl_registry::facts::FactView<'_>, &ExpressionParser<'_>),
 ) -> Vec<(ExprNode, u32, tcl_lexer::Span, Vec<String>)> {
     let Statement::Call {
         command,
@@ -322,7 +327,7 @@ fn braced_content(word: &str, span: tcl_lexer::Span) -> Option<(&str, u32)> {
 /// bodies entered, so a name one of them writes is not trusted after it.
 struct UnloweredWalk<'a, 'o> {
     config: tcl_lexer::LexerConfig,
-    registry: &'a tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'a>,
     parse: &'a ExpressionParser<'a>,
     guard: Vec<String>,
     out: &'o mut Vec<(ExprNode, u32, tcl_lexer::Span, Vec<String>)>,
@@ -389,7 +394,7 @@ impl UnloweredWalk<'_, '_> {
 /// Every SSA version that holds a signed integer straight from a scan.
 fn signed_scan_values(
     fu: &crate::compilation_unit::FunctionUnit,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     profile: &tcl_dialect::DialectProfile,
 ) -> HashMap<ValueKey, SignedOrigin> {
     let mut signed = HashMap::new();
@@ -496,7 +501,7 @@ impl UnresolvedScans {
 
 fn unresolved_scans(
     fu: &crate::compilation_unit::FunctionUnit,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     profile: &tcl_dialect::DialectProfile,
 ) -> UnresolvedScans {
     let mut out = UnresolvedScans::default();
@@ -736,7 +741,7 @@ fn extend_through_phis(
 
 /// `(variable, origin)` for each signed integer a literal scan template stores.
 fn scanned_fields(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     command: &str,
     words: &[&str],
     profile: &tcl_dialect::DialectProfile,
@@ -1060,7 +1065,7 @@ fn signed_scan_warning(span: tcl_lexer::Span, message: String) -> Diagnostic {
 fn call_consumers(
     fu: &crate::compilation_unit::FunctionUnit,
     (registry, context): (
-        &tcl_registry::CommandRegistry,
+        tcl_registry::facts::FactView<'_>,
         Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     ),
     config: tcl_lexer::LexerConfig,
@@ -1226,7 +1231,7 @@ impl<'a> ReadSite<'a> {
 }
 
 fn consume_calls(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     configuration: &ConfigurationSource<'_>,
     calls: &[ConsumerCall],
     site: &ReadSite<'_>,
@@ -1270,7 +1275,7 @@ fn data_group_comparison(
     site: &ReadSite<'_>,
 ) -> Option<Diagnostic> {
     // Only calls with a candidate descriptor need the complete source query.
-    let spec = configuration.context.commands().get(&call.name)?;
+    let spec = configuration.context.commands().facts().get(&call.name)?;
     spec.resolve_subcommand(call.args.first()?)?
         .source_configuration_reference?;
     let head = site.fu.abs_pos(call.head?);
@@ -1322,7 +1327,7 @@ fn data_group_comparison(
 /// (`evidence/tcl/signed-scan-downstream-consumers.md`,
 /// `evidence/tcl/bigip-tmm-signed-scan-and-format.md`).
 fn format_consumers<'a>(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     (name, words): (&str, &[&str]),
     spans: &[tcl_lexer::Span],
     read: &impl Fn(tcl_lexer::Span, &str) -> Option<&'a SignedOrigin>,
@@ -1448,7 +1453,7 @@ fn plain_variable(word: &str) -> Option<&str> {
 /// indices, from its declared or operation-implied
 /// [`tcl_registry::SourceIndexBounds`].
 fn index_positions(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     tokens: Option<&crate::ir::CommandTokens>,
     words: &[String],
@@ -1485,7 +1490,7 @@ fn index_positions(
 /// count), or an index (`lindex`, `string index`, `string range`, …), where a
 /// negative value selects nothing on Tcl 8.4-9.1 and Jim.
 fn argument_consumers<'a>(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     name: &str,
     (words, indices): (&[&str], &[usize]),
     spans: &[tcl_lexer::Span],

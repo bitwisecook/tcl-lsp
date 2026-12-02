@@ -26,7 +26,7 @@ fn advertised(source: &str) -> bool {
     let config = tcl_lexer::LexerConfig::default();
     let survey = OriginalPackageIndexSourceSurvey::capture(
         source,
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
         config,
     );
     let command = "package ifneeded q5 1.0 {}";

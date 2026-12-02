@@ -44,7 +44,7 @@ use std::collections::HashMap;
 use std::collections::HashSet;
 
 use tcl_dialect::NumberSyntax;
-use tcl_registry::{CommandRegistry, TclType};
+use tcl_registry::TclType;
 
 use crate::analyses::LatticeValue;
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
@@ -82,7 +82,7 @@ use word_types::{
 /// Actual function typing uses the independent retained source grammar in
 /// [`TypePropagationMetadata`]. No ambient numeric state participates.
 #[must_use]
-fn numbers_of(registry: &CommandRegistry) -> NumberSyntax {
+fn numbers_of(registry: tcl_registry::facts::FactView<'_>) -> NumberSyntax {
     registry.numbers()
 }
 
@@ -97,7 +97,7 @@ fn function_namespace(qname: &str) -> String {
 /// Compatibility constructor advice in shared current/global candidate order.
 /// The class roster supplies no competing-command, path or lifetime proof.
 fn constructor_object_type<S: std::hash::BuildHasher>(
-    registry: &CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     command: &str,
     args: &[&str],
     known_classes: &HashSet<String, S>,
@@ -125,7 +125,7 @@ fn constructor_object_type<S: std::hash::BuildHasher>(
 /// W307 / W308 emitter consumes it today.
 #[must_use]
 pub(crate) fn return_type_for_command<S: std::hash::BuildHasher>(
-    registry: &CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     command: &str,
     args: &[&str],
     known_classes: &HashSet<String, S>,
@@ -162,7 +162,7 @@ pub(crate) fn return_type_for_command<S: std::hash::BuildHasher>(
 /// Widening advice from the same original selected invocation. Missing or
 /// foreign metadata supplies no effect-free alias declaration or nominal type.
 fn original_scope_alias_call(
-    registry: &CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     statement: &Statement,
 ) -> Option<bool> {
@@ -262,7 +262,7 @@ struct WordTypingCtx<'a, S: std::hash::BuildHasher> {
     /// literal is still a pure string) and constant list/index values for
     /// element facts.
     values: &'a HashMap<ValueKey, LatticeValue>,
-    registry: &'a CommandRegistry,
+    registry: tcl_registry::facts::FactView<'a>,
     known_classes: &'a HashSet<String, S>,
     namespace: &'a str,
     ssa: &'a SsaFunction,
@@ -476,7 +476,7 @@ pub fn propagate_types<S: std::hash::BuildHasher>(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     sccp: &SccpResult,
-    registry: &CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     known_classes: &HashSet<String, S>,
     extra_global_escaping: &HashSet<String, S>,
     trace_facts: crate::compilation_unit::ModuleTraceFacts<'_>,
@@ -505,7 +505,7 @@ pub fn propagate_types<S: std::hash::BuildHasher>(
 #[derive(Clone, Copy)]
 pub struct TypePropagationMetadata<'a> {
     /// Actual command store used by this graph.
-    pub registry: &'a CommandRegistry,
+    pub registry: tcl_registry::facts::FactView<'a>,
     /// Supplied complete availability, independent of an executing interpreter.
     pub context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
     /// Exact original source lexical and list policy.
@@ -520,7 +520,7 @@ impl<'a> TypePropagationMetadata<'a> {
     #[must_use]
     pub fn for_function(
         function: &'a crate::compilation_unit::FunctionUnit,
-        registry: &'a CommandRegistry,
+        registry: tcl_registry::facts::FactView<'a>,
     ) -> Option<Self> {
         let input = function.source_metadata_input()?;
         let context = function.invocation_metadata_context(registry)?;
@@ -811,7 +811,7 @@ struct StatementTypingCtx<'a, S: std::hash::BuildHasher> {
     /// Same retained metadata as each original word query.
     context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
     config: tcl_lexer::LexerConfig,
-    registry: &'a CommandRegistry,
+    registry: tcl_registry::facts::FactView<'a>,
     known_classes: &'a HashSet<String, S>,
     namespace: &'a str,
     /// SCCP constants — purity evidence and constant list/index values for

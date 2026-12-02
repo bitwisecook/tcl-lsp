@@ -24,10 +24,10 @@ use crate::ir::Statement;
 use crate::ssa::SsaFunction;
 use rustc_hash::FxHashSet;
 use std::collections::HashSet;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 fn retain_source_call_name_coverage(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &crate::ir::CommandTokens,
     defined: &mut FxHashSet<String>,
     unset: &mut FxHashSet<String>,
@@ -291,7 +291,7 @@ pub struct ExistenceFrame<'a> {
 #[derive(Clone, Copy)]
 pub struct ExistenceMetadataInputs<'a> {
     /// Actual graph command store.
-    pub registry: &'a CommandRegistry,
+    pub registry: FactView<'a>,
     /// Supplied availability; absence and foreign stores refuse folding.
     pub context: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
 }
@@ -303,7 +303,7 @@ pub struct ExistenceMetadataInputs<'a> {
 pub fn existence_constant_branches_with_ssa(
     cfg: &CfgFunction,
     frame: ExistenceFrame<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     ssa: &SsaFunction,
 ) -> Vec<ConstantBranch> {
@@ -589,7 +589,7 @@ fn array_element_base(var: &str) -> Option<&str> {
 pub fn existence_constant_branches(
     cfg: &CfgFunction,
     frame: ExistenceFrame<'_>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     dynamic_names: crate::dynamic_names::DynamicNameBarrier,
     config: tcl_lexer::LexerConfig,
 ) -> Vec<ConstantBranch> {

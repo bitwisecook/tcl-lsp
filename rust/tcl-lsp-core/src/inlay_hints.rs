@@ -41,7 +41,8 @@ use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::ir::ProcedureId;
 use tcl_compiler::types::{TypeKind, TypeLattice};
 use tcl_lexer::LineIndex;
-use tcl_registry::{CommandRegistry, TclType};
+use tcl_registry::TclType;
+use tcl_registry::facts::FactView;
 
 use crate::definition::LspRange;
 use crate::original_invocation::{
@@ -98,7 +99,7 @@ pub fn inlay_hints(
     dialect: &'static tcl_dialect::DialectProfile,
     range: LspRange,
     analysis: Option<&AnalysisResult>,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
     type_hints: bool,
     parameter_hints: bool,
 ) -> Vec<InlayHint> {
@@ -327,7 +328,7 @@ fn type_display(tl: &TypeLattice) -> Option<String> {
 fn collect_type_hints(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cu: &CompilationUnit,
     range: LspRange,
     line_index: &LineIndex,
@@ -365,7 +366,7 @@ fn collect_type_hints(
 fn collect_original_type_hints(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cu: &CompilationUnit,
     range: LspRange,
     line_index: &LineIndex,
@@ -480,7 +481,7 @@ fn walk_scope_type_hints(
     scope: &Scope,
     analysis: &AnalysisResult,
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     function: Option<&tcl_compiler::compilation_unit::FunctionUnit>,
     range: LspRange,
     source: &str,
@@ -693,7 +694,7 @@ fn push_format_hint(
 #[derive(Clone, Copy)]
 struct FormatHintContext<'a> {
     dialect: &'static tcl_dialect::DialectProfile,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     unit: &'a CompilationUnit,
 }
 

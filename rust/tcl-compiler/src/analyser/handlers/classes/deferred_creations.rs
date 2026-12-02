@@ -122,7 +122,7 @@ impl Analyser {
             || self
                 .registry
                 .as_deref()
-                .is_some_and(|registry| registry.get(cmd_name).is_some())
+                .is_some_and(|registry| registry.facts().get(cmd_name).is_some())
         {
             return;
         }

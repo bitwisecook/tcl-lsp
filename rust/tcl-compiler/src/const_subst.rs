@@ -54,11 +54,12 @@
 //! the selected profile rather than reimplemented here.
 
 use tcl_dialect::TclVersion;
+use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::{
     Budget, EvalAnswer, EvalRoute, EvaluatorOwner, ExactValue, ExactValueOrUnavailable,
     LiteralInputs, RepresentationEvidence, ResolvedSemantics, resolve_semantics,
 };
-use tcl_registry::{CommandRegistry, CommandSpec, SubCommand, TclType};
+use tcl_registry::{CommandSpec, SubCommand, TclType};
 use tcl_runtime_api::CommandBindingIdentity;
 
 /// Nesting bound for recursive folds of nested command substitutions
@@ -72,7 +73,7 @@ const MAX_CONST_SUBST_DEPTH: u32 = 16;
 /// the consumer.
 pub struct ConstSubstCtx<'a> {
     /// Command / subcommand specs — the fold callbacks live here.
-    pub registry: &'a CommandRegistry,
+    pub registry: FactView<'a>,
     /// Rooted constructed namespace in which every command head in the
     /// substitution resolves.
     pub resolution_namespace: &'a str,
@@ -1008,7 +1009,7 @@ pub fn oo_context_fact_fold(spec: &CommandSpec, args: &[String], class: &str) ->
 /// whole-module mutation scan) call this first, so that check is only
 /// materialised for a substitution that could actually fold.
 #[must_use]
-pub fn head_may_fold(registry: &CommandRegistry, inner: &str) -> bool {
+pub fn head_may_fold(registry: FactView<'_>, inner: &str) -> bool {
     let trimmed = inner.trim_start();
     let end = trimmed.find(char::is_whitespace).unwrap_or(trimmed.len());
     let head = &trimmed[..end];
@@ -1036,7 +1037,7 @@ pub fn head_may_fold(registry: &CommandRegistry, inner: &str) -> bool {
 /// Deliberately the same predicate the fold itself gates on, so a
 /// body this scan clears can never attempt a fold.
 #[must_use]
-pub fn body_has_fold_candidate(body: &str, registry: &CommandRegistry) -> bool {
+pub fn body_has_fold_candidate(body: &str, registry: FactView<'_>) -> bool {
     let mut rest = body;
     while let Some(i) = rest.find('[') {
         let tail = &rest[i + 1..];

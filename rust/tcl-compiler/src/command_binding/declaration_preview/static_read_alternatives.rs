@@ -208,12 +208,12 @@ impl OriginalProcedureStaticReadAlternatives {
         let registry = self.input.borrowed_context_registry().commands();
         let metadata = static_read_guard!(
             "invocation_metadata",
-            binding.original_invocation_metadata_for_input(tokens, &self.input, registry)
+            binding.original_invocation_metadata_for_input(tokens, &self.input, registry.facts())
         );
         let advice = static_read_guard!("operand_advice", {
             #[cfg(debug_assertions)]
             let _trace_scope = super::super::RbsOperandTraceScope::enter();
-            binding.original_conditional_operand_layout_advice(tokens, registry)
+            binding.original_conditional_operand_layout_advice(tokens, registry.facts())
         });
         if advice.has_unclosed_source_coverage() {
             return trace_static_read_refusal("unclosed_source_coverage", None);
@@ -221,7 +221,7 @@ impl OriginalProcedureStaticReadAlternatives {
         let context = static_read_guard!(
             "declaration_metadata_result",
             advice
-                .original_declaration_metadata_context(registry, tokens)
+                .original_declaration_metadata_context(registry.facts(), tokens)
                 .ok()
         );
         let context = static_read_guard!("declaration_metadata", context);
@@ -231,7 +231,11 @@ impl OriginalProcedureStaticReadAlternatives {
         );
         let selected = static_read_guard!(
             "invocation_flow",
-            crate::registry_invocation::declaration_invocation_flow(registry, tokens, &advice)
+            crate::registry_invocation::declaration_invocation_flow(
+                registry.facts(),
+                tokens,
+                &advice
+            )
         );
         if selected.effects.frame_reachable() {
             return trace_static_read_refusal("frame_effects", None);
@@ -402,7 +406,7 @@ impl SourceCommandBindings {
         self: &Arc<Self>,
         procedure: &crate::ir::Procedure,
         image: &tcl_lexer::SourceImage,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
     ) -> Option<OriginalProcedureStaticReadAlternatives> {
         if procedure.body_kind != crate::ir::ProcedureBodyKind::OriginalDeclaration
@@ -484,7 +488,7 @@ impl SourceCommandBindings {
     pub(in super::super) fn original_procedure_read_flow_entry(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
     ) -> Option<OriginalProcedureReadFlowEntry> {
         let read = self.original_procedure_read_declaration(tokens, registry, input)?;
@@ -534,7 +538,7 @@ impl SourceCommandBindings {
 }
 
 struct OriginalProcedureReadFlowRequest<'a> {
-    pub(super) registry: &'a tcl_registry::CommandRegistry,
+    pub(super) registry: tcl_registry::facts::FactView<'a>,
     pub(super) metadata: crate::registry_invocation::InvocationMetadataContext<'a>,
     pub(super) read: &'a OriginalProcedureReadDeclaration,
 }

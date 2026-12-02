@@ -20,13 +20,13 @@
 
 use super::original_name_value::OriginalWordSourcePurpose;
 use crate::command_binding::SourceOriginLexical;
+use tcl_registry::facts::FactView;
 
 use super::{ModuleCommandBindings, SourceInvocationBinding};
 use crate::ir::CommandTokens;
 use crate::registry_invocation::InvocationMetadataContext;
 use tcl_lexer::LexerConfig;
 use tcl_names::namespace::SourceNamespaceKey;
-use tcl_registry::CommandRegistry;
 
 #[cfg(test)]
 fn trace_original_child_guard(label: &str, offset: Option<u32>, passed: bool) {
@@ -40,7 +40,7 @@ fn trace_original_child_guard(label: &str, offset: Option<u32>, passed: bool) {
 pub(crate) struct OriginalSourceMaterializedFootprint<'a> {
     binding: &'a SourceInvocationBinding,
     lookup: OriginalMaterializedSourceLookup<'a>,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     metadata: InvocationMetadataContext<'a>,
     config: LexerConfig,
     head: tcl_lexer::NativeWord,
@@ -168,9 +168,9 @@ impl SourceInvocationBinding {
                 self.original_invocation_metadata_for_input(
                     tokens,
                     input,
-                    input.borrowed_context_registry().commands(),
+                    input.borrowed_context_registry().commands().facts(),
                 )?,
-                input.borrowed_context_registry().commands(),
+                input.borrowed_context_registry().commands().facts(),
             )? != crate::command_binding::OriginalInvocationSourcePurpose::Logical
         {
             return None;
@@ -195,7 +195,7 @@ impl SourceInvocationBinding {
         &'a self,
         tokens: &'a CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalSourceProcedureArgumentRoles<'a>> {
         use crate::command_binding::OriginalInvocationSourcePurpose;
         let metadata = self.original_invocation_metadata_for_input(tokens, input, registry)?;
@@ -286,7 +286,7 @@ impl SourceInvocationBinding {
         &'a self,
         tokens: &CommandTokens,
         module: &crate::ir::Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<InvocationMetadataContext<'a>> {
         self.original_word_metadata_for_module(
             tokens,
@@ -303,7 +303,7 @@ impl SourceInvocationBinding {
         &'a self,
         tokens: &CommandTokens,
         module: &crate::ir::Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<InvocationMetadataContext<'a>> {
         self.original_word_metadata_for_module(
             tokens,
@@ -317,7 +317,7 @@ impl SourceInvocationBinding {
         &'a self,
         tokens: &CommandTokens,
         module: &crate::ir::Module,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         purpose: OriginalWordSourcePurpose,
     ) -> Option<InvocationMetadataContext<'a>> {
         // naming.diagnostic.original-materialized-write-footprint
@@ -377,7 +377,7 @@ impl SourceInvocationBinding {
         &'a self,
         tokens: &CommandTokens,
         function: &crate::compilation_unit::FunctionUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<crate::registry_invocation::InvocationMetadataSelection<'a>> {
         if let Some(input) = function.source_metadata_input() {
             function.invocation_metadata_context(registry)?;
@@ -404,7 +404,7 @@ impl SourceInvocationBinding {
         &'a self,
         tokens: &CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<InvocationMetadataContext<'a>> {
         self.original_word_metadata_for_input(
             tokens,
@@ -420,7 +420,7 @@ impl SourceInvocationBinding {
         &'a self,
         tokens: &CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<InvocationMetadataContext<'a>> {
         self.original_word_metadata_for_input(
             tokens,
@@ -434,7 +434,7 @@ impl SourceInvocationBinding {
         &'a self,
         tokens: &CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         purpose: OriginalWordSourcePurpose,
     ) -> Option<InvocationMetadataContext<'a>> {
         // A declaration-only Logical body retains its own full source owner.
@@ -478,7 +478,7 @@ impl SourceInvocationBinding {
         &self,
         tokens: &CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<tcl_dialect::model::InvocationRealm> {
         let metadata = self.original_invocation_metadata_for_input(tokens, input, registry)?;
         if let Some(point) = &self.lookup_state {
@@ -510,7 +510,7 @@ impl SourceInvocationBinding {
         &'a self,
         tokens: &CommandTokens,
         owner: &crate::registry_invocation::OwnedInvocationMetadataContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Result<
         Option<InvocationMetadataContext<'a>>,
         crate::registry_invocation::RegistryInvocationDecline,
@@ -529,7 +529,7 @@ impl SourceInvocationBinding {
         &'a self,
         tokens: &CommandTokens,
         owner: &crate::registry_invocation::OwnedInvocationMetadataContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Result<
         Option<InvocationMetadataContext<'a>>,
         crate::registry_invocation::RegistryInvocationDecline,
@@ -546,7 +546,7 @@ impl SourceInvocationBinding {
         &'a self,
         tokens: &CommandTokens,
         owner: &crate::registry_invocation::OwnedInvocationMetadataContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         purpose: OriginalWordSourcePurpose,
     ) -> Result<
         Option<InvocationMetadataContext<'a>>,
@@ -609,7 +609,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_invocation_metadata_at_point(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Result<
         Option<InvocationMetadataContext<'_>>,
         crate::registry_invocation::RegistryInvocationDecline,
@@ -632,7 +632,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_source_metadata_for_advice(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Result<
         Option<InvocationMetadataContext<'_>>,
         crate::registry_invocation::RegistryInvocationDecline,
@@ -653,7 +653,7 @@ impl SourceInvocationBinding {
     fn original_invocation_config(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<LexerConfig> {
         self.original_word_config(tokens, registry, OriginalWordSourcePurpose::Invocation)
     }
@@ -661,7 +661,7 @@ impl SourceInvocationBinding {
     fn original_word_config(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         purpose: OriginalWordSourcePurpose,
     ) -> Option<LexerConfig> {
         let snapshot = self.lookup_state.as_ref()?;
@@ -688,7 +688,7 @@ impl SourceInvocationBinding {
         &'a self,
         tokens: &CommandTokens,
         module: &crate::ir::Module,
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
     ) -> Option<OriginalSourceMaterializedFootprint<'a>> {
         // naming.diagnostic.original-materialized-write-footprint
         // docs/design/analysis/name-resolution-proofs/diagnostic-original-materialized-write-footprint.md
@@ -708,7 +708,7 @@ impl SourceInvocationBinding {
         &'a self,
         tokens: &CommandTokens,
         source: &str,
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
         metadata: Option<InvocationMetadataContext<'a>>,
     ) -> Option<OriginalSourceMaterializedFootprint<'a>> {
         // naming.diagnostic.original-materialized-write-footprint
@@ -796,7 +796,7 @@ impl SourceInvocationBinding {
     fn trace_materialized_footprint_request(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         metadata: Option<InvocationMetadataContext<'_>>,
     ) {
         if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ORIGINAL_CHILD_GUARDS").is_some() {
@@ -825,7 +825,7 @@ impl SourceInvocationBinding {
         state: &ModuleCommandBindings,
         site: &tcl_names::command::CommandAllocationSite,
         source: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: LexerConfig,
         input: &crate::analyser::ResolvedAnalysisInput,
     ) {
@@ -874,7 +874,7 @@ impl SourceInvocationBinding {
         &'a self,
         tokens: &CommandTokens,
         source: &str,
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
         request: InvocationMetadataContext<'_>,
     ) -> Option<OriginalSourceMaterializedFootprint<'a>> {
         use super::declaration_layout::original_declaration_layouts;
@@ -1283,7 +1283,7 @@ impl<'a> OriginalSourceMaterializedFootprint<'a> {
         let context = input.context_registry();
         let Some((projection, bodies)) = words.with_source_schema(&context, |schema| {
             (
-                tcl_registry::CommandRegistry::variable_write_projection_for_selected_source(
+                tcl_registry::facts::FactView::variable_write_projection_for_selected_source(
                     schema,
                 ),
                 crate::ir_helpers::immediate_same_frame_script_values(schema),

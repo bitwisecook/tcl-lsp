@@ -25,7 +25,7 @@ use crate::compilation_unit::FunctionUnit;
 #[cfg(test)]
 use std::collections::HashMap;
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl CompilationUnit {
     #[cfg(test)]
@@ -118,7 +118,7 @@ impl CompilationUnit {
     /// install and its commands bind. A registry with no profile gives the
     /// dialect-blind unit of [`Self::build_standalone_for`].
     #[must_use]
-    pub fn build_for(source: &str, registry: &CommandRegistry, defer_top_level: bool) -> Self {
+    pub fn build_for(source: &str, registry: FactView<'_>, defer_top_level: bool) -> Self {
         if let Some(profile) = registry.profile() {
             return Self::build_for_profile(source, registry, defer_top_level, profile);
         }
@@ -136,7 +136,7 @@ impl CompilationUnit {
     #[must_use]
     pub fn build_standalone_for(
         source: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         defer_top_level: bool,
     ) -> Self {
         Self::build_for_with_config(
@@ -164,7 +164,7 @@ impl CompilationUnit {
     #[must_use]
     pub fn build_for_with_config(
         source: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         defer_top_level: bool,
         config: tcl_lexer::LexerConfig,
     ) -> Self {
@@ -199,7 +199,7 @@ impl CompilationUnit {
     #[must_use]
     pub fn build_for_dialect(
         source: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         defer_top_level: bool,
         dialect: &str,
     ) -> Self {
@@ -234,7 +234,7 @@ impl CompilationUnit {
     #[must_use]
     pub fn build_for_profile(
         source: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         defer_top_level: bool,
         profile: &'static tcl_dialect::DialectProfile,
     ) -> Self {
@@ -477,7 +477,7 @@ impl CompilationUnit {
         let profile = options.dialect?;
         let environment = tcl_registry::model::ingress::resolve_environment(profile.name);
         let mut context = environment.default_context_registry();
-        if context.commands().snapshot().semantic_key()
+        if context.commands().facts().snapshot().semantic_key()
             != options.registry.snapshot().semantic_key()
         {
             context = std::sync::Arc::new(

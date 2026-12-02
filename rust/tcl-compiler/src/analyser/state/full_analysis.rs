@@ -107,7 +107,7 @@ impl Analyser {
         self.resolve_walk_environment(dialect);
         let input = self.resolved_analysis_input();
         let context = input.context_registry();
-        let entry = point.source_analysis_entry(context.commands(), &input)?;
+        let entry = point.source_analysis_entry(context.commands().facts(), &input)?;
         let contracts = crate::command_binding::SourceDeclaredCommandContracts::for_document(
             source,
             self.file_path.as_deref(),
@@ -331,7 +331,8 @@ impl Analyser {
         }
         if self.structure_only {
             if let Some(registry) = self.registry.as_deref() {
-                self.result.retain_logical_class_source_factories(registry);
+                self.result
+                    .retain_logical_class_source_factories(registry.facts());
             }
         } else {
             self.run_diagnostic_emitters(source);
@@ -377,7 +378,10 @@ impl Analyser {
         self.cached_line_index_source_len = source.len();
         self.recovery_known_commands = super::super::utils::recovery_known_commands(
             source,
-            self.registry.as_deref().expect("registry just stashed"),
+            self.registry
+                .as_deref()
+                .expect("registry just stashed")
+                .facts(),
             &self.extra_commands,
             self.file_lexer_config(),
         );

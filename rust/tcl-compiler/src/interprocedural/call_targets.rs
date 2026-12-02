@@ -77,7 +77,7 @@ pub(super) fn resolve_call_target<S: std::hash::BuildHasher>(
 /// value remains data. Executed builders require original source receipts.
 #[must_use]
 pub fn command_prefix_head(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     prefix: &str,
 ) -> Option<String> {
     command_prefix_literal_head(

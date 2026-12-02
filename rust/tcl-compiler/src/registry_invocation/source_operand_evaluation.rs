@@ -18,9 +18,8 @@
 
 //! Attempted original scalar-update syntax, before a rejected operand read.
 
-use super::{
-    CommandRegistry, CommandTokens, InvocationMetadataContext, LogicalStructuredInvocation,
-};
+use super::{CommandTokens, InvocationMetadataContext, LogicalStructuredInvocation};
+use tcl_registry::facts::FactView;
 
 /// Immutable attempted syntax. This receipt proves neither a completed argv,
 /// reached handler, entered frame, Native operand nor a committed store.
@@ -44,7 +43,7 @@ impl OriginalOperandEvaluationUpdate {
 /// Only complete direct written layouts with static original write names and
 /// no expression, body, frame or deferred-script grammar can issue this view.
 pub(crate) fn original_operand_evaluation_update(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
     bindings: &crate::command_binding::SourceCommandBindings,

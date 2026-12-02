@@ -29,8 +29,8 @@ fn spans_text(source: &str) -> Vec<String> {
 
 fn spans_text_dialect(source: &str, dialect: &'static tcl_dialect::DialectProfile) -> Vec<String> {
     let registry = CommandRegistry::build_default().project_for_profile(dialect);
-    let cu = CompilationUnit::build_for_profile(source, &registry, false, dialect);
-    regex_source_literal_spans(source, &cu, &registry, dialect)
+    let cu = CompilationUnit::build_for_profile(source, registry.facts(), false, dialect);
+    regex_source_literal_spans(source, &cu, registry.facts(), dialect)
         .into_iter()
         .map(|s| source[s.start() as usize..s.end() as usize].to_owned())
         .collect()
@@ -181,7 +181,7 @@ fn namespace_eval_body_unit_does_not_change_bytecode() {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
     let src = "namespace eval ::ns { set s subject; set re \".*x\"\n regexp $re $s }\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     assert_eq!(cu.body_units.len(), 1, "one namespace-eval body unit");
     assert!(
         cu.body_units

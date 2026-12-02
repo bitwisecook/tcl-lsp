@@ -136,7 +136,7 @@ fn answer_phase(
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Result<Answered, ClosedSourceRefusal> {
     let owner = OwnedApplicationEvaluator::new(installed, HostConfig::default())?;
-    let selected = select_application_folds(source, owner.registry(), profile)?;
+    let selected = select_application_folds(source, owner.registry().facts(), profile)?;
     let mut answers = Vec::new();
     let mut folds = Vec::new();
     for fold in selected {
@@ -198,7 +198,7 @@ fn application_backend(
     {
         return Err(ClosedSourceRefusal::Currency);
     }
-    let plan = ApplicationRewritePlan::new(source, registry, profile, &answered.answers)?;
+    let plan = ApplicationRewritePlan::new(source, registry.facts(), profile, &answered.answers)?;
     // The candidate's inventory restricts the VM before the owner exists.
     let vm = PrivateApplicationVm::new(
         registry,
@@ -242,7 +242,9 @@ impl ClosedNativeBackend for ApplicationBackend {
     }
 
     fn validate_rewrite(&self, candidate: &str) -> Result<(), ClosedSourceRefusal> {
-        self.plan.accepts(candidate, &self.registry).map(|_| ())
+        self.plan
+            .accepts(candidate, self.registry.facts())
+            .map(|_| ())
     }
 
     fn execute_owned(
@@ -251,7 +253,7 @@ impl ClosedNativeBackend for ApplicationBackend {
     ) -> Result<ClosedSourceTranscript, ClosedSourceRefusal> {
         // The original corresponds but cannot run: its pack commands have no
         // binding in the private VM.
-        if self.plan.accepts(&candidate, &self.registry)? == ApplicationText::Original {
+        if self.plan.accepts(&candidate, self.registry.facts())? == ApplicationText::Original {
             return Err(ClosedSourceRefusal::Selection);
         }
         let prepared = self.vm.prepare(&candidate)?;

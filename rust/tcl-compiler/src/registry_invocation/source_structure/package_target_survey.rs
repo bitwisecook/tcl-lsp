@@ -18,10 +18,11 @@
 
 //! Fixed source-advertisement survey: hypothetical target release, not runtime facts.
 use super::{
-    CommandRegistry, OriginalRegistrySource, OriginalRegistryWords, OriginalSourceRegistryContext,
+    OriginalRegistrySource, OriginalRegistryWords, OriginalSourceRegistryContext,
     logical_source_registry_words_in_original_image, original_single_source_command_substitution,
 };
 use tcl_registry::ArgRole;
+use tcl_registry::facts::FactView;
 use tcl_syntax::expr::{ExprNode, UnaryOp};
 
 /// Fixed declared-source survey over one immutable source and supplied Registry.
@@ -198,11 +199,7 @@ impl OriginalPackageIndexSourceSurvey {
     /// Capture an explicit fixed survey, preserving the actual whole grammar
     /// and supplied Registry generation. A detached body is not a fresh root.
     #[must_use]
-    pub fn capture(
-        source: &str,
-        registry: &CommandRegistry,
-        config: tcl_lexer::LexerConfig,
-    ) -> Self {
+    pub fn capture(source: &str, registry: FactView<'_>, config: tcl_lexer::LexerConfig) -> Self {
         let profile = tcl_dialect::DialectProfile::plain_tcl();
         let generation = crate::environment_ingress::context_for_profile(profile);
         let context = std::sync::Arc::new(

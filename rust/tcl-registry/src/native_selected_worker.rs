@@ -83,7 +83,7 @@ pub struct OriginalSelectedWorkerPathCompilation {
 /// original registrations remain unavailable. The callback grants no handler facts.
 #[must_use]
 pub fn compile_original_selected_worker_path(
-    registry: &CommandRegistry,
+    registry: crate::facts::FactView<'_>,
     worker: &NativeCompilationBinding,
     invocation: OriginalSelectedWorkerInvocation<'_>,
     mut prerequisite: tcl_runtime_api::native_compilation::NativeCommandCompilerPrerequisite,
@@ -94,6 +94,7 @@ pub fn compile_original_selected_worker_path(
         Option<crate::native_compilation::NativeCompilationWordShape>,
     ) -> tcl_native_model::native_ensemble::NativeEnsembleWorkerSelection,
 ) -> OriginalSelectedWorkerPathCompilation {
+    let registry = registry.registry();
     use tcl_native_model::native_ensemble::NativeEnsembleWorkerSelection;
     let mut worker = worker.clone();
     let mut operand_from = invocation.operand_from;

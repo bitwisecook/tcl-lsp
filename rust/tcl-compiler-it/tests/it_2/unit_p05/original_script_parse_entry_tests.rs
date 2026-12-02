@@ -95,7 +95,7 @@ fn original_direct(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         config,
-        context.commands(),
+        context.commands().facts(),
         entry.options(),
     );
     (bindings, input, owner)

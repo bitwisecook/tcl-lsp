@@ -26,19 +26,20 @@ pub(crate) fn original_info_invocation(
     let registry = context.commands();
     let unit = crate::compilation_unit::CompilationUnit::build_for_profile(
         source,
-        registry,
+        registry.facts(),
         false,
         context
             .commands()
+            .facts()
             .profile()
             .expect("fixture context retains its selected Tcl profile"),
     );
     let metadata = crate::registry_invocation::InvocationMetadataContext::for_module(
-        registry,
+        registry.facts(),
         &unit.ir_module,
     )?;
     crate::registry_invocation::resolved_statement_invocation_with_metadata_context(
-        registry,
+        registry.facts(),
         Some(metadata),
         unit.ir_module.top_level.statements.first()?,
     )

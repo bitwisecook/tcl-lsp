@@ -26,7 +26,8 @@ use crate::ir::Module;
 use crate::registry_invocation::{EffectiveCommandWords, EffectiveInvocationWord};
 use crate::ssa::{SsaSourceView, ValueKey};
 use std::collections::HashMap;
-use tcl_registry::{CommandRegistry, resolved_invocation::AuthoredSourceDestructivePathArguments};
+use tcl_registry::facts::FactView;
+use tcl_registry::resolved_invocation::AuthoredSourceDestructivePathArguments;
 use tcl_source::words::SourceSite;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
@@ -40,7 +41,7 @@ struct SourceWarningInvocation {
 }
 
 fn source_warning_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     module: &Module,
     tokens: &CommandTokens,
 ) -> Option<SourceWarningInvocation> {
@@ -168,7 +169,7 @@ fn read_taint<S: std::hash::BuildHasher>(
 pub fn find_path_concat_warnings_for_module_function<S: std::hash::BuildHasher>(
     function: &FunctionUnit,
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
 ) -> Vec<crate::path_concat::PathConcatWarning> {
     if TaintSourceContext::for_module_function(registry, module, function)
@@ -194,7 +195,7 @@ pub fn find_path_concat_warnings_for_module_function<S: std::hash::BuildHasher>(
 pub fn find_setter_constraint_warnings_for_module_function<S: std::hash::BuildHasher>(
     function: &FunctionUnit,
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
 ) -> Vec<TaintWarning> {
     let source = TaintSourceContext::for_module_function(registry, module, function);
@@ -283,7 +284,7 @@ pub fn find_setter_constraint_warnings_for_module_function<S: std::hash::BuildHa
 pub fn find_destructive_file_warnings_for_module_function<S: std::hash::BuildHasher>(
     function: &FunctionUnit,
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
 ) -> Vec<TaintWarning> {
     if TaintSourceContext::for_module_function(registry, module, function)

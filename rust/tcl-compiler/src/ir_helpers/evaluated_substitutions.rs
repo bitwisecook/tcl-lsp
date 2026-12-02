@@ -25,7 +25,8 @@ use super::substitution_surfaces::{
 use crate::expr_ast::ExprNode;
 use crate::ir::Statement;
 use tcl_lexer::{LexerConfig, SourceMap, TokenType};
-use tcl_registry::{ArgRole, CommandRegistry, InvocationWord, InvocationWords, Traits};
+use tcl_registry::facts::FactView;
+use tcl_registry::{ArgRole, InvocationWord, InvocationWords, Traits};
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 
 /// Where one recovered command sits in [`EvaluatedCommandSubstitutions`]'
@@ -143,7 +144,7 @@ impl EvaluatedCommandSubstitutions {
 #[must_use]
 pub(crate) fn evaluated_command_substitutions(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> EvaluatedCommandSubstitutions {
     evaluated_command_substitutions_with_heads(stmt, registry, None)
 }
@@ -158,7 +159,7 @@ pub(crate) fn evaluated_command_substitutions(
 #[must_use]
 pub(crate) fn evaluated_command_substitutions_with_heads(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     heads: Option<EmbeddedHeadResolver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
     evaluated_command_substitutions_with_replay(stmt, registry, heads, None)
@@ -170,7 +171,7 @@ pub(crate) fn evaluated_command_substitutions_with_heads(
 #[must_use]
 pub(crate) fn evaluated_command_substitutions_with_replay(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     heads: Option<EmbeddedHeadResolver<'_>>,
     observe: Option<EmbeddedCommandObserver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
@@ -190,7 +191,7 @@ pub(crate) fn evaluated_command_substitutions_with_replay(
 #[must_use]
 pub(crate) fn evaluated_command_substitutions_with_metadata_context(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     config: LexerConfig,
 ) -> EvaluatedCommandSubstitutions {
@@ -203,7 +204,7 @@ pub(crate) fn evaluated_command_substitutions_with_metadata_context(
 #[must_use]
 pub(crate) fn evaluated_command_substitutions_with_heads_and_metadata_context(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     heads: Option<EmbeddedHeadResolver<'_>>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     config: LexerConfig,
@@ -217,7 +218,7 @@ pub(crate) fn evaluated_command_substitutions_with_heads_and_metadata_context(
 #[must_use]
 pub(crate) fn evaluated_command_substitutions_with_replay_and_metadata_context(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     heads: Option<EmbeddedHeadResolver<'_>>,
     observe: Option<EmbeddedCommandObserver<'_>>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
@@ -272,7 +273,7 @@ pub(crate) type EmbeddedCommandObserver<'a> = &'a dyn Fn(&[CommandWord], bool);
 #[derive(Clone, Copy)]
 struct SubstitutionWalkContext<'a> {
     pub(super) config: LexerConfig,
-    pub(super) registry: &'a CommandRegistry,
+    pub(super) registry: FactView<'a>,
     pub(super) metadata: Option<crate::registry_invocation::InvocationMetadataContext<'a>>,
     heads: Option<EmbeddedHeadResolver<'a>>,
     observe: Option<EmbeddedCommandObserver<'a>>,
@@ -369,7 +370,8 @@ pub(crate) fn in_frame_expression_arg_indices(
         surface.arg_indices_for_role(lookup, args, tcl_registry::ArgRole::Expr);
     if surface
         .commands()
-        .get_for_surface(lookup, surface.commands().own_surface_query())
+        .facts()
+        .get_for_surface(lookup, surface.commands().facts().own_surface_query())
         .is_some_and(|spec| {
             spec.traits
                 .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
@@ -733,6 +735,7 @@ fn source_expression_indices(
             in_frame_expression_arg_indices(lookup, args, &surface),
             surface
                 .commands()
+                .facts()
                 .get(lookup)
                 .is_some_and(|spec| spec.traits.contains(Traits::EXPR_CONCATENATES_ARGS)),
         )
@@ -748,7 +751,7 @@ pub(crate) fn command_substitutions_in_surfaces_with_replay(
     surfaces: &[&str],
     initially_opaque: bool,
     conditional: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     heads: Option<EmbeddedHeadResolver<'_>>,
     observe: Option<EmbeddedCommandObserver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
@@ -794,7 +797,7 @@ fn recover_substitution_surfaces(
 #[must_use]
 pub(crate) fn expression_command_substitutions(
     expr: &ExprNode,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     heads: Option<EmbeddedHeadResolver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
     expression_command_substitutions_with_replay(expr, registry, heads, None)
@@ -803,7 +806,7 @@ pub(crate) fn expression_command_substitutions(
 #[must_use]
 pub(crate) fn expression_command_substitutions_with_replay(
     expr: &ExprNode,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     heads: Option<EmbeddedHeadResolver<'_>>,
     observe: Option<EmbeddedCommandObserver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
@@ -827,7 +830,7 @@ pub(crate) fn expression_command_substitutions_with_replay(
 #[must_use]
 pub(crate) fn expression_command_substitutions_with_replay_and_metadata_context(
     expr: &ExprNode,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     heads: Option<EmbeddedHeadResolver<'_>>,
     observe: Option<EmbeddedCommandObserver<'_>>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,

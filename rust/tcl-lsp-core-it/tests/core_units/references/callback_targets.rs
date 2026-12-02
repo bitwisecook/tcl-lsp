@@ -684,7 +684,7 @@ fn an_unentered_callback_selector_is_a_reference_but_never_a_rename_edit() {
             11,
             "tock",
             &analysis,
-            Some(registry.commands()),
+            Some(registry.commands().facts()),
         );
         assert!(
             edits.iter().all(|edit| edit.range.start_line != 3),

@@ -21,7 +21,7 @@
 use super::command_words::CommandWord;
 use super::evaluated_substitutions::evaluated_command_substitutions;
 use crate::ir::{ExecutionNamespace, Script, Statement};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// The nested script bodies a structured-control-flow statement contains —
 /// every shape a flow-*insensitive* whole-body walk needs to recurse into
@@ -115,10 +115,7 @@ pub(crate) fn nested_execution_bodies<'a>(
 /// lexical fallback dependency: the CFG already represents them as opaque
 /// runtime dispatch and may still analyse facts on either side of that barrier.
 #[must_use]
-pub(crate) fn requires_runtime_command_namespace(
-    script: &Script,
-    registry: &CommandRegistry,
-) -> bool {
+pub(crate) fn requires_runtime_command_namespace(script: &Script, registry: FactView<'_>) -> bool {
     let mut pending = vec![(script, ExecutionNamespace::RuntimeSelected)];
     while let Some((script, execution_namespace)) = pending.pop() {
         if script

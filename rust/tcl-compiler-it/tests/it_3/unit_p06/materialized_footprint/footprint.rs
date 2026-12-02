@@ -35,11 +35,20 @@ fn materialized_bodies_keep_the_original_entry_availability_phase() {
     let profile = tcl_dialect::DialectProfile::find("f5-irules").unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
     let input = ResolvedAnalysisInput::new(profile, profile, Arc::clone(&context), config);
-    assert!(context.context().resolve_spec(registry, "time").is_none());
     assert!(
         context
             .context()
-            .resolve_spec_in_realm(registry, "time", InvocationRealm::InterpreterRuntime,)
+            .resolve_spec(registry.facts(), "time")
+            .is_none()
+    );
+    assert!(
+        context
+            .context()
+            .resolve_spec_in_realm(
+                registry.facts(),
+                "time",
+                InvocationRealm::InterpreterRuntime,
+            )
             .is_some()
     );
     let source = "eval time {set output VALUE}";
@@ -55,7 +64,7 @@ fn materialized_bodies_keep_the_original_entry_availability_phase() {
         let unit = CompilationUnit::build_with_analysis_input(
             source,
             UnitBuildOptions {
-                registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(profile),

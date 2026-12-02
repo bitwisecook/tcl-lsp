@@ -58,7 +58,7 @@ impl Analyser {
         let registry = self.registry.as_deref();
         let facts: Vec<tcl_registry::CommandBindingTransition> =
             registry.map_or_else(Vec::new, |registry| {
-                command_table_transitions(registry, "interp", args)
+                command_table_transitions(registry.facts(), "interp", args)
                     .command_bindings()
                     .cloned()
                     .collect()
@@ -125,7 +125,7 @@ impl Analyser {
                 qualified,
                 self.registry
                     .as_deref()
-                    .and_then(tcl_registry::CommandRegistry::profile)
+                    .and_then(|registry| registry.facts().profile())
                     .and_then(|profile| {
                         InvocationDialect::of_profile(profile).authored_name_policy()
                     })
@@ -199,7 +199,7 @@ impl Analyser {
         let policy = self
             .registry
             .as_deref()
-            .and_then(tcl_registry::CommandRegistry::profile)
+            .and_then(|registry| registry.facts().profile())
             .and_then(|profile| InvocationDialect::of_profile(profile).authored_name_policy());
         self.command_aliases.remove(&qualified);
         if let Some(target_key) = target_cmd
@@ -414,7 +414,7 @@ impl Analyser {
         if self
             .registry
             .as_deref()
-            .and_then(|r| r.get(name))
+            .and_then(|r| r.facts().get(name))
             .is_some_and(|spec| {
                 spec.traits
                     .contains(tcl_registry::Traits::LOADS_EXTERNAL_UNIT)

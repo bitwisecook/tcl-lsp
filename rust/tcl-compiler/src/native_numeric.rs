@@ -617,7 +617,7 @@ impl crate::var_resolve::ResolveContext {
     pub(crate) fn contents_stock_literal_object_at(
         &self,
         place: &tcl_names::place::Place,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::command_binding::SourceStockLiteralObject> {
         self.read_produces_value(place, registry).then_some(())?;
         let key = crate::var_resolve::canonical_binding_value_key(place)?;
@@ -632,7 +632,7 @@ impl crate::var_resolve::ResolveContext {
     pub(crate) fn contents_integer_increment_conversion_at(
         &self,
         place: &tcl_names::place::Place,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<SourceIntegerConvertibleContents> {
         // The sealed closed domain records all producer alternatives. Their
         // exact write origin may differ at a join; no value/operand is exposed.
@@ -654,7 +654,7 @@ impl crate::var_resolve::ResolveContext {
     pub(crate) fn contents_integer_number_branch_at(
         &self,
         place: &tcl_names::place::Place,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         if self.binding_identity != crate::var_resolve::BindingIdentity::Bound
             || !self.read_produces_value(place, registry)
@@ -697,7 +697,7 @@ impl crate::var_resolve::ResolveContext {
     pub fn contents_native_string_access_closed_at(
         &self,
         place: &tcl_names::place::Place,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         if self.binding_identity != crate::var_resolve::BindingIdentity::Bound {
             return false;
@@ -716,7 +716,7 @@ impl crate::var_resolve::ResolveContext {
     pub(crate) fn contents_native_string_result_input_closed_at(
         &self,
         place: &tcl_names::place::Place,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         self.contents_native_string_access_receipt_at(place, registry)
             .is_some()
@@ -729,7 +729,7 @@ impl crate::var_resolve::ResolveContext {
     pub(crate) fn contents_native_string_access_receipt_at(
         &self,
         place: &tcl_names::place::Place,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&Arc<crate::command_binding::SourceNativeStringAccess>> {
         if self.binding_identity != crate::var_resolve::BindingIdentity::Bound
             || !self.read_produces_value(place, registry)
@@ -751,7 +751,7 @@ impl crate::var_resolve::ResolveContext {
     pub fn contents_native_numeric_category_at(
         &self,
         place: &tcl_names::place::Place,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<tcl_registry::TclType> {
         self.contents_already_native_numeric_at(place, registry)
             .then_some(())?;
@@ -787,7 +787,7 @@ impl crate::var_resolve::ResolveContext {
     pub(crate) fn contents_native_numeric_shape_at(
         &self,
         place: &tcl_names::place::Place,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<SourceNativeNumericShape> {
         self.contents_already_native_numeric_at(place, registry)
             .then_some(())?;
@@ -805,7 +805,7 @@ impl crate::var_resolve::ResolveContext {
     pub fn contents_already_native_numeric_at(
         &self,
         place: &tcl_names::place::Place,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         if self.binding_identity != crate::var_resolve::BindingIdentity::Bound
             || !self.read_produces_value(place, registry)
@@ -873,7 +873,7 @@ impl crate::var_resolve::ResolveContext {
     pub(crate) fn invalidate_numeric_index_representations(
         &mut self,
         indices: &[tcl_names::place::Place],
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         if indices.is_empty() {
             return true;
@@ -916,7 +916,7 @@ impl crate::var_resolve::ResolveContext {
         &mut self,
         slot: &str,
         receipt: &FrozenSourceNumeric,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         let place = crate::var_resolve::resolve_literal_access(
             slot,
@@ -952,7 +952,7 @@ impl crate::var_resolve::ResolveContext {
     pub fn contents_native_numeric_at(
         &self,
         place: &tcl_names::place::Place,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Arc<SourceNativeNumericObject>> {
         use crate::var_resolve::{BindingIdentity, ContentsOrigin, ContentsPresence};
         let cell = place.cell.as_ref()?;
@@ -996,7 +996,7 @@ impl crate::var_resolve::ResolveContext {
 /// must retain the same producer and native representation without observers.
 pub(crate) fn source_read_operand(
     access: &crate::command_binding::SourceVariableAccess,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<crate::tcl_expr_eval::RetainedNativeOperandProof> {
     use crate::command_binding::SourceVariableReadResidual;
     if access.context_residual() != SourceVariableReadResidual::Closed {
@@ -1079,7 +1079,7 @@ pub(crate) type SourceIntegerContentsReads =
 /// construct this receipt by itself.
 pub(crate) fn source_read_integer_contents(
     access: &crate::command_binding::SourceVariableAccess,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<SourceIntegerContentsRead> {
     use crate::command_binding::SourceVariableReadResidual;
     if access.context_residual() != SourceVariableReadResidual::Closed

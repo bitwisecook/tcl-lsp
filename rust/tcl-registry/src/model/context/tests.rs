@@ -64,10 +64,10 @@ fn selected_surface_still_refuses_missing_package_without_wider_fallback() {
             .unwrap();
         assert_eq!(winner.required_package, Some("expect"));
         assert!(!older.spec_available(winner));
-        assert!(older.resolve_spec(&registry, name).is_none());
+        assert!(older.resolve_spec(registry.facts(), name).is_none());
         assert_eq!(
             newer
-                .resolve_spec(&registry, name)
+                .resolve_spec(registry.facts(), name)
                 .unwrap()
                 .required_package,
             None
@@ -606,7 +606,7 @@ fn a_jim_context_inherits_the_tcl_core_surface() {
         });
     }
     for name in ["set", "if", "proc", "lassign", "lmap", "dict"] {
-        assert!(ctx.resolve_spec(&registry, name).is_some(), "{name}");
+        assert!(ctx.resolve_spec(registry.facts(), name).is_some(), "{name}");
     }
 }
 
@@ -639,18 +639,18 @@ fn a_jim_context_resolves_a_command_only_jim_provides() {
     });
 
     let looped = jim
-        .resolve_spec(&registry, "loop")
+        .resolve_spec(registry.facts(), "loop")
         .expect("a jim document resolves a Core(Jim) command");
     assert_eq!(looped.surface, Some(JIM_FROM_080));
     assert!(
-        jim.resolve_spec(&registry, "puts").is_some(),
+        jim.resolve_spec(registry.facts(), "puts").is_some(),
         "the inherited Tcl surface still resolves"
     );
 
     for environment in ["tcl8.6", "tcl9.0", "tcl", "tk", "f5-iapps"] {
         assert!(
             context(environment)
-                .resolve_spec(&registry, "loop")
+                .resolve_spec(registry.facts(), "loop")
                 .is_none(),
             "{environment}: a Core(Jim) command is not part of a Tcl surface"
         );
@@ -674,11 +674,13 @@ fn a_jim_row_shadows_the_inherited_tcl_row_for_a_jim_context() {
         ..CommandSpec::DEFAULT
     });
     assert_eq!(
-        jim.resolve_spec(&registry, "proc")
+        jim.resolve_spec(registry.facts(), "proc")
             .and_then(|spec| spec.surface),
         Some(JIM_FROM_080)
     );
-    let inherited = tcl.resolve_spec(&registry, "proc").expect("Tcl's proc");
+    let inherited = tcl
+        .resolve_spec(registry.facts(), "proc")
+        .expect("Tcl's proc");
     assert_ne!(inherited.surface, Some(JIM_FROM_080));
 
     // A single-release Tcl row is as narrow as a jim row can be, so
@@ -689,13 +691,13 @@ fn a_jim_row_shadows_the_inherited_tcl_row_for_a_jim_context() {
     ] {
         let registry = registry_with("shadow_probe", &surfaces);
         assert_eq!(
-            jim.resolve_spec(&registry, "shadow_probe")
+            jim.resolve_spec(registry.facts(), "shadow_probe")
                 .and_then(|spec| spec.surface),
             Some(JIM_FROM_080),
             "{surfaces:?}: jim"
         );
         assert_eq!(
-            tcl.resolve_spec(&registry, "shadow_probe")
+            tcl.resolve_spec(registry.facts(), "shadow_probe")
                 .and_then(|spec| spec.surface),
             Some(SpecSurface::TCL86),
             "{surfaces:?}: tcl8.6"

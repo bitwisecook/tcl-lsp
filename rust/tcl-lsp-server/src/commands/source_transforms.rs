@@ -206,7 +206,11 @@ impl Backend {
                 },
                 |registry| {
                     core_report::optimise_under_policy_from_analysis(
-                        &text, registry, &analysis, passes, &policy,
+                        &text,
+                        registry.facts(),
+                        &analysis,
+                        passes,
+                        &policy,
                     )
                 },
             );

@@ -21,12 +21,12 @@
 use crate::cfg;
 use crate::ir::{CommandTokens, Statement};
 use std::collections::HashSet;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Retain linked-input definitions from a registry-selected instance class.
 pub(super) fn enrich_instance_option_defs(
     func: &cfg::Function,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<cfg::Function> {
     let mut enriched = func.clone();
     let defs = enrich_instance_option_defs_with_initial(
@@ -42,7 +42,7 @@ pub(crate) fn linked_option_definition_name(
     index: usize,
     global: bool,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<String> {
     let binding = tokens.source_binding.as_ref()?;
     let purpose = binding.original_source_advice_purpose(tokens, metadata, registry)?;
@@ -107,7 +107,7 @@ fn selected_source_option_writes(
 pub(crate) fn original_command_option_writes(
     tokens: &CommandTokens,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Vec<OriginalLinkedOptionWrite>> {
     tokens
         .source_binding
@@ -158,7 +158,7 @@ pub(crate) fn original_command_option_writes(
 pub(crate) fn original_command_taint_option_writes(
     tokens: &CommandTokens,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Vec<OriginalLinkedOptionWrite>> {
     fn selected(
         schema: &tcl_registry::ResolvedInvocation<'_, '_>,
@@ -238,7 +238,7 @@ pub(crate) fn original_command_taint_option_writes(
 pub(crate) fn original_instance_option_writes(
     tokens: &CommandTokens,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Vec<OriginalLinkedOptionWrite>> {
     let source = tokens
         .source_binding
@@ -311,7 +311,7 @@ pub(crate) fn original_instance_option_writes(
 pub(super) fn original_global_root_frame(
     tokens: &CommandTokens,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<()> {
     let binding = tokens.source_binding.as_ref()?;
     binding.original_source_advice_purpose(tokens, metadata, registry)?;
@@ -325,7 +325,7 @@ pub(super) fn original_global_root_frame(
 // Bare aliases require the original global frame and root namespace, not a body label.
 pub(super) fn mirror_top_level_global_option_defs(
     func: &mut cfg::Function,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     let Some(crate::registry_invocation::InvocationMetadataSelection::Retained(metadata)) =
         func.metadata_context.metadata_context(registry)
@@ -388,7 +388,7 @@ pub(super) fn mirror_top_level_global_option_defs(
 /// `defs_of_in_context`; this source metadata supplies no such permission.
 pub(crate) fn enrich_instance_option_defs_with_initial(
     func: &mut cfg::Function,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     _initial: &crate::taint::InstanceClassState,
 ) -> HashSet<String> {
     let Some(crate::registry_invocation::InvocationMetadataSelection::Retained(metadata)) =

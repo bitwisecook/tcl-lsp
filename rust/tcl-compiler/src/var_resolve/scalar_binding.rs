@@ -26,7 +26,7 @@ use std::collections::HashSet;
 use tcl_core_types::NameBytes;
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, CellIdentity, CellOwner, Index, Place, PlaceKind};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 pub(super) fn has_subst(text: &str) -> bool {
     text.contains('$') || text.contains('[')
@@ -37,7 +37,7 @@ pub(super) fn has_subst(text: &str) -> bool {
 pub(super) fn inner_read_places(
     text: &str,
     ctx: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<Place> {
     let Some(config) = ctx.read_lexer_config(registry) else {
         return vec![place::unknown_top()];
@@ -73,11 +73,7 @@ pub(super) fn inner_read_places(
 }
 
 /// Turn an array index / dict key text into an [`Index`].
-pub(super) fn classify_index(
-    elem: &str,
-    ctx: &ResolveContext,
-    registry: &CommandRegistry,
-) -> Index {
+pub(super) fn classify_index(elem: &str, ctx: &ResolveContext, registry: FactView<'_>) -> Index {
     if has_subst(elem) {
         Index::dynamic(inner_read_places(elem, ctx, registry))
     } else {
@@ -92,7 +88,7 @@ pub(super) fn bind_scalar(
     base: &str,
     ctx: &ResolveContext,
     observed: Option<bool>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Place {
     let mut bound = bind_scalar_receiver(base, ctx, observed, registry);
     if observed.is_none() {
@@ -105,7 +101,7 @@ pub(super) fn bind_scalar_receiver(
     base: &str,
     ctx: &ResolveContext,
     observed: Option<bool>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Place {
     if ctx.observed_variable_storage_unavailable() {
         return place::unknown_top();
@@ -153,7 +149,7 @@ fn bind_unaliased_scalar(
     base: &str,
     ctx: &ResolveContext,
     obs: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Place {
     let variable_policy = ctx
         .invocation_dialect
@@ -237,7 +233,7 @@ fn bind_unaliased_scalar(
 fn activation_slot_alias(
     base: &str,
     ctx: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Place> {
     if ctx.alias_bindings.is_empty() && ctx.name_alias_bindings.is_empty() {
         return None;
@@ -256,11 +252,7 @@ fn activation_slot_alias(
         .filter(|target| target.kind != PlaceKind::Unknown && !target.dynamic)
 }
 
-fn namespace_slot_alias(
-    base: &str,
-    ctx: &ResolveContext,
-    registry: &CommandRegistry,
-) -> Option<Place> {
+fn namespace_slot_alias(base: &str, ctx: &ResolveContext, registry: FactView<'_>) -> Option<Place> {
     if (ctx.namespace_alias_bindings.is_empty() && ctx.namespace_name_alias_bindings.is_empty())
         || !(ctx.global_frame()
             || ctx.namespace_scope()

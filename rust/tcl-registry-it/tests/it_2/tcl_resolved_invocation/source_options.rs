@@ -49,7 +49,7 @@ fn original_destructive_source_paths_keep_dynamic_and_captured_option_boundaries
     ] {
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                owner.commands(),
+                owner.commands().facts(),
                 Some(owner.context()),
                 tcl_registry::InvocationWords::structured(Literal("file"), &arguments),
                 tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -83,7 +83,7 @@ fn original_destructive_source_paths_refuse_unknown_widths_and_unselected_descri
     ] {
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                owner.commands(),
+                owner.commands().facts(),
                 Some(owner.context()),
                 tcl_registry::InvocationWords::structured(Literal("file"), &arguments),
                 tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -348,7 +348,7 @@ fn original_source_file_argument_keeps_available_forms_and_unknown_selectors() {
             // No original Native dialect is donated from this context.
             let selected =
                 tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                    context.commands(),
+                    context.commands().facts(),
                     Some(context.context()),
                     tcl_registry::InvocationWords::structured(Literal("source"), &arguments),
                     tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -365,7 +365,7 @@ fn original_source_file_argument_keeps_available_forms_and_unknown_selectors() {
     let arguments = [Literal("literal")];
     let selected =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            current.commands(),
+            current.commands().facts(),
             Some(current.context()),
             tcl_registry::InvocationWords::structured(Literal("puts"), &arguments),
             tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -398,7 +398,7 @@ fn original_invokehidden_options_keep_the_path_prefix_and_actual_availability() 
     for (context, available) in [(current.as_ref(), true), (&older, false)] {
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(Literal("interp"), &arguments)
                     .with_dialect(dialect),

@@ -32,7 +32,7 @@ mod tests {
         crate::support::install_surfaces();
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
         let source = "proc helper {} {pool from_helper}\nproc dormant {} {pool dormant}\nwhen HTTP_REQUEST {call helper; pool direct; snatpool source_snat}";
-        let inventory = OriginalIrulesSourceContext::capture(source, registry).unwrap();
+        let inventory = OriginalIrulesSourceContext::capture(source, registry.facts()).unwrap();
         assert_eq!(inventory.events().len(), 1);
         assert!(inventory.commands().iter().any(|command| {
             command
@@ -62,7 +62,7 @@ mod tests {
             "proc pool args {}; when HTTP_REQUEST {pool bad}",
             "proc ::pool args {}; when HTTP_REQUEST {::pool bad}",
         ] {
-            let inventory = OriginalIrulesSourceContext::capture(source, registry).unwrap();
+            let inventory = OriginalIrulesSourceContext::capture(source, registry.facts()).unwrap();
             assert!(
                 !inventory
                     .commands()
@@ -81,7 +81,7 @@ mod tests {
         // The remaining source path grants no accepted rule or event execution.
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
         let source = "rename pool moved; when HTTP_REQUEST {pool conditional}";
-        let inventory = OriginalIrulesSourceContext::capture(source, registry).unwrap();
+        let inventory = OriginalIrulesSourceContext::capture(source, registry.facts()).unwrap();
         let pool = inventory
             .commands()
             .iter()
@@ -124,7 +124,7 @@ mod tests {
                 script_timing_resolver: reference_only.then_some(reference_only_script),
                 ..tcl_registry::CommandSpec::DEFAULT
             });
-            let inventory = OriginalIrulesSourceContext::capture(source, &registry).unwrap();
+            let inventory = OriginalIrulesSourceContext::capture(source, registry.facts()).unwrap();
             let is_pool = |words: &OriginalRegistryWords, name: &[u8]| {
                 words.command() == "pool"
                     && words
@@ -184,7 +184,7 @@ mod tests {
             let unit = Arc::new(CompilationUnit::build_with_context_registry(
                 source,
                 UnitBuildOptions {
-                    registry,
+                    registry: registry.facts(),
                     defer_top_level: false,
                     config,
                     dialect: Some(profile),
@@ -210,7 +210,7 @@ mod tests {
                         &unit.ir_module,
                         id,
                         procedure,
-                        registry,
+                        registry.facts(),
                     )
                     .is_some_and(|event| event.event() == "HTTP_REQUEST")
                 }),
@@ -267,7 +267,7 @@ mod tests {
             let image = SourceImage::document(source);
             assert!(http_event.matches_source(&image, config));
             let event_word = http_event
-                .event_word(&image, config, registry)
+                .event_word(&image, config, registry.facts())
                 .expect("the original Hosted event operand retains its own source naming purpose");
             assert_eq!(
                 source.get(event_word.span().as_range()),
@@ -279,7 +279,7 @@ mod tests {
                     .event_word(
                         &SourceImage::document(&format!("#{source}")),
                         config,
-                        registry
+                        registry.facts()
                     )
                     .is_none()
             );
@@ -287,7 +287,11 @@ mod tests {
                 strict_quoting: !config.strict_quoting,
                 ..config
             };
-            assert!(http_event.event_word(&image, changed, registry).is_none());
+            assert!(
+                http_event
+                    .event_word(&image, changed, registry.facts())
+                    .is_none()
+            );
             let http_commands = inventory
                 .commands()
                 .iter()
@@ -372,7 +376,7 @@ mod tests {
         let unit = Arc::new(CompilationUnit::build_with_context_registry(
             source,
             UnitBuildOptions {
-                registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(profile),

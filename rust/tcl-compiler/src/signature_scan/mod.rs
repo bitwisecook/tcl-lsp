@@ -77,7 +77,7 @@ pub mod vendor_name;
 pub mod vendor_variable;
 mod walker;
 
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 use ctx::ScanCtx;
 pub use types::SignatureScanResult;
@@ -92,7 +92,7 @@ pub use types::SignatureScanResult;
 /// registry's command names), then resolves factory-wrapper
 /// synthetic procs.
 #[must_use]
-pub fn extract_signatures(source: &str, registry: &CommandRegistry) -> SignatureScanResult {
+pub fn extract_signatures(source: &str, registry: FactView<'_>) -> SignatureScanResult {
     let grammar = registry
         .profile()
         .map_or_else(tcl_dialect::LexerGrammar::default, |profile| {
@@ -112,7 +112,7 @@ pub fn extract_signatures(source: &str, registry: &CommandRegistry) -> Signature
 pub fn extract_signatures_with_config(
     source: &str,
     config: tcl_lexer::LexerConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> SignatureScanResult {
     extract_signatures_in(source, config, registry, None)
 }
@@ -125,7 +125,7 @@ pub fn extract_signatures_with_config(
 pub fn extract_signatures_with_original_bindings(
     source: &str,
     config: tcl_lexer::LexerConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &crate::command_binding::SourceCommandBindings,
 ) -> SignatureScanResult {
     let image = tcl_lexer::SourceImage::document(source);
@@ -138,7 +138,7 @@ pub fn extract_signatures_with_original_bindings(
 fn extract_signatures_in(
     source: &str,
     config: tcl_lexer::LexerConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: Option<&crate::command_binding::SourceCommandBindings>,
 ) -> SignatureScanResult {
     let known_commands: std::collections::HashSet<&str> = registry.command_names().collect();

@@ -38,7 +38,7 @@ impl AnalysisResult {
     pub(crate) fn original_optimiser_request_owner(
         &self,
         source: &str,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&crate::compilation_unit::OriginalOptimiserSourceOrigin> {
         if self.analysis_context_unavailable.is_some() {
             return None;
@@ -58,7 +58,7 @@ impl AnalysisResult {
     pub fn original_optimiser_source_unit(
         &self,
         source: &str,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         external: Option<&crate::unit_scope::CallSiteEvidence>,
     ) -> Option<crate::compilation_unit::CompilationUnit> {
         if self.analysis_context_unavailable.is_some() {
@@ -77,7 +77,7 @@ impl AnalysisResult {
     pub fn original_source_analysis_entry(
         &self,
         source: &str,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         external: Option<&crate::unit_scope::CallSiteEvidence>,
     ) -> Option<std::sync::Arc<crate::command_binding::SourceAnalysisEntry>> {
         if self.analysis_context_unavailable.is_some() {
@@ -272,9 +272,10 @@ impl AnalysisResult {
     /// Exact editing command store retained with its availability generation.
     /// It supplies metadata, independently of reached command identities.
     #[must_use]
-    pub fn resolved_registry(&self) -> Option<&tcl_registry::CommandRegistry> {
+    pub fn resolved_registry(&self) -> Option<tcl_registry::facts::FactView<'_>> {
         self.resolved_input
             .as_ref()
             .map(|input| input.context.commands().as_ref())
+            .map(tcl_registry::CommandRegistry::facts)
     }
 }

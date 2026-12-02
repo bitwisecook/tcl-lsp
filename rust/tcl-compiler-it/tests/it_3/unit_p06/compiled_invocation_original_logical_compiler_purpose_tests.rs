@@ -32,7 +32,7 @@ fn logical_source(source: &str) -> (SourceCommandBindings, ResolvedAnalysisInput
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         input.lexer_config(),
-        input.borrowed_context_registry().commands(),
+        input.borrowed_context_registry().commands().facts(),
         SourceAnalysisOptions::for_logical_source(&input).unwrap(),
     );
     (bindings, input)

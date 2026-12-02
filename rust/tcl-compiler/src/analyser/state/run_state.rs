@@ -45,23 +45,25 @@ impl Analyser {
             return Some(std::sync::Arc::clone(trust));
         }
         let registry = self.registry.as_deref()?;
-        let mut lowerer = crate::lowering::Lowerer::with_config(registry, self.file_lexer_config())
-            .with_dialect(
-                // `None`, not `Some(plain_tcl)`, when the analysis named no
-                // dialect: an unstated dialect is not the same input as an
-                // explicit plain-Tcl one, and `Lowerer::dialect` feeds numeral
-                // source selection. `self.profile` is always populated (it
-                // defaults to the plain fallback), so gate on the recorded
-                // spelling the way the pre-refactor `&str` boundary did.
-                (!self.result.dialect.is_empty()).then_some(self.profile),
-            );
+        let mut lowerer =
+            crate::lowering::Lowerer::with_config(registry.facts(), self.file_lexer_config())
+                .with_dialect(
+                    // `None`, not `Some(plain_tcl)`, when the analysis named no
+                    // dialect: an unstated dialect is not the same input as an
+                    // explicit plain-Tcl one, and `Lowerer::dialect` feeds numeral
+                    // source selection. `self.profile` is always populated (it
+                    // defaults to the plain fallback), so gate on the recorded
+                    // spelling the way the pre-refactor `&str` boundary did.
+                    (!self.result.dialect.is_empty()).then_some(self.profile),
+                );
         if let Some(entry) = &self.source_analysis_entry {
             lowerer.set_source_analysis_options(entry.options());
         }
         lowerer.lower(&self.source);
         let module = lowerer.finish_module_for_command_trust(&self.source);
         let trust = std::sync::Arc::new(crate::command_binding::scan_module_command_mutations(
-            &module, registry,
+            &module,
+            registry.facts(),
         ));
         self.command_trust = Some(std::sync::Arc::clone(&trust));
         Some(trust)

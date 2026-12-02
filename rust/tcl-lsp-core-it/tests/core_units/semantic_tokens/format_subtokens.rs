@@ -34,7 +34,7 @@ fn kinds(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<u32> {
-    full(src, dialect, registry)
+    full(src, dialect, registry.facts())
         .data
         .chunks(5)
         .map(|c| c[3])
@@ -42,7 +42,7 @@ fn kinds(
 }
 
 fn decode_words(src: &str, registry: &CommandRegistry) -> Vec<(u32, u32, u32, u32, String)> {
-    let st = full(src, tcl(), registry);
+    let st = full(src, tcl(), registry.facts());
     let lines: Vec<&str> = src.split('\n').collect();
     let mut line = 0u32;
     let mut col = 0u32;
@@ -72,7 +72,7 @@ fn escape_subtoken_width_follows_the_selected_release_grammar() {
     let tcl84 = tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile();
     let tcl90 = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let escape_width = |profile| {
-        full(source, profile, &reg())
+        full(source, profile, reg().facts())
             .data
             .chunks(5)
             .find(|token| token[3] == token_kind("escape"))

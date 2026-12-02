@@ -25,7 +25,6 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use tcl_registry::CommandRegistry;
 #[cfg(test)]
 use tcl_registry::value_transfer::{DependencyEvidence, ExactValue, FactDomain, FactView};
 use tcl_registry::value_transfer::{Existence, NumericValue};
@@ -796,7 +795,7 @@ pub struct BuiltinFoldInputs<'a> {
     /// Command / subcommand specs — the fold callbacks live here. Carried
     /// here (as well as on [`TraceInputs`]) so the statement-evaluation
     /// helpers need only this one bundle.
-    pub registry: &'a CommandRegistry,
+    pub registry: tcl_registry::facts::FactView<'a>,
     /// Whole-module `rename` / `interp alias` / shadowing-`proc` trust scan.
     pub mutations: &'a crate::command_binding::ModuleCommandMutations,
     /// Resolved dialect profile for versioned folds; `None` when unavailable.
@@ -853,7 +852,7 @@ pub struct TraceInputs<'a> {
     pub source_metadata_input: Option<&'a crate::analyser::ResolvedAnalysisInput>,
     /// Resolves the variable-trace grammar for the intra-procedural
     /// [`crate::var_observability`] lattice `sccp` builds internally.
-    pub registry: &'a CommandRegistry,
+    pub registry: tcl_registry::facts::FactView<'a>,
     /// [`crate::ir::Module::traced_variables`] — every literal variable
     /// name targeted anywhere in the module by a
     /// `Traits::ESTABLISHES_VARIABLE_TRACE` subcommand; also catches a

@@ -562,7 +562,7 @@ fn scan_deep_expression<'p>(
     aliases: &Aliases<'p>,
     depth: u8,
 ) {
-    let Some(profile) = ctx.surface.commands().profile() else {
+    let Some(profile) = ctx.surface.commands().facts().profile() else {
         return;
     };
     let mut context = tcl_syntax::expr::parser::ExprParseContext::for_profile(profile);

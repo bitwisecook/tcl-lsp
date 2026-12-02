@@ -81,7 +81,7 @@ fn authoring_target_is_explicit_and_lexical_axes_are_independent() {
     crate::install_surfaces();
     let registry = tcl_registry::CommandRegistry::build_default();
     let config = tcl_lexer::LexerConfig::for_dialect("jim");
-    let default = authoring_invocation_dialect(&registry, None, config);
+    let default = authoring_invocation_dialect(registry.facts(), None, config);
     assert_eq!(default.tcl_version, Some(tcl_dialect::TclVersion::V9_0));
     assert_eq!(
         default.lexer_grammar.word_separators,
@@ -94,7 +94,7 @@ fn authoring_target_is_explicit_and_lexical_axes_are_independent() {
         "Jim",
         tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
     );
-    let jim = authoring_invocation_dialect(&registry, Some(&profile), config);
+    let jim = authoring_invocation_dialect(registry.facts(), Some(&profile), config);
     assert_eq!(jim.tcl_version, None);
     assert_eq!(jim.family(), Some(tcl_dialect::model::Family::Jim));
     assert_eq!(jim.numbers, tcl_dialect::NumberSyntax::Jim080);
@@ -111,17 +111,17 @@ fn canonical_authoring_profile_has_an_independent_native_execution_default() {
             .is_none()
     );
     let config = tcl_lexer::LexerConfig::default();
-    let default = authoring_invocation_dialect(&registry, Some(profile), config);
+    let default = authoring_invocation_dialect(registry.facts(), Some(profile), config);
     assert_eq!(default.tcl_version, Some(tcl_dialect::TclVersion::V9_0));
 
     let mut custom = profile.clone();
     custom.display_name = "Custom unversioned interpreter";
-    let unknown = authoring_invocation_dialect(&registry, Some(&custom), config);
+    let unknown = authoring_invocation_dialect(registry.facts(), Some(&custom), config);
     assert_eq!(unknown.tcl_version, None);
     assert_eq!(unknown.core_point, None);
 
     let explicit = resolve_environment("tcl8.6").unit_profile();
-    let pinned = authoring_invocation_dialect(&registry, Some(explicit), config);
+    let pinned = authoring_invocation_dialect(registry.facts(), Some(explicit), config);
     assert_eq!(pinned.tcl_version, Some(tcl_dialect::TclVersion::V8_6));
 }
 
@@ -132,11 +132,11 @@ fn explicit_source_options_do_not_inherit_the_convenience_target() {
     let registry = tcl_registry::CommandRegistry::build_default();
     let config = tcl_lexer::LexerConfig::default();
     let source = "set x 1";
-    let default = SourceCommandBindings::analyse(source, config, &registry);
+    let default = SourceCommandBindings::analyse(source, config, registry.facts());
     let explicit = SourceCommandBindings::analyse_with_options(
         source,
         config,
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions::default(),
     );
     assert_eq!(

@@ -68,7 +68,10 @@ fn return_reads_preserve_both_producers_across_alias_retargeting() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc p {} {set x OLD; set y NEW; upvar 0 x a; return \"$a[upvar 0 y a]$a\"}; p";
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let function = unit
         .procedures

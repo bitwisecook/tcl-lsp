@@ -104,7 +104,7 @@ impl DeclarationSourceOperandLayoutAdvice {
 
     pub(super) fn current_metadata_context(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         tokens: &crate::ir::CommandTokens,
     ) -> Option<crate::registry_invocation::InvocationMetadataSelection<'_>> {
         self.current_conditional_source_advice(tokens)?;
@@ -124,7 +124,7 @@ impl DeclarationSourceOperandLayoutAdvice {
     /// The callback receives conditional schema data, never a Normal handler.
     pub(crate) fn with_conditional_registry_facts<T: PartialEq>(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         tokens: &crate::ir::CommandTokens,
         mut project: impl FnMut(
             &tcl_registry::InvocationFacts,
@@ -196,7 +196,7 @@ impl DeclarationSourceVariableOperandAdvice {
         ssa: &crate::ssa::SsaFunction,
         block: crate::cfg::BlockId,
         index: usize,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(crate::ssa::Symbol, crate::ssa::Version)> {
         let tokens = crate::ssa::SsaSourceView::at_statement(ssa, block, index).source_tokens()?;
         let current = tokens
@@ -230,7 +230,7 @@ impl super::super::SourceInvocationBinding {
     pub(crate) fn original_standalone_script_variable_scope(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(
         tcl_names::namespace::SignatureNamespaceScope,
         tcl_syntax::naming::NamePolicyProtocol,
@@ -243,7 +243,7 @@ impl super::super::SourceInvocationBinding {
     pub(crate) fn original_standalone_script_catalogue_candidate(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<super::super::OriginalCatalogueSourceCandidate> {
         let (namespace, policy) = self.original_standalone_script_scope(tokens, registry, true)?;
         let site = self.invocation_site()?;
@@ -269,7 +269,7 @@ impl super::super::SourceInvocationBinding {
     fn original_standalone_script_scope(
         &self,
         tokens: &crate::ir::CommandTokens,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         catalogue_only: bool,
     ) -> Option<(
         tcl_names::namespace::SignatureNamespaceScope,
@@ -367,7 +367,7 @@ impl super::super::SourceInvocationBinding {
 
     pub(crate) fn declaration_source_operand_layout_advice(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         tokens: &crate::ir::CommandTokens,
     ) -> Option<DeclarationSourceOperandLayoutAdvice> {
         if tokens.source_binding.as_ref() != Some(self) {
@@ -411,7 +411,7 @@ impl super::super::SourceInvocationBinding {
 
     pub(crate) fn declaration_source_variable_operand_advice(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         tokens: &crate::ir::CommandTokens,
         word: &tcl_source::words::WordExpr,
     ) -> Option<DeclarationSourceVariableOperandAdvice> {

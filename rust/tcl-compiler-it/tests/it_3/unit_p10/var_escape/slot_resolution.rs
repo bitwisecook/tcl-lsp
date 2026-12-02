@@ -51,7 +51,7 @@ fn original_typed_slot_names_preserve_literal_data_under_actual_lookup_policy() 
         let source = "namespace eval N {}; proc p {} {set {$literal} 1; set {[literal]} 2; set {} 3; set N::x 4}";
         let module = tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect(
             source,
-            registry,
+            registry.facts(),
             tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
             Some(profile),
         );
@@ -80,7 +80,7 @@ fn typed_slot_data_refuses_changed_or_unowned_original_names() {
     let profile = registry.profile().unwrap();
     let module = tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect(
         "proc p {} {set {$literal} 1}",
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
         Some(profile),
     );
@@ -127,7 +127,7 @@ fn actual_bytecode_frameless_handler_roles_preserve_other_local_slots() {
         let source = format!("proc p {{}} {{set x 1; {head} value}}");
         let module = tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect(
             &source,
-            registry,
+            registry.facts(),
             tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
             Some(profile),
         );
@@ -152,7 +152,7 @@ fn original_global_handler_does_not_supply_local_slot_frame() {
     let profile = registry.profile().unwrap();
     let module = tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect(
         "set x 1; list value",
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
         Some(profile),
     );
@@ -179,7 +179,7 @@ fn original_global_handler_does_not_supply_local_slot_frame() {
 fn authored_source_name_roles_cannot_donate_normal_slot_eligibility() {
     crate::install_surfaces();
     let registry = tcl_registry::CommandRegistry::build_default();
-    let module = tcl_compiler::lowering::lower_to_ir("set x 1; puts value", &registry);
+    let module = tcl_compiler::lowering::lower_to_ir("set x 1; puts value", registry.facts());
     assert!(module.source_entry.native_entry.is_none());
     assert!(matches!(
         &module.top_level.statements[1],

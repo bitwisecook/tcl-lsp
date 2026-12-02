@@ -72,7 +72,7 @@ fn rebase_target() -> (
 /// truth a rebased unit is compared against.
 fn fresh_unit(source: &str) -> CompilationUnit {
     let (registry, profile) = rebase_target();
-    CompilationUnit::build_for_profile(source, registry, false, profile)
+    CompilationUnit::build_for_profile(source, registry.facts(), false, profile)
 }
 
 /// Build a `FunctionUnit` for every proc via a position-independent memo whose
@@ -89,7 +89,7 @@ fn rebased_units(base: &str, shifted: &str) -> (CompilationUnit, CompilationUnit
         CompilationUnit::build_for_memoized(
             s,
             tcl_compiler::compilation_unit::UnitBuildOptions {
-                registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(profile),
@@ -112,14 +112,14 @@ fn rebased_units(base: &str, shifted: &str) -> (CompilationUnit, CompilationUnit
                         req.command_bindings.clone(),
                         req.procedure_summary_owners.clone(),
                     ),
-                    registry,
+                    registry.facts(),
                     req.source_metadata_input,
                 );
                 let cfg = tcl_compiler::cfg_builder::build_cfg_function_with_prepared_context(
                     req.qname,
                     req.body,
                     true,
-                    registry,
+                    registry.facts(),
                     req.plain_command_dispatch,
                     &prepared,
                     req.lexer_config,
@@ -135,7 +135,7 @@ fn rebased_units(base: &str, shifted: &str) -> (CompilationUnit, CompilationUnit
                     cfg,
                     req.params,
                     tcl_compiler::compilation_unit::UnitDialect {
-                        registry,
+                        registry: registry.facts(),
                         config: req.lexer_config,
                         source_metadata_input: req.source_metadata_input,
                     },

@@ -528,7 +528,7 @@ fn checked_member_source_schema(
     let head = tcl_syntax::word_rules::original_static_word_unicode_value(original_head)?;
     let selected = context
         .context()
-        .resolve_spec(context.commands(), std::str::from_utf8(&head).ok()?)?;
+        .resolve_spec(context.commands().facts(), std::str::from_utf8(&head).ok()?)?;
     if source_words.with_source_schema(&context, |schema| {
         std::ptr::eq(selected, schema.authored_source_descriptors().command)
             && schema

@@ -26,7 +26,7 @@ use super::transition_words::{
 };
 use super::{OriginalRegistrySource, OriginalRegistryWords, original_query_document_image};
 use crate::analyser::AnalysisResult;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Source schema for one retained original complete invocation vector.
 /// The current Analysis remains the owner; no fresh source analysis is made.
@@ -85,8 +85,10 @@ pub(crate) fn original_registry_words_for_supplied_tokens(
 ) -> Option<OriginalRegistryWords> {
     let registry = input.borrowed_context_registry().commands();
     let binding = tokens.source_binding.as_ref()?;
-    let metadata = binding.original_invocation_metadata_for_input(tokens, input, registry)?;
-    let source_purpose = binding.original_source_advice_purpose(tokens, metadata, registry)?;
+    let metadata =
+        binding.original_invocation_metadata_for_input(tokens, input, registry.facts())?;
+    let source_purpose =
+        binding.original_source_advice_purpose(tokens, metadata, registry.facts())?;
     let site = binding.invocation_site()?;
     let config = binding.original_lexer_config_for_tokens(tokens)?;
     let image = site.source.source_image();
@@ -103,7 +105,7 @@ pub(crate) fn original_registry_words_for_supplied_tokens(
     let mut retained_tokens = recorded;
     realm.stamp_original_tokens(&mut retained_tokens);
     let retained = retained_tokens.source_binding.as_ref()?;
-    retained.original_invocation_metadata_for_input(&retained_tokens, input, registry)?;
+    retained.original_invocation_metadata_for_input(&retained_tokens, input, registry.facts())?;
     if retained.invocation_site() != Some(site) || retained_tokens.words() != tokens.words() {
         return None;
     }
@@ -140,7 +142,7 @@ pub(crate) fn original_registry_words_for_supplied_tokens(
 /// completion, entered handlers, native arguments and executable body topology.
 pub(crate) fn original_registry_words_for_module(
     module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &crate::ir::CommandTokens,
 ) -> Option<OriginalRegistryWords> {
     let input = super::super::InvocationMetadataContext::for_module(registry, module)?
@@ -162,7 +164,7 @@ pub(crate) fn original_registry_words_for_module(
 /// The retained tape owns deferred child syntax independently of dispatch.
 pub(crate) fn original_logical_registry_words_for_module(
     module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &crate::ir::CommandTokens,
 ) -> Option<OriginalRegistryWords> {
     let input = module.source_metadata_input.as_ref()?;
@@ -215,7 +217,7 @@ pub(crate) fn original_logical_registry_words_for_module(
 /// Each child retains its own original source point; no body entry is issued.
 pub(crate) fn original_immediate_body_commands_for_module(
     module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     parent: &crate::ir::CommandTokens,
 ) -> Option<Vec<crate::ir::CommandTokens>> {
     let input = module.source_metadata_input.as_ref()?;

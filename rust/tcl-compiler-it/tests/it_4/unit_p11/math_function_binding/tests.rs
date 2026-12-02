@@ -30,7 +30,7 @@ fn materialised_preparation_requires_the_exact_invocation_and_source() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.1").commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
         r#"set a 3; set b 4; set r [expr "$a + $b"]"#,
-        registry,
+        registry.facts(),
         false,
         registry.profile().unwrap(),
     );
@@ -76,7 +76,7 @@ fn executable_math_requires_actual_closed_operand_effects() {
                 tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
                     source,
                     tcl_lexer::LexerConfig::for_profile(registry.profile()),
-                    registry,
+                    registry.facts(),
                     tcl_compiler::command_binding::SourceAnalysisOptions {
                         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                             selected_profile,

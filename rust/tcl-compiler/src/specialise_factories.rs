@@ -23,8 +23,7 @@
 //! neither a lexical declaration shape nor an analysis body installs a callable.
 
 use std::collections::BTreeMap;
-
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 use crate::ir::Module;
 
@@ -32,13 +31,13 @@ use crate::ir::Module;
 pub const DEFAULT_FACTORY_CAP: usize = 64;
 
 /// Limit factory body metadata without changing native calls or declarations.
-pub fn specialise_factories(module: &mut Module, registry: &CommandRegistry) {
+pub fn specialise_factories(module: &mut Module, registry: FactView<'_>) {
     specialise_factories_with_cap(module, registry, DEFAULT_FACTORY_CAP);
 }
 
 /// Apply an explicit cap per exact source allocation site. Names are display
 /// labels; source instance and allocation instruction identify the grouping.
-pub fn specialise_factories_with_cap(module: &mut Module, _registry: &CommandRegistry, cap: usize) {
+pub fn specialise_factories_with_cap(module: &mut Module, _registry: FactView<'_>, cap: usize) {
     let mut counts = BTreeMap::new();
     let removed: Vec<_> = module
         .installed_procedure_body_units

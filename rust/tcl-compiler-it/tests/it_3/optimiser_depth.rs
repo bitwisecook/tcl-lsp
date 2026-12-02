@@ -77,7 +77,7 @@ fn opt_codes(src: &str, dialect: &str) -> Vec<String> {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    optimise_with_dialect(src, registry, d)
+    optimise_with_dialect(src, registry.facts(), d)
         .iter()
         .map(|o| o.code.as_str().to_owned())
         .collect()
@@ -101,7 +101,7 @@ fn optimised(src: &str, dialect: &str) -> String {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    apply_optimisations(src, &optimise_with_dialect(src, registry, d))
+    apply_optimisations(src, &optimise_with_dialect(src, registry.facts(), d))
 }
 
 // elimination.rs — O107 unreachable code via the after-`return` path
@@ -759,7 +759,7 @@ fn structure_elimination_nested_switch_via_multipass() {
     let registry = static_context_for(TCL).commands();
     let (fixed, _) = optimise_source_multipass(
         nested,
-        registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile()),
         10,
     );

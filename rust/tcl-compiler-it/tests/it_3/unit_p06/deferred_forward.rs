@@ -34,7 +34,7 @@ fn analyse(source: &str, version: TclVersion) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {

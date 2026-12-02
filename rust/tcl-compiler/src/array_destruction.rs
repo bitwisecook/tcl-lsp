@@ -26,7 +26,8 @@ use crate::var_resolve::{
 use tcl_names::place::{CellGeneration, CellOwner, Place, PlaceKind};
 use tcl_names::variable::RawBindingSlotId;
 use tcl_native_model::native_variable_destruction::VariableDestructionProtocol;
-use tcl_registry::{CommandRegistry, TraceOperation};
+use tcl_registry::TraceOperation;
+use tcl_registry::facts::FactView;
 
 /// Contents inventory for a reached native array operation. The member set is
 /// unordered; value reads and observers remain separate reached operations.
@@ -72,7 +73,7 @@ impl ResolveContext {
         root: &Place,
         entries: &[(String, String)],
         source: u32,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> ArrayEntriesStoreOutcome {
         use crate::var_resolve::{ContentsOrigin, ContentsPresence};
         if self
@@ -228,7 +229,7 @@ impl ResolveContext {
         &mut self,
         receiver: &Place,
         source: u32,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<ArrayDestruction> {
         let mut original = receiver.clone();
         original.observed = false;
@@ -293,7 +294,7 @@ impl ResolveContext {
     fn array_destruction_members(
         &self,
         root: &Place,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Vec<DestructionMember>> {
         let mut members = Vec::<DestructionMember>::new();
         for receiver in self.array_member_candidates() {
@@ -385,7 +386,7 @@ impl ResolveContext {
         &mut self,
         member: &Place,
         source: u32,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         self.invalidate_contents_literals(member);
         crate::variable_bindings::destroy_captured_cell(self, member, source, registry);

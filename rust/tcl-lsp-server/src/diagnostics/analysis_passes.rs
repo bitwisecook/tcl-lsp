@@ -434,7 +434,7 @@ async fn compute_compiler_diags_with_read_cancellations(
                     Arc::new(
                         tcl_lsp_db::compiler_check_diagnostics_uncached_from_analysis(
                             &c_text,
-                            &c_registry,
+                            c_registry.facts(),
                             &c_analysis,
                             c_generic.as_deref(),
                             // No SourceFile means no stored cross-file evidence;

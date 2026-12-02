@@ -24,7 +24,7 @@ use crate::compilation_unit::OriginalOptimiserPreparedUnit;
 use crate::compilation_unit::{CompilationUnit, OriginalOptimiserSourceOrigin};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 type Dialect = Option<&'static tcl_dialect::DialectProfile>;
 
@@ -50,7 +50,7 @@ impl OriginalRawOptimiserReport {
     pub(super) fn current_owner(
         &self,
         cu: &CompilationUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: Dialect,
     ) -> Option<&OriginalOptimiserPreparedUnit> {
         self.owner
@@ -85,7 +85,7 @@ impl OriginalBodyOptimiserReport {
     pub(crate) fn from_body_worker(
         capsule: &BodyAnalysisCapsule,
         raw: OriginalRawOptimiserReport,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: Dialect,
     ) -> Self {
         let analysis_context = raw
@@ -164,7 +164,7 @@ impl OriginalOptimiserAssembly {
     #[must_use]
     pub fn for_body_partition(
         cu: &CompilationUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: Dialect,
         capsules: &[BodyAnalysisCapsule],
     ) -> Self {
@@ -297,13 +297,19 @@ impl OriginalOptimiserAssembly {
     pub fn finish_report(self) -> Vec<Optimisation> {
         let registry = self.registry.shared_registry();
         let mut finalised =
-            super::finalise_optimisations(&self.raw, &self.unit, &registry, self.dialect);
+            super::finalise_optimisations(&self.raw, &self.unit, registry.facts(), self.dialect);
         if self.complete
             && self.top_seen
             && self.seen.len() == self.expected.len()
             && let Some(owner) = &self.owner
         {
-            issue_final(&mut finalised, owner, &self.unit, &registry, self.dialect);
+            issue_final(
+                &mut finalised,
+                owner,
+                &self.unit,
+                registry.facts(),
+                self.dialect,
+            );
         }
         finalised
     }
@@ -384,7 +390,7 @@ pub(super) fn issue_final(
     selected: &mut [Optimisation],
     owner: &OriginalOptimiserPreparedUnit,
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Dialect,
 ) {
     if !owner.matches_worker(cu, registry, dialect)

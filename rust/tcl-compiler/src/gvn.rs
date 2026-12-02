@@ -27,10 +27,11 @@
 use crate::command_binding::SourceOriginLexical;
 use std::collections::HashMap;
 use tcl_core_types::DiagCode;
+use tcl_registry::facts::FactView;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::Span;
-use tcl_registry::{CommandRegistry, ResultStability, StateTransitionKnowledge, Traits};
+use tcl_registry::{ResultStability, StateTransitionKnowledge, Traits};
 
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::ir::Statement;
@@ -420,7 +421,7 @@ pub fn loop_invariant_message(expression_text: &str) -> String {
 /// the classifier.
 #[must_use]
 pub fn is_pure_command(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     args: &[String],
     dialect: Option<&'static tcl_dialect::DialectProfile>,
@@ -471,7 +472,7 @@ fn arg_substitutions_pure(
 /// silently delete a second invocation that the trace re-armed.
 #[must_use]
 pub fn is_pure_command_with_traces(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     args: &[String],
     dialect: Option<&'static tcl_dialect::DialectProfile>,
@@ -491,7 +492,7 @@ pub fn is_pure_command_with_traces(
 /// Complete availability and closed original argument evaluation are separate
 /// premises. Missing metadata or child receipts cannot establish pure effects.
 pub(crate) fn is_pure_tokens_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     tokens: &crate::ir::CommandTokens,
     traced_commands: &std::collections::BTreeSet<String>,
@@ -559,7 +560,7 @@ pub(crate) fn is_pure_tokens_with_metadata_context(
 /// flagging. Built-ins marked `CSE_CANDIDATE` qualify; user-proc
 /// redundancy (interprocedural) is not flagged.
 #[must_use]
-pub fn is_worth_reporting(registry: &CommandRegistry, command: &str) -> bool {
+pub fn is_worth_reporting(registry: FactView<'_>, command: &str) -> bool {
     if let Some(spec) = registry.get(command) {
         return spec.traits.contains(Traits::CSE_CANDIDATE);
     }
@@ -666,7 +667,7 @@ impl GvnSemanticFacts {
     #[must_use]
     fn from_function(
         function: &crate::compilation_unit::FunctionUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Self> {
         let availability = function.semantic_facts.executable();
         let executable = availability.function()?;
@@ -835,7 +836,7 @@ fn gvn_site_eligibility(
 /// assigns, returns) do not invalidate.
 #[must_use]
 pub fn statement_writes_state(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     stmt: &Statement,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> bool {
@@ -857,7 +858,7 @@ pub fn statement_writes_state(
 /// site has already proved that neither its effect footprint nor its
 /// transition/world-state facts mutate state.
 fn statement_writes_state_for_gvn(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     stmt: &Statement,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     legality: GvnLegalitySource<'_>,
@@ -892,7 +893,7 @@ fn statement_writes_state_for_gvn(
 ///   is pure + CSE-candidate, recorded as its own occurrence.
 #[must_use]
 pub fn statement_occurrences(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     stmt_ssa: &SsaStatement,
     block_name: &str,
     statement_index: usize,
@@ -913,7 +914,7 @@ pub fn statement_occurrences(
 /// Semantic-sidecar-aware occurrence collector used by the production
 /// function-level GVN entry point.
 fn statement_occurrences_for_gvn(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     stmt_ssa: &SsaStatement,
     block_name: &str,
     statement_index: usize,
@@ -1163,7 +1164,7 @@ enum WalkStep {
 /// them.
 #[must_use]
 pub fn find_redundancies(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
@@ -1174,7 +1175,7 @@ pub fn find_redundancies(
 /// GVN implementation shared by the legacy CFG-only entry point and the
 /// production function-level entry point that has semantic sidecar facts.
 fn find_redundancies_with_semantic_facts(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
@@ -1262,7 +1263,7 @@ fn find_redundancies_with_semantic_facts(
 /// source site fail closed and cannot become a CSE occurrence.
 #[must_use]
 pub fn find_redundancies_for_function(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     function: &crate::compilation_unit::FunctionUnit,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<RedundantComputation> {
@@ -1377,7 +1378,7 @@ fn loop_defined_variables(
 /// never receive a hoist offer.
 #[must_use]
 pub fn find_loop_invariants<S: std::hash::BuildHasher>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     executable: &std::collections::HashSet<BlockId, S>,
@@ -1406,7 +1407,7 @@ pub fn find_loop_invariants<S: std::hash::BuildHasher>(
 /// O107 offer to delete.
 #[must_use]
 pub fn find_loop_invariants_for_function(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     function: &crate::compilation_unit::FunctionUnit,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<RedundantComputation> {
@@ -1422,7 +1423,7 @@ pub fn find_loop_invariants_for_function(
 }
 
 fn find_loop_invariants_with_legality(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     executable: &FxHashSet<BlockId>,
@@ -1553,7 +1554,7 @@ pub enum OccurrenceEvent {
 /// told to reuse.
 #[must_use]
 pub fn collect_function_occurrence_events<S: std::hash::BuildHasher>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     executable: &std::collections::HashSet<BlockId, S>,
@@ -1574,7 +1575,7 @@ pub fn collect_function_occurrence_events<S: std::hash::BuildHasher>(
 
 /// Occurrence collection under an explicit legality source.
 fn collect_function_occurrence_events_with_legality(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     executable: &FxHashSet<BlockId>,
@@ -1751,7 +1752,7 @@ fn run_partial_redundancy_fixpoint(
 /// dataflow runs over that set and never over raw CFG reachability.
 #[must_use]
 pub fn find_partial_redundancies<S: std::hash::BuildHasher>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     executable: &std::collections::HashSet<BlockId, S>,
@@ -1779,7 +1780,7 @@ pub fn find_partial_redundancies<S: std::hash::BuildHasher>(
 /// the deletion passes read.
 #[must_use]
 pub fn find_partial_redundancies_for_function(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     function: &crate::compilation_unit::FunctionUnit,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<RedundantComputation> {
@@ -1795,7 +1796,7 @@ pub fn find_partial_redundancies_for_function(
 }
 
 fn find_partial_redundancies_with_legality(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     executable: &FxHashSet<BlockId>,
@@ -1890,7 +1891,7 @@ fn find_partial_redundancies_with_legality(
 #[must_use]
 pub fn find_redundancies_for_cu(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<RedundantComputation> {
     let mut out = Vec::new();
@@ -1906,7 +1907,7 @@ pub fn find_redundancies_for_cu(
 #[must_use]
 pub fn find_partial_redundancies_for_cu(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<RedundantComputation> {
     let mut out = Vec::new();
@@ -1924,7 +1925,7 @@ pub fn find_partial_redundancies_for_cu(
 #[must_use]
 pub fn find_loop_invariants_for_cu(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<RedundantComputation> {
     let mut out = Vec::new();

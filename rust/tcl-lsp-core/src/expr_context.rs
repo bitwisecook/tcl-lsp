@@ -37,7 +37,8 @@
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::signature_scan::types::SignatureCommandInvocation;
-use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_registry::ArgRole;
+use tcl_registry::facts::FactView;
 
 /// The analyser-recorded `expr` math-function call whose **name word** covers
 /// `cursor_off`, or `None` when the cursor is not on one.
@@ -221,7 +222,7 @@ fn command_start_in_region(text: &str) -> usize {
 
 /// Whether the command whose word list contains `probe` treats that word as
 /// an [`ArgRole::Expr`] argument, per the registry's own role map.
-fn word_at_is_expr_argument(source: &str, probe: usize, registry: &CommandRegistry) -> bool {
+fn word_at_is_expr_argument(source: &str, probe: usize, registry: FactView<'_>) -> bool {
     let Some((words, word_idx)) = command_words_at(source, probe) else {
         return false;
     };
@@ -266,7 +267,7 @@ pub fn expr_arg_context_at(
     line: u32,
     character: u32,
     line_index: &tcl_lexer::LineIndex,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     let cursor_off =
         crate::definition::byte_offset_at(line_index, source, line, character) as usize;
@@ -370,7 +371,7 @@ pub(crate) fn source_expression_operand_at(
 struct ExpressionOperandSelector<'a> {
     source: &'a str,
     analysis: &'a AnalysisResult,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     walk: crate::refactor::FrameWalk<'a>,
 }
 impl ExpressionOperandSelector<'_> {

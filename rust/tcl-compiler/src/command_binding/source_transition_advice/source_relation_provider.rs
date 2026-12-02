@@ -110,7 +110,7 @@ impl OriginalSourceClassRelationProvider {
         };
         let descriptor = context
             .context()
-            .resolve_spec(context.commands(), command)?;
+            .resolve_spec(context.commands().facts(), command)?;
         is_registry_class_root(descriptor).then_some(descriptor)
     }
 
@@ -270,7 +270,7 @@ impl super::super::SourceCommandBindings {
         member: &[NativeWord],
         input: &SignatureSourceNameInput,
         lookup: &SignatureSourceLookup,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalSourceClassRelationProvider> {
         let seed = self.original_source_transition_seed()?;
         let context = seed.source_context(registry)?;
@@ -401,7 +401,7 @@ impl AdviceInvocationContext<'_> {
                 let descriptor = self
                     .context
                     .context()
-                    .resolve_spec(self.context.commands(), command)?;
+                    .resolve_spec(self.context.commands().facts(), command)?;
                 is_registry_class_root(descriptor).then(|| ClassProvider::Registry(command.clone()))
             }
             _ => None,
@@ -556,7 +556,7 @@ impl super::super::SourceCommandBindings {
         member: &[NativeWord],
         operand: &NativeWord,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<LogicalSourceClassRelationProvider> {
         let seed = self.original_source_transition_seed()?;
         let context = seed.source_context(registry)?;
@@ -728,7 +728,7 @@ impl super::super::SourceCommandBindings {
         member: &[NativeWord],
         operand: &NativeWord,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<LogicalSourceClassRelationCandidates> {
         let seed = self.original_source_transition_seed()?;
         let context = seed.source_context(registry)?;

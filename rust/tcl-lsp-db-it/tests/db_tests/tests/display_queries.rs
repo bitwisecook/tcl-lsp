@@ -80,7 +80,7 @@ p\uD801 ordinary";
         full_with_cu_and_facts(
             image,
             profile,
-            registry,
+            registry.facts(),
             Some(&unit),
             WorkspaceTokenFacts {
                 proc_roles: Some(&roles),
@@ -163,7 +163,7 @@ fn semantic_tokens_match_direct() {
     let expected = tcl_lsp_core::semantic_tokens::full(
         SRC,
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-        reg,
+        reg.facts(),
     );
     assert_eq!(got, expected);
     assert_ne!(got.data.len(), 0);
@@ -191,7 +191,7 @@ fn semantic_tokens_retags_constant_regex_source_true_positive() {
     let coarse = tcl_lsp_core::semantic_tokens::full(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        reg,
+        reg.facts(),
     );
     assert_ne!(
         enriched, coarse,
@@ -216,7 +216,7 @@ fn semantic_tokens_skips_retag_for_non_constant_pattern_true_negative() {
     let coarse = tcl_lsp_core::semantic_tokens::full(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        reg,
+        reg.facts(),
     );
     assert_eq!(
         enriched, coarse,
@@ -238,7 +238,7 @@ fn folding_matches_direct() {
     let expected = tcl_lsp_core::folding::folding_ranges(
         SRC,
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-        reg,
+        reg.facts(),
     );
     assert_eq!(got, expected);
 }

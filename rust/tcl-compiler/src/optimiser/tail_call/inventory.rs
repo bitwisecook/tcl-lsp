@@ -260,7 +260,7 @@ impl Inventory {
     fn retain_self_call(
         &mut self,
         binding: &crate::command_binding::SourceInvocationBinding,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         tokens: &CommandTokens,
         offset: u32,
     ) -> bool {
@@ -577,7 +577,7 @@ fn expression_parse_context(
 ) -> Option<tcl_syntax::expr::parser::ExprParseContext> {
     let profile = ctx.dialect.or_else(|| {
         ctx.registry
-            .and_then(tcl_registry::CommandRegistry::profile)
+            .and_then(tcl_registry::facts::FactView::profile)
     })?;
     let mut context = tcl_syntax::expr::parser::ExprParseContext::for_profile(profile);
     context.lexer_grammar = ctx.lexer_config().grammar_over(dialect.lexer_grammar);

@@ -716,7 +716,7 @@ fn original_logical_link_anchor(
 /// command surface out of packs already loaded and resolves no file at all.
 fn pack_include_links(
     source: &str,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     line_index: &LineIndex,
     script_path: Option<&str>,

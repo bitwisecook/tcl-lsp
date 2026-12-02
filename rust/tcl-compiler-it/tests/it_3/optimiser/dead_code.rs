@@ -108,7 +108,7 @@ fn unused_irule_procs_o124() {
     let registry = static_context_for(IR).commands();
     let o124s: Vec<_> = optimise_with_dialect(
         multi,
-        registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment(IR).analyser_profile()),
     )
     .into_iter()

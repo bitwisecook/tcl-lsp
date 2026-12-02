@@ -64,8 +64,8 @@
 //! callers want both.
 
 use std::collections::{HashMap, HashSet};
+use tcl_registry::facts::FactView;
 
-use tcl_registry::CommandRegistry;
 use tcl_registry::model::DocumentCommandSurface;
 
 use super::types::{ProcArgTrait, ScriptParameter};
@@ -481,7 +481,7 @@ impl<'p> ScanCtx<'p, '_> {
                 self.param_set,
                 aliases,
                 self.config.nested(),
-                self.surface.commands(),
+                self.surface.commands().facts(),
             );
         };
         let bindings = self.identities.source_bindings_ref();
@@ -513,7 +513,7 @@ impl<'p> ScanCtx<'p, '_> {
                     spelling,
                     parameters,
                     (
-                        registry,
+                        registry.facts(),
                         self.identities
                             .source_bindings_ref()
                             .source_metadata_owner(),
@@ -538,7 +538,7 @@ impl<'p> ScanCtx<'p, '_> {
                             word,
                             parameters,
                             (
-                                registry,
+                                registry.facts(),
                                 self.identities
                                     .source_bindings_ref()
                                     .source_metadata_owner(),
@@ -688,7 +688,7 @@ impl<'p> ArgumentValues<'p> {
         parameters: &HashSet<&'p str>,
         aliases: &Aliases<'p>,
         config: LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Self {
         let tokens = crate::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
@@ -797,7 +797,7 @@ fn original_scalar_reference_name(word: &tcl_lexer::NativeWord) -> Option<&str> 
 
 fn original_reference_components(
     word: &tcl_lexer::NativeWord,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     scanner: &mut crate::var_refs::VarReferenceScanner,
 ) -> Vec<String> {
     use tcl_lexer::ExecutablePart;

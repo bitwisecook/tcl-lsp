@@ -34,7 +34,7 @@ use tcl_registry::model::ingress::static_context_for;
 fn diags(src: &str, dialect: &str) -> Vec<(String, String)> {
     let registry = static_context_for(dialect).commands();
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
-    let cu = CompilationUnit::build_for_profile(src, registry, false, profile);
+    let cu = CompilationUnit::build_for_profile(src, registry.facts(), false, profile);
     let d = (!dialect.is_empty()).then_some(profile);
     let mut v: Vec<(String, String)> = Analyser::new()
         .analyse(src, dialect)
@@ -42,7 +42,7 @@ fn diags(src: &str, dialect: &str) -> Vec<(String, String)> {
         .iter()
         .map(|x| (x.code.to_string(), x.message.clone()))
         .collect();
-    for x in run_all_checks(&cu, registry, d) {
+    for x in run_all_checks(&cu, registry.facts(), d) {
         if x.code.is_optimisation() {
             continue;
         }

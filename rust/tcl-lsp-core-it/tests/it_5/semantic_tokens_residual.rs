@@ -84,7 +84,7 @@ fn decode_with(source: &str, dialect: &str, registry: &CommandRegistry) -> Vec<T
     let st = full(
         source,
         tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
-        registry,
+        registry.facts(),
     );
     assert_eq!(st.data.len() % 5, 0, "stream must be 5-int aligned");
     let legend = legend_token_types();
@@ -776,7 +776,7 @@ fn st_namespaced_builtin_head_tail_is_function_with_default_library() {
     let st = full(
         "::set x 1\n",
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        reg(),
+        reg().facts(),
     );
     let ns_idx = legend_idx("namespace");
     let fn_idx = legend_idx("function");
@@ -892,7 +892,7 @@ fn st_expr_math_function_carries_default_library() {
     let st = full(
         "set a -3\nset y [expr {abs($a)}]\n",
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        reg(),
+        reg().facts(),
     );
     let fn_idx = legend_idx("function");
     // Find the `abs` function token (length 3) and confirm its modifier bit.
@@ -1243,7 +1243,7 @@ fn st_subcommand_word_is_keyword_with_default_library() {
     let st = full(
         "string length $s\n",
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        reg(),
+        reg().facts(),
     );
     assert_eq!(
         st.data[9],
@@ -1270,7 +1270,7 @@ fn st_range_variant_drops_tokens_outside_window_and_rebases_delta() {
             end_line: 2,
             end_character: 0,
         },
-        reg(),
+        reg().facts(),
     );
     assert_eq!(r.data.len() % 5, 0, "{:?}", r.data);
     assert!(!r.data.is_empty(), "{:?}", r.data);
@@ -1287,7 +1287,7 @@ fn st_range_variant_drops_tokens_outside_window_and_rebases_delta() {
             < full(
                 src,
                 tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-                reg()
+                reg().facts()
             )
             .data
             .len(),
@@ -1311,7 +1311,7 @@ fn st_range_empty_window_yields_no_tokens() {
             end_line: 0,
             end_character: 0,
         },
-        reg(),
+        reg().facts(),
     );
     assert!(
         r.data.is_empty(),
@@ -1476,7 +1476,7 @@ fn tokens_do_not_depend_on_the_analysis_tier() {
             tcl_lsp_core::semantic_tokens::full_with_cu_and_analysis(
                 &source,
                 profile,
-                registry,
+                registry.facts(),
                 None,
                 Some(analysis),
             )

@@ -37,7 +37,7 @@ fn evaluated_wrapper_is_rejected_before_native_operations_are_emitted() {
     let hints = BTreeMap::new();
     let module = Module::default();
     let input = LoweringInput {
-        registry: &registry,
+        registry: registry.facts(),
         context: None,
         function: &function,
         source: "",

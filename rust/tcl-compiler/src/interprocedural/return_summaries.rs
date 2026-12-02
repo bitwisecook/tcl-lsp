@@ -228,7 +228,7 @@ pub(super) fn stmt_always_returns(stmt: &crate::ir::Statement, depth: u32) -> bo
 /// [`MAX_INTERPROCEDURAL_WALK_DEPTH`] it answers that it may.
 pub(crate) fn statement_may_return(
     stmt: &crate::ir::Statement,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     depth: u32,
 ) -> bool {
     use crate::ir::Statement;
@@ -283,7 +283,7 @@ pub(crate) fn statement_may_return(
 /// `depth` levels deep.
 fn script_may_return(
     script: &crate::ir::Script,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     depth: u32,
 ) -> bool {
     MAX_INTERPROCEDURAL_WALK_DEPTH.exceeded(depth)

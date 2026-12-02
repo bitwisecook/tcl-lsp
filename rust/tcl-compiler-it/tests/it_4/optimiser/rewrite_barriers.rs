@@ -257,7 +257,7 @@ fn a_handler_store_is_a_semantic_fact_and_never_a_rewrite() {
     crate::install_surfaces();
     let handler = "when HTTP_REQUEST {\nset x 1\nlog local0. \"v=$x\"\n}";
     let registry = static_context_for("f5-irules").commands();
-    let cu = CompilationUnit::build_for_dialect(handler, registry, false, "f5-irules");
+    let cu = CompilationUnit::build_for_dialect(handler, registry.facts(), false, "f5-irules");
     let function = cu
         .analysable_functions()
         .find(|function| function.name == "::when::HTTP_REQUEST")

@@ -26,7 +26,7 @@ use crate::lowering::structured::parse_switch_options;
 use crate::value_transfer::recorded_word_value;
 use tcl_dialect::TclVersion;
 use tcl_lexer::{LexerConfig, Span};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::TargetSemantics;
 
 /// The enclosing loop's escape targets for an opaque `switch` whose arms may
@@ -140,7 +140,7 @@ fn word_operand(text: &str, braced: bool, config: &LexerConfig) -> ExprNode {
 /// registry with no profile reads no release at all.
 pub(in super::super) fn subject_may_scan_as_option(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: &LexerConfig,
 ) -> bool {
     let Some(profile) = registry.profile() else {

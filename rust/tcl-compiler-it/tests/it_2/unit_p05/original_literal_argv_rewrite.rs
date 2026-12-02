@@ -348,7 +348,7 @@ fn original_expression_gaps_retain_pure_native_completion_and_exact_input() {
     assert!(!proof.matches_source(&SourceImage::document("expr {1+2*3}"), config));
     let mut changed_registry = CommandRegistry::build_default();
     changed_registry.insert_ambient_package("gap-test", "1");
-    assert!(!proof.matches_registry(&changed_registry));
+    assert!(!proof.matches_registry(changed_registry.facts()));
     for candidate in ["1+3*3", "1 + 2 * 3 + 0", "1+2*"] {
         assert!(gap_receipt(source, candidate).is_none(), "{candidate}");
     }

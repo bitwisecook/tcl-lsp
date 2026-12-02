@@ -341,7 +341,7 @@ struct BindingScan<'a> {
     source: &'a str,
     dialect: &'static tcl_dialect::DialectProfile,
     /// Actual retained Registry; procedure identity remains allocation-owned.
-    registry: &'a tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'a>,
     /// Complete original lexical configuration, including BOM and overrides.
     config: tcl_lexer::LexerConfig,
     /// The document's proven command-identity facts, built once per scan and

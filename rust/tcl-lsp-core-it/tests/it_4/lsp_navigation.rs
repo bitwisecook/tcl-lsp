@@ -526,7 +526,7 @@ fn declaration_var_jumps_to_global_statement_not_the_set() {
         11,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analysis,
-        &reg(),
+        reg().facts(),
     );
     assert!(
         start_lines(&locs).contains(&2),
@@ -550,7 +550,7 @@ fn declaration_var_jumps_to_variable_statement_in_namespace() {
         16,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analysis,
-        &reg(),
+        reg().facts(),
     );
     assert!(
         !locs.is_empty(),
@@ -579,7 +579,7 @@ fn declaration_var_jumps_to_upvar_alias_site() {
         12,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analysis,
-        &reg(),
+        reg().facts(),
     );
     assert_eq!(locs.len(), 1, "{locs:?}");
     assert_eq!(
@@ -604,7 +604,7 @@ fn declaration_non_variable_falls_back_to_definition() {
         2,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &analysis,
-        &reg(),
+        reg().facts(),
     );
     let def = definition(src, 1, 2, &analysis);
     assert_eq!(decl.len(), 1, "{decl:?}");
@@ -631,7 +631,7 @@ fn declaration_out_of_range_and_empty_file_do_not_panic() {
             0,
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             &analysis,
-            &reg()
+            reg().facts()
         ),
         [] as [tcl_lsp_core::definition::LspRange; 0]
     );
@@ -642,7 +642,7 @@ fn declaration_out_of_range_and_empty_file_do_not_panic() {
             999,
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             &analysis,
-            &reg()
+            reg().facts()
         ),
         [] as [tcl_lsp_core::definition::LspRange; 0]
     );
@@ -654,7 +654,7 @@ fn declaration_out_of_range_and_empty_file_do_not_panic() {
             0,
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             &empty,
-            &reg()
+            reg().facts()
         ),
         [] as [tcl_lsp_core::definition::LspRange; 0]
     );

@@ -28,11 +28,14 @@ fn static_proc_call_folds_to_constant_return() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let cu =
-        CompilationUnit::build_for("proc ::answer {} { return 42 }\n::answer", &registry, false)
-            .with_interprocedural(&registry, None);
+    let cu = CompilationUnit::build_for(
+        "proc ::answer {} { return 42 }\n::answer",
+        registry.facts(),
+        false,
+    )
+    .with_interprocedural(registry.facts(), None);
     let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     run(&mut ctx, &cu);
     assert!(
         ctx.optimisations.iter().any(|o| o.code == DiagCode::O103),
@@ -52,10 +55,10 @@ fn o103_cmd_subst_fires_applicable_rewrite() {
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     for text in ["42", "true", "false"] {
         let source = format!("proc ::answer {{}} {{ return {text} }}\nputs [::answer]");
-        let cu = CompilationUnit::build_for(&source, &registry, false)
-            .with_interprocedural(&registry, None);
+        let cu = CompilationUnit::build_for(&source, registry.facts(), false)
+            .with_interprocedural(registry.facts(), None);
         let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-        ctx.registry = Some(&registry);
+        ctx.registry = Some(registry.facts());
         run(&mut ctx, &cu);
         let o103s: Vec<_> = ctx
             .optimisations
@@ -81,10 +84,10 @@ fn o103_folds_multi_word_string_return_list_quoted() {
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let source = "proc ::greet {} { return \"a b c\" }\nputs [::greet]";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
     let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     run(&mut ctx, &cu);
     let o103s: Vec<_> = ctx
         .optimisations
@@ -113,10 +116,10 @@ fn o103_cmd_subst_fires_on_set_value_target() {
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let source = "proc ::answer {} { return 42 }\nproc ::f {} { set y [::answer]\nputs $y }";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
     let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     run(&mut ctx, &cu);
     let o103s: Vec<_> = ctx
         .optimisations
@@ -151,8 +154,11 @@ fn o103_scoped_call_withdraws_later_callee_changes_and_unknown_entry() {
     let source = "proc answer {} {return 42}; proc f {} {set y [answer]}; unknown_future_entry";
     for release in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
         let registry = tcl_registry::model::ingress::static_context_for(release).commands();
-        let opts =
-            tcl_compiler::optimiser::optimise_with_dialect(source, registry, registry.profile());
+        let opts = tcl_compiler::optimiser::optimise_with_dialect(
+            source,
+            registry.facts(),
+            registry.profile(),
+        );
         let edited = tcl_compiler::optimiser::apply_optimisations(source, &opts);
         assert!(edited.contains("[answer]"), "{release}: {edited}");
     }
@@ -167,11 +173,14 @@ fn o103_bare_call_stays_hint_only() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let cu =
-        CompilationUnit::build_for("proc ::answer {} { return 42 }\n::answer", &registry, false)
-            .with_interprocedural(&registry, None);
+    let cu = CompilationUnit::build_for(
+        "proc ::answer {} { return 42 }\n::answer",
+        registry.facts(),
+        false,
+    )
+    .with_interprocedural(registry.facts(), None);
     let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     run(&mut ctx, &cu);
     let o103s: Vec<_> = ctx
         .optimisations
@@ -198,12 +207,12 @@ fn o103_folds_arg_sensitive_passthrough_cmd_subst() {
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let cu = CompilationUnit::build_for(
         "proc ::not_const {x} { return $x }\nputs [::not_const 1]",
-        &registry,
+        registry.facts(),
         false,
     )
-    .with_interprocedural(&registry, None);
+    .with_interprocedural(registry.facts(), None);
     let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     run(&mut ctx, &cu);
     assert!(
         ctx.optimisations
@@ -226,12 +235,12 @@ fn o103_folds_arg_sensitive_passthrough_with_braced_multiword_literal() {
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let cu = CompilationUnit::build_for(
         "proc ::passthrough {x} { return $x }\nputs [::passthrough {a b}]",
-        &registry,
+        registry.facts(),
         false,
     )
-    .with_interprocedural(&registry, None);
+    .with_interprocedural(registry.facts(), None);
     let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     run(&mut ctx, &cu);
     assert!(
         ctx.optimisations
@@ -256,12 +265,12 @@ fn o103_folds_variadic_args_proc_returning_args_directly() {
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let cu = CompilationUnit::build_for(
         "proc ::foo {a args} { return $args }\nputs [::foo 1 2]",
-        &registry,
+        registry.facts(),
         false,
     )
-    .with_interprocedural(&registry, None);
+    .with_interprocedural(registry.facts(), None);
     let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     run(&mut ctx, &cu);
     assert!(
         ctx.optimisations
@@ -282,10 +291,10 @@ fn o103_does_not_fold_recursive_or_loop_proc() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let src = "proc ::sum {ns} {\n  set total 0\n  foreach n $ns { set total [expr {$total + $n}] }\n  return $total\n}\nputs [::sum {1 2 3}]\n";
-    let cu =
-        CompilationUnit::build_for(src, &registry, false).with_interprocedural(&registry, None);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
     let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     run(&mut ctx, &cu);
     assert!(
         ctx.optimisations
@@ -310,10 +319,10 @@ fn o103_folds_implicit_return_proc_cmd_subst() {
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let src = "proc double {n} { expr {$n * 2} }\nset x [double 21]\n";
-    let cu =
-        CompilationUnit::build_for(src, &registry, false).with_interprocedural(&registry, None);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
     let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     run(&mut ctx, &cu);
     assert!(
         ctx.optimisations
@@ -335,10 +344,10 @@ fn o103_folds_implicit_return_zero_arg_proc() {
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let src = "proc pi {} { set p 3 }\nputs [pi]\n";
-    let cu =
-        CompilationUnit::build_for(src, &registry, false).with_interprocedural(&registry, None);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
     let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     run(&mut ctx, &cu);
     assert!(
         ctx.optimisations
@@ -366,10 +375,10 @@ fn o103_does_not_fold_when_return_and_fallthrough_disagree() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let src = "proc helper {n} { expr {$n + 1} }\nproc g {n} {\n    if {[helper $n] > 100} {\n        return 1\n    }\n    expr {99}\n}\nputs [g 5]\n";
-    let cu =
-        CompilationUnit::build_for(src, &registry, false).with_interprocedural(&registry, None);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
     let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     run(&mut ctx, &cu);
     assert!(
         ctx.optimisations
@@ -397,10 +406,10 @@ fn o103_does_not_fold_through_empty_if_body() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let src = "proc f {c} { set x 1\nif {$c} {} }\nputs [f 0]\n";
-    let cu =
-        CompilationUnit::build_for(src, &registry, false).with_interprocedural(&registry, None);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
     let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     run(&mut ctx, &cu);
     assert!(
         ctx.optimisations
@@ -425,10 +434,10 @@ fn o103_folds_variadic_args_proc_ignoring_trailing_args() {
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let src = "proc f {a args} { expr {$a * 2} }\nputs [f 5 x y z]\n";
-    let cu =
-        CompilationUnit::build_for(src, &registry, false).with_interprocedural(&registry, None);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
     let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     run(&mut ctx, &cu);
     assert!(
         ctx.optimisations
@@ -449,8 +458,8 @@ fn o103_folds_variadic_args_proc_ignoring_trailing_args() {
 fn run_pass_with_command_mutations(source: &str) -> Vec<Optimisation> {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let cu = CompilationUnit::build_for_profile(source, &registry, false, profile)
-        .with_interprocedural(&registry, Some(profile));
+    let cu = CompilationUnit::build_for_profile(source, registry.facts(), false, profile)
+        .with_interprocedural(registry.facts(), Some(profile));
     let mut ctx =
         crate::unit_p07::optimiser::pass_context::build_pass_context(&cu, &registry, Some(profile));
     run(&mut ctx, &cu);
@@ -484,7 +493,7 @@ fn o103_folds_the_actual_procedure_selected_by_interp_alias() {
     // jimsh 0.84 rejects the four-word `interp alias` (`wrong # args`), so
     // the call never reaches either body.
     let jim_registry = tcl_registry::model::ingress::static_context_for("jim").commands();
-    let jim = tcl_compiler::optimiser::optimise_raw(src, jim_registry, Some("jim"));
+    let jim = tcl_compiler::optimiser::optimise_raw(src, jim_registry.facts(), Some("jim"));
     assert!(jim.iter().all(|o| o.code != DiagCode::O103 || o.hint_only));
 }
 

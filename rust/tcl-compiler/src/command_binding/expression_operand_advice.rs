@@ -46,7 +46,7 @@ impl DeclarationExpressionReadAdvice {
         ssa: &crate::ssa::SsaFunction,
         block: crate::cfg::BlockId,
         index: usize,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(crate::ssa::Symbol, crate::ssa::Version)> {
         let tokens = crate::ssa::SsaSourceView::at_statement(ssa, block, index).source_tokens()?;
         let binding = tokens.source_binding.as_ref()?;
@@ -67,7 +67,7 @@ impl SourceInvocationBinding {
     /// earlier command/index evaluation, formals, aliases and traces withdraw.
     pub(crate) fn declaration_expression_reads(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         tokens: &CommandTokens,
     ) -> Option<Vec<DeclarationExpressionReadAdvice>> {
         let layout = self.declaration_operand_layout_advice(tokens)?;
@@ -171,7 +171,7 @@ fn declared_local_expression_scope_matches(
     parent: &CommandAllocationSite,
     access: &super::SourceVariableAccess,
     name: &str,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let Some(observations) = binding.declaration_layout_observations.as_deref() else {
         return false;

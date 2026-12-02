@@ -84,16 +84,16 @@ fn original_module_completion_uses_actual_native_or_logical_entry_purpose() {
         };
         let registry = input.borrowed_context_registry().commands();
         let mut lowerer =
-            tcl_compiler::lowering::Lowerer::with_config(registry, input.lexer_config())
+            tcl_compiler::lowering::Lowerer::with_config(registry.facts(), input.lexer_config())
                 .with_dialect(Some(input.unit_profile()))
                 .with_resolved_analysis_input(input.clone());
         lowerer.set_source_analysis_options(entry.options());
         lowerer.lower(source);
         let module = lowerer.finish_module(source);
-        let metadata = InvocationMetadataContext::for_module(registry, &module).unwrap();
+        let metadata = InvocationMetadataContext::for_module(registry.facts(), &module).unwrap();
         assert!(metadata.permits_logical_source_names());
         assert_eq!(
-            module.original_invocation_source_purpose(registry, metadata),
+            module.original_invocation_source_purpose(registry.facts(), metadata),
             Some(if native {
                 OriginalInvocationSourcePurpose::Execution
             } else {

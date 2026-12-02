@@ -38,7 +38,7 @@ fn capture(
         tcl_lexer::LexerConfig::for_profile(Some(tcl_dialect::DialectProfile::plain_tcl()));
     let survey = OriginalPackageIndexSourceSurvey::capture(
         source,
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         config,
     );
     let plan = tcl_lexer::native_script_words_in(

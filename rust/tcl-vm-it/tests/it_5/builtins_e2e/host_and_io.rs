@@ -122,9 +122,9 @@ fn exec_command_capability() {
     vm.set_compiler(Box::new(BytecodeCompileService::default()));
     vm.set_host(Rc::new(tcl_vm::host_native::NativeHost::sandboxed()));
     let registry = CommandRegistry::build_default();
-    let ir = lower_to_ir("exec echo hello", &registry);
+    let ir = lower_to_ir("exec echo hello", registry.facts());
     let cfg = build_cfg_codegen(&ir, false);
-    let asm = codegen_module(&cfg, &ir, &registry).expect("original source namespace");
+    let asm = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
     let c = vm.run_module(&asm);
     assert!(!c.code.is_ok(), "sandboxed exec should error, got ok");
     assert!(

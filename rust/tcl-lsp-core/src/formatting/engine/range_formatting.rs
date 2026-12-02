@@ -24,7 +24,7 @@ use super::command_parsing::parse_commands;
 use super::command_reconstruction::case_list_body_index;
 use super::{ArgKind, FormattingRegion, FormattingSourceLayout, MAX_FORMAT_DEPTH, ParsedCommand};
 use tcl_lexer::{Lexer, SourceMap};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Script regions selected by the same source presentation used for whole-file
 /// formatting. Whole original words supply geometry; schema roles supply only
@@ -34,7 +34,7 @@ fn presentation_children(
     words: &[tcl_lexer::NativeWord],
     source_offset: u32,
     config: &FormatterConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     identities: &FormattingSourceLayout,
 ) -> Option<Vec<tcl_lexer::Span>> {
     // naming.editor.original-source-whitespace-geometry
@@ -145,7 +145,7 @@ pub(crate) fn formatting_range_region(
     source: &str,
     selection: tcl_lexer::Span,
     config: &FormatterConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     identities: &FormattingSourceLayout,
 ) -> Option<FormattingRegion> {
     // naming.editor.original-source-whitespace-geometry

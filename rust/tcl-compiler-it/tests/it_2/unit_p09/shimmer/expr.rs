@@ -39,7 +39,7 @@ mod tests {
     /// The expression shimmers (`expr:<op>` sites) the whole shimmer pass
     /// reports for `cu`.
     fn expr_shimmers(cu: &CompilationUnit, registry: &CommandRegistry) -> Vec<ShimmerWarning> {
-        tcl_compiler::shimmer::find_shimmer_warnings_for_cu(cu, registry)
+        tcl_compiler::shimmer::find_shimmer_warnings_for_cu(cu, registry.facts())
             .into_iter()
             .filter(|warning| warning.command.starts_with("expr:"))
             .collect()
@@ -49,7 +49,8 @@ mod tests {
     #[test]
     fn no_expr_shimmer_int_in_arithmetic() {
         crate::install_surfaces();
-        let cu = CompilationUnit::build_for("set x 5\nset y [expr {$x + 1}]", &registry(), false);
+        let cu =
+            CompilationUnit::build_for("set x 5\nset y [expr {$x + 1}]", registry().facts(), false);
         let w = expr_shimmers(&cu, &registry());
         assert_eq!(w.len(), 0, "unexpected expr shimmers: {w:?}");
     }
@@ -70,7 +71,7 @@ mod tests {
                  {tail}\n\
                  }}"
             );
-            let cu = CompilationUnit::build_for(&src, &registry(), false);
+            let cu = CompilationUnit::build_for(&src, registry().facts(), false);
             let w = expr_shimmers(&cu, &registry());
             assert!(
                 !w.iter().any(|sw| sw.variable == "u0"),
@@ -85,7 +86,7 @@ mod tests {
         crate::install_surfaces();
         let cu = CompilationUnit::build_for(
             "set x [expr {1.0 + 1.5}]\nset y [expr {$x && 1}]",
-            &registry(),
+            registry().facts(),
             false,
         );
         let w = expr_shimmers(&cu, &registry());
@@ -100,7 +101,7 @@ mod tests {
     fn expr_shimmer_fires_in_a_return_expression() {
         crate::install_surfaces();
         let src = "proc f {x} {\n set d [expr {sqrt($x)}]\n return [expr {$d % 2}]\n}";
-        let cu = CompilationUnit::build_for(src, &registry(), false);
+        let cu = CompilationUnit::build_for(src, registry().facts(), false);
         let w = expr_shimmers(&cu, &registry());
         assert!(
             w.iter()
@@ -115,7 +116,7 @@ mod tests {
     fn no_expr_shimmer_in_a_braced_return_value() {
         crate::install_surfaces();
         let src = "proc f {x} {\n set d [expr {sqrt($x)}]\n return {[expr {$d % 2}]}\n}";
-        let cu = CompilationUnit::build_for(src, &registry(), false);
+        let cu = CompilationUnit::build_for(src, registry().facts(), false);
         assert_eq!(
             expr_shimmers(&cu, &registry()),
             [] as [tcl_compiler::shimmer::ShimmerWarning; 0]
@@ -130,7 +131,7 @@ mod tests {
     fn expr_shimmer_fires_in_a_nested_call_argument() {
         crate::install_surfaces();
         let src = "proc f {x} {\n set d [expr {sqrt($x)}]\n puts [expr {$d % 2}]\n}";
-        let cu = CompilationUnit::build_for(src, &registry(), false);
+        let cu = CompilationUnit::build_for(src, registry().facts(), false);
         let w = expr_shimmers(&cu, &registry());
         assert!(
             w.iter()
@@ -144,7 +145,7 @@ mod tests {
     fn no_expr_shimmer_in_a_braced_call_argument() {
         crate::install_surfaces();
         let src = "proc f {x} {\n set d [expr {sqrt($x)}]\n puts {[expr {$d % 2}]}\n}";
-        let cu = CompilationUnit::build_for(src, &registry(), false);
+        let cu = CompilationUnit::build_for(src, registry().facts(), false);
         assert_eq!(
             expr_shimmers(&cu, &registry()),
             [] as [tcl_compiler::shimmer::ShimmerWarning; 0]
@@ -174,7 +175,7 @@ mod tests {
             let mut verdicts = Vec::new();
             for stmt in [format!("puts {word}"), format!("set r {word}")] {
                 let src = format!("proc f {{lst}} {{\n set x [llength $lst]\n {stmt}\n}}");
-                let cu = CompilationUnit::build_for(&src, &registry(), false);
+                let cu = CompilationUnit::build_for(&src, registry().facts(), false);
                 let w = expr_shimmers(&cu, &registry());
                 let hit = w.iter().find(|sw| sw.variable == "x").cloned();
                 if let Some(hit) = hit.as_ref() {
@@ -200,7 +201,7 @@ mod tests {
     fn a_bare_expr_assignment_is_reported_once() {
         crate::install_surfaces();
         let src = "proc f {lst} {\n set x [llength $lst]\n set r [expr {0 in $x}]\n}";
-        let cu = CompilationUnit::build_for(src, &registry(), false);
+        let cu = CompilationUnit::build_for(src, registry().facts(), false);
         let w = expr_shimmers(&cu, &registry());
         assert_eq!(
             w.iter().filter(|sw| sw.variable == "x").count(),
@@ -220,7 +221,7 @@ mod tests {
         for op in ["%", "<<", ">>", "&", "|", "^"] {
             let src =
                 format!("proc f {{x}} {{\n set d [expr {{sqrt($x)}}]\n expr {{$d {op} 2}}\n}}");
-            let cu = CompilationUnit::build_for(&src, &registry(), false);
+            let cu = CompilationUnit::build_for(&src, registry().facts(), false);
             let w = expr_shimmers(&cu, &registry());
             assert!(
                 w.iter()
@@ -237,7 +238,7 @@ mod tests {
         for op in ["+", "-", "*", "/", "**"] {
             let src =
                 format!("proc f {{x}} {{\n set d [expr {{sqrt($x)}}]\n expr {{$d {op} 2}}\n}}");
-            let cu = CompilationUnit::build_for(&src, &registry(), false);
+            let cu = CompilationUnit::build_for(&src, registry().facts(), false);
             let w = expr_shimmers(&cu, &registry());
             assert!(
                 !w.iter().any(|sw| sw.variable == "d"),
@@ -252,7 +253,7 @@ mod tests {
         crate::install_surfaces();
         let cu = CompilationUnit::build_for(
             "set x \"hello\"\nset y [expr {$x + 1}]",
-            &registry(),
+            registry().facts(),
             false,
         );
         let w = expr_shimmers(&cu, &registry());
@@ -288,7 +289,7 @@ mod tests {
             "set lst [list a b c]\nset s [string trim hi]\nset y [expr {$lst > $s}]",
             "set lst [list a b c]\nset y [expr {5 == $lst}]",
         ] {
-            let cu = CompilationUnit::build_for(src, &registry(), false);
+            let cu = CompilationUnit::build_for(src, registry().facts(), false);
             let w = expr_shimmers(&cu, &registry());
             assert!(
                 !w.iter()
@@ -307,7 +308,7 @@ mod tests {
         crate::install_surfaces();
         let cu = CompilationUnit::build_for(
             "set s [string trim true]\nset y [expr {$s && 1}]",
-            &registry(),
+            registry().facts(),
             false,
         );
         let w = expr_shimmers(&cu, &registry());
@@ -358,12 +359,12 @@ mod tests {
                                                 tcl_compiler::var_resolve::resolve_substitution_access(
                                                     &access.original_spelling,
                                                     context,
-                                                    native_registry,
+                                                    native_registry.facts(),
                                                     tcl_registry::TraceOperation::Read,
                                                 );
                                             (
                                                 context
-                                                    .read_produces_value(&place, native_registry),
+                                                    .read_produces_value(&place, native_registry.facts()),
                                                 context.contents_representation_at(&place),
                                             )
                                         })
@@ -400,7 +401,7 @@ mod tests {
         // TP: a committed Dict haystack re-represents to a list.
         let cu = CompilationUnit::build_for_profile(
             "set hay [dict create a 1 b 2]\nset y [expr {\"a\" in $hay}]",
-            native_registry,
+            native_registry.facts(),
             false,
             profile,
         );
@@ -416,7 +417,7 @@ mod tests {
         let unspecified = registry();
         let generic = CompilationUnit::build_for(
             "set hay [dict create a 1 b 2]\nset y [expr {\"a\" in $hay}]",
-            &unspecified,
+            unspecified.facts(),
             false,
         );
         assert!(
@@ -428,7 +429,7 @@ mod tests {
         let replaced = CompilationUnit::build_for_profile(
             "rename dict {}; proc dict args {return {a 1 b 2}}; set maker dict;\n\
              set hay [$maker create a 1 b 2]\nset y [expr {\"a\" in $hay}]",
-            native_registry,
+            native_registry.facts(),
             false,
             profile,
         );
@@ -442,7 +443,7 @@ mod tests {
         // TN: a pure string haystack is a free first conversion.
         let cu_pure = CompilationUnit::build_for_profile(
             "set hay [string trim \"a b c\"]\nset y [expr {\"b\" in $hay}]",
-            native_registry,
+            native_registry.facts(),
             false,
             profile,
         );
@@ -455,7 +456,7 @@ mod tests {
         // A List-typed haystack is already a list — silent.
         let cu2 = CompilationUnit::build_for_profile(
             "set hay [list a b c]\nset y [expr {\"b\" in $hay}]",
-            native_registry,
+            native_registry.facts(),
             false,
             profile,
         );
@@ -468,7 +469,7 @@ mod tests {
         // The needle is read as a string — a String-typed needle is silent.
         let cu3 = CompilationUnit::build_for_profile(
             "set needle [string trim b]\nset hay [dict create a 1]\nset y [expr {$needle in $hay}]",
-            native_registry,
+            native_registry.facts(),
             false,
             profile,
         );
@@ -491,8 +492,11 @@ mod tests {
     #[test]
     fn expr_shimmer_int_in_string_comparison_assign_expr_is_silent() {
         crate::install_surfaces();
-        let cu =
-            CompilationUnit::build_for("set x 42\nset z [expr {$x eq \"42\"}]", &registry(), false);
+        let cu = CompilationUnit::build_for(
+            "set x 42\nset z [expr {$x eq \"42\"}]",
+            registry().facts(),
+            false,
+        );
         let w = expr_shimmers(&cu, &registry());
         assert!(
             !w.iter().any(|sw| sw.variable == "x"),
@@ -508,7 +512,7 @@ mod tests {
         crate::install_surfaces();
         let cu = CompilationUnit::build_for(
             "set x 42\nif {$x eq \"42\"} { set y 1 }",
-            &registry(),
+            registry().facts(),
             false,
         );
         let w = expr_shimmers(&cu, &registry());
@@ -525,7 +529,7 @@ mod tests {
         crate::install_surfaces();
         let cu = CompilationUnit::build_for(
             "set x \"hi\"\nset y [expr {$x + $x + $x}]",
-            &registry(),
+            registry().facts(),
             false,
         );
         let w = expr_shimmers(&cu, &registry());
@@ -548,7 +552,7 @@ mod tests {
         crate::install_surfaces();
         let cu = CompilationUnit::build_for(
             "set l [list 5]\nfor {set i 0} {$i < 2} {incr i} {\n  lindex $l 0\n  expr {$l + 1}\n}\n",
-            &registry(),
+            registry().facts(),
             false,
         );
         let w = expr_shimmers(&cu, &registry());
@@ -569,7 +573,7 @@ mod tests {
         crate::install_surfaces();
         let cu = CompilationUnit::build_for(
             "set x \"hello\"\nif {$x eq \"world\"} { set y 1 }",
-            &registry(),
+            registry().facts(),
             false,
         );
         let w = expr_shimmers(&cu, &registry());
@@ -593,7 +597,7 @@ mod tests {
         crate::install_surfaces();
         let cu = CompilationUnit::build_for(
             "set b [binary format c* {49 50}]\nset y [expr {$b + 1}]",
-            &registry(),
+            registry().facts(),
             false,
         );
         let w = expr_shimmers(&cu, &registry());
@@ -612,7 +616,7 @@ mod tests {
     fn expr_shimmer_span_narrows_to_operand_assign_expr() {
         crate::install_surfaces();
         let src = "set x \"hello\"\nset y [expr {$x + 1}]";
-        let cu = CompilationUnit::build_for(src, &registry(), false);
+        let cu = CompilationUnit::build_for(src, registry().facts(), false);
         let w = expr_shimmers(&cu, &registry());
         let s = w
             .iter()
@@ -633,7 +637,7 @@ mod tests {
     fn expr_shimmer_span_narrows_to_operand_in_branch_condition() {
         crate::install_surfaces();
         let src = "set x \"hello\"\nif {$x * 2} { set y 1 }";
-        let cu = CompilationUnit::build_for(src, &registry(), false);
+        let cu = CompilationUnit::build_for(src, registry().facts(), false);
         let w = expr_shimmers(&cu, &registry());
         let s = w
             .iter()
@@ -654,7 +658,7 @@ mod tests {
     fn expr_shimmer_span_narrows_to_operand_inside_proc() {
         crate::install_surfaces();
         let src = "proc f {} {\n  set x \"hello\"\n  set y [expr {$x * 2}]\n}\n";
-        let cu = CompilationUnit::build_for(src, &registry(), false);
+        let cu = CompilationUnit::build_for(src, registry().facts(), false);
         let fu = cu.function("::f").unwrap();
         let w = expr_shimmers(&cu, &registry());
         let s = w
@@ -679,7 +683,7 @@ mod tests {
     fn expr_shimmer_span_falls_back_without_verbatim_anchor() {
         crate::install_surfaces();
         let src = "set x 42\nif \"$x eq 42\" { set y 1 }";
-        let cu = CompilationUnit::build_for(src, &registry(), false);
+        let cu = CompilationUnit::build_for(src, registry().facts(), false);
         let w = expr_shimmers(&cu, &registry());
         // The quoted form substitutes before parsing, so the shimmer may or
         // may not fire; when it does, the span must contain the whole
@@ -704,7 +708,7 @@ mod tests {
     fn expr_shimmer_narrowed_span_dedups_to_first_operand() {
         crate::install_surfaces();
         let src = "set x \"hi\"\nset y [expr {$x + $x}]";
-        let cu = CompilationUnit::build_for(src, &registry(), false);
+        let cu = CompilationUnit::build_for(src, registry().facts(), false);
         let w = expr_shimmers(&cu, &registry());
         let xs: Vec<_> = w.iter().filter(|sw| sw.variable == "x").collect();
         assert_eq!(xs.len(), 1, "one warning per statement+var: {xs:?}");
@@ -726,7 +730,7 @@ mod tests {
     fn expr_shimmer_lt_both_numeric_is_silent() {
         crate::install_surfaces();
         let src = "set x 10\nset y 2\nset z [expr {$x lt $y}]";
-        let cu = CompilationUnit::build_for(src, &registry(), false);
+        let cu = CompilationUnit::build_for(src, registry().facts(), false);
         let w = expr_shimmers(&cu, &registry());
         assert!(
             !w.iter().any(|sw| sw.variable == "x" || sw.variable == "y"),

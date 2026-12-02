@@ -33,7 +33,7 @@ fn native_consumed_source_heads_do_not_read_unrelated_procedure_summaries() {
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -69,7 +69,7 @@ fn native_consumed_source_heads_do_not_read_unrelated_procedure_summaries() {
                 &unit,
                 Some(body),
                 &known,
-                context.commands()
+                context.commands().facts()
             ),
             [] as [tcl_runtime_api::ProcedureId; 0]
         );
@@ -78,7 +78,7 @@ fn native_consumed_source_heads_do_not_read_unrelated_procedure_summaries() {
                 &unit,
                 body,
                 &known,
-                context.commands()
+                context.commands().facts()
             ),
             [] as [tcl_runtime_api::ProcedureId; 0]
         );

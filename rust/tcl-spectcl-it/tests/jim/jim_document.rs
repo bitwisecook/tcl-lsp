@@ -222,7 +222,7 @@ fn the_signature_scan_reads_the_four_word_definition() {
     crate::install();
     let generation = resolve_environment("jim").default_context_registry();
     let source = "proc pair {a b} {{n 0}} { return $a$b$n }\nproc plain {x} { return $x }\n";
-    let scan = extract_signatures(source, generation.commands());
+    let scan = extract_signatures(source, generation.commands().facts());
 
     let pair = &scan.procs["::pair"];
     let params: Vec<&str> = pair.params.iter().map(|p| p.name.as_str()).collect();
@@ -242,7 +242,7 @@ fn the_signature_scan_reads_the_three_word_definition_under_tcl() {
     crate::install();
     let generation = resolve_environment("tcl8.6").default_context_registry();
     let source = "proc pair {a b} { return $a$b }\n";
-    let scan = extract_signatures(source, generation.commands());
+    let scan = extract_signatures(source, generation.commands().facts());
     let pair = &scan.procs["::pair"];
     assert_eq!(pair.params.len(), 2);
     let body = &source[pair.body_range.start() as usize..pair.body_range.end() as usize];
@@ -446,7 +446,7 @@ fn the_signature_scan_records_a_jim_class_with_or_without_bases() {
     crate::install();
     let generation = resolve_environment("jim").default_context_registry();
     let source = "class Point {x 0}\nclass Point3 Point {z 0}\n";
-    let scan = extract_signatures(source, generation.commands());
+    let scan = extract_signatures(source, generation.commands().facts());
     let mut classes: Vec<&str> = scan.classes.keys().map(String::as_str).collect();
     classes.sort_unstable();
     assert_eq!(classes, ["::Point", "::Point3"]);

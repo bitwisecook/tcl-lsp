@@ -41,7 +41,8 @@ fn conditional_leaf_census_does_not_treat_selected_lambda_roles_as_empty_scripts
         config,
     );
     assert!(
-        find_conditional_irule_source_flow_advice(&unit, context.commands(), surface).is_some(),
+        find_conditional_irule_source_flow_advice(&unit, context.commands().facts(), surface)
+            .is_some(),
         "falls-through `set` keeps the census closed"
     );
     for lambda in ["apply {{} {drop}}", "apply $lambda"] {
@@ -50,7 +51,8 @@ fn conditional_leaf_census_does_not_treat_selected_lambda_roles_as_empty_scripts
         );
         let (unit, context) = supplied(&source, config);
         assert!(
-            find_conditional_irule_source_flow_advice(&unit, context.commands(), surface).is_none(),
+            find_conditional_irule_source_flow_advice(&unit, context.commands().facts(), surface)
+                .is_none(),
             "{source}"
         );
     }
@@ -64,8 +66,9 @@ fn conditional_source_flow_retains_phase_and_normal_continuation_obligations() {
     let source = "when HTTP_REQUEST {set value \"prefix[drop]\"; HTTP::respond 200; HTTP::header insert X yes}";
     let (unit, context) = supplied(source, config);
     let surface = Some(environment.unit_profile().surface_query());
-    let advice = find_conditional_irule_source_flow_advice(&unit, context.commands(), surface)
-        .expect("complete leaf source retains possible actions without executing them");
+    let advice =
+        find_conditional_irule_source_flow_advice(&unit, context.commands().facts(), surface)
+            .expect("complete leaf source retains possible actions without executing them");
     for code in [DiagCode::Irule5002, DiagCode::Irule1201] {
         assert!(
             advice
@@ -107,7 +110,8 @@ fn conditional_source_flow_retains_phase_and_normal_continuation_obligations() {
     ] {
         let (unit, context) = supplied(source, config);
         assert!(
-            find_conditional_irule_source_flow_advice(&unit, context.commands(), surface).is_none(),
+            find_conditional_irule_source_flow_advice(&unit, context.commands().facts(), surface)
+                .is_none(),
             "{source}"
         );
     }
@@ -124,7 +128,8 @@ fn conditional_source_flow_retains_phase_and_normal_continuation_obligations() {
         }
     }
     assert!(
-        find_conditional_irule_source_flow_advice(&missing, context.commands(), surface).is_none()
+        find_conditional_irule_source_flow_advice(&missing, context.commands().facts(), surface)
+            .is_none()
     );
 }
 
@@ -138,7 +143,7 @@ fn conditional_collection_pairings_require_a_closed_source_census() {
     {
         let advice = find_conditional_collection_source_pairing_advice(
             &unit,
-            context.commands(),
+            context.commands().facts(),
             Some(environment.unit_profile().surface_query()),
         )
         .expect("the complete original leaf handler has conditional source advice");
@@ -184,7 +189,7 @@ fn conditional_collection_pairings_require_a_closed_source_census() {
         assert!(
             find_conditional_collection_source_pairing_advice(
                 &unit,
-                context.commands(),
+                context.commands().facts(),
                 Some(environment.unit_profile().surface_query()),
             )
             .is_none(),
@@ -213,7 +218,7 @@ fn conditional_collection_pairings_require_a_closed_source_census() {
         assert!(
             find_conditional_collection_source_pairing_advice(
                 &stale,
-                context.commands(),
+                context.commands().facts(),
                 Some(environment.unit_profile().surface_query()),
             )
             .is_none(),
@@ -234,13 +239,16 @@ fn unknown_collection_effects_keep_source_calls_without_certifying_absence() {
     let (unit, context) = supplied_with_history("when HTTP_REQUEST {HTTP::release}", config, true);
     let surface = Some(environment.unit_profile().surface_query());
     assert_eq!(
-        find_collect_flow_warnings(&unit, context.commands(), surface),
+        find_collect_flow_warnings(&unit, context.commands().facts(), surface),
         [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0],
         "unknown history cannot certify that nothing collected"
     );
-    let advice =
-        find_conditional_collection_source_pairing_advice(&unit, context.commands(), surface)
-            .expect("the release call stays in the source census");
+    let advice = find_conditional_collection_source_pairing_advice(
+        &unit,
+        context.commands().facts(),
+        surface,
+    )
+    .expect("the release call stays in the source census");
     assert!(
         advice
             .obligations()
@@ -280,7 +288,7 @@ fn supplied_with_history(
     let unit = CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(environment.unit_profile()),
@@ -421,7 +429,7 @@ fn collection_withdrawal_is_unavailable_instead_of_an_empty_pairing_inventory() 
         assert!(
             find_collect_flow_warnings(
                 &changed,
-                context.commands(),
+                context.commands().facts(),
                 Some(environment.unit_profile().surface_query())
             )
             .is_empty(),
@@ -455,12 +463,13 @@ fn collect_codes(
 ) -> Vec<DiagCode> {
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let surface = Some(environment.unit_profile().surface_query());
-    let mut codes: Vec<DiagCode> = find_collect_flow_warnings(unit, context.commands(), surface)
-        .into_iter()
-        .map(|warning| warning.code)
-        .collect();
+    let mut codes: Vec<DiagCode> =
+        find_collect_flow_warnings(unit, context.commands().facts(), surface)
+            .into_iter()
+            .map(|warning| warning.code)
+            .collect();
     if let Some(advice) =
-        find_conditional_collection_source_pairing_advice(unit, context.commands(), surface)
+        find_conditional_collection_source_pairing_advice(unit, context.commands().facts(), surface)
     {
         codes.extend(
             advice

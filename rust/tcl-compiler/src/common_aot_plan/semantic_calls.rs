@@ -38,7 +38,7 @@ use tcl_registry::{DispatchDependencies, SemanticOperationId, Traits};
 /// backends. Consumers never name Tcl commands themselves.
 #[must_use]
 pub fn semantic_operation_binding_is_trusted(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     mutations: &crate::command_binding::ModuleCommandMutations,
     operation: SemanticOperationId,
 ) -> bool {
@@ -141,7 +141,7 @@ pub enum SemanticCallDecision {
 
 pub(super) fn collect_semantic_calls(
     unit: &CompilationUnit,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     selection: AotMetadataSelection,
     config: SemanticOptimisationConfig,
     mutations: &crate::command_binding::ModuleCommandMutations,
@@ -173,7 +173,7 @@ pub(super) fn collect_semantic_calls(
 
 struct SemanticCallInputs<'a> {
     pub(super) unit: &'a CompilationUnit,
-    pub(super) registry: &'a tcl_registry::CommandRegistry,
+    pub(super) registry: tcl_registry::facts::FactView<'a>,
     pub(super) function: &'a FunctionUnit,
     pub(super) context: Option<SemanticContext>,
     pub(super) metadata: Option<InvocationMetadataContext<'a>>,

@@ -293,14 +293,14 @@ pub fn parse_noqa_line_suppressions_for_dialect(
     parse_noqa_line_suppressions_with_registry(
         source,
         tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),
-        generation.commands(),
+        generation.commands().facts(),
     )
 }
 
 fn parse_noqa_line_suppressions_with_registry(
     source: &str,
     config: tcl_lexer::LexerConfig,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> std::collections::HashMap<i32, HashSet<String>> {
     noqa_lines_from_comments(script_comment_facts(source, config, registry))
 }

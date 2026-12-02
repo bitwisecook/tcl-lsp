@@ -121,10 +121,10 @@ fn native_original_definition_preserves_a_replaced_definer() {
     let source = "rename proc stock_proc\nstock_proc proc args {return SHADOW}\n\
                   set answer [proc :audit {} {return ORIGINAL}]\n";
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0");
     let mut emitted = compile_wasm(
         &unit,
-        &registry,
+        registry.facts(),
         WasmCompileOptions::runtime_linked().native_tier(),
     );
     assert_eq!(

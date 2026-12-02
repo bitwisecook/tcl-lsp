@@ -21,7 +21,7 @@
 use super::super::{Lowerer, SourceBodyMode};
 use crate::command_binding::RetainedSourceBodyInventory;
 use crate::ir::{CommandTokens, Module, Script, Statement};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 pub(in super::super) fn unavailable_original_body_script(
     base_offset: u32,
@@ -143,7 +143,7 @@ impl<'r> Lowerer<'r> {
     /// receipt; absent child/origin/stage correspondence is terminal.
     pub(crate) fn original_body_for_module(
         module: &Module,
-        registry: &'r CommandRegistry,
+        registry: FactView<'r>,
         parent: &CommandTokens,
         argument: usize,
     ) -> Option<Script> {
@@ -228,7 +228,7 @@ impl<'r> Lowerer<'r> {
     /// independent of reached body-entry and Native compilation receipts.
     pub(crate) fn original_logical_body_for_module(
         module: &Module,
-        registry: &'r CommandRegistry,
+        registry: FactView<'r>,
         parent: &CommandTokens,
         argument: usize,
     ) -> Option<Script> {

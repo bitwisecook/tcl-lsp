@@ -228,11 +228,11 @@ impl Analyser {
             let generation = self.analysis_context();
             return generation
                 .context()
-                .resolve_spec(generation.commands(), keyword)
+                .resolve_spec(generation.commands().facts(), keyword)
                 .is_none_or(|spec| {
                     // Possible declaration effects use the selected schema's
                     // closed role capabilities, without an execution query.
-                    tcl_registry::CommandRegistry::spec_may_have_arg_role(spec, ArgRole::Body)
+                    tcl_registry::facts::FactView::spec_may_have_arg_role(spec, ArgRole::Body)
                 });
         };
         // A `{*}` word the splicer would refuse — anything but a single
@@ -341,7 +341,7 @@ impl Analyser {
         let generation = self.analysis_context();
         let Some(spec) = generation
             .context()
-            .resolve_spec(generation.commands(), keyword)
+            .resolve_spec(generation.commands().facts(), keyword)
         else {
             return;
         };

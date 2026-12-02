@@ -102,6 +102,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 use tcl_core_types::{DiagCode, DiagFamily};
+use tcl_registry::facts::FactView;
 
 use bitflags::bitflags;
 use rustc_hash::FxHashSet;
@@ -109,7 +110,7 @@ use rustc_hash::FxHashSet;
 use tcl_lexer::Span;
 #[cfg(test)]
 use tcl_lexer::backslash_subst_in;
-use tcl_registry::{ArgRole, CommandRegistry, Traits};
+use tcl_registry::{ArgRole, Traits};
 
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::expr_ast::ExprNode;
@@ -463,7 +464,7 @@ impl TaintReplaySourceSnapshot {
 
     #[must_use]
     /// Check the complete current source entry and retained Registry owner.
-    pub fn matches_module(&self, module: &crate::ir::Module, registry: &CommandRegistry) -> bool {
+    pub fn matches_module(&self, module: &crate::ir::Module, registry: FactView<'_>) -> bool {
         self == &Self::for_module(module)
             && self
                 .owner
@@ -617,7 +618,7 @@ fn join_instance_predecessors<'a>(
 
 fn local_instance_classes_with_source(
     cfg: &CfgFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     initial: &InstanceClassState,
     source: TaintSourceContext<'_>,
 ) -> LocalInstanceClasses {
@@ -710,7 +711,7 @@ std::thread_local! {
 /// source-ordered local candidates; none proves an existing Native object.
 pub(crate) fn instance_classes_for_function(
     cfg: &CfgFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     interproc: Option<&InterproceduralAnalysis>,
     include_globals: bool,
     source: TaintSourceContext<'_>,
@@ -784,7 +785,7 @@ fn dialect_to_point(
     dialect.map(tcl_dialect::DialectProfile::surface_query)
 }
 
-fn is_sanitiser(registry: &CommandRegistry, command: &str, args: &[&str]) -> bool {
+fn is_sanitiser(registry: FactView<'_>, command: &str, args: &[&str]) -> bool {
     tcl_registry::taint::is_sanitiser(registry, command, args)
 }
 
@@ -811,7 +812,7 @@ pub use source_warnings::{
 /// nested helpers.
 #[derive(Clone, Copy)]
 pub(crate) struct TaintCtx<'a> {
-    pub(crate) registry: &'a CommandRegistry,
+    pub(crate) registry: FactView<'a>,
     /// The SSA function whose taint is being computed, used to resolve a
     /// scanned variable name to its interned [`Symbol`] when indexing the
     /// [`Symbol`]-keyed `uses` / `taints` maps.
@@ -992,7 +993,7 @@ struct CommandHeadContext<'a> {
 
 #[derive(Clone, Copy)]
 struct SinkWarningContext<'a, H> {
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     source: TaintSourceContext<'a>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     shadowed_builtins: &'a HashSet<String, H>,
@@ -1046,7 +1047,7 @@ struct SinkCall<'a> {
     args: &'a [String],
     /// Command registry — drives the position-aware sink filters
     /// (network-address slots, `[list]`-head recognition).
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     /// Per-word source spans for this call, when available (`Statement::Call`
     /// / `Statement::Barrier` carry them; the `AssignValue` "owned fallback"
     /// path — a nested `[cmd …]` re-parsed out of a `set` RHS — does not, so

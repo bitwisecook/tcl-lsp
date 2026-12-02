@@ -48,7 +48,7 @@ mod tests {
         let entry: crate::unit_support::native_entry::CapturedNativeEntry =
             crate::unit_support::native_entry::captured_native_entry(profile);
         let mut lowerer =
-            tcl_compiler::lowering::Lowerer::new(registry).with_dialect(Some(profile));
+            tcl_compiler::lowering::Lowerer::new(registry.facts()).with_dialect(Some(profile));
         lowerer.set_source_analysis_options(tcl_compiler::command_binding::SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
@@ -104,9 +104,10 @@ mod tests {
         registry: &CommandRegistry,
         script: &Script,
     ) -> tcl_compiler::cfg::Function {
-        let mut module = tcl_compiler::lowering::lower_to_ir("", registry);
+        let mut module = tcl_compiler::lowering::lower_to_ir("", registry.facts());
         module.top_level = script.clone();
-        tcl_compiler::cfg_builder::build_cfg_with_registry(&module, false, registry).top_level
+        tcl_compiler::cfg_builder::build_cfg_with_registry(&module, false, registry.facts())
+            .top_level
     }
 
     /// `script` built without the analysis-only edges, through the public
@@ -119,7 +120,7 @@ mod tests {
             "::p",
             script,
             true,
-            registry,
+            registry.facts(),
             false,
             tcl_lexer::LexerConfig::default(),
         )
@@ -153,7 +154,7 @@ mod tests {
         let providers = if trust { vec![provider] } else { Vec::new() };
         let entry = crate::unit_support::native_entry::captured_native_entry(profile);
         let mut lowerer =
-            tcl_compiler::lowering::Lowerer::new(registry).with_dialect(Some(profile));
+            tcl_compiler::lowering::Lowerer::new(registry.facts()).with_dialect(Some(profile));
         lowerer.set_source_analysis_options(tcl_compiler::command_binding::SourceAnalysisOptions {
             trusted_package_loaders: &providers,
             native_entry: Some(entry.as_entry()),
@@ -228,7 +229,7 @@ mod tests {
         let (registry, script) = fixture("set x 1", "puts $x", "unset x", RegionSelection::MaySkip);
         let cfg = analysis_function(&registry, &script);
         assert_eq!(cfg.analysis_edges.len(), 1);
-        let ssa = build_ssa(&cfg, &registry);
+        let ssa = build_ssa(&cfg, registry.facts());
         let reads = read_versions(&ssa, "x");
         assert!(
             !reads.is_empty(),
@@ -264,7 +265,7 @@ mod tests {
         crate::install_surfaces();
         let (registry, script) = fixture("set x 1", "set y 2", "set z 3", RegionSelection::Never);
         let cfg = analysis_function(&registry, &script);
-        let ssa = build_ssa(&cfg, &registry);
+        let ssa = build_ssa(&cfg, registry.facts());
         for name in ["x", "y", "z"] {
             assert!(ssa.var_symbol(name).is_none());
         }
@@ -313,7 +314,7 @@ mod tests {
                 .values()
                 .all(|block| !matches!(block.terminator, Some(Terminator::Return { .. })))
         );
-        let ssa = build_ssa(&cfg, &registry);
+        let ssa = build_ssa(&cfg, registry.facts());
         assert!(
             ssa.blocks
                 .values()
@@ -391,7 +392,7 @@ mod tests {
             cfg.exception_edges,
             [] as [(tcl_compiler::cfg::BlockId, tcl_compiler::cfg::BlockId); 0]
         );
-        let ssa = build_ssa(&cfg, &registry);
+        let ssa = build_ssa(&cfg, registry.facts());
         for name in ["x", "result"] {
             assert_ne!(
                 read_versions(&ssa, name),
@@ -527,7 +528,7 @@ mod tests {
         assert_eq!(cfg.analysis_edges.len(), 2);
         let arguments = cfg.blocks.values().flat_map(|block| &block.statements).filter(|statement| matches!(statement, Statement::Call { tokens: Some(tokens), .. } | Statement::Barrier { tokens: Some(tokens), .. } if tokens.synthetic == Some(SyntheticMarker::EvaluatedArguments))).count();
         assert_eq!(arguments, 1);
-        let ssa = build_ssa(&cfg, &registry);
+        let ssa = build_ssa(&cfg, registry.facts());
         assert_ne!(read_versions(&ssa, "x"), [] as [u32; 0]);
     }
 }

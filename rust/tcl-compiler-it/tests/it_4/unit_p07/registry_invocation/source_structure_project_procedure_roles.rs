@@ -130,7 +130,7 @@ fn project_procedure_arguments_jim_c_interp_syntax_has_no_alias_descriptor() {
     let arguments = ["alias", "", "reader", "", "puts"].map(tcl_registry::InvocationWord::Literal);
     let resolution =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             tcl_registry::InvocationWords::structured(
                 tcl_registry::InvocationWord::Literal("interp"),

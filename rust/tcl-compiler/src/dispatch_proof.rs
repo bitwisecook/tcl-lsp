@@ -957,7 +957,7 @@ pub fn analyse_dispatch_stability(
 pub(crate) fn analyse_original_dispatch_stability(
     function: &ExecutableFunction,
     entry: DispatchEntryAssumption,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> DispatchProofAnalysis {
     analyse_source_dispatch_stability(function, entry, registry, metadata, false)
@@ -970,7 +970,7 @@ pub(crate) fn analyse_original_dispatch_stability(
 pub(crate) fn analyse_reuse_dispatch_stability(
     function: &ExecutableFunction,
     entry: DispatchEntryAssumption,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> DispatchProofAnalysis {
     analyse_source_dispatch_stability(function, entry, registry, metadata, true)
@@ -979,7 +979,7 @@ pub(crate) fn analyse_reuse_dispatch_stability(
 fn analyse_source_dispatch_stability(
     function: &ExecutableFunction,
     entry: DispatchEntryAssumption,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     authored_simulation: bool,
 ) -> DispatchProofAnalysis {
@@ -997,7 +997,7 @@ fn analyse_source_dispatch_stability(
 fn source_ledger_subject(
     invoke: &crate::executable_ir::GenericInvoke,
     facts: &tcl_registry::InvocationFacts,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     authored_simulation: bool,
 ) -> Option<String> {

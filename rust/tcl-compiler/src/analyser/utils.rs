@@ -26,9 +26,10 @@
 #[cfg(test)]
 use std::collections::HashMap;
 use std::collections::HashSet;
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::{SourceMap, Span, Token};
-use tcl_registry::{CommandRegistry, Traits};
+use tcl_registry::Traits;
 
 use crate::ir::Statement;
 
@@ -210,7 +211,7 @@ pub fn full_word_span_in(source_map: &SourceMap<'_>, token: Token) -> Span {
 /// trap. Callers that want caching should cache at their own
 /// layer, keyed by whatever identity makes sense for them.
 #[must_use]
-pub fn irules_top_level_only(registry: &CommandRegistry) -> HashSet<String> {
+pub fn irules_top_level_only(registry: FactView<'_>) -> HashSet<String> {
     registry
         .commands_with_trait(Traits::IRULES_TOP_LEVEL_ONLY)
         .into_iter()

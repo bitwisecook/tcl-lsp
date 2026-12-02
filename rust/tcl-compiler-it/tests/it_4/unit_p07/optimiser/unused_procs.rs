@@ -93,7 +93,7 @@ fn run_pass_borrowed(
         dialect.map_or("tcl", |profile| profile.name),
     )
     .commands();
-    let cu = CompilationUnit::build_for(source, registry, false);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
     let mut actual = InterproceduralAnalysis::default();
     for (id, summary) in &ip.procedures {
         let body_id = fixture_id(&cu.ir_module.procedures, &summary.qualified_name);
@@ -117,7 +117,7 @@ fn event_reporting_name_cannot_turn_request_handler_into_rule_init_library() {
     let context =
         tcl_registry::model::ingress::resolve_environment("f5-irules").default_context_registry();
     let source = "proc helper {} {return unused}\nwhen HTTP_REQUEST {puts request}\n";
-    let mut cu = CompilationUnit::build_for(source, context.commands(), false);
+    let mut cu = CompilationUnit::build_for(source, context.commands().facts(), false);
     let event_id = *cu.ir_module.irules_event_bodies.keys().next().unwrap();
     cu.ir_module
         .procedures

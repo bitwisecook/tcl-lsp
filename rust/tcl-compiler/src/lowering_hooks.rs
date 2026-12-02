@@ -28,7 +28,7 @@
 //! (`make_call`, `extract_single_expr_arg_with_config`, `parse_decimal_int`).
 
 use tcl_lexer::{LexerConfig, Span};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_runtime_api::CommandBindingIdentity;
 
@@ -158,7 +158,7 @@ pub enum ArgTokenKind {
 pub fn try_lower_hook(
     cmd: &LoweringCommand<'_>,
     aliases: &CommandAliasMap,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<&tcl_registry::model::ResolvedContext>,
     safe_on_uninit: bool,
 ) -> Option<Statement> {
@@ -175,7 +175,7 @@ pub fn try_lower_hook(
 pub(crate) fn try_lower_hook_with_binding(
     cmd: &LoweringCommand<'_>,
     aliases: &CommandAliasMap,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<&tcl_registry::model::ResolvedContext>,
     safe_on_uninit: bool,
 ) -> Option<ResolvedLowering> {
@@ -203,7 +203,7 @@ pub(crate) fn try_lower_logical_hook_with_binding(
     cmd: &LoweringCommand<'_>,
     selected: &crate::registry_invocation::SourceStructuredInvocation,
     aliases: &CommandAliasMap,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<&tcl_registry::model::ResolvedContext>,
     safe_on_uninit: bool,
 ) -> Option<ResolvedLowering> {
@@ -235,7 +235,7 @@ pub(crate) fn try_lower_operand_evaluation_update_with_binding(
     cmd: &LoweringCommand<'_>,
     selected: &crate::registry_invocation::OriginalOperandEvaluationUpdate,
     aliases: &CommandAliasMap,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<&tcl_registry::model::ResolvedContext>,
     safe_on_uninit: bool,
 ) -> Option<ResolvedLowering> {
@@ -279,7 +279,7 @@ pub(crate) fn try_lower_operand_evaluation_update_with_binding(
 fn attach_conditional_expression_topology(
     mut statement: Statement,
     cmd: &LoweringCommand<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Statement {
     let Some(tokens) = cmd.tokens.as_ref() else {
         return statement;
@@ -342,7 +342,7 @@ fn attach_conditional_expression_topology(
 /// Select exactly one original command-substitution expression descriptor.
 /// The retained nested source binding owns dispatch grammar and original frame.
 fn original_nested_expression_topology(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &crate::ir::CommandTokens,
     index: usize,
     config: LexerConfig,
@@ -373,7 +373,7 @@ fn original_nested_expression_topology(
 pub(crate) fn try_lower_admitted_hook_with_binding(
     cmd: &LoweringCommand<'_>,
     aliases: &CommandAliasMap,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<&tcl_registry::model::ResolvedContext>,
     safe_on_uninit: bool,
 ) -> Option<ResolvedLowering> {
@@ -434,7 +434,7 @@ pub fn dispatch_lowering_hook(
     hook: LoweringHookId,
     cmd: &LoweringCommand<'_>,
     aliases: &CommandAliasMap,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<&tcl_registry::model::ResolvedContext>,
     safe_on_uninit: bool,
 ) -> Option<Statement> {
@@ -557,7 +557,7 @@ pub(crate) fn word_content_base(span: Span, single: bool, text: &str) -> Option<
 fn lower_set(
     cmd: &LoweringCommand<'_>,
     aliases: &CommandAliasMap,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<&tcl_registry::model::ResolvedContext>,
 ) -> Statement {
     if has_expansion(cmd) || cmd.args.len() != 2 {
@@ -739,7 +739,7 @@ fn lower_set(
 fn set_expr_from_command_value(
     cmd: &LoweringCommand<'_>,
     aliases: &CommandAliasMap,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<&tcl_registry::model::ResolvedContext>,
     value: &str,
     name: &str,
@@ -1043,7 +1043,7 @@ pub fn extract_proved_expr_arg(
     text: &str,
     aliases: &CommandAliasMap,
     resolution_namespace: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<&tcl_registry::model::ResolvedContext>,
     config: LexerConfig,
 ) -> Option<(String, String, String, Option<u32>)> {
@@ -1082,7 +1082,7 @@ pub(crate) fn extract_single_expr_arg_with_config(
     text: &str,
     aliases: &CommandAliasMap,
     resolution_namespace: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<&tcl_registry::model::ResolvedContext>,
     config: LexerConfig,
 ) -> Option<(String, String, String, Option<u32>)> {
@@ -1101,7 +1101,7 @@ fn extract_single_expr_arg_with_binding(
     text: &str,
     aliases: &CommandAliasMap,
     resolution_namespace: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<&tcl_registry::model::ResolvedContext>,
     config: LexerConfig,
     proved_command: Option<&str>,

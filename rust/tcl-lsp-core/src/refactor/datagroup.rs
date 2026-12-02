@@ -21,10 +21,11 @@
 //! generated data-group.
 
 use std::net::{Ipv4Addr, Ipv6Addr};
+use tcl_registry::facts::FactView;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, LineIndex};
-use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_registry::ArgRole;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
@@ -239,7 +240,7 @@ fn extract_single_value(
 // The output words are explicitly authored proposals, not original source
 // inputs. Availability is selected by this Registry; it does not prove their
 // current command-table implementation or permit Native insertion/movement.
-fn emitted_forms_available(registry: &CommandRegistry) -> bool {
+fn emitted_forms_available(registry: FactView<'_>) -> bool {
     [
         ["match", "ITEM", "equals", "GROUP"].as_slice(),
         ["lookup", "ITEM", "GROUP"].as_slice(),
@@ -260,7 +261,7 @@ pub fn extract_to_datagroup_from_if(
     source: &str,
     cursor: u32,
     dg_name: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     line_index: &LineIndex,
     config: LexerConfig,
 ) -> Option<Refactoring> {
@@ -453,7 +454,7 @@ struct IfChain {
 /// bare final body) — rather than comparing keyword spellings by hand.
 fn parse_if_chain(
     texts: &[String],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
 ) -> Option<IfChain> {
     let args: Vec<&str> = texts.get(1..)?.iter().map(String::as_str).collect();
@@ -652,7 +653,7 @@ pub fn extract_to_datagroup_from_switch(
     source: &str,
     cursor: u32,
     dg_name: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     line_index: &LineIndex,
     config: LexerConfig,
 ) -> Option<Refactoring> {
@@ -828,7 +829,7 @@ pub fn extract_to_datagroup(
     source: &str,
     cursor: u32,
     dg_name: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     line_index: &LineIndex,
     config: LexerConfig,
 ) -> Option<Refactoring> {
@@ -929,7 +930,7 @@ fn written_operands_match(
 
 fn selected_output_forms_available(
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     at: u32,
 ) -> bool {
     let Some(input) = analysis.resolved_input.as_ref() else {

@@ -37,7 +37,7 @@ impl CapturedNumericOperandCache {
         place: Place,
         variables: &ResolveContext,
         production: NativeOperandNumericCacheProduction,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Self> {
         let dialect = variables.invocation_dialect?;
         if dialect.tcl_version != Some(production.tcl_version())
@@ -62,7 +62,7 @@ impl CapturedNumericOperandCache {
         })
     }
 
-    fn finish(self, outcomes: &mut SourceOutcomes, registry: &tcl_registry::CommandRegistry) {
+    fn finish(self, outcomes: &mut SourceOutcomes, registry: tcl_registry::facts::FactView<'_>) {
         let Some(normal) = &mut outcomes.normal else {
             return;
         };
@@ -89,7 +89,7 @@ impl CapturedNumericOperandCache {
 fn original_cache_class(
     place: &Place,
     variables: &ResolveContext,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> tcl_registry::native_numeric_conversion::NativeNumericOperandClass {
     use tcl_registry::{TclType, native_numeric_conversion::NativeNumericOperandClass as Class};
     match variables.contents_native_numeric_category_at(place, registry) {
@@ -141,7 +141,7 @@ pub(super) fn capture_indices(
 pub(super) fn finish_indices(
     outcomes: &mut SourceOutcomes,
     captured: Vec<CapturedNumericOperandCache>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     for cache in captured {
         cache.finish(outcomes, registry);
@@ -153,7 +153,7 @@ fn expression_place(
     preparation: &super::SourceExpressionPreparation,
     reads: &[super::SourceVariableAccess],
     variables: &ResolveContext,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<Place> {
     let (_, site) = preparation.original_variable_source(node)?;
     let mut matching = reads.iter().filter(|read| read.source == site

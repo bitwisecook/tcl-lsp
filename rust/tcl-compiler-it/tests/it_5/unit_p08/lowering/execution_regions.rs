@@ -52,12 +52,12 @@ mod tests {
         let registry = CommandRegistry::build_default();
         let policy =
             tcl_syntax::naming::NamePolicyProtocol::authored_tcl(tcl_dialect::TclVersion::V8_6);
-        let lower = declared_surface_package_loader(&registry, "itcl", policy).unwrap();
-        let upper = declared_surface_package_loader(&registry, "Itcl", policy).unwrap();
+        let lower = declared_surface_package_loader(registry.facts(), "itcl", policy).unwrap();
+        let upper = declared_surface_package_loader(registry.facts(), "Itcl", policy).unwrap();
         assert_eq!(lower.command_surface, upper.command_surface);
         assert_eq!(lower.package, "itcl");
         assert_eq!(upper.package, "Itcl");
-        assert!(declared_surface_package_loader(&registry, "ITCL", policy).is_none());
+        assert!(declared_surface_package_loader(registry.facts(), "ITCL", policy).is_none());
     }
 
     #[test]
@@ -68,7 +68,10 @@ mod tests {
         registry.load_irules();
         let source = r#"if { [HTTP::uri] contains "&key=" } { log local0. x }"#;
         let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-            source, &registry, false, profile,
+            source,
+            registry.facts(),
+            false,
+            profile,
         );
         let function = unit.function("::top").unwrap();
         let branches: Vec<_> = function
@@ -139,7 +142,7 @@ mod tests {
         )
         .unwrap();
         let providers = if trust { vec![provider] } else { Vec::new() };
-        let mut lowerer = Lowerer::new(&registry).with_dialect(Some(profile));
+        let mut lowerer = Lowerer::new(registry.facts()).with_dialect(Some(profile));
         lowerer.set_source_analysis_options(SourceAnalysisOptions {
             trusted_package_loaders: &providers,
             unknown_entry: false,
@@ -177,7 +180,7 @@ mod tests {
         crate::install_surfaces();
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
         let profile = registry.profile().expect("F5 context");
-        let mut lowerer = Lowerer::new(registry).with_dialect(Some(profile));
+        let mut lowerer = Lowerer::new(registry.facts()).with_dialect(Some(profile));
         lowerer.set_source_analysis_options(SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: NativeCompilationContext {
@@ -208,7 +211,8 @@ mod tests {
                 .iter()
                 .any(|phase| !phase.script.statements.is_empty())
         );
-        let cfg = tcl_compiler::cfg_builder::build_cfg_with_registry(&module, false, registry);
+        let cfg =
+            tcl_compiler::cfg_builder::build_cfg_with_registry(&module, false, registry.facts());
         assert_ne!(
             cfg.top_level.analysis_edges,
             [] as [(tcl_compiler::cfg::BlockId, tcl_compiler::cfg::BlockId); 0]
@@ -271,7 +275,7 @@ mod tests {
         crate::install_surfaces();
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
         let profile = registry.profile().unwrap();
-        let mut lowerer = Lowerer::new(registry).with_dialect(Some(profile));
+        let mut lowerer = Lowerer::new(registry.facts()).with_dialect(Some(profile));
         lowerer.set_source_analysis_options(SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: NativeCompilationContext {
@@ -314,7 +318,8 @@ mod tests {
                     .is_some()
             );
         }
-        let cfg = tcl_compiler::cfg_builder::build_cfg_with_registry(&module, false, registry);
+        let cfg =
+            tcl_compiler::cfg_builder::build_cfg_with_registry(&module, false, registry.facts());
         assert_ne!(
             cfg.top_level.analysis_edges,
             [] as [(tcl_compiler::cfg::BlockId, tcl_compiler::cfg::BlockId); 0]
@@ -379,7 +384,10 @@ mod tests {
                 "package require tcltest\nnamespace import ::tcltest::test\nproc p {{}} {{{head} n d -setup {{set x 1}} -body {{puts $x; puts $missing}} -cleanup {{unset x}}}}"
             );
             let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-                &source, &registry, false, "tcl8.6",
+                &source,
+                registry.facts(),
+                false,
+                "tcl8.6",
             );
             assert!(region(&unit.ir_module).is_some());
             let ssa = &unit
@@ -479,7 +487,7 @@ mod tests {
         let profile = tcl_dialect::DialectProfile::find("tcl8.6").expect("C Tcl profile");
         let registry = CommandRegistry::build_default().project_for_profile(profile);
         let providers = [provider];
-        let mut lowerer = Lowerer::new(&registry).with_dialect(Some(profile));
+        let mut lowerer = Lowerer::new(registry.facts()).with_dialect(Some(profile));
         lowerer.set_source_analysis_options(SourceAnalysisOptions {
             trusted_package_loaders: &providers,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),

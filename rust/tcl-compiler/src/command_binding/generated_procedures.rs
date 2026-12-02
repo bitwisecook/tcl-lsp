@@ -386,7 +386,7 @@ impl OriginalNativeProcedureBody {
         &self,
         tokens: &crate::ir::CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         self.original_read_tokens(tokens, input, registry).is_some()
     }
@@ -395,7 +395,7 @@ impl OriginalNativeProcedureBody {
         &self,
         tokens: &crate::ir::CommandTokens,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<()> {
         let OriginalNativeProcedureRecipe::ReadFlow(flow) = &self.recipe else {
             return None;
@@ -440,7 +440,7 @@ impl OriginalNativeProcedureBody {
         &self,
         image: &tcl_lexer::SourceImage,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         if &self.input != input
             || input.has_logical_source_name_context()
@@ -451,6 +451,7 @@ impl OriginalNativeProcedureBody {
             || input
                 .borrowed_context_registry()
                 .commands()
+                .facts()
                 .snapshot()
                 .semantic_key()
                 != registry.snapshot().semantic_key()
@@ -493,6 +494,7 @@ impl OriginalNativeProcedureBody {
                     == input
                         .borrowed_context_registry()
                         .commands()
+                        .facts()
                         .snapshot()
                         .semantic_key()
             })
@@ -526,7 +528,7 @@ impl SourceCommandBindings {
     pub(crate) fn original_native_procedure_body_cards(
         &self,
         input: &crate::analyser::ResolvedAnalysisInput,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Vec<std::sync::Arc<OriginalNativeProcedureBody>> {
         if input.has_logical_source_name_context()
             || input.has_hosted_source_name_context()
@@ -536,6 +538,7 @@ impl SourceCommandBindings {
             || input
                 .borrowed_context_registry()
                 .commands()
+                .facts()
                 .snapshot()
                 .semantic_key()
                 != registry.snapshot().semantic_key()

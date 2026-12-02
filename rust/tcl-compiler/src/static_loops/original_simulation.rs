@@ -186,13 +186,13 @@ enum SimulationPurpose {
 /// Exact source metadata retained by the current CFG, separate from catalogue simulation.
 #[derive(Clone, Copy)]
 pub(crate) struct StaticLoopSource<'a> {
-    registry: &'a tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'a>,
     metadata: &'a crate::registry_invocation::OwnedInvocationMetadataContext,
 }
 
 impl<'a> StaticLoopSource<'a> {
     pub(crate) const fn new(
-        registry: &'a tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'a>,
         metadata: &'a crate::registry_invocation::OwnedInvocationMetadataContext,
     ) -> Self {
         Self { registry, metadata }

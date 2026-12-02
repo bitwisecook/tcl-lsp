@@ -201,7 +201,7 @@ fn logical_header_counts_keep_original_formals_without_selecting_an_engine() {
                 result
                     .original_procedure_formals(
                         declaration,
-                        input.borrowed_context_registry().commands(),
+                        input.borrowed_context_registry().commands().facts(),
                     )
                     .is_none()
             );

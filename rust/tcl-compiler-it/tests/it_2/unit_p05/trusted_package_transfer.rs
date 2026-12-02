@@ -33,7 +33,7 @@ fn inventory(source: &str, profile: &str, retain: bool) -> SourceCommandBindings
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: registry
                 .profile()

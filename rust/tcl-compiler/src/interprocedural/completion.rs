@@ -27,8 +27,8 @@
 //! no-error and edit permission remain independent prerequisites.
 
 use std::collections::{HashMap, HashSet};
+use tcl_registry::facts::FactView;
 
-use tcl_registry::CommandRegistry;
 use tcl_registry::completion::{CompletionCode, CompletionCodeDomain};
 
 use crate::ir::CommandTokens;
@@ -43,7 +43,7 @@ use tcl_source::words::WordPart;
 /// Native normal completion, entered frames or executable erasure permission.
 pub(crate) struct CompletionWalk<'w> {
     module: &'w Module,
-    registry: &'w CommandRegistry,
+    registry: FactView<'w>,
     registry_commands: bool,
     pub(crate) calls: Vec<(crate::ir::ProcedureId, usize)>,
     pub(crate) reads: Vec<String>,
@@ -52,7 +52,7 @@ pub(crate) struct CompletionWalk<'w> {
 impl<'w> CompletionWalk<'w> {
     pub(crate) fn for_module(
         module: &'w Module,
-        registry: &'w CommandRegistry,
+        registry: FactView<'w>,
         registry_commands: bool,
     ) -> Option<Self> {
         if !module
@@ -216,7 +216,7 @@ impl<'w> CompletionWalk<'w> {
 /// state no completion; physical Native entry consumes its independent proofs.
 pub(super) fn procedures_complete(
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     defined: &dyn Fn(&crate::ir::ProcedureId, &crate::ir::ProcedureId) -> bool,
 ) -> HashMap<crate::ir::ProcedureId, bool> {
     let calls: HashMap<crate::ir::ProcedureId, Vec<(crate::ir::ProcedureId, usize)>> = module

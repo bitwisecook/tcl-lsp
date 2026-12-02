@@ -53,7 +53,7 @@ fn run_passes_empty_source_produces_nothing() {
     use tcl_registry::CommandRegistry;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let cu = CompilationUnit::build_for("", &registry, false);
+    let cu = CompilationUnit::build_for("", registry.facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
     run_passes(&mut ctx, &cu, &PassId::all());
     assert_eq!(
@@ -67,7 +67,7 @@ fn run_passes_empty_list_is_noop() {
     use tcl_registry::CommandRegistry;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let cu = CompilationUnit::build_for("set x 1", &registry, false);
+    let cu = CompilationUnit::build_for("set x 1", registry.facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
     run_passes(&mut ctx, &cu, &[]);
     assert_eq!(

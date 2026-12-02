@@ -30,7 +30,7 @@ pub(in super::super) type ExistenceGuard = (tcl_names::variable::VariableCellKey
 /// `![info exists X]` query guards the false target.
 pub(in super::super) fn collect_existence_guards(
     fu: &crate::compilation_unit::FunctionUnit,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Vec<ExistenceGuard> {
     use crate::cfg::Terminator;
@@ -115,7 +115,7 @@ pub(in super::super) fn original_condition_read_is_guarded(
     block: BlockId,
     span: tcl_lexer::Span,
     cell: &tcl_names::variable::VariableCellKey,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let Some(crate::cfg::Terminator::Branch {
         condition,

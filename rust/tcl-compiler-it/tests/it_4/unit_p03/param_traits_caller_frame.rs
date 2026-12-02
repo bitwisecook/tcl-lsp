@@ -56,7 +56,7 @@ fn with_receipt<R>(params: &[&str], body: &str, scan: impl FnOnce(TraitScanEnv<'
     let identities = tcl_compiler::realm::document_realm_bindings(
         &source,
         tcl_dialect::DialectProfile::find("tcl9.0").unwrap(),
-        &registry,
+        registry.facts(),
     );
     let command = segment_commands_with_offset_and_config(&source, 0, LexerConfig::default())
         .pop()
@@ -66,7 +66,7 @@ fn with_receipt<R>(params: &[&str], body: &str, scan: impl FnOnce(TraitScanEnv<'
         .unwrap();
     assert_eq!(script.text.try_text().unwrap(), body);
     scan(TraitScanEnv {
-        surface: DocumentCommandSurface::new(&registry, None),
+        surface: DocumentCommandSurface::new(registry.facts(), None),
         config: LexerConfig::default(),
         identities: &identities,
         executed_source: Some(script),
@@ -93,7 +93,7 @@ fn realm_for_body(
     let identities = tcl_compiler::realm::document_realm_bindings(
         &source,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        &registry,
+        registry.facts(),
     );
     let segments = segment_commands_with_offset_and_config(&source, 0, LexerConfig::default());
     let body_span = segments.last().unwrap().argv.last().unwrap().span;
@@ -195,7 +195,7 @@ fn caller_frame_scans_follow_the_resolved_head() {
             &["body", "v"],
             body,
             TraitScanEnv {
-                surface: DocumentCommandSurface::new(&registry, None),
+                surface: DocumentCommandSurface::new(registry.facts(), None),
                 config: LexerConfig::default(),
                 executed_source: identities.executed_script_for_word(span),
                 original_logical_body: None,
@@ -208,7 +208,7 @@ fn caller_frame_scans_follow_the_resolved_head() {
         caller_frame_literal_targets(
             body,
             TraitScanEnv {
-                surface: DocumentCommandSurface::new(&registry, None),
+                surface: DocumentCommandSurface::new(registry.facts(), None),
                 config: LexerConfig::default(),
                 executed_source: identities.executed_script_for_word(span),
                 original_logical_body: None,
@@ -279,7 +279,7 @@ fn infer_owned(params: &[&str], body: &str, deep: bool) -> HashMap<String, HashS
 /// no document binding facts — what a bare-body unit test scans under.
 fn env_for(registry: &CommandRegistry, config: LexerConfig) -> TraitScanEnv<'_> {
     TraitScanEnv {
-        surface: DocumentCommandSurface::new(registry, None),
+        surface: DocumentCommandSurface::new(registry.facts(), None),
         config,
         executed_source: None,
         original_logical_body: None,
@@ -290,7 +290,7 @@ fn env_for(registry: &CommandRegistry, config: LexerConfig) -> TraitScanEnv<'_> 
                 tcl_compiler::realm::document_realm_bindings(
                     "",
                     tcl_dialect::DialectProfile::find("tcl9.0").expect("test native core"),
-                    tcl_registry::default_registry(),
+                    tcl_registry::default_registry().facts(),
                 )
             }))
         },

@@ -730,7 +730,7 @@ fn collect_taints(source: &str) -> Vec<Taint> {
     let context = input.context_registry();
     let Ok(graph) = tcl_lsp_core::graphs::dataflow_graph_with_source_input(
         source,
-        context.commands(),
+        context.commands().facts(),
         Some(input),
     ) else {
         return Vec::new();

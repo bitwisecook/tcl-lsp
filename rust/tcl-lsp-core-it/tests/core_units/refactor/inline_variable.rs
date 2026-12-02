@@ -30,7 +30,7 @@ fn run(source: &str, cursor: u32) -> Option<String> {
         source,
         cursor,
         &analysis,
-        &registry,
+        registry.facts(),
         &LineIndex::new(source),
     )
     .map(|action| action.try_apply(source).unwrap())

@@ -19,9 +19,8 @@
 //! Source control-flow grammar keeps hosted metadata separate from handlers.
 
 use super::source_structure::OriginalRegistryWords;
-use super::{
-    CommandRegistry, CommandTokens, InvocationMetadataContext, LogicalStructuredInvocation,
-};
+use super::{CommandTokens, InvocationMetadataContext, LogicalStructuredInvocation};
+use tcl_registry::facts::FactView;
 
 macro_rules! n17_source_trace {
     ($($arg:tt)*) => {
@@ -105,7 +104,7 @@ fn source_body_layout(
 }
 
 pub(crate) fn original_hosted_structured_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<SourceStructuredInvocation> {
@@ -171,7 +170,7 @@ pub(crate) fn original_hosted_structured_invocation(
 /// the hosted source metadata alone. Advice only: no handler target, native
 /// dispatch or completion is issued.
 pub(crate) fn original_hosted_scalar_store_facts(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<tcl_registry::InvocationFacts> {
@@ -200,7 +199,7 @@ pub(crate) fn original_hosted_scalar_store_facts(
 }
 
 pub(crate) fn original_native_source_structured_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<SourceStructuredInvocation> {
@@ -304,7 +303,7 @@ pub(crate) fn original_native_source_structured_invocation(
 /// Stronger source layouts retain their own terminal readers. Literal argv
 /// excludes lookup changes during substitution; prior uncertainty still refuses.
 pub(crate) fn original_logical_source_structured_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<SourceStructuredInvocation> {
@@ -433,7 +432,7 @@ impl SourceStructuredInvocation {
     }
     pub(crate) fn with_metadata_schema<T>(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: InvocationMetadataContext<'_>,
         realm: tcl_dialect::model::InvocationRealm,
         apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,
@@ -463,7 +462,7 @@ impl SourceStructuredInvocation {
     /// original runtime realm. Full input and store correspondence stay mandatory.
     pub(crate) fn with_original_source_schema<T>(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: InvocationMetadataContext<'_>,
         original_realm: tcl_dialect::model::InvocationRealm,
         apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,
@@ -485,7 +484,7 @@ impl SourceStructuredInvocation {
     /// Other purposes retain their existing complete supplied metadata checks.
     pub(crate) fn with_lowering_source_schema<T>(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         realm: tcl_dialect::model::InvocationRealm,
         apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,

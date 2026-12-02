@@ -25,7 +25,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_core_types::BodyFrameId;
 use tcl_lexer::{NativeWord, SourceImage};
-use tcl_registry::{CommandRegistry, RegistrySemanticKey};
+use tcl_registry::RegistrySemanticKey;
+use tcl_registry::facts::FactView;
 
 #[derive(Debug, Clone)]
 pub(super) struct LogicalSourceCandidateOwner {
@@ -127,7 +128,7 @@ fn definition_receiver_is_current(
     owner: &ObjectFactOwner,
     method: &crate::ir::MethodDef,
     module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     let ObjectFactOwner::DefinitionScript { definition, .. } = owner else {
         return false;
@@ -146,7 +147,7 @@ fn definition_receiver_is_current(
 pub(super) fn logical_source_unit_input<'a>(
     analysis: &'a AnalysisResult,
     unit: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<(
     &'a ResolvedAnalysisInput,
     &'a Arc<crate::realm::CommandBindingRealm>,
@@ -173,6 +174,7 @@ pub(super) fn logical_source_unit_input<'a>(
             != input
                 .borrowed_context_registry()
                 .commands()
+                .facts()
                 .snapshot()
                 .semantic_key()
     {
@@ -186,7 +188,7 @@ impl ObjectHandleFacts {
         &mut self,
         analysis: &AnalysisResult,
         unit: &CompilationUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         self.logical_source_candidates = None;
         let Some((input, realm, image)) = logical_source_unit_input(analysis, unit, registry)
@@ -297,7 +299,7 @@ impl AnalysisResult {
     pub fn logical_source_receiver_class_candidates<'a>(
         &'a self,
         head: &NativeWord,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<LogicalSourceReceiverClassCandidates<'a>> {
         let facts = &self.object_handle_facts;
         let owner = facts.logical_source_candidates.as_ref()?;

@@ -110,13 +110,13 @@ pub(super) fn conditional_procedure_declaration_selections(
         || seed.baseline.vendor_source_input.is_some()
         || seed.baseline.hosted_execution_context.is_some()
         || seed.baseline.unknown_entry
-        || !seed.matches_registry(context.commands())
+        || !seed.matches_registry(context.commands().facts())
     {
         return None;
     }
     let derived = owner.derived_memo();
     let baseline = Arc::downgrade(&seed.baseline);
-    let registry = context.commands().snapshot().semantic_key();
+    let registry = context.commands().facts().snapshot().semantic_key();
     let matches = |memo: &OriginalConditionalProcedureDeclarationMemo| {
         std::sync::Weak::ptr_eq(&memo.baseline, &baseline) && memo.registry == registry
     };
@@ -229,7 +229,7 @@ pub(in super::super) fn original_conditional_procedure_declaration(
     tokens: &crate::ir::CommandTokens,
     row: &super::super::declaration_layout::DeclarationLayoutObservation,
     owner: &Arc<super::super::OriginalSourceAnalysisOwner>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<OriginalConditionalProcedureDeclaration> {
     let baseline = &row.snapshot.state.baseline;
     if !Arc::ptr_eq(&owner.source, &site.source)

@@ -21,7 +21,7 @@ mod tests {
 
     fn spans(src: &str) -> Vec<(usize, &str)> {
         let reg = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-        object_ref_spans(src, reg)
+        object_ref_spans(src, reg.facts())
             .into_iter()
             .map(|s| (s.start() as usize, &src[s.as_range()]))
             .collect()

@@ -28,12 +28,13 @@
 
 use std::collections::HashMap;
 use std::sync::Arc;
+use tcl_registry::facts::FactView;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::Span;
 #[cfg(test)]
 use tcl_lexer::TokenType;
-use tcl_registry::{CommandRegistry, Traits};
+use tcl_registry::Traits;
 
 use crate::cfg::{Block, BlockId, CfgModule, Function, LoopNode, Terminator};
 use crate::command_binding::ModuleCommandBindings;
@@ -310,7 +311,7 @@ pub(crate) struct CfgBuilder<'a> {
     /// a release-only approximation from [`Module::dialect`]: callers may add
     /// pack commands or override command descriptors without changing the
     /// dialect name.
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     /// Release/dialect-specific command control-flow facts, derived from the
     /// same registry profile that lowered the module.  Keeping this on the
     /// builder prevents a Tcl 9 command (for example `throw`) from shaping a
@@ -443,7 +444,7 @@ impl<'a> CfgBuilder<'a> {
         self
     }
 
-    fn new(inline_loops: bool, registry: &'a CommandRegistry) -> Self {
+    fn new(inline_loops: bool, registry: FactView<'a>) -> Self {
         Self::new_with_upvars(
             inline_loops,
             HashMap::new(),
@@ -460,7 +461,7 @@ impl<'a> CfgBuilder<'a> {
         proc_params: HashMap<crate::ir::ProcedureId, Vec<String>>,
         global_write_procs: HashMap<crate::ir::ProcedureId, GlobalWriteInfo>,
         command_bindings: ModuleCommandBindings,
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
     ) -> Self {
         let command_classes = CfgCommandClasses::from_registry(registry);
         Self::new_with_upvars_and_classes(
@@ -480,7 +481,7 @@ impl<'a> CfgBuilder<'a> {
         proc_params: HashMap<crate::ir::ProcedureId, Vec<String>>,
         global_write_procs: HashMap<crate::ir::ProcedureId, GlobalWriteInfo>,
         command_bindings: ModuleCommandBindings,
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
         command_classes: CfgCommandClasses,
     ) -> Self {
         let global_writers = global_write_procs
@@ -864,7 +865,7 @@ pub fn build_cfg_with_config(
 pub fn build_cfg_with_registry(
     module: &Module,
     defer_top_level: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> CfgModule {
     build_cfg_with_registry_and_config(module, defer_top_level, registry, module.lexer_config)
 }
@@ -875,7 +876,7 @@ pub fn build_cfg_with_registry(
 pub fn build_cfg_with_registry_and_config(
     module: &Module,
     defer_top_level: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> CfgModule {
     build_cfg_inner(module, defer_top_level, true, registry, config)
@@ -885,7 +886,7 @@ pub fn build_cfg_with_registry_and_config(
 pub(crate) fn build_cfg_with_registry_and_context(
     module: &Module,
     defer_top_level: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: &PreparedCfgContext,
     config: tcl_lexer::LexerConfig,
 ) -> CfgModule {
@@ -918,7 +919,7 @@ pub fn build_cfg_codegen_with_config(
 pub fn build_cfg_codegen_with_registry(
     module: &Module,
     defer_top_level: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> CfgModule {
     build_cfg_codegen_with_registry_and_config(
         module,
@@ -934,7 +935,7 @@ pub fn build_cfg_codegen_with_registry(
 pub fn build_cfg_codegen_with_registry_and_config(
     module: &Module,
     defer_top_level: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> CfgModule {
     build_cfg_inner(module, defer_top_level, false, registry, config)
@@ -946,7 +947,7 @@ pub fn build_cfg_codegen_with_registry_and_config(
 pub fn build_cfg_codegen_with_registry_and_context(
     module: &Module,
     defer_top_level: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: &PreparedCfgContext,
     config: tcl_lexer::LexerConfig,
 ) -> CfgModule {
@@ -957,7 +958,7 @@ fn build_cfg_inner(
     module: &Module,
     defer_top_level: bool,
     faithful: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> CfgModule {
     let context = prepare_cfg_context_bundle(module, registry);
@@ -975,7 +976,7 @@ fn build_cfg_inner_with_context(
     module: &Module,
     defer_top_level: bool,
     faithful: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: &PreparedCfgContext,
     config: tcl_lexer::LexerConfig,
 ) -> CfgModule {
@@ -1080,11 +1081,7 @@ fn build_cfg_inner_with_context(
 /// registry footprint re-enters Tcl only through a trace. Under a trace an
 /// inert statement may run code too, so there the definition itself is the
 /// point.
-fn first_possible_invocation(
-    module: &Module,
-    registry: &CommandRegistry,
-    definition: Span,
-) -> Span {
+fn first_possible_invocation(module: &Module, registry: FactView<'_>, definition: Span) -> Span {
     let traced = module.has_dynamic_trace
         || module.has_dynamic_variable_trace
         || !module.traced_commands.is_empty()
@@ -1130,7 +1127,7 @@ fn first_possible_invocation(
 /// that a variable trace is the only way it can re-enter Tcl. The caller rules
 /// traces out for the module. An undeclared footprint is unknown, so the
 /// invocation may run code.
-fn reenters_tcl_only_by_trace(registry: &CommandRegistry, command: &str, args: &[String]) -> bool {
+fn reenters_tcl_only_by_trace(registry: FactView<'_>, command: &str, args: &[String]) -> bool {
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     registry
         .resolve_invocation(command, &words, None)

@@ -102,7 +102,7 @@ pub fn run_format(
             Ok(tcl_lsp_core::formatting::format_tcl(
                 &document.source,
                 &config,
-                &registry,
+                registry.facts(),
             ))
         })
         .collect::<anyhow::Result<Vec<_>>>()?
@@ -220,7 +220,7 @@ pub fn run_opt(
         let out = optimise_under_policy_at(
             &source,
             file_path.as_deref(),
-            (&registry, Some(&analysis_input)),
+            (registry.facts(), Some(&analysis_input)),
             policy.optimiser.profile.max_iterations(),
             &policy,
         );
@@ -369,7 +369,7 @@ pub fn run_minify(
     let result = minify_with_profile(
         &source,
         dialect,
-        &registry,
+        registry.facts(),
         CoreMinifyOptions {
             tier: core_tier,
             isolated,

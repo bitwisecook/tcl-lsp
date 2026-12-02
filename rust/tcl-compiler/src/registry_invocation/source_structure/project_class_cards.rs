@@ -74,7 +74,7 @@ impl OriginalProjectClassCells {
             image,
             config,
             context: context.context().clone(),
-            registry: context.commands().snapshot().semantic_key(),
+            registry: context.commands().facts().snapshot().semantic_key(),
             policy,
             input: None,
             cells,
@@ -91,7 +91,7 @@ impl OriginalProjectClassCells {
         (image == &self.image
             && input.lexer_config() == self.config
             && context.context() == &self.context
-            && context.commands().snapshot().semantic_key() == self.registry
+            && context.commands().facts().snapshot().semantic_key() == self.registry
             && input.has_logical_source_name_context() == self.policy.is_none())
         .then_some(())?;
         let mut retained = self.clone();

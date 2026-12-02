@@ -124,7 +124,7 @@ impl Builder<'_> {
                 OriginalSelectedWorkerCompilation, OriginalSelectedWorkerInvocation,
             };
             let selected = tcl_registry::compile_original_selected_worker_path(
-                registry,
+                registry.facts(),
                 &worker,
                 OriginalSelectedWorkerInvocation {
                     words: &captured,

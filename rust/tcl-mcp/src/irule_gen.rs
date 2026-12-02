@@ -99,7 +99,7 @@ struct SourceInventory {
 
 impl SourceInventory {
     fn capture(source: &str, registry: &tcl_registry::CommandRegistry) -> Self {
-        let context = tcl_irules::OriginalIrulesSourceContext::capture(source, registry);
+        let context = tcl_irules::OriginalIrulesSourceContext::capture(source, registry.facts());
         let commands = context
             .as_ref()
             .map_or_else(Vec::new, |context| context.presentation_commands(source));

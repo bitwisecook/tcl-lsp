@@ -80,9 +80,10 @@
 //! explains itself.
 
 use std::collections::{BTreeMap, BTreeSet};
+use tcl_registry::facts::FactView;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_registry::{ArgRole, CommandRegistry, Traits};
+use tcl_registry::{ArgRole, Traits};
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
@@ -112,7 +113,7 @@ pub fn extract_proc(
     source: &str,
     selection: (u32, u32),
     analysis: &AnalysisResult,
-    _registry: &CommandRegistry,
+    _registry: FactView<'_>,
 ) -> Option<Refactoring> {
     let (sel_start, sel_end) = selection;
     if sel_end <= sel_start {
@@ -488,7 +489,7 @@ fn plan_extraction(
     scope_commands: &[SegmentedCommand],
     scope: Scope,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
 ) -> Result<Plan, String> {
     let walk = super::FrameWalk::new(source, analysis)
@@ -1321,7 +1322,7 @@ fn render_call(name: &str, by_value: &[String], by_name: &[String]) -> String {
 fn unique_proc_name(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Result<String, String> {
     if analysis.allows_lexical_declaration_advice() {
         return first_fresh_proc_name(|candidate| {

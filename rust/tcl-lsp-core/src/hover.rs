@@ -47,7 +47,7 @@
 use tcl_compiler::analyser::AnalysisResult;
 #[cfg(test)]
 use tcl_compiler::analyser::VarDef;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 mod original_registry;
 
@@ -234,7 +234,7 @@ pub fn hover(
     line: u32,
     character: u32,
     analysis: &AnalysisResult,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
 ) -> Option<Hover> {
     // Source-backed queries select the retained document owner; caller metadata
     // remains a compatibility parameter and does not replace it.
@@ -261,7 +261,7 @@ pub fn hover_in_program(
     line: u32,
     character: u32,
     analysis: &AnalysisResult,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
     _profile: &'static tcl_dialect::DialectProfile,
     program: Option<crate::definition::ProgramExports<'_>>,
 ) -> Option<Hover> {
@@ -500,7 +500,7 @@ pub fn hover_with_profile(
     line: u32,
     character: u32,
     analysis: &AnalysisResult,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<Hover> {
     hover_in_program(source, line, character, analysis, registry, profile, None)
@@ -796,7 +796,8 @@ fn hover_impl(
         return crate::namespace_symbol::namespace_hover_text(analysis, &cell).map(Hover::markdown);
     }
 
-    let hover_registry = registry.unwrap_or_else(|| crate::registry_for_dialect_profile(profile));
+    let hover_registry =
+        registry.unwrap_or_else(|| crate::registry_for_dialect_profile(profile).facts());
     if let Some(hover) =
         registry_pattern_format_hover(source, line, character, analysis, hover_registry)
     {

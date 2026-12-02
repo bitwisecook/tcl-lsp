@@ -28,7 +28,8 @@ use crate::registry_invocation::{
 use tcl_lexer::{LexerConfig, Span};
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::origin::ExecutedScriptSource;
-use tcl_registry::{ArgRole, BodyInterpreter, BodyKind, CommandRegistry, ScriptTiming};
+use tcl_registry::facts::FactView;
+use tcl_registry::{ArgRole, BodyInterpreter, BodyKind, ScriptTiming};
 
 impl SourceInvocationBinding {
     /// Retain a static whole original operand at its genuine parent allocation
@@ -92,7 +93,7 @@ impl SourceInvocationBinding {
     /// Relative caller levels cannot borrow the declaration namespace.
     pub(crate) fn original_logical_frame_body_namespace(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
         parent: &CommandTokens,
     ) -> Option<SourceNamespaceKey> {
@@ -134,7 +135,7 @@ impl SourceInvocationBinding {
     /// Native body preparation or inline compiler admission.
     pub(crate) fn original_body_namespace_context(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         request: InvocationMetadataContext<'_>,
         parent: &CommandTokens,
         source: &ExecutedScriptSource,
@@ -215,7 +216,7 @@ impl SourceInvocationBinding {
 /// Relative caller frames cannot borrow the declared procedure's namespace.
 pub(crate) fn original_logical_frame_body_namespace_for_module(
     module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     parent: &CommandTokens,
     body: &crate::registry_invocation::OriginalSourceScriptBody,
 ) -> Option<SourceNamespaceKey> {

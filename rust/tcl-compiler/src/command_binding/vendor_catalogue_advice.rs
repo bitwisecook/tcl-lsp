@@ -25,7 +25,8 @@ use tcl_core_types::NameBytes;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage};
 use tcl_names::command::SourceCommandKey;
 use tcl_names::namespace::SourceNamespaceKey;
-use tcl_registry::{CommandRegistry, RegistrySemanticKey};
+use tcl_registry::RegistrySemanticKey;
+use tcl_registry::facts::FactView;
 use tcl_syntax::naming::VendorSourceNamePurpose;
 
 /// Unclosed applicability of hosted source-only Registry metadata.
@@ -242,7 +243,7 @@ impl VendorCatalogueSourceCandidate {
 
     /// Same command-store semantic generation.
     #[must_use]
-    pub fn matches_registry(&self, registry: &CommandRegistry) -> bool {
+    pub fn matches_registry(&self, registry: FactView<'_>) -> bool {
         self.registry == registry.snapshot().semantic_key()
     }
 }
@@ -280,7 +281,7 @@ impl SourceInvocationBinding {
         tokens: &CommandTokens,
         head: &VendorSourceNameInput,
         original: &[NativeWord],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<VendorCatalogueSourceCandidate> {
         let site = vendor_candidate_option("invocation_site", self.invocation_site())?;
         if vendor_candidate_rejection(
@@ -324,7 +325,7 @@ impl SourceInvocationBinding {
         &self,
         head: &VendorSourceNameInput,
         original: &[NativeWord],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         site: &tcl_names::command::CommandAllocationSite,
     ) -> Option<VendorCatalogueSourceCandidate> {
         let command = std::str::from_utf8(vendor_candidate_option(
@@ -503,7 +504,7 @@ impl SourceInvocationBinding {
             site: site.clone(),
             snapshot: None,
             body_origin: Some(std::sync::Arc::new(body.clone())),
-            registry: context.commands().snapshot().semantic_key(),
+            registry: context.commands().facts().snapshot().semantic_key(),
             original_slots: None,
         })
     }

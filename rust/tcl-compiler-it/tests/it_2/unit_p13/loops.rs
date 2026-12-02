@@ -29,7 +29,7 @@ use tcl_registry::model::ingress::static_context_for;
 // the natural-loop forest is the compiler's CFG-derived view of them.
 fn forest_for(src: &str, qname: &str) -> LoopForest {
     let registry = static_context_for("tcl8.6").commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let fu = if qname == "::top" {
         &cu.top_level
     } else {
@@ -62,7 +62,7 @@ fn dominates_walks_the_idom_chain() {
     let registry = static_context_for("tcl8.6").commands();
     let cu = CompilationUnit::build_for(
         "proc f {} { for {set i 0} {$i < 3} {incr i} { puts $i } }",
-        registry,
+        registry.facts(),
         false,
     );
     let fu = fixture_id_if_present(&cu.procedures, "::f")

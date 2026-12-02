@@ -25,8 +25,8 @@ fn t100_operands(src: &str) -> Vec<String> {
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry: &CommandRegistry = context.commands();
-    let cu = CompilationUnit::build_for_profile(src, registry, false, profile);
-    tcl_compiler::taint::find_taint_warnings_for_cu(&cu, registry, Some(profile))
+    let cu = CompilationUnit::build_for_profile(src, registry.facts(), false, profile);
+    tcl_compiler::taint::find_taint_warnings_for_cu(&cu, registry.facts(), Some(profile))
         .into_iter()
         .filter(|warning| warning.code == DiagCode::T100)
         .map(|warning| warning.variable)

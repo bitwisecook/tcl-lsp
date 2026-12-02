@@ -175,7 +175,7 @@ fn hover_on_builtin_command_shows_summary_and_synopsis() {
     let src = "puts hello\n";
     let analysis = analyse(src);
     let reg = registry();
-    let h = hover(src, 0, 1, &analysis, Some(&reg)).expect("hover on builtin puts");
+    let h = hover(src, 0, 1, &analysis, Some(reg.facts())).expect("hover on builtin puts");
     assert!(h.value.contains("puts"), "{}", h.value);
     assert!(
         h.value.contains("built-in"),
@@ -199,7 +199,7 @@ fn hover_on_builtin_string_lists_subcommands() {
     let src = "string toupper hi\n";
     let analysis = analyse(src);
     let reg = registry();
-    let h = hover(src, 0, 1, &analysis, Some(&reg)).expect("hover on string");
+    let h = hover(src, 0, 1, &analysis, Some(reg.facts())).expect("hover on string");
     assert!(h.value.contains("string"), "{}", h.value);
     assert!(
         h.value.contains("length"),
@@ -217,7 +217,7 @@ fn hover_on_subcommand_word_shows_subcommand() {
     let src = "string length hello\n";
     let analysis = analyse(src);
     let reg = registry();
-    let h = hover(src, 0, 9, &analysis, Some(&reg)).expect("hover on subcommand");
+    let h = hover(src, 0, 9, &analysis, Some(reg.facts())).expect("hover on subcommand");
     assert!(
         h.value.contains("length"),
         "expected `length` subcommand hover: {}",
@@ -287,7 +287,7 @@ fn hover_user_proc_shadows_builtin_of_same_name() {
     let src = "proc puts {custom_chan} { return }\nputs hi\n";
     let analysis = analyse(src);
     let reg = registry();
-    let h = hover(src, 1, 1, &analysis, Some(&reg)).expect("hover on shadowing proc");
+    let h = hover(src, 1, 1, &analysis, Some(reg.facts())).expect("hover on shadowing proc");
     assert!(
         h.value.contains("custom_chan"),
         "expected the user proc's param, not the builtin synopsis: {}",
@@ -371,7 +371,7 @@ fn signature_on_builtin_command_with_registry() {
     let src = "puts \n";
     let analysis = analyse(src);
     let reg = registry();
-    let h = signature_help(src, 0, 5, &analysis, Some(&reg)).expect("builtin sig help");
+    let h = signature_help(src, 0, 5, &analysis, Some(reg.facts())).expect("builtin sig help");
     assert_eq!(h.signatures.len(), 1);
     assert!(
         h.signatures[0].label.starts_with("puts"),
@@ -415,7 +415,7 @@ fn signature_user_proc_wins_over_builtin() {
     let src = "proc puts {custom_arg} {}\nputs \n";
     let analysis = analyse(src);
     let reg = registry();
-    let h = signature_help(src, 1, 5, &analysis, Some(&reg)).expect("user proc sig");
+    let h = signature_help(src, 1, 5, &analysis, Some(reg.facts())).expect("user proc sig");
     assert!(
         h.signatures[0]
             .parameters
@@ -435,7 +435,7 @@ fn signature_subcommand_resolves_for_string_length() {
     let src = "string length \n";
     let analysis = analyse(src);
     let reg = registry();
-    let h = signature_help(src, 0, 14, &analysis, Some(&reg)).expect("subcommand sig");
+    let h = signature_help(src, 0, 14, &analysis, Some(reg.facts())).expect("subcommand sig");
     assert!(
         h.signatures[0].label.contains("string length"),
         "label {:?}",
@@ -453,7 +453,7 @@ fn signature_unknown_subcommand_is_none() {
     let analysis = analyse(src);
     let reg = registry();
     assert!(
-        signature_help(src, 0, 13, &analysis, Some(&reg)).is_none(),
+        signature_help(src, 0, 13, &analysis, Some(reg.facts())).is_none(),
         "unknown subcommand should yield no signature",
     );
 }
@@ -474,7 +474,7 @@ fn completion_of_command_prefix_lists_matching_builtins() {
         0,
         3,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -609,7 +609,7 @@ fn completion_of_namespace_qualified_command() {
         0,
         3,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -631,7 +631,7 @@ fn completion_merges_user_procs_and_builtins() {
         1,
         3,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -654,7 +654,7 @@ fn completion_subcommand_at_word_index_1() {
         0,
         8,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -680,7 +680,7 @@ fn completion_string_is_lists_real_character_classes() {
         0,
         11,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -710,7 +710,7 @@ fn completion_switch_completes_command_options() {
         0,
         10,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -754,7 +754,7 @@ fn completion_variable_trigger_suppresses_commands() {
         1,
         8,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -808,7 +808,8 @@ fn hover_on_scoped_line_command() {
     let analysis = analyse(DEFSTYLE_BODY);
     let reg = registry();
     // `top` on line 1 (char 5).
-    let h = hover(DEFSTYLE_BODY, 1, 5, &analysis, Some(&reg)).expect("hover on scoped `top`");
+    let h =
+        hover(DEFSTYLE_BODY, 1, 5, &analysis, Some(reg.facts())).expect("hover on scoped `top`");
     assert!(
         h.value.contains("report style"),
         "env name present: {}",
@@ -823,7 +824,8 @@ fn hover_on_scoped_operation() {
     let analysis = analyse(DEFSTYLE_BODY);
     let reg = registry();
     // `set` operation on line 1 (char 9).
-    let h = hover(DEFSTYLE_BODY, 1, 9, &analysis, Some(&reg)).expect("hover on scoped op `set`");
+    let h =
+        hover(DEFSTYLE_BODY, 1, 9, &analysis, Some(reg.facts())).expect("hover on scoped op `set`");
     assert!(
         h.value.contains("operation"),
         "operation marker: {}",
@@ -838,7 +840,8 @@ fn hover_on_scoped_config_command() {
     let analysis = analyse(DEFSTYLE_BODY);
     let reg = registry();
     // `columns` on line 2 (char 7).
-    let h = hover(DEFSTYLE_BODY, 2, 7, &analysis, Some(&reg)).expect("hover on scoped `columns`");
+    let h = hover(DEFSTYLE_BODY, 2, 7, &analysis, Some(reg.facts()))
+        .expect("hover on scoped `columns`");
     assert!(h.value.contains("columns"), "name present: {}", h.value);
     assert!(
         h.value.contains("number of columns"),
@@ -854,7 +857,7 @@ fn hover_on_scoped_command_only_inside_body() {
     let src = "top set foo\n";
     let analysis = analyse(src);
     let reg = registry();
-    let h = hover(src, 0, 1, &analysis, Some(&reg));
+    let h = hover(src, 0, 1, &analysis, Some(reg.facts()));
     // Either no hover, or at least not the scoped-environment hover.
     assert!(h.is_none_or(|x| !x.value.contains("report style")));
 }
@@ -870,7 +873,7 @@ fn completion_offers_scoped_command_heads() {
         1,
         6,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -894,7 +897,7 @@ fn completion_offers_scoped_operations() {
         1,
         8,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -916,7 +919,7 @@ fn completion_scoped_heads_not_offered_outside_body() {
         0,
         2,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -1040,7 +1043,7 @@ fn completion_offers_the_boolean_vocabulary_at_a_boolean_option_value() {
         0,
         24,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -1064,7 +1067,7 @@ fn completion_filters_the_boolean_vocabulary_by_partial() {
         0,
         25,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -1079,7 +1082,7 @@ fn hover_on_a_boolean_option_names_the_vocabulary() {
     let src = "fconfigure $c -blocking yes\n";
     let analysis = analyse(src);
     let reg = registry();
-    let h = hover(src, 0, 16, &analysis, Some(&reg)).expect("option hover");
+    let h = hover(src, 0, 16, &analysis, Some(reg.facts())).expect("option hover");
     assert!(
         h.value.contains("boolean") && h.value.contains("`yes`"),
         "hover must name the boolean vocabulary: {}",
@@ -1110,7 +1113,7 @@ fn ensemble_option_labels(src: &str, col: u32) -> Vec<String> {
         0,
         col,
         &analysis,
-        Some(&reg),
+        Some(reg.facts()),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     )
@@ -1172,7 +1175,7 @@ fn hover_on_ensemble_configure_namespace_answers_from_configures_table() {
     let src = "namespace ensemble configure ::E -namespace\n";
     let analysis = analyse(src);
     let reg = registry();
-    let h = hover(src, 0, 36, &analysis, Some(&reg)).expect("`-namespace` must hover");
+    let h = hover(src, 0, 36, &analysis, Some(reg.facts())).expect("`-namespace` must hover");
     assert!(
         h.value.contains("-namespace") && h.value.contains("read-only"),
         "hover must explain the read-only property: {}",
@@ -1191,7 +1194,7 @@ fn hover_on_ensemble_create_command_answers_from_creates_table() {
     let src = "namespace ensemble create -command ::E\n";
     let analysis = analyse(src);
     let reg = registry();
-    let h = hover(src, 0, 29, &analysis, Some(&reg)).expect("`-command` must hover");
+    let h = hover(src, 0, 29, &analysis, Some(reg.facts())).expect("`-command` must hover");
     assert!(
         h.value.contains("namespace ensemble create"),
         "hover names the operation whose table answered: {}",
@@ -1212,14 +1215,14 @@ fn hover_declines_an_option_the_other_ensemble_operation_owns() {
     let src = "namespace ensemble configure ::E -command x\n";
     let analysis = analyse(src);
     assert!(
-        hover(src, 0, 36, &analysis, Some(&reg)).is_none(),
+        hover(src, 0, 36, &analysis, Some(reg.facts())).is_none(),
         "`-command` is not a `configure` option"
     );
 
     let src = "namespace ensemble create -namespace ::M\n";
     let analysis = analyse(src);
     assert!(
-        hover(src, 0, 29, &analysis, Some(&reg)).is_none(),
+        hover(src, 0, 29, &analysis, Some(reg.facts())).is_none(),
         "`-namespace` is not a `create` option"
     );
 }
@@ -1285,7 +1288,7 @@ fn hover_declines_every_option_on_ensemble_exists() {
     ] {
         let analysis = analyse(src);
         assert!(
-            hover(src, 0, 28, &analysis, Some(&reg)).is_none(),
+            hover(src, 0, 28, &analysis, Some(reg.facts())).is_none(),
             "`exists` has no options, so {src:?} must not hover one"
         );
     }

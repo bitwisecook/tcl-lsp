@@ -109,9 +109,9 @@ fn commands_dispatch_runs_proc() {
     let registry = CommandRegistry::build_default();
     let asm = {
         let src = "proc add {a b} { return [expr {$a + $b}] }";
-        let ir = lower_to_ir(src, &registry);
+        let ir = lower_to_ir(src, registry.facts());
         let cfg = build_cfg_codegen(&ir, false);
-        codegen_module(&cfg, &ir, &registry).expect("original source namespace")
+        codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace")
     };
 
     let mut vm = tcl_vm::test_support::native_vm();

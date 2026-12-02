@@ -39,8 +39,9 @@ use super::{
     RegistryInvocationShape, ResolvedStatementInvocation,
 };
 use crate::ir::CommandTokens;
+use tcl_registry::InvocationFacts;
+use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
-use tcl_registry::{CommandRegistry, InvocationFacts};
 
 /// Heap-owned only during this original invocation's preparation. Different
 /// May and exact-actual dialect inputs retain independent selected facts.
@@ -70,7 +71,7 @@ pub(super) struct PreparedBodyCandidates {
 
 #[inline(never)]
 pub(super) fn prepare_body_candidates<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: impl Into<InvocationMetadataContext<'a>>,
     tokens: &CommandTokens,
 ) -> Option<Box<PreparedBodyCandidates>> {
@@ -143,7 +144,7 @@ pub(super) fn prepare_body_candidates<'a>(
 
 #[inline(never)]
 pub(crate) fn invocation_body_assistance<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: impl Into<InvocationMetadataContext<'a>>,
     surface: &tcl_registry::model::DocumentCommandSurface<'_>,
     tokens: &CommandTokens,
@@ -154,7 +155,7 @@ pub(crate) fn invocation_body_assistance<'a>(
 
 #[inline(never)]
 fn body_assistance_with_entry<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: impl Into<InvocationMetadataContext<'a>>,
     surface: &tcl_registry::model::DocumentCommandSurface<'_>,
     tokens: &CommandTokens,
@@ -222,7 +223,7 @@ fn body_assistance_with_entry<'a>(
 }
 
 fn publish_possible_body_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     surface: &tcl_registry::model::DocumentCommandSurface<'_>,
     tokens: &CommandTokens,
@@ -294,7 +295,7 @@ fn publish_possible_body_context(
 }
 
 fn publish_unanimous_body_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     prepared: &PreparedBodyCandidates,
     result: &mut InvocationBodyAssistance,
@@ -339,7 +340,7 @@ fn publish_unanimous_body_context(
 }
 
 pub(super) fn prepared_body_invocation<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: impl Into<InvocationMetadataContext<'a>>,
     tokens: &CommandTokens,
     candidate: &PreparedBodyCandidate,
@@ -374,7 +375,7 @@ pub(super) fn prepared_body_invocation<'a>(
 }
 
 fn collect_body_navigation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
     candidate: (
@@ -422,7 +423,7 @@ fn collect_body_navigation(
 /// view. The version-to-environment label is owned by the typed Tcl release;
 /// an unknown point cannot manufacture a runtime or a default context.
 pub(super) fn body_assistance_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<SemanticContext> {
     let authoring = registry.profile().map(SemanticContext::for_profile);
@@ -481,16 +482,17 @@ pub(crate) fn segmented_body_assistance(
     bindings.attach_declared_body_assistance(&mut tokens, surface);
     let context = match metadata {
         Some(context) => InvocationMetadataContext::from(context),
-        None => body_assistance_context(registry, &tokens)?.into(),
+        None => body_assistance_context(registry.facts(), &tokens)?.into(),
     };
-    if !context.matches_registry(registry) {
+    if !context.matches_registry(registry.facts()) {
         return None;
     }
-    let mut view = body_assistance_with_entry(registry, context, surface, &tokens, None);
-    if let Some(owned) = owned_body_layout_invocation(registry, context, &tokens, bindings) {
+    let mut view = body_assistance_with_entry(registry.facts(), context, surface, &tokens, None);
+    if let Some(owned) = owned_body_layout_invocation(registry.facts(), context, &tokens, bindings)
+    {
         publish_conditional_parameter_advice(owned, &mut view);
     } else if let Some(owned) =
-        receiver_source_trait_invocation(registry, context, &tokens, bindings)
+        receiver_source_trait_invocation(registry.facts(), context, &tokens, bindings)
     {
         view.parameter_advice = ParameterRoleAdvice {
             candidates: vec![RegistryInvocationShape::from_facts(
@@ -501,8 +503,13 @@ pub(crate) fn segmented_body_assistance(
         };
         view.receiver_trait_invocation = Some(owned);
     } else {
-        view.body_parameter_source =
-            original_body_parameter_source_invocation(registry, context, &tokens, bindings, config);
+        view.body_parameter_source = original_body_parameter_source_invocation(
+            registry.facts(),
+            context,
+            &tokens,
+            bindings,
+            config,
+        );
     }
     view.retain_caller_template_source(&tokens);
     Some(view)
@@ -511,7 +518,7 @@ pub(crate) fn segmented_body_assistance(
 /// Parameter usage from an authentic original body/declaration row. The
 /// dedicated source facade cannot supply generic closed or executable facts.
 pub(super) fn original_body_parameter_source_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
     bindings: &crate::command_binding::SourceCommandBindings,
@@ -566,7 +573,7 @@ pub(super) fn original_body_parameter_source_invocation(
 /// Conditional traits from the complete original receiver declaration. Its
 /// source namespace does not claim the future receiver's private namespace.
 fn receiver_source_trait_invocation<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: impl Into<InvocationMetadataContext<'a>>,
     tokens: &CommandTokens,
     bindings: &crate::command_binding::SourceCommandBindings,
@@ -604,7 +611,7 @@ fn receiver_source_trait_invocation<'a>(
 /// One declaration's conditional handler layout. Compiled execution residuals
 /// remain independent; they cannot erase a separately proved logical handler.
 pub(super) fn owned_body_layout_invocation<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: impl Into<InvocationMetadataContext<'a>>,
     tokens: &CommandTokens,
     bindings: &crate::command_binding::SourceCommandBindings,
@@ -675,7 +682,7 @@ fn publish_conditional_parameter_advice(
 /// The declaration recipe is independent of entered-script frame observations.
 fn retain_conditional_body_invocation(
     entry: std::sync::Arc<crate::command_binding::SourceConditionalBodyEntry>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
     prepared: &PreparedBodyCandidates,

@@ -27,7 +27,7 @@ use crate::ir::{CommandTokens, Statement};
 use crate::ssa::{SsaStatement, Symbol, ValueKey, Version};
 use std::collections::{HashMap, HashSet};
 use tcl_lexer::LexerConfig;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::ExactValue;
 
 /// One statement of a function unit: the block it sits in and its index
@@ -59,7 +59,7 @@ impl<'a> ProvenReadFacts<'a> {
         }
     }
 
-    pub(crate) const fn with_folds(self, registry: &'a CommandRegistry) -> Self {
+    pub(crate) const fn with_folds(self, registry: FactView<'a>) -> Self {
         Self {
             folds: Some(registry),
             ..self

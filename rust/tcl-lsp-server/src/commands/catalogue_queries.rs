@@ -149,7 +149,7 @@ impl Backend {
         // above. Resolving through the ingress keeps the profile and that
         // registry describing the same dialect.
         let mut subs: Vec<serde_json::Value> = tcl_lsp_core::document_context_for_dialect(&dialect)
-            .resolve_spec(&registry, &name)
+            .resolve_spec(registry.facts(), &name)
             .map_or_default(|spec| {
                 spec.subcommands
                     .iter()

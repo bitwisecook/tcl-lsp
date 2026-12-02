@@ -39,10 +39,17 @@ fn barrier_for_dialect(
 ) -> DynamicNameBarrier {
     let registry = tcl_registry::model::ingress::static_context_for_profile(dialect).commands();
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-        src, registry, false, dialect,
+        src,
+        registry.facts(),
+        false,
+        dialect,
     );
     let fu = cu.procedures.values().next().unwrap_or(&cu.top_level);
-    dynamic_name_barrier(&fu.cfg, registry, lexer_config_for(registry))
+    dynamic_name_barrier(
+        &fu.cfg,
+        registry.facts(),
+        lexer_config_for(registry.facts()),
+    )
 }
 
 #[test]
@@ -508,7 +515,7 @@ fn supplied_logical_name_patterns_require_an_actual_authored_c_policy() {
             .is_none()
     );
     let metadata = InvocationMetadataContext::for_source_input(
-        input.borrowed_context_registry().commands(),
+        input.borrowed_context_registry().commands().facts(),
         &input,
         input.lexer_config(),
         Some(profile),
@@ -546,7 +553,7 @@ fn supplied_name_patterns_do_not_borrow_native_hosted_or_display_identity() {
         let analysis = Analyser::new().analyse("set value 1", dialect);
         let input = analysis.resolved_input.as_ref().unwrap();
         let metadata = InvocationMetadataContext::for_source_input(
-            input.borrowed_context_registry().commands(),
+            input.borrowed_context_registry().commands().facts(),
             input,
             input.lexer_config(),
             Some(input.unit_profile()),
@@ -587,7 +594,7 @@ fn supplied_name_patterns_do_not_borrow_native_hosted_or_display_identity() {
     let foreign = tcl_registry::CommandRegistry::build_default();
     assert!(
         InvocationMetadataContext::for_source_input(
-            &foreign,
+            foreign.facts(),
             input,
             input.lexer_config(),
             Some(input.unit_profile()),
@@ -608,7 +615,7 @@ fn supplied_name_patterns_keep_variable_root_and_namespace_name_purposes() {
     let analysis = Analyser::new().analyse("set value 1", "tcl");
     let input = analysis.resolved_input.as_ref().unwrap();
     let metadata = InvocationMetadataContext::for_source_input(
-        input.borrowed_context_registry().commands(),
+        input.borrowed_context_registry().commands().facts(),
         input,
         input.lexer_config(),
         Some(input.unit_profile()),

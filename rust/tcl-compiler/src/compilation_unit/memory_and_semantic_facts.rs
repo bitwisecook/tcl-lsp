@@ -20,7 +20,7 @@
 
 use super::{CompilationUnit, FunctionUnit, RetainedSemanticDepth};
 use crate::semantic_analysis::SemanticAnalysisBundle;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 
 impl FunctionUnit {
@@ -29,7 +29,7 @@ impl FunctionUnit {
     #[must_use]
     pub fn with_memory_ssa(
         self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         context: Option<SemanticContext>,
     ) -> Self {
         self.with_memory_ssa_with_metadata_context(registry, context.map(Into::into))
@@ -40,7 +40,7 @@ impl FunctionUnit {
     #[must_use]
     pub fn with_memory_ssa_with_metadata_context(
         mut self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     ) -> Self {
         self.memory_ssa = Some(self.memory_ssa_for_metadata(registry, context));
@@ -49,7 +49,7 @@ impl FunctionUnit {
 
     fn memory_ssa_for_metadata(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     ) -> crate::memory_ssa::MemorySsaFunction {
         let fallback;
@@ -75,7 +75,7 @@ impl FunctionUnit {
     #[must_use]
     pub fn with_top_level_semantic_analysis(
         self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<SemanticContext>,
         script: &crate::ir::Script,
     ) -> Self {
@@ -97,7 +97,7 @@ impl FunctionUnit {
     #[must_use]
     pub fn with_semantic_analysis(
         mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<SemanticContext>,
         script: Option<&crate::ir::Script>,
         entry_assumption: crate::dispatch_proof::DispatchEntryAssumption,
@@ -122,7 +122,7 @@ impl FunctionUnit {
     #[must_use]
     pub fn with_retained_semantic_analysis(
         mut self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         script: Option<&crate::ir::Script>,
         entry_assumption: crate::dispatch_proof::DispatchEntryAssumption,
     ) -> Self {
@@ -137,7 +137,7 @@ impl FunctionUnit {
 
     fn retained_semantic_facts(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         script: Option<&crate::ir::Script>,
         entry_assumption: crate::dispatch_proof::DispatchEntryAssumption,
         depth: RetainedSemanticDepth,
@@ -152,7 +152,7 @@ impl FunctionUnit {
     }
 
     fn semantic_facts_with_metadata(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
         script: Option<&crate::ir::Script>,
         entry_assumption: crate::dispatch_proof::DispatchEntryAssumption,
@@ -188,7 +188,7 @@ impl CompilationUnit {
     #[must_use]
     pub fn with_memory_ssa(
         self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         _context: Option<SemanticContext>,
     ) -> Self {
         self.with_retained_memory_ssa(registry)
@@ -198,7 +198,7 @@ impl CompilationUnit {
     /// actual source owners. Missing, foreign or stale metadata retains
     /// opaque variable-memory obligations instead of borrowing a profile.
     #[must_use]
-    pub fn with_retained_memory_ssa(mut self, registry: &CommandRegistry) -> Self {
+    pub fn with_retained_memory_ssa(mut self, registry: FactView<'_>) -> Self {
         let original_owner = self
             .optimiser_source_owner
             .clone()
@@ -223,7 +223,7 @@ impl CompilationUnit {
     /// Missing or foreign availability and stale grammar remain unavailable;
     /// no default metadata context is reconstructed for deep inspection.
     #[must_use]
-    pub fn with_retained_deep_semantic_analysis(mut self, registry: &CommandRegistry) -> Self {
+    pub fn with_retained_deep_semantic_analysis(mut self, registry: FactView<'_>) -> Self {
         use crate::dispatch_proof::DispatchEntryAssumption;
         let original_owner = self
             .optimiser_source_owner
@@ -290,7 +290,7 @@ impl CompilationUnit {
     #[must_use]
     pub fn with_deep_semantic_analysis(
         mut self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         context: Option<SemanticContext>,
     ) -> Self {
         use crate::dispatch_proof::DispatchEntryAssumption;

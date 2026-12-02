@@ -32,8 +32,11 @@ fn raw_pipeline_folds_only_the_owned_closed_original_substitution() {
     crate::install_surfaces();
     let current = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let source = "proc p {} {set known [string length abcde]; return $known}\n";
-    let optimisations =
-        tcl_compiler::optimiser::manager::optimise_raw(source, current.commands(), Some("tcl8.6"));
+    let optimisations = tcl_compiler::optimiser::manager::optimise_raw(
+        source,
+        current.commands().facts(),
+        Some("tcl8.6"),
+    );
     let folds = optimisations
         .iter()
         .filter(|optimisation| {
@@ -52,7 +55,7 @@ fn raw_pipeline_folds_only_the_owned_closed_original_substitution() {
     ] {
         let optimisations = tcl_compiler::optimiser::manager::optimise_raw(
             source,
-            current.commands(),
+            current.commands().facts(),
             Some("tcl8.6"),
         );
         assert!(

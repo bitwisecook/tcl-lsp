@@ -52,7 +52,7 @@ fn lower_with_unit(
     config: SemanticOptimisationConfig,
 ) -> Result<(NativeFunction, FunctionReport, CompilationUnit), FunctionDecline> {
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0");
     let facts = &unit.top_level.semantic_facts;
     let function = facts
         .executable()
@@ -60,7 +60,7 @@ fn lower_with_unit(
         .expect("the sample builds executable IR");
     let hints = BTreeMap::new();
     let input = LoweringInput {
-        registry: &registry,
+        registry: registry.facts(),
         context: facts.context(),
         function,
         source: &unit.source,
@@ -133,7 +133,7 @@ fn original_boolean_unit_with_compilation(
     let unit = CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -200,10 +200,10 @@ fn lower_original_boolean_unit(
         panic!(
             "actual source builds executable IR; retained availability={:?}; module metadata current={}; function metadata current={}; module grammar={:?}; function grammar={:?}",
             facts.executable(),
-            tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(registry, module)
+            tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(registry.facts(), module)
                 .is_some(),
             unit.top_level
-                .invocation_metadata_context_for_module(registry, module)
+                .invocation_metadata_context_for_module(registry.facts(), module)
                 .is_some(),
             module.lexer_config,
             unit.top_level.source_lexer_config(),
@@ -211,7 +211,7 @@ fn lower_original_boolean_unit(
     });
     let hints = BTreeMap::new();
     lower_function(&LoweringInput {
-        registry,
+        registry: registry.facts(),
         context: facts.context(),
         function,
         source: &unit.source,
@@ -346,7 +346,7 @@ fn a_definition_declines_a_body_the_statement_does_not_write_out() {
     crate::install_surfaces();
     let source = "proc make {} {\n set body {return hello}\n proc p {x} $body\n}\nmake\n";
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0");
 
     // The front end really does record a body it did not compile.
     let inner = fixture_id_if_present(&unit.ir_module.procedures, "::p")
@@ -369,7 +369,7 @@ fn a_definition_declines_a_body_the_statement_does_not_write_out() {
         .expect("::make builds executable IR");
     let hints = BTreeMap::new();
     let input = LoweringInput {
-        registry: &registry,
+        registry: registry.facts(),
         context: facts.context(),
         function,
         source: &unit.source,
@@ -402,7 +402,7 @@ fn a_definition_with_a_written_body_still_binds_under_the_same_proof() {
     crate::install_surfaces();
     let source = "proc make {} {\n proc p {x} {return hello}\n}\nmake\n";
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0");
     let outer = fixture_id_if_present(&unit.procedures, "::make")
         .and_then(|id| unit.procedures.get(&id))
         .expect("::make is a unit");
@@ -413,7 +413,7 @@ fn a_definition_with_a_written_body_still_binds_under_the_same_proof() {
         .expect("::make builds executable IR");
     let hints = BTreeMap::new();
     let input = LoweringInput {
-        registry: &registry,
+        registry: registry.facts(),
         context: facts.context(),
         function,
         source: &unit.source,
@@ -849,7 +849,8 @@ fn native_lowering_cannot_bypass_an_unresolved_chunk_entry() {
     use tcl_names::origin::{ExecutedScriptSource, SourceOriginId};
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect("set before 1", &registry, false, "tcl9.0");
+    let unit =
+        CompilationUnit::build_for_dialect("set before 1", registry.facts(), false, "tcl9.0");
     let facts = &unit.top_level.semantic_facts;
     let mut function = facts.executable().function().unwrap().clone();
     let source = ExecutedScriptSource::materialised(
@@ -867,7 +868,7 @@ fn native_lowering_cannot_bypass_an_unresolved_chunk_entry() {
     }));
     let hints = BTreeMap::new();
     let input = LoweringInput {
-        registry: &registry,
+        registry: registry.facts(),
         context: facts.context(),
         function: &function,
         source: &unit.source,
@@ -1205,7 +1206,7 @@ fn original_definition_without_argv_is_rejected_as_invalid_executable_ir() {
     let hints = BTreeMap::new();
     assert_eq!(
         lower_function(&LoweringInput {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             context: facts.context(),
             function: &function,
             source: &unit.source,
@@ -1310,13 +1311,13 @@ fn original_inline_control_structure_retains_compiler_only_conditions_and_direct
             .retained_source_tokens_for_statement(script.statements.last().unwrap())
             .unwrap();
         let metadata = tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(
-            context.commands(),
+            context.commands().facts(),
             &unit.ir_module,
         )
         .unwrap();
         assert!(
             tcl_compiler::registry_invocation::original_structured_invocation_with_metadata_context(
-                context.commands(),
+                context.commands().facts(),
                 metadata,
                 last
             )
@@ -1336,7 +1337,7 @@ fn original_inline_control_structure_retains_compiler_only_conditions_and_direct
             .unwrap();
         assert!(
             tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(
-                direct_context.commands(),
+                direct_context.commands().facts(),
                 &direct.ir_module
             )
             .is_some()
@@ -1772,7 +1773,7 @@ fn the_top_level_script_and_a_procedure_body_take_different_entry_protocols() {
 
     let source = "proc p {x} { return $x }\np 1\n";
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0");
     let body = fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))
         .expect("::p is a unit");
@@ -1783,7 +1784,7 @@ fn the_top_level_script_and_a_procedure_body_take_different_entry_protocols() {
         .expect("::p builds executable IR");
     let hints = BTreeMap::new();
     let input = LoweringInput {
-        registry: &registry,
+        registry: registry.facts(),
         context: facts.context(),
         function,
         source: &unit.source,

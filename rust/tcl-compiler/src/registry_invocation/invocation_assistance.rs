@@ -36,8 +36,9 @@ use super::{
     EffectiveCommandWords, InvocationWordOrigin, RegistryInvocationShape, source_structure,
 };
 use crate::ir::CommandTokens;
+use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
-use tcl_registry::{CommandRegistry, InvocationFacts, InvocationWords};
+use tcl_registry::{InvocationFacts, InvocationWords};
 use tcl_source::words::WordExpr;
 use tcl_syntax::word_rules::WordValueRules;
 
@@ -70,7 +71,7 @@ impl RegistryInvocationShape {
     }
 
     fn from_hosted_source(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: InvocationMetadataContext<'_>,
         tokens: &CommandTokens,
     ) -> Option<Self> {
@@ -116,7 +117,7 @@ impl RegistryInvocationShape {
     /// live handler, effects, completed reads or Native compilation authority.
     pub(crate) fn with_source_schema<T>(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: InvocationMetadataContext<'_>,
         tokens: &CommandTokens,
         apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,
@@ -136,7 +137,7 @@ impl RegistryInvocationShape {
     /// literals use their own protocol rather than an evaluated Native argv.
     pub(crate) fn source_argument_words(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         tokens: &CommandTokens,
     ) -> Option<Vec<EffectiveInvocationWord>> {
@@ -161,7 +162,7 @@ impl RegistryInvocationShape {
     /// handlers. Other source purposes require closed unanimous alternatives.
     fn with_source_candidate_schema<T>(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: InvocationMetadataContext<'_>,
         tokens: &CommandTokens,
         apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,
@@ -190,7 +191,7 @@ impl RegistryInvocationShape {
     /// absence does not withdraw a candidate that is itself selected.
     pub(crate) fn with_possible_source_schema<T>(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: InvocationMetadataContext<'_>,
         tokens: &CommandTokens,
         apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,
@@ -233,7 +234,7 @@ impl RegistryInvocationShape {
 
     fn with_source_schema_alternatives<T>(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: InvocationMetadataContext<'_>,
         tokens: &CommandTokens,
         require_unanimous: bool,
@@ -312,7 +313,7 @@ impl RegistryInvocationShape {
     #[must_use]
     pub fn possible_method_instance_variable_names(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: InvocationMetadataContext<'_>,
         tokens: &CommandTokens,
     ) -> Option<Vec<String>> {
@@ -454,7 +455,7 @@ pub struct AdvisoryValueAssignment {
 /// document procedure named `set` contributes no stock assignment contract.
 #[must_use]
 pub fn advisory_value_assignments(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Vec<AdvisoryValueAssignment> {
     advisory_value_assignments_with_metadata_context(registry, None, tokens)
@@ -468,14 +469,14 @@ pub fn advisory_value_assignments_in_context(
     tokens: &CommandTokens,
 ) -> Vec<AdvisoryValueAssignment> {
     advisory_value_assignments_with_metadata_context(
-        context.commands(),
+        context.commands().facts(),
         Some(context.into()),
         tokens,
     )
 }
 
 pub(crate) fn advisory_value_assignments_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Vec<AdvisoryValueAssignment> {
@@ -534,7 +535,7 @@ pub(crate) fn advisory_value_assignments_with_metadata_context(
 /// Possible original value stores under the complete selected source schema.
 /// No handler, completed write, native cell or value-version fact follows.
 pub(crate) fn original_advisory_value_assignments_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Vec<AdvisoryValueAssignment> {
@@ -586,7 +587,7 @@ pub(crate) struct AdvisoryObjectFactory {
 /// metadata remains independent of that named publication. Neither is a store,
 /// allocation, physical read, runtime class, completed handler or dispatch proof.
 pub(crate) fn advisory_object_factories_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Vec<AdvisoryObjectFactory> {
@@ -636,7 +637,7 @@ pub(crate) fn advisory_object_factories_with_metadata_context(
 /// result candidates only: no completion, returned type or reached caller is
 /// established. Option-bearing forms require their own return-options recipe.
 #[must_use]
-pub fn advisory_return_values(registry: &CommandRegistry, tokens: &CommandTokens) -> Vec<WordExpr> {
+pub fn advisory_return_values(registry: FactView<'_>, tokens: &CommandTokens) -> Vec<WordExpr> {
     advisory_return_values_with_metadata_context(registry, None, tokens)
 }
 
@@ -647,11 +648,15 @@ pub fn advisory_return_values_in_context(
     context: &tcl_registry::model::ContextRegistry,
     tokens: &CommandTokens,
 ) -> Vec<WordExpr> {
-    advisory_return_values_with_metadata_context(context.commands(), Some(context.into()), tokens)
+    advisory_return_values_with_metadata_context(
+        context.commands().facts(),
+        Some(context.into()),
+        tokens,
+    )
 }
 
 pub(crate) fn advisory_return_values_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Vec<WordExpr> {
@@ -689,7 +694,7 @@ pub struct CatalogueInvocationAssistance {
 /// catalogue availability alone never restores the live implementation.
 #[must_use]
 pub fn catalogue_invocation_assistance<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: impl Into<InvocationMetadataContext<'a>>,
     tokens: &CommandTokens,
 ) -> Option<CatalogueInvocationAssistance> {
@@ -727,7 +732,7 @@ pub fn catalogue_invocation_assistance<'a>(
 /// stock command contract from their written name.
 #[must_use]
 pub fn registry_invocation_assistance(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     tokens: &CommandTokens,
 ) -> Option<RegistryInvocationAssistance> {
@@ -747,14 +752,14 @@ pub fn registry_invocation_assistance_in_context(
     tokens: &CommandTokens,
 ) -> Option<RegistryInvocationAssistance> {
     registry_invocation_assistance_with_metadata_context(
-        context.commands(),
+        context.commands().facts(),
         Some(context.into()),
         tokens,
     )
 }
 
 pub(crate) fn registry_invocation_assistance_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<RegistryInvocationAssistance> {
@@ -767,7 +772,7 @@ pub(crate) fn registry_invocation_assistance_with_metadata_context(
 }
 
 fn registry_invocation_assistance_with_metadata_context_using(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
     compose: fn(
@@ -824,7 +829,7 @@ fn registry_invocation_assistance_with_metadata_context_using(
 /// this projection changes none of their receipts.
 #[must_use]
 pub fn original_registry_invocation_assistance(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     tokens: &CommandTokens,
 ) -> Option<RegistryInvocationAssistance> {
@@ -840,7 +845,7 @@ pub fn original_registry_invocation_assistance(
 /// calling; this readonly advice supplies no entered invocation or edit grant.
 #[must_use]
 pub fn original_registry_invocation_assistance_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<RegistryInvocationAssistance> {
@@ -910,7 +915,7 @@ pub fn original_registry_invocation_assistance_with_metadata_context(
 /// activation, executable invocation, Normal or native compiler capability.
 #[must_use]
 pub fn original_incomplete_body_registry_invocation_assistance(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     realm: &crate::realm::CommandBindingRealm,
     tokens: &CommandTokens,
 ) -> Option<RegistryInvocationAssistance> {
@@ -956,7 +961,7 @@ pub fn original_incomplete_body_registry_invocation_assistance(
 /// store, completion or optimisation proof.
 #[must_use]
 pub fn invocation_argument_role_assistance<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: impl Into<InvocationMetadataContext<'a>>,
     surface: &tcl_registry::model::DocumentCommandSurface<'_>,
     tokens: &CommandTokens,
@@ -995,7 +1000,7 @@ pub fn invocation_argument_role_assistance<'a>(
 /// grammar obligation. This grants neither execution nor successful effects.
 #[must_use]
 pub fn invocation_argument_role_consensus<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: impl Into<InvocationMetadataContext<'a>>,
     tokens: &CommandTokens,
 ) -> Vec<(usize, tcl_registry::ArgRole)> {

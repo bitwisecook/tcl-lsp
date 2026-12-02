@@ -45,7 +45,7 @@ use tcl_compiler::taint::{
 };
 use tcl_compiler::uri_split::find_uri_split_suggestions;
 use tcl_lexer::{LineIndex, Span};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Refusal at a supplied-source graph ingress, independent of execution entry.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -67,7 +67,7 @@ impl std::fmt::Display for GraphSourceInputDecline {
 impl std::error::Error for GraphSourceInputDecline {}
 
 fn supplied_graph_input<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: Option<&'a ResolvedAnalysisInput>,
 ) -> Result<&'a ResolvedAnalysisInput, GraphSourceInputDecline> {
     let input = input.ok_or(GraphSourceInputDecline::MissingSourceInput)?;
@@ -79,7 +79,7 @@ fn supplied_graph_input<'a>(
 }
 
 fn standalone_graph_input(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> ResolvedAnalysisInput {
     let context = tcl_registry::model::ingress::context_for_profile(profile);
@@ -316,14 +316,17 @@ fn count_namespaces(scope: &Scope, depth: u32) -> usize {
 #[must_use]
 pub fn symbol_graph(source: &str, dialect: &'static tcl_dialect::DialectProfile) -> Value {
     let context = tcl_registry::model::ingress::context_for_profile(dialect);
-    symbol_graph_for_input(source, &standalone_graph_input(context.commands(), dialect))
+    symbol_graph_for_input(
+        source,
+        &standalone_graph_input(context.commands().facts(), dialect),
+    )
 }
 
 /// Build a symbol graph under the complete supplied source input.
 /// Missing or foreign metadata refuses; no Native entry is inferred.
 pub fn symbol_graph_with_source_input(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: Option<&ResolvedAnalysisInput>,
 ) -> Result<Value, GraphSourceInputDecline> {
     Ok(symbol_graph_for_input(
@@ -546,7 +549,7 @@ fn build_nodes(
 /// a registry body command does.
 fn document_unit(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: &ResolvedAnalysisInput,
 ) -> CompilationUnit {
     let declared = tcl_compiler::analyser::utils::document_declared_surface(
@@ -557,7 +560,7 @@ fn document_unit(
     CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+            registry: registry,
             defer_top_level: false,
             config: input.lexer_config(),
             dialect: Some(input.unit_profile()),
@@ -586,7 +589,7 @@ fn uncompiled_source_declarations(
 #[must_use]
 pub fn call_graph(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> Value {
     call_graph_for_input(source, registry, &standalone_graph_input(registry, dialect))
@@ -596,7 +599,7 @@ pub fn call_graph(
 /// Source metadata supplies no Native handler, entered frame or completed link.
 pub fn call_graph_with_source_input(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: Option<&ResolvedAnalysisInput>,
 ) -> Result<Value, GraphSourceInputDecline> {
     Ok(call_graph_for_input(
@@ -608,7 +611,7 @@ pub fn call_graph_with_source_input(
 
 fn call_graph_for_input(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: &ResolvedAnalysisInput,
 ) -> Value {
     let dialect = input.unit_profile();
@@ -800,7 +803,7 @@ fn call_graph_extrema(
 #[derive(Clone, Copy)]
 struct TaintWarnCtx<'a> {
     /// The analysis dialect's command registry.
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     /// Actual compilation-unit owner for body and conditional sink metadata.
     unit: &'a CompilationUnit,
     /// The dialect string (drives iRules-only warning families + octal reads).
@@ -993,7 +996,7 @@ fn tainted_var_names(fu: &FunctionUnit) -> Vec<&str> {
 #[must_use]
 pub fn dataflow_graph(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> Value {
     dataflow_graph_for_input(source, registry, &standalone_graph_input(registry, dialect))
@@ -1003,7 +1006,7 @@ pub fn dataflow_graph(
 /// Source metadata supplies no Native handler, entered frame or completed link.
 pub fn dataflow_graph_with_source_input(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: Option<&ResolvedAnalysisInput>,
 ) -> Result<Value, GraphSourceInputDecline> {
     Ok(dataflow_graph_for_input(
@@ -1015,7 +1018,7 @@ pub fn dataflow_graph_with_source_input(
 
 fn dataflow_graph_for_input(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: &ResolvedAnalysisInput,
 ) -> Value {
     let dialect = input.unit_profile();
@@ -1260,7 +1263,7 @@ fn function_dataflow_json(
 #[must_use]
 pub fn def_use_graph(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> Value {
     def_use_graph_for_input(source, registry, &standalone_graph_input(registry, dialect))
@@ -1270,7 +1273,7 @@ pub fn def_use_graph(
 /// Source metadata supplies no Native handler, entered frame or completed link.
 pub fn def_use_graph_with_source_input(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: Option<&ResolvedAnalysisInput>,
 ) -> Result<Value, GraphSourceInputDecline> {
     Ok(def_use_graph_for_input(
@@ -1282,7 +1285,7 @@ pub fn def_use_graph_with_source_input(
 
 fn def_use_graph_for_input(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: &ResolvedAnalysisInput,
 ) -> Value {
     fn build_inputs(fu: &FunctionUnit, is_top_level: bool) -> FunctionInputs<'_> {
@@ -1403,7 +1406,7 @@ fn memory_function_json(
 #[must_use]
 pub fn memory_alias_graph(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> Value {
     memory_alias_graph_for_input(source, registry, &standalone_graph_input(registry, dialect))
@@ -1413,7 +1416,7 @@ pub fn memory_alias_graph(
 /// Source metadata supplies no Native handler, entered frame or completed link.
 pub fn memory_alias_graph_with_source_input(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: Option<&ResolvedAnalysisInput>,
 ) -> Result<Value, GraphSourceInputDecline> {
     Ok(memory_alias_graph_for_input(
@@ -1425,7 +1428,7 @@ pub fn memory_alias_graph_with_source_input(
 
 fn memory_alias_graph_for_input(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: &ResolvedAnalysisInput,
 ) -> Value {
     let dialect = input.unit_profile();

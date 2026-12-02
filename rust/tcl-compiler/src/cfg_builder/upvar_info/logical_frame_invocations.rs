@@ -25,7 +25,7 @@ use super::selected_frame_bodies::record_upframe_body_at_depth;
 use super::{LogicalFrameScan, UpvarBindings, UpvarInfo};
 use crate::command_binding::ResolvedFrameBodySelection;
 use crate::ir::{Script, Statement};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
 
 pub(super) fn record_logical_frame_invocation(
@@ -195,7 +195,7 @@ fn record_logical_frame_script(
 pub(super) fn record_logical_frame_statement(
     script: &Script,
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: Option<UpvarBindings<'_>>,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     info: &mut UpvarInfo,

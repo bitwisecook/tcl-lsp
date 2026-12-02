@@ -37,7 +37,7 @@ fn assert_unentered_authored_body(body: &tcl_compiler::ir::Script) {
 
 fn assert_bytecode_keeps_authored_bodies_unpublished(registry: &CommandRegistry, source: &str) {
     let bytecode = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::new(registry).for_bytecode_backend(),
+        tcl_compiler::lowering::Lowerer::new(registry.facts()).for_bytecode_backend(),
         source,
     );
     assert!(bytecode.original_authored_declaration_body_units.is_empty());
@@ -62,7 +62,7 @@ fn conditional_authored_scalar_geometry_cannot_supply_a_definite_ssa_definition(
     let source = "rename $old decl\nproc kept {} {set value 1; return $value}";
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_with_config(
         source,
-        &registry,
+        registry.facts(),
         false,
         tcl_lexer::LexerConfig::default(),
     );
@@ -71,7 +71,7 @@ fn conditional_authored_scalar_geometry_cannot_supply_a_definite_ssa_definition(
         tcl_compiler::ssa::original_analysis_definition_at_unit(
             &unit,
             tcl_lexer::Span::new(write + 4, write + 9),
-            &registry,
+            registry.facts(),
         )
         .is_none()
     );
@@ -82,7 +82,7 @@ fn authored_source_declaration_bodies_are_not_independent_executable_roots() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "proc subject {} {set value 1; return OK}\nset root VALUE\n";
-    let module = tcl_compiler::lowering::lower_to_ir(source, &registry);
+    let module = tcl_compiler::lowering::lower_to_ir(source, registry.facts());
     assert_eq!(module.original_authored_declaration_body_units.len(), 1);
     let roots = module.executable_script_roots();
     assert!(
@@ -113,7 +113,7 @@ fn authored_declaration_cards_retain_actual_source_bodies_without_publication() 
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "proc {$literal} {value} {set out $value}";
-    let module = tcl_compiler::lowering::lower_to_ir(source, &registry);
+    let module = tcl_compiler::lowering::lower_to_ir(source, registry.facts());
     assert!(module.procedures.is_empty());
     assert!(module.source_entry.native_entry.is_none());
     assert!(module.source_metadata_input.is_none());
@@ -133,7 +133,7 @@ fn authored_declaration_cards_retain_actual_source_bodies_without_publication() 
         .unwrap();
     assert!(
         tcl_compiler::registry_invocation::normal_representation_invocation_with_metadata_context(
-            &registry,
+            registry.facts(),
             None,
             body_tokens
         )
@@ -141,7 +141,7 @@ fn authored_declaration_cards_retain_actual_source_bodies_without_publication() 
     );
     assert!(
         tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
-            &registry,
+            registry.facts(),
             None,
             body_tokens
         )

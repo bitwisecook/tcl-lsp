@@ -908,7 +908,7 @@ fn run_irule_trace(event: &str, input: &IruleInputArgs, json: bool) -> Result<u8
         {
             continue;
         }
-        let executable = irules_event_executable_closure(&entry.source, event, registry);
+        let executable = irules_event_executable_closure(&entry.source, event, registry.facts());
         let commands = executable
             .iter()
             .map(|command| command.command.clone())
@@ -923,9 +923,12 @@ fn run_irule_trace(event: &str, input: &IruleInputArgs, json: bool) -> Result<u8
         // The closure is the execution owner for both the command inventory
         // and object references.  No physical-body range check can express a
         // reached helper procedure (or distinguish a dormant one) correctly.
-        for reference in
-            extract_irules_object_references_in_closure(&entry.source, None, registry, &executable)
-        {
+        for reference in extract_irules_object_references_in_closure(
+            &entry.source,
+            None,
+            registry.facts(),
+            &executable,
+        ) {
             let Some(kind) = classify_kind(&reference.kinds) else {
                 continue;
             };
@@ -1171,7 +1174,7 @@ fn run_format(
         .inputs
         .iter()
         .map(|entry| {
-            let edits = formatting_with(&entry.source, &config, &registry);
+            let edits = formatting_with(&entry.source, &config, registry.facts());
             edits
                 .into_iter()
                 .next()
@@ -1214,7 +1217,7 @@ fn run_minify(
         let result = minify_with_profile(
             &entry.source,
             profile,
-            &registry,
+            registry.facts(),
             MinifyOptions {
                 tier,
                 isolated,

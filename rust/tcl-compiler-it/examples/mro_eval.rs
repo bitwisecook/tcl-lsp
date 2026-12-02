@@ -159,8 +159,8 @@ fn analyse_file(path: &Path, reg: &CommandRegistry) -> Option<Analysed> {
         // class index lives on the returned value, not on `a.result`.  The
         // deferred `var_command_sites` stay on the analyser field.
         let result = a.analyse(&src, "tcl8.6");
-        let cu = CompilationUnit::build_for(&src, reg, false).with_interprocedural(
-            reg,
+        let cu = CompilationUnit::build_for(&src, reg.facts(), false).with_interprocedural(
+            reg.facts(),
             Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
         );
         let ns = NsContext::from_result(&result);

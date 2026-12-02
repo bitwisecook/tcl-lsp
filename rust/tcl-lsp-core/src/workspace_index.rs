@@ -524,13 +524,13 @@ impl DocumentRecords {
     /// full source/configuration guard was captured at index ingress; its
     /// exact store must still match the retained input. No Native capability
     /// or loaded-package effect is supplied by this metadata borrow.
-    fn registry(&self) -> Option<&tcl_registry::CommandRegistry> {
+    fn registry(&self) -> Option<tcl_registry::facts::FactView<'_>> {
         let input = self.original_source_input.as_ref()?;
         let source = self.diagnostic_source.as_ref()?;
         let registry = input.borrowed_context_registry().commands().as_ref();
         (input.lexer_config() == source.config
             && registry.snapshot().semantic_key() == source.registry)
-            .then_some(registry)
+            .then_some(registry.facts())
     }
 }
 
@@ -767,7 +767,7 @@ impl WorkspaceIndex {
 
     /// Metadata store retained with the indexed document's complete source
     /// context. Missing or mismatched input does not recapture a profile store.
-    fn registry_for(&self, uri: &str) -> Option<&tcl_registry::CommandRegistry> {
+    fn registry_for(&self, uri: &str) -> Option<tcl_registry::facts::FactView<'_>> {
         self.docs[*self.slots.get(uri)?].registry()
     }
 

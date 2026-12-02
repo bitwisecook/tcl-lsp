@@ -60,7 +60,7 @@ impl OriginalSourceCutBodyRows {
         let mut agreed = None;
         let mut snapshot = None;
         for row in rows {
-            let candidate = super::declared_body(site, header, row, registry)?;
+            let candidate = super::declared_body(site, header, row, registry.facts())?;
             Self::matches_body(&candidate, body, site)?;
             Self::world_owns_declaration(&candidate, projection.completed_world())?;
             let incoming = projection.snapshot(row, site, &candidate.namespace)?;
@@ -82,7 +82,7 @@ impl OriginalSourceCutBodyRows {
             agreed?,
             &snapshot?,
             input.lexer_config(),
-            registry,
+            registry.facts(),
         );
         Self::from_complete_rows(&derived, body, owner, input)
     }
@@ -285,7 +285,7 @@ impl OriginalSourceCutBodyRows {
             binding.original_invocation_metadata_for_input(
                 tokens,
                 input,
-                input.borrowed_context_registry().commands(),
+                input.borrowed_context_registry().commands().facts(),
             )?;
             Some(binding.original_command_reference(tokens)?)
         };

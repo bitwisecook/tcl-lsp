@@ -36,7 +36,7 @@ use crate::ir::Statement;
 use std::collections::{HashMap, HashSet};
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 
 /// Maximum statically recoverable stored callbacks replayed in one batch.
@@ -99,7 +99,7 @@ fn fresh_callback_replay_names(source: &str) -> (String, String) {
 }
 
 fn retained_callback_list_builder(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
     parent: &CommandTokens,
     span: Span,
@@ -169,7 +169,7 @@ fn retained_callback_list_builder(
 /// and `CommandRegistry::instance_callback_taint_inputs`; widget names and
 /// method spellings never enter the analyser as special cases.
 fn callback_taint_inputs_at_call(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     args: &[&str],
     index: usize,
@@ -199,7 +199,7 @@ fn materialise_callback_replay_candidate(
     stmt: &Statement,
     source: TaintSourceContext<'_>,
     lexer_config: tcl_lexer::LexerConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<CallbackReplayCandidate> {
     let callback_word = tokens.and_then(|tokens| tokens.word_exprs.get(written_index + 1));
     let command_substitution = callback_word.and_then(whole_command_substitution);
@@ -261,7 +261,7 @@ fn materialise_callback_replay_candidate(
 }
 
 fn collect_statement_callback_candidates(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     source: TaintSourceContext<'_>,
     instance_classes: &LocalInstanceClasses,
@@ -358,7 +358,7 @@ fn collect_statement_callback_candidates(
 
 pub(super) fn collect_callback_replay_candidates(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     lexer_config: tcl_lexer::LexerConfig,
     candidates: &mut Vec<CallbackReplayCandidate>,
@@ -581,7 +581,7 @@ pub(super) fn insert_callback_replays(
 /// with the original document's source analysis input.
 pub(super) fn callback_replay_unit(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     injected: &str,
 ) -> Option<crate::compilation_unit::CompilationUnit> {
@@ -610,7 +610,7 @@ pub(super) fn callback_replay_unit(
 
 pub(super) fn taint_callback_substitution_report(
     cu: &crate::compilation_unit::CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     baseline: &[TaintWarning],
 ) -> TaintWarningReport {

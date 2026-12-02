@@ -373,11 +373,12 @@ pub const IRULES_TAINT_SOURCE_PREFIXES: &[&str] = &[
 ///   given, else in `registry`'s own surface.
 #[must_use]
 pub fn is_taint_source(
-    registry: &CommandRegistry,
+    registry: crate::facts::FactView<'_>,
     command: &str,
     args: &[&str],
     dialect: Option<SurfaceQuery<'_>>,
 ) -> bool {
+    let registry = registry.registry();
     if let Some(spec) = registry.get(command) {
         if spec
             .traits
@@ -418,12 +419,13 @@ pub fn is_taint_source(
 /// path/IP/port/FQDN getters are keyed on `Arity(0, 0)`).
 #[must_use]
 pub fn taint_source_colour(
-    registry: &CommandRegistry,
+    registry: crate::facts::FactView<'_>,
     command: &str,
     args: &[&str],
     dialect: Option<SurfaceQuery<'_>>,
 ) -> Option<TaintColour> {
-    if !is_taint_source(registry, command, args, dialect) {
+    let registry = registry.registry();
+    if !is_taint_source(registry.facts(), command, args, dialect) {
         return None;
     }
     let indexed = registry
@@ -456,12 +458,13 @@ pub fn taint_source_colour(
 /// without the linked-variable option does not manufacture a tainted value.
 #[must_use]
 pub fn taints_var_write(
-    registry: &CommandRegistry,
+    registry: crate::facts::FactView<'_>,
     command: &str,
     args: &[&str],
     dialect: Option<SurfaceQuery<'_>>,
     variable: &str,
 ) -> bool {
+    let registry = registry.registry();
     let Some(spec) = registry.get(command) else {
         return false;
     };
@@ -544,7 +547,8 @@ pub fn is_irules_data_getter(command: &str) -> bool {
 /// `regexp -inline` returns substrings *of the tainted input*, and `regsub`
 /// without a `varName` the substituted string.
 #[must_use]
-pub fn is_sanitiser(registry: &CommandRegistry, command: &str, args: &[&str]) -> bool {
+pub fn is_sanitiser(registry: crate::facts::FactView<'_>, command: &str, args: &[&str]) -> bool {
+    let registry = registry.registry();
     let Some(spec) = registry.get(command) else {
         return false;
     };
@@ -612,10 +616,11 @@ impl crate::ResolvedInvocation<'_, '_> {
 /// Query a header write from an already selected command and nominal argv.
 #[must_use]
 pub fn header_write_arguments(
-    registry: &CommandRegistry,
+    registry: crate::facts::FactView<'_>,
     command: &str,
     args: &[&str],
 ) -> Option<(usize, Option<usize>)> {
+    let registry = registry.registry();
     registry
         .resolve_invocation(command, args, None)?
         .header_write_arguments()
@@ -628,11 +633,12 @@ pub fn header_write_arguments(
 /// unknown.
 #[must_use]
 pub fn classify_taint_sinks(
-    registry: &CommandRegistry,
+    registry: crate::facts::FactView<'_>,
     command: &str,
     subcommand: Option<&str>,
     dialect: Option<SurfaceQuery<'_>>,
 ) -> TaintSinkInfo {
+    let registry = registry.registry();
     let Some(spec) = registry.get(command) else {
         return TaintSinkInfo::default();
     };
@@ -1133,10 +1139,11 @@ pub fn mapping_value_deletes_crlf(
 /// earned and nothing elsewhere.
 #[must_use]
 pub fn taint_transform_for_call(
-    registry: &CommandRegistry,
+    registry: crate::facts::FactView<'_>,
     command: &str,
     args: &[&str],
 ) -> Option<TaintColour> {
+    let registry = registry.registry();
     let spec = registry.get(command)?;
     if let Some(sub) = args.first().and_then(|w| spec.resolve_subcommand(w))
         && let Some(colour) = sub.taint_transform
@@ -1259,7 +1266,11 @@ fn integer_mode_operands(
 ///
 /// Registry-side counterpart of `runtime.taint_sink_safe_colours`.
 #[must_use]
-pub fn taint_sink_safe_colour(registry: &CommandRegistry, command: &str) -> Option<TaintColour> {
+pub fn taint_sink_safe_colour(
+    registry: crate::facts::FactView<'_>,
+    command: &str,
+) -> Option<TaintColour> {
+    let registry = registry.registry();
     registry.get(command)?.taint_sink_safe_colour
 }
 
@@ -1269,9 +1280,10 @@ pub fn taint_sink_safe_colour(registry: &CommandRegistry, command: &str) -> Opti
 /// the constraint table is owned by the registry. Empty slice when none.
 #[must_use]
 pub fn setter_constraints(
-    registry: &CommandRegistry,
+    registry: crate::facts::FactView<'_>,
     command: &str,
 ) -> &'static [SetterConstraint] {
+    let registry = registry.registry();
     registry.get(command).map_or(&[], |s| s.setter_constraints)
 }
 
@@ -1442,7 +1454,7 @@ mod tests {
     #[test]
     fn classify_unknown_command_is_clear() {
         let registry = CommandRegistry::from_surfaces(&[]);
-        let info = classify_taint_sinks(&registry, "no_such_cmd", None, None);
+        let info = classify_taint_sinks(registry.facts(), "no_such_cmd", None, None);
         assert_eq!(info, TaintSinkInfo::default());
         assert!(!info.is_code_sink);
         assert!(info.output_sink.is_none());

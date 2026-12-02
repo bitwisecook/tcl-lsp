@@ -31,8 +31,7 @@
 //! private locals only when its reachable components exclude those effects.
 
 use std::collections::{HashMap, HashSet};
-
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 use crate::ir::{ExecutionNamespace, Module as IrModule, Script, Statement};
 
@@ -86,7 +85,7 @@ impl DispatchFacts {
 }
 
 /// Compute the per-method barrier for `cu` — see the module doc.
-pub(crate) fn compute(ir: &IrModule, registry: &CommandRegistry) -> MethodDispatchBarrier {
+pub(crate) fn compute(ir: &IrModule, registry: FactView<'_>) -> MethodDispatchBarrier {
     if ir.oo_evidence.dynamic_target
         || ir.oo_evidence.dynamic_class_relations
         || dispatch_metadata(registry, ir).is_none()
@@ -161,7 +160,7 @@ pub(crate) fn compute(ir: &IrModule, registry: &CommandRegistry) -> MethodDispat
 /// body (the live body is one of them, so the union is the sound answer).
 fn method_dispatch_facts(
     ir: &IrModule,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     comp_of: &HashMap<String, usize>,
     proc_facts: &HashMap<crate::ir::ProcedureId, DispatchFacts>,
 ) -> HashMap<crate::ir::ProcedureId, DispatchFacts> {
@@ -233,7 +232,7 @@ fn component_dispatch_closure(
 fn hierarchy_components(
     classes: &[&str],
     module: &IrModule,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<HashMap<String, usize>> {
     let mut parent: Vec<usize> = (0..classes.len()).collect();
     let index: HashMap<&str, usize> = classes.iter().enumerate().map(|(i, c)| (*c, i)).collect();
@@ -287,7 +286,7 @@ fn uf_find(parent: &mut [usize], i: usize) -> usize {
 /// on behalf of whoever called it).
 fn proc_dispatch_facts(
     ir: &IrModule,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     comp_of: &HashMap<String, usize>,
 ) -> HashMap<crate::ir::ProcedureId, DispatchFacts> {
     let metadata = dispatch_metadata(registry, ir);
@@ -354,7 +353,7 @@ struct ScanEnv<'a> {
     // Absence retains terminal supplied refusal; Standalone is the deliberately
     // unprofiled compatibility route.
     metadata: Option<crate::registry_invocation::InvocationMetadataSelection<'a>>,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     comp_of: &'a HashMap<String, usize>,
     proc_facts: &'a HashMap<crate::ir::ProcedureId, DispatchFacts>,
     ir: &'a IrModule,
@@ -362,7 +361,7 @@ struct ScanEnv<'a> {
 }
 
 fn dispatch_metadata<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     module: &'a IrModule,
 ) -> Option<crate::registry_invocation::InvocationMetadataSelection<'a>> {
     if module.source_metadata_input.is_none()
@@ -649,7 +648,7 @@ mod tests {
         let native = crate::compilation_unit::CompilationUnit::build_with_context_registry(
             source,
             crate::compilation_unit::UnitBuildOptions {
-                registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config: tcl_lexer::LexerConfig::for_dialect(profile.name),
                 dialect: Some(profile),
@@ -660,7 +659,7 @@ mod tests {
             std::sync::Arc::clone(&context),
         );
         let metadata = crate::registry_invocation::InvocationMetadataContext::for_module(
-            registry,
+            registry.facts(),
             &native.ir_module,
         )
         .unwrap();
@@ -668,12 +667,12 @@ mod tests {
         assert_eq!(
             native
                 .ir_module
-                .original_invocation_source_purpose(registry, metadata),
+                .original_invocation_source_purpose(registry.facts(), metadata),
             Some(crate::command_binding::OriginalInvocationSourcePurpose::Execution)
         );
         let components = std::collections::HashMap::new();
         assert!(
-            super::proc_dispatch_facts(&native.ir_module, registry, &components)
+            super::proc_dispatch_facts(&native.ir_module, registry.facts(), &components)
                 [&crate::interprocedural::test_body_identity::fixture_id(
                     &native.ir_module.procedures,
                     "::helper"
@@ -687,7 +686,7 @@ mod tests {
         let logical = crate::compilation_unit::CompilationUnit::build_with_context_registry(
             source,
             crate::compilation_unit::UnitBuildOptions {
-                registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config: input.lexer_config(),
                 dialect: Some(profile),
@@ -698,7 +697,7 @@ mod tests {
             std::sync::Arc::clone(&context),
         );
         assert!(
-            !super::proc_dispatch_facts(&logical.ir_module, registry, &components)
+            !super::proc_dispatch_facts(&logical.ir_module, registry.facts(), &components)
                 [&crate::interprocedural::test_body_identity::fixture_id(
                     &logical.ir_module.procedures,
                     "::helper"

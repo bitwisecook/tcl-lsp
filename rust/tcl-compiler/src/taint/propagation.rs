@@ -30,7 +30,7 @@ use crate::sccp::{SccpResult, cfg_order};
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::{HashMap, HashSet};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// True when any procedure reachable from the current function (the
 /// caller named `ssa.name`) has `writes_global = true`.
@@ -44,7 +44,7 @@ fn reachable_writes_global(
     cfg: &CfgFunction,
     ia: &InterproceduralAnalysis,
     source: TaintSourceContext<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     if cfg.has_opaque_native_accesses() {
         return true;
@@ -399,7 +399,7 @@ pub(super) fn seed_entry_taints(
     cfg: &CfgFunction,
     interproc: Option<&InterproceduralAnalysis>,
     param_taints: Option<&HashMap<String, TaintLattice>>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source: TaintSourceContext<'_>,
 ) {
     // Seed entry taints for tainted parameters (interprocedural solve).

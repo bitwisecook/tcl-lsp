@@ -25,7 +25,7 @@ use crate::registry_invocation::{
     EffectiveCommandWords, InvocationMetadataContext, ResolvedStatementInvocation,
 };
 use tcl_lexer::LexerConfig;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 mod native;
 pub(super) use native::NativeSummaryContext;
@@ -130,7 +130,7 @@ struct AuthoredFrame {
 
 pub(super) struct SourceSummaryContext<'a> {
     module: &'a Module,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     config: LexerConfig,
     realm: crate::realm::CommandBindingRealm,
     /// The source model the module was read under: the Logical survey, or a
@@ -142,7 +142,7 @@ pub(super) struct SourceSummaryContext<'a> {
 impl<'a> SourceSummaryContext<'a> {
     pub(super) fn for_module(
         module: &'a Module,
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
         config: LexerConfig,
     ) -> Option<Self> {
         if config.normalized() != module.lexer_config.normalized()
@@ -219,7 +219,7 @@ impl<'a> SourceSummaryContext<'a> {
         self.purpose == OriginalInvocationSourcePurpose::Logical
     }
 
-    pub(super) const fn registry(&self) -> &'a CommandRegistry {
+    pub(super) const fn registry(&self) -> FactView<'a> {
         self.registry
     }
 
@@ -591,7 +591,7 @@ impl<'a> SourceSummaryContext<'a> {
             input.borrowed_context_registry(),
             |schema| {
                 Some((
-                    tcl_registry::CommandRegistry::variable_write_projection_for_selected_source(
+                    tcl_registry::facts::FactView::variable_write_projection_for_selected_source(
                         schema,
                     ),
                     schema.authored_logical_source_variable_aliases()?,

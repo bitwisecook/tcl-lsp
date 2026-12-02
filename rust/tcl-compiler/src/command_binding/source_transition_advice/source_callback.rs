@@ -320,7 +320,7 @@ impl OriginalSourceCallbackProcedureTarget {
     pub(crate) fn original_source_ir_procedure_id(
         &self,
         module: &crate::ir::Module,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::ir::ProcedureId> {
         let owner = module.retained_source_bindings.as_ref()?;
         owner.positioned_for_module(module, registry)?;
@@ -661,7 +661,7 @@ impl AdviceInvocationContext<'_> {
         let values = super::registry_words(&selected.arguments);
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                self.context.commands(),
+                self.context.commands().facts(),
                 Some(self.context.context()),
                 tcl_registry::InvocationWords::structured(
                     tcl_registry::InvocationWord::Literal(&selected.command),

@@ -24,7 +24,7 @@ use crate::expr_ast::ExprNode;
 use crate::ir::Statement;
 use crate::ssa::{SsaFunction, Symbol};
 use std::collections::{HashMap, HashSet};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// The clobber one statement performs: every place for a barrier or a
 /// static-body `uplevel`, the computed-name facts its words raise, and the
@@ -33,7 +33,7 @@ pub(super) fn statement_clobber(
     statement: &Statement,
     ssa: &SsaFunction,
     (cfg, block, index): (&CfgFunction, BlockId, usize),
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Clobber {
     let mut clobber = Clobber::of_names(crate::dynamic_names::statement_barrier_for_cfg(
@@ -67,7 +67,7 @@ pub(super) fn terminator_clobber(
     terminator: &Terminator,
     ssa: &SsaFunction,
     cfg: &CfgFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Clobber {
     let mut clobber = Clobber::of_names(crate::dynamic_names::terminator_barrier_for_cfg(
@@ -135,7 +135,7 @@ impl BodyTouch {
     pub(in super::super) fn script(
         &mut self,
         script: &crate::ir::Script,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: tcl_lexer::LexerConfig,
         depth: u32,
     ) {
@@ -153,7 +153,7 @@ impl BodyTouch {
     fn statement_words(
         &mut self,
         statement: &Statement,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: tcl_lexer::LexerConfig,
         depth: u32,
     ) {
@@ -187,7 +187,7 @@ impl BodyTouch {
     pub(in super::super) fn word(
         &mut self,
         text: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: tcl_lexer::LexerConfig,
         depth: u32,
     ) {
@@ -200,7 +200,7 @@ impl BodyTouch {
     pub(in super::super) fn expr(
         &mut self,
         expr: &ExprNode,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: tcl_lexer::LexerConfig,
         depth: u32,
     ) {
@@ -224,7 +224,7 @@ impl BodyTouch {
     pub(in super::super) fn substitution(
         &mut self,
         script: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: tcl_lexer::LexerConfig,
         depth: u32,
     ) {
@@ -250,7 +250,7 @@ impl BodyTouch {
     #[inline(never)]
     fn substitution_touch(
         script: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: tcl_lexer::LexerConfig,
         depth: u32,
     ) -> Self {
@@ -275,7 +275,7 @@ impl BodyTouch {
 #[inline(never)]
 fn lower_substitution(
     script: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Box<crate::ir::Module> {
     Box::new(crate::lowering::lower_to_ir_with_dialect(
@@ -292,7 +292,7 @@ fn lower_substitution(
 /// source-binding walk, so the answer is shared, under a bound.
 fn substitution_touch_memo(
     script: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     depth: u32,
     compute: impl FnOnce() -> BodyTouch,

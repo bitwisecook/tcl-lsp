@@ -86,7 +86,7 @@ fn min(src: &str) -> String {
     minify_tcl(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        reg(),
+        reg().facts(),
     )
 }
 
@@ -94,7 +94,7 @@ fn min_dialect(src: &str, dialect: &str) -> String {
     minify_tcl(
         src,
         tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
-        static_context_for(dialect).commands(),
+        static_context_for(dialect).commands().facts(),
     )
 }
 
@@ -103,7 +103,7 @@ fn compact(src: &str, isolated: bool) -> (String, SymbolMap) {
         src,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         isolated,
-        reg(),
+        reg().facts(),
     )
 }
 
@@ -112,7 +112,7 @@ fn agg(src: &str, isolated: bool) -> MinifyResult {
         src,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         isolated,
-        reg(),
+        reg().facts(),
     )
 }
 
@@ -500,7 +500,7 @@ fn switch_double_dash_uses_document_dialect_without_a_registry_profile() {
     let out = minify_tcl(
         "switch -- -x {\n  -x {\n    puts hit\n  }\n  default {\n    puts miss\n  }\n}\n",
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        &registry,
+        registry.facts(),
     );
     assert_eq!(out, "switch -- -x {-x {puts hit} default {puts miss}}");
 }
@@ -780,7 +780,7 @@ fn n15_compact_and_aggressive_refuse_unsafe_renaming_and_keep_the_output() {
                 let result = minify_with_profile(
                     source,
                     profile,
-                    registry,
+                    registry.facts(),
                     MinifyOptions {
                         tier,
                         isolated: true,

@@ -66,12 +66,12 @@ fn compiled_run(src: &str, version: TclVersion) -> Run {
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     let ir = lower_to_ir_for_bytecode_with_dialect(
         src,
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
         Some(profile),
     );
-    let cfg = build_cfg_codegen_with_registry(&ir, false, registry);
-    let asm = codegen_module(&cfg, &ir, registry).expect("original source namespace");
+    let cfg = build_cfg_codegen_with_registry(&ir, false, registry.facts());
+    let asm = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
     assert!(
         asm.top_level.native_compilation_failure.is_none(),
         "{version:?}: {src:?} compiled to a refusal of the whole unit"

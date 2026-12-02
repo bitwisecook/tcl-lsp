@@ -25,7 +25,7 @@ use crate::command_binding::ModuleCommandBindings;
 use crate::ir::Module;
 use crate::registry_invocation::OwnedInvocationMetadataContext as CfgMetadataContext;
 use std::collections::HashMap;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 // Public API
 
@@ -39,14 +39,14 @@ pub fn detect_upvar_procs(module: &Module) -> HashMap<crate::ir::ProcedureId, Up
 #[must_use]
 pub fn detect_upvar_procs_with_registry(
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashMap<crate::ir::ProcedureId, UpvarInfo> {
     detect_upvar_bodies_with_registry(module, registry)
 }
 
 pub(crate) fn detect_upvar_bodies_with_registry(
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashMap<crate::ir::ProcedureId, UpvarInfo> {
     frame_effects::detect_caller_frame_bodies(module, registry)
 }
@@ -57,7 +57,7 @@ impl PreparedCfgContext {
     #[must_use]
     pub fn from_source_input(
         context: CfgContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         input: Option<&crate::analyser::ResolvedAnalysisInput>,
     ) -> Self {
         Self::from_metadata_input(
@@ -72,7 +72,7 @@ impl PreparedCfgContext {
     #[must_use]
     pub fn from_metadata_input(
         context: CfgContext,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         metadata: crate::registry_invocation::InvocationMetadataInput<'_>,
     ) -> Self {
         Self {
@@ -101,19 +101,13 @@ pub fn prepare_cfg_context(module: &Module) -> CfgContext {
 /// Prepare the module-wide CFG context against the exact registry that
 /// lowered the module.
 #[must_use]
-pub fn prepare_cfg_context_with_registry(
-    module: &Module,
-    registry: &CommandRegistry,
-) -> CfgContext {
+pub fn prepare_cfg_context_with_registry(module: &Module, registry: FactView<'_>) -> CfgContext {
     prepare_cfg_context_bundle(module, registry).context
 }
 
 #[must_use]
 #[doc(hidden)]
-pub fn prepare_cfg_context_bundle(
-    module: &Module,
-    registry: &CommandRegistry,
-) -> PreparedCfgContext {
+pub fn prepare_cfg_context_bundle(module: &Module, registry: FactView<'_>) -> PreparedCfgContext {
     let command_bindings = ModuleCommandBindings::analyse(module, registry);
     let frame_effects::FrameEffectSummaries {
         caller: upvar_procs,

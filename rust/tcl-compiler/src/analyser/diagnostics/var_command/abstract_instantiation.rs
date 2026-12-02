@@ -25,7 +25,7 @@ impl Analyser {
     fn abstract_source_instantiation_diagnostic(
         &self,
         cu: &crate::compilation_unit::CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &crate::analyser::ResolvedAnalysisInput,
         tokens: &crate::ir::CommandTokens,
         span: tcl_lexer::Span,
@@ -129,7 +129,7 @@ impl Analyser {
         };
         let registry = input.borrowed_context_registry().commands();
         let metadata = crate::registry_invocation::InvocationMetadataContext::for_module(
-            registry,
+            registry.facts(),
             &cu.ir_module,
         );
         #[cfg(test)]
@@ -175,7 +175,7 @@ impl Analyser {
         let diagnostic = |tokens: &crate::ir::CommandTokens, span: tcl_lexer::Span| {
             self.abstract_source_instantiation_diagnostic(
                 cu,
-                registry,
+                registry.facts(),
                 input,
                 tokens,
                 span,

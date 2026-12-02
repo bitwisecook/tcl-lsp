@@ -76,7 +76,7 @@ fn counted_nonempty_class_token_roles_colour_source_method_names() {
     let tokens = decode_semantic(&full_with_cu_and_analysis(
         source,
         profile,
-        tcl_lsp_core::registry_for_dialect("tcl8.6"),
+        tcl_lsp_core::registry_for_dialect("tcl8.6").facts(),
         None,
         Some(&analysis),
     ));
@@ -106,7 +106,7 @@ fn counted_empty_classes_colour_only_current_authenticated_heads() {
     let tokens = decode_semantic(&full_with_cu_and_analysis(
         source,
         profile,
-        tcl_lsp_core::registry_for_dialect("tcl8.6"),
+        tcl_lsp_core::registry_for_dialect("tcl8.6").facts(),
         None,
         Some(&analysis),
     ));
@@ -160,7 +160,7 @@ fn counted_initial_method_roles_keep_exact_bytes_sides_and_source_context() {
     let tokens = decode_semantic(&full_with_cu_and_analysis(
         source,
         profile,
-        tcl_lsp_core::registry_for_dialect("tcl8.6"),
+        tcl_lsp_core::registry_for_dialect("tcl8.6").facts(),
         None,
         Some(&analysis),
     ));
@@ -195,7 +195,7 @@ fn original_oo_roles_keep_opaque_declarations_and_actual_calls_without_ui_maps()
     let tokens = decode_semantic(&full_with_cu_and_analysis(
         source,
         profile,
-        tcl_lsp_core::registry_for_dialect("tcl8.6"),
+        tcl_lsp_core::registry_for_dialect("tcl8.6").facts(),
         None,
         Some(&analysis),
     ));

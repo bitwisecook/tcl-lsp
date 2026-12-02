@@ -227,7 +227,7 @@ impl OriginalSourceTransitionSeed {
         path: usize,
         namespace: &SourceNamespaceKey,
     ) -> SourcePointGraphOutcome {
-        if self.origin != site.source || !self.matches_registry(context.commands()) {
+        if self.origin != site.source || !self.matches_registry(context.commands().facts()) {
             return SourcePointGraphOutcome::Unavailable;
         }
         let query = SourcePointQuery {
@@ -311,7 +311,7 @@ fn normal_source_variable_point_is_closed(
     native: &[NativeWord],
     origin: &Arc<tcl_names::origin::SourceOriginId>,
     operands: &crate::variable_bindings::OriginalVariableInvocation,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     canonical: &str,
 ) -> bool {
     let state = &point.state;
@@ -376,7 +376,7 @@ impl crate::command_binding::SourceCommandBindings {
         &self,
         native: &[NativeWord],
         facts: &tcl_registry::InvocationFacts,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         if !normal_source_variable_effects_bounded(facts)
             || !native.iter().all(|word| {
@@ -462,7 +462,7 @@ impl AdviceInvocationContext<'_> {
                 invocation.native,
                 self.origin,
                 operands,
-                self.context.commands(),
+                self.context.commands().facts(),
                 &facts.canonical_command,
             ) {
                 return false;

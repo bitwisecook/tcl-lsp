@@ -21,7 +21,8 @@
 use super::sink_warnings::{original_scalar_reference_name, static_word_expr_value};
 use super::{LocalInstanceClasses, TaintColour, TaintCtx, TaintLattice, dialect_to_point};
 use tcl_dialect::model::SurfaceQuery;
-use tcl_registry::{CommandRegistry, TaintColourAtom, Traits};
+use tcl_registry::facts::FactView;
+use tcl_registry::{TaintColourAtom, Traits};
 use tcl_source::words::WordExpr;
 
 // Source-command classification
@@ -42,7 +43,7 @@ use tcl_source::words::WordExpr;
 /// path/IP/port/FQDN getters propagate their option-injection-safe
 /// colours.
 pub(super) fn source_colour(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     args: &[&str],
     dialect: Option<&'static tcl_dialect::DialectProfile>,
@@ -77,10 +78,11 @@ pub(super) fn instance_source_colour(
 ) -> Option<TaintLattice> {
     let class = unique_instance_class(receiver, instance.0, instance.1)?;
     let context = metadata?.source_analysis_input()?.context_registry();
-    let spec = context.commands().get(class)?;
+    let spec = context.commands().facts().get(class)?;
     let words = tcl_registry::InvocationWords::literals(command, args);
     let invocation = context
         .commands()
+        .facts()
         .resolve_structured_instance_invocation_for_descriptor_in_context(spec, words, &context)
         .ok()
         .flatten()?;
@@ -104,7 +106,7 @@ pub(super) fn instance_source_colour(
 /// a security fact, so guessing a method from a widened object flow would turn
 /// an unrelated dynamic object call into a false positive.
 fn instance_taint_source_colour(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     args: &[&str],
     dialect: Option<SurfaceQuery<'_>>,
@@ -258,7 +260,7 @@ pub(super) fn compiler_colour(c: TaintColour) -> tcl_registry::TaintColour {
 /// a property of the mapping it was given) colours only the calls that satisfy
 /// it.
 pub(super) fn transform_colour(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     command: &str,
     args: &[&str],
 ) -> Option<TaintColour> {

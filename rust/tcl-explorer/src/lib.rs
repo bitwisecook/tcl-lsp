@@ -270,7 +270,7 @@ fn run_pipeline_with_inputs(
     let declared =
         tcl_compiler::analyser::utils::document_declared_surface(source, None, profile.name);
     let options = tcl_compiler::compilation_unit::UnitBuildOptions {
-        registry,
+        registry: registry.facts(),
         defer_top_level: false,
         config: lexer_config,
         dialect: Some(profile),
@@ -281,13 +281,13 @@ fn run_pipeline_with_inputs(
         Some(input) => CompilationUnit::build_with_analysis_input(source, options, None, input),
         None => CompilationUnit::build_with_options(source, options),
     }
-    .with_interprocedural(registry, Some(profile))
-    .with_retained_memory_ssa(registry)
+    .with_interprocedural(registry.facts(), Some(profile))
+    .with_retained_memory_ssa(registry.facts())
     // The ordinary compiler path builds world SSA only when interactive
     // GVN can consume it. Explorer is an explicit inspection surface, so
     // it asks for the complete source-faithful sidecar and displays typed
     // declines rather than silently presenting an empty graph.
-    .with_retained_deep_semantic_analysis(registry);
+    .with_retained_deep_semantic_analysis(registry.facts());
 
     ExplorerResult {
         source: source.to_owned(),

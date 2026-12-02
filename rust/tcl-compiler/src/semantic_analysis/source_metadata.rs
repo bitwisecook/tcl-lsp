@@ -19,8 +19,9 @@
 //! Conditional source metadata, independently of entered invocation facts.
 
 use std::sync::Arc;
+use tcl_registry::facts::FactView;
 
-use tcl_registry::{ArgRole, CanonicalCommandDescriptorKey, CommandRegistry, InvocationFacts};
+use tcl_registry::{ArgRole, CanonicalCommandDescriptorKey, InvocationFacts};
 
 use crate::analyser::ResolvedAnalysisInput;
 use crate::ir::{CommandTokens, Script};
@@ -45,7 +46,7 @@ impl ConditionalSourceMetadata {
     }
 
     pub(super) fn build(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
         script: &Script,
     ) -> Self {
@@ -135,7 +136,7 @@ pub struct ConditionalSourceInvocationMetadata {
 
 impl ConditionalSourceInvocationMetadata {
     fn capture(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         input: &ResolvedAnalysisInput,
         span: tcl_lexer::Span,
         tokens: &CommandTokens,

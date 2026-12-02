@@ -23,12 +23,12 @@ use crate::compilation_unit::FunctionUnit;
 use crate::ir::Statement;
 use crate::value_shapes::parse_command_substitution_with_config;
 use tcl_core_types::BodyFrameId;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 pub(super) fn harvest_unit(
     fu: &FunctionUnit,
     frame: Option<BodyFrameId>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     sink: &mut FactSink,
 ) {
     // Syntactic constructor assignments (`set VAR [Class new|create …]`) and
@@ -87,7 +87,7 @@ pub(super) fn harvest_unit(
 pub(super) fn harvest_script_factories(
     script: &crate::ir::Script,
     owner: Option<BodyFrameId>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     sink: &mut FactSink,
 ) {
     let mut pending = vec![script];
@@ -104,7 +104,7 @@ pub(super) fn harvest_script_factories(
 fn harvest_source_command_candidates(
     tokens: &crate::ir::CommandTokens,
     owner: Option<BodyFrameId>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     sink: &mut FactSink,
 ) {
     for assignment in source_assignment_candidates(registry, sink.metadata_context, tokens) {
@@ -129,7 +129,7 @@ fn harvest_source_command_candidates(
 }
 
 pub(super) fn source_assignment_candidates(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     tokens: &crate::ir::CommandTokens,
 ) -> Vec<crate::registry_invocation::AdvisoryValueAssignment> {
@@ -156,7 +156,7 @@ pub(super) fn source_assignment_candidates(
 }
 
 fn source_object_factory_candidates(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     tokens: &crate::ir::CommandTokens,
 ) -> Vec<crate::registry_invocation::AdvisoryObjectFactory> {
@@ -182,7 +182,7 @@ fn source_object_factory_candidates(
 /// Query original normal metadata only under its supplied source generation.
 /// Independent construction-result receipts remain separate from this query.
 fn source_normal_representation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     tokens: &crate::ir::CommandTokens,
 ) -> Option<crate::registry_invocation::NormalRepresentationInvocation> {
@@ -199,7 +199,7 @@ fn source_normal_representation(
 /// [`CommandRegistry::object_class`] strips it as [`CommandRegistry::get`] does.
 pub(super) fn constructor_class(
     value: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     parent: Option<&crate::ir::CommandTokens>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     source_analysis: Option<&crate::analyser::AnalysisResult>,
@@ -224,7 +224,7 @@ pub(super) fn constructor_class(
 pub(super) fn sole_substitution_tokens(
     word: &tcl_source::words::WordExpr,
     parent: &crate::ir::CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<crate::ir::CommandTokens> {
     word.sole_command_substitution()?;
     let mut commands = crate::value_shapes::command_substitution_tokens(
@@ -237,7 +237,7 @@ pub(super) fn sole_substitution_tokens(
 
 pub(super) fn constructor_class_candidate(
     tokens: &crate::ir::CommandTokens,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     source_analysis: Option<&crate::analyser::AnalysisResult>,
 ) -> Option<String> {
@@ -339,7 +339,7 @@ pub(super) fn original_logical_constructor_class(
 /// walk that would have run anyway; a false "no" would drop a binding, so a
 /// head this cannot read as a bareword (a braced, quoted, substituted, or
 /// expanded head) answers "yes".
-pub(super) fn may_be_constructor_word(word: &str, registry: &CommandRegistry) -> bool {
+pub(super) fn may_be_constructor_word(word: &str, registry: FactView<'_>) -> bool {
     let trimmed = word.trim();
     if !trimmed.starts_with('[') {
         return false;

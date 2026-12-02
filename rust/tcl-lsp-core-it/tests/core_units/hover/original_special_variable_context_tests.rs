@@ -231,7 +231,7 @@ fn original_special_hover_keeps_authored_registry_shadow_rows_and_array_key_avai
         driver.clone(),
         input.lexer_config(),
     ));
-    assert!(hover(source, 0, 8, &withdrawn, Some(&registry)).is_none());
+    assert!(hover(source, 0, 8, &withdrawn, Some(registry.facts())).is_none());
 
     let source = "puts $tcl_platform(os)";
     for (provider, has_pointer_size) in [("tcl8.4", false), ("tcl9.1", true)] {

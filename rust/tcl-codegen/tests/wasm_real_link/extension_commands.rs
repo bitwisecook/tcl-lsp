@@ -124,8 +124,12 @@ fn run_real_link_with_extension(
     register: bool,
 ) -> String {
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(program, &registry, false, "tcl9.0");
-    let mut output = compile_wasm(&unit, &registry, WasmCompileOptions::runtime_linked());
+    let unit = CompilationUnit::build_for_dialect(program, registry.facts(), false, "tcl9.0");
+    let mut output = compile_wasm(
+        &unit,
+        registry.facts(),
+        WasmCompileOptions::runtime_linked(),
+    );
     assert!(
         matches!(output.plan, WasmCodegenPlan::GenericInvoke { .. }),
         "a literal command should select the canonical generic argv, got {:?}",

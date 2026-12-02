@@ -698,7 +698,7 @@ pub fn core_report(row: &Row) -> (String, Report) {
             source: &analysis_text,
             file_path: None,
             dialect,
-            registry,
+            registry: registry.facts(),
             pack_overlay: 0,
             external_call_sites: None,
             script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
@@ -707,7 +707,7 @@ pub fn core_report(row: &Row) -> (String, Report) {
     );
     let mut produced = standalone.produced;
     produced.extend(
-        optimise_with_dialect(&analysis_text, registry, Some(dialect))
+        optimise_with_dialect(&analysis_text, registry.facts(), Some(dialect))
             .into_iter()
             .map(Finding::from),
     );

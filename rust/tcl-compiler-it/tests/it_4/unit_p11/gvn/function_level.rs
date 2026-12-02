@@ -29,7 +29,7 @@ fn function_level_gvn_proves_llength_dispatch_and_reports_o105() {
     let registry = release_registry("tcl8.6");
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
         "llength {a b}\nllength {a b}",
-        &registry,
+        registry.facts(),
         false,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -37,7 +37,7 @@ fn function_level_gvn_proves_llength_dispatch_and_reports_o105() {
 
     assert!(
         !find_redundancies(
-            &registry,
+            registry.facts(),
             &function.cfg,
             &function.ssa,
             Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile())
@@ -46,7 +46,7 @@ fn function_level_gvn_proves_llength_dispatch_and_reports_o105() {
         "the legacy classifier recognises the registry pure trait"
     );
     let semantic = find_redundancies_for_function(
-        &registry,
+        registry.facts(),
         function,
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
     );
@@ -64,12 +64,12 @@ fn function_level_gvn_declines_without_a_selected_semantic_dialect() {
     let registry = CommandRegistry::build_default();
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "llength {a b}\nllength {a b}",
-        &registry,
+        registry.facts(),
         false,
     );
     let function = &cu.top_level;
-    let legacy = find_redundancies(&registry, &function.cfg, &function.ssa, None);
-    let sidecar = find_redundancies_for_function(&registry, function, None);
+    let legacy = find_redundancies(registry.facts(), &function.cfg, &function.ssa, None);
+    let sidecar = find_redundancies_for_function(registry.facts(), function, None);
     assert_ne!(legacy, [] as [tcl_compiler::gvn::RedundantComputation; 0]);
     assert_eq!(
         sidecar.len(),
@@ -84,14 +84,14 @@ fn function_level_gvn_maps_calls_inside_a_structured_conditional_body() {
     let registry = CommandRegistry::build_default();
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
         "if {$flag} {\nllength {a b}\nllength {a b}\n}",
-        &registry,
+        registry.facts(),
         false,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
     let function = &cu.top_level;
     assert!(
         !find_redundancies(
-            &registry,
+            registry.facts(),
             &function.cfg,
             &function.ssa,
             Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile())
@@ -101,7 +101,7 @@ fn function_level_gvn_maps_calls_inside_a_structured_conditional_body() {
     );
     assert!(
         !find_redundancies_for_function(
-            &registry,
+            registry.facts(),
             function,
             Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile())
         )
@@ -130,7 +130,7 @@ fn function_level_gvn_proves_exact_mapped_closed_pure_call() {
     });
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
         "test::pure_cse value\ntest::pure_cse value",
-        &registry,
+        registry.facts(),
         false,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -140,7 +140,7 @@ fn function_level_gvn_proves_exact_mapped_closed_pure_call() {
     ));
     assert_eq!(
         find_redundancies_for_function(
-            &registry,
+            registry.facts(),
             &cu.top_level,
             Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile())
         )
@@ -161,13 +161,13 @@ fn function_level_gvn_proves_other_stable_commands() {
     ] {
         let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
             source,
-            &registry,
+            registry.facts(),
             false,
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         );
         assert_eq!(
             find_redundancies_for_function(
-                &registry,
+                registry.facts(),
                 &cu.top_level,
                 Some(
                     tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile()
@@ -194,7 +194,7 @@ fn live_execution_trace_keeps_o105_suppressed() {
                       llength {a b}";
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
         source,
-        &registry,
+        registry.facts(),
         false,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
@@ -209,7 +209,7 @@ fn live_execution_trace_keeps_o105_suppressed() {
     );
     assert_eq!(
         find_redundancies_for_function(
-            &registry,
+            registry.facts(),
             &cu.top_level,
             Some(tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile())
         )
@@ -221,13 +221,13 @@ fn live_execution_trace_keeps_o105_suppressed() {
     // Control: with the registration removed, the same two calls report.
     let untraced = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
         "llength {a b}\nllength {a b}",
-        &registry,
+        registry.facts(),
         false,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
     assert_eq!(
         find_redundancies_for_function(
-            &registry,
+            registry.facts(),
             &untraced.top_level,
             Some(tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile())
         )
@@ -255,14 +255,14 @@ fn function_level_gvn_declines_volatile_result_despite_closed_effects() {
     });
     let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
         "test::volatile_cse\ntest::volatile_cse",
-        &registry,
+        registry.facts(),
         false,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
     );
 
     assert_eq!(
         find_redundancies_for_function(
-            &registry,
+            registry.facts(),
             &cu.top_level,
             Some(tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile())
         )
@@ -282,13 +282,13 @@ fn function_level_gvn_declines_clock_seconds_and_versioned_clock_context() {
     ] {
         let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
             source,
-            &registry,
+            registry.facts(),
             false,
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         );
         assert_eq!(
             find_redundancies_for_function(
-                &registry,
+                registry.facts(),
                 &cu.top_level,
                 Some(
                     tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile()

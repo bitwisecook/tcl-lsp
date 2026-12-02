@@ -26,7 +26,7 @@ use tcl_compiler::Statement;
 
 /// The names that get a phi in each block of `func`'s SSA.
 fn phi_names(func: &tcl_compiler::cfg::Function) -> HashMap<BlockId, Vec<String>> {
-    let ssa = build_ssa(func, &CommandRegistry::build_default());
+    let ssa = build_ssa(func, CommandRegistry::build_default().facts());
     ssa.blocks
         .iter()
         .map(|(&block, data)| {

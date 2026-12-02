@@ -38,7 +38,7 @@ fn switch_exact() {
         "set x a\nswitch $x { a {puts a} b {puts b} }",
         "set x a\nswitch $x a {puts a} b {puts b}",
     ] {
-        let m = lower_to_ir(src, &reg());
+        let m = lower_to_ir(src, reg().facts());
         assert!(
             matches!(
                 &m.top_level.statements[1],
@@ -54,7 +54,10 @@ fn switch_single_braced_body_is_lowered() {
     crate::install_surfaces();
     // The single-braced arm form `switch $x { a {body} … }` must lower
     // each arm body into real IR statements, not an empty Script.
-    let m = lower_to_ir("set x a\nswitch $x { a {puts hi} b {set y 1} }", &reg());
+    let m = lower_to_ir(
+        "set x a\nswitch $x { a {puts hi} b {set y 1} }",
+        reg().facts(),
+    );
     let Statement::Switch { arms, .. } = &m.top_level.statements[1] else {
         panic!("expected Switch");
     };
@@ -81,7 +84,7 @@ fn switch_substituted_arm_body_barriers() {
         "switch $x a \"puts $x\"",
         "switch $x a {puts a} b $other",
     ] {
-        let m = lower_to_ir(src, &reg());
+        let m = lower_to_ir(src, reg().facts());
         super::super::tests::assert_runtime_opaque_call(
             &m.top_level.statements[0],
             &reg(),
@@ -99,7 +102,7 @@ fn switch_static_arm_body_still_lowers() {
         "set x a\nswitch $x a {puts a} b {puts b}",
         "set x a\nswitch $x a - b {puts b}",
     ] {
-        let m = lower_to_ir(src, &reg());
+        let m = lower_to_ir(src, reg().facts());
         assert!(
             matches!(&m.top_level.statements[1], Statement::Switch { .. }),
             "expected structured Switch for {src:?}, got {:?}",
@@ -121,7 +124,7 @@ fn case_lowers_as_an_opaque_glob_selection() {
         "case abc in {a* {puts A} default {puts D}}",
         "case abc {a* {puts A} default {puts D}}",
     ] {
-        let m = lower_to_ir(src, &reg());
+        let m = lower_to_ir(src, reg().facts());
         let Statement::Switch {
             subject,
             arms,
@@ -163,7 +166,7 @@ fn case_clauses_the_arm_cannot_hold_are_barriers() {
         "case abc in default {puts D} a* {puts A}",
         "case abc $w a* {puts A}",
     ] {
-        let m = lower_to_ir(src, &reg());
+        let m = lower_to_ir(src, reg().facts());
         assert!(
             matches!(&m.top_level.statements[0], Statement::Barrier { .. }),
             "expected a barrier for {src:?}, got {:?}",
@@ -180,7 +183,7 @@ fn case_does_not_lower_under_9() {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let m = tcl_compiler::lowering::lower_to_ir_with_dialect(
         "case abc in a* {puts A}",
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::default(),
         Some(profile),
     );
@@ -199,7 +202,7 @@ fn a_switch_records_how_each_word_was_delimited() {
     crate::install_surfaces();
     let m = lower_to_ir(
         "set x a\nswitch -glob -- $x a \"-\" b - c {-} d {puts d}",
-        &reg(),
+        reg().facts(),
     );
     let Statement::Switch {
         raw_args,
@@ -228,7 +231,10 @@ fn a_switch_records_how_each_word_was_delimited() {
 #[test]
 fn switch_braced_block_sets_patterns_braced_true() {
     crate::install_surfaces();
-    let m = lower_to_ir("set x a\nswitch $x { a {puts hi} b {set y 1} }", &reg());
+    let m = lower_to_ir(
+        "set x a\nswitch $x { a {puts hi} b {set y 1} }",
+        reg().facts(),
+    );
     let Statement::Switch {
         patterns_braced, ..
     } = &m.top_level.statements[1]
@@ -246,7 +252,7 @@ fn switch_separate_words_sets_patterns_braced_false() {
     crate::install_surfaces();
     // `switch $s a {body1} b {body2}` — patterns are separate words
     // that substitute at runtime, so patterns_braced must be false.
-    let m = lower_to_ir("set x a\nswitch $x a {puts hi} b {set y 1}", &reg());
+    let m = lower_to_ir("set x a\nswitch $x a {puts hi} b {set y 1}", reg().facts());
     let Statement::Switch {
         patterns_braced, ..
     } = &m.top_level.statements[1]
@@ -262,7 +268,7 @@ fn switch_separate_words_sets_patterns_braced_false() {
 #[test]
 fn try_with_finally() {
     crate::install_surfaces();
-    let m = lower_to_ir("try {error oops} finally {cleanup}", &reg());
+    let m = lower_to_ir("try {error oops} finally {cleanup}", reg().facts());
     assert!(matches!(
         &m.top_level.statements[0],
         Statement::Try {
@@ -275,7 +281,10 @@ fn try_with_finally() {
 #[test]
 fn try_with_handler() {
     crate::install_surfaces();
-    let m = lower_to_ir("try {error oops} on error {e opts} {puts $e}", &reg());
+    let m = lower_to_ir(
+        "try {error oops} on error {e opts} {puts $e}",
+        reg().facts(),
+    );
     if let Statement::Try { handlers, .. } = &m.top_level.statements[0] {
         assert_eq!(handlers.len(), 1);
         assert_eq!(handlers[0].kind, HandlerMatch::CompletionCode);
@@ -298,7 +307,7 @@ fn try_trap_pattern_projection_preserves_tcl_word_literalness() {
             trap $pattern {m o} {} \
             trap "A $pattern" {m o} {} \
             trap [list A B] {m o} {}"#;
-    let module = lower_to_ir(source, &reg());
+    let module = lower_to_ir(source, reg().facts());
     let Statement::Try { handlers, .. } = &module.top_level.statements[0] else {
         panic!("expected structured try");
     };
@@ -334,7 +343,7 @@ fn try_trap_pattern_projection_uses_the_release_escape_grammar() {
     let pattern = |dialect| {
         let module = tcl_compiler::lowering::lower_to_ir_with_config(
             source,
-            &reg(),
+            reg().facts(),
             tcl_lexer::LexerConfig::for_dialect(dialect),
         );
         let Statement::Try { handlers, .. } = &module.top_level.statements[0] else {
@@ -355,7 +364,7 @@ fn try_dash_handler_body_is_fallthrough() {
     // command. It must lower to a fallthrough handler with an empty body.
     let m = lower_to_ir(
         "try {set x 1} on ok result - trap NONE result {return 0} on error msg {return 1}",
-        &reg(),
+        reg().facts(),
     );
     let Statement::Try { handlers, .. } = &m.top_level.statements[0] else {
         panic!("expected Try");
@@ -388,7 +397,10 @@ fn try_braced_dash_handler_body_is_fallthrough() {
     crate::install_surfaces();
     // Per Tcl's `TclNRTryObjCmd`, a body of `{-}` evaluates to the string
     // `-` and is equally a fallthrough marker.
-    let m = lower_to_ir("try {set x 1} on ok a {-} trap NONE b {return $b}", &reg());
+    let m = lower_to_ir(
+        "try {set x 1} on ok a {-} trap NONE b {return $b}",
+        reg().facts(),
+    );
     let Statement::Try { handlers, .. } = &m.top_level.statements[0] else {
         panic!("expected Try");
     };
@@ -405,7 +417,7 @@ fn try_consecutive_dash_handlers_are_fallthrough() {
     // Several `-` handlers in a row all share the final body.
     let m = lower_to_ir(
         "try {set x 1} on ok a - on return b - trap NONE c {return $c}",
-        &reg(),
+        reg().facts(),
     );
     let Statement::Try { handlers, .. } = &m.top_level.statements[0] else {
         panic!("expected Try");
@@ -418,7 +430,10 @@ fn try_consecutive_dash_handlers_are_fallthrough() {
 fn try_empty_brace_handler_body_is_not_fallthrough() {
     crate::install_surfaces();
     // A genuinely empty `{}` body is valid and distinct from `-`.
-    let m = lower_to_ir("try {set x 1} on ok a {} on error b {return $b}", &reg());
+    let m = lower_to_ir(
+        "try {set x 1} on ok a {} on error b {return $b}",
+        reg().facts(),
+    );
     let Statement::Try { handlers, .. } = &m.top_level.statements[0] else {
         panic!("expected Try");
     };
@@ -431,7 +446,7 @@ fn try_quoted_dash_handler_body_is_fallthrough() {
     // A quoted `"-"` evaluates to the string `-`, like the bare/braced forms.
     let m = lower_to_ir(
         "try {set x 1} on ok a \"-\" trap NONE b {return $b}",
-        &reg(),
+        reg().facts(),
     );
     let Statement::Try { handlers, .. } = &m.top_level.statements[0] else {
         panic!("expected Try");
@@ -454,7 +469,7 @@ fn try_backslash_escaped_dash_handler_body_is_fallthrough() {
         "try {set x 1} on ok a \\x2d trap NONE b {return $b}",
         "try {set x 1} on ok a \"\\-\" trap NONE b {return $b}",
     ] {
-        let m = lower_to_ir(src, &reg());
+        let m = lower_to_ir(src, reg().facts());
         let Statement::Try { handlers, .. } = &m.top_level.statements[0] else {
             panic!("expected Try for {src:?}");
         };
@@ -474,7 +489,7 @@ fn try_braced_escaped_dash_handler_body_is_not_fallthrough() {
     // two-char string `\-`, which is *not* the `-` fallthrough marker.
     let m = lower_to_ir(
         "try {set x 1} on ok a {\\-} trap NONE b {return $b}",
-        &reg(),
+        reg().facts(),
     );
     let Statement::Try { handlers, .. } = &m.top_level.statements[0] else {
         panic!("expected Try");
@@ -488,7 +503,7 @@ fn try_braced_escaped_dash_handler_body_is_not_fallthrough() {
 #[test]
 fn catch_with_vars() {
     crate::install_surfaces();
-    let m = lower_to_ir("catch {expr 1/0} result opts", &reg());
+    let m = lower_to_ir("catch {expr 1/0} result opts", reg().facts());
     if let Statement::Catch {
         result_var,
         options_var,
@@ -510,7 +525,7 @@ fn catch_preserves_command_tokens() {
     // (`emit_opaque_catch`) can preserve the brace-vs-bare
     // shape of the body word when reconstructing the script
     // for the runtime's eval-fallback.
-    let m = lower_to_ir("catch {set x 1} result", &reg());
+    let m = lower_to_ir("catch {set x 1} result", reg().facts());
     if let Statement::Catch { tokens, .. } = &m.top_level.statements[0] {
         let tokens = tokens.as_ref().expect("tokens populated");
         // 3 words: ``catch`` + ``{set x 1}`` + ``result``.
@@ -527,7 +542,7 @@ fn catch_dollar_var_body_falls_through_to_barrier() {
     // brace-literal `Str` token.  The lowering must treat it
     // as a dynamic body and emit a Barrier so the runtime
     // ``eval_catch`` evaluates the substituted value.
-    let m = lower_to_ir("set cmd [gets stdin]\ncatch $cmd res", &reg());
+    let m = lower_to_ir("set cmd [gets stdin]\ncatch $cmd res", reg().facts());
     assert!(matches!(
         &m.top_level.statements[1],
         Statement::Barrier { reason, .. } if reason == "catch with dynamic body"
@@ -539,14 +554,14 @@ fn catch_bracket_command_body_falls_through_to_barrier() {
     crate::install_surfaces();
     // ``catch [build] res`` — single-token but command-subst,
     // not brace-literal.  Must hit the Barrier path.
-    let m = lower_to_ir("catch [build] res", &reg());
+    let m = lower_to_ir("catch [build] res", reg().facts());
     super::super::tests::assert_runtime_opaque_call(&m.top_level.statements[0], &reg(), "catch");
 }
 
 #[test]
 fn dict_set() {
     crate::install_surfaces();
-    let m = lower_to_ir("dict set d key value", &reg());
+    let m = lower_to_ir("dict set d key value", reg().facts());
     assert!(matches!(
         &m.top_level.statements[0],
         Statement::Call { command, defs, .. }
@@ -557,7 +572,7 @@ fn dict_set() {
 #[test]
 fn dict_for() {
     crate::install_surfaces();
-    let m = lower_to_ir("dict for {k v} {a 1} {puts $k}", &reg());
+    let m = lower_to_ir("dict for {k v} {a 1} {puts $k}", reg().facts());
     assert!(matches!(
         &m.top_level.statements[0],
         Statement::Foreach {
@@ -578,7 +593,7 @@ fn dict_for() {
 #[test]
 fn while_dollar_var_body_falls_through_to_barrier() {
     crate::install_surfaces();
-    let m = lower_to_ir("set body [gets stdin]\nwhile {1} $body", &reg());
+    let m = lower_to_ir("set body [gets stdin]\nwhile {1} $body", reg().facts());
     assert!(matches!(
         &m.top_level.statements[1],
         Statement::Barrier { reason, .. } if reason == "while with dynamic arguments"
@@ -588,7 +603,7 @@ fn while_dollar_var_body_falls_through_to_barrier() {
 #[test]
 fn for_dollar_var_body_falls_through_to_barrier() {
     crate::install_surfaces();
-    let m = lower_to_ir("set body [gets stdin]\nfor {} {1} {} $body", &reg());
+    let m = lower_to_ir("set body [gets stdin]\nfor {} {1} {} $body", reg().facts());
     assert!(matches!(
         &m.top_level.statements[1],
         Statement::Barrier { reason, .. } if reason == "for with dynamic arguments"
@@ -600,7 +615,7 @@ fn foreach_dollar_var_body_falls_through_to_barrier() {
     crate::install_surfaces();
     let m = lower_to_ir(
         "set l [gets stdin]\nset body [gets stdin]\nforeach x $l $body",
-        &reg(),
+        reg().facts(),
     );
     assert!(matches!(
         &m.top_level.statements[2],
@@ -611,7 +626,7 @@ fn foreach_dollar_var_body_falls_through_to_barrier() {
 #[test]
 fn try_dollar_var_body_falls_through_to_barrier() {
     crate::install_surfaces();
-    let m = lower_to_ir("set body [gets stdin]\ntry $body", &reg());
+    let m = lower_to_ir("set body [gets stdin]\ntry $body", reg().facts());
     assert!(matches!(
         &m.top_level.statements[1],
         Statement::Barrier { reason, .. } if reason == "try with dynamic body"
@@ -629,7 +644,7 @@ fn try_dollar_var_body_falls_through_to_barrier() {
 #[test]
 fn try_dollar_var_finally_body_falls_through_to_barrier() {
     crate::install_surfaces();
-    let m = lower_to_ir("set body [gets stdin]\ntry {} finally $body", &reg());
+    let m = lower_to_ir("set body [gets stdin]\ntry {} finally $body", reg().facts());
     assert!(
         matches!(
             &m.top_level.statements[1],
@@ -649,7 +664,7 @@ fn try_dollar_var_handler_body_falls_through_to_barrier() {
         "try {error x} on error {} [subst $body]",
         "try {error x} on error {} $body finally {puts bye}",
     ] {
-        let m = lower_to_ir(src, &reg());
+        let m = lower_to_ir(src, reg().facts());
         assert!(
             matches!(
                 &m.top_level.statements[0],
@@ -672,7 +687,7 @@ fn try_static_finally_and_handler_bodies_still_lower() {
         // The `-` fallthrough marker is not a body and keeps its own path.
         "try {set x 1} on ok a - trap NONE b {return $b}",
     ] {
-        let m = lower_to_ir(src, &reg());
+        let m = lower_to_ir(src, reg().facts());
         assert!(
             matches!(&m.top_level.statements[0], Statement::Try { .. }),
             "expected a structured Try for {src:?}, got {:?}",
@@ -684,7 +699,10 @@ fn try_static_finally_and_handler_bodies_still_lower() {
 #[test]
 fn dict_for_dollar_var_body_falls_through_to_barrier() {
     crate::install_surfaces();
-    let m = lower_to_ir("set body [gets stdin]\ndict for {k v} {a 1} $body", &reg());
+    let m = lower_to_ir(
+        "set body [gets stdin]\ndict for {k v} {a 1} $body",
+        reg().facts(),
+    );
     assert!(matches!(
         &m.top_level.statements[1],
         Statement::Barrier { reason, .. } if reason == "dict for with dynamic body"
@@ -698,7 +716,7 @@ fn dict_for_dollar_var_body_falls_through_to_barrier() {
 
 /// Loop-variable names of the single-iterator `foreach` at statement 0.
 fn foreach_vars(src: &str) -> Vec<String> {
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     let Statement::Foreach { iterators, .. } = &m.top_level.statements[0] else {
         panic!("expected Foreach for {src:?}, got {:?}", m.top_level);
     };
@@ -761,7 +779,7 @@ fn malformed_var_list_falls_through_to_barrier() {
             "try with malformed handler variable list",
         ),
     ] {
-        let m = lower_to_ir(src, &reg());
+        let m = lower_to_ir(src, reg().facts());
         assert!(
             matches!(&m.top_level.statements[0], Statement::Barrier { reason, .. } if reason == expected),
             "expected {expected:?} barrier for {src:?}, got {:?}",

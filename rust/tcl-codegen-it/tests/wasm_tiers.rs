@@ -377,7 +377,11 @@ fn compile(sample: &Sample, plan: Plan) -> WasmModule {
     // These are executable whole-program plans, not readonly source inventories.
     // Keep the actual entry issuer alive through this same compile.
     let fixture = native_whole_program_fixture(&source);
-    let output = compile_wasm(&fixture.unit, fixture.context.commands(), plan.options());
+    let output = compile_wasm(
+        &fixture.unit,
+        fixture.context.commands().facts(),
+        plan.options(),
+    );
     trace_native_report(sample, plan, &output);
     output.module
 }
@@ -712,7 +716,7 @@ fn a_failed_native_add_names_every_rejected_premise() {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let unit = CompilationUnit::build_for_dialect(PROGRAM, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(PROGRAM, registry.facts(), false, "tcl9.0");
 
     let mut requested = SemanticOptimisationConfig::new();
     for pass in [
@@ -732,7 +736,7 @@ fn a_failed_native_add_names_every_rejected_premise() {
     let native_fixture = native_whole_program_fixture(PROGRAM);
     let selected = compile_wasm(
         &native_fixture.unit,
-        native_fixture.context.commands(),
+        native_fixture.context.commands().facts(),
         sealed,
     )
     .plan;
@@ -755,7 +759,7 @@ fn a_failed_native_add_names_every_rejected_premise() {
     partial.disable(SemanticOptimisationPassId::DirectProc);
     partial.disable(SemanticOptimisationPassId::NativeInteger);
     let hosted = WasmCompileOptions::hosted().with_semantic_optimisations(partial);
-    let plan = compile_wasm(&unit, &registry, hosted).plan;
+    let plan = compile_wasm(&unit, registry.facts(), hosted).plan;
     assert!(!matches!(plan, WasmCodegenPlan::NativeI64Add { .. }));
     let rejected: Vec<_> = plan
         .native_declines()

@@ -30,14 +30,14 @@ use super::namespace_transitions::apply_namespace_transition;
 use super::{ResolvedBindingInvocation, recovered_procedure_source};
 use crate::ir::{Module, Statement};
 use std::sync::Arc;
+use tcl_registry::facts::FactView;
 use tcl_registry::{
-    CommandBindingDefinitionKind, CommandBindingTransition, CommandRegistry, StateTransition,
-    StateTransitionDomain,
+    CommandBindingDefinitionKind, CommandBindingTransition, StateTransition, StateTransitionDomain,
 };
 
 fn invocation_transition_inputs(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &ModuleCommandBindings,
     command_namespace: &(impl NamespaceKeyQuery + ?Sized),
     source_order_mode: bool,
@@ -115,7 +115,7 @@ fn names_a_declared_command(
 
 pub(in super::super) fn apply_may_invocation_transitions(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: &mut ModuleCommandBindings,
     observed: &mut Option<ModuleCommandBindings>,
     command_namespace: &(impl NamespaceKeyQuery + ?Sized),
@@ -234,7 +234,7 @@ pub(in super::super) fn apply_may_invocation_transitions(
 
 fn apply_possible_invocation_body(
     invocation: &ResolvedBindingInvocation,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     alternative: &mut ModuleCommandBindings,
     observed: &mut Option<ModuleCommandBindings>,
     execution_namespace: &crate::ir_helpers::ExecutionNamespace,

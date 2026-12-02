@@ -113,7 +113,7 @@ fn native_parent_store_uses_the_actual_pack_implementation_normal_outcome() {
             ));
         }
         let source = format!("proc ::p {{}} {{set known [{call}]; return $known}}\n");
-        let unit = CompilationUnit::build_for_dialect(&source, &registry, false, "tcl8.6");
+        let unit = CompilationUnit::build_for_dialect(&source, registry.facts(), false, "tcl8.6");
         let mut rows = unit
             .ir_module
             .procedures

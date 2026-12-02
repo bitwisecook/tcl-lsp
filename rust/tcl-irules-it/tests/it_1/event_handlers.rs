@@ -22,7 +22,7 @@ mod tests {
 
     fn extract(source: &str) -> Vec<IrulesEventHandler> {
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-        extract_irules_event_handlers(source, registry)
+        extract_irules_event_handlers(source, registry.facts())
     }
 
     #[test]
@@ -162,7 +162,7 @@ mod tests {
         crate::support::install_surfaces();
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
         let source = "when HTTP_REQUEST {}";
-        let context = OriginalIrulesSourceContext::capture(source, registry).unwrap();
+        let context = OriginalIrulesSourceContext::capture(source, registry.facts()).unwrap();
         assert_eq!(
             extract_original_irules_event_handlers("when HTTP_RESPONSE {}", &context),
             [] as [tcl_irules::IrulesEventHandler; 0]

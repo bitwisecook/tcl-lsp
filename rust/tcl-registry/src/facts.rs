@@ -31,6 +31,8 @@
 //! (rung 5), the native table (rung 3), then the host (rung 4), and
 //! otherwise the family's abstention.
 
+mod reads;
+
 use std::ops::Deref;
 
 use crate::CommandRegistry;
@@ -63,6 +65,12 @@ impl<'g> FactView<'g> {
     #[must_use]
     pub const fn over(registry: &'g CommandRegistry) -> Self {
         Self { registry }
+    }
+
+    /// The registry behind the view, for the core's own modules.
+    #[must_use]
+    pub(crate) const fn registry(self) -> &'g CommandRegistry {
+        self.registry
     }
 
     /// The command `name` resolves to under this view's selection, with its

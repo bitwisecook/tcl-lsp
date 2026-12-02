@@ -47,7 +47,7 @@ fn fixture() -> (ResolvedAnalysisInput, AnalysisResult, CompilationUnit) {
     let unit = CompilationUnit::build_with_analysis_input(
         SOURCE,
         UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config: input.lexer_config(),
             dialect: Some(input.unit_profile()),

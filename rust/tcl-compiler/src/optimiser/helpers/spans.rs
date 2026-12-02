@@ -342,7 +342,7 @@ pub fn original_statement_rewrite_span(
 pub fn original_statement_rewrite_span_in(
     source: &str,
     module: &crate::ir::Module,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     span: Span,
 ) -> Option<Span> {

@@ -35,7 +35,7 @@ pub(crate) fn original_vendor_registry_words(
     let image = shape.original_head().source_image().clone();
     let config = shape.original_head().lexer_config();
     if shape.context() != context.context()
-        || shape.registry() != &context.commands().snapshot().semantic_key()
+        || shape.registry() != &context.commands().facts().snapshot().semantic_key()
         || !metadata.matches_source(&image, config)
         || !metadata.catalogue().matches_invocation(tokens)
     {
@@ -105,7 +105,7 @@ pub(crate) fn original_vendor_registry_words(
         operands_preserve_source_lookup: false,
         image,
         config,
-        registry: context.commands().snapshot().semantic_key(),
+        registry: context.commands().facts().snapshot().semantic_key(),
         context: Some(context.context().clone()),
         definition_parent: None,
     })
@@ -270,7 +270,7 @@ impl OriginalRegistryWords {
             .dialect
             .map_or(invocation, |dialect| invocation.with_dialect(dialect));
         let selected = tcl_registry::model::assembly::resolve_invocation_words_in_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             invocation,
         )?;

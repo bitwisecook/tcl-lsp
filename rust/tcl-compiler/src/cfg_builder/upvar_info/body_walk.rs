@@ -28,13 +28,13 @@ use super::selected_frame_bodies::record_resolved_frame_body;
 use super::{FrameCommandContext, LogicalFrameScan, UpvarBindings, UpvarInfo};
 use crate::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
 use std::collections::BTreeSet;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
 
 pub(super) fn collect_upvar_targets_inner(
     body: &Script,
     params: &[String],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: Option<UpvarBindings<'_>>,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
 ) -> UpvarInfo {
@@ -46,7 +46,7 @@ pub(super) fn collect_upvar_targets_inner(
 pub(super) fn walk_script(
     script: &Script,
     params: &[String],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: Option<UpvarBindings<'_>>,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     info: &mut UpvarInfo,
@@ -75,7 +75,7 @@ pub(super) fn walk_script(
 fn record_original_child_frame_effects(
     tokens: &CommandTokens,
     params: &[String],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: UpvarBindings<'_>,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     info: &mut UpvarInfo,
@@ -163,7 +163,7 @@ fn walk_stmt(
     stmt: &Statement,
     tokens: Option<&CommandTokens>,
     params: &[String],
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     bindings: Option<UpvarBindings<'_>>,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     info: &mut UpvarInfo,

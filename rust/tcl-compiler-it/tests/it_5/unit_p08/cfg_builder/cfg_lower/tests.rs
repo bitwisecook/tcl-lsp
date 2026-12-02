@@ -33,7 +33,7 @@ fn build_cfg_function(
         name,
         script,
         inline_loops,
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         false,
     )
 }
@@ -298,18 +298,24 @@ fn dispatch_operands_built(
     let source = format!("set x [gets stdin]\n{source}");
     let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
         &source,
-        registry,
+        registry.facts(),
         LexerConfig::for_profile(registry.profile()),
         Some(profile),
     );
     let config = LexerConfig::for_profile(registry.profile());
     let cfg = if faithful {
         tcl_compiler::cfg_builder::build_cfg_with_registry_and_config(
-            &module, false, registry, config,
+            &module,
+            false,
+            registry.facts(),
+            config,
         )
     } else {
         tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
-            &module, false, registry, config,
+            &module,
+            false,
+            registry.facts(),
+            config,
         )
     };
     let func = cfg.top_level;
@@ -471,10 +477,15 @@ fn a_registry_with_no_profile_reads_no_release_for_the_option_scan() {
     let registry = CommandRegistry::build_default();
     let module = tcl_compiler::lowering::lower_to_ir(
         "set x [gets stdin]\nswitch $x {a {puts A}}",
-        &registry,
+        registry.facts(),
     );
-    let func =
-        build_cfg_function_for_registry("::test", &module.top_level, false, &registry, false);
+    let func = build_cfg_function_for_registry(
+        "::test",
+        &module.top_level,
+        false,
+        registry.facts(),
+        false,
+    );
     assert!(matches!(
         func.blocks[&func.entry].terminator,
         Some(Terminator::Branch { .. })

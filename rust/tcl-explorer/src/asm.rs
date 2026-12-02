@@ -76,12 +76,12 @@ pub fn serialise_asm(result: &ExplorerResult, li: &LineIndex, source: &str) -> V
     let codegen_cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(
         &result.unit.ir_module,
         false,
-        registry,
+        registry.facts(),
     );
     let Ok(module) = codegen_module_with_command_mutations(
         &codegen_cfg,
         &result.unit.ir_module,
-        registry,
+        registry.facts(),
         &result.unit.command_mutations,
     ) else {
         return Value::Null;

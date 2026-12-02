@@ -54,7 +54,7 @@ fn inventory_with_provider(
     let bindings = SourceCommandBindings::analyse_with_options(
         &source,
         config,
-        &registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: registry
                 .profile()

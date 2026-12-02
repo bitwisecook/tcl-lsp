@@ -242,7 +242,7 @@ fn generic_definition_child_source_words(
     // Registry source roles use the actual retained context's authoring realm;
     // this source-only facet must not manufacture a RuleLoader/runtime realm.
     let selected = tcl_registry::model::assembly::resolve_invocation_words_in_context(
-        context.commands(),
+        context.commands().facts(),
         Some(context.context()),
         invocation,
     )?;
@@ -279,7 +279,7 @@ fn generic_definition_child_source_words(
         operands_preserve_source_lookup: false,
         image,
         config,
-        registry: context.commands().snapshot().semantic_key(),
+        registry: context.commands().facts().snapshot().semantic_key(),
         context: Some(context.context().clone()),
         definition_parent: Some(std::sync::Arc::new(parent.clone())),
     })
@@ -598,6 +598,7 @@ fn original_definition_member_registry_words(
         .flatten()?;
     context
         .commands()
+        .facts()
         .authored_document_member_descriptor(grammar, name)?;
     original_source_schema_words(
         &tokens,
@@ -718,7 +719,7 @@ fn original_source_schema_words(
         operands_preserve_source_lookup: false,
         image,
         config,
-        registry: context.commands().snapshot().semantic_key(),
+        registry: context.commands().facts().snapshot().semantic_key(),
         context: Some(context.context().clone()),
         definition_parent: None,
     };

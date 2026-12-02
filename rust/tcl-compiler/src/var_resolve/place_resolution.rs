@@ -24,7 +24,7 @@ use super::{PossibleVariableAccessDomain, ResolveContext};
 use crate::naming::split_array_name;
 use tcl_names::place;
 use tcl_names::place::{CellOwner, Index, Place, PlaceKind};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Resolve an alias destination slot, whose namespace creation grammar never
 /// uses ordinary read fallback to a same-named global cell.
@@ -32,7 +32,7 @@ use tcl_registry::CommandRegistry;
 pub fn resolve_alias_destination_slot(
     reference: &str,
     ctx: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Place {
     let mut slot = ctx.clone();
     slot.raw_bindings = crate::raw_binding::RawBindingArena::default();
@@ -79,7 +79,7 @@ pub enum NamespaceAccessOrigin {
 pub fn literal_namespace_access_origin(
     reference: &str,
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operation: tcl_registry::TraceOperation,
 ) -> NamespaceAccessOrigin {
     let target = resolve_literal_access(reference, context, false, registry, operation);
@@ -114,7 +114,7 @@ pub fn literal_namespace_access_origin(
 pub fn possible_access_domain(
     reference: &str,
     context: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> PossibleVariableAccessDomain {
     if context
         .invocation_dialect
@@ -153,7 +153,7 @@ pub fn resolve_place(
     reference: &str,
     ctx: &ResolveContext,
     whole_array: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Place {
     resolve_place_value(reference, ctx, whole_array, registry, false, false)
 }
@@ -164,7 +164,7 @@ pub fn resolve_literal_place(
     reference: &str,
     ctx: &ResolveContext,
     whole_array: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Place {
     resolve_place_value(reference, ctx, whole_array, registry, true, true)
 }
@@ -177,7 +177,7 @@ pub fn resolve_target_access(
     reference: &str,
     braced: bool,
     ctx: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operation: tcl_registry::TraceOperation,
 ) -> Place {
     project_access(
@@ -191,7 +191,7 @@ pub(super) fn resolve_place_value(
     reference: &str,
     ctx: &ResolveContext,
     whole_array: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     literal_base: bool,
     literal_index: bool,
 ) -> Place {
@@ -270,7 +270,7 @@ pub fn resolve_access(
     reference: &str,
     ctx: &ResolveContext,
     whole_array: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operation: tcl_registry::TraceOperation,
 ) -> Place {
     let read = operation == tcl_registry::TraceOperation::Read;
@@ -288,7 +288,7 @@ pub fn resolve_access(
 pub fn resolve_substitution_access(
     spelling: &str,
     ctx: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operation: tcl_registry::TraceOperation,
 ) -> Place {
     let Some(config) = ctx.read_lexer_config(registry) else {
@@ -309,7 +309,7 @@ pub fn resolve_literal_access(
     reference: &str,
     ctx: &ResolveContext,
     whole_array: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operation: tcl_registry::TraceOperation,
 ) -> Place {
     project_access(
@@ -325,7 +325,7 @@ pub fn resolve_literal_access(
 pub fn resolve_array_element_root(
     root: &str,
     ctx: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operation: tcl_registry::TraceOperation,
 ) -> Place {
     let mut bound = bind_scalar(root, ctx, None, registry);
@@ -343,7 +343,7 @@ pub fn resolve_dict_path(
     root_ref: &str,
     keys: &[String],
     ctx: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Place {
     let (base, _) = split_array_name(root_ref);
     if base.is_empty() || has_subst(base) {

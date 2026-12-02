@@ -23,7 +23,7 @@
 //! rewrite, execution, cache entry or Native permission follows from it, and
 //! its holder decides which evaluator, if any, answers it.
 
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_runtime_api::closed_native_consumer::ClosedSourceRefusal;
 
 use crate::compilation_unit::CompilationUnit;
@@ -73,7 +73,7 @@ impl SelectedApplicationFold {
 /// Tcl execution point, and a module without retained source metadata.
 pub fn select_application_folds(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Result<Vec<SelectedApplicationFold>, ClosedSourceRefusal> {
     if source.len() > MAX_APPLICATION_SOURCE_BYTES {
@@ -190,7 +190,7 @@ impl ApplicationRewritePlan {
     /// candidate command outside the admitted inventory.
     pub fn new(
         source: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         profile: &'static tcl_dialect::DialectProfile,
         answers: &[(SelectedApplicationFold, String)],
     ) -> Result<Self, ClosedSourceRefusal> {
@@ -280,7 +280,7 @@ impl ApplicationRewritePlan {
     pub fn accepts(
         &self,
         text: &str,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Result<ApplicationText, ClosedSourceRefusal> {
         if registry.snapshot().semantic_key() != self.registry {
             return Err(ClosedSourceRefusal::Currency);
@@ -342,7 +342,7 @@ fn corresponding_commands(
 /// refused.
 fn candidate_inventory(
     text: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Result<(Vec<String>, Vec<String>), ClosedSourceRefusal> {
     use tcl_registry::hooks::LoweringHookId;
@@ -396,8 +396,8 @@ fn candidate_inventory(
         let spec = registry
             .get_for_surface(&name, Some(metadata.context().authoring_query()))
             .ok_or(ClosedSourceRefusal::Source)?;
-        if CommandRegistry::spec_may_have_arg_role(spec, ArgRole::Body)
-            || CommandRegistry::spec_may_have_arg_role(spec, ArgRole::CommandPrefix)
+        if tcl_registry::facts::FactView::spec_may_have_arg_role(spec, ArgRole::Body)
+            || tcl_registry::facts::FactView::spec_may_have_arg_role(spec, ArgRole::CommandPrefix)
             || !spec.command_prefixes.is_empty()
             || spec.command_prefix_resolver.is_some()
         {

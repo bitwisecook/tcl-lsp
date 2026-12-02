@@ -60,7 +60,7 @@ fn retained_script_metadata_keeps_actual_context_and_effective_ordinals() {
             .unwrap();
         assert_eq!(
             invocation.with_metadata_schema(
-                generation.commands(),
+                generation.commands().facts(),
                 generation.into(),
                 realm,
                 |selected| selected.authored_source_script_timing_at(argument)
@@ -70,9 +70,12 @@ fn retained_script_metadata_keeps_actual_context_and_effective_ordinals() {
         );
         assert!(
             invocation
-                .with_metadata_schema(generation.commands(), foreign.into(), realm, |selected| {
-                    selected.authored_source_script_timing_at(argument)
-                })
+                .with_metadata_schema(
+                    generation.commands().facts(),
+                    foreign.into(),
+                    realm,
+                    |selected| { selected.authored_source_script_timing_at(argument) }
+                )
                 .is_none()
         );
     }

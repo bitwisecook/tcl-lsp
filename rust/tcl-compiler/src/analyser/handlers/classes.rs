@@ -118,7 +118,7 @@ impl Analyser {
         let context = self.analysis_context();
         context
             .context()
-            .resolve_spec(context.commands(), cmd_name)?
+            .resolve_spec(context.commands().facts(), cmd_name)?
             .definition_body
     }
 
@@ -148,7 +148,11 @@ impl Analyser {
             for idx in tcl_registry::ArgRole::ALL
                 .iter()
                 .filter(|role| role.carries_script())
-                .flat_map(|&role| registry.arg_indices_for_role(seg.name(), &args, role))
+                .flat_map(|&role| {
+                    registry
+                        .facts()
+                        .arg_indices_for_role(seg.name(), &args, role)
+                })
             {
                 let (Some(word), Some(tok)) = (seg.args().get(idx), seg.argv.get(idx + 1)) else {
                     continue;

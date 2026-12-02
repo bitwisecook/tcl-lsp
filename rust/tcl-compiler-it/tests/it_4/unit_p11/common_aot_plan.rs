@@ -41,7 +41,12 @@ fn plan_in_environment(
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
     let unit = native_unit(source, std::sync::Arc::clone(&context));
-    CommonAotProofPlan::build_with_retained_metadata(&unit, context.commands(), config, environment)
+    CommonAotProofPlan::build_with_retained_metadata(
+        &unit,
+        context.commands().facts(),
+        config,
+        environment,
+    )
 }
 
 fn native_unit(
@@ -69,7 +74,7 @@ fn native_unit_borrowed(
     let unit = CompilationUnit::build_with_context_registry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
             dialect: Some(profile),
@@ -108,7 +113,7 @@ fn logical_unit_borrowed(
     CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -153,7 +158,7 @@ fn authored_program_unit_borrowed(
     CompilationUnit::build_with_context_registry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
             dialect: Some(profile),
@@ -180,7 +185,7 @@ fn authored_program_storage_keeps_original_coverage_without_native_frame_or_body
     );
     let module = &unit.ir_module;
     assert!(module.source_entry.native_entry.is_none());
-    let source = OriginalAuthoredProgramSourcePlan::build(module, context.commands())
+    let source = OriginalAuthoredProgramSourcePlan::build(module, context.commands().facts())
         .expect("current explicitly authored source owner");
     assert!(source.is_complete(), "source schemas: {source:#?}");
     assert_eq!(source.statements().len(), 4);
@@ -221,7 +226,7 @@ fn authored_program_storage_keeps_original_coverage_without_native_frame_or_body
     );
     let plan = CommonAotProofPlan::build_with_retained_metadata(
         &unit,
-        context.commands(),
+        context.commands().facts(),
         enabled(),
         CommonAotEnvironment::SealedProgram,
     );
@@ -252,7 +257,8 @@ fn authored_source_templates_withdraw_changed_module_and_point_owners() {
         tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
     let unit = authored_program_unit("set value 2", std::sync::Arc::clone(&context));
     let module = &unit.ir_module;
-    let baseline = OriginalAuthoredProgramSourcePlan::build(module, context.commands()).unwrap();
+    let baseline =
+        OriginalAuthoredProgramSourcePlan::build(module, context.commands().facts()).unwrap();
     assert!(baseline.is_complete(), "{baseline:#?}");
     assert_eq!(baseline.storage_templates().count(), 1);
     let mut missing = module.clone();
@@ -273,19 +279,19 @@ fn authored_source_templates_withdraw_changed_module_and_point_owners() {
         changed_namespace,
     ] {
         assert_eq!(
-            OriginalAuthoredProgramSourcePlan::build(&changed, context.commands()),
+            OriginalAuthoredProgramSourcePlan::build(&changed, context.commands().facts()),
             Err(OriginalAuthoredProgramSourceDecline::SourceOwnerUnavailable)
         );
     }
     let mut omitted = module.clone();
     omitted.top_level.statements.clear();
     assert_eq!(
-        OriginalAuthoredProgramSourcePlan::build(&omitted, context.commands()),
+        OriginalAuthoredProgramSourcePlan::build(&omitted, context.commands().facts()),
         Err(OriginalAuthoredProgramSourceDecline::RootSourceUnavailable)
     );
     let foreign = tcl_registry::CommandRegistry::build_default();
     assert_eq!(
-        OriginalAuthoredProgramSourcePlan::build(module, &foreign),
+        OriginalAuthoredProgramSourcePlan::build(module, foreign.facts()),
         Err(OriginalAuthoredProgramSourceDecline::SourceOwnerUnavailable)
     );
     let mut missing_point = module.clone();
@@ -297,7 +303,8 @@ fn authored_source_templates_withdraw_changed_module_and_point_owners() {
         }
     }
     let source =
-        OriginalAuthoredProgramSourcePlan::build(&missing_point, context.commands()).unwrap();
+        OriginalAuthoredProgramSourcePlan::build(&missing_point, context.commands().facts())
+            .unwrap();
     assert_eq!(source.residuals().len(), 1);
     assert_eq!(
         source.residuals()[0].1,
@@ -315,13 +322,15 @@ fn authored_source_inventory_keeps_availability_replacement_and_native_entry_sep
         tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
     let unit = authored_program_unit("throw ERROR payload", std::sync::Arc::clone(&current));
     let source =
-        OriginalAuthoredProgramSourcePlan::build(&unit.ir_module, current.commands()).unwrap();
+        OriginalAuthoredProgramSourcePlan::build(&unit.ir_module, current.commands().facts())
+            .unwrap();
     assert!(source.is_complete(), "{source:#?}");
     let older =
         tcl_registry::model::ingress::resolve_environment("tcl8.4").default_context_registry();
     let unit = authored_program_unit("throw ERROR payload", std::sync::Arc::clone(&older));
     let source =
-        OriginalAuthoredProgramSourcePlan::build(&unit.ir_module, older.commands()).unwrap();
+        OriginalAuthoredProgramSourcePlan::build(&unit.ir_module, older.commands().facts())
+            .unwrap();
     assert!(!source.is_complete());
     assert_eq!(
         source.residuals()[0].1,
@@ -336,18 +345,19 @@ fn authored_source_inventory_keeps_availability_replacement_and_native_entry_sep
     ] {
         let unit = authored_program_unit(original, std::sync::Arc::clone(&current));
         let source =
-            OriginalAuthoredProgramSourcePlan::build(&unit.ir_module, current.commands()).unwrap();
+            OriginalAuthoredProgramSourcePlan::build(&unit.ir_module, current.commands().facts())
+                .unwrap();
         assert!(!source.is_complete(), "{original}: {source:#?}");
         assert_eq!(source.storage_templates().count(), 0, "{original}");
     }
     let entered = native_unit("proc p {x} {}; p VALUE", std::sync::Arc::clone(&current));
     assert_eq!(
-        OriginalAuthoredProgramSourcePlan::build(&entered.ir_module, current.commands()),
+        OriginalAuthoredProgramSourcePlan::build(&entered.ir_module, current.commands().facts()),
         Err(OriginalAuthoredProgramSourceDecline::AuthoredPurposeUnavailable)
     );
     let plan = CommonAotProofPlan::build_with_retained_metadata(
         &entered,
-        current.commands(),
+        current.commands().facts(),
         enabled(),
         CommonAotEnvironment::Hosted,
     );
@@ -392,7 +402,7 @@ fn original_procedure_body_preflight_keeps_entry_and_missing_provider_independen
         let unavailable = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             body,
             config,
-            context.commands(),
+            context.commands().facts(),
             tcl_compiler::command_binding::SourceAnalysisOptions {
                 unknown_entry: true,
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
@@ -434,7 +444,7 @@ fn original_empty_procedure_direct_call_keeps_formals_without_body_specialisatio
     );
     let plan = CommonAotProofPlan::build_with_retained_metadata(
         &unit,
-        context.commands(),
+        context.commands().facts(),
         enabled(),
         CommonAotEnvironment::Hosted,
     );
@@ -467,13 +477,13 @@ fn retained_aot_metadata_cannot_borrow_missing_or_foreign_function_input() {
     let registry = tcl_registry::CommandRegistry::build_default();
     let unit = CompilationUnit::build_for_dialect(
         "proc p {x} {return $x}; p VALUE",
-        &registry,
+        registry.facts(),
         false,
         "tcl8.6",
     );
     let plan = CommonAotProofPlan::build_with_retained_metadata(
         &unit,
-        &registry,
+        registry.facts(),
         enabled(),
         CommonAotEnvironment::Hosted,
     );
@@ -516,7 +526,7 @@ fn retained_aot_metadata_cannot_borrow_missing_or_foreign_function_input() {
     {
         let plan = CommonAotProofPlan::build_with_retained_metadata(
             &refused,
-            &registry,
+            registry.facts(),
             enabled(),
             CommonAotEnvironment::Hosted,
         );
@@ -549,9 +559,10 @@ fn original_direct_expression_body_requires_the_actual_nested_operation_receipts
         .procedures
         .get(&fixture_id(&unit.ir_module.procedures, "::p"))
         .expect("authored fixture body");
-    let metadata = function.invocation_metadata_context_for_module(registry, &unit.ir_module);
+    let metadata =
+        function.invocation_metadata_context_for_module(registry.facts(), &unit.ir_module);
     let operations = original_direct_expression_body_operations(
-        registry,
+        registry.facts(),
         metadata,
         procedure,
         function.source_lexer_config(),
@@ -565,7 +576,7 @@ fn original_direct_expression_body_requires_the_actual_nested_operation_receipts
     );
     assert!(
         original_direct_expression_body_operations(
-            registry,
+            registry.facts(),
             None,
             procedure,
             function.source_lexer_config(),
@@ -581,7 +592,7 @@ fn original_direct_expression_body_requires_the_actual_nested_operation_receipts
     }
     assert!(
         original_direct_expression_body_operations(
-            registry,
+            registry.facts(),
             metadata,
             &missing_source,
             function.source_lexer_config(),
@@ -600,8 +611,9 @@ fn original_direct_expression_body_requires_the_actual_nested_operation_receipts
             .expect("authored fixture body");
         assert!(
             original_direct_expression_body_operations(
-                registry,
-                function.invocation_metadata_context_for_module(registry, &changed.ir_module),
+                registry.facts(),
+                function
+                    .invocation_metadata_context_for_module(registry.facts(), &changed.ir_module),
                 changed
                     .ir_module
                     .procedures
@@ -632,8 +644,12 @@ fn direct_procedure_selection_preserves_native_preformal_admission() {
     use tcl_compiler::native_compilation_admission::NativeCompilationAdmission;
     crate::install_surfaces();
     let registry = tcl_registry::CommandRegistry::build_default();
-    let mut unit =
-        CompilationUnit::build_for_dialect("proc p {} {return 1}; p", &registry, false, "tcl9.0");
+    let mut unit = CompilationUnit::build_for_dialect(
+        "proc p {} {return 1}; p",
+        registry.facts(),
+        false,
+        "tcl9.0",
+    );
     {
         let id = fixture_id(&unit.ir_module.procedures, "::p");
         unit.ir_module.procedures.get_mut(&id)
@@ -647,7 +663,7 @@ fn direct_procedure_selection_preserves_native_preformal_admission() {
     }));
     let plan = CommonAotProofPlan::build_with_retained_metadata(
         &unit,
-        &registry,
+        registry.facts(),
         enabled(),
         CommonAotEnvironment::Hosted,
     );
@@ -674,7 +690,7 @@ fn a_declined_caller_poisons_propagated_actual_types() {
     );
     let plan = CommonAotProofPlan::build_with_retained_metadata(
         &unit,
-        context.commands(),
+        context.commands().facts(),
         enabled(),
         CommonAotEnvironment::Hosted,
     );
@@ -714,7 +730,7 @@ fn declared_arguments_keep_distinct_reached_cells_and_exact_source_receipts() {
     );
     let plan = CommonAotProofPlan::build_with_retained_metadata(
         &unit,
-        context.commands(),
+        context.commands().facts(),
         enabled(),
         CommonAotEnvironment::Hosted,
     );
@@ -786,7 +802,7 @@ fn declared_arguments_refuse_missing_owners_changed_contents_and_future_callers(
     let make_plan = |unit: &CompilationUnit| {
         CommonAotProofPlan::build_with_retained_metadata(
             unit,
-            context.commands(),
+            context.commands().facts(),
             enabled(),
             CommonAotEnvironment::Hosted,
         )
@@ -917,7 +933,7 @@ fn retained_native_program_coverage_does_not_donate_root_frame_slots() {
     );
     let plan = CommonAotProofPlan::build_with_retained_metadata(
         &unit,
-        context.commands(),
+        context.commands().facts(),
         enabled(),
         CommonAotEnvironment::SealedProgram,
     );
@@ -1058,10 +1074,10 @@ fn dialect_tcloo_and_variable_trace_premises_are_retained() {
     // ambiguous premise is unrepresentable rather than declined. The
     // decline it pins is therefore the surviving one: a unit built with
     // no dialect carries no context.
-    let unit = CompilationUnit::build_for(ADD, &registry, false);
+    let unit = CompilationUnit::build_for(ADD, registry.facts(), false);
     let ambiguous = CommonAotProofPlan::build_with_retained_metadata(
         &unit,
-        &registry,
+        registry.facts(),
         enabled(),
         CommonAotEnvironment::Hosted,
     );
@@ -1102,7 +1118,7 @@ fn unentered_unknown_caller_keeps_a_refusal_without_fabricating_a_reached_call()
     );
     let plan = CommonAotProofPlan::build_with_retained_metadata(
         &unit,
-        context.commands(),
+        context.commands().facts(),
         enabled(),
         CommonAotEnvironment::Hosted,
     );
@@ -1153,7 +1169,7 @@ fn direct_calls_retain_native_argv_expansion_at_the_generic_boundary() {
     );
     let proof = CommonAotProofPlan::build_with_retained_metadata(
         &unit,
-        context.commands(),
+        context.commands().facts(),
         enabled(),
         CommonAotEnvironment::Hosted,
     );
@@ -1329,7 +1345,7 @@ fn add_call_and_integer_formals_receive_common_proofs() {
     let unit = native_unit(ADD, std::sync::Arc::clone(&context));
     let plan = CommonAotProofPlan::build_with_retained_metadata(
         &unit,
-        context.commands(),
+        context.commands().facts(),
         enabled(),
         CommonAotEnvironment::Hosted,
     );
@@ -1407,7 +1423,7 @@ fn internal_operation_rebinding_and_tracing_decline_body_specialisation() {
         );
         let plan = CommonAotProofPlan::build_with_retained_metadata(
             &unit,
-            registry,
+            registry.facts(),
             enabled(),
             CommonAotEnvironment::Hosted,
         );

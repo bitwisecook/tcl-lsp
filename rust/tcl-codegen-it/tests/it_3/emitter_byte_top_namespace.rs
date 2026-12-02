@@ -32,7 +32,7 @@ fn opaque_byte_target_retains_its_original_path_and_rejects_donated_geometry() {
                 source: &source,
                 namespace: &namespace,
             },
-            &registry,
+            registry.facts(),
             tcl_lexer::LexerConfig::default(),
             None,
             true,
@@ -43,17 +43,18 @@ fn opaque_byte_target_retains_its_original_path_and_rejects_donated_geometry() {
     let ir = build();
     assert!(ir.retained_source_bindings.is_none());
     assert!(ir.original_byte_source_namespace.is_some());
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&ir, false, &registry);
+    let cfg =
+        tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&ir, false, registry.facts());
     assert_eq!(
-        codegen_module(&cfg, &ir, &registry)
+        codegen_module(&cfg, &ir, registry.facts())
             .unwrap()
             .source_namespace,
         namespace
     );
     let mut changed = ir.clone();
     changed.native_namespace = Some(tcl_core_types::ByteNamespacePath::root());
-    assert!(codegen_module(&cfg, &changed, &registry).is_err());
+    assert!(codegen_module(&cfg, &changed, registry.facts()).is_err());
     let mut foreign = build();
     foreign.original_byte_source_namespace = ir.original_byte_source_namespace.clone();
-    assert!(codegen_module(&cfg, &foreign, &registry).is_err());
+    assert!(codegen_module(&cfg, &foreign, registry.facts()).is_err());
 }

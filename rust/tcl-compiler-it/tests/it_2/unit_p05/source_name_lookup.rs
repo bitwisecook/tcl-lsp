@@ -63,7 +63,7 @@ fn original(
     let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
-        registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
@@ -144,7 +144,7 @@ fn original_package_index_handlers_retain_each_genuine_registration_point() {
                 tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
                     source,
                     config,
-                    registry,
+                    registry.facts(),
                     tcl_compiler::command_binding::SourceAnalysisOptions {
                         invocation_dialect: Some(dialect),
                         native_compilation:
@@ -201,8 +201,11 @@ fn original_package_index_unknown_entry_value_cannot_close_registration_argv() {
     let source = "set {auto_index(p\\u0000tail)} [list source [file join $dir p.tcl]]";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let config = LexerConfig::from_grammar(registry.profile().unwrap().grammar);
-    let bindings =
-        tcl_compiler::command_binding::SourceCommandBindings::analyse(source, config, registry);
+    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+        source,
+        config,
+        registry.facts(),
+    );
     assert!(bindings.original_completed_command_world().is_none());
     let segment =
         tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config).remove(0);
@@ -213,8 +216,12 @@ fn original_package_index_unknown_entry_value_cannot_close_registration_argv() {
     );
     bindings.stamp_original_tokens(&mut tokens);
     assert!(
-        tcl_compiler::registry_invocation::normal_transfer_invocation(registry, None, &tokens)
-            .is_none()
+        tcl_compiler::registry_invocation::normal_transfer_invocation(
+            registry.facts(),
+            None,
+            &tokens
+        )
+        .is_none()
     );
     // Braced source retains the ASCII escape spelling in its array index;
     // it is a different producer from an evaluated counted-NUL name.
@@ -317,7 +324,7 @@ fn original_receiver_lookup_searches_object_helpers_then_global() {
                 tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
                     source,
                     config,
-                    registry,
+                    registry.facts(),
                     tcl_compiler::command_binding::SourceAnalysisOptions {
                         invocation_dialect: Some(dialect),
                         ..tcl_compiler::command_binding::SourceAnalysisOptions::default()

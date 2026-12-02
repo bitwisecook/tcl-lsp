@@ -364,7 +364,7 @@ fn final_correctness_check(
     let fresh_tokens = tcl_lsp_core::semantic_tokens::full_with_cu_and_analysis(
         &final_text,
         tcl_registry::model::ingress::resolve_environment(&params.dialect).analyser_profile(),
-        registry,
+        registry.facts(),
         None,
         Some(&fresh),
     );

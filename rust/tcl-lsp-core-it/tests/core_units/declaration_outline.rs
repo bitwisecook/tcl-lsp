@@ -117,7 +117,7 @@ fn a_script_document_has_no_block_outline() {
 fn analyse_document(
     source: &str,
     profile: &'static DialectProfile,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: LexerConfig,
 ) -> AnalysisResult {
     let generation = tcl_lsp_core::context_for_dialect_profile(profile);
@@ -133,7 +133,7 @@ fn analyse_document(
 fn configured_analysis(source: &str, config: LexerConfig) -> AnalysisResult {
     let profile = sslictcl();
     let registry = registry_for_dialect_profile(profile);
-    analyse_document(source, profile, registry, config)
+    analyse_document(source, profile, registry.facts(), config)
 }
 
 #[test]
@@ -143,7 +143,7 @@ fn server_outline_uses_the_current_full_configured_analysis() {
     let registry = registry_for_dialect_profile(profile);
     let mut config = LexerConfig::from_grammar(profile.grammar);
     config.strict_quoting = !config.strict_quoting;
-    let analysis = analyse_document(DOC, profile, registry, config);
+    let analysis = analyse_document(DOC, profile, registry.facts(), config);
     let outline = declarations_from_analysis(DOC, &analysis);
     assert_eq!(outline, declarations(DOC, profile));
     assert_eq!(outline[0].children[0].label(), "hsts");
@@ -161,7 +161,7 @@ fn server_outline_uses_the_selected_workspace_overlay_registry() {
     let profile = sslictcl();
     let registry = tcl_registry::registry_for_profile_with_overlay(profile, 0xD0C1_AA71, |_| {});
     let config = LexerConfig::from_grammar(profile.grammar);
-    let analysis = analyse_document(DOC, profile, registry.as_ref(), config);
+    let analysis = analyse_document(DOC, profile, registry.as_ref().facts(), config);
     assert_eq!(
         analysis
             .resolved_registry()

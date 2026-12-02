@@ -43,10 +43,11 @@
 //! - `compute_aliases` + `build_memory_ssa` driver.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
+use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::{
-    CallerFrameSelection, CommandRegistry, FrameLevel, StateTransition, StateTransitionKnowledge,
-    Traits, VariableAliasTarget,
+    CallerFrameSelection, FrameLevel, StateTransition, StateTransitionKnowledge, Traits,
+    VariableAliasTarget,
 };
 
 use crate::cfg::BlockId;
@@ -439,7 +440,7 @@ fn command_tokens(stmt: &Statement) -> Option<&crate::ir::CommandTokens> {
 
 fn registry_resolution_with_metadata_context(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
 ) -> Option<RegistryInvocationResolution> {
     let context = context?;
@@ -474,7 +475,7 @@ fn original_alias_frame(
 
 fn transition_alias_pairs_with_metadata_context(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
 ) -> Vec<RegistryAliasPair> {
     // Logical source recipes add MAY exposure only. They cannot remove the
@@ -598,7 +599,7 @@ fn push_caller_frame_alias_pair(
 
 fn has_projected_boundary_effects(
     statement: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     argument_input: crate::place_bridge::ArgumentReadInput<'_>,
 ) -> bool {
@@ -658,7 +659,7 @@ fn has_projected_boundary_effects(
 
 fn transition_requires_wildcard_with_metadata_context(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
 ) -> bool {
     transition_requires_wildcard_with_read_input(
@@ -671,7 +672,7 @@ fn transition_requires_wildcard_with_metadata_context(
 
 fn transition_requires_wildcard_with_read_input(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     argument_input: crate::place_bridge::ArgumentReadInput<'_>,
 ) -> bool {
@@ -705,7 +706,7 @@ fn transition_requires_wildcard_with_read_input(
 #[must_use]
 pub fn statement_has_wildcard_aliasing(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
 ) -> bool {
     transition_requires_wildcard_with_read_input(
@@ -720,7 +721,7 @@ pub fn statement_has_wildcard_aliasing(
 
 pub(crate) fn statement_has_wildcard_aliasing_with_metadata_context(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
 ) -> bool {
     transition_requires_wildcard_with_metadata_context(stmt, registry, context)
@@ -740,7 +741,7 @@ const CLOBBER_TRAITS: Traits = Traits::EVALUATES_CODE.union(Traits::CREATES_BARR
 #[must_use]
 pub fn is_clobber(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
 ) -> bool {
     is_clobber_with_read_input(
@@ -755,7 +756,7 @@ pub fn is_clobber(
 
 pub(crate) fn is_clobber_with_metadata_context(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
 ) -> bool {
     is_clobber_with_read_input(
@@ -768,7 +769,7 @@ pub(crate) fn is_clobber_with_metadata_context(
 
 fn is_clobber_with_read_input(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     argument_input: crate::place_bridge::ArgumentReadInput<'_>,
 ) -> bool {
@@ -870,7 +871,7 @@ impl AliasUnionFind {
 #[must_use]
 pub fn compute_aliases(
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
 ) -> Vec<AliasSet> {
     compute_aliases_with_metadata_context(
@@ -884,7 +885,7 @@ pub fn compute_aliases(
 
 pub(crate) fn compute_aliases_with_metadata_context(
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
 ) -> Vec<AliasSet> {
     let mut uf = AliasUnionFind::default();
@@ -937,7 +938,7 @@ pub(crate) fn compute_aliases_with_metadata_context(
 #[must_use]
 pub fn has_wildcard_aliasing(
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
 ) -> bool {
     has_wildcard_aliasing_with_metadata_context(
@@ -951,7 +952,7 @@ pub fn has_wildcard_aliasing(
 
 pub(crate) fn has_wildcard_aliasing_with_metadata_context(
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
 ) -> bool {
     ssa.point_contexts
@@ -982,7 +983,7 @@ pub(crate) fn has_wildcard_aliasing_with_metadata_context(
 #[must_use]
 pub fn build_memory_ssa(
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
 ) -> MemorySsaFunction {
     build_memory_ssa_with_metadata_context(
@@ -996,7 +997,7 @@ pub fn build_memory_ssa(
 
 pub(crate) fn build_memory_ssa_with_metadata_context(
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
 ) -> MemorySsaFunction {
     let alias_sets = compute_aliases_with_metadata_context(ssa, registry, context);
@@ -1134,7 +1135,7 @@ pub fn build_memory_ssa_with_cfg(
     cfg: &crate::cfg::Function,
     ssa: &SsaFunction,
     points: &crate::variable_bindings::PointResolveContexts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
 ) -> MemorySsaFunction {
     build_memory_ssa_with_cfg_with_metadata_context(
@@ -1152,7 +1153,7 @@ pub(crate) fn build_memory_ssa_with_cfg_with_metadata_context(
     cfg: &crate::cfg::Function,
     ssa: &SsaFunction,
     points: &crate::variable_bindings::PointResolveContexts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
 ) -> MemorySsaFunction {
     let mut memory = build_memory_ssa_with_metadata_context(ssa, registry, context);

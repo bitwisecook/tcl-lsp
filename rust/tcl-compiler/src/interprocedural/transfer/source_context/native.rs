@@ -19,8 +19,8 @@
 //! Original Native values and stores retain distinct ownership checks.
 
 use super::{
-    CommandRegistry, CommandTokens, InvocationMetadataContext, LexerConfig, Module,
-    OriginalSummaryExpression, OriginalSummaryScript, Statement,
+    CommandTokens, InvocationMetadataContext, LexerConfig, Module, OriginalSummaryExpression,
+    OriginalSummaryScript, Statement,
 };
 use crate::command_binding::OriginalInvocationSourcePurpose;
 use crate::registry_invocation::{
@@ -30,6 +30,7 @@ use crate::registry_invocation::{
 };
 use crate::ssa::SsaFunction;
 use crate::ssa::ValueKey;
+use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 
 macro_rules! n17_native_trace {
@@ -84,7 +85,7 @@ pub(crate) enum NativeValueRefusal {
 
 pub(in crate::interprocedural::transfer) struct NativeSummaryContext<'a> {
     module: &'a Module,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     config: LexerConfig,
     purpose: NativeTransferPurpose<'a>,
 }
@@ -92,7 +93,7 @@ pub(in crate::interprocedural::transfer) struct NativeSummaryContext<'a> {
 impl<'a> NativeSummaryContext<'a> {
     pub(in crate::interprocedural::transfer) fn for_module(
         module: &'a Module,
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
         config: LexerConfig,
     ) -> Option<Self> {
         n17_native_trace!(

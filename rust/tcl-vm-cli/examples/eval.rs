@@ -32,9 +32,9 @@ fn main() {
     let mut src = String::new();
     std::io::stdin().read_to_string(&mut src).expect("stdin");
     let registry = CommandRegistry::build_default();
-    let ir = lower_to_ir(&src, &registry);
+    let ir = lower_to_ir(&src, registry.facts());
     let cfg = build_cfg(&ir, false);
-    let asm = match codegen_module(&cfg, &ir, &registry) {
+    let asm = match codegen_module(&cfg, &ir, registry.facts()) {
         Ok(asm) => asm,
         Err(error) => {
             eprintln!("{error}");

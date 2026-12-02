@@ -85,7 +85,7 @@ impl Analyser {
             phi_block,
             killed,
             may_defs,
-        } = build_phi_undef_index(fu, considered, registry, &ctx.supp.call_steps);
+        } = build_phi_undef_index(fu, considered, registry.facts(), &ctx.supp.call_steps);
         let phi_idx = PhiUndefIndex {
             phi_def: &phi_def,
             phi_block: &phi_block,
@@ -149,7 +149,7 @@ impl Analyser {
             // at all (`UseClass::Quoted`).
             let mut reads: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
             if let Some(v) = value.as_ref().filter(|_| !*braced) {
-                reads.extend(scanner.scan_word(v, registry));
+                reads.extend(scanner.scan_word(v, registry.facts()));
             }
             if let Some(e) = expr {
                 reads.extend(crate::var_refs::vars_in_expr(e, self.grammar()));
@@ -221,7 +221,7 @@ impl Analyser {
             return false;
         }
         let undef_ctx = super::super::helpers::PhiUndefCtx {
-            registry: &ctx.registry,
+            registry: ctx.registry.facts(),
             phi_def: phi_idx.phi_def,
             phi_block: phi_idx.phi_block,
             killed: phi_idx.killed,
@@ -252,7 +252,7 @@ impl Analyser {
                 (bn, usize::MAX),
                 cell_name,
                 &ctx.cell_facts.known_defined,
-                &ctx.registry,
+                ctx.registry.facts(),
             )
             || ctx.extra_known_defined.contains(name)
             || (cell_name.namespace_membership_for_advice().is_some() && !known_killed)
@@ -277,7 +277,7 @@ impl Analyser {
             &fu.ssa,
             (bn, usize::MAX),
             cell_name,
-            &ctx.registry,
+            ctx.registry.facts(),
         );
         known_killed
             || !ctx.exists_guards.iter().any(|(guard, block)| {

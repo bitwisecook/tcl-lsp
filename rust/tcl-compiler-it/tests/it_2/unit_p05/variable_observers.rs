@@ -33,7 +33,7 @@ fn analyse_for(source: &str, profile: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -184,7 +184,9 @@ fn deleting_the_original_array_in_a_read_callback_preserves_the_new_root() {
     assert_eq!(
         final_call.variable_context.literal_value(
             "a(k)",
-            tcl_registry::model::ingress::static_context_for("tcl8.6").commands()
+            tcl_registry::model::ingress::static_context_for("tcl8.6")
+                .commands()
+                .facts()
         ),
         Some("100")
     );
@@ -249,7 +251,7 @@ fn original_constant_at(
         tcl_syntax::naming::NativeVariableInputForm::Combined(input.bytes()),
         context,
         false,
-        &registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Write,
     );
     let key = tcl_compiler::var_resolve::canonical_binding_value_key(&receiver)?;
@@ -307,7 +309,9 @@ fn read_callback_alias_retarget_does_not_redirect_the_captured_increment() {
     assert_eq!(
         final_call.variable_context.literal_value(
             "link",
-            tcl_registry::model::ingress::static_context_for("tcl8.6").commands(),
+            tcl_registry::model::ingress::static_context_for("tcl8.6")
+                .commands()
+                .facts(),
         ),
         Some("100")
     );

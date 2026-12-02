@@ -26,7 +26,8 @@ use tcl_core_types::ByteCommandSlot;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage};
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::namespace::SignatureNamespaceScope;
-use tcl_registry::{CommandRegistry, RegistrySemanticKey};
+use tcl_registry::RegistrySemanticKey;
+use tcl_registry::facts::FactView;
 
 /// Unclosed applicability of a conditional Registry source schema.
 /// These obligations never become a selected runtime handler or variable cell.
@@ -151,7 +152,7 @@ impl OriginalCatalogueSourceCandidate {
 
     /// Same independently retained command-store semantics.
     #[must_use]
-    pub fn matches_registry(&self, registry: &CommandRegistry) -> bool {
+    pub fn matches_registry(&self, registry: FactView<'_>) -> bool {
         self.registry == registry.snapshot().semantic_key()
     }
 }
@@ -186,7 +187,7 @@ impl SourceInvocationBinding {
     pub(crate) fn original_catalogue_source_candidate_from_tokens(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalCatalogueSourceCandidate> {
         #[cfg(debug_assertions)]
         trace_receiver_catalogue(
@@ -259,7 +260,7 @@ impl SourceInvocationBinding {
         tokens: &CommandTokens,
         head: &SourceOriginalNameOccurrence,
         namespace: Option<&SignatureNamespaceScope>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<OriginalCatalogueSourceCandidate> {
         if tokens.source_binding.as_ref() != Some(self)
             || self.invocation_site() != Some(head.site())

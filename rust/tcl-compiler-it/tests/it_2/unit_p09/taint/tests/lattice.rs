@@ -29,7 +29,7 @@ fn rendered_props_colour_slash_value_path_prefixed() {
 
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let cu = CompilationUnit::build_for("set path /etc/hosts", &registry, false);
+    let cu = CompilationUnit::build_for("set path /etc/hosts", registry.facts(), false);
     let fu = cu.function("::top").unwrap();
     let entry = fu
         .taints

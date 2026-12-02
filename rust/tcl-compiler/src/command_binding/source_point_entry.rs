@@ -235,8 +235,8 @@ impl OriginalSourcePointEntry {
         > = OnceLock::new();
         let retained = self.input().borrowed_context_registry();
         if context.context() != retained.context()
-            || context.commands().snapshot().semantic_key()
-                != retained.commands().snapshot().semantic_key()
+            || context.commands().facts().snapshot().semantic_key()
+                != retained.commands().facts().snapshot().semantic_key()
         {
             return None;
         }
@@ -276,7 +276,7 @@ impl OriginalSourcePointEntry {
 
     pub(crate) fn source_analysis_entry(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &ResolvedAnalysisInput,
     ) -> Option<super::SourceAnalysisEntry> {
         if self.payload.region.is_some()
@@ -285,6 +285,7 @@ impl OriginalSourcePointEntry {
                 != input
                     .borrowed_context_registry()
                     .commands()
+                    .facts()
                     .snapshot()
                     .semantic_key()
         {
@@ -296,7 +297,7 @@ impl OriginalSourcePointEntry {
 
     fn minted_entry(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         input: &ResolvedAnalysisInput,
     ) -> super::SourceAnalysisEntry {
         let mut entry = super::SourceAnalysisEntry::for_supplied_source(
@@ -397,7 +398,7 @@ impl OriginalSourcePointEntry {
                     .input()
                     .borrowed_context_registry()
                     .commands()
-                    .snapshot()
+                    .facts().snapshot()
                     .semantic_key()
             && state.baseline.invocation_realm == self.payload.snapshot.realm
             && context.realm() == self.payload.snapshot.realm
@@ -417,7 +418,7 @@ impl OriginalSourcePointEntry {
 
     pub(crate) fn child_state(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         options: super::SourceAnalysisOptions<'_>,
         config: Option<tcl_lexer::LexerConfig>,
     ) -> Option<super::ModuleCommandBindings> {
@@ -437,6 +438,7 @@ impl OriginalSourcePointEntry {
                     .input()
                     .borrowed_context_registry()
                     .commands()
+                    .facts()
                     .snapshot()
                     .semantic_key()
             || options.native_entry.is_some()
@@ -590,7 +592,7 @@ impl OriginalSourcePointEntry {
     pub(super) fn internal_region_entry(&self) -> Option<super::SourceAnalysisEntry> {
         self.payload.region.as_ref()?;
         Some(self.minted_entry(
-            self.input().borrowed_context_registry().commands(),
+            self.input().borrowed_context_registry().commands().facts(),
             self.input(),
         ))
     }

@@ -44,7 +44,7 @@ pub fn serialise_shimmer(result: &ExplorerResult, li: &LineIndex, source: &str) 
     };
     let registry = retained.registry;
     let mut out: Vec<Value> = Vec::new();
-    for w in find_shimmer_warnings_for_cu(&result.unit, registry) {
+    for w in find_shimmer_warnings_for_cu(&result.unit, registry.facts()) {
         out.push(json!({
             "code": w.code.as_str(),
             "message": w.message,
@@ -57,7 +57,7 @@ pub fn serialise_shimmer(result: &ExplorerResult, li: &LineIndex, source: &str) 
             "inLoop": w.in_loop,
         }));
     }
-    for w in find_thunking_warnings_for_cu(&result.unit, registry) {
+    for w in find_thunking_warnings_for_cu(&result.unit, registry.facts()) {
         out.push(json!({
             "code": w.code.as_str(),
             "message": w.message,
@@ -70,7 +70,7 @@ pub fn serialise_shimmer(result: &ExplorerResult, li: &LineIndex, source: &str) 
     }
     // Shared-value copy-on-write (S103) — a mutation that duplicates the
     // whole value because another live variable still holds it.
-    for w in find_sharing_warnings_for_cu(&result.unit, registry) {
+    for w in find_sharing_warnings_for_cu(&result.unit, registry.facts()) {
         out.push(json!({
             "code": w.code.as_str(),
             "message": w.message,
@@ -83,7 +83,7 @@ pub fn serialise_shimmer(result: &ExplorerResult, li: &LineIndex, source: &str) 
     }
     // Byte-array corruption (S110) — a correctness shimmer with the same
     // value-shape shape as the S100/S101 family.
-    for w in find_byte_array_warnings_for_cu(&result.unit, registry) {
+    for w in find_byte_array_warnings_for_cu(&result.unit, registry.facts()) {
         out.push(json!({
             "code": w.code.as_str(),
             "message": w.message,
@@ -107,7 +107,7 @@ pub fn serialise_taint(result: &ExplorerResult, li: &LineIndex, source: &str) ->
     };
     let registry = retained.registry;
     let dialect = retained.dialect;
-    let report = taint_warning_report_for_cu(&result.unit, registry, dialect);
+    let report = taint_warning_report_for_cu(&result.unit, registry.facts(), dialect);
     let out: Vec<Value> = report
         .warnings
         .iter()
@@ -140,14 +140,15 @@ pub(super) fn serialise_taint_replays(
     let Some(retained) = retained_explorer_source(result, source) else {
         return Value::Null;
     };
-    let report = taint_warning_report_for_cu(&result.unit, retained.registry, retained.dialect);
+    let report =
+        taint_warning_report_for_cu(&result.unit, retained.registry.facts(), retained.dialect);
     let unavailable = report
         .replays
         .unavailable_replays()
         .iter()
         .map(|replay| {
             let current = replay.source.as_ref().is_some_and(|snapshot| {
-                snapshot.matches_module(&result.unit.ir_module, retained.registry)
+                snapshot.matches_module(&result.unit.ir_module, retained.registry.facts())
             });
             let range = if current {
                 range_dict(replay.span, li, source)
@@ -187,14 +188,14 @@ pub fn serialise_bounds(result: &ExplorerResult) -> Value {
         .iter()
         .map(|snap| {
             let metadata = snap.unit.invocation_metadata_context_for_module(
-                retained.registry,
+                retained.registry.facts(),
                 &result.unit.ir_module,
             )?;
             let input = snap.unit.source_metadata_input()?;
             let profile = input.unit_profile();
             let numbers = tcl_dialect::NumberSyntax::of_profile(Some(profile));
             let semantics = BoundsSemantics {
-                registry: retained.registry,
+                registry: retained.registry.facts(),
                 context: Some(metadata),
                 grammar: snap.unit.source_lexer_config().grammar_over(profile.grammar),
             };

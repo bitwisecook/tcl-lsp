@@ -62,7 +62,7 @@ fn original_case_pattern_layout_keeps_unknown_payloads_and_actual_option_windows
             // Selected source layout, with no original Native dialect or argv grant.
             let selected =
                 tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                    context.commands(),
+                    context.commands().facts(),
                     Some(context.context()),
                     tcl_registry::InvocationWords::structured(Literal("switch"), &arguments),
                     tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -106,7 +106,7 @@ fn source_clause_roles_keep_resolver_roles_and_actual_availability() {
     let words = tcl_registry::InvocationWords::structured(Literal("dict"), &arguments);
     let selected =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            current.commands(),
+            current.commands().facts(),
             Some(current.context()),
             words,
             tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -120,7 +120,7 @@ fn source_clause_roles_keep_resolver_roles_and_actual_availability() {
     assert!(roles.contains(&(4, ArgRole::Body)));
     assert!(
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            older.commands(),
+            older.commands().facts(),
             Some(older.context()),
             words,
             tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -131,7 +131,7 @@ fn source_clause_roles_keep_resolver_roles_and_actual_availability() {
     let expanded = [Literal("update"), Literal("d"), Expanded, Literal("BODY")];
     let selected =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            current.commands(),
+            current.commands().facts(),
             Some(current.context()),
             tcl_registry::InvocationWords::structured(Literal("dict"), &expanded),
             tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -271,7 +271,7 @@ fn source_case_clause_projection_keeps_counted_bytes_and_unknown_option_selectio
         ];
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(Literal("switch"), &words)
                     .with_dialect(dialect),
@@ -288,7 +288,7 @@ fn source_case_clause_projection_keeps_counted_bytes_and_unknown_option_selectio
             .unwrap();
         let source_selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(Literal("switch"), &words),
                 tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -322,7 +322,7 @@ fn source_case_clause_projection_keeps_counted_bytes_and_unknown_option_selectio
         ] {
             let selected =
                 tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                    context.commands(),
+                    context.commands().facts(),
                     Some(context.context()),
                     tcl_registry::InvocationWords::structured(Literal("switch"), &words)
                         .with_dialect(dialect),
@@ -357,7 +357,7 @@ fn authored_source_shape_advice_keeps_unknown_payloads_and_selected_dialect() {
         ] {
             let selected =
                 tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                    context.commands(),
+                    context.commands().facts(),
                     Some(context.context()),
                     tcl_registry::InvocationWords::structured(Literal("switch"), &arguments)
                         .with_dialect(dialect),
@@ -383,7 +383,7 @@ fn authored_source_shape_advice_keeps_unknown_payloads_and_selected_dialect() {
         ] {
             let selected =
                 tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                    context.commands(),
+                    context.commands().facts(),
                     Some(context.context()),
                     tcl_registry::InvocationWords::structured(Literal("unset"), &arguments)
                         .with_dialect(dialect),
@@ -402,7 +402,7 @@ fn authored_source_shape_advice_keeps_unknown_payloads_and_selected_dialect() {
         let arguments = [Dynamic, Dynamic];
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(Literal("append"), &arguments)
                     .with_dialect(dialect),
@@ -416,7 +416,7 @@ fn authored_source_shape_advice_keeps_unknown_payloads_and_selected_dialect() {
         let arguments = [Dynamic, Expanded];
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(Literal("append"), &arguments)
                     .with_dialect(dialect),

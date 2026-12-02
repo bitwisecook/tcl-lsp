@@ -42,7 +42,7 @@ fn original_module() -> WasmModule {
     let unit = CompilationUnit::build_with_context_registry(
         "proc sum {a b c} {return [expr {$a + $b + $c}]}\nsum 1 2 3\n",
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -62,7 +62,7 @@ fn original_module() -> WasmModule {
     ));
     let module = super::super::compile_wasm(
         &unit,
-        context.commands(),
+        context.commands().facts(),
         WasmCompileOptions::hosted()
             .with_data_base(0)
             .with_semantic_optimisation(SemanticOptimisationPassId::LegacyAnalysisSpecialisation),

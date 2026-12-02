@@ -26,15 +26,15 @@ use super::super::{
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use tcl_names::namespace::SourceNamespaceKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl ModuleCommandBindings {
-    pub(in super::super) fn initial(registry: &CommandRegistry) -> Self {
+    pub(in super::super) fn initial(registry: FactView<'_>) -> Self {
         let baseline = Arc::new(BindingBaseline::for_registry(registry));
         Self::initial_from_baseline(registry, baseline)
     }
 
-    fn initial_from_baseline(registry: &CommandRegistry, baseline: Arc<BindingBaseline>) -> Self {
+    fn initial_from_baseline(registry: FactView<'_>, baseline: Arc<BindingBaseline>) -> Self {
         let state_baseline_release = (baseline.native_entry.is_none() && !baseline.unknown_entry)
             .then_some(baseline.release)
             .flatten();
@@ -120,7 +120,7 @@ impl ModuleCommandBindings {
     }
 
     pub(in super::super) fn initial_with_options(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         options: SourceAnalysisOptions<'_>,
         config: Option<tcl_lexer::LexerConfig>,
     ) -> Self {
@@ -226,7 +226,7 @@ impl ModuleCommandBindings {
     /// Rebuild entry state from immutable entry facts, never a dispatch world's
     /// already-applied substitutions, declarations or command mutations.
     pub(in super::super) fn initial_entry_from_baseline(
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         baseline: Arc<BindingBaseline>,
     ) -> Self {
         let mut state = Self::initial_from_baseline(registry, baseline);

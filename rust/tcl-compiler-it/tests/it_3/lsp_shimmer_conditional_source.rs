@@ -29,7 +29,7 @@ fn warnings(source: &str) -> Vec<ShimmerWarning> {
 
 fn warnings_for(source: &str, dialect: &str) -> Vec<ShimmerWarning> {
     with_unit(source, dialect, |unit, registry, _| {
-        find_shimmer_warnings_for_cu(unit, registry)
+        find_shimmer_warnings_for_cu(unit, registry.facts())
     })
 }
 
@@ -37,7 +37,7 @@ fn warnings_for(source: &str, dialect: &str) -> Vec<ShimmerWarning> {
 /// commands: its object types may carry conversion hooks that run anything.
 fn warnings_in_extensible_host(source: &str, dialect: &str) -> Vec<ShimmerWarning> {
     with_unit_entered(source, dialect, true, |unit, registry, _| {
-        find_shimmer_warnings_for_cu(unit, registry)
+        find_shimmer_warnings_for_cu(unit, registry.facts())
     })
 }
 
@@ -72,7 +72,7 @@ fn with_unit_entered<T>(
     let entry = host_extensible_command_table.then(|| SourceAnalysisEntry {
         host_extensible_command_table: true,
         ..SourceAnalysisEntry::for_supplied_source(
-            registry,
+            registry.facts(),
             &input,
             input.lexer_config(),
             Some(profile),
@@ -82,7 +82,7 @@ fn with_unit_entered<T>(
     let _analysis = analyser.analyse(source, dialect);
     let settings = analyser.source_compilation_settings();
     let options = UnitBuildOptions {
-        registry,
+        registry: registry.facts(),
         defer_top_level: false,
         config: input.lexer_config(),
         dialect: Some(profile),
@@ -96,7 +96,7 @@ fn with_unit_entered<T>(
         &input,
         &settings,
     )
-    .with_interprocedural(registry, Some(profile));
+    .with_interprocedural(registry.facts(), Some(profile));
     check(&unit, registry, profile)
 }
 
@@ -110,9 +110,12 @@ fn compiler_checks_preserve_conditional_shimmer_without_action_authority() {
         // An embedding host's object types may carry hooks, so the
         // conversion stays conditional advice.
         with_unit_entered(source, "tcl8.6", true, |unit, registry, profile| {
-            let warnings = find_shimmer_warnings_for_cu(unit, registry);
-            let checks =
-                tcl_compiler::compiler_checks::run_all_checks(unit, registry, Some(profile));
+            let warnings = find_shimmer_warnings_for_cu(unit, registry.facts());
+            let checks = tcl_compiler::compiler_checks::run_all_checks(
+                unit,
+                registry.facts(),
+                Some(profile),
+            );
             let source_warnings: Vec<_> = warnings
                 .iter()
                 .filter(|warning| warning.code == DiagCode::S100 && warning.variable == "n")
@@ -327,7 +330,8 @@ fn fixed_count_dependent_increment_and_list_index_report_thunking() {
             source,
             version.dialect_profile_name(),
             |unit, registry, profile| {
-                let warnings = tcl_compiler::shimmer::find_thunking_warnings_for_cu(unit, registry);
+                let warnings =
+                    tcl_compiler::shimmer::find_thunking_warnings_for_cu(unit, registry.facts());
                 let matching: Vec<_> = warnings
                     .iter()
                     .filter(|warning| warning.code == DiagCode::S102 && warning.variable == "x")
@@ -339,8 +343,11 @@ fn fixed_count_dependent_increment_and_list_index_report_thunking() {
                     (TclType::Int, TclType::List)
                 );
                 assert_eq!(warning.span.start() as usize, source.rfind("$x").unwrap());
-                let checks =
-                    tcl_compiler::compiler_checks::run_all_checks(unit, registry, Some(profile));
+                let checks = tcl_compiler::compiler_checks::run_all_checks(
+                    unit,
+                    registry.facts(),
+                    Some(profile),
+                );
                 let diagnostics: Vec<_> = checks
                     .iter()
                     .filter(|diagnostic| diagnostic.code == DiagCode::S102)
@@ -375,7 +382,8 @@ fn overwritten_or_large_valid_seed_still_reports_carried_conversion() {
         "set x 9223372036854775807; foreach i {1 2 3} {incr x; lindex $x 0}",
     ] {
         with_unit(source, "tcl8.6", |unit, registry, _| {
-            let warnings = tcl_compiler::shimmer::find_thunking_warnings_for_cu(unit, registry);
+            let warnings =
+                tcl_compiler::shimmer::find_thunking_warnings_for_cu(unit, registry.facts());
             assert_eq!(
                 warnings
                     .iter()
@@ -414,7 +422,8 @@ fn finite_loop_without_a_carried_conversion_does_not_report_thunking() {
         "proc observe args {}; set x 0; trace add variable x write observe; foreach i {1 2 3} {incr x; lindex $x 0}",
     ] {
         with_unit(source, "tcl8.6", |unit, registry, _| {
-            let warnings = tcl_compiler::shimmer::find_thunking_warnings_for_cu(unit, registry);
+            let warnings =
+                tcl_compiler::shimmer::find_thunking_warnings_for_cu(unit, registry.facts());
             assert!(
                 !warnings
                     .iter()
@@ -434,15 +443,19 @@ fn reported_conditional_list_accumulators_remain_quiet() {
         "set fontSizes {10.0 12.0 16.0 24.0}; foreach size $fontSizes {puts $size}",
     ] {
         with_unit(source, "tcl8.6", |unit, registry, profile| {
-            let warnings = tcl_compiler::shimmer::find_thunking_warnings_for_cu(unit, registry);
+            let warnings =
+                tcl_compiler::shimmer::find_thunking_warnings_for_cu(unit, registry.facts());
             assert!(
                 !warnings
                     .iter()
                     .any(|warning| warning.code == DiagCode::S102),
                 "{source}: {warnings:?}"
             );
-            let diagnostics =
-                tcl_compiler::compiler_checks::run_all_checks(unit, registry, Some(profile));
+            let diagnostics = tcl_compiler::compiler_checks::run_all_checks(
+                unit,
+                registry.facts(),
+                Some(profile),
+            );
             assert!(
                 !diagnostics
                     .iter()

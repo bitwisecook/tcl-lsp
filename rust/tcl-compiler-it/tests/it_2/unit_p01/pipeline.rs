@@ -78,10 +78,10 @@ impl MemoDiagnosticWorkerCache {
         registry: &tcl_registry::CommandRegistry,
     ) -> tcl_compiler::compilation_unit::FunctionUnit {
         use tcl_compiler::body_analysis_capsule::{BodyLatticeCommandBindings, BodyLatticeInputs};
-        let body = BodyLatticeInputs::retain_original_worker_request(request, registry)
+        let body = BodyLatticeInputs::retain_original_worker_request(request, registry.facts())
             .expect("the actual current declaration issued this lattice request");
         let bindings = BodyLatticeCommandBindings::from(request.command_bindings.clone());
-        let metadata = request.original_metadata_context(registry);
+        let metadata = request.original_metadata_context(registry.facts());
         let trust = request.command_trust.snapshot();
         let inputs = tcl_compiler::compilation_unit::OriginalFunctionLatticeInputs {
             qname: request.qname,
@@ -112,7 +112,7 @@ impl MemoDiagnosticWorkerCache {
             analysis_context: request.analysis_context,
         };
         let unit = body
-            .original_function_lattice(&inputs, registry)
+            .original_function_lattice(&inputs, registry.facts())
             .expect("the complete original worker accepts its unchanged request");
         self.rebuilds += 1;
         self.entries
@@ -135,7 +135,7 @@ fn memo_diagnostic_unit(
         tcl_compiler::lowering::OriginalBodyLoweringTemplate::lower(
             text,
             namespace,
-            registry,
+            registry.facts(),
             body_config,
             Some(input.unit_profile()),
         )
@@ -148,7 +148,7 @@ fn memo_diagnostic_unit(
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_memoized_with_original_body_lowering_and_source_settings(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: input.lexer_config(),
             dialect: Some(input.unit_profile()),
@@ -161,7 +161,7 @@ fn memo_diagnostic_unit(
         (input, settings),
     );
     assert_eq!(unit.ir_module.source_metadata_input.as_ref(), Some(input));
-    unit.with_interprocedural(registry, Some(input.unit_profile()))
+    unit.with_interprocedural(registry.facts(), Some(input.unit_profile()))
 }
 
 fn analyse_memo_diagnostic_unit(

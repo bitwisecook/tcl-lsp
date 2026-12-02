@@ -228,7 +228,7 @@ impl Backend {
                 position.line,
                 position.character,
                 analysis,
-                context.commands(),
+                context.commands().facts(),
                 &index,
             )
         })

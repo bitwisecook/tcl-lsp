@@ -247,7 +247,7 @@ impl CommandRegistry {
         let mut binding_names = BTreeSet::new();
         let mut unresolved_command_handlers = BTreeSet::new();
         for &name in self.by_name.keys() {
-            let Some(spec) = context.resolve_spec_in_realm(self, name, realm) else {
+            let Some(spec) = context.resolve_spec_in_realm(self.facts(), name, realm) else {
                 continue;
             };
             let binding_name = crate::rooted_command_descriptor_label(name);

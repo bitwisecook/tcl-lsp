@@ -29,8 +29,9 @@
 //! fits the selected signed native width, or its evidence explicitly requires
 //! a checked operation whose overflow edge resumes boxed Tcl arithmetic.
 
+use tcl_registry::DispatchDependencies;
+use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::NumericValue;
-use tcl_registry::{CommandRegistry, DispatchDependencies};
 use tcl_syntax::expr::ast::{BinOp, ExprNode};
 
 use crate::analyses::{ConstValue, LatticeValue};
@@ -307,7 +308,7 @@ pub enum NativeIntegerProof {
 pub fn prove_native_integer_adds(
     unit: &CompilationUnit,
     function: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     optimisations: SemanticOptimisationConfig,
     policy: NativeIntegerPolicy,
     common_plan: &CommonAotProofPlan,
@@ -333,7 +334,7 @@ pub fn prove_native_integer_adds(
 pub fn prove_native_integer_adds_for_body(
     unit: &CompilationUnit,
     body_id: Option<crate::ir::ProcedureId>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     optimisations: SemanticOptimisationConfig,
     policy: NativeIntegerPolicy,
     common_plan: &CommonAotProofPlan,
@@ -539,7 +540,7 @@ struct CallerRangeEvidence {
 fn collect_caller_ranges(
     unit: &CompilationUnit,
     body_id: Option<crate::ir::ProcedureId>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     common_plan: &CommonAotProofPlan,
     params: &[String],
 ) -> Result<CallerRangeEvidence, NativeIntegerDeclineReason> {

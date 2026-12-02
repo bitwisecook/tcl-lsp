@@ -366,7 +366,7 @@ pub(super) fn preflight_image(
 
 pub(super) fn materialise_error_storage(
     state: &mut ModuleCommandBindings,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     let Some(storage) = state
         .baseline

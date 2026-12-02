@@ -79,7 +79,7 @@ fn registry() -> &'static CommandRegistry {
 /// Flow-sensitive CFG/SSA escape summaries (codegen's frame-analysis path),
 /// with the interprocedural fixpoint folded in.
 fn escape_cu(src: &str) -> FixtureEscapes {
-    let cu = CompilationUnit::build_for(src, registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let summaries = analyse_var_escape_cu(&cu, true);
     FixtureEscapes::new(cu.ir_module, summaries)
 }
@@ -87,14 +87,14 @@ fn escape_cu(src: &str) -> FixtureEscapes {
 /// CFG/SSA escape summaries with the interprocedural pass *off* — the raw
 /// per-proc flow-sensitive result.
 fn escape_cu_raw(src: &str) -> FixtureEscapes {
-    let cu = CompilationUnit::build_for(src, registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let summaries = analyse_var_escape_cu(&cu, false);
     FixtureEscapes::new(cu.ir_module, summaries)
 }
 
 /// IR-walk escape summaries (the inliner's path), interprocedural on.
 fn escape_ir(src: &str) -> FixtureEscapes {
-    let module = lower_to_ir(src, registry());
+    let module = lower_to_ir(src, registry().facts());
     let summaries = analyse_var_escape(&module, true);
     FixtureEscapes::new(module, summaries)
 }
@@ -104,7 +104,7 @@ fn escape_ir(src: &str) -> FixtureEscapes {
 /// per-`(name, version)` tag map before it is collapsed into a
 /// `ProcEscapeSummary`.
 fn cfg_result(src: &str) -> CfgEscapeResult {
-    let cu = CompilationUnit::build_for(src, registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     analyse_cfg_function(
         &cu.top_level.cfg,
         &cu.top_level.ssa,
@@ -116,7 +116,8 @@ fn cfg_result(src: &str) -> CfgEscapeResult {
 /// `variable` link only means something in a procedure frame, since at `#0`
 /// the frame is the global one and a top-level variable is Local.
 fn proc_cfg_result(src: &str) -> CfgEscapeResult {
-    let cu = CompilationUnit::build_for(&format!("proc p {{}} {{{src}}}"), registry(), false);
+    let cu =
+        CompilationUnit::build_for(&format!("proc p {{}} {{{src}}}"), registry().facts(), false);
     let function = &cu.procedures[&crate::body_identity::fixture_id(&cu.procedures, "::p")];
     analyse_cfg_function(&function.cfg, &function.ssa, std::iter::empty::<String>())
 }
@@ -1019,10 +1020,10 @@ fn the_cu_entry_point_answers_from_the_registry_it_is_given() {
         "proc p {} { set x 1 ; puts $x ; return $x }\n",
         "proc p {} { set x 1 ; set y [puts $x] ; return $y }\n",
     ] {
-        let cu = CompilationUnit::build_for(src, irules, false);
+        let cu = CompilationUnit::build_for(src, irules.facts(), false);
 
         let blind = analyse_var_escape_cu(&cu, true);
-        let exact = analyse_var_escape_cu_with_registry(&cu, true, irules);
+        let exact = analyse_var_escape_cu_with_registry(&cu, true, irules.facts());
 
         assert_ne!(
             blind, exact,
@@ -1034,7 +1035,7 @@ fn the_cu_entry_point_answers_from_the_registry_it_is_given() {
         // widening, not a behaviour change for callers already correct.
         assert_eq!(
             blind,
-            analyse_var_escape_cu_with_registry(&cu, true, registry()),
+            analyse_var_escape_cu_with_registry(&cu, true, registry().facts()),
             "{src}: passing the registry the blind form uses reproduces it exactly"
         );
     }
@@ -1050,9 +1051,9 @@ fn the_ir_entry_point_answers_pure_leaf_from_the_registry_it_is_given() {
         "proc p {} { set x 1 ; puts $x ; return $x }\n",
         "proc p {} { set x 1 ; set y [puts $x] ; return $y }\n",
     ] {
-        let module = lower_to_ir(src, irules);
+        let module = lower_to_ir(src, irules.facts());
 
-        let exact = analyse_var_escape_with_registry(&module, true, irules);
+        let exact = analyse_var_escape_with_registry(&module, true, irules.facts());
         assert!(
             !exact[&tcl_core_types::BodyFrameId::Body(body_identity::fixture_id(
                 &module.procedures,
@@ -1071,7 +1072,7 @@ fn the_ir_entry_point_answers_pure_leaf_from_the_registry_it_is_given() {
         );
         assert_eq!(
             blind,
-            analyse_var_escape_with_registry(&module, true, registry()),
+            analyse_var_escape_with_registry(&module, true, registry().facts()),
             "{src}: passing the registry the blind form uses reproduces it exactly"
         );
     }

@@ -30,7 +30,7 @@ use tcl_dialect::model::SurfaceQuery;
 /// This does not establish that their possible compiler failure can be erased.
 fn reportable_dead_assignment(
     statement: &crate::ir::Statement,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> bool {
     match statement {
@@ -97,7 +97,7 @@ fn dead_store_has_visible_or_synthetic_effects(
     definition: &crate::def_use::DefSite,
     cell_name: &tcl_names::variable::VariableCellKey,
     var: &str,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     visibility: &DeadStoreVisibility<'_>,
 ) -> bool {
     // Globals (``::``-prefixed) are externally consumed.
@@ -161,7 +161,7 @@ fn reportable_dead_assignment_span(
     fu: &crate::compilation_unit::FunctionUnit,
     definition: &crate::def_use::DefSite,
     original_overwrite: bool,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     place_suppressed: &HashSet<(String, i32)>,
 ) -> Option<tcl_lexer::Span> {
@@ -255,7 +255,11 @@ impl Analyser {
         self.registry
             .as_deref()
             .map_or_else(Default::default, |reg| {
-                crate::place_bridge::element_writes_observed_by_reads(&fu.cfg, &fu.name, reg)
+                crate::place_bridge::element_writes_observed_by_reads(
+                    &fu.cfg,
+                    &fu.name,
+                    reg.facts(),
+                )
             })
     }
 
@@ -272,7 +276,7 @@ impl Analyser {
             .as_deref()
             .as_ref()
             .map_or_else(FxHashSet::default, |reg| {
-                Self::substitution_hidden_reads_of(fu, reg)
+                Self::substitution_hidden_reads_of(fu, reg.facts())
             })
     }
 
@@ -280,7 +284,7 @@ impl Analyser {
     /// liveness dead-store pass (which has no `Analyser`) can reuse it.
     pub(crate) fn substitution_hidden_reads_of(
         fu: &crate::compilation_unit::FunctionUnit,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> FxHashSet<String> {
         crate::optimiser::elimination::collect_rmw_hidden_reads(fu, registry)
             .into_iter()
@@ -341,8 +345,8 @@ impl Analyser {
         let generation = self.analysis_context();
         let registry = generation.commands();
         let metadata = match module {
-            Some(module) => module.invocation_metadata_context_for_function(fu, registry),
-            None => fu.invocation_metadata_context(registry),
+            Some(module) => module.invocation_metadata_context_for_function(fu, registry.facts()),
+            None => fu.invocation_metadata_context(registry.facts()),
         };
         let Some(metadata) = metadata else {
             return;
@@ -369,7 +373,7 @@ impl Analyser {
                 &chain.definition,
                 cell_name,
                 &cell_facts.externally_read,
-                registry,
+                registry.facts(),
             ) {
                 continue;
             }
@@ -378,12 +382,13 @@ impl Analyser {
                 fu,
                 &chain.definition,
                 var,
-                registry,
+                registry.facts(),
                 &unread_layout,
             ) {
                 continue;
             }
-            let overwrite = original_overwrite_advice(fu, &chain.definition, var, registry, module);
+            let overwrite =
+                original_overwrite_advice(fu, &chain.definition, var, registry.facts(), module);
             let conditional_unread = fu.dynamic_names.reads
                 && chain.is_dead()
                 && !hidden_reads.contains(var)
@@ -391,7 +396,7 @@ impl Analyser {
                     fu,
                     &chain.definition,
                     var,
-                    registry,
+                    registry.facts(),
                     &unread_layout,
                     module,
                 );
@@ -415,7 +420,7 @@ impl Analyser {
                 &chain.definition,
                 cell_name,
                 var,
-                registry,
+                registry.facts(),
                 &visibility,
             ) {
                 continue;
@@ -430,7 +435,7 @@ impl Analyser {
                 fu,
                 &chain.definition,
                 overwrite.is_some(),
-                registry,
+                registry.facts(),
                 Some(metadata),
                 &place_suppressed,
             ) else {
@@ -461,8 +466,8 @@ impl Analyser {
         let Some(report) = self
             .head_identities
             .source_bindings_ref()
-            .original_procedure_declaration_flow(procedure, &image, registry)
-            .or_else(|| function_declaration_flow(fu, procedure, &image, registry))
+            .original_procedure_declaration_flow(procedure, &image, registry.facts())
+            .or_else(|| function_declaration_flow(fu, procedure, &image, registry.facts()))
         else {
             return;
         };
@@ -475,11 +480,16 @@ impl Analyser {
                 || scope_aliases.contains(base)
                 || cross_event_vars.contains(name)
                 || cross_event_vars.contains(base)
-                || super::super::helpers::special_variable_definition_at_span(fu, span, registry)
-                    .is_some_and(|simple| {
-                        registry
-                            .is_externally_read(&simple, Some(context.context().authoring_query()))
-                    })
+                || super::super::helpers::special_variable_definition_at_span(
+                    fu,
+                    span,
+                    registry.facts(),
+                )
+                .is_some_and(|simple| {
+                    registry
+                        .facts()
+                        .is_externally_read(&simple, Some(context.context().authoring_query()))
+                })
                 || self
                     .result
                     .diagnostics
@@ -601,7 +611,7 @@ fn original_overwrite_advice(
     fu: &crate::compilation_unit::FunctionUnit,
     definition: &crate::def_use::DefSite,
     variable: &str,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     module: Option<&crate::interprocedural::ModuleProcedures<'_>>,
 ) -> Option<OverwriteDiagnostic> {
     let block = fu.cfg.block_by_name(&definition.block)?;
@@ -644,7 +654,7 @@ fn original_overwrite_advice(
 pub(super) fn original_store_metadata<'a>(
     function: &crate::compilation_unit::FunctionUnit,
     tokens: &'a crate::ir::CommandTokens,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     module: Option<&crate::interprocedural::ModuleProcedures<'_>>,
 ) -> Option<crate::registry_invocation::InvocationMetadataContext<'a>> {
     if let Some(module) = module {
@@ -663,7 +673,7 @@ pub(super) fn original_unrepresented_use_advice(
     fu: &crate::compilation_unit::FunctionUnit,
     definition: &crate::def_use::DefSite,
     variable: &str,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     layout: &std::cell::OnceCell<
         Option<std::sync::Arc<crate::command_binding::DeclarationFlowReport>>,
     >,
@@ -732,7 +742,7 @@ fn original_unread_store_advice(
     fu: &crate::compilation_unit::FunctionUnit,
     definition: &crate::def_use::DefSite,
     variable: &str,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     layout: &std::cell::OnceCell<
         Option<std::sync::Arc<crate::command_binding::DeclarationFlowReport>>,
     >,

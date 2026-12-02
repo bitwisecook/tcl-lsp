@@ -53,10 +53,10 @@ impl AdviceCatalogueSeed {
             namespaces: BTreeSet::from([ByteNamespacePath::root()]),
             namespace_exports: BTreeMap::new(),
         };
-        for command in context.commands().command_names() {
+        for command in context.commands().facts().command_names() {
             if context
                 .context()
-                .resolve_spec(context.commands(), command)
+                .resolve_spec(context.commands().facts(), command)
                 .is_none()
             {
                 continue;
@@ -78,6 +78,7 @@ impl AdviceCatalogueSeed {
             seed.namespaces.insert(key.namespace.clone());
             if context
                 .commands()
+                .facts()
                 .get(command)
                 .is_some_and(|spec| spec.is_namespace_exported)
             {
@@ -152,7 +153,7 @@ impl AdviceCatalogueSeedMemo {
         dialect: InvocationDialect,
     ) -> Option<Arc<AdviceCatalogueSeed>> {
         const MAX_SEEDS: usize = 8;
-        let generation = context.commands().snapshot().semantic_key();
+        let generation = context.commands().facts().snapshot().semantic_key();
         {
             let Ok(mut entries) = self.entries.lock() else {
                 return AdviceCatalogueSeed::build(context, policy).map(Arc::new);
@@ -167,7 +168,7 @@ impl AdviceCatalogueSeedMemo {
         }
         // Availability and coordinate work never runs under the memo lock.
         let seed = AdviceCatalogueSeed::build(context, policy).map(Arc::new);
-        if generation != context.commands().snapshot().semantic_key() {
+        if generation != context.commands().facts().snapshot().semantic_key() {
             return AdviceCatalogueSeed::build(context, policy).map(Arc::new);
         }
         let Ok(mut entries) = self.entries.lock() else {

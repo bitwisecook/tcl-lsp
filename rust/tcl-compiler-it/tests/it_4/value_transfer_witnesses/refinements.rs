@@ -268,9 +268,9 @@ fn the_twelve_refinement_witnesses() {
 /// `dialect`, in order.
 pub(super) fn shimmer_lines(source: &str, dialect: &str) -> Vec<usize> {
     let registry = static_context_for(dialect).commands();
-    let unit = CompilationUnit::build_for_dialect(source, registry, false, dialect);
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, dialect);
     let mut lines: Vec<usize> =
-        tcl_compiler::shimmer::find_shimmer_warnings_for_cu(&unit, registry)
+        tcl_compiler::shimmer::find_shimmer_warnings_for_cu(&unit, registry.facts())
             .iter()
             .filter(|warning| warning.code == DiagCode::S100)
             .map(|warning| {

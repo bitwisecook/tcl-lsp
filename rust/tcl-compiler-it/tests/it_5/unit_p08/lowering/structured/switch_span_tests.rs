@@ -27,7 +27,7 @@ fn switch_arm_and_default_spans_point_at_body_text() {
     crate::install_surfaces();
     let src = "switch foo { foo { puts one } bar { puts two } default { puts none } }";
     let r = CommandRegistry::build_default();
-    let cu = CompilationUnit::build_for(src, &r, false);
+    let cu = CompilationUnit::build_for(src, r.facts(), false);
 
     // Locate the switch statement in the IR (top-level).
     let switch = cu
@@ -82,7 +82,7 @@ fn a_braced_case_list_decodes_its_elements_under_the_documents_escapes() {
         let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
         let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
             source,
-            registry,
+            registry.facts(),
             tcl_lexer::LexerConfig::for_profile(registry.profile()),
             registry.profile(),
         );

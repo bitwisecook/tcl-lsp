@@ -61,7 +61,11 @@ RestoreFocusGrab a b
                 line,
                 col,
                 &analysis,
-                Some(tcl_registry::model::ingress::static_context_for("tcl9.0").commands()),
+                Some(
+                    tcl_registry::model::ingress::static_context_for("tcl9.0")
+                        .commands()
+                        .facts(),
+                ),
             )
             .unwrap_or_else(|| panic!("{label}: expected a hover"));
             assert!(
@@ -146,7 +150,11 @@ oo::class create chart {
             line,
             character,
             &analysis,
-            Some(tcl_registry::model::ingress::static_context_for("tcl9.0").commands()),
+            Some(
+                tcl_registry::model::ingress::static_context_for("tcl9.0")
+                    .commands()
+                    .facts(),
+            ),
         )
         .expect("caller-frame hover");
         assert!(
@@ -247,7 +255,11 @@ oo::class create chart {
                     line,
                     col,
                     &analysis,
-                    Some(tcl_registry::model::ingress::static_context_for("tcl9.0").commands())
+                    Some(
+                        tcl_registry::model::ingress::static_context_for("tcl9.0")
+                            .commands()
+                            .facts()
+                    )
                 )
                 .is_none(),
                 "`upvar {level}` must draw no caller-frame hover"
@@ -384,7 +396,11 @@ proc build {} {
             line,
             col,
             &analysis,
-            Some(tcl_registry::model::ingress::static_context_for("tcl9.0").commands()),
+            Some(
+                tcl_registry::model::ingress::static_context_for("tcl9.0")
+                    .commands()
+                    .facts(),
+            ),
         )
         .expect("caller-frame hover for a literal target");
         assert!(
@@ -501,7 +517,11 @@ oo::class create widget {
                 line,
                 col,
                 &analysis,
-                Some(tcl_registry::model::ingress::static_context_for("tcl9.0").commands())
+                Some(
+                    tcl_registry::model::ingress::static_context_for("tcl9.0")
+                        .commands()
+                        .facts()
+                )
             )
             .is_none(),
             "an unbound `$`-led read must draw no hover at all"

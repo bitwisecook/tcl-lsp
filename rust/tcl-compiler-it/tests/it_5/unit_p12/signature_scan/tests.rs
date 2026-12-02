@@ -25,7 +25,7 @@ use tcl_registry::CommandRegistry;
 
 fn run(src: &str) -> SignatureScanResult {
     let registry = CommandRegistry::build_default();
-    extract_signatures(src, &registry)
+    extract_signatures(src, registry.facts())
 }
 
 #[test]
@@ -62,7 +62,7 @@ fn signature_publication_keys_match_six_native_namespace_controls() {
         let profile =
             tcl_compiler::environment_ingress::resolve_environment(&engine).analyser_profile();
         let registry = CommandRegistry::build_default().project_for_profile(profile);
-        let result = extract_signatures(source, &registry);
+        let result = extract_signatures(source, registry.facts());
         let outcome = tcl_test_support::run_script(&path, source.as_bytes()).unwrap();
         let actual = outcome.strict_text().unwrap();
         let keys: Vec<_> = actual.lines().collect();
@@ -92,14 +92,14 @@ fn signature_names_keep_jim_flat_keys_and_old_c_creation_rejections() {
     let jim = CommandRegistry::build_default().project_for_profile(
         tcl_compiler::environment_ingress::resolve_environment("jim").analyser_profile(),
     );
-    let result = extract_signatures(source, &jim);
+    let result = extract_signatures(source, jim.facts());
     assert!(result.procs.contains_key("::a:::b::p"));
     assert!(result.renames.contains_key("::a:::b::q:::r"));
     assert!(result.command_aliases.contains_key("::alias:::name"));
     for version in ["tcl8.4", "tcl8.5"] {
         let registry = CommandRegistry::build_default()
             .project_for_profile(tcl_dialect::DialectProfile::find(version).unwrap());
-        let result = extract_signatures(source, &registry);
+        let result = extract_signatures(source, registry.facts());
         assert!(result.procs.contains_key("::a::b::p"));
         assert!(!result.procs.contains_key("::::::"));
     }
@@ -109,7 +109,9 @@ fn for_engine(engine: &str, source: &str) -> SignatureScanResult {
     let profile = tcl_compiler::environment_ingress::resolve_environment(engine).analyser_profile();
     extract_signatures(
         source,
-        &CommandRegistry::build_default().project_for_profile(profile),
+        CommandRegistry::build_default()
+            .project_for_profile(profile)
+            .facts(),
     )
 }
 

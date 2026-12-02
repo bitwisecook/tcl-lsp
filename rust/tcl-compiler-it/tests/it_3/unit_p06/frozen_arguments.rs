@@ -38,7 +38,7 @@ fn analyse(source: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: NativeCompilationContext {
@@ -140,7 +140,7 @@ fn frozen_native_argv_keeps_opaque_units_and_expansion_ordinals() {
             ..Default::default()
         };
         let bindings =
-            SourceCommandBindings::analyse_with_options(source, config, &registry, options);
+            SourceCommandBindings::analyse_with_options(source, config, registry.facts(), options);
         let segment =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);
@@ -156,7 +156,7 @@ fn frozen_native_argv_keeps_opaque_units_and_expansion_ordinals() {
         }
         let source = r"list {*}[list p\uD800 p\u0000tail]";
         let bindings =
-            SourceCommandBindings::analyse_with_options(source, config, &registry, options);
+            SourceCommandBindings::analyse_with_options(source, config, registry.facts(), options);
         let segment =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);

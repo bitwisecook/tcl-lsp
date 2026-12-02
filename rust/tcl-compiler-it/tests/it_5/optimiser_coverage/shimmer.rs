@@ -23,12 +23,12 @@ use super::*;
 /// Shimmer-warning codes (S100/S101 + S102 thunking).
 fn shimmer_codes(src: &str) -> Vec<String> {
     let registry = static_context_for(TCL).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let mut v: Vec<String> = Vec::new();
-    for w in find_shimmer_warnings_for_cu(&cu, registry) {
+    for w in find_shimmer_warnings_for_cu(&cu, registry.facts()) {
         v.push(w.code.as_str().to_owned());
     }
-    for w in find_thunking_warnings_for_cu(&cu, registry) {
+    for w in find_thunking_warnings_for_cu(&cu, registry.facts()) {
         v.push(w.code.as_str().to_owned());
     }
     v.sort();

@@ -31,7 +31,7 @@ use std::collections::{HashMap, HashSet};
 #[must_use]
 pub(crate) fn global_instance_classes(
     ir_module: &crate::ir::Module,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> HashMap<ProcedureId, crate::taint::InstanceClassState> {
     global_instance_classes_with(
         ir_module,
@@ -45,7 +45,7 @@ pub(crate) fn global_instance_classes(
 /// summaries or their smaller receiver-only projection.
 pub(crate) fn global_instance_class_source(
     module: &crate::ir::Module,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<(
     crate::analyser::ResolvedAnalysisInput,
     std::sync::Arc<crate::command_binding::RetainedSourceModuleBindings>,
@@ -65,7 +65,7 @@ pub(crate) fn global_instance_class_source(
 #[must_use]
 pub(crate) fn global_instance_classes_with(
     ir_module: &crate::ir::Module,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     invocations: &EagerInvocations,
     source_bodies: &HashMap<ProcedureId, &crate::ir::Procedure>,
 ) -> HashMap<ProcedureId, crate::taint::InstanceClassState> {
@@ -149,7 +149,7 @@ pub(crate) fn global_instance_classes_with(
 #[must_use]
 pub(crate) fn tainted_global_writes(
     ir_module: &crate::ir::Module,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     global_classes: &HashMap<ProcedureId, crate::taint::InstanceClassState>,
 ) -> HashMap<ProcedureId, HashSet<String>> {
     let mut cfg_module = crate::cfg_builder::build_cfg_with_registry_and_config(
@@ -166,7 +166,7 @@ pub(crate) fn tainted_global_writes(
 pub(super) fn tainted_global_writes_from_cfg(
     ir_module: &crate::ir::Module,
     cfg_module: &crate::cfg::CfgModule,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     global_classes: &HashMap<ProcedureId, crate::taint::InstanceClassState>,
 ) -> HashMap<ProcedureId, HashSet<String>> {
     let mut cfg_module = cfg_module.clone();
@@ -187,7 +187,7 @@ fn retain_global_call_defs(defs: &mut HashSet<String>, call_defs: &[String]) {
 fn direct_instance_option_writes(
     ir_module: &crate::ir::Module,
     cfg_module: &mut crate::cfg::CfgModule,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     global_classes: &HashMap<ProcedureId, crate::taint::InstanceClassState>,
 ) -> HashMap<ProcedureId, HashSet<String>> {
     let metadata =
@@ -291,7 +291,7 @@ fn direct_instance_option_writes(
 
 fn close_tainted_global_writes(
     ir_module: &crate::ir::Module,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     mut writes: HashMap<ProcedureId, HashSet<String>>,
 ) -> HashMap<ProcedureId, HashSet<String>> {
     let known: HashSet<ProcedureId> = ir_module.procedures.keys().copied().collect();
@@ -345,7 +345,7 @@ fn close_tainted_global_writes(
 pub(crate) fn enrich_instance_taint_cfg(
     ir_module: &crate::ir::Module,
     cfg_module: &mut crate::cfg::CfgModule,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> HashMap<ProcedureId, HashSet<String>> {
     let global_classes = global_instance_classes(ir_module, registry);
     let direct_writes =

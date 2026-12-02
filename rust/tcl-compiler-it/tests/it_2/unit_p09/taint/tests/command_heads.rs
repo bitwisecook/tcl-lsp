@@ -51,9 +51,9 @@ fn t100_fires_through_interp_alias_indirection() {
     let source = "interp alias {} myEval {} eval\n\
                        set x [gets stdin]\n\
                        myEval $x\n";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings.iter().any(|w| w.code == DiagCode::T100),
         "expected T100 through the `myEval` alias for `eval`, got {warnings:?}",
@@ -74,9 +74,9 @@ pub(super) fn t100_fires_through_rename_indirection() {
     let source = "rename eval myEval\n\
                        set x [gets stdin]\n\
                        myEval $x\n";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings.iter().any(|w| w.code == DiagCode::T100),
         "expected T100 through the `myEval` rename of `eval`, got {warnings:?}",
@@ -94,9 +94,9 @@ pub(super) fn t100_silent_for_unaliased_lookalike_command() {
     let source = "proc myEval {x} { return $x }\n\
                        set x [gets stdin]\n\
                        myEval $x\n";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings.iter().all(|w| w.code != DiagCode::T100),
         "a user proc named myEval must not be treated as the eval sink, got {warnings:?}",
@@ -112,13 +112,14 @@ fn an_event_handler_body_shadows_no_builtin() {
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
         "proc log {args} {}\nwhen HTTP_REQUEST {set x 1}\n",
-        registry,
+        registry.facts(),
         false,
     );
     let mut handler = false;
     for function in unit.all_body_function_units() {
-        let shadowed = shadowed_builtin_names_for_module_function(function, &unit, registry)
-            .unwrap_or_else(|| panic!("{} has no answer", function.name));
+        let shadowed =
+            shadowed_builtin_names_for_module_function(function, &unit, registry.facts())
+                .unwrap_or_else(|| panic!("{} has no answer", function.name));
         assert!(shadowed.contains("log"), "{}: {shadowed:?}", function.name);
         handler |= function.name.contains("HTTP_REQUEST");
     }

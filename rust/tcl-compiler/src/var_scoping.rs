@@ -32,7 +32,7 @@
 //! source tokens for the LSP declaration provider.
 
 fn registry_role_indices(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     command: &str,
     args: &[String],
 ) -> Vec<usize> {
@@ -54,7 +54,7 @@ fn registry_role_indices(
 /// Return registry-declared `global` name positions, excluding substitutions.
 #[must_use]
 pub fn global_declaration_indices(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     args: &[String],
 ) -> Vec<usize> {
     registry_role_indices(registry, "global", args)
@@ -69,7 +69,7 @@ pub fn global_declaration_indices(
 #[must_use]
 /// Return registry-declared `variable` name positions, excluding substitutions.
 pub fn variable_declaration_indices(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     args: &[String],
 ) -> Vec<usize> {
     registry_role_indices(registry, "variable", args)
@@ -84,7 +84,7 @@ pub fn variable_declaration_indices(
 #[must_use]
 /// Return registry-declared `my variable` name positions, excluding substitutions.
 pub fn my_variable_declaration_indices(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     args: &[String],
 ) -> Vec<usize> {
     registry_role_indices(registry, "my", args)
@@ -99,7 +99,7 @@ pub fn my_variable_declaration_indices(
 #[must_use]
 /// Return registry-declared `upvar` local positions whose source and local are static.
 pub fn upvar_local_declaration_indices(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     command: &str,
     args: &[String],
 ) -> Vec<usize> {
@@ -118,7 +118,7 @@ pub fn upvar_local_declaration_indices(
 #[must_use]
 /// Return registry-declared local alias positions, retaining dynamic sources.
 pub fn upvar_local_alias_indices(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     command: &str,
     args: &[String],
 ) -> Vec<usize> {
@@ -140,7 +140,7 @@ pub fn upvar_local_alias_indices(
 /// design; the command-binding lattice handles those separately.
 #[must_use]
 pub fn is_scope_alias_call(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     command: &str,
     args: &[String],
 ) -> bool {
@@ -162,7 +162,7 @@ pub fn is_scope_alias_call(
 /// `ArgRole::VarWrite`); this function only applies the static-name filter.
 #[must_use]
 pub fn scope_alias_local_indices(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     command: &str,
     args: &[String],
 ) -> Vec<usize> {
@@ -185,7 +185,7 @@ pub fn scope_alias_local_indices(
 /// target scope without teaching analysis consumers another spelling.
 #[must_use]
 pub fn global_scope_alias_local_indices(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     command: &str,
     args: &[String],
 ) -> Vec<usize> {
@@ -218,7 +218,7 @@ pub fn global_scope_alias_local_indices(
 /// observability flavour still counts the local as a live alias.
 #[must_use]
 pub fn scope_alias_declaration_indices(
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     command: &str,
     args: &[String],
 ) -> Vec<usize> {

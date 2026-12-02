@@ -174,7 +174,7 @@ impl Analyser {
             let mut trust: Option<std::sync::Arc<crate::command_binding::CommandTrustSnapshot>> =
                 None;
             for db in &mut deferred {
-                if crate::const_subst::body_has_fold_candidate(&db.body_text, &registry) {
+                if crate::const_subst::body_has_fold_candidate(&db.body_text, registry.facts()) {
                     if trust.is_none() {
                         trust = self
                             .whole_file_command_trust()

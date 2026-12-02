@@ -24,12 +24,12 @@ use crate::ir::Procedure;
 use crate::ir::ProcedureId;
 use crate::ir::Statement;
 use crate::registry_invocation::InvocationMetadataContext;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 
 struct CurrentSourceUnit<'a> {
     unit: &'a CompilationUnit,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     metadata: InvocationMetadataContext<'a>,
 }
 
@@ -37,14 +37,14 @@ struct OriginalBodyCallSource<'a> {
     unit: &'a CompilationUnit,
     procedure: &'a Procedure,
     card: &'a crate::command_binding::OriginalNativeProcedureBody,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     metadata: InvocationMetadataContext<'a>,
 }
 
 impl<'a> CurrentSourceUnit<'a> {
     fn capture(
         unit: &'a CompilationUnit,
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
         config: tcl_lexer::LexerConfig,
     ) -> Option<Self> {

@@ -71,7 +71,9 @@ impl Analyser {
         let stray = super::super::syntax_checks::stray_closer_diagnostics(
             cmd,
             &self.source,
-            self.registry.as_deref(),
+            self.registry
+                .as_deref()
+                .map(tcl_registry::CommandRegistry::facts),
             || self.user_command_tail_names(),
         );
         self.result.diagnostics.extend(stray);
@@ -104,7 +106,9 @@ impl Analyser {
             cmd,
             &self.source,
             region_end,
-            self.registry.as_deref(),
+            self.registry
+                .as_deref()
+                .map(tcl_registry::CommandRegistry::facts),
             &self.recovery_known_commands,
         );
         let mut emitted = false;

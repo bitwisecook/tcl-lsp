@@ -50,7 +50,7 @@ fn analyse_with_compilation(
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
-        registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             native_compilation: compilation,
@@ -172,7 +172,7 @@ fn original_opaque_jim_callable_name_does_not_gate_ascii_static_capture() {
         tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
             source,
             config,
-            registry,
+            registry.facts(),
             tcl_compiler::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(dialect),
                 ..Default::default()

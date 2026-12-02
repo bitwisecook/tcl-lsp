@@ -251,7 +251,7 @@ fn cross_file_call_site_evidence(
         );
         merged.merge_from(&tcl_compiler::unit_scope::scan_source_call_sites(
             &source,
-            &registry_for_dialect(dialect.name),
+            registry_for_dialect(dialect.name).facts(),
             Some(&declared),
             dialect,
             &known,
@@ -270,7 +270,7 @@ fn document_proc_names(
 ) -> Vec<String> {
     tcl_compiler::signature_scan::extract_signatures(
         &document.analysis_source(),
-        &registry_for_dialect(dialect.name),
+        registry_for_dialect(dialect.name).facts(),
     )
     .procedure_declarations
     .into_iter()
@@ -354,7 +354,7 @@ fn collect_rows(
             source,
             file_path: file_path.as_deref(),
             dialect,
-            registry: &registry,
+            registry: registry.facts(),
             pack_overlay: tcl_cli_support::spec_pack_key(dialect.name),
             external_call_sites,
             script_encoding: document.decode.encoding,

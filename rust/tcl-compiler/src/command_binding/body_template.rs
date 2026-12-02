@@ -19,11 +19,12 @@
 //! Closed native bodies may share a template while physical worlds remain dependencies.
 
 use super::{
-    Arc, BTreeMap, CfgFunction, CommandRegistry, InvocationFacts, ModuleCommandBindings, Script,
+    Arc, BTreeMap, CfgFunction, InvocationFacts, ModuleCommandBindings, Script,
     SourceInvocationBinding, Statement,
 };
 use crate::registry_invocation::{InvocationMetadataInput, OwnedInvocationMetadataContext};
 use tcl_names::origin::{SourceOriginId, SourceOriginKind};
+use tcl_registry::facts::FactView;
 
 /// Actual lexical scope whose command allocations are relocated into a body template.
 #[derive(Debug, Clone, Copy)]
@@ -441,7 +442,7 @@ impl ModuleCommandBindings {
         &self,
         template: &mut Script,
         scope: BodyProofScope<'_>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<crate::var_resolve::VariableProofRelocation> {
         let mut valid = true;
         let mut relocation = crate::var_resolve::VariableProofRelocation::default();
@@ -496,7 +497,7 @@ impl ModuleCommandBindings {
         &self,
         body: &Script,
         scope: BodyProofScope<'_>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<NativeBodyTemplate> {
         if self.baseline.unknown_entry
             || self.baseline.logical_source_input.is_some()
@@ -691,7 +692,7 @@ fn native_tokens_closed(
     rebased: &crate::ir::CommandTokens,
     scope: BodyProofScope<'_>,
     baseline: &Arc<super::BindingBaseline>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     // The memo producer relocates lexical spans, while original binding
     // receipts retain their original source allocation and namespace horizon.
@@ -722,7 +723,7 @@ fn original_native_tokens_closed(
     tokens: &crate::ir::CommandTokens,
     config: tcl_lexer::LexerConfig,
     baseline: &Arc<super::BindingBaseline>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     let Some(proof) = &tokens.source_binding else {
         return false;
@@ -766,7 +767,7 @@ fn nested_native_closed(
     proof: &SourceInvocationBinding,
     config: tcl_lexer::LexerConfig,
     baseline: &Arc<super::BindingBaseline>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> bool {
     if !original_native(proof) {
         return false;

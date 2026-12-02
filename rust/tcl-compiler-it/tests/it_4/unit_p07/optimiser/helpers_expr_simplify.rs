@@ -35,7 +35,7 @@ fn folds() -> BuiltinFoldInputs<'static> {
         std::sync::LazyLock::new(tcl_compiler::command_binding::ModuleCommandMutations::default);
     BuiltinFoldInputs {
         source_metadata_input: None,
-        registry: tcl_registry::default_registry(),
+        registry: tcl_registry::default_registry().facts(),
         mutations: &TRUSTED,
         dialect: None,
         defining_class: None,

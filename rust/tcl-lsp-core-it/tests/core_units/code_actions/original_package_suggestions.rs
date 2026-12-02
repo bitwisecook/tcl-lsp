@@ -51,14 +51,14 @@ fn original_package_hint_uses_written_units_and_issuer_after_reporting_clear() {
     for diagnostic in &mut analysis.diagnostics {
         diagnostic.message = "counterfactual display".into();
     }
-    let actions = package_require_actions(source, at(0), &registry, Some(&analysis), &[]);
+    let actions = package_require_actions(source, at(0), registry.facts(), Some(&analysis), &[]);
     assert_eq!(actions.len(), 1);
     assert_eq!(actions[0].edits[0].new_text, "package require http\n");
     assert_eq!(
         package_require_actions(
             &format!("# displaced\n{source}"),
             at(1),
-            &registry,
+            registry.facts(),
             Some(&analysis),
             &[]
         ),
@@ -74,7 +74,7 @@ fn original_package_hint_uses_written_units_and_issuer_after_reporting_clear() {
         diagnostic.subject = None;
     }
     assert_eq!(
-        package_require_actions(source, at(0), &registry, Some(&analysis), &context),
+        package_require_actions(source, at(0), registry.facts(), Some(&analysis), &context),
         [] as [tcl_lsp_core::code_actions::CodeAction; 0]
     );
 }
@@ -88,7 +88,7 @@ fn original_package_hint_requires_own_lookup_and_canonical_package_key() {
     let registry = tcl_registry::CommandRegistry::build_default();
     let mut analysis = Analyser::new().analyse(source, "tcl8.6");
     assert_eq!(
-        package_require_actions(source, at(0), &registry, Some(&analysis), &[]).len(),
+        package_require_actions(source, at(0), registry.facts(), Some(&analysis), &[]).len(),
         1
     );
     let invocation = analysis
@@ -103,7 +103,7 @@ fn original_package_hint_requires_own_lookup_and_canonical_package_key() {
         .unwrap();
     invocation.original_lookup = None;
     assert_eq!(
-        package_require_actions(source, at(0), &registry, Some(&analysis), &[]),
+        package_require_actions(source, at(0), registry.facts(), Some(&analysis), &[]),
         [] as [tcl_lsp_core::code_actions::CodeAction; 0]
     );
     let source = "package require h\\u0074tp\nhttp::missing\n";
@@ -119,7 +119,7 @@ fn original_package_hint_requires_own_lookup_and_canonical_package_key() {
     );
     requirement.name = "unrelated-report".into();
     assert_eq!(
-        package_require_actions(source, at(1), &registry, Some(&analysis), &[]),
+        package_require_actions(source, at(1), registry.facts(), Some(&analysis), &[]),
         [] as [tcl_lsp_core::code_actions::CodeAction; 0]
     );
 }
@@ -182,7 +182,13 @@ fn original_logical_package_action_requires_its_positive_vector_and_current_inpu
     for invocation in &mut analysis.command_invocations {
         invocation.name = "wrong::report".to_owned();
     }
-    let actions = package_require_actions(source, at(0), context.commands(), Some(&analysis), &[]);
+    let actions = package_require_actions(
+        source,
+        at(0),
+        context.commands().facts(),
+        Some(&analysis),
+        &[],
+    );
     assert_eq!(actions.len(), 1);
     assert_eq!(actions[0].edits[0].new_text, "package require http\n");
     let mut config = input.lexer_config();
@@ -197,7 +203,13 @@ fn original_logical_package_action_requires_its_positive_vector_and_current_inpu
         config,
     ));
     assert_eq!(
-        package_require_actions(source, at(0), context.commands(), Some(&analysis), &[]),
+        package_require_actions(
+            source,
+            at(0),
+            context.commands().facts(),
+            Some(&analysis),
+            &[]
+        ),
         [] as [tcl_lsp_core::code_actions::CodeAction; 0]
     );
     let native = Analyser::new().analyse(source, "tcl8.6");
@@ -255,7 +267,7 @@ fn original_logical_package_hint_uses_selected_namespace_owner_not_package_spell
     let analysis = Analyser::new()
         .with_resolved_input(input.clone())
         .analyse(source, profile.name);
-    let actions = package_require_actions(source, at(0), &store, Some(&analysis), &[]);
+    let actions = package_require_actions(source, at(0), store.facts(), Some(&analysis), &[]);
     assert_eq!(actions.len(), 1, "{actions:?}");
     assert_eq!(actions[0].title, "Add 'package require tools-runtime'");
     assert_eq!(
@@ -263,7 +275,13 @@ fn original_logical_package_hint_uses_selected_namespace_owner_not_package_spell
         "package require tools-runtime\n"
     );
     assert_eq!(
-        package_require_actions("tools::changed\n", at(0), &store, Some(&analysis), &[]),
+        package_require_actions(
+            "tools::changed\n",
+            at(0),
+            store.facts(),
+            Some(&analysis),
+            &[]
+        ),
         [] as [tcl_lsp_core::code_actions::CodeAction; 0]
     );
     let argument_source = "tools::missing operand\n";
@@ -274,7 +292,7 @@ fn original_logical_package_hint_uses_selected_namespace_owner_not_package_spell
         package_require_actions(
             argument_source,
             at(18),
-            &store,
+            store.facts(),
             Some(&argument_analysis),
             &[]
         ),
@@ -293,7 +311,7 @@ fn original_logical_package_hint_uses_selected_namespace_owner_not_package_spell
         wrong_config,
     ));
     assert_eq!(
-        package_require_actions(source, at(0), &store, Some(&changed), &[]),
+        package_require_actions(source, at(0), store.facts(), Some(&changed), &[]),
         [] as [tcl_lsp_core::code_actions::CodeAction; 0]
     );
 }
@@ -325,7 +343,7 @@ fn original_package_hint_keeps_literal_position_case_and_existing_require_guards
             end_character: position.character.get(),
         };
         assert!(
-            package_require_actions(source, range, &store, Some(&analysis), &[]).is_empty(),
+            package_require_actions(source, range, store.facts(), Some(&analysis), &[]).is_empty(),
             "{source}"
         );
     }
@@ -369,7 +387,7 @@ fn original_package_hint_declines_conflicting_unowned_and_foreign_context_rows()
             .with_resolved_input(input)
             .analyse(source, profile.name);
         assert_eq!(
-            package_require_actions(source, at(0), &conflicting, Some(&analysis), &[]),
+            package_require_actions(source, at(0), conflicting.facts(), Some(&analysis), &[]),
             [] as [tcl_lsp_core::code_actions::CodeAction; 0]
         );
     }
@@ -384,7 +402,13 @@ fn original_package_hint_declines_conflicting_unowned_and_foreign_context_rows()
         .with_resolved_input(input)
         .analyse("tools::missing\n", profile.name);
     assert_eq!(
-        package_require_actions("tools::missing\n", at(0), &store, Some(&analysis), &[]),
+        package_require_actions(
+            "tools::missing\n",
+            at(0),
+            store.facts(),
+            Some(&analysis),
+            &[]
+        ),
         [] as [tcl_lsp_core::code_actions::CodeAction; 0]
     );
 }

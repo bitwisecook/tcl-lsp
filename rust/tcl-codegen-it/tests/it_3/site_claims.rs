@@ -45,12 +45,21 @@ fn install(registry: &mut CommandRegistry, spec: CommandSpec) {
 fn compile(source: &str, registry: &CommandRegistry) -> tcl_bytecode::ModuleAsm {
     let config = tcl_lexer::LexerConfig::default();
     let ir = tcl_compiler::lowering::lower_script_module_for_bytecode(
-        source, "", registry, config, None, false,
+        source,
+        "",
+        registry.facts(),
+        config,
+        None,
+        false,
     );
     let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
-        &ir, false, registry, config,
+        &ir,
+        false,
+        registry.facts(),
+        config,
     );
-    tcl_codegen::codegen::codegen_module(&cfg, &ir, registry).expect("original source namespace")
+    tcl_codegen::codegen::codegen_module(&cfg, &ir, registry.facts())
+        .expect("original source namespace")
 }
 
 fn stamp(registry: &CommandRegistry) -> PackFactStamp {

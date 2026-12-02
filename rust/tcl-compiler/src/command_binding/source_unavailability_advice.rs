@@ -67,7 +67,7 @@ impl SourceInvocationBinding {
             self.original_static_head_lookup_for_tokens(tokens),
             "native.original-head-lookup"
         );
-        let registry = context.commands().snapshot().semantic_key();
+        let registry = context.commands().facts().snapshot().semantic_key();
         let mut selected = None;
         let mut obligations = Vec::new();
         for row in lookup.source_observations() {
@@ -132,7 +132,7 @@ impl SourceInvocationBinding {
             || site.source.source_image() != original.image()
             || state.current_source_origin.as_ref() != Some(&site.source)
             || state.baseline.registry_snapshot.as_ref()
-                != Some(&context.commands().snapshot().semantic_key())
+                != Some(&context.commands().facts().snapshot().semantic_key())
             || state
                 .baseline
                 .execution_name_policy
@@ -158,6 +158,7 @@ impl SourceInvocationBinding {
                     .collect::<Vec<_>>();
                 let descriptor = context
                     .commands()
+                    .facts()
                     .command_names_in_any_dialect()
                     .filter(|name| {
                         SourceCommandKey::authored(tcl_syntax::naming::qualify("::", name)) == *key
@@ -234,6 +235,7 @@ impl super::ModuleCommandBindings {
                 }
                 let descriptors = context
                     .commands()
+                    .facts()
                     .command_names_in_any_dialect()
                     .filter(|name| {
                         original_registry_metadata_slot(policy, name).as_ref() == Some(slot)

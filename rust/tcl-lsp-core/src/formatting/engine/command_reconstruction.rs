@@ -31,7 +31,8 @@ use tcl_compiler::lambda_literal::{
     split_original_lambda_literal_lexical_decoded,
 };
 use tcl_lexer::{SourceMap, TokenType};
-use tcl_registry::{CaseListSpec, CommandRegistry, Traits};
+use tcl_registry::facts::FactView;
+use tcl_registry::{CaseListSpec, Traits};
 
 // Inline body detection
 
@@ -313,7 +314,7 @@ fn append_word_arg(ctx: &WordArgContext<'_>, parts: &mut Vec<String>) -> bool {
 /// the selected invocation descriptor.
 pub(super) fn keyword_rewrites_for(
     cmd: &ParsedCommand,
-    _registry: &CommandRegistry,
+    _registry: FactView<'_>,
     config: &FormatterConfig,
 ) -> std::collections::HashMap<usize, String> {
     // A source schema identifies possible positions. Operand-byte rewriting
@@ -398,7 +399,7 @@ pub(super) fn keyword_rewrites_for(
 pub(super) fn case_list_body_index(
     cmd: &ParsedCommand,
     config: &FormatterConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<(usize, CaseListSpec)> {
     if cmd.source_roles.is_some() || cmd.logical_roles.is_some() {
         return cmd.source_case;
@@ -460,7 +461,7 @@ pub(super) fn reconstruct_command(
     sm: &SourceMap,
     cmd: &ParsedCommand,
     config: &FormatterConfig,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     indent: &str,
     indent_level: usize,
 ) -> String {

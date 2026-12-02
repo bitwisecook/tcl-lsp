@@ -348,7 +348,7 @@ fn side_effect_hint_selection_matches_the_hand_rolled_rule() {
         subcommand: Option<&str>,
     ) -> Option<Vec<SideEffect>> {
         side_effect_hints_in_context(
-            generation.commands(),
+            generation.commands().facts(),
             Some(generation.context()),
             command,
             subcommand,
@@ -369,7 +369,10 @@ fn side_effect_hint_selection_matches_the_hand_rolled_rule() {
             }
             sub_names.sort_unstable();
             sub_names.dedup();
-            let head_resolves = generation.context().resolve_spec(store, name).is_some();
+            let head_resolves = generation
+                .context()
+                .resolve_spec(store.facts(), name)
+                .is_some();
             for subcommand in sub_names {
                 let new = via_primitive(&generation, name, subcommand);
                 if head_resolves {
@@ -423,7 +426,7 @@ fn selected_surface_reuses_the_same_admission_without_changing_resolution() {
                         assert!(runtime_surface_admits(spec, query));
                     }
                     let full = selected.filter(|spec| spec_available_in_realm(&ctx, spec, query));
-                    let actual = ctx.resolve_spec_in_realm(registry, &spelling, realm);
+                    let actual = ctx.resolve_spec_in_realm(registry.facts(), &spelling, realm);
                     assert!(
                         match (full, actual) {
                             (Some(left), Some(right)) => std::ptr::eq(left, right),
@@ -625,7 +628,7 @@ fn context_resolution_refines_the_point_and_agrees_on_the_single_surface_ladder(
         let names: Vec<&'static str> = commands.command_names().collect();
         for name in names {
             let by_point = commands.get_for_surface(name, point);
-            let in_context = context.context().resolve_spec(commands, name);
+            let in_context = context.context().resolve_spec(commands.facts(), name);
             // The context *refines* the point: it also proves the
             // command's package can be hosted here, so it may refuse
             // what the point alone admits (`tk_popup` under `bpf`) but
@@ -656,7 +659,7 @@ fn one_door_answers_catalogue_and_document() {
     let registry = store.as_ref();
     let mut surface = DeclaredSurface::new();
     surface.declare(declared("my_eval", &[("script", ArgRole::Body)]));
-    let view = DocumentCommandSurface::new(registry, Some(&surface));
+    let view = DocumentCommandSurface::new(registry.facts(), Some(&surface));
 
     assert_eq!(
         view.arg_indices_for_role("my_eval", &["{...}"], ArgRole::Body),
@@ -677,7 +680,7 @@ fn an_undeclaring_document_is_the_catalogue() {
     crate::install_surfaces();
     let store = registry_for_profile_with_overlay(DialectProfile::plain_tcl(), 0, |_| {});
     let registry = store.as_ref();
-    let view = DocumentCommandSurface::new(registry, None);
+    let view = DocumentCommandSurface::new(registry.facts(), None);
     assert!(view.declared_names().next().is_none());
     assert_eq!(
         view.arg_indices_for_role("while", &["1", "{...}"], ArgRole::Body),

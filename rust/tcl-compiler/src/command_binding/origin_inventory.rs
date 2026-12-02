@@ -74,7 +74,7 @@ impl SourceInvocationBinding {
         &self,
         tokens: &crate::ir::CommandTokens,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalInvocationSourcePurpose> {
         if !metadata.matches_registry(registry) || tokens.source_binding.as_ref() != Some(self) {
             return None;
@@ -555,7 +555,7 @@ impl SourceCommandBindings {
     #[must_use]
     pub fn math_invocations_for_script(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         script: &ExecutedScriptSource,
     ) -> Vec<super::SourceMathInvocation> {
         #[cfg(any(test, debug_assertions))]
@@ -1308,7 +1308,7 @@ impl super::ModuleCommandBindings {
     pub(crate) fn retained_original_source_purpose(
         &self,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalInvocationSourcePurpose> {
         if !metadata.matches_registry(registry)
             || self.baseline.registry_snapshot.as_ref() != Some(&registry.snapshot().semantic_key())
@@ -1359,7 +1359,7 @@ impl crate::ir::Module {
     #[doc(hidden)]
     pub fn original_invocation_source_purpose(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
     ) -> Option<OriginalInvocationSourcePurpose> {
         let original =

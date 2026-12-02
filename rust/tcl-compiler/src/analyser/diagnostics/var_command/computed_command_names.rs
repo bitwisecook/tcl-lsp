@@ -96,7 +96,7 @@ impl Analyser {
             .source_bindings_ref()
             .declaration_formal_call_values(
                 offset,
-                registry,
+                registry.facts(),
                 &crate::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                     self.result.resolved_input.as_ref(),
                 ),
@@ -172,7 +172,9 @@ impl Analyser {
             ctx.func_ranges,
             site.cmd_span.start(),
             &site.var_name,
-            self.registry.as_deref(),
+            self.registry
+                .as_deref()
+                .map(tcl_registry::CommandRegistry::facts),
         );
         let effective = precise
             .as_ref()
@@ -369,7 +371,7 @@ pub(super) fn is_callback_array_slot(var_name: &str) -> bool {
 fn harvest_array_element_set_constants(
     cu: &crate::compilation_unit::CompilationUnit,
     out: &mut HashMap<String, HashSet<String>>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     let units = std::iter::once(&cu.top_level).chain(cu.procedures.values());
     for fu in units {
@@ -418,7 +420,7 @@ pub(super) fn harvest_array_set_constants(
     let units = std::iter::once(&cu.top_level).chain(cu.procedures.values());
     for fu in units {
         let Some(metadata) =
-            fu.invocation_metadata_context_for_module(context.commands(), &cu.ir_module)
+            fu.invocation_metadata_context_for_module(context.commands().facts(), &cu.ir_module)
         else {
             continue;
         };
@@ -432,7 +434,7 @@ pub(super) fn harvest_array_set_constants(
                 };
                 let Some(invocation) =
                     crate::registry_invocation::original_callback_invocation_with_metadata_context(
-                        context.commands(),
+                        context.commands().facts(),
                         metadata,
                         tokens,
                     )
@@ -478,7 +480,7 @@ pub(super) fn harvest_array_set_constants(
 fn harvest_dict_with_constants(
     cu: &crate::compilation_unit::CompilationUnit,
     out: &mut HashMap<String, HashSet<String>>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) {
     use crate::value_transfer::{
         DictBinder, dict_body_operand_with_metadata_context, dict_body_with_metadata_context,
@@ -611,8 +613,8 @@ pub(super) fn aggregate_constsets(
     }
 
     harvest_array_set_constants(cu, &mut all_constsets, context);
-    harvest_array_element_set_constants(cu, &mut all_constsets, context.commands());
-    harvest_dict_with_constants(cu, &mut all_constsets, context.commands());
+    harvest_array_element_set_constants(cu, &mut all_constsets, context.commands().facts());
+    harvest_dict_with_constants(cu, &mut all_constsets, context.commands().facts());
     all_constsets
 }
 
@@ -668,7 +670,7 @@ fn w307_precise_cmd_values(
     func_ranges: &[W307FunctionRange<'_>],
     offset: u32,
     var_name: &str,
-    registry: Option<&tcl_registry::CommandRegistry>,
+    registry: Option<tcl_registry::facts::FactView<'_>>,
 ) -> Option<HashSet<String>> {
     // Narrowest function range containing `offset`.
     let mut best = None;
@@ -736,7 +738,7 @@ fn declaration_head_value_version(
     offset: u32,
     name: &str,
     symbol: crate::ssa::Symbol,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<crate::ssa::Version> {
     let tokens = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()?;
     let head = tokens.words().first()?;

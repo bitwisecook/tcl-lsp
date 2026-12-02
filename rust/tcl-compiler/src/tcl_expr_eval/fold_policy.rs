@@ -200,7 +200,7 @@ impl FoldPolicy {
     /// authoring expression profile, applying only the retained lexer overlay.
     #[must_use]
     pub fn for_retained_entry(
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         invocation: Option<tcl_native_model::InvocationDialect>,
         config: &tcl_lexer::LexerConfig,
     ) -> Self {
@@ -236,7 +236,7 @@ impl FoldPolicy {
     /// the one source of truth, for the pipeline entry points that hold a
     /// registry rather than a dialect string.
     #[must_use]
-    pub fn from_registry(registry: &tcl_registry::CommandRegistry) -> Self {
+    pub fn from_registry(registry: tcl_registry::facts::FactView<'_>) -> Self {
         Self {
             invocation_dialect: registry
                 .profile()

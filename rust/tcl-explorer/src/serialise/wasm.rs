@@ -90,7 +90,7 @@ pub(super) fn serialise_wasm_with_options(
         return Value::Null;
     };
     let registry = retained.registry;
-    let mut wasm = compile_wasm(&result.unit, registry, options);
+    let mut wasm = compile_wasm(&result.unit, registry.facts(), options);
     let wat = wasm.to_wat();
 
     // Rich per-instruction entries (module header first, then functions).

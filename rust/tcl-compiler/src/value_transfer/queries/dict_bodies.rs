@@ -21,7 +21,7 @@
 use super::super::argument_words::view_of;
 use super::{Prior, StructureInputs};
 use crate::ir::CommandTokens;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::{
     AnalysisContext, BinderName, InvocationLayout, OperandId, PlanAnswer,
 };
@@ -52,7 +52,7 @@ pub(crate) enum DictBinder {
 /// A dictionary body's lexical binders under the exact retained source
 /// invocation. These are conditional diagnostic hints, not executed stores.
 fn dict_body_plan_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
     prior: Prior<'_>,
@@ -122,7 +122,7 @@ fn dict_body_plan_with_metadata_context(
 /// Select the effective dictionary operand through original lookup and supplied
 /// availability. Captured aliases retain their effective operand coordinates.
 pub(crate) fn dict_body_operand_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<(usize, String)> {
@@ -138,7 +138,7 @@ pub(crate) fn dict_body_operand_with_metadata_context(
 /// Conditional dictionary-body binder values, with the original selected
 /// grammar and effective alias operands. This does not prove body entry.
 pub(crate) fn dict_body_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
     dictionary: &str,

@@ -96,7 +96,7 @@ fn classify(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> CommandSideEffects {
     let owned: Vec<String> = args.iter().map(|s| (*s).to_owned()).collect();
-    classify_side_effects(reg, command, &owned, dialect, None)
+    classify_side_effects(reg.facts(), command, &owned, dialect, None)
 }
 
 /// The single effect of a classification, panicking with a helpful message if
@@ -953,7 +953,7 @@ fn hinted_tcl_commands_return_structured_effects() {
 /// Build a `CompilationUnit` for the binding tests with the `tcl9.0` dialect.
 fn build_top(src: &str) -> CompilationUnit {
     let reg = static_context_for("tcl9.0").commands();
-    CompilationUnit::build_for(src, reg, false)
+    CompilationUnit::build_for(src, reg.facts(), false)
 }
 
 /// The lexically-last `(block, idx_past_last_stmt)`. RPO order is the lexical
@@ -1038,7 +1038,7 @@ fn binding_builtins_are_builtin() {
     let reg = static_context_for("tcl9.0").commands();
     let cu = build_top("set x 1\nputs [string length hi]\nincr x\n");
     let fu = cu.fixture_function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let (b, i) = end_point(&fu.cfg);
     for name in ["set", "string", "incr", "puts", "list", "lindex"] {
         assert_eq!(
@@ -1055,7 +1055,7 @@ fn binding_user_proc_is_proc() {
     let reg = static_context_for("tcl9.0").commands();
     let cu = build_top("proc sq {n} {return [expr {$n*$n}]}\nputs [sq 5]\n");
     let fu = cu.fixture_function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let (b, i) = end_point(&fu.cfg);
     let binding = cb.binding_at(b, i, "sq");
     assert_eq!(binding.kind, BindingKind::Proc);
@@ -1071,7 +1071,7 @@ fn binding_undefined_name_is_opaque() {
     let reg = static_context_for("tcl9.0").commands();
     let cu = build_top("nosuchcommand a b c\n");
     let fu = cu.fixture_function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let (b, i) = end_point(&fu.cfg);
     assert_eq!(
         cb.binding_at(b, i, "nosuchcommand").kind,
@@ -1089,7 +1089,7 @@ fn binding_proc_call_rename_call() {
     let reg = static_context_for("tcl9.0").commands();
     let cu = build_top("proc a {} {return 1}\na\nrename a b\nb\n");
     let fu = cu.fixture_function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let cfg = &fu.cfg;
     let bid = cfg.entry;
 
@@ -1116,7 +1116,7 @@ fn binding_rename_deletion_is_opaque_not_error() {
     let reg = static_context_for("tcl9.0").commands();
     let cu = build_top("proc foo {} {return 1}\nrename foo {}\nfoo\n");
     let fu = cu.fixture_function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let (b, i) = end_point(&fu.cfg);
     assert_eq!(cb.binding_at(b, i, "foo").kind, BindingKind::Opaque);
 }
@@ -1131,7 +1131,7 @@ fn binding_builtin_rename_away_then_redefine_is_proc() {
         "rename incr ::orig_incr\nproc incr {v} {upvar 1 $v x; ::orig_incr x 100}\nset c 0\n",
     );
     let fu = cu.fixture_function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let (b, i) = end_point(&fu.cfg);
     assert_eq!(cb.binding_at(b, i, "incr").kind, BindingKind::Proc);
     assert!(!cb.binding_at(b, i, "incr").is_original_builtin());
@@ -1150,7 +1150,7 @@ fn binding_proc_redefined_stays_proc() {
     let reg = static_context_for("tcl9.0").commands();
     let cu = build_top("proc f {} {return 1}\nproc f {} {return 2}\nf\n");
     let fu = cu.fixture_function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let (b, i) = end_point(&fu.cfg);
     let binding = cb.binding_at(b, i, "f");
     assert_eq!(binding.kind, BindingKind::Proc);
@@ -1165,7 +1165,7 @@ fn binding_proc_named_like_mathfunc_is_proc_not_builtin() {
     let reg = static_context_for("tcl9.0").commands();
     let cu = build_top("proc max {a b} {return $a}\nputs [max 1 2]\n");
     let fu = cu.fixture_function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let (b, i) = end_point(&fu.cfg);
     let binding = cb.binding_at(b, i, "max");
     assert_eq!(binding.kind, BindingKind::Proc);
@@ -1181,7 +1181,7 @@ fn binding_alias_records_target() {
     let reg = static_context_for("tcl9.0").commands();
     let cu = build_top("interp alias {} myset {} set\nmyset x 1\n");
     let fu = cu.fixture_function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let (b, i) = end_point(&fu.cfg);
     let binding = cb.binding_at(b, i, "myset");
     assert_eq!(binding.kind, BindingKind::Alias);
@@ -1197,7 +1197,7 @@ fn binding_rename_in_one_arm_joins_to_unknown() {
     let reg = static_context_for("tcl9.0").commands();
     let cu = build_top("if {$x} {rename string ::s2}\nputs [string length hi]\n");
     let fu = cu.fixture_function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let binding = binding_at_command(&cb, &fu.cfg, "puts", "string");
     assert_eq!(binding.kind, BindingKind::Unknown);
 }
@@ -1212,7 +1212,7 @@ fn binding_rename_on_both_arms_agrees() {
         "set x [llength $argv]\nif {$x} {rename string ::s2} else {rename string ::s2}\nputs [string length hi]\n",
     );
     let fu = cu.fixture_function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let binding = binding_at_command(&cb, &fu.cfg, "puts", "string");
     assert_eq!(binding.kind, BindingKind::Opaque);
 }
@@ -1225,7 +1225,7 @@ fn binding_dynamic_rename_makes_everything_unknown() {
     let reg = static_context_for("tcl9.0").commands();
     let cu = build_top("rename $cmd foo\nputs [string length hi]\n");
     let fu = cu.fixture_function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let binding = binding_at_command(&cb, &fu.cfg, "puts", "string");
     assert_eq!(binding.kind, BindingKind::Unknown);
 }
@@ -1236,7 +1236,7 @@ fn binding_dynamic_proc_name_makes_everything_unknown() {
     let reg = static_context_for("tcl9.0").commands();
     let cu = build_top("proc $name {} {return 1}\nputs [string length hi]\n");
     let fu = cu.fixture_function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let binding = binding_at_command(&cb, &fu.cfg, "puts", "string");
     assert_eq!(binding.kind, BindingKind::Unknown);
 }
@@ -1255,10 +1255,10 @@ fn module_scan_nested_rename_in_proc_is_caught() {
     let reg = static_context_for("tcl9.0").commands();
     let cu = CompilationUnit::build_for(
         "proc danger {} {if {$x} {rename string ::s2}}\nputs ok\n",
-        reg,
+        reg.facts(),
         false,
     );
-    let mt = scan_module_command_mutations(&cu.ir_module, reg);
+    let mt = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(!mt.trusts("string"), "string is rebound in a proc body");
     assert!(mt.trusts("list"), "untouched names stay trusted");
 }
@@ -1267,8 +1267,12 @@ fn module_scan_nested_rename_in_proc_is_caught() {
 fn module_scan_dynamic_rename_in_proc_distrusts_everything() {
     crate::install_surfaces();
     let reg = static_context_for("tcl9.0").commands();
-    let cu = CompilationUnit::build_for("proc danger {} {rename $a $b}\nputs ok\n", reg, false);
-    let mt = scan_module_command_mutations(&cu.ir_module, reg);
+    let cu = CompilationUnit::build_for(
+        "proc danger {} {rename $a $b}\nputs ok\n",
+        reg.facts(),
+        false,
+    );
+    let mt = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(!mt.trusts("string"));
     assert!(!mt.trusts("anythingatall"));
 }
@@ -1279,10 +1283,10 @@ fn module_scan_clean_module_trusts_all() {
     let reg = static_context_for("tcl9.0").commands();
     let cu = CompilationUnit::build_for(
         "proc helper {x} {return [expr {$x+1}]}\nputs [helper 4]\n",
-        reg,
+        reg.facts(),
         false,
     );
-    let mt = scan_module_command_mutations(&cu.ir_module, reg);
+    let mt = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(mt.trusts("string"));
     assert!(mt.trusts("list"));
 }
@@ -1298,10 +1302,10 @@ fn module_scan_transient_rename_and_restore_is_caught() {
     let reg = static_context_for("tcl9.0").commands();
     let cu = CompilationUnit::build_for(
         "rename string ms\nset x [string length abc]\nrename ms string\n",
-        reg,
+        reg.facts(),
         false,
     );
-    let mt = scan_module_command_mutations(&cu.ir_module, reg);
+    let mt = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(!mt.trusts("string"));
 }
 
@@ -1313,10 +1317,10 @@ fn module_scan_embedded_substitution_rename_is_dynamic() {
     let reg = static_context_for("tcl9.0").commands();
     let cu = CompilationUnit::build_for(
         "set c string\nrename ::$c mystr\nputs [string length abc]\n",
-        reg,
+        reg.facts(),
         false,
     );
-    let mt = scan_module_command_mutations(&cu.ir_module, reg);
+    let mt = scan_module_command_mutations(&cu.ir_module, reg.facts());
     // Dynamic ⇒ trusts nothing (the `dynamic` flag short-circuits trust).
     assert!(!mt.trusts("string"));
     assert!(!mt.trusts("anything"));
@@ -1328,8 +1332,8 @@ fn module_scan_embedded_substitution_in_new_name_is_dynamic() {
     // `rename foo bar[x]` — the new name carries a command substitution ⇒
     // dynamic ⇒ trusts nothing.
     let reg = static_context_for("tcl9.0").commands();
-    let cu = CompilationUnit::build_for("rename foo bar[x]\n", reg, false);
-    let mt = scan_module_command_mutations(&cu.ir_module, reg);
+    let cu = CompilationUnit::build_for("rename foo bar[x]\n", reg.facts(), false);
+    let mt = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(!mt.trusts("string"));
     assert!(!mt.trusts("list"));
 }
@@ -1340,10 +1344,10 @@ fn module_scan_clean_module_still_trusts() {
     let reg = static_context_for("tcl9.0").commands();
     let cu = CompilationUnit::build_for(
         "proc fib {n} {return $n}\nputs [fib 3]\nputs [string length hi]\n",
-        reg,
+        reg.facts(),
         false,
     );
-    let mt = scan_module_command_mutations(&cu.ir_module, reg);
+    let mt = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(mt.trusts("string"));
     assert!(mt.trusts("list"));
 }

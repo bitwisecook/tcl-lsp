@@ -185,7 +185,7 @@ impl EbpfSemanticBridge {
             }
         };
 
-        if !bundle.matches_registry(registry) {
+        if !bundle.matches_registry(registry.facts()) {
             return EbpfRegionEligibility::Declined(EbpfRegionDecline::RegistryUnavailable);
         }
 

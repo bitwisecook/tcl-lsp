@@ -35,7 +35,8 @@ pub(crate) fn first_use_commitments_for_function(
     registry: &tcl_registry::CommandRegistry,
 ) -> std::collections::HashMap<tcl_compiler::ssa::Symbol, tcl_registry::TclType> {
     let mut symbols = std::collections::HashMap::new();
-    for ((symbol, _version), value) in first_use_value_commitments_for_function(function, registry)
+    for ((symbol, _version), value) in
+        first_use_value_commitments_for_function(function, registry.facts())
     {
         symbols
             .entry(symbol)
@@ -90,7 +91,7 @@ pub(crate) fn retained_representation_unit(
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
             dialect: Some(profile),
@@ -155,11 +156,18 @@ mod tests {
     #[test]
     fn find_shimmer_warnings_empty_function() {
         crate::install_surfaces();
-        let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for("", &registry(), false);
+        let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+            "",
+            registry().facts(),
+            false,
+        );
         assert_eq!(
-            find_shimmer_warnings_for_cu(&cu, &registry()),
+            find_shimmer_warnings_for_cu(&cu, registry().facts()),
             [] as [tcl_compiler::shimmer::ShimmerWarning; 0]
         );
-        assert_eq!(find_thunking_warnings_for_cu(&cu, &registry()).len(), 0);
+        assert_eq!(
+            find_thunking_warnings_for_cu(&cu, registry().facts()).len(),
+            0
+        );
     }
 }

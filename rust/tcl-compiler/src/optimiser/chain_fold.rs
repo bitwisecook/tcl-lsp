@@ -70,9 +70,9 @@
 
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::LexerConfig;
-use tcl_registry::CommandRegistry;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ir::{CommandTokens, Script, Statement};
@@ -235,7 +235,7 @@ impl<'a> FunctionLattice<'a> {
 /// One function's actual command generation and complete source grammar.
 #[derive(Clone, Copy)]
 struct ChainSourceContext<'a> {
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     metadata: InvocationMetadataContext<'a>,
     config: LexerConfig,
     mutations: &'a crate::command_binding::ModuleCommandMutations,
@@ -247,7 +247,7 @@ fn fold_function(
     function: &FunctionUnit,
     script: &Script,
     cross_event: &HashSet<String>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     mutations: &crate::command_binding::ModuleCommandMutations,
 ) {
     if function.dynamic_barrier_blocks_value_motion() {

@@ -27,14 +27,14 @@ fn classified_call_uses(body: &str) -> Vec<(String, UseClass)> {
     let reg = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let src = format!("proc f {{tainted}} {{\n {body}\n}}");
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(&src, &reg, false);
+    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(&src, reg.facts(), false);
     let fu = cu.function("::f").expect("proc lowered");
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
     let mut out = Vec::new();
     for block in fu.cfg.blocks.values() {
         for stmt in &block.statements {
             if matches!(stmt, Statement::Call { .. }) {
-                out.extend(uses_of_classified(stmt, &mut scanner, &reg));
+                out.extend(uses_of_classified(stmt, &mut scanner, reg.facts()));
             }
         }
     }
@@ -105,14 +105,14 @@ fn classified_assign_uses(body: &str) -> Vec<(String, UseClass)> {
     let reg = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let src = format!("proc f {{tainted}} {{\n {body}\n}}");
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(&src, &reg, false);
+    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(&src, reg.facts(), false);
     let fu = cu.function("::f").expect("proc lowered");
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
     let mut out = Vec::new();
     for block in fu.cfg.blocks.values() {
         for stmt in &block.statements {
             if matches!(stmt, Statement::AssignValue { .. }) {
-                out.extend(uses_of_classified(stmt, &mut scanner, &reg));
+                out.extend(uses_of_classified(stmt, &mut scanner, reg.facts()));
             }
         }
     }
@@ -151,7 +151,8 @@ fn conditional_nested_expression_reads_keep_original_tokens_without_entry() {
     crate::install_surfaces();
     let registry = default_registry();
     let source = "proc f {tainted} {puts [expr {$tainted + 1}]}";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(source, &registry, false);
+    let unit =
+        tcl_compiler::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false);
     let function = unit.function("::f").unwrap();
     let child = function
         .cfg

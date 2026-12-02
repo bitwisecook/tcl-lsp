@@ -28,7 +28,7 @@ impl DeclarationLayoutObservation {
     /// path supplies an entered script, installed alias or current frame.
     pub(super) fn source_body_name_ownership(
         &self,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         purpose: crate::script_binds::Ownership,
     ) -> Option<crate::ir_helpers::VariableWriteEffects> {
         // naming.compiler.original-analysis-metadata-context

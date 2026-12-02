@@ -84,7 +84,7 @@ fn dead_store_findings(
         .into_iter()
         .any(|d| d.code == DiagCode::W220 && d.message.contains(&named));
     let profile = resolve_environment(dialect).analyser_profile();
-    let removed = optimise_with_dialect(source, registry, Some(profile))
+    let removed = optimise_with_dialect(source, registry.facts(), Some(profile))
         .iter()
         .any(|rewrite| matches!(rewrite.code, DiagCode::O109 | DiagCode::O126));
     (reported, removed)
@@ -139,7 +139,7 @@ fn a_store_a_declared_outcome_may_preserve_is_live() {
     // The no-match path's `preserve` keeps the prior value: `x` holds `old`
     // after the call, and the store stays.
     let source = "proc p {} {\n    set x old\n    kv::split3 nocolons x y z\n    return $x\n}\n";
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, dialect);
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, dialect);
     assert_eq!(value_at(&unit, "::p", "x", 2), Some(text("old")));
     assert_eq!(answers_for(&unit, "::p", "kv::split3"), ["evaluated"]);
     assert_eq!(

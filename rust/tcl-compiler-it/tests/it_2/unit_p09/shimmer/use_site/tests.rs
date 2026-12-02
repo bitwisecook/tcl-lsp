@@ -53,11 +53,11 @@ fn captured_read_summary(
                         let place = tcl_compiler::var_resolve::resolve_substitution_access(
                             &access.original_spelling,
                             context,
-                            registry,
+                            registry.facts(),
                             tcl_registry::TraceOperation::Read,
                         );
                         (
-                            context.read_produces_value(&place, registry),
+                            context.read_produces_value(&place, registry.facts()),
                             context.contents_representation_at(&place),
                             context.contents_origin(&place),
                         )
@@ -90,7 +90,7 @@ fn unchanged_store_bytes_do_not_preserve_a_callback_coerced_representation() {
         let source = format!(
             "proc observe args {{{callback}}}; proc f {{}} {{set dictionary [dict create k 1]; upvar 0 dictionary view; trace add variable view write observe; set dictionary [dict create k 2]; llength $view}}"
         );
-        let unit = CompilationUnit::build_for(&source, registry, false);
+        let unit = CompilationUnit::build_for(&source, registry.facts(), false);
         let function = unit.function("::f").unwrap();
         let warnings = use_site_shimmers(&unit, registry);
         assert_eq!(
@@ -109,14 +109,14 @@ fn reselected_alias_reads_use_the_actual_statement_cell() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc f {} {\nset dictionary [dict create a 1]\nset sequence [list a b]\nupvar 0 dictionary view\nllength $view\nupvar 0 sequence view\nllength $view\n}";
-    let cu = CompilationUnit::build_for(source, registry, false);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
     let function = cu.function("::f").expect("procedure");
     let mut reads = Vec::new();
     for (block, body) in &function.ssa.blocks {
         for (index, statement) in body.statements.iter().enumerate() {
             let Some(invocation) =
                 tcl_compiler::registry_invocation::normal_statement_representation(
-                    registry,
+                    registry.facts(),
                     None,
                     &statement.statement,
                 )
@@ -185,7 +185,7 @@ fn selected_length_cost_distinguishes_conversion_from_preserved_numeric_cache() 
     for name in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         let profile = tcl_dialect::DialectProfile::find(name).unwrap();
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
-        let unit = CompilationUnit::build_for_profile(source, registry, false, profile);
+        let unit = CompilationUnit::build_for_profile(source, registry.facts(), false, profile);
         let warnings = use_site_shimmers(&unit, registry);
         for command in ["llength", "incr"] {
             assert_eq!(
@@ -200,7 +200,7 @@ fn selected_length_cost_distinguishes_conversion_from_preserved_numeric_cache() 
 /// The use-site shimmers the whole public shimmer pass reports for `cu`
 /// (neither the `<phi>` merges nor the `expr:` operand sites).
 fn use_site_shimmers(cu: &CompilationUnit, registry: &CommandRegistry) -> Vec<ShimmerWarning> {
-    tcl_compiler::shimmer::find_shimmer_warnings_for_cu(cu, registry)
+    tcl_compiler::shimmer::find_shimmer_warnings_for_cu(cu, registry.facts())
         .into_iter()
         .filter(|warning| warning.command != "<phi>" && !warning.command.starts_with("expr:"))
         .collect()
@@ -229,7 +229,7 @@ fn a_computed_constant_never_hides_a_conversion() {
         let end = src[start + 1..]
             .find("proc ")
             .map_or(src.len(), |next| start + 1 + next);
-        let cu = CompilationUnit::build_for(&src[start..end], &r, false);
+        let cu = CompilationUnit::build_for(&src[start..end], r.facts(), false);
         use_site_shimmers(&cu, &r)
     };
     for (name, var) in [("::computed", "n"), ("::counted", "i")] {
@@ -253,7 +253,7 @@ fn a_computed_constant_never_hides_a_conversion() {
 #[test]
 fn shimmer_detected_for_string_used_with_incr() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("set x \"hello\"\nincr x", &registry(), false);
+    let cu = CompilationUnit::build_for("set x \"hello\"\nincr x", registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     let w = warnings
         .iter()
@@ -270,7 +270,7 @@ fn shimmer_detected_for_string_used_with_incr() {
 #[test]
 fn no_shimmer_for_hex_literal_string_used_with_incr() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("set n 0x80\nincr n", &registry(), false);
+    let cu = CompilationUnit::build_for("set n 0x80\nincr n", registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     let incr_shimmers: Vec<_> = warnings.iter().filter(|w| w.command == "incr").collect();
     assert!(
@@ -283,7 +283,7 @@ fn no_shimmer_for_hex_literal_string_used_with_incr() {
 #[test]
 fn no_shimmer_for_int_used_with_incr() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("set x 5\nincr x", &registry(), false);
+    let cu = CompilationUnit::build_for("set x 5\nincr x", registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     let incr_shimmers: Vec<_> = warnings.iter().filter(|w| w.command == "incr").collect();
     assert!(
@@ -301,7 +301,7 @@ fn shimmer_detected_for_int_used_with_lindex() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc f {lst} {\n set x [llength $lst]\n lindex $x 0\n}",
-        &registry(),
+        registry().facts(),
         false,
     );
     let warnings = use_site_shimmers(&cu, &registry());
@@ -328,7 +328,7 @@ fn no_shimmer_for_pure_literal_as_list() {
         "set x 5\nlindex $x 0",
         "set p 3.14\nlindex $p 0",
     ] {
-        let cu = CompilationUnit::build_for(src, &registry(), false);
+        let cu = CompilationUnit::build_for(src, registry().facts(), false);
         let warnings = use_site_shimmers(&cu, &registry());
         assert!(
             warnings.is_empty(),
@@ -344,7 +344,7 @@ fn no_shimmer_for_pure_literal_as_list() {
 fn shimmer_span_is_tight_around_call_argument() {
     crate::install_surfaces();
     let src = "set x [dict create a 1 b 2]\nlindex $x 0";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     let w = warnings
         .iter()
@@ -365,7 +365,7 @@ fn use_site_shimmer_fires_in_a_nested_call_argument() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc f {lst} {\n set x [llength $lst]\n puts [lindex $x 0]\n}",
-        &registry(),
+        registry().facts(),
         false,
     );
     let w = use_site_shimmers(&cu, &registry());
@@ -382,7 +382,7 @@ fn no_use_site_shimmer_in_a_braced_call_argument() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc f {lst} {\n set x [llength $lst]\n puts {[lindex $x 0]}\n}",
-        &registry(),
+        registry().facts(),
         false,
     );
     let w = use_site_shimmers(&cu, &registry());
@@ -422,8 +422,8 @@ fn a_braced_argument_reads_only_where_the_callee_evaluates_it_in_frame() {
             // ordinary range also supplies an actual List result.
             let input = "set constructor list; set lst [$constructor 7];";
             let src = format!("proc f {{lst}} {{\n {input} {body}\n}}");
-            let cu = CompilationUnit::build_for_profile(&src, registry, false, profile);
-            let w = super::super::find_shimmer_warnings_for_cu(&cu, registry);
+            let cu = CompilationUnit::build_for_profile(&src, registry.facts(), false, profile);
+            let w = super::super::find_shimmer_warnings_for_cu(&cu, registry.facts());
             assert_eq!(
                 !w.is_empty(),
                 reads,
@@ -439,10 +439,10 @@ fn an_unknown_range_result_does_not_donate_a_list_conversion_warning() {
     crate::install_surfaces();
     let unit = CompilationUnit::build_for(
         "proc f {lst} {set x [lrange $lst 0 1]; expr {$x} + 1}",
-        &registry(),
+        registry().facts(),
         false,
     );
-    let warnings = super::super::find_shimmer_warnings_for_cu(&unit, &registry());
+    let warnings = super::super::find_shimmer_warnings_for_cu(&unit, registry().facts());
     assert!(
         warnings.is_empty(),
         "unknown/empty/abstract range: {warnings:?}"
@@ -451,11 +451,11 @@ fn an_unknown_range_result_does_not_donate_a_list_conversion_warning() {
         let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
         let unit = CompilationUnit::build_for_profile(
             "proc f {lst} {set x [lrange $lst 0 1]; expr {$x} + 1}",
-            registry,
+            registry.facts(),
             false,
             registry.profile().expect("actual native fixture profile"),
         );
-        let warnings = super::super::find_shimmer_warnings_for_cu(&unit, registry);
+        let warnings = super::super::find_shimmer_warnings_for_cu(&unit, registry.facts());
         assert!(
             warnings.is_empty(),
             "{dialect}: unknown range: {warnings:?}"
@@ -470,8 +470,8 @@ fn an_unknown_or_replaced_constructor_cannot_donate_native_range_representation(
     let registry = registry();
     // Generic authoring retains an actual selected native entry; the
     // absence of an explicit profile argument is not an unknown engine.
-    let unit = CompilationUnit::build_for(source, &registry, false);
-    let warnings = super::super::find_shimmer_warnings_for_cu(&unit, &registry);
+    let unit = CompilationUnit::build_for(source, registry.facts(), false);
+    let warnings = super::super::find_shimmer_warnings_for_cu(&unit, registry.facts());
     assert!(!warnings.is_empty(), "actual authoring entry: {warnings:?}");
     let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
         unknown_entry: true,
@@ -480,7 +480,7 @@ fn an_unknown_or_replaced_constructor_cannot_donate_native_range_representation(
     let unknown = CompilationUnit::build_with_source_entry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: &registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::default(),
             dialect: None,
@@ -489,18 +489,18 @@ fn an_unknown_or_replaced_constructor_cannot_donate_native_range_representation(
         },
         &entry,
     );
-    let warnings = super::super::find_shimmer_warnings_for_cu(&unknown, &registry);
+    let warnings = super::super::find_shimmer_warnings_for_cu(&unknown, registry.facts());
     assert!(warnings.is_empty(), "unknown entry: {warnings:?}");
     for dialect in ["tcl8.6", "tcl9.1"] {
         let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
         let replaced = format!("rename list native_list; proc list args {{return 7}}; {source}");
         let unit = CompilationUnit::build_for_profile(
             &replaced,
-            registry,
+            registry.facts(),
             false,
             registry.profile().expect("actual native fixture profile"),
         );
-        let warnings = super::super::find_shimmer_warnings_for_cu(&unit, registry);
+        let warnings = super::super::find_shimmer_warnings_for_cu(&unit, registry.facts());
         assert!(
             warnings.is_empty(),
             "{dialect}: replaced creator: {warnings:?}"
@@ -536,10 +536,10 @@ fn a_braced_argument_commits_no_intrep_for_later_reads() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc f {lst} {\n set x [llength $lst]\n lindex {$x} 0\n expr {$x + 1}\n}",
-        &registry(),
+        registry().facts(),
         false,
     );
-    let w = super::super::find_shimmer_warnings_for_cu(&cu, &registry());
+    let w = super::super::find_shimmer_warnings_for_cu(&cu, registry().facts());
     assert!(
         w.is_empty(),
         "the int `x` is only ever read as a number here: {w:?}"
@@ -573,7 +573,7 @@ fn assign_value_lifts_the_same_substitutions_a_call_does() {
         let mut verdicts = Vec::new();
         for stmt in [format!("puts {word}"), format!("set r {word}")] {
             let src = format!("proc f {{lst}} {{\n set x [llength $lst]\n {stmt}\n}}");
-            let cu = CompilationUnit::build_for(&src, &registry(), false);
+            let cu = CompilationUnit::build_for(&src, registry().facts(), false);
             let w = use_site_shimmers(&cu, &registry());
             let hit = w.iter().find(|w| w.command == "lindex").cloned();
             if let Some(hit) = hit.as_ref() {
@@ -602,7 +602,7 @@ fn assign_value_substitution_is_reported_once() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc f {lst} {\n set x [llength $lst]\n set b [lindex $x 0]\n}",
-        &registry(),
+        registry().facts(),
         false,
     );
     let w = use_site_shimmers(&cu, &registry());
@@ -620,7 +620,7 @@ fn assign_value_substitution_is_reported_once() {
 fn assign_value_nested_substitution_span_is_tight() {
     crate::install_surfaces();
     let src = "proc f {lst} {\n set x [llength $lst]\n set r [list [lindex $x 0]]\n}";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     let w = warnings
         .iter()
@@ -640,7 +640,7 @@ fn a_nested_conversion_is_visible_to_later_reads() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc f {lst} {\n set x [llength $lst]\n puts [lindex $x 0]\n incr x\n}",
-        &registry(),
+        registry().facts(),
         false,
     );
     let w = use_site_shimmers(&cu, &registry());
@@ -663,7 +663,7 @@ fn a_nested_conversion_in_an_assignment_is_visible_to_later_reads() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc f {lst} {\n set x [llength $lst]\n set r [list [lindex $x 0]]\n incr x\n}",
-        &registry(),
+        registry().facts(),
         false,
     );
     let w = use_site_shimmers(&cu, &registry());
@@ -683,7 +683,7 @@ fn a_nested_conversion_in_an_assignment_is_visible_to_later_reads() {
 fn shimmer_span_is_tight_around_assign_value_substitution_argument() {
     crate::install_surfaces();
     let src = "set x [dict create a 1 b 2]\nset b [lindex $x 0]";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     let w = warnings
         .iter()
@@ -707,7 +707,7 @@ fn shimmer_span_is_tight_per_argument_not_reused_across_args() {
     let src = "set list_var [dict create a 1 b 2]\n\
                     set index_var world\n\
                     linsert $list_var $index_var x";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     let list_w = warnings
         .iter()
@@ -735,7 +735,7 @@ fn shimmer_span_is_tight_per_argument_not_reused_across_args() {
 fn no_shimmer_for_foreach_element_used_as_list_in_cmd_sub() {
     crate::install_surfaces();
     let src = "proc f {l} {\n    foreach x $l {\n        set b [lindex $x 0]\n    }\n}\n";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     assert!(
         warnings.iter().all(|w| w.command != "lindex"),
@@ -752,7 +752,7 @@ fn no_shimmer_for_foreach_element_used_as_list_in_cmd_sub() {
 fn shimmer_detected_for_committed_value_as_list_in_cmd_sub() {
     crate::install_surfaces();
     let src = "proc f {l} {\n    foreach x $l {\n        set d [dict create k $x]\n        set n [llength $d]\n    }\n}\n";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     let w = warnings
         .iter()
@@ -775,7 +775,7 @@ fn shimmer_detected_for_committed_value_as_list_in_cmd_sub() {
 fn shimmer_detected_for_foreach_header_list_argument() {
     crate::install_surfaces();
     let src = "proc f {} {\n    set l [dict create a 1 b 2]\n    foreach x $l { puts $x }\n}\n";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     let w = warnings
         .iter()
@@ -790,7 +790,7 @@ fn shimmer_detected_for_foreach_header_list_argument() {
 fn no_shimmer_for_foreach_header_with_real_list() {
     crate::install_surfaces();
     let src = "proc f {} {\n    set l [list 1 2 3]\n    foreach x $l { puts $x }\n}\n";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     assert!(
         warnings.iter().all(|w| w.command != "foreach"),
@@ -808,7 +808,7 @@ fn no_shimmer_for_foreach_header_with_pure_string() {
     for literal in ["{10.0 12.0 16.0 24.0}", "hello", "{}", "1"] {
         let src =
             format!("proc f {{}} {{\n    set l {literal}\n    foreach x $l {{ puts $x }}\n}}\n");
-        let cu = CompilationUnit::build_for(&src, &registry(), false);
+        let cu = CompilationUnit::build_for(&src, registry().facts(), false);
         let warnings = use_site_shimmers(&cu, &registry());
         assert!(
             warnings.iter().all(|w| w.variable != "l"),
@@ -822,7 +822,7 @@ fn no_shimmer_for_foreach_header_with_pure_string() {
 fn shimmer_detected_for_lmap_header_list_argument() {
     crate::install_surfaces();
     let src = "proc f {} {\n    set l [dict create a 1 b 2]\n    lmap x $l { set x $x }\n}\n";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     let w = warnings
         .iter()
@@ -839,7 +839,7 @@ fn shimmer_detected_for_lmap_header_list_argument() {
 fn shimmer_detected_for_dict_for_header_argument() {
     crate::install_surfaces();
     let src = "proc f {} {\n    set d hello\n    dict for {k v} $d { puts $k }\n}\n";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     let w = warnings
         .iter()
@@ -854,7 +854,7 @@ fn shimmer_detected_for_dict_for_header_argument() {
 fn shimmer_detected_for_dict_map_header_argument() {
     crate::install_surfaces();
     let src = "proc f {} {\n    set d hello\n    dict map {k v} $d { set v $v }\n}\n";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     let w = warnings
         .iter()
@@ -874,7 +874,7 @@ fn loop_invariant_single_target_downgrades_to_s100() {
         let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
         let profile = registry.profile().expect("actual native fixture profile");
         let src = "proc f {} {\n  set data [dict create a 1 b 2]\n  for {set i 0} {$i < 3} {incr i} {\n    set x [lindex $data $i]\n  }\n}\n";
-        let cu = CompilationUnit::build_for_profile(src, registry, false, profile);
+        let cu = CompilationUnit::build_for_profile(src, registry.facts(), false, profile);
         let warnings = use_site_shimmers(&cu, registry);
         let w = warnings
             .iter()
@@ -918,7 +918,7 @@ fn a_nested_conversion_in_a_loop_classifies_as_s101_like_the_direct_one() {
                 "proc f {{l}} {{\n  set x [dict create a 1 b 2]\n  foreach i $l {{\n    \
                  {first}\n    {second}\n  }}\n  return $x\n}}\n"
             );
-            let cu = CompilationUnit::build_for_profile(&src, registry, false, profile);
+            let cu = CompilationUnit::build_for_profile(&src, registry.facts(), false, profile);
             let fu = cu.function("::f").unwrap();
             let warnings = use_site_shimmers(&cu, registry);
             let on_x: Vec<&ShimmerWarning> =
@@ -945,7 +945,7 @@ fn a_braced_argument_contributes_no_use_target() {
     crate::install_surfaces();
     let src = "proc f {l} {\n  set x [dict create a 1 b 2]\n  foreach i $l {\n    \
                    llength {$x}\n    dict size $x\n  }\n  return $x\n}\n";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     assert!(
         warnings
@@ -964,7 +964,7 @@ fn incr_amount_string_var_shimmers() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "set n 0\nset step \"hello\"\nincr n $step",
-        &registry(),
+        registry().facts(),
         false,
     );
     let warnings = use_site_shimmers(&cu, &registry());
@@ -989,7 +989,7 @@ fn no_use_site_shimmer_for_array_element_conflation() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc f {} { set arr(n) 5\n set arr(label) \"text\"\n incr arr(n) }",
-        &registry(),
+        registry().facts(),
         false,
     );
     let warnings = use_site_shimmers(&cu, &registry());
@@ -1009,7 +1009,11 @@ fn no_use_site_shimmer_for_array_element_conflation() {
 fn string_subject_shimmers_list_but_not_bytearray() {
     crate::install_surfaces();
     // TP: a List-typed subject is coerced to the string intrep.
-    let cu = CompilationUnit::build_for("set l [list 1 2 3]\nstring length $l", &registry(), false);
+    let cu = CompilationUnit::build_for(
+        "set l [list 1 2 3]\nstring length $l",
+        registry().facts(),
+        false,
+    );
     let warnings = use_site_shimmers(&cu, &registry());
     assert!(
         warnings
@@ -1021,7 +1025,7 @@ fn string_subject_shimmers_list_but_not_bytearray() {
     // FP guard: a ByteArray-typed subject passes through untouched.
     let cu2 = CompilationUnit::build_for(
         "set ba [binary format c* {200 201}]\nstring length $ba\nstring range $ba 0 1",
-        &registry(),
+        registry().facts(),
         false,
     );
     let warnings2 = use_site_shimmers(&cu2, &registry());
@@ -1034,7 +1038,11 @@ fn string_subject_shimmers_list_but_not_bytearray() {
 #[test]
 fn use_site_shimmer_still_fires_for_scalar_control() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("proc f {} { set n hello\n incr n }", &registry(), false);
+    let cu = CompilationUnit::build_for(
+        "proc f {} { set n hello\n incr n }",
+        registry().facts(),
+        false,
+    );
     let warnings = use_site_shimmers(&cu, &registry());
     assert!(
         warnings
@@ -1049,7 +1057,7 @@ fn use_site_shimmer_still_fires_for_scalar_control() {
 fn no_shimmer_for_unknown_type() {
     crate::install_surfaces();
     // `set x $other` — type of x is Unknown (other has no known type).
-    let cu = CompilationUnit::build_for("set x $other\nlindex $x 0", &registry(), false);
+    let cu = CompilationUnit::build_for("set x $other\nlindex $x 0", registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     // x has Unknown type; should not produce a shimmer.
     let lindex_shimmers: Vec<_> = warnings.iter().filter(|w| w.command == "lindex").collect();
@@ -1069,7 +1077,7 @@ fn shimmer_detected_through_interp_alias_to_lindex() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "interp alias {} myindex {} ::lindex\nset x [dict create a 1 b 2]\nmyindex $x 0",
-        &registry(),
+        registry().facts(),
         false,
     );
     let warnings = use_site_shimmers(&cu, &registry());
@@ -1089,7 +1097,7 @@ fn shimmer_detected_through_interp_alias_to_lindex() {
 /// Helper for the string-subcommand family tests below: all use-site
 /// warnings for `src`'s `::top`.
 fn warnings_for(src: &str) -> Vec<ShimmerWarning> {
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     use_site_shimmers(&cu, &registry())
 }
 
@@ -1282,7 +1290,7 @@ fn no_shimmer_through_interp_alias_to_non_shimmering_command() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "interp alias {} say {} ::puts\nset x hello\nsay $x",
-        &registry(),
+        registry().facts(),
         false,
     );
     let warnings = use_site_shimmers(&cu, &registry());
@@ -1303,7 +1311,7 @@ fn no_shimmer_iterating_a_regexp_inline_result() {
                    set vinfo [regexp -all -inline {(?:^|\\s)(\\d+)(?:\\.(\\d+))?} $s]\n\
                    foreach {match v1 v2} $vinfo { lappend out $v1$v2 }\n\
                    }";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     let on_vinfo: Vec<_> = warnings.iter().filter(|w| w.variable == "vinfo").collect();
     assert!(
@@ -1323,7 +1331,7 @@ fn shimmer_still_detected_iterating_a_bare_regexp_result() {
                    set m [regexp {(\\d+)} $s]\n\
                    foreach v $m { lappend out $v }\n\
                    }";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     let w = warnings.iter().find(|w| w.variable == "m");
     assert!(
@@ -1343,7 +1351,7 @@ fn no_shimmer_iterating_an_lsearch_all_result() {
                    set hits [lsearch -all $l a]\n\
                    foreach i $hits { lappend out $i }\n\
                    }";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     let on_hits: Vec<_> = warnings.iter().filter(|w| w.variable == "hits").collect();
     assert!(
@@ -1361,7 +1369,7 @@ fn no_shimmer_measuring_a_varname_less_regsub_result() {
                    set out [regsub -all a $s b]\n\
                    set n [string length $out]\n\
                    }";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let warnings = use_site_shimmers(&cu, &registry());
     let on_out: Vec<_> = warnings.iter().filter(|w| w.variable == "out").collect();
     assert!(

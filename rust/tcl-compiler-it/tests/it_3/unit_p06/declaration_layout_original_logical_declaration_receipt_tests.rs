@@ -29,7 +29,7 @@ fn original_statement(source: &str, selected: &str) -> (ResolvedAnalysisInput, C
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
-        input.borrowed_context_registry().commands(),
+        input.borrowed_context_registry().commands().facts(),
         input.lexer_config(),
     )
     .with_resolved_analysis_input(input.clone());

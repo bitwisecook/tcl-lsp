@@ -132,7 +132,7 @@ pub(super) fn a_declared_implementation_folds_through_the_driver() {
     };
 
     pack_hooks::install_host(std::rc::Rc::new(LabelHost));
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0");
     assert_eq!(
         value_at(&unit, "::p", "known", 1),
         Some(text("tenant:acme"))
@@ -165,7 +165,7 @@ pub(super) fn a_declared_implementation_folds_through_the_driver() {
     // says so as a transient decline; the unknown one still declines on
     // its input first.
     pack_hooks::clear_host();
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0");
     assert_eq!(
         value_at(&unit, "::p", "known", 1),
         Some(LatticeValue::Overdefined)
@@ -239,9 +239,9 @@ fn program_two_folds_and_is_a_byte_array() {
             "{dialect}"
         );
         let registry = static_context_for(dialect).commands();
-        let shimmers = find_shimmer_warnings_for_cu(&unit, registry);
+        let shimmers = find_shimmer_warnings_for_cu(&unit, registry.facts());
         assert!(shimmers.is_empty(), "{dialect}: {shimmers:?}");
-        let damage = find_byte_array_warnings_for_cu(&unit, registry);
+        let damage = find_byte_array_warnings_for_cu(&unit, registry.facts());
         assert!(damage.is_empty(), "{dialect}: {damage:?}");
         let (rewritten, _) = optimised(source, dialect);
         assert!(
@@ -326,7 +326,7 @@ fn folded_types_state_what_each_route_constructed() {
     let registry = tcl_spectcl::install::registry_for_dialect_with_packs("tcl9.0", &packs);
     let unit = CompilationUnit::build_for_dialect(
         "proc p {} {\n    set r [tenant::label acme]\n    return $r\n}\n",
-        &registry,
+        registry.facts(),
         false,
         "tcl9.0",
     );
@@ -406,7 +406,7 @@ fn every_spelling_answers(
     let source = format!(
         "proc p {{x}} {{\n    set known [{spelling} acme]\n    set unknown [{spelling} $x]\n    return $known$unknown\n}}\n"
     );
-    let unit = CompilationUnit::build_for_dialect(&source, registry, false, dialect);
+    let unit = CompilationUnit::build_for_dialect(&source, registry.facts(), false, dialect);
     let function = unit
         .procedures
         .get(&fixture_id(&unit.procedures, "::p"))
@@ -451,7 +451,7 @@ fn every_spelling_answers(
         "{dialect} {spelling}: both calls enter the route"
     );
     let bare = static_context_for(dialect).commands();
-    let unit = CompilationUnit::build_for_dialect(&source, bare, false, dialect);
+    let unit = CompilationUnit::build_for_dialect(&source, bare.facts(), false, dialect);
     assert_eq!(
         value_at(&unit, "::p", "known", 1),
         Some(LatticeValue::Overdefined),
@@ -469,7 +469,7 @@ fn the_vendor_runtime_prints_what_the_optimiser_forwards(packs: &tcl_spectcl::Pa
     let optimise = |dialect: &str| {
         let registry = tcl_spectcl::install::registry_for_dialect_with_packs(dialect, packs);
         let profile = resolve_environment(dialect).analyser_profile();
-        optimise_source_multipass(program, &registry, Some(profile), PASSES)
+        optimise_source_multipass(program, registry.facts(), Some(profile), PASSES)
     };
     let (rewritten, rewrites) = optimise("tcl9.0");
     assert_eq!(
@@ -578,7 +578,7 @@ fn a_pack_write_through_an_incoming_target_reaches_the_driver() {
     let source = "proc p {} {\n    set s ab\n    acc::add s cd\n    set r [acc::add s ef]\n    \
                   set w [acc::store u xy]\n    return $s$r$w\n}\n\
                   proc q {} {\n    set t ab\n    acc::put t cd\n    return $t\n}\n";
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0");
     assert_eq!(
         value_at(&unit, "::p", "s", 2),
         Some(text("abcd")),
@@ -698,7 +698,7 @@ fn a_pack_declared_preserve_holds_the_prior_version() {
     let registry = tcl_spectcl::install::registry_for_dialect_with_packs("tcl9.0", &packs);
     let source = "proc p {} {\n    keep::miss v x\n    return $v\n}\n\
                   proc q {} {\n    set v before\n    keep::miss v x\n    return $v\n}\n";
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0");
     for (proc, prior) in [("::p", 0), ("::q", 1)] {
         let function = unit
             .procedures
@@ -752,7 +752,8 @@ fn a_raising_argument_ends_the_invocation_before_its_implementation_runs() {
                   puts $message\nproc p {} {\n    set v start\n    \
                   catch {set v [review::constant [error boom]]} m\n    return \"$v $m\"\n}\n\
                   proc q {} {\n    set w [review::constant abc]\n    return $w\n}\n";
-    let (rewritten, rewrites) = optimise_source_multipass(source, &registry, Some(profile), PASSES);
+    let (rewritten, rewrites) =
+        optimise_source_multipass(source, registry.facts(), Some(profile), PASSES);
     for kept in ["puts $code", "puts $message", "return \"$v $m\""] {
         assert!(
             rewritten.contains(kept),
@@ -821,7 +822,7 @@ fn a_declared_route_refuses_a_call_outside_its_arity() {
             "proc p {{}} {{\n    set code [catch {{review::label acme extra}} message]\n    \
              set ok [{good}]\n    return $code$message$ok\n}}\n"
         );
-        let unit = CompilationUnit::build_for_dialect(&source, &registry, false, dialect);
+        let unit = CompilationUnit::build_for_dialect(&source, registry.facts(), false, dialect);
         assert!(
             !matches!(
                 value_at(&unit, "::p", "code", 1),
@@ -832,7 +833,8 @@ fn a_declared_route_refuses_a_call_outside_its_arity() {
         );
         assert_eq!(value_at(&unit, "::p", "ok", 1), Some(folded), "{pack}");
         let profile = resolve_environment(dialect).analyser_profile();
-        let (rewritten, _) = optimise_source_multipass(&source, &registry, Some(profile), PASSES);
+        let (rewritten, _) =
+            optimise_source_multipass(&source, registry.facts(), Some(profile), PASSES);
         assert!(
             rewritten.contains("return $code$message"),
             "{pack}: {rewritten}"
@@ -876,10 +878,11 @@ fn a_declared_binding_the_module_rebinds_declines_the_call() {
     let call = "set x [review::length abc]\nputs $x\n";
     let rebound =
         format!("rename string saved_string\nproc string args {{return rebound}}\n{call}");
-    let (rewritten, _) = optimise_source_multipass(&rebound, &registry, Some(profile), PASSES);
+    let (rewritten, _) =
+        optimise_source_multipass(&rebound, registry.facts(), Some(profile), PASSES);
     assert!(rewritten.contains("puts $x"), "{rewritten}");
     assert!(!rewritten.contains("puts 3"), "{rewritten}");
-    let (kept, _) = optimise_source_multipass(call, &registry, Some(profile), PASSES);
+    let (kept, _) = optimise_source_multipass(call, registry.facts(), Some(profile), PASSES);
     assert!(kept.contains("puts 3"), "{kept}");
     tcl_spectcl::hooks::publish(&tcl_spectcl::PackSet::default());
 }
@@ -919,7 +922,7 @@ fn a_pack_direct_route_runs_the_evaluator_it_names() {
     let registry = tcl_spectcl::install::registry_for_dialect_with_packs(dialect, &packs);
     let source = "proc p {} {\n    set x [review::list a b]\n    set y [review pair a b]\n    \
                   if {$x eq {a b}} {puts selected} else {puts unreachable}\n    return $x$y\n}\n";
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, dialect);
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, dialect);
     assert_eq!(value_at(&unit, "::p", "x", 1), Some(text("a b")));
     assert_eq!(value_at(&unit, "::p", "y", 1), Some(text("a b")));
     assert_eq!(

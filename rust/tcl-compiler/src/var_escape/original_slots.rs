@@ -178,7 +178,7 @@ impl OriginalDeclaredProcedureArgumentSlots {
         &self,
         access: &crate::command_binding::SourceVariableAccess,
         ordinal: usize,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::ssa::SsaIncomingSlotRead> {
         let name = self.arguments.names().get(ordinal)?.try_utf8().ok()?;
         if access.source.span.start() < self.declaration.start()

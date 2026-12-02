@@ -28,7 +28,7 @@ fn simulated_text(dialect: &str, init: &str, statement: &str) -> Option<String> 
     let profile = resolve_environment(dialect).analyser_profile();
     let module = lower_to_ir_with_dialect(
         &format!("for {{set i 0}} {{$i < 1}} {{incr i}} {{{statement}}}\n"),
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::default(),
         Some(profile),
     );
@@ -46,8 +46,8 @@ fn simulated_text(dialect: &str, init: &str, statement: &str) -> Option<String> 
         &seed,
         DEFAULT_MAX_STATIC_LOOP_ITERS,
         LoopSemantics {
-            policy: FoldPolicy::from_registry(registry),
-            registry,
+            policy: FoldPolicy::from_registry(registry.facts()),
+            registry: registry.facts(),
         },
     )?;
     match env.get("x").expect("x after the loop") {

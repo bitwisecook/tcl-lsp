@@ -25,7 +25,7 @@ use tcl_compiler::registry_invocation::source_structure::{
     OriginalRegistryWords, original_single_source_command_substitution,
 };
 use tcl_lexer::{NativeWord, Span, native_script_words_in};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_syntax::expr::ast::ExprNode;
 
 pub(super) fn source_xc_advice_allowed(
@@ -50,7 +50,7 @@ pub(super) struct SourceExpressionAdvice<'a> {
     pub(super) source: &'a str,
     pub(super) analysis: &'a AnalysisResult,
     pub(super) module: &'a Module,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     base: Option<u32>,
 }
 
@@ -102,7 +102,7 @@ impl<'a> SourceExpressionAdvice<'a> {
             self.analysis,
             self.module,
             operand,
-            self.registry,
+            self.registry.facts(),
         )?;
         source_xc_advice_allowed(&selected, self.analysis).then_some(selected)
     }

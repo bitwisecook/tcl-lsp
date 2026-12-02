@@ -20,7 +20,8 @@
 //! A plan is correspondence and analysis data; only the owning runtime scope
 //! can admit its proposed source. Ordinary optimiser paths receive no grant.
 
-use tcl_registry::{CommandRegistry, SemanticOperationId};
+use tcl_registry::SemanticOperationId;
+use tcl_registry::facts::FactView;
 use tcl_runtime_api::closed_native_consumer::{
     ClosedNativeBackend, ClosedNativeConsumerScope, ClosedSourceRefusal, ClosedSourceRewrite,
 };
@@ -99,14 +100,14 @@ impl ClosedSourcePlan {
 
     /// Whether the entire retained command-store semantic key remains current.
     #[must_use]
-    pub fn matches_registry(&self, registry: &CommandRegistry) -> bool {
+    pub fn matches_registry(&self, registry: FactView<'_>) -> bool {
         self.registry.semantic_key() == registry.snapshot().semantic_key()
     }
 
     /// Revalidate the complete selected source in the same original metadata.
     /// A candidate cannot introduce new commands/cells or different transcript.
     #[must_use]
-    pub fn accepts_candidate(&self, candidate: &str, registry: &CommandRegistry) -> bool {
+    pub fn accepts_candidate(&self, candidate: &str, registry: FactView<'_>) -> bool {
         if !self.matches_registry(registry)
             || (candidate != self.source && candidate != self.rewritten)
         {
@@ -129,7 +130,7 @@ impl ClosedSourcePlan {
 /// registry/profile is metadata only; no closure follows from this preparation.
 pub fn prepare_closed_source(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Result<ClosedSourcePlan, ClosedSourceRefusal> {
     if source.len() > MAX_CLOSED_SOURCE_BYTES {
@@ -226,7 +227,7 @@ fn source_preparation_budget(
 // the complete retained-source checks below still run independently.
 fn source_preparation_domain(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Result<(), ClosedSourceRefusal> {
     use tcl_registry::IntrinsicId;
@@ -314,7 +315,7 @@ fn source_preparation_domain(
 }
 
 fn preparation_operation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     words: &[WordExpr],
     dialect: tcl_native_model::InvocationDialect,
 ) -> Result<SemanticOperationId, ClosedSourceRefusal> {
@@ -366,7 +367,7 @@ struct PlanOutput {
 
 struct PlanBuilder<'a> {
     source: &'a str,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     profile: &'static tcl_dialect::DialectProfile,
     config: tcl_lexer::LexerConfig,
     context: std::sync::Arc<tcl_registry::model::ContextRegistry>,
@@ -582,7 +583,7 @@ impl PlanBuilder<'_> {
 /// Optimisation, retained Native operand or source-entry proof is produced.
 pub fn optimise_closed_source<'owner, B: ClosedNativeBackend>(
     plan: &ClosedSourcePlan,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     scope: &ClosedNativeConsumerScope<'owner, B>,
 ) -> Result<ClosedSourceRewrite<'owner, B>, ClosedSourceRefusal> {
     if plan.source != scope.source()

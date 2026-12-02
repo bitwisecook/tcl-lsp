@@ -26,7 +26,7 @@ use super::*;
 fn o127(source: &str) -> Vec<Optimisation> {
     tcl_compiler::optimiser::optimise_raw_for_profile(
         source,
-        &registry(),
+        registry().facts(),
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
     )
     .into_iter()

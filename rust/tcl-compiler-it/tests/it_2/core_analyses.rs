@@ -75,7 +75,7 @@ const D: &str = "tcl8.6";
 /// the module script's function analysis; `cu.procedures` are the
 /// per-proc ones.
 fn build(src: &str) -> CompilationUnit {
-    CompilationUnit::build_for(src, static_context_for(D).commands(), false)
+    CompilationUnit::build_for(src, static_context_for(D).commands().facts(), false)
 }
 
 /// The lattice value for `(name, version)`. Resolves `name` through the
@@ -859,10 +859,10 @@ fn codes(src: &str, dialect: &str) -> Vec<String> {
         .map(|d| d.code.to_string())
         .collect();
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let dialect_opt = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    for d in tcl_compiler::compiler_checks::run_all_checks(&cu, registry, dialect_opt) {
+    for d in tcl_compiler::compiler_checks::run_all_checks(&cu, registry.facts(), dialect_opt) {
         if d.code.is_optimisation() {
             continue;
         }

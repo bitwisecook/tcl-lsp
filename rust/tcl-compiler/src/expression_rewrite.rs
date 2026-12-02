@@ -192,7 +192,7 @@ pub(crate) fn numeric_string_comparison_equivalence(
     proposed: &str,
     policy: FoldPolicy,
     bindings: ExpressionMathBindings<'_>,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
 ) -> Result<(), ExpressionRewriteDecline> {
     use crate::expr_ast::BinOp;
     use tcl_registry::runtime_expr_validation::{

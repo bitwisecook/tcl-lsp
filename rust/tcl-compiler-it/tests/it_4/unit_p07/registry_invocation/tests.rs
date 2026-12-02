@@ -55,8 +55,11 @@ fn literal(text: &str) -> WordExpr {
 fn last_source_tokens(source: &str) -> CommandTokens {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
-    let bindings =
-        tcl_compiler::command_binding::SourceCommandBindings::analyse(source, config, registry);
+    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+        source,
+        config,
+        registry.facts(),
+    );
     let segment = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
         .pop()
         .unwrap();
@@ -76,11 +79,11 @@ fn native_operation_plan_retains_original_words_and_reports_missing_source() {
     let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
-        registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(
                 tcl_compiler::environment_ingress::authoring_invocation_dialect(
-                    registry,
+                    registry.facts(),
                     registry.profile(),
                     config,
                 ),
@@ -132,7 +135,7 @@ fn f5_source_tokens_in_realm(
     let analysis = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
-        registry,
+        registry.facts(),
         tcl_compiler::command_binding::SourceAnalysisOptions {
             invocation_realm: realm,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(

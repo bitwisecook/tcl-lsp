@@ -36,7 +36,7 @@ fn ctx<'a>(
     lookup: &'a dyn Fn(&str) -> Option<String>,
 ) -> ConstSubstCtx<'a> {
     ConstSubstCtx {
-        registry,
+        registry: registry.facts(),
         resolution_namespace: "::",
         namespace_context: None,
         version: None,
@@ -313,13 +313,13 @@ fn a_routed_command_folds_through_its_route_within_ascii() {
 fn head_may_fold_gates_cheaply() {
     crate::install_surfaces();
     let reg = registry();
-    assert!(head_may_fold(reg, "namespace qualifiers ::a::b"));
-    assert!(head_may_fold(reg, "string length abc"));
-    assert!(head_may_fold(reg, "self class"));
+    assert!(head_may_fold(reg.facts(), "namespace qualifiers ::a::b"));
+    assert!(head_may_fold(reg.facts(), "string length abc"));
+    assert!(head_may_fold(reg.facts(), "self class"));
     // `puts` has no fold surface; a dynamic head never folds.
-    assert!(!head_may_fold(reg, "puts hi"));
-    assert!(!head_may_fold(reg, "$cmd x"));
-    assert!(!head_may_fold(reg, ""));
+    assert!(!head_may_fold(reg.facts(), "puts hi"));
+    assert!(!head_may_fold(reg.facts(), "$cmd x"));
+    assert!(!head_may_fold(reg.facts(), ""));
 }
 
 #[test]

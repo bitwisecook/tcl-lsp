@@ -131,7 +131,7 @@ fn formatting_a_pack_does_not_change_the_pack_it_loads() {
         let formatted = tcl_lsp_core::formatting::format_tcl(
             &source,
             &tcl_lsp_core::formatting::FormatterConfig::default(),
-            registry,
+            registry.facts(),
         );
         let before = loaded(&path, &source);
         let after = loaded(&path, &formatted);
@@ -175,7 +175,7 @@ fn formatting_leaves_a_packs_prose_byte_for_byte() {
     let formatted = tcl_lsp_core::formatting::format_tcl(
         &source,
         &tcl_lsp_core::formatting::FormatterConfig::default(),
-        tcl_lsp_core::registry_for_dialect("spectcl"),
+        tcl_lsp_core::registry_for_dialect("spectcl").facts(),
     );
     assert!(
         formatted.contains(PROSE),

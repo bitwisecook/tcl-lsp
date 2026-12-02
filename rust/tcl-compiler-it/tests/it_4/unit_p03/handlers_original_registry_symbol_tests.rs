@@ -109,9 +109,13 @@ fn original_conditional_registry_symbol_cards_retain_unknown_applicability() {
             &tcl_lexer::SourceImage::document(&format!("# changed\n{source}")),
             result.body_lexer_config.unwrap()
         ));
-        assert!(!metadata.matches_registry(
-            tcl_registry::model::ingress::static_context_for("jimtcl").commands()
-        ));
+        assert!(
+            !metadata.matches_registry(
+                tcl_registry::model::ingress::static_context_for("jimtcl")
+                    .commands()
+                    .facts()
+            )
+        );
     }
     assert!(
         result.original_completed_command_world().is_none(),

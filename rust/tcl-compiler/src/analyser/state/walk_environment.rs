@@ -43,7 +43,7 @@ impl Analyser {
                 .source_invocation_dialect(self.lexer_config()),
             None => self.registry.as_deref().map(|registry| {
                 crate::environment_ingress::authoring_invocation_dialect(
-                    registry,
+                    registry.facts(),
                     None,
                     self.lexer_config(),
                 )
@@ -61,7 +61,7 @@ impl Analyser {
     /// it as a clone so a `&mut self` step can run beside it.
     pub(in super::super) fn command_surface<'a>(
         &'a self,
-        registry: &'a tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'a>,
     ) -> tcl_registry::model::DocumentCommandSurface<'a> {
         tcl_registry::model::DocumentCommandSurface::new(registry, self.declared_commands.as_ref())
     }

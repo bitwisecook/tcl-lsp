@@ -24,7 +24,8 @@ use super::{CallSiteEvidence, CallSiteScanCtx, CallerFrame};
 use crate::ir::Statement;
 use crate::naming::is_dynamic_word;
 use std::collections::HashSet;
-use tcl_registry::{ArgRole, CommandRegistry, Traits};
+use tcl_registry::facts::FactView;
+use tcl_registry::{ArgRole, Traits};
 
 /// Record one call site's literal-argument evidence into `out`, then recurse
 /// into any `ArgRole::Body` argument of `command` (regardless of whether
@@ -372,7 +373,7 @@ fn record_invocation(
 /// order-dependent answer would be a silent source of build-to-build drift
 /// the day a dialect adds a second carrier.
 pub(super) fn unresolved_command_handler<'a, S: std::hash::BuildHasher>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     known: &'a HashSet<String, S>,
 ) -> Option<&'a str> {
     let mut candidates = registry.commands_with_trait(Traits::UNRESOLVED_COMMAND_HANDLER);

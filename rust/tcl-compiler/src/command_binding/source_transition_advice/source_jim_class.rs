@@ -107,7 +107,7 @@ impl OriginalAuthoredJimClass {
         self.factory.matches_context(context).then_some(())?;
         let grammar = context
             .context()
-            .resolve_spec(context.commands(), self.factory.command())?
+            .resolve_spec(context.commands().facts(), self.factory.command())?
             .definition_body?;
         (grammar.profile.members_are_two_word_commands()).then_some(grammar)
     }

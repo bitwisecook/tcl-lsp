@@ -57,7 +57,7 @@ fn both_paths(db: &TclDatabase, file: SourceFile) -> (Arc<CompilationUnit>, Comp
     let direct = CompilationUnit::build_with_options(
         file.text(db),
         UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(environment.unit_profile()),
@@ -603,8 +603,13 @@ fn a_lattice_that_read_another_procedure_reaches_the_checks_and_rewrites() {
             Vec::new(),
         ),
     );
-    let want =
-        compiler_check_diagnostics_uncached(source, db.registry("tcl8.6"), "tcl8.6", None, None);
+    let want = compiler_check_diagnostics_uncached(
+        source,
+        db.registry("tcl8.6").facts(),
+        "tcl8.6",
+        None,
+        None,
+    );
     assert!(
         want.checks.iter().any(|check| check.code == DiagCode::O100),
         "{:?}",
@@ -649,8 +654,13 @@ fn a_call_through_a_name_parameter_decides_in_the_editor() {
             Vec::new(),
         ),
     );
-    let want =
-        compiler_check_diagnostics_uncached(source, db.registry("tcl8.6"), "tcl8.6", None, None);
+    let want = compiler_check_diagnostics_uncached(
+        source,
+        db.registry("tcl8.6").facts(),
+        "tcl8.6",
+        None,
+        None,
+    );
     assert!(
         want.checks.iter().any(|check| check.code == DiagCode::O100),
         "{:?}",

@@ -367,12 +367,13 @@ pub fn evaluated_region_test_fixture() -> crate::executable_ir::ExecutableFuncti
     use tcl_registry::CommandRegistry;
     use tcl_registry::model::semantic::SemanticContext;
     let registry = CommandRegistry::build_default();
-    let mut script = lower_to_ir("tcltest::test n d -body {return answer}", &registry).top_level;
+    let mut script =
+        lower_to_ir("tcltest::test n d -body {return answer}", registry.facts()).top_level;
     let region = EvaluatedBodyRegion::captured_lifecycle(
         SourceSite::source(script.statements[0].span()),
-        lower_to_ir("set x 1", &registry).top_level,
-        lower_to_ir("return answer", &registry).top_level,
-        lower_to_ir("unset x", &registry).top_level,
+        lower_to_ir("set x 1", registry.facts()).top_level,
+        lower_to_ir("return answer", registry.facts()).top_level,
+        lower_to_ir("unset x", registry.facts()).top_level,
         RegionSelection::MaySkip,
         vec![ExecutionRegionDependency::Implementation(
             "fixture-contract".into(),
@@ -390,7 +391,7 @@ pub fn evaluated_region_test_fixture() -> crate::executable_ir::ExecutableFuncti
         _ => panic!("expected runtime invocation"),
     }
     build_linear_executable_ir(
-        &registry,
+        registry.facts(),
         Some(SemanticContext::for_environment("tcl8.6")),
         ExecutableFunctionId::new(0),
         &script,

@@ -100,7 +100,7 @@ fn subcommand_table(
     context
         .context()
         .resolve_spec_in_realm(
-            context.commands(),
+            context.commands().facts(),
             schema.canonical_command,
             tcl_dialect::model::InvocationRealm::RuleLoader,
         )
@@ -142,7 +142,7 @@ fn keyword_tables(
         }
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 words,
                 tcl_dialect::model::InvocationRealm::RuleLoader,

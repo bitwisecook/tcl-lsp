@@ -171,7 +171,7 @@ impl CapturedExpressionRead {
     pub(super) fn observed_original_read(
         &self,
         reads: &[super::SourceVariableAccess],
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         reads.iter().any(|read| {
             read.source == self.operand
@@ -189,7 +189,7 @@ impl CapturedExpressionRead {
     pub(super) fn remains_current(
         &self,
         state: &ModuleCommandBindings,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         state.current_source_origin.as_ref() == Some(&self.expression.source)
             && !state.has_opaque_domain()
@@ -209,7 +209,7 @@ impl SourceCommandBindings {
         read: Option<Arc<CapturedExpressionRead>>,
         outcomes: &super::SourceOutcomes,
         invocation_offset: u32,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Arc<CapturedExpressionRead>> {
         read.filter(|read| {
             outcomes

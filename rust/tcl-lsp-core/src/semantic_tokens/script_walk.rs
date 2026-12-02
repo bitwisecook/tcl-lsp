@@ -38,8 +38,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_compiler::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_dialect::NumberSyntax;
 use tcl_lexer::{LineIndex, Span, Token, TokenType};
-use tcl_registry::CommandRegistry;
 use tcl_registry::definer::DefinitionBodyGrammar;
+use tcl_registry::facts::FactView;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
 /// Maximum body / expr / command-substitution recursion depth — guards
@@ -135,7 +135,7 @@ pub(super) struct ScriptCtx<'a> {
     /// bare leading zero is octal, and whether `_` digit separators are
     /// allowed — see [`tcl_syntax::number::is_whole_number`].
     pub(super) numbers: NumberSyntax,
-    pub(super) registry: &'a CommandRegistry,
+    pub(super) registry: FactView<'a>,
     pub(super) line_index: &'a LineIndex,
     /// The enclosing definition-body grammar, or `None` outside any
     /// definition body.  When `Some`, this script is a class/type definition

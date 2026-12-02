@@ -24,7 +24,7 @@ use tcl_lsp_core::package_resolver::reachability::{Availability, scan, scan_with
 fn availabilities(content: &str, target: Option<TclVersion>) -> Vec<(String, Availability)> {
     let registry = tcl_registry::model::ingress::static_context_for("tcl").commands();
     let mut out = Vec::new();
-    scan(content, registry, &mut |reached| {
+    scan(content, registry.facts(), &mut |reached| {
         let name = tcl_lexer::SourceMap::new(reached.text)
             .token_text(reached.words[2][0])
             .to_owned();
@@ -362,7 +362,7 @@ fn the_tcl9_zipfs_index_shape_declares_its_packages() {
                }} $dir\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl").commands();
     let mut found = Vec::new();
-    scan(src, registry, &mut |reached| {
+    scan(src, registry.facts(), &mut |reached| {
         let words = reached.original_words.unwrap();
         let name = words[2].try_text().unwrap().to_owned();
         found.push((name, reached.conditions.availability(V90)));
@@ -595,7 +595,7 @@ fn configured_body_values_and_command_children_keep_distinct_original_grammar() 
             let source =
                 r#"if 1 "\u0072eturn"; package ifneeded unreachable 1.0 {source unreachable.tcl}"#;
             let mut found = Vec::new();
-            scan_with_config(source, context.commands(), config, &mut |reached| {
+            scan_with_config(source, context.commands().facts(), config, &mut |reached| {
                 found.push(reached.conditions.availability(None));
             });
             assert!(
@@ -605,13 +605,13 @@ fn configured_body_values_and_command_children_keep_distinct_original_grammar() 
             let source =
                 r"if 1 {set kept {{literal}}}; package ifneeded retained 1.0 {source retained.tcl}";
             let mut found = Vec::new();
-            scan_with_config(source, context.commands(), config, &mut |reached| {
+            scan_with_config(source, context.commands().facts(), config, &mut |reached| {
                 found.push(reached.conditions.availability(None));
             });
             assert_eq!(found, [Availability::Available], "{dialect}");
             let source = r#"if 1 "$missing"; package ifneeded unknown 1.0 {source unknown.tcl}"#;
             let mut found = Vec::new();
-            scan_with_config(source, context.commands(), config, &mut |reached| {
+            scan_with_config(source, context.commands().facts(), config, &mut |reached| {
                 found.push(reached.conditions.availability(None));
             });
             assert_eq!(found, [Availability::Conditional], "{dialect}");

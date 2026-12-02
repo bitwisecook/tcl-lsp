@@ -189,7 +189,7 @@ impl Analyser {
             // 9.0), and this process analyses documents of several dialects.
             crate::intervals::numbers_for_dialect(Some(self.profile)),
             crate::interval_bounds::BoundsSemantics {
-                registry,
+                registry: registry.facts(),
                 context: Some(context.as_ref().into()),
                 grammar: self.grammar(),
             },
@@ -242,7 +242,7 @@ impl Analyser {
             // ambient.
             self.bounds_release(),
             crate::interval_bounds::BoundsSemantics {
-                registry,
+                registry: registry.facts(),
                 context: Some(context.as_ref().into()),
                 grammar: self.grammar(),
             },

@@ -28,7 +28,7 @@ fn borrowed_lowering_retains_exact_ingress_before_finalisation() {
     let registry = tcl_registry::model::ingress::static_context_for("jim").commands();
     let profile = registry.profile().expect("selected profile");
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let mut lowerer = Lowerer::with_config(registry, config);
+    let mut lowerer = Lowerer::with_config(registry.facts(), config);
     let module = lowerer.lower("set x 003");
     assert!(std::ptr::eq(
         module.resolved_profile().expect("profile"),
@@ -46,7 +46,7 @@ fn borrowed_lowering_retains_exact_ingress_before_finalisation() {
 fn runtime_procedure_target_retains_its_actual_activation() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let mut lowerer = Lowerer::new(registry);
+    let mut lowerer = Lowerer::new(registry.facts());
     let module = lowerer.lower_procedure_target("puts $x", "");
     let binding = module.top_level.statements[0]
         .tokens()
@@ -76,7 +76,7 @@ fn returned_module_snapshots_retain_their_actual_source_owner() {
     let config = tcl_lexer::LexerConfig::for_dialect("tcl8.6");
     let source = "throw ERROR payload";
     for target in 0..3 {
-        let mut lowerer = Lowerer::with_config(registry, config)
+        let mut lowerer = Lowerer::with_config(registry.facts(), config)
             .with_dialect(registry.profile())
             .with_context_registry(Arc::clone(&context));
         let module = match target {
@@ -90,15 +90,25 @@ fn returned_module_snapshots_retain_their_actual_source_owner() {
             .expect("actual completed source");
         assert_eq!(module.source.bytes(), source.as_bytes());
         assert!(
-            owner.positioned_for_module(module, registry).is_some(),
+            owner
+                .positioned_for_module(module, registry.facts())
+                .is_some(),
             "{target}"
         );
         let mut changed = module.clone();
         changed.source = tcl_lexer::SourceImage::document("throw ERROR changed");
-        assert!(owner.positioned_for_module(&changed, registry).is_none());
+        assert!(
+            owner
+                .positioned_for_module(&changed, registry.facts())
+                .is_none()
+        );
         let mut changed = module.clone();
         changed.lexer_config.strict_quoting = !changed.lexer_config.strict_quoting;
-        assert!(owner.positioned_for_module(&changed, registry).is_none());
+        assert!(
+            owner
+                .positioned_for_module(&changed, registry.facts())
+                .is_none()
+        );
     }
 }
 
@@ -106,7 +116,7 @@ fn returned_module_snapshots_retain_their_actual_source_owner() {
 fn lower_to_ir_public_api() {
     crate::install_surfaces();
     let r = reg();
-    let m = lower_to_ir("set x 1\nproc foo {} {return 1}", &r);
+    let m = lower_to_ir("set x 1\nproc foo {} {return 1}", r.facts());
     assert_eq!(m.top_level.statements.len(), 2);
     assert!(fixture_id_if_present(&m.procedures, "::foo").is_some());
 }
@@ -124,7 +134,7 @@ fn analyser_settings_preserve_factory_through_original_unit_rebuild() {
     let input = analysis.resolved_input.as_ref().unwrap();
     let registry = input.borrowed_context_registry().commands();
     let options = tcl_compiler::compilation_unit::UnitBuildOptions {
-        registry,
+        registry: registry.facts(),
         defer_top_level: false,
         config: input.lexer_config(),
         dialect: Some(input.unit_profile()),
@@ -167,7 +177,7 @@ fn explicit_equal_options_revoke_supplied_source_issuance() {
         std::sync::Arc::new(context.with_command_store(std::sync::Arc::clone(context.commands()))),
         config,
     );
-    let mut lowerer = Lowerer::with_config(registry, config)
+    let mut lowerer = Lowerer::with_config(registry.facts(), config)
         .with_dialect(Some(profile))
         .with_resolved_analysis_input(input);
     let source = "set value VALUE";
@@ -185,7 +195,7 @@ fn configured_source_ingress_retains_one_input_for_entry_and_module() {
     let profile = registry.profile().unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
     let source = "proc f {p} {return $p}";
-    let module = lower_to_ir_with_dialect(source, registry, config, Some(profile));
+    let module = lower_to_ir_with_dialect(source, registry.facts(), config, Some(profile));
     let input = module
         .source_metadata_input
         .as_ref()
@@ -212,7 +222,7 @@ fn configured_source_ingress_retains_one_input_for_entry_and_module() {
             .retained_source_bindings
             .as_ref()
             .unwrap()
-            .matches_module(&module, registry)
+            .matches_module(&module, registry.facts())
     );
     let procedures = module.procedures.iter().collect::<Vec<_>>();
     assert_eq!(procedures.len(), 1);
@@ -235,7 +245,7 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let source = "proc subject {} {return VALUE}; set result VALUE";
-    let mut current = Lowerer::with_config(context.commands(), input.lexer_config())
+    let mut current = Lowerer::with_config(context.commands().facts(), input.lexer_config())
         .with_resolved_analysis_input(input.clone());
     current.lower(source);
     let module = current.finish_module(source);
@@ -251,7 +261,7 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
         .retained_source_tokens_for_statement(statement)
         .unwrap();
     let literal = tcl_compiler::type_infer::original_literal_argument_contents(
-        context.commands(),
+        context.commands().facts(),
         &module,
         tokens,
         1,
@@ -271,7 +281,7 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry(),
         input.lexer_config(),
     );
-    let mut foreign = Lowerer::with_config(context.commands(), foreign.lexer_config())
+    let mut foreign = Lowerer::with_config(context.commands().facts(), foreign.lexer_config())
         .with_resolved_analysis_input(foreign);
     assert!(fixture_id_if_present(&foreign.lower(source).procedures, "::subject").is_none());
 
@@ -284,7 +294,7 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
     );
     // No supplied entry: a fresh tclsh defines `::subject` (user decision
     // 2026-10-19T14:20Z). Explicit unknown history still withholds it.
-    let mut fresh = Lowerer::with_config(context.commands(), native.lexer_config())
+    let mut fresh = Lowerer::with_config(context.commands().facts(), native.lexer_config())
         .with_resolved_analysis_input(native.clone());
     let module = fresh.lower(source);
     assert!(fixture_id_if_present(&module.procedures, "::subject").is_some());
@@ -293,7 +303,7 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
     assert!(!module.source_entry.unknown_entry);
     let unknown =
         tcl_compiler::command_binding::SourceAnalysisEntry::unknown_history_for_test(&native);
-    let mut absent = Lowerer::with_config(context.commands(), native.lexer_config())
+    let mut absent = Lowerer::with_config(context.commands().facts(), native.lexer_config())
         .with_resolved_analysis_input(native.clone());
     absent.set_source_analysis_options(unknown.options());
     let module = absent.lower(source);
@@ -325,7 +335,7 @@ fn logical_original_declaration_layout_keeps_unicode_and_qualified_alias_heads()
         "rename proc ::α; interp alias {} ::β {} ::α; ::β subject {} {return VALUE}",
         r"rename proc ::α; \u003a\u003aα subject {} {return VALUE}",
     ] {
-        let mut lowerer = Lowerer::with_config(context.commands(), input.lexer_config())
+        let mut lowerer = Lowerer::with_config(context.commands().facts(), input.lexer_config())
             .with_resolved_analysis_input(input.clone());
         let module = lowerer.lower(source);
         assert!(
@@ -343,7 +353,7 @@ fn logical_original_declaration_layout_keeps_unicode_and_qualified_alias_heads()
         "interp alias {} ::α {} proc subject; ::α {} {return VALUE}",
         "interp alias {} ::α {} proc subject {}; ::α {return VALUE}",
     ] {
-        let mut lowerer = Lowerer::with_config(context.commands(), input.lexer_config())
+        let mut lowerer = Lowerer::with_config(context.commands().facts(), input.lexer_config())
             .with_resolved_analysis_input(input.clone());
         let module = lowerer.lower(source);
         let procedure = fixture_id_if_present(&module.procedures, "::subject")
@@ -354,7 +364,7 @@ fn logical_original_declaration_layout_keeps_unicode_and_qualified_alias_heads()
         assert!(module.source_entry.native_entry.is_none());
     }
     let source = "rename proc ::α; ::α ::α args {return PAYLOAD}; ::α subject {} {}";
-    let mut replaced = Lowerer::with_config(context.commands(), input.lexer_config())
+    let mut replaced = Lowerer::with_config(context.commands().facts(), input.lexer_config())
         .with_resolved_analysis_input(input);
     assert!(fixture_id_if_present(&replaced.lower(source).procedures, "::subject").is_none());
 }
@@ -373,7 +383,7 @@ fn complete_source_input_declines_changed_unit_profile_without_authoring_fallbac
         std::sync::Arc::clone(&context),
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
     );
-    let mut wrong = Lowerer::with_config(context.commands(), input.lexer_config())
+    let mut wrong = Lowerer::with_config(context.commands().facts(), input.lexer_config())
         .with_dialect(Some(tcl_dialect::DialectProfile::find("tcl8.6").unwrap()))
         .with_resolved_analysis_input(input.clone());
     let module = wrong.lower("puts VALUE");
@@ -392,7 +402,8 @@ fn lowered_generic_metadata_keeps_supplied_context_and_refuses_missing_driver_in
     );
     let registry = context.commands();
     let config = tcl_lexer::LexerConfig::for_dialect("tcl8.6");
-    let mut missing = Lowerer::with_config(registry, config).with_dialect(registry.profile());
+    let mut missing =
+        Lowerer::with_config(registry.facts(), config).with_dialect(registry.profile());
     missing.set_source_analysis_options(SourceAnalysisOptions::default());
     missing = missing.with_dialect(registry.profile());
     assert!(
@@ -401,7 +412,7 @@ fn lowered_generic_metadata_keeps_supplied_context_and_refuses_missing_driver_in
             .source_metadata_input
             .is_none()
     );
-    let mut supplied = Lowerer::with_config(registry, config)
+    let mut supplied = Lowerer::with_config(registry.facts(), config)
         .with_context_registry(std::sync::Arc::clone(&context))
         .with_dialect(registry.profile());
     supplied.set_source_analysis_options(SourceAnalysisOptions::default());
@@ -428,12 +439,12 @@ fn lowered_generic_metadata_keeps_supplied_context_and_refuses_missing_driver_in
             .with_command_store(std::sync::Arc::clone(registry)),
     );
     assert!(!incr_safe_on_uninit(
-        Lowerer::with_config(registry, config)
+        Lowerer::with_config(registry.facts(), config)
             .with_dialect(registry.profile())
             .with_context_registry(older)
     ));
     assert!(incr_safe_on_uninit(
-        Lowerer::with_config(registry, config)
+        Lowerer::with_config(registry.facts(), config)
             .with_dialect(registry.profile())
             .with_context_registry(std::sync::Arc::clone(&context))
     ));

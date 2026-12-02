@@ -23,7 +23,8 @@ use crate::ir::{CommandTokens, Module};
 use std::sync::Arc;
 use tcl_lexer::{NativeScriptCommandWords, NativeWord};
 use tcl_names::namespace::SourceNamespaceKey;
-use tcl_registry::{CommandRegistry, RegistrySnapshot};
+use tcl_registry::RegistrySnapshot;
+use tcl_registry::facts::FactView;
 
 /// A genuine source body and its unchanged original lexical command vectors.
 /// This provides no reached lookup, physical frame, handler or Normal facts.
@@ -85,9 +86,10 @@ impl OriginalAuthoredSourceBodyScope {
         let registry = binding
             .retained_registry_snapshot_for_tokens(header)?
             .clone();
-        let grammar = super::original_authored_source_structure(header, registry.registry())?
-            .into_closed_source_grammar()?;
-        let positions = grammar.with_source_schema(registry.registry(), |schema| {
+        let grammar =
+            super::original_authored_source_structure(header, registry.registry().facts())?
+                .into_closed_source_grammar()?;
+        let positions = grammar.with_source_schema(registry.registry().facts(), |schema| {
             schema.authored_source_procedure_arguments()
         })?;
         (grammar.original_body_word(positions.body)? == body
@@ -126,11 +128,12 @@ impl OriginalAuthoredSourceBodyScope {
         let registry = binding
             .retained_registry_snapshot_for_tokens(header)?
             .clone();
-        let grammar = super::original_authored_source_structure(header, registry.registry())?
-            .into_closed_source_grammar()?;
+        let grammar =
+            super::original_authored_source_structure(header, registry.registry().facts())?
+                .into_closed_source_grammar()?;
         let argument = (0..header.words().len().checked_sub(1)?)
             .find(|&argument| grammar.original_argument_word(argument) == Some(body))?;
-        grammar.with_source_schema(registry.registry(), |schema| {
+        grammar.with_source_schema(registry.registry().facts(), |schema| {
             (schema.semantics.frame_effect.is_none()
                 && schema.semantics.body_kind == tcl_registry::BodyKind::Plain
                 && schema.semantics.body_interpreter == tcl_registry::BodyInterpreter::Current
@@ -219,8 +222,8 @@ impl OriginalAuthoredSourceBodyScope {
         &self.registry
     }
 
-    pub(crate) fn registry(&self) -> &CommandRegistry {
-        self.registry.registry()
+    pub(crate) fn registry(&self) -> FactView<'_> {
+        self.registry.registry().facts()
     }
     pub(crate) fn namespace(&self) -> &SourceNamespaceKey {
         &self.namespace
@@ -246,7 +249,7 @@ impl OriginalAuthoredSourceBodyScope {
     pub(crate) fn original_words(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Vec<NativeWord>> {
         if tokens.synthetic.is_some()
             || !tokens.original_words_match_argv_text()
@@ -270,7 +273,7 @@ impl OriginalAuthoredSourceBodyScope {
     pub(crate) fn with_source_schema<T>(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         apply: impl FnOnce(&tcl_registry::ResolvedInvocation<'_, '_>) -> Option<T>,
     ) -> Option<T> {
         let original = self.original_words(tokens, registry)?;
@@ -297,7 +300,7 @@ impl OriginalAuthoredSourceBodyScope {
             .map_or(words, |dialect| words.with_dialect(dialect));
         let schema =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                self.registry.registry(),
+                self.registry.registry().facts(),
                 None,
                 words,
                 self.realm,
@@ -313,9 +316,9 @@ impl OriginalAuthoredSourceBodyScope {
         parent: &CommandTokens,
         body: &NativeWord,
     ) -> Option<Arc<Self>> {
-        let original = self.original_words(parent, self.registry.registry())?;
+        let original = self.original_words(parent, self.registry.registry().facts())?;
         let argument = original.iter().skip(1).position(|word| word == body)?;
-        self.with_source_schema(parent, self.registry.registry(), |schema| {
+        self.with_source_schema(parent, self.registry.registry().facts(), |schema| {
             (schema.semantics.frame_effect.is_none()
                 && schema.semantics.body_kind == tcl_registry::BodyKind::Plain
                 && schema.semantics.body_interpreter == tcl_registry::BodyInterpreter::Current
@@ -643,7 +646,7 @@ fn authored_parameter_source_effects(
 pub(crate) fn original_authored_parameter_source_command_for_module(
     tokens: &CommandTokens,
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalAuthoredParameterSourceCommand> {
     let retained = module.retained_source_bindings.as_deref()?;
     let positioned = retained.positioned_for_module(module, registry)?;

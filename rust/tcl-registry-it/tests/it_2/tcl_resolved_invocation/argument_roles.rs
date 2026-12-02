@@ -63,7 +63,7 @@ fn original_logical_case_role_projection_keeps_selected_options_and_body_residua
     ] {
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                current.commands(),
+                current.commands().facts(),
                 Some(current.context()),
                 tcl_registry::InvocationWords::structured(Literal("switch"), &values),
                 tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -112,7 +112,7 @@ fn assert_case_role_projection_by_release(
     let unmarked = [Literal("-exact"), Dynamic, Literal("café {BODY}")];
     let selected =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            older.commands(),
+            older.commands().facts(),
             Some(older.context()),
             tcl_registry::InvocationWords::structured(Literal("switch"), &unmarked),
             tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -140,7 +140,7 @@ fn assert_case_role_projection_by_release(
     for (context, available) in [(current, true), (&older, false)] {
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(Literal("switch"), &values),
                 tcl_dialect::model::InvocationRealm::RuleLoader,

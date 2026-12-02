@@ -37,7 +37,7 @@ pub fn analyse(src: &str, dialect: &str) -> AnalysisResult {
 /// The compilation unit for `src` under `dialect`'s analyser profile.
 pub fn unit(src: &str, dialect: &str) -> CompilationUnit {
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
-    CompilationUnit::build_for_profile(src, registry(dialect), false, profile)
+    CompilationUnit::build_for_profile(src, registry(dialect).facts(), false, profile)
 }
 
 /// Every diagnostic code the `tcl diag` path reports for `src`: the analyser
@@ -51,7 +51,7 @@ pub fn diagnostic_codes(src: &str, dialect: &str) -> Vec<String> {
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
     let cu = unit(src, dialect);
     let dialect_opt = (!dialect.is_empty()).then_some(profile);
-    for d in run_all_checks(&cu, registry(dialect), dialect_opt) {
+    for d in run_all_checks(&cu, registry(dialect).facts(), dialect_opt) {
         if !d.code.is_optimisation() {
             out.push(d.code.to_string());
         }
@@ -101,7 +101,7 @@ pub fn logical_completion_unit(
     let unit = CompilationUnit::build_with_source_entry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),

@@ -218,7 +218,7 @@ fn opaque_callee_names_exclude_actual_loop_stages_and_keep_real_unknown_calls() 
         let unit = CompilationUnit::build_with_analysis_input_and_source_settings(
             source,
             UnitBuildOptions {
-                registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config: input.lexer_config(),
                 dialect: Some(profile),
@@ -229,7 +229,7 @@ fn opaque_callee_names_exclude_actual_loop_stages_and_keep_real_unknown_calls() 
             &input,
             &settings,
         )
-        .with_interprocedural(registry, Some(profile));
+        .with_interprocedural(registry.facts(), Some(profile));
         let mut arguments = std::collections::HashSet::new();
         let mut unseen_arguments = std::collections::HashSet::new();
         let mut evaluated_arguments = 0;

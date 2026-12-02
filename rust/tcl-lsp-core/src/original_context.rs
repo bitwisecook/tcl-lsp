@@ -21,14 +21,15 @@
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, SourceChannel};
-use tcl_registry::{CommandRegistry, model::ContextRegistry};
+use tcl_registry::facts::FactView;
+use tcl_registry::model::ContextRegistry;
 
 /// Currency of an editor query over the actual Document source channel.
 /// Advice purpose is separate; this grants no execution, identity or editing.
 pub(crate) struct CurrentSourceContext<'a> {
     config: LexerConfig,
     profile: &'static tcl_dialect::DialectProfile,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     context: Arc<ContextRegistry>,
 }
 
@@ -39,7 +40,7 @@ impl<'a> CurrentSourceContext<'a> {
     pub(crate) const fn profile(&self) -> &'static tcl_dialect::DialectProfile {
         self.profile
     }
-    pub(crate) const fn registry(&self) -> &'a CommandRegistry {
+    pub(crate) const fn registry(&self) -> FactView<'a> {
         self.registry
     }
     pub(crate) fn context(&self) -> Arc<ContextRegistry> {

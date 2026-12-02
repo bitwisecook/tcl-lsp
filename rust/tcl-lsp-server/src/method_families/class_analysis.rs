@@ -120,10 +120,10 @@ impl Backend {
     ) -> Option<Box<Analyser>> {
         let input = base.resolved_input.as_ref()?;
         let registry = input.borrowed_context_registry().commands();
-        let entry = base.original_source_analysis_entry(source, registry, None)?;
+        let entry = base.original_source_analysis_entry(source, registry.facts(), None)?;
         let inherited = entry.options().source_point_entry.is_some();
         let mut analyser = resource.clone().apply(Analyser::new());
-        if !base.configure_source_analyser(source, registry, &mut analyser) {
+        if !base.configure_source_analyser(source, registry.facts(), &mut analyser) {
             return None;
         }
         let analyser = analyser
@@ -132,7 +132,8 @@ impl Backend {
             .with_workspace_classes(classes)
             .with_workspace_bare_word_classes(bare_classes)
             .with_workspace_class_factories(factories);
-        if inherited && !base.accepts_source_analyser_settings(source, registry, &analyser) {
+        if inherited && !base.accepts_source_analyser_settings(source, registry.facts(), &analyser)
+        {
             return None;
         }
         Some(Box::new(analyser))
@@ -196,7 +197,7 @@ impl Backend {
                         .is_some_and(|owner| Arc::ptr_eq(owner, &base))
                     && entry.analysis.accepts_source_analyser_settings(
                         source,
-                        input.borrowed_context_registry().commands(),
+                        input.borrowed_context_registry().commands().facts(),
                         &analyser,
                     )
                     && entry.resource_inputs.as_ref() == Some(&resource)

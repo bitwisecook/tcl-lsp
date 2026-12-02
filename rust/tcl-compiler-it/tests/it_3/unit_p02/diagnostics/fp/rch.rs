@@ -36,7 +36,7 @@ use tcl_registry::model::ingress::static_context_for;
 /// reachability suggestions, so this helper unions all three sources.
 fn all_codes(src: &str, dialect: &str) -> Vec<String> {
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
     let mut v: Vec<String> = Analyser::new()
@@ -46,12 +46,12 @@ fn all_codes(src: &str, dialect: &str) -> Vec<String> {
         .map(|x| x.code.to_string())
         .collect();
     v.extend(
-        run_all_checks(&cu, registry, d)
+        run_all_checks(&cu, registry.facts(), d)
             .into_iter()
             .map(|x| x.code.to_string()),
     );
     v.extend(
-        optimise_with_dialect(src, registry, d)
+        optimise_with_dialect(src, registry.facts(), d)
             .into_iter()
             .map(|o| o.code.to_string()),
     );
@@ -62,7 +62,7 @@ fn o107_fires(src: &str, dialect: &str) -> bool {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    optimise_with_dialect(src, registry, d)
+    optimise_with_dialect(src, registry.facts(), d)
         .iter()
         .any(|o| o.code == DiagCode::O107)
 }

@@ -43,7 +43,7 @@ fn kinds(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<u32> {
-    full(src, dialect, registry)
+    full(src, dialect, registry.facts())
         .data
         .chunks(5)
         .map(|c| c[3])
@@ -55,7 +55,7 @@ fn decode_full(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<(u32, u32, u32, u32, u32)> {
-    let st = full(src, dialect, registry);
+    let st = full(src, dialect, registry.facts());
     let mut line = 0u32;
     let mut col = 0u32;
     let mut out = Vec::new();
@@ -73,7 +73,7 @@ fn decode_full(
 }
 
 fn decode_words(src: &str, registry: &CommandRegistry) -> Vec<(u32, u32, u32, u32, String)> {
-    let st = full(src, tcl(), registry);
+    let st = full(src, tcl(), registry.facts());
     let lines: Vec<&str> = src.split('\n').collect();
     let mut line = 0u32;
     let mut col = 0u32;
@@ -109,7 +109,7 @@ fn builtin_command_head_gets_default_library_modifier() {
     super::super::install_surfaces();
     // `puts` is a registry built-in classified as `function`, so its
     // head token carries the `defaultLibrary` modifier (bit 3 = 8).
-    let s = full("puts hi\n", tcl(), &reg());
+    let s = full("puts hi\n", tcl(), reg().facts());
     assert_eq!(s.data[3], token_kind("function"), "{:?}", s.data);
     assert_eq!(s.data[4], default_library_modifier(), "{:?}", s.data);
 }
@@ -232,7 +232,7 @@ fn if_else_elseif_are_keywords() {
 fn keyword_head_has_no_default_library_modifier() {
     super::super::install_surfaces();
     // `if` is a language keyword, not a `function` — no defaultLibrary.
-    let s = full("if {1} { puts hi }\n", tcl(), &reg());
+    let s = full("if {1} { puts hi }\n", tcl(), reg().facts());
     assert_eq!(s.data[3], token_kind("keyword"), "{:?}", s.data);
     assert_eq!(s.data[4], 0, "{:?}", s.data);
 }
@@ -240,7 +240,7 @@ fn keyword_head_has_no_default_library_modifier() {
 #[test]
 fn keywords_classified_as_keyword() {
     super::super::install_surfaces();
-    let s = full("if {1} { puts hi }\n", tcl(), &reg());
+    let s = full("if {1} { puts hi }\n", tcl(), reg().facts());
     // First token's type index should be 0 (Keyword) for `if`.
     // The encoded data: [deltaLine, deltaCol, length, type, modifiers].
     assert_eq!(s.data[3], token_kind("keyword"), "{:?}", s.data);
@@ -282,7 +282,7 @@ fn user_proc_head_has_no_default_library_modifier() {
     super::super::install_surfaces();
     // A user-defined command isn't in the registry → `function`
     // with no modifier.
-    let s = full("my_custom_cmd 1 2\n", tcl(), &reg());
+    let s = full("my_custom_cmd 1 2\n", tcl(), reg().facts());
     assert_eq!(s.data[3], token_kind("function"), "{:?}", s.data);
     assert_eq!(s.data[4], 0, "{:?}", s.data);
 }

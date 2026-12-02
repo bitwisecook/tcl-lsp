@@ -164,7 +164,7 @@ impl Analyser {
                         let generation = self.analysis_context();
                         generation
                             .context()
-                            .resolve_spec(generation.commands(), head)
+                            .resolve_spec(generation.commands().facts(), head)
                             .is_some_and(|spec| {
                                 spec.traits.contains(Traits::TCLOO_BINDS_METHOD_ALIAS)
                             })

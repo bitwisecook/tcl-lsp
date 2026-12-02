@@ -48,7 +48,7 @@ fn decode(source: &str, dialect: &str) -> Vec<Tok> {
     let st = full(
         source,
         tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
-        registry,
+        registry.facts(),
     );
     let legend = legend_token_types();
     let mut out = Vec::new();
@@ -511,7 +511,7 @@ fn bigip_conf_embedded_rule_body_is_tokenised_as_irules() {
     ));
     let src =
         "ltm rule /Common/r {\n    when HTTP_REQUEST {\n        pool /Common/api_pool\n    }\n}\n";
-    let toks = tcl_lsp_core::semantic_tokens::bigip_conf_full(src, &registry);
+    let toks = tcl_lsp_core::semantic_tokens::bigip_conf_full(src, registry.facts());
     let types = tcl_lsp_core::semantic_tokens::legend_token_types();
     let mut seen = Vec::new();
     let (mut line, mut col) = (0u32, 0u32);
@@ -552,7 +552,7 @@ fn bigip_conf_embedded_rule_body_ends_where_the_rule_parser_ends_it() {
         "",
     ));
     let src = "ltm rule /Common/r {\n    when HTTP_REQUEST {\n        set x \\}\n        pool /Common/api_pool\n    }\n}\n";
-    let toks = tcl_lsp_core::semantic_tokens::bigip_conf_full(src, &registry);
+    let toks = tcl_lsp_core::semantic_tokens::bigip_conf_full(src, registry.facts());
     let types = tcl_lsp_core::semantic_tokens::legend_token_types();
     let mut seen = Vec::new();
     let (mut line, mut col) = (0u32, 0u32);

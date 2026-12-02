@@ -84,7 +84,7 @@ fn opt_codes(src: &str, dialect: &str) -> Vec<String> {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    let mut v: Vec<String> = optimise_with_dialect(src, registry, d)
+    let mut v: Vec<String> = optimise_with_dialect(src, registry.facts(), d)
         .iter()
         .map(|o| o.code.as_str().to_owned())
         .collect();
@@ -98,7 +98,7 @@ fn opt_fires(src: &str, dialect: &str, code: &str) -> bool {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    optimise_with_dialect(src, registry, d)
+    optimise_with_dialect(src, registry.facts(), d)
         .iter()
         .any(|o| o.code.as_str() == code)
 }
@@ -113,7 +113,7 @@ fn optimised(src: &str, dialect: &str) -> String {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    apply_optimisations(src, &optimise_with_dialect(src, registry, d))
+    apply_optimisations(src, &optimise_with_dialect(src, registry.facts(), d))
 }
 
 /// True if any emitted code is in `wanted`.
@@ -121,7 +121,7 @@ fn opt_any_of(src: &str, dialect: &str, wanted: &[&str]) -> bool {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    optimise_with_dialect(src, registry, d)
+    optimise_with_dialect(src, registry.facts(), d)
         .iter()
         .any(|o| wanted.contains(&o.code.as_str()))
 }

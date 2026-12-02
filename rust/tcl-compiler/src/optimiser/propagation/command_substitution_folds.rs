@@ -25,12 +25,12 @@ use super::render_propagation_word;
 use crate::compilation_unit::CompilationUnit;
 use crate::ir::CommandTokens;
 use tcl_core_types::DiagCode;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 pub(crate) fn retained_substitution_calls(
     tokens: &CommandTokens,
     module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<Vec<crate::word_subst::LiftedCall>> {
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
@@ -84,7 +84,7 @@ pub(super) fn module_script_encoding(
 
 pub(super) fn fold_retained_builtin(
     module: &crate::ir::Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     call: &crate::word_subst::LiftedCall,
     calls: &[crate::word_subst::LiftedCall],
     defining_class: Option<&str>,
@@ -124,7 +124,7 @@ pub(super) fn fold_retained_builtin(
 fn retained_expr_invocation(
     module: &crate::ir::Module,
     call: &crate::word_subst::LiftedCall,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Option<crate::registry_invocation::ResolvedStatementInvocation> {
     let metadata = metadata?;
@@ -155,7 +155,7 @@ pub(super) fn retained_o115(
     _tokens: &CommandTokens,
     call: &crate::word_subst::LiftedCall,
     word: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<String> {
     let metadata =
         crate::registry_invocation::InvocationMetadataContext::for_module(registry, module);

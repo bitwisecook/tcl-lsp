@@ -27,7 +27,7 @@ fn restored_body_receipts_stay_in_original_namespace_context() {
     let bindings = SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::default(),
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
     );
     let original =
         ExecutedScriptSource::contiguous(Arc::clone(bindings.source_origin().unwrap()), source, 0)
@@ -64,7 +64,7 @@ fn native_bindings(source: &str) -> (tcl_vm::Vm, SourceCommandBindings) {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),

@@ -33,7 +33,7 @@ fn inherited_slot_override_refuses_original_later_command() {
             let bindings = SourceCommandBindings::analyse_with_options(
                 source,
                 tcl_lexer::LexerConfig::for_profile(Some(profile)),
-                registry,
+                registry.facts(),
                 SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         profile,

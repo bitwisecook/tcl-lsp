@@ -38,13 +38,13 @@ fn reg() -> CommandRegistry {
 }
 
 fn analyse(src: &str) -> ProcEscapeSummary {
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     let registry = m
         .registry_snapshot
         .as_ref()
         .expect("actual lowered command store")
         .registry();
-    analyse_script_with_registry(&m.top_level, std::iter::empty::<String>(), registry)
+    analyse_script_with_registry(&m.top_level, std::iter::empty::<String>(), registry.facts())
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn upvar_escapes_local_alias() {
 fn global_escapes_named_var_in_an_actual_procedure_frame() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let module = lower_to_ir("proc p {} {global g}", registry);
+    let module = lower_to_ir("proc p {} {global g}", registry.facts());
     let summary = analyse_script_with_registry(
         &module
             .procedures
@@ -98,7 +98,7 @@ fn global_escapes_named_var_in_an_actual_procedure_frame() {
             .expect("authored fixture body")
             .body,
         std::iter::empty::<String>(),
-        registry,
+        registry.facts(),
     );
     assert!(summary.is_frame("g"));
     assert!(
@@ -307,7 +307,7 @@ fn original_scalar_owner_refusal_cannot_use_standalone_alias_hints() {
     let profile = registry.profile().unwrap();
     let mut module = tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect(
         "proc p {} {set selector guessed_target; set protected 1; set original 1}",
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
         Some(profile),
     );
@@ -316,7 +316,8 @@ fn original_scalar_owner_refusal_cannot_use_standalone_alias_hints() {
         panic!("actual original scalar producer");
     };
     *name = "$selector".to_owned();
-    let summary = analyse_script_with_registry(body, std::iter::empty::<String>(), registry);
+    let summary =
+        analyse_script_with_registry(body, std::iter::empty::<String>(), registry.facts());
     assert!(summary.dynamic_barrier());
     assert!(summary.tags.contains_key("protected"), "{:?}", summary.tags);
     assert!(

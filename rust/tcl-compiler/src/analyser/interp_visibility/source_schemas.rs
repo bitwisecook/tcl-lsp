@@ -215,7 +215,7 @@ impl SourceInterpreterVisibilitySnapshot {
         let context = self.input.context_registry();
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(
                     tcl_registry::InvocationWord::Literal(canonical),

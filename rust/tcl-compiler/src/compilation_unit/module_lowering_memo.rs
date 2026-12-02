@@ -235,7 +235,7 @@ impl LoweredModule {
             RetainedLoweringInput {
                 source: &inputs.source,
                 options: UnitBuildOptions {
-                    registry,
+                    registry: registry.facts(),
                     defer_top_level: inputs.defer_top_level,
                     config: inputs.config,
                     dialect: inputs.dialect,

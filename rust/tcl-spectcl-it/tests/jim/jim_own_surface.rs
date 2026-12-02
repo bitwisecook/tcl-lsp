@@ -373,7 +373,10 @@ fn both_resolution_paths_apply_the_roster() {
             "{absent}: the assembled generation"
         );
         assert!(
-            generation.context().resolve_spec(store, absent).is_none(),
+            generation
+                .context()
+                .resolve_spec(store.facts(), absent)
+                .is_none(),
             "{absent}: the point query"
         );
     }
@@ -383,7 +386,10 @@ fn both_resolution_paths_apply_the_roster() {
             "{present}: the assembled generation"
         );
         assert!(
-            generation.context().resolve_spec(store, present).is_some(),
+            generation
+                .context()
+                .resolve_spec(store.facts(), present)
+                .is_some(),
             "{present}: the point query"
         );
     }

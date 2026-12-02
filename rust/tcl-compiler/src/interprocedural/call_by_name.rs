@@ -42,7 +42,7 @@ pub fn build_proc_index_from_summaries(ia: &InterproceduralAnalysis) -> ProcInde
 /// This projection never publishes a runtime read or a store-removal licence.
 pub(crate) fn collect_positioned_call_by_name_reads(
     cfg: &crate::cfg::Function,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     identities: &crate::realm::CommandBindingRealm,
 ) -> HashSet<String> {
     let bindings = identities.source_bindings_ref();

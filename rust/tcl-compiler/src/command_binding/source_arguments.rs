@@ -190,7 +190,7 @@ impl SourceCommandBindings {
         word: &tcl_source::words::WordExpr,
         state: &mut ModuleCommandBindings,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         prepared: &mut PreparedSourceArguments,
     ) -> Option<Result<crate::registry_invocation::EffectiveInvocationWord, ()>> {
         if !matches!(
@@ -232,7 +232,7 @@ impl SourceCommandBindings {
         &self,
         word: &tcl_source::words::WordExpr,
         state: &ModuleCommandBindings,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
         rhs_read: Option<Arc<read_store_schedule::CapturedExpressionRead>>,
     ) -> Option<Arc<argument_reads::FrozenSourceArgumentRead>> {
         self.capture_argument_read(word, state, registry)

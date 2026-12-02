@@ -23,7 +23,7 @@ use super::super::{ModuleCommandBindings, ResolvedCommandTarget, SourceInvocatio
 use super::ResolvedBindingInvocation;
 use super::evaluated_bodies::readable_script_argument_with_optional_metadata;
 use crate::ir::Statement;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 impl ModuleCommandBindings {
     /// Availability phase retained by the source-entry owner. Reading this
@@ -69,7 +69,7 @@ impl ResolvedBindingInvocation {
     pub(crate) fn frame_alias_layout(
         &self,
         spec: tcl_registry::frame_effect::FrameEffectSpec,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         dialect: Option<tcl_native_model::InvocationDialect>,
     ) -> tcl_registry::frame_effect::FrameArgumentResolution {
         if self.exact_argument_count != Some(self.arguments.len()) {
@@ -114,7 +114,7 @@ impl ResolvedBindingInvocation {
     /// manufacture an analysis input, native entry or default context.
     pub(crate) fn resolved_frame_body_standalone(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         bindings: &ModuleCommandBindings,
         namespace: &crate::ir_helpers::ExecutionNamespace,
     ) -> ResolvedFrameBody {
@@ -129,7 +129,7 @@ impl ResolvedBindingInvocation {
     /// Native frame-entry or execution grant. Missing input widens selection.
     pub(crate) fn resolved_frame_body_with_metadata_context(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         bindings: &ModuleCommandBindings,
         namespace: &crate::ir_helpers::ExecutionNamespace,
         metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
@@ -151,7 +151,7 @@ impl ResolvedBindingInvocation {
 
     fn resolved_frame_body_with_optional_metadata(
         &self,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         bindings: &ModuleCommandBindings,
         namespace: &crate::ir_helpers::ExecutionNamespace,
         metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
@@ -235,7 +235,7 @@ impl ModuleCommandBindings {
     pub(crate) fn resolve_statement(
         &self,
         stmt: &Statement,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         namespace: &(impl NamespaceKeyQuery + ?Sized),
     ) -> Vec<ResolvedBindingInvocation> {
         let context = registry
@@ -252,7 +252,7 @@ impl ModuleCommandBindings {
     pub(crate) fn resolve_statement_with_metadata_context(
         &self,
         stmt: &Statement,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
         namespace: &(impl NamespaceKeyQuery + ?Sized),
     ) -> Vec<ResolvedBindingInvocation> {
@@ -265,7 +265,7 @@ impl ModuleCommandBindings {
     fn resolve_statement_with_optional_metadata(
         &self,
         stmt: &Statement,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
         namespace: &(impl NamespaceKeyQuery + ?Sized),
     ) -> Vec<ResolvedBindingInvocation> {
@@ -504,7 +504,7 @@ impl ModuleCommandBindings {
     pub(crate) fn resolve_command_words(
         &self,
         words: &[crate::ir_helpers::CommandWord],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         namespace: &(impl NamespaceKeyQuery + ?Sized),
     ) -> Vec<tcl_registry::InvocationFacts> {
         let context = registry
@@ -521,7 +521,7 @@ impl ModuleCommandBindings {
     pub(crate) fn resolve_command_words_with_metadata_context(
         &self,
         words: &[crate::ir_helpers::CommandWord],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
         namespace: &(impl NamespaceKeyQuery + ?Sized),
     ) -> Vec<tcl_registry::InvocationFacts> {
@@ -534,7 +534,7 @@ impl ModuleCommandBindings {
     fn resolve_command_words_with_optional_metadata(
         &self,
         words: &[crate::ir_helpers::CommandWord],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
         namespace: &(impl NamespaceKeyQuery + ?Sized),
     ) -> Vec<tcl_registry::InvocationFacts> {
@@ -571,7 +571,7 @@ impl ModuleCommandBindings {
     pub(crate) fn variable_write_projection(
         &self,
         stmt: &Statement,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         namespace: &(impl NamespaceKeyQuery + ?Sized),
     ) -> tcl_registry::VariableWriteProjection {
         self.variable_write_projection_with_metadata_context(
@@ -591,7 +591,7 @@ impl ModuleCommandBindings {
     pub(crate) fn variable_write_projection_with_metadata_context(
         &self,
         stmt: &Statement,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         namespace: &(impl NamespaceKeyQuery + ?Sized),
         context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     ) -> tcl_registry::VariableWriteProjection {
@@ -666,7 +666,7 @@ impl ModuleCommandBindings {
     pub(crate) fn variable_write_projection_for_command_words_with_metadata_context(
         &self,
         words: &[crate::ir_helpers::CommandWord],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
         namespace: &(impl NamespaceKeyQuery + ?Sized),
     ) -> tcl_registry::VariableWriteProjection {
@@ -724,7 +724,7 @@ impl ModuleCommandBindings {
     pub(crate) fn variable_read_projection_for_command_words_with_metadata_context(
         &self,
         words: &[crate::ir_helpers::CommandWord],
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         context: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
         namespace: &(impl NamespaceKeyQuery + ?Sized),
     ) -> tcl_registry::VariableReadProjection {

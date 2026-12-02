@@ -93,8 +93,8 @@ fn analyse_file(path: &Path, reg: &CommandRegistry) -> Option<FileData> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let mut a = Analyser::new();
         let result = a.analyse(&src, "tcl8.6");
-        let cu = CompilationUnit::build_for(&src, reg, false).with_interprocedural(
-            reg,
+        let cu = CompilationUnit::build_for(&src, reg.facts(), false).with_interprocedural(
+            reg.facts(),
             Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
         );
         let ns = NsContext::from_result(&result);

@@ -24,7 +24,7 @@ use super::analysis_definitions::{
     owns_original_authored_analysis_tokens,
 };
 use super::{OriginalSourceSsaDefinitionName, SsaSourceView};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Current analysis unit and authored SSA symbol selected by original definition geometry.
 /// This readonly source projection grants no reached cell, Native value or edit permission.
@@ -64,7 +64,7 @@ impl<'a> OriginalSourceSsaDefinition<'a> {
 pub fn original_source_definition_at_unit<'a>(
     unit: &'a crate::compilation_unit::CompilationUnit,
     span: tcl_lexer::Span,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalSourceSsaDefinition<'a>> {
     let mut selected: Option<OriginalSourceSsaDefinition<'a>> = None;
     for function in unit.all_body_function_units() {
@@ -141,7 +141,7 @@ impl<'a> OriginalSourceSsaRead<'a> {
 pub fn original_source_read_at_unit<'a>(
     unit: &'a crate::compilation_unit::CompilationUnit,
     span: tcl_lexer::Span,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<OriginalSourceSsaRead<'a>> {
     let module = &unit.ir_module;
     if module.source.try_text().ok()? != unit.source {

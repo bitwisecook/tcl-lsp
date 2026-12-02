@@ -18,14 +18,15 @@
 
 //! Original readonly layouts for genuinely installed called statics.
 
-use super::{CommandRegistry, ModuleCommandBindings, SharedSourceInventory, SourceCommandBindings};
+use super::{ModuleCommandBindings, SharedSourceInventory, SourceCommandBindings};
+use tcl_registry::facts::FactView;
 
 impl SourceCommandBindings {
     pub(super) fn retain_called_static_declaration_layouts(
         &mut self,
         incoming: &ModuleCommandBindings,
         config: tcl_lexer::LexerConfig,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         if !self.deferred.values().any(|root| {
             root.statics.is_some()

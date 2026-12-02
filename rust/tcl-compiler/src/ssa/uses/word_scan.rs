@@ -23,7 +23,7 @@ use super::ClassifiedUses;
 use crate::ir::CommandTokens;
 use crate::var_refs::VarReferenceScanner;
 use std::collections::{BTreeSet, HashSet};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 
 // Variable-use extraction
@@ -66,7 +66,7 @@ pub(crate) fn structural_body_indices(
     command: &str,
     args: &[String],
     tokens: Option<&CommandTokens>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> HashSet<usize> {
     use tcl_registry::{ArgRole, BodyKind};
 
@@ -459,7 +459,7 @@ pub(in super::super) fn scan_selected_expression_roles(
 /// *unclassified* and read its braced value word as a substitution.  Mirrors
 /// the base/sub split `shimmer::use_site::foreach_header_expected_type`
 /// already does for the same statement.
-fn registry_describes(registry: &CommandRegistry, name: &str) -> bool {
+fn registry_describes(registry: FactView<'_>, name: &str) -> bool {
     if registry.get(name).is_some() {
         return true;
     }

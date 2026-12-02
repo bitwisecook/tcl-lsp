@@ -35,9 +35,10 @@
 
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
+use tcl_registry::facts::FactView;
 
 use tcl_lexer::Span;
-use tcl_registry::{CommandRegistry, TclType};
+use tcl_registry::TclType;
 
 use crate::analyses::LatticeValue;
 use crate::cfg::{BlockId, Function as CfgFunction};
@@ -160,7 +161,7 @@ pub(crate) fn find_use_site_shimmers_with_context(
 struct UseSiteCtx<'a> {
     /// The type lattice as the block reads it.
     types: super::BlockTypes<'a>,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     context: super::ShimmerContext<'a>,
     def_map: &'a HashMap<ValueKey, Span>,
     values: &'a HashMap<ValueKey, LatticeValue>,
@@ -309,7 +310,7 @@ impl LoopFacts {
         invocation: &crate::registry_invocation::NormalRepresentationInvocation,
         inert: &[usize],
         source: crate::ssa::SsaSourceView<'_>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) {
         for (i, word) in invocation
             .effective_words()

@@ -45,7 +45,7 @@ pub(super) fn logical_module_for(
     let module = tcl_compiler::compilation_unit::CompilationUnit::build_with_source_entry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config: input.lexer_config(),
             dialect: Some(profile),
@@ -65,14 +65,14 @@ fn fixture_registry() -> &'static CommandRegistry {
 }
 
 fn module_for(source: &str) -> Module {
-    CompilationUnit::build_for(source, fixture_registry(), false).ir_module
+    CompilationUnit::build_for(source, fixture_registry().facts(), false).ir_module
 }
 
 fn module_for_namespace(source: &str, namespace: &str, registry: &CommandRegistry) -> Module {
     tcl_compiler::lowering::lower_script_module_for_bytecode(
         source,
         namespace,
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::default(),
         None,
         false,
@@ -81,7 +81,7 @@ fn module_for_namespace(source: &str, namespace: &str, registry: &CommandRegistr
 
 /// `inline_module` against a freshly-built default registry.
 fn inline_module_default(module: Module) -> Module {
-    inline_module(module, fixture_registry())
+    inline_module(module, fixture_registry().facts())
 }
 
 /// Count statement-position calls to `command` across the top level.
@@ -96,7 +96,7 @@ fn top_calls_to(module: &Module, command: &str) -> usize {
 
 /// All top-level statements after inlining.
 fn inlined_top(source: &str) -> Vec<Statement> {
-    inline_module(module_for(source), fixture_registry())
+    inline_module(module_for(source), fixture_registry().facts())
         .top_level
         .statements
 }
@@ -106,12 +106,12 @@ fn inlined_native_top(source: &str) -> Vec<Statement> {
     let registry = context.commands();
     let module = CompilationUnit::build_for_profile(
         source,
-        registry,
+        registry.facts(),
         false,
         registry.profile().expect("selected native profile"),
     )
     .ir_module;
-    inline_module(module, registry).top_level.statements
+    inline_module(module, registry.facts()).top_level.statements
 }
 
 /// Whether any top-level statement is an assignment to a mangled
@@ -280,7 +280,7 @@ fn empty_body_call_vanishes() {
     crate::install_surfaces();
     let module = module_for("proc ::noop {} {}\nnoop\nputs done");
     assert_eq!(top_calls_to(&module, "noop"), 1);
-    let inlined = inline_module(module, fixture_registry());
+    let inlined = inline_module(module, fixture_registry().facts());
     assert_eq!(
         top_calls_to(&inlined, "noop"),
         0,
@@ -293,7 +293,7 @@ fn empty_body_call_vanishes() {
 fn verbatim_wrapper_body_is_spliced() {
     crate::install_surfaces();
     let module = module_for("proc ::greet {} { puts hello }\ngreet");
-    let inlined = inline_module(module, fixture_registry());
+    let inlined = inline_module(module, fixture_registry().facts());
     assert_eq!(top_calls_to(&inlined, "greet"), 0, "wrapper call replaced");
     assert_eq!(top_calls_to(&inlined, "puts"), 1, "wrapper body spliced");
 }
@@ -311,7 +311,7 @@ fn runtime_script_top_level_inlines_from_its_explicit_namespace() {
     );
     assert_eq!(module.top_level_namespace, "::n");
 
-    let inlined = inline_module(module, registry);
+    let inlined = inline_module(module, registry.facts());
     assert!(
         inlined
             .top_level
@@ -449,7 +449,7 @@ fn executable_pipeline_retains_consumed_user_proc_binding() {
     let registry = fixture_registry();
     let module = inline_module(
         module_for("proc ::greet {} { puts hello }\ngreet"),
-        registry,
+        registry.facts(),
     );
     let requirement = module
         .top_level
@@ -464,7 +464,7 @@ fn executable_pipeline_retains_consumed_user_proc_binding() {
     assert_eq!(requirement.body, " puts hello ");
 
     let cfg = tcl_compiler::cfg_builder::build_cfg_codegen(&module, true);
-    let asm = tcl_codegen::codegen::codegen_module(&cfg, &module, registry)
+    let asm = tcl_codegen::codegen::codegen_module(&cfg, &module, registry.facts())
         .expect("original source namespace");
     assert_eq!(
         asm.top_level.procedure_bindings,
@@ -476,7 +476,7 @@ fn executable_pipeline_retains_consumed_user_proc_binding() {
 fn multi_statement_verbatim_wrapper() {
     crate::install_surfaces();
     let module = module_for("proc ::two {} { puts a\n puts b }\ntwo");
-    let inlined = inline_module(module, fixture_registry());
+    let inlined = inline_module(module, fixture_registry().facts());
     assert_eq!(top_calls_to(&inlined, "two"), 0);
     assert_eq!(top_calls_to(&inlined, "puts"), 2, "both body stmts spliced");
 }
@@ -486,7 +486,7 @@ fn redefined_proc_is_not_inlined() {
     crate::install_surfaces();
     let module = module_for("proc ::r {} { puts a }\nproc ::r {} { puts b }\nr");
     assert!(module.redefined_procedures.contains("::r"));
-    let inlined = inline_module(module, fixture_registry());
+    let inlined = inline_module(module, fixture_registry().facts());
     assert_eq!(top_calls_to(&inlined, "r"), 1, "redefined proc kept");
 }
 
@@ -496,7 +496,7 @@ fn arg_command_subst_blocks_inline() {
     // `puts [clock seconds]` depends on frame command resolution — neither
     // verbatim nor v3 may splice it.
     let module = module_for("proc ::w {} { puts [clock seconds] }\nw");
-    let inlined = inline_module(module, fixture_registry());
+    let inlined = inline_module(module, fixture_registry().facts());
     assert_eq!(top_calls_to(&inlined, "w"), 1);
 }
 
@@ -504,7 +504,7 @@ fn arg_command_subst_blocks_inline() {
 fn inline_inside_control_flow_body() {
     crate::install_surfaces();
     let module = module_for("proc ::greet {} { puts hi }\nif {1} { greet }");
-    let inlined = inline_module(module, fixture_registry());
+    let inlined = inline_module(module, fixture_registry().facts());
     let if_has_puts = inlined.top_level.statements.iter().any(|s| {
         matches!(s, Statement::If { clauses, .. }
             if clauses.iter().any(|c| c.body.statements.iter().any(|b|
@@ -845,10 +845,10 @@ fn repeated_v3_wrap_preserves_transitive_procedure_bindings_in_asm() {
     // eligible for v3 inlining. The second pass consumes the non-terminal
     // `outer` call and therefore routes its rewritten body through the
     // return-as-break wrapper.
-    let once = inline_module(module_for(source), registry);
-    let module = inline_module(once, registry);
+    let once = inline_module(module_for(source), registry.facts());
+    let module = inline_module(once, registry.facts());
     let cfg = tcl_compiler::cfg_builder::build_cfg_codegen(&module, true);
-    let asm = tcl_codegen::codegen::codegen_module(&cfg, &module, registry)
+    let asm = tcl_codegen::codegen::codegen_module(&cfg, &module, registry.facts())
         .expect("original source namespace");
     let bindings: Vec<_> = asm
         .top_level
@@ -893,7 +893,7 @@ fn unresolved_native_entry_keeps_structural_calls() {
         // A registry with no profile names no release: the unit is read with
         // no source model the inliner admits.
         let registry = CommandRegistry::build_default();
-        let original = CompilationUnit::build_for(source, &registry, false).ir_module;
+        let original = CompilationUnit::build_for(source, registry.facts(), false).ir_module;
         assert!(
             original
                 .source_entry
@@ -902,7 +902,7 @@ fn unresolved_native_entry_keeps_structural_calls() {
             "the refusal control must keep its unresolved native release"
         );
         assert_eq!(
-            top_calls_to(&inline_module(original, &registry), command),
+            top_calls_to(&inline_module(original, registry.facts()), command),
             1
         );
     }
@@ -926,7 +926,7 @@ fn v3_return_inside_loop_declines() {
 fn idempotent_second_pass_is_noop() {
     crate::install_surfaces();
     let once = inline_module_default(module_for("proc ::id {x} { puts $x }\nid 1"));
-    let twice = inline_module(once.clone(), fixture_registry());
+    let twice = inline_module(once.clone(), fixture_registry().facts());
     assert_eq!(once, twice, "re-running the inliner changes nothing");
 }
 
@@ -956,7 +956,7 @@ fn classify_large_single_call_is_if_single_call() {
         InlineDecision::IfSingleCall
     );
     // The pass leaves IF_SINGLE_CALL procs alone.
-    let inlined = inline_module(module, fixture_registry());
+    let inlined = inline_module(module, fixture_registry().facts());
     assert_eq!(top_calls_to(&inlined, "big"), 1);
 }
 
@@ -995,7 +995,7 @@ fn original_inlining_activation_requires_selected_c_parameter_grammar() {
     let original = CompilationUnit::build_with_source_entry(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: input.lexer_config(),
             dialect: Some(profile),
@@ -1007,7 +1007,7 @@ fn original_inlining_activation_requires_selected_c_parameter_grammar() {
     .ir_module;
     let native_source_only = module_for(source);
     assert_eq!(
-        top_calls_to(&inline_module(native_source_only, registry), "noop"),
+        top_calls_to(&inline_module(native_source_only, registry.facts()), "noop"),
         1,
         "C source grammar alone cannot issue an activation"
     );
@@ -1018,7 +1018,7 @@ fn original_inlining_activation_requires_selected_c_parameter_grammar() {
     );
     assert_eq!(top_calls_to(&original, "noop"), 1);
     assert_eq!(
-        top_calls_to(&inline_module(original.clone(), registry), "noop"),
+        top_calls_to(&inline_module(original.clone(), registry.facts()), "noop"),
         0,
         "the C control must exercise an eligible transform"
     );
@@ -1037,7 +1037,7 @@ fn original_inlining_activation_requires_selected_c_parameter_grammar() {
             Some(tcl_dialect::ParameterGrammar::Tcl)
         );
         let expected = refused.top_level.clone();
-        let result = inline_module(refused, registry);
+        let result = inline_module(refused, registry.facts());
         assert_eq!(result.top_level, expected);
         assert_eq!(top_calls_to(&result, "noop"), 1);
     }
@@ -1640,13 +1640,13 @@ fn original_inlining_eligibility_retains_whole_module_and_selected_frame_context
     let (context, module) = logical_module_for(source);
     let inlines = |module: &tcl_compiler::ir::Module| {
         has_inline_binding(
-            &inline_module(module.clone(), context.commands())
+            &inline_module(module.clone(), context.commands().facts())
                 .top_level
                 .statements,
         )
     };
     assert!(has_inline_binding(
-        &inline_module(module.clone(), context.commands())
+        &inline_module(module.clone(), context.commands().facts())
             .top_level
             .statements
     ));

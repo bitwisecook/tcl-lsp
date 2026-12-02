@@ -31,13 +31,13 @@ use crate::variable_bindings::PointResolveContexts;
 use rustc_hash::FxHashSet;
 use std::collections::{HashMap, HashSet};
 use tcl_names::variable::VariableCellKey;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 fn original_source_may_call(
     function: &cfg::Function,
     statement: &Statement,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<crate::cfg_builder::global_write_info::OriginalSourceCallMayWrites> {
     original_source_may_call_from_inventory(
         &function.source_may_calls,
@@ -54,7 +54,7 @@ pub(super) fn original_source_may_call_from_inventory(
     >,
     statement: &Statement,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<crate::cfg_builder::global_write_info::OriginalSourceCallMayWrites> {
     let site = statement
         .tokens()?
@@ -127,7 +127,7 @@ pub(super) fn compute_phi_vars_with_config(
 /// Collect exact physical array elements at their own read/store boundaries.
 pub(super) fn collect_array_elems(
     func: &cfg::Function,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     points: &PointResolveContexts,
 ) -> ArrayElems {
     let mut elems = ArrayElems::default();
@@ -236,7 +236,7 @@ pub(super) fn authored_scalar_source_variable(
     points: &PointResolveContexts,
     block: BlockId,
     index: usize,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<(
     crate::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
     String,
@@ -273,7 +273,7 @@ pub(super) fn authored_scalar_source_variable(
 fn record_authored_terminator_use(
     points: &PointResolveContexts,
     bn: BlockId,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     defined_here: &SsaIdentitySet,
     nonlocal_names: &mut SsaIdentitySet,
 ) {

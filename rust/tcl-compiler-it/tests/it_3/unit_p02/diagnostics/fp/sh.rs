@@ -1641,7 +1641,7 @@ fn fp_sh_23_bignum_folds_are_exact() {
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let cu = CompilationUnit::build_for(
         "set big [expr {2**64}]\nset next [expr {$big + 1}]",
-        &registry,
+        registry.facts(),
         false,
     );
     let fu = cu.function("::top").unwrap();

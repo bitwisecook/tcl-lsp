@@ -24,7 +24,7 @@ use crate::command_binding::ModuleCommandBindings;
 use crate::ir::{Module, Script};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Build a CFG for a single script body against one resolved command surface.
 #[must_use]
@@ -32,7 +32,7 @@ pub fn build_cfg_function(
     name: &str,
     script: &Script,
     inline_loops: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     plain_command_dispatch: bool,
 ) -> Function {
     build_cfg_function_with_config(
@@ -52,7 +52,7 @@ pub fn build_cfg_function_with_config(
     name: &str,
     script: &Script,
     inline_loops: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     plain_command_dispatch: bool,
     config: tcl_lexer::LexerConfig,
 ) -> Function {
@@ -73,7 +73,7 @@ pub fn build_cfg_function_in_runtime_selected_scope(
     name: &str,
     script: &Script,
     inline_loops: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     plain_command_dispatch: bool,
     config: tcl_lexer::LexerConfig,
 ) -> Function {
@@ -91,7 +91,7 @@ pub fn build_cfg_function_in_bpf_selected_scope(
     name: &str,
     script: &Script,
     module: &Module,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     effects: &crate::ir::SourceBpfClosedEffects,
 ) -> Option<Function> {
@@ -114,7 +114,7 @@ pub(crate) fn build_analysis_body(
     name: &str,
     script: &Script,
     namespace: crate::ir::ExecutionNamespace,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     metadata: Arc<tcl_registry::model::ContextRegistry>,
 ) -> Function {
@@ -139,7 +139,7 @@ pub(crate) fn build_analysis_body_for_input(
     name: &str,
     script: &Script,
     namespace: crate::ir::ExecutionNamespace,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     input: &crate::analyser::ResolvedAnalysisInput,
 ) -> Function {
@@ -165,7 +165,7 @@ pub fn build_cfg_function_with_upvars(
     name: &str,
     script: &Script,
     inline_loops: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     plain_command_dispatch: bool,
     context: CfgContext,
 ) -> Function {
@@ -187,7 +187,7 @@ pub fn build_cfg_function_with_upvars_and_config(
     name: &str,
     script: &Script,
     inline_loops: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     plain_command_dispatch: bool,
     context: CfgContext,
     config: tcl_lexer::LexerConfig,
@@ -213,7 +213,7 @@ pub fn build_cfg_function_with_prepared_context(
     name: &str,
     script: &Script,
     inline_loops: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     plain_command_dispatch: bool,
     context: &PreparedCfgContext,
     config: tcl_lexer::LexerConfig,
@@ -239,7 +239,7 @@ pub(crate) fn build_cfg_method_function_with_prepared_context(
     script: &Script,
     execution_namespace: crate::ir::ExecutionNamespace,
     inline_loops: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     plain_command_dispatch: bool,
     context: &PreparedCfgContext,
     widen_oo_dispatch: bool,
@@ -265,7 +265,7 @@ fn build_cfg_function_with_upvars_inner(
     script: &Script,
     execution_namespace: crate::ir::ExecutionNamespace,
     inline_loops: bool,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     plain_command_dispatch: bool,
     context: CfgContext,
     widen_oo_dispatch: bool,

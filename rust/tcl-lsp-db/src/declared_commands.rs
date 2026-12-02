@@ -21,7 +21,7 @@
 use super::compilation_units::document_compilation_unit;
 use super::{SourceFile, TclDb};
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::model::DeclaredSurface;
 
 /// The document's own command declarations — its inline `# tcl-lsp: stub`
@@ -51,7 +51,7 @@ fn own_declared_command_surface(db: &dyn TclDb, file: SourceFile) -> Arc<Declare
 pub fn declared_command_surface(
     db: &dyn TclDb,
     file: SourceFile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Arc<DeclaredSurface> {
     let own = own_declared_command_surface(db, file);
     let Some(workspace) = file.workspace_declared_commands(db) else {

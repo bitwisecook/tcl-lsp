@@ -114,7 +114,7 @@ fn registry_at_8_6() -> CommandRegistry {
 /// the helper is driven on a hand-built context — the same idiom the existing
 /// `codegen_depth.rs` uses for `try_list_expand_concat` &c.).
 fn proc_ctx<'r>(reg: &'r CommandRegistry, params: &[&str]) -> CodegenCtx<'r> {
-    CodegenCtx::new(true, params, reg)
+    CodegenCtx::new(true, params, reg.facts())
 }
 
 fn ctx_ops(ctx: &CodegenCtx) -> Vec<Op> {
@@ -136,9 +136,9 @@ fn proc_ops(source: &str, qname: &str) -> Vec<Op> {
 
 fn proc_asm(source: &str, qname: &str) -> FunctionAsm {
     let reg = registry();
-    let ir = lower_to_ir(source, &reg);
+    let ir = lower_to_ir(source, reg.facts());
     let cfg = build_cfg_codegen(&ir, false);
-    let mut module = codegen_module(&cfg, &ir, &reg).expect("original source namespace");
+    let mut module = codegen_module(&cfg, &ir, reg.facts()).expect("original source namespace");
     let id = fixture_id(&ir.procedures, qname);
     module
         .procedures
@@ -584,7 +584,7 @@ fn info_exists_script_uses_exist_stk() {
     crate::install_surfaces();
     // At script scope (no LVT) the same `info exists` emits push + existStk.
     let reg = registry();
-    let mut ctx = CodegenCtx::new(false, &[], &reg);
+    let mut ctx = CodegenCtx::new(false, &[], reg.facts());
     let tokens = command_tokens("info exists v");
     ctx.emit_inline_cmd_subst_with_tokens("[info exists v]", Some(&tokens));
     let ops = ctx_ops(&ctx);
@@ -750,7 +750,7 @@ fn incr_qualified_large_amount_uses_full_incr_stk() {
     // emitter must push the amount and use the full INCR_STK (the range guard).
     // tclsh: set ::g 0; incr ::g 200  →  200   (8.6 + 9.0)
     let reg = registry();
-    let mut ctx = CodegenCtx::new(false, &[], &reg);
+    let mut ctx = CodegenCtx::new(false, &[], reg.facts());
     ctx.emit_inline_cmd_subst("[incr ::g 200]");
     let ops = ctx_ops(&ctx);
     assert!(
@@ -985,7 +985,7 @@ fn emit_stamps_source_cmd_text_with_quoted_word_widen() {
     // end (the segmenter does not widen quoted words), so span_text must include
     // the trailing `"` to quote the whole command for errorInfo.
     let reg = registry();
-    let mut ctx = CodegenCtx::new(false, &[], &reg);
+    let mut ctx = CodegenCtx::new(false, &[], reg.facts());
     let src = "set x 1\nputs \"hello world\"";
     ctx.set_source(src);
     let start = u32::try_from(src.find("puts").unwrap()).unwrap();
@@ -1008,7 +1008,7 @@ fn emit_with_no_span_leaves_text_empty_and_line_zero() {
     // With no `current_span` set (the synthetic per-block instruction case),
     // span_text is empty and span_line is 0.
     let reg = registry();
-    let mut ctx = CodegenCtx::new(false, &[], &reg);
+    let mut ctx = CodegenCtx::new(false, &[], reg.facts());
     ctx.set_source("set x 1");
     // current_span defaults to None.
     let idx = ctx.emit(Op::NOP, vec![]);
@@ -1029,7 +1029,7 @@ fn emit_with_no_source_yields_empty_text() {
     // line — benign, since the line number is only meaningful with real source
     // present (and the command text is correctly empty regardless).
     let reg = registry();
-    let mut ctx = CodegenCtx::new(false, &[], &reg);
+    let mut ctx = CodegenCtx::new(false, &[], reg.facts());
     ctx.set_command_source_span(Span::new(0, 5));
     let idx = ctx.emit(Op::NOP, vec![]);
     assert_eq!(
@@ -1047,7 +1047,7 @@ fn emit_comment_stamps_text_line_and_comment() {
     crate::install_surfaces();
     // emit_comment carries the comment AND the same span/line stamping as emit.
     let reg = registry();
-    let mut ctx = CodegenCtx::new(false, &[], &reg);
+    let mut ctx = CodegenCtx::new(false, &[], reg.facts());
     let src = "set a 1\nset b 2\nincr a";
     ctx.set_source(src);
     let start = u32::try_from(src.rfind("incr").unwrap()).unwrap();
@@ -1065,7 +1065,7 @@ fn span_text_quoted_widen_only_when_quote_follows() {
     // The trailing-quote widen fires ONLY when a `"` actually sits one byte past
     // the span end; a span ending mid-identifier is not widened.
     let reg = registry();
-    let mut ctx = CodegenCtx::new(false, &[], &reg);
+    let mut ctx = CodegenCtx::new(false, &[], reg.facts());
     let src = "set name value";
     ctx.set_source(src);
     let start = u32::try_from(src.find("set").unwrap()).unwrap();
@@ -1129,9 +1129,9 @@ fn module_dispatch_emits_proc_and_top_level() {
     // and a `::top` top-level that ends with `done`. (The proc-vs-top-level
     // dispatch arm of codegen_module.)
     let reg = registry();
-    let ir = lower_to_ir("proc foo {x} { return $x }\nset z 9", &reg);
+    let ir = lower_to_ir("proc foo {x} { return $x }\nset z 9", reg.facts());
     let cfg = build_cfg_codegen(&ir, false);
-    let m = codegen_module(&cfg, &ir, &reg).expect("original source namespace");
+    let m = codegen_module(&cfg, &ir, reg.facts()).expect("original source namespace");
     assert!(
         fixture_id_if_present(&m.procedures, "::foo").is_some(),
         "proc emitted: {:?}",
@@ -1161,9 +1161,9 @@ fn module_dispatch_empty_source_is_just_top_level_done() {
     crate::install_surfaces();
     // The empty-module path: a `::top` with `done` and no procedures.
     let reg = registry();
-    let ir = lower_to_ir("", &reg);
+    let ir = lower_to_ir("", reg.facts());
     let cfg = build_cfg_codegen(&ir, false);
-    let m = codegen_module(&cfg, &ir, &reg).expect("original source namespace");
+    let m = codegen_module(&cfg, &ir, reg.facts()).expect("original source namespace");
     assert!(m.procedures.is_empty(), "no procedures for an empty module");
     assert_eq!(m.top_level.name, "::top");
     assert_eq!(m.top_level.instructions.last().unwrap().op, Op::DONE);
@@ -1210,7 +1210,7 @@ impl EscapeSummaries {
 }
 
 fn escape_cu(src: &str) -> EscapeSummaries {
-    let cu = CompilationUnit::build_for(src, reg_static(), false);
+    let cu = CompilationUnit::build_for(src, reg_static().facts(), false);
     let by_body = analyse_var_escape_cu(&cu, true);
     EscapeSummaries {
         module: cu.ir_module,
@@ -1220,7 +1220,7 @@ fn escape_cu(src: &str) -> EscapeSummaries {
 
 /// IR-walk (inliner path) summaries, interprocedural on.
 fn escape_ir(src: &str) -> EscapeSummaries {
-    let module = lower_to_ir(src, reg_static());
+    let module = lower_to_ir(src, reg_static().facts());
     let by_body = analyse_var_escape(&module, true);
     EscapeSummaries { module, by_body }
 }

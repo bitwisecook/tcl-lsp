@@ -35,7 +35,7 @@
 use crate::forms::CommandForm;
 use crate::hooks::{CodegenHookId, InlineCodegenHookId};
 use crate::intrinsic::IntrinsicId;
-use crate::registry::{CommandRegistry, ResolvedCall};
+use crate::registry::ResolvedCall;
 use crate::semantic_operation::SemanticOperationId;
 use crate::spec::{CommandSpec, SubCommand};
 use crate::stamp_window::{StampWindow, stamps};
@@ -207,7 +207,12 @@ impl ResolvedCall<'_> {
     /// the target admit the builtin's specialised code for a different
     /// command.
     #[must_use]
-    pub fn stamp_identity(&self, registry: &CommandRegistry, stamp: CodegenStamp) -> &'static str {
+    pub fn stamp_identity(
+        &self,
+        registry: crate::facts::FactView<'_>,
+        stamp: CodegenStamp,
+    ) -> &'static str {
+        let registry = registry.registry();
         let site = self.stamp_site(stamp);
         self.spec
             .alias_of

@@ -49,7 +49,7 @@ pub(crate) struct ExistenceQuery {
 /// Only explicitly standalone CFGs permit recognition from detached text.
 #[derive(Clone, Copy)]
 pub(crate) struct QueryReading<'a> {
-    registry: &'a tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'a>,
     config: tcl_lexer::LexerConfig,
     standalone: bool,
     diagnostic: bool,
@@ -61,7 +61,7 @@ pub(crate) struct QueryReading<'a> {
 impl<'a> QueryReading<'a> {
     pub(crate) fn for_cfg(
         cfg: &'a crate::cfg::Function,
-        registry: &'a tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'a>,
         config: tcl_lexer::LexerConfig,
         parent: Option<&'a crate::ir::CommandTokens>,
         expression_base: Option<u32>,
@@ -280,7 +280,7 @@ pub(crate) fn in_expr_at_with_metadata_context(
     node: &ExprNode,
     expression_base: u32,
     parent: &crate::ir::CommandTokens,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Option<(
@@ -302,7 +302,7 @@ fn in_expr_at_inner(
     node: &ExprNode,
     expression_base: u32,
     parent: &crate::ir::CommandTokens,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Option<(
@@ -349,7 +349,7 @@ pub(crate) fn operand(facts: &tcl_registry::InvocationFacts) -> Option<(Existenc
 
 pub(crate) fn in_tokens_with_metadata_context(
     tokens: &crate::ir::CommandTokens,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Option<(
     ExistenceQuery,
@@ -361,7 +361,7 @@ pub(crate) fn in_tokens_with_metadata_context(
 
 fn in_tokens_inner(
     tokens: &crate::ir::CommandTokens,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Option<(
     ExistenceQuery,
@@ -386,7 +386,7 @@ fn in_tokens_inner(
 
 pub(crate) fn in_tokens_for_diagnostics_with_metadata_context(
     tokens: &crate::ir::CommandTokens,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Option<(
     ExistenceQuery,
@@ -398,7 +398,7 @@ pub(crate) fn in_tokens_for_diagnostics_with_metadata_context(
 
 fn in_tokens_for_diagnostics_inner(
     tokens: &crate::ir::CommandTokens,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Option<(
     ExistenceQuery,
@@ -466,7 +466,7 @@ pub(crate) fn in_expr_for_diagnostics_at_with_metadata_context(
     node: &ExprNode,
     expression_base: u32,
     parent: &crate::ir::CommandTokens,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Option<(
@@ -488,7 +488,7 @@ fn in_expr_for_diagnostics_at_inner(
     node: &ExprNode,
     expression_base: u32,
     parent: &crate::ir::CommandTokens,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Option<(
@@ -528,7 +528,7 @@ fn in_expr_for_diagnostics_at_inner(
 /// There is no positioned Native lookup or contents fact in an expression label.
 pub(crate) fn in_expr_with_metadata_context(
     node: &ExprNode,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Option<ExistenceQuery> {
@@ -599,7 +599,7 @@ pub(crate) fn in_expr_with_metadata_context(
 /// Detached syntax recognition for an explicitly requested standalone model.
 fn standalone_in_text(
     text: &str,
-    registry: &tcl_registry::CommandRegistry,
+    registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Option<(String, ExistenceKind)> {
     let inner = text.strip_prefix('[')?.strip_suffix(']')?;

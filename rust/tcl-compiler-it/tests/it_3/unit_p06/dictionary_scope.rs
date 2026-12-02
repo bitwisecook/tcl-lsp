@@ -28,7 +28,7 @@ fn bindings(source: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
                 tcl_dialect::TclVersion::V8_6,
@@ -53,7 +53,9 @@ fn actual_scope_writeback_retains_body_stored_value() {
     let resolved = bindings.invocation_at_source("list", offset);
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     assert_eq!(
-        resolved.variable_context.literal_value("d", registry),
+        resolved
+            .variable_context
+            .literal_value("d", registry.facts()),
         Some("k {rename set saved}"),
         "{resolved:#?}"
     );

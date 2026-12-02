@@ -33,7 +33,7 @@ fn reg() -> &'static CommandRegistry {
 fn resolve(src: &str, idx: usize) -> Option<SegmentedCommand> {
     let cmds = segment_commands(src);
     let seg = cmds.first()?;
-    list_quoted_script_command(reg(), *seg.argv.get(idx)?, seg.texts.get(idx)?)
+    list_quoted_script_command(reg().facts(), *seg.argv.get(idx)?, seg.texts.get(idx)?)
 }
 
 #[test]

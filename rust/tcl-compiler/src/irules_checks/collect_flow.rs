@@ -33,10 +33,10 @@ use crate::sccp::cfg_order;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;
-use tcl_registry::CommandRegistry;
 use tcl_registry::events::{
     CollectionReleaseRequirement, DataCollectionAction, EventRegistry, PayloadCollectionRequirement,
 };
+use tcl_registry::facts::FactView;
 use tcl_registry::side_effects::ConnectionSide;
 
 /// Record a registry-declared data-collection operation.
@@ -467,7 +467,7 @@ fn scan_secondary_collection_body(
 #[must_use]
 pub fn find_collect_flow_warnings(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     dialect: Option<SurfaceQuery<'_>>,
 ) -> Vec<IrulesCheckWarning> {
     if !is_irules(dialect) {
@@ -491,7 +491,7 @@ pub fn find_collect_flow_warnings(
 #[must_use]
 pub fn find_conditional_collection_source_pairing_advice<'unit>(
     cu: &'unit CompilationUnit,
-    registry: &'unit CommandRegistry,
+    registry: FactView<'unit>,
     dialect: Option<SurfaceQuery<'_>>,
 ) -> Option<ConditionalCollectionSourcePairingAdvice<'unit>> {
     if !is_irules(dialect) {
@@ -615,7 +615,7 @@ fn retain_handler_source_vectors(
 /// Project missing source collection candidates within the certified handler census.
 fn emit_missing_data_collect_warnings(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     events: &EventRegistry,
     events_seen: &[String],
     state: &CollectFlowState,
@@ -682,7 +682,7 @@ fn emit_missing_data_collect_warnings(
 /// Original event operand from the authentic selected declaration generation.
 pub(super) fn event_anchor_span(
     cu: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     event: &str,
 ) -> Option<Span> {
     let source = IrulesSourceQuery::capture(cu, registry)?;

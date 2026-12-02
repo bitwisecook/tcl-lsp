@@ -30,7 +30,7 @@ fn irule_snippet_labels(
         line,
         character,
         &analysis,
-        Some(&registry),
+        Some(registry.facts()),
         None,
         dialect,
     )

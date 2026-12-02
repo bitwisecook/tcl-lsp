@@ -42,7 +42,7 @@ fn named_instance_navigation_requires_actual_manufacture_and_dispatch() {
         let bindings = SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -110,7 +110,7 @@ fn native_visibility_metadata_preserves_the_actual_named_manufacturer() {
             let bindings = SourceCommandBindings::analyse_with_options(
                 &source,
                 tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-                owner.commands(),
+                owner.commands().facts(),
                 SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         profile,
@@ -151,7 +151,7 @@ fn named_instance_arguments_cannot_reuse_a_retired_receiver() {
         let bindings = SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -226,7 +226,7 @@ fn inherited_methods_keep_the_declaring_allocation_and_live_base_dependencies() 
         let bindings = SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -292,7 +292,7 @@ fn object_read_requires_its_allocation_and_current_dispatch() {
         let bindings = SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -360,7 +360,7 @@ fn value_formals_retain_only_the_actual_incoming_object_allocation() {
         let bindings = SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -405,7 +405,7 @@ fn procedure_result_preserves_only_actual_current_object_allocations() {
         let bindings = SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -454,7 +454,7 @@ fn later_arguments_cannot_borrow_the_heads_class_receipt() {
         let bindings = SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {

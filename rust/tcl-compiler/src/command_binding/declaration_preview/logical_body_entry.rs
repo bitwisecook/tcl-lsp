@@ -37,7 +37,7 @@ impl OriginalLogicalBodyEntry {
         site: &CommandAllocationSite,
         incoming: &ModuleCommandBindings,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Self> {
         let input = incoming.logical_source_name_advice_input()?;
         if input.lexer_config() != config
@@ -114,7 +114,7 @@ impl SourceCommandBindings {
         &mut self,
         incoming: &ModuleCommandBindings,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         if self
             .original_completed_root_state
@@ -140,7 +140,7 @@ impl SourceCommandBindings {
         entry: &OriginalLogicalBodyEntry,
         incoming: &ModuleCommandBindings,
         config: tcl_lexer::LexerConfig,
-        registry: &tcl_registry::CommandRegistry,
+        registry: tcl_registry::facts::FactView<'_>,
     ) {
         let input = &entry.input;
         let Some(options) =

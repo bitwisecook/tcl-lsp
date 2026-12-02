@@ -36,16 +36,17 @@ use super::variable_traces::apply_trace_with_original;
 use crate::var_resolve::{ResolveContext, cell_key, project_access};
 use tcl_names::place;
 use tcl_names::place::{CellGeneration, Place, PlaceKind};
+use tcl_registry::facts::FactView;
 use tcl_registry::{
-    CommandRegistry, NamespaceTransition, NamespaceTransitionTarget, StateTransition,
-    StateTransitionKnowledge, Traits,
+    NamespaceTransition, NamespaceTransitionTarget, StateTransition, StateTransitionKnowledge,
+    Traits,
 };
 
 fn source_literal_store(
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     operands: Option<&OriginalVariableInvocation>,
 ) -> Option<(Place, String)> {
     use tcl_registry::SemanticOperationId::StructuredLowering;
@@ -104,7 +105,7 @@ pub(crate) fn source_increment_contents(
     arguments: tcl_registry::InvocationArguments<'_>,
     offset: usize,
     state: &ResolveContext,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<String> {
     let numbers = state.invocation_dialect.map_or_else(
         || {
@@ -133,7 +134,7 @@ pub fn transfer_source_namespace_cells(
     state: &mut ResolveContext,
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     script_interpreted: bool,
     source_offset: u32,
 ) {
@@ -155,7 +156,7 @@ pub fn transfer_source_namespace_cells_with_output_order(
     state: &mut ResolveContext,
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     script_interpreted: bool,
     source_offset: u32,
     output_order: Option<&[usize]>,
@@ -229,7 +230,7 @@ pub(crate) fn transfer_source_namespace_cells_with_input(
     state: &mut ResolveContext,
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: SourceNamespaceTransfer<'_>,
 ) {
     use tcl_registry::world_effect::{CallbackKinds, EffectAccessMode, WorldStateDomain};
@@ -349,7 +350,7 @@ fn record_source_contents_writes(
 fn transfer_source_state_transitions(
     state: &mut ResolveContext,
     facts: &tcl_registry::InvocationFacts,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     input: SourceNamespaceTransfer<'_>,
 ) {
     let SourceNamespaceTransfer {
@@ -417,7 +418,7 @@ fn update_written_namespace_cells(
     state: &mut ResolveContext,
     facts: &tcl_registry::InvocationFacts,
     arguments: tcl_registry::InvocationArguments<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     source_offset: u32,
     uncertain_outputs: &std::collections::BTreeSet<usize>,
     operands: Option<&OriginalVariableInvocation>,
@@ -506,9 +507,7 @@ fn update_written_namespace_cells(
 /// Allocation baseline for a driver-proved fresh interpreter. Catalogue
 /// availability alone never selects this constructor.
 #[must_use]
-pub fn fresh_namespace_cells(
-    registry: &CommandRegistry,
-) -> crate::var_resolve::NamespaceCellPresence {
+pub fn fresh_namespace_cells(registry: FactView<'_>) -> crate::var_resolve::NamespaceCellPresence {
     let query = registry.own_surface_query();
     let present = registry
         .special_vars_for_dialect(query)

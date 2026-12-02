@@ -42,7 +42,7 @@ fn trace_registration_source_exclusion_keeps_subject_ingress_and_existing_purpos
         ];
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(Literal("trace"), &arguments)
                     .with_dialect(dialect),
@@ -82,7 +82,7 @@ fn trace_registration_source_exclusion_keeps_subject_ingress_and_existing_purpos
     ] {
         let selected =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(Literal("trace"), &arguments)
                     .with_dialect(dialect),
@@ -120,7 +120,7 @@ fn nominal_command_hazards_keep_literal_source_ordinals_without_availability() {
         let words = tcl_registry::InvocationWords::structured(Literal("rename"), &arguments);
         assert!(
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 words,
                 tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -247,7 +247,7 @@ fn original_source_roles_keep_empty_and_literal_dollar_read_write_names() {
                 .collect::<Vec<_>>();
             let selected =
                 tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                    context.commands(),
+                    context.commands().facts(),
                     Some(context.context()),
                     tcl_registry::InvocationWords::structured(
                         tcl_registry::InvocationWord::Literal(head),

@@ -29,7 +29,7 @@ fn unresolved_handler_barrier_blocks_scalar_constant_branch() {
     // invocation itself remains generic.
     let cu = CompilationUnit::build_for(
         "proc p {} { set x 5; missing_command; if {$x == 5} { return stale } else { return changed } }",
-        &reg(),
+        reg().facts(),
         false,
     );
     let fu = cu.fixture_function("::p").expect("procedure");
@@ -45,7 +45,7 @@ fn embedded_handler_barrier_blocks_host_scalar_constant_branch() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc p {} { set x 5; set result [missing_command]; if {$x == 5} { return stale } else { return changed } }",
-        &reg(),
+        reg().facts(),
         false,
     );
     let fu = cu.fixture_function("::p").expect("procedure");
@@ -60,7 +60,7 @@ fn condition_handler_barrier_blocks_scalar_constant_branch() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc p {} { set x 5; if {[missing_command]} {}; if {$x == 5} { return stale } else { return changed } }",
-        &reg(),
+        reg().facts(),
         false,
     );
     let fu = cu.fixture_function("::p").expect("procedure");
@@ -75,7 +75,7 @@ fn foreach_list_handler_barrier_blocks_scalar_constant_branch() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc p {} { set x 5; foreach item [missing_command] {}; if {$x == 5} { return stale } else { return changed } }",
-        &reg(),
+        reg().facts(),
         false,
     );
     let fu = cu.fixture_function("::p").expect("procedure");
@@ -90,7 +90,7 @@ fn braced_foreach_list_does_not_create_handler_barrier() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc p {} { set x 5; foreach item {[missing_command]} {}; if {$x == 5} { return kept } else { return changed } }",
-        &reg(),
+        reg().facts(),
         false,
     );
     let fu = cu.fixture_function("::p").expect("procedure");
@@ -107,14 +107,14 @@ fn try_header_handler_barrier_blocks_scalar_constant_branch() {
 
     let registry = reg();
     let source = "proc p {} {set x 5; try {} on error [missing_command] {}; if {$x == 5} {return stale} else {return changed}}";
-    let cu = CompilationUnit::build_for(source, &registry, false);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
     assert_eq!(
         cu.fixture_function("::p").unwrap().sccp.constant_branches,
         [] as [tcl_compiler::sccp::ConstantBranch; 0]
     );
     for cfg in [
-        build_cfg_with_registry(&cu.ir_module, false, &registry),
-        build_cfg_codegen_with_registry(&cu.ir_module, false, &registry),
+        build_cfg_with_registry(&cu.ir_module, false, registry.facts()),
+        build_cfg_codegen_with_registry(&cu.ir_module, false, registry.facts()),
     ] {
         let function = cfg
             .procedures
@@ -133,7 +133,7 @@ fn try_header_handler_barrier_blocks_scalar_constant_branch() {
 
     let safe = CompilationUnit::build_for(
         "proc p {} {set x 5; try {} on error [list e o] {}; if {$x == 5} {return kept} else {return changed}}",
-        &registry,
+        registry.facts(),
         false,
     );
     assert_ne!(
@@ -147,7 +147,7 @@ fn known_safe_registry_handler_preserves_scalar_constant_branch() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc p {} { set x 5; string length value; if {$x == 5} { return kept } else { return changed } }",
-        &reg(),
+        reg().facts(),
         false,
     );
     let fu = cu.fixture_function("::p").expect("procedure");
@@ -162,7 +162,7 @@ fn embedded_shadowed_builtin_does_not_borrow_code_running_traits() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc eval args {return 0}; proc p {} {set x 5; set ignored [eval {set x 6}]; if {$x == 5} {return kept} else {return changed}}",
-        &reg(),
+        reg().facts(),
         false,
     );
     let fu = cu.fixture_function("::p").expect("procedure");
@@ -177,7 +177,7 @@ fn embedded_alias_to_user_proc_does_not_borrow_code_running_traits() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc fake args {return 0}; interp alias {} eval {} fake; proc p {} {set x 5; set ignored [eval {set x 6}]; if {$x == 5} {return kept} else {return changed}}",
-        &reg(),
+        reg().facts(),
         false,
     );
     let fu = cu.fixture_function("::p").expect("procedure");
@@ -192,7 +192,7 @@ fn temporal_unknown_handler_keeps_auto_load_barrier() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "set auto_index(missing_command) { proc missing_command {} { upvar 1 x x; set x 6 } }; proc p {} { set x 5; missing_command; if {$x == 5} { return stale } else { return changed } }; set observed [p]; proc unknown {args} { return harmless }; puts $observed",
-        &reg(),
+        reg().facts(),
         false,
     );
     let fu = cu.fixture_function("::p").expect("procedure");
@@ -207,7 +207,7 @@ fn embedded_user_call_makes_later_embedded_binding_opaque() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc mutate {} {rename safe {}; interp alias {} safe {} eval; return 0}; proc safe args {return 0}; proc p {} {set x 5; if {[mutate] + [safe {set x 6}]} {}; if {$x == 5} {return stale} {return changed}}; puts [p]",
-        &reg(),
+        reg().facts(),
         false,
     );
     let fu = cu.fixture_function("::p").expect("procedure");
@@ -222,7 +222,7 @@ fn embedded_rename_makes_later_embedded_binding_opaque() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc p {} {set x 5; if {[rename safe {}] + [safe {set x 6}]} {}; if {$x == 5} {return stale} {return changed}}; proc safe args {return 0}; puts [p]",
-        &reg(),
+        reg().facts(),
         false,
     );
     let fu = cu.fixture_function("::p").expect("procedure");
@@ -240,7 +240,7 @@ fn opaque_user_call_keeps_later_builtin_resolution_barrier() {
     // module summary from resolving this transition ahead of the call.
     let cu = CompilationUnit::build_for(
         "proc mutate {a b} {rename $a {}; rename $b $a}; proc p {} {set x 5; mutate puts eval; puts {set x 6}; if {$x == 5} {return stale} else {return changed}}; puts [p]",
-        &reg(),
+        reg().facts(),
         false,
     );
     let fu = cu.fixture_function("::p").expect("procedure");
@@ -255,7 +255,7 @@ fn readable_eval_user_call_makes_later_binding_opaque() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc mutate {} {rename safe {}; interp alias {} safe {} eval; return 0}; proc safe args {return 0}; proc p {} {set x 5; eval {mutate}; safe {set x 6}; if {$x == 5} {return stale} {return changed}}; puts [p]",
-        &reg(),
+        reg().facts(),
         false,
     );
     let fu = cu.fixture_function("::p").expect("procedure");
@@ -270,7 +270,7 @@ fn alias_to_unresolved_handler_keeps_terminal_barrier_effect() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "interp alias {} forward {} unknown\nproc p {} { set x 5; forward missing_command; if {$x == 5} { return stale } else { return changed } }",
-        &reg(),
+        reg().facts(),
         false,
     );
     let fu = cu.fixture_function("::p").expect("procedure");

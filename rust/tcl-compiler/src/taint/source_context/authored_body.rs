@@ -21,7 +21,7 @@
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ir::CommandTokens;
 use crate::registry_invocation::OriginalAuthoredSourceBodyScope;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 #[derive(Clone, Copy)]
 pub(super) struct AuthoredBodyTaintContext<'a> {
@@ -33,7 +33,7 @@ impl<'a> AuthoredBodyTaintContext<'a> {
     pub(super) fn capture(
         unit: &'a CompilationUnit,
         function: &'a FunctionUnit,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<Self> {
         let body = function.body_id?;
         if !crate::ssa::current_authored_analysis_function(unit, function, registry)
@@ -56,7 +56,7 @@ impl<'a> AuthoredBodyTaintContext<'a> {
         Some(result)
     }
 
-    fn matches_original_graph(self, registry: &CommandRegistry) -> bool {
+    fn matches_original_graph(self, registry: FactView<'_>) -> bool {
         let Some(points) = self.function.ssa.point_contexts.as_ref() else {
             return false;
         };
@@ -92,7 +92,7 @@ impl<'a> AuthoredBodyTaintContext<'a> {
     pub(super) fn scope_for_tokens<'b>(
         &'b self,
         tokens: &'b CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<&'b OriginalAuthoredSourceBodyScope> {
         let body = self.function.body_id?;
         let module = &self.unit.ir_module;
@@ -151,7 +151,7 @@ impl<'a> AuthoredBodyTaintContext<'a> {
     pub(super) fn sink_invocation(
         &self,
         tokens: &CommandTokens,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Option<crate::registry_invocation::AuthoredSourceTaintInvocation> {
         let scope = self.scope_for_tokens(tokens, registry)?;
         crate::registry_invocation::AuthoredSourceTaintInvocation::capture_authored_body(

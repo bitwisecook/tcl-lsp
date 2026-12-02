@@ -19,7 +19,8 @@
 //! The registry-declared unit boundaries a module crosses, found by walking every script it owns.
 
 use crate::ir::Module as IrModule;
-use tcl_registry::{CommandRegistry, Traits};
+use tcl_registry::Traits;
+use tcl_registry::facts::FactView;
 
 /// Possible registry-declared unit boundaries under retained source metadata.
 /// Missing or foreign input contributes no invented boundary trait; the caller
@@ -43,7 +44,7 @@ use tcl_registry::{CommandRegistry, Traits};
 #[must_use]
 pub fn scan_unit_linkage(
     ir_module: &IrModule,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     _dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Traits {
     let metadata =

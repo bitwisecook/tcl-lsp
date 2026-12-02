@@ -34,8 +34,9 @@ use super::word_resolution::{
 };
 use super::{EffectiveCommandWords, ResolvedStatementInvocation};
 use crate::ir::CommandTokens;
+use tcl_registry::InvocationWords;
+use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
-use tcl_registry::{CommandRegistry, InvocationWords};
 
 /// Purpose-limited possible body inventory of a converged handler. It exposes
 /// no registry effects, purity, completion or executable opcode permission.
@@ -55,7 +56,7 @@ pub struct PossibleBodyInvocation {
 /// can supply this inventory; written spellings do not provide fallback proof.
 #[must_use]
 pub fn possible_body_invocation(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<SemanticContext>,
     tokens: &CommandTokens,
 ) -> Option<PossibleBodyInvocation> {
@@ -69,7 +70,7 @@ pub fn possible_body_invocation(
 /// Candidate handler-body topology under the supplied complete availability.
 /// The original handler and frame owner remain independently required.
 pub(crate) fn possible_body_invocation_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<PossibleBodyInvocation> {
@@ -131,7 +132,7 @@ pub(crate) fn possible_body_invocation_with_metadata_context(
 /// layout. This is lexical diagnostic advice only; it grants neither entered
 /// phases nor successful dispatch and retains every runtime residual.
 pub(crate) fn conditional_body_topology_advice_with_metadata_context(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
     bindings: &crate::command_binding::SourceCommandBindings,
@@ -169,7 +170,7 @@ pub(crate) fn conditional_body_topology_advice_with_metadata_context(
 }
 
 fn conditional_runtime_body_topology_advice(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
     bindings: &crate::command_binding::SourceCommandBindings,
@@ -239,7 +240,7 @@ fn conditional_runtime_body_topology_advice(
 /// are decoded from unchanged source words under the captured logical grammar;
 /// this never supplies runtime argument values or selected normal facts.
 fn original_compilation_body_topology_advice<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: impl Into<InvocationMetadataContext<'a>>,
     tokens: &CommandTokens,
 ) -> Option<PossibleBodyInvocation> {
@@ -263,7 +264,7 @@ fn original_compilation_body_topology_advice<'a>(
 }
 
 fn original_layout_body_topology_advice<'a>(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     context: impl Into<InvocationMetadataContext<'a>>,
     tokens: &CommandTokens,
     advice: &crate::command_binding::OriginalCompilationLookupAdvice,

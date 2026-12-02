@@ -27,7 +27,7 @@ fn alias_composition_preserves_original_evaluation_and_inserted_origins() {
     let registry = CommandRegistry::build_default();
     let module = tcl_compiler::lowering::lower_to_ir(
         "interp alias {} inner {} list second\ninterp alias {} outer {} inner first\nouter $value",
-        &registry,
+        registry.facts(),
     );
     let tokens = module
         .top_level
@@ -71,8 +71,11 @@ fn document_target_composes_arguments_without_registry_semantics() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc custom {prefix value} {return $value}\ninterp alias {} invoke {} custom FIXED\ninvoke $value";
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
-    let bindings =
-        tcl_compiler::command_binding::SourceCommandBindings::analyse(source, config, registry);
+    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+        source,
+        config,
+        registry.facts(),
+    );
     let segment = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
         .pop()
         .unwrap();
@@ -100,7 +103,7 @@ fn document_target_composes_arguments_without_registry_semantics() {
     assert_eq!(effective.written_argument(0), None);
     assert_eq!(effective.written_argument(1), Some(0));
     assert!(
-        resolved_tokens_invocation(registry, Some(test_context()), &tokens).is_none(),
+        resolved_tokens_invocation(registry.facts(), Some(test_context()), &tokens).is_none(),
         "composing a document callee is not registry implementation proof"
     );
 }
@@ -110,7 +113,7 @@ fn literal_words_materialise_registry_transition_facts() {
     crate::install_surfaces();
     let words = [literal("global"), literal("::shared")];
     let resolution = resolve_word_exprs(
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
         &words,
     )
@@ -146,7 +149,7 @@ fn dynamic_and_expanded_words_never_become_literal_registry_values() {
         },
     ];
     let RegistryInvocationResolution::Resolved(dynamic_facts) = resolve_word_exprs(
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
         &dynamic,
     )
@@ -177,7 +180,7 @@ fn dynamic_and_expanded_words_never_become_literal_registry_values() {
         literal("body"),
     ];
     let RegistryInvocationResolution::Resolved(expanded_facts) = resolve_word_exprs(
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
         &expanded,
     )
@@ -204,7 +207,7 @@ fn dynamic_head_stays_typed_unresolved() {
     }];
     assert!(matches!(
         resolve_word_exprs(
-            &CommandRegistry::build_default(),
+            CommandRegistry::build_default().facts(),
             Some(test_context()),
             &words,
         ),

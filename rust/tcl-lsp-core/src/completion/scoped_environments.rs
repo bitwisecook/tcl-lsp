@@ -25,7 +25,7 @@ use super::{
 };
 use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// The scoped command environment active at the cursor, if the position falls
 /// inside a recorded scoped body (a `report::defstyle` style script).
@@ -62,7 +62,7 @@ pub(super) fn definition_grammar_at_position(
     character: u32,
     _line_index: &tcl_lexer::LineIndex,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> crate::source_structure::SourceDefinitionGrammar {
     use crate::source_structure::{DefinitionGrammarUnavailable, SourceDefinitionGrammar};
     // Ordinary Tcl definition scripts remain open completion positions. This
@@ -75,7 +75,7 @@ pub(super) fn definition_grammar_at_position(
     else {
         return SourceDefinitionGrammar::Unavailable(DefinitionGrammarUnavailable::CurrentSource);
     };
-    if !std::ptr::eq(position.context().registry(), registry) {
+    if !registry.same_facts(position.context().registry()) {
         return SourceDefinitionGrammar::Unavailable(DefinitionGrammarUnavailable::CurrentSource);
     }
     crate::oo_body::definition_grammar_from_analysis(source, analysis, position.offset())
@@ -91,7 +91,7 @@ pub(super) fn definition_grammar_at_position(
 pub(super) fn grammar_member_completions(
     grammar: &'static tcl_registry::definer::DefinitionBodyGrammar,
     partial: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     context: &tcl_registry::model::ResolvedContext,
 ) -> Vec<CompletionItem> {
@@ -212,7 +212,7 @@ pub(super) fn definition_grammar_completion_items(
     source: &str,
     position: (u32, u32, &tcl_lexer::LineIndex),
     analysis: &AnalysisResult,
-    registry: Option<&CommandRegistry>,
+    registry: Option<FactView<'_>>,
     current: &crate::original_context::CurrentSourceContext<'_>,
     partial: &str,
     prefix: &tcl_lexer::word_parts::WordCursorPrefix,

@@ -26,7 +26,7 @@ fn divzero(src: &str) -> Vec<&'static str> {
     use tcl_compiler::compilation_unit::CompilationUnit;
     let context = tcl_registry::model::ingress::static_context_for("tcl9.0");
     let profile = context.commands().profile().expect("actual C9 profile");
-    let cu = CompilationUnit::build_for_profile(src, context.commands(), false, profile);
+    let cu = CompilationUnit::build_for_profile(src, context.commands().facts(), false, profile);
     let fu = &cu.top_level;
     tcl_compiler::interval_bounds::find_divide_by_zero_with(
         &fu.cfg,

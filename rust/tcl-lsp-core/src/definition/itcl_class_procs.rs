@@ -22,7 +22,7 @@ use super::call_resolution::resolved_command_name;
 use super::namespace_context_at;
 use crate::original_context::CurrentSourcePosition;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 /// Family metadata from the complete input and command store retained by the
 /// analysis. Missing metadata is distinct from a known non-Itcl family; it does
@@ -45,7 +45,7 @@ pub(crate) fn class_definition_grammar(
         .definition_body
 }
 
-fn class_family_registry(analysis: &AnalysisResult) -> Option<&CommandRegistry> {
+fn class_family_registry(analysis: &AnalysisResult) -> Option<FactView<'_>> {
     if analysis.analysis_context_unavailable.is_some() {
         return None;
     }
@@ -63,7 +63,7 @@ fn class_family_registry(analysis: &AnalysisResult) -> Option<&CommandRegistry> 
 /// native class, current command table, loader effect or editable identity.
 fn definer_family_in_registry(
     class: &tcl_compiler::analyser::types::ClassDef,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<tcl_registry::definer::DefinerFamily> {
     registry
         .get(&class.metaclass)?
@@ -94,7 +94,7 @@ pub(crate) fn itcl_class_proc_at<'a>(
 /// callers use their analysis-owned Registry and never recapture a profile.
 pub(super) fn itcl_class_proc_at_in_registry<'a>(
     analysis: &'a AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     qname: &str,
 ) -> Option<(&'a String, String)> {
     let (parent, member) = tcl_syntax::naming::key_holder_and_tail(qname);

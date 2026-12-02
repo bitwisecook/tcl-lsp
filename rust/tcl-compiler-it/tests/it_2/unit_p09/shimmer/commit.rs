@@ -99,8 +99,8 @@ mod tests {
     ) {
         let fu = cu.function(func).unwrap();
         let ctx = CommitCtx {
-            registry,
-            context: tcl_compiler::shimmer::ShimmerContext::standalone(registry),
+            registry: registry.facts(),
+            context: tcl_compiler::shimmer::ShimmerContext::standalone(registry.facts()),
             ssa: &fu.ssa,
             source: tcl_compiler::ssa::SsaSourceView::unpositioned(&fu.ssa),
             types: &fu.types,
@@ -122,11 +122,12 @@ mod tests {
     fn straight_line_expr_commit_then_list_must_pay() {
         crate::install_surfaces();
         let r = registry();
-        let cu = CompilationUnit::build_for("set v 5\nexpr {$v + 1}\nlindex $v 0", &r, false);
+        let cu =
+            CompilationUnit::build_for("set v 5\nexpr {$v + 1}\nlindex $v 0", r.facts(), false);
         let (facts, fu) = facts_for(&cu, &r, "::top");
         let ctx = CommitCtx {
-            registry: &r,
-            context: tcl_compiler::shimmer::ShimmerContext::standalone(&r),
+            registry: r.facts(),
+            context: tcl_compiler::shimmer::ShimmerContext::standalone(r.facts()),
             ssa: &fu.ssa,
             source: tcl_compiler::ssa::SsaSourceView::unpositioned(&fu.ssa),
             types: &fu.types,
@@ -167,11 +168,11 @@ mod tests {
         // One numeric element reaches the merge from both arms. A two-element
         // value makes the arithmetic arm error before the following read.
         let src = "proc f {c} {\n  set a {1}\n  if {$c} { expr {$a + 1} } else { llength $a }\n  dict size $a\n}\n";
-        let cu = CompilationUnit::build_for_profile(src, r, false, profile);
+        let cu = CompilationUnit::build_for_profile(src, r.facts(), false, profile);
         let (facts, fu) = facts_for(&cu, r, "::f");
         let ctx = CommitCtx {
-            registry: r,
-            context: tcl_compiler::shimmer::ShimmerContext::standalone(r),
+            registry: r.facts(),
+            context: tcl_compiler::shimmer::ShimmerContext::standalone(r.facts()),
             ssa: &fu.ssa,
             source: tcl_compiler::ssa::SsaSourceView::unpositioned(&fu.ssa),
             types: &fu.types,
@@ -215,8 +216,8 @@ mod tests {
         // The reached increment creates the numeric store; the list read
         // pays a conversion from that current integer representation.
         let src = "set x 0; incr x; llength $x";
-        let cu = CompilationUnit::build_for_profile(src, r, false, profile);
-        let warnings = tcl_compiler::shimmer::find_shimmer_warnings_for_cu(&cu, r);
+        let cu = CompilationUnit::build_for_profile(src, r.facts(), false, profile);
+        let warnings = tcl_compiler::shimmer::find_shimmer_warnings_for_cu(&cu, r.facts());
         let warning = warnings
             .iter()
             .find(|warning| warning.variable == "x" && warning.command == "llength")
@@ -234,11 +235,11 @@ mod tests {
             let profile = tcl_dialect::DialectProfile::find(name).unwrap();
             let registry =
                 tcl_registry::model::ingress::static_context_for_profile(profile).commands();
-            let unit = CompilationUnit::build_for_profile(source, registry, false, profile);
+            let unit = CompilationUnit::build_for_profile(source, registry.facts(), false, profile);
             let (facts, function) = facts_for(&unit, registry, "::top");
             let context = CommitCtx {
-                registry,
-                context: tcl_compiler::shimmer::ShimmerContext::standalone(registry),
+                registry: registry.facts(),
+                context: tcl_compiler::shimmer::ShimmerContext::standalone(registry.facts()),
                 ssa: &function.ssa,
                 source: tcl_compiler::ssa::SsaSourceView::unpositioned(&function.ssa),
                 types: &function.types,
@@ -256,7 +257,7 @@ mod tests {
                             index,
                         );
                         let read = point
-                            .reaching_binding("x", registry)
+                            .reaching_binding("x", registry.facts())
                             .expect("original increment binding");
                         assert_eq!(
                             walker
@@ -288,8 +289,8 @@ mod tests {
         // so only the successful list read reaches the final `llength`.
         let src = "proc f {c} {\n set a [list 1 2]\n\
                    if {$c} {expr {$a + 1}} else {llength $a}\n llength $a\n}";
-        let cu = CompilationUnit::build_for_profile(src, r, false, profile);
-        let warnings = tcl_compiler::shimmer::find_shimmer_warnings_for_cu(&cu, r);
+        let cu = CompilationUnit::build_for_profile(src, r.facts(), false, profile);
+        let warnings = tcl_compiler::shimmer::find_shimmer_warnings_for_cu(&cu, r.facts());
         assert!(
             warnings
                 .iter()
@@ -304,11 +305,11 @@ mod tests {
     fn single_commitment_pushback_for_pure_literal() {
         crate::install_surfaces();
         let r = registry();
-        let cu = CompilationUnit::build_for("set l {1 2 3}\nllength $l", &r, false);
+        let cu = CompilationUnit::build_for("set l {1 2 3}\nllength $l", r.facts(), false);
         let (facts, fu) = facts_for(&cu, &r, "::top");
         let ctx = CommitCtx {
-            registry: &r,
-            context: tcl_compiler::shimmer::ShimmerContext::standalone(&r),
+            registry: r.facts(),
+            context: tcl_compiler::shimmer::ShimmerContext::standalone(r.facts()),
             ssa: &fu.ssa,
             source: tcl_compiler::ssa::SsaSourceView::unpositioned(&fu.ssa),
             types: &fu.types,
@@ -330,11 +331,12 @@ mod tests {
     fn no_pushback_for_committed_producer() {
         crate::install_surfaces();
         let r = registry();
-        let cu = CompilationUnit::build_for("set d [dict create a 1]\nllength $d", &r, false);
+        let cu =
+            CompilationUnit::build_for("set d [dict create a 1]\nllength $d", r.facts(), false);
         let (facts, fu) = facts_for(&cu, &r, "::top");
         let ctx = CommitCtx {
-            registry: &r,
-            context: tcl_compiler::shimmer::ShimmerContext::standalone(&r),
+            registry: r.facts(),
+            context: tcl_compiler::shimmer::ShimmerContext::standalone(r.facts()),
             ssa: &fu.ssa,
             source: tcl_compiler::ssa::SsaSourceView::unpositioned(&fu.ssa),
             types: &fu.types,

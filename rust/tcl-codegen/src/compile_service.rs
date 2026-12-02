@@ -30,6 +30,7 @@ use crate::codegen::emitter::{
 use tcl_compiler::cfg_builder::{
     build_cfg_codegen_with_registry_and_context, prepare_cfg_context_bundle,
 };
+use tcl_registry::facts::FactView;
 mod application_input;
 mod native_procedure_source;
 pub use application_input::ApplicationInputCompileService;
@@ -59,7 +60,7 @@ use tcl_runtime_api::{
 /// command store and its lexer configuration. `None` when the store's
 /// metadata cannot correspond to that profile's availability.
 pub(crate) fn fresh_document_input(
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     config: LexerConfig,
     profile: &'static DialectProfile,
 ) -> Option<tcl_compiler::analyser::ResolvedAnalysisInput> {
@@ -112,7 +113,7 @@ enum RegistryTarget {
         registry: Box<CommandRegistry>,
         profile_views: Mutex<FxHashMap<DialectProfileKey, Arc<CommandRegistry>>>,
     },
-    Profile(&'static CommandRegistry),
+    Profile(FactView<'static>),
     /// The generation a workspace's packs installed under `overlay`, looked
     /// up at every compile: the packs' declarations are part of what a
     /// compile means, so a generation that is not there is a refusal to
@@ -149,15 +150,15 @@ fn overlay_refusal(miss: &OverlayMiss) -> CompileError {
 }
 
 enum ProfileRegistry<'a> {
-    Borrowed(&'a CommandRegistry),
+    Borrowed(FactView<'a>),
     Cached(Arc<CommandRegistry>),
 }
 
-impl AsRef<CommandRegistry> for ProfileRegistry<'_> {
-    fn as_ref(&self) -> &CommandRegistry {
+impl ProfileRegistry<'_> {
+    fn facts(&self) -> FactView<'_> {
         match self {
-            Self::Borrowed(registry) => registry,
-            Self::Cached(registry) => registry,
+            Self::Borrowed(registry) => *registry,
+            Self::Cached(registry) => registry.facts(),
         }
     }
 }
@@ -165,8 +166,8 @@ impl AsRef<CommandRegistry> for ProfileRegistry<'_> {
 impl RegistryTarget {
     fn registry(&self) -> Result<ProfileRegistry<'_>, CompileError> {
         match self {
-            Self::Owned { registry, .. } => Ok(ProfileRegistry::Borrowed(registry)),
-            Self::Profile(registry) => Ok(ProfileRegistry::Borrowed(registry)),
+            Self::Owned { registry, .. } => Ok(ProfileRegistry::Borrowed(registry.facts())),
+            Self::Profile(registry) => Ok(ProfileRegistry::Borrowed(*registry)),
             Self::Overlay { profile, overlay } => overlaid_registry(profile, *overlay)
                 .map(ProfileRegistry::Cached)
                 .map_err(|miss| overlay_refusal(&miss)),
@@ -199,7 +200,8 @@ impl RegistryTarget {
                 Ok(ProfileRegistry::Cached(Arc::clone(view)))
             }
             Self::Profile(_) => Ok(ProfileRegistry::Borrowed(
-                tcl_registry::model::ingress::static_context_for_profile(profile).commands(),
+                (tcl_registry::model::ingress::static_context_for_profile(profile).commands())
+                    .facts(),
             )),
             Self::Overlay { overlay, .. } => overlaid_registry(profile, *overlay)
                 .map(ProfileRegistry::Cached)
@@ -279,7 +281,8 @@ impl BytecodeCompileService {
     pub fn for_profile(profile: &'static DialectProfile) -> Self {
         Self {
             registry: RegistryTarget::Profile(
-                tcl_registry::model::ingress::static_context_for_profile(profile).commands(),
+                (tcl_registry::model::ingress::static_context_for_profile(profile).commands())
+                    .facts(),
             ),
             config: LexerConfig::from_grammar(profile.grammar),
             profile: Some(profile),
@@ -348,7 +351,7 @@ impl BytecodeCompileService {
                 evaluation: CommandEvaluation::Compiled,
             },
             plain_command_dispatch,
-            registry.as_ref(),
+            registry.facts(),
             self.config,
             self.profile,
             CompileSourcePolicy::whole_module(),
@@ -369,7 +372,7 @@ impl BytecodeCompileService {
                 evaluation: CommandEvaluation::Compiled,
             },
             plain_command_dispatch,
-            registry.as_ref(),
+            registry.facts(),
             LexerConfig::from_grammar(profile.grammar),
             Some(profile),
             CompileSourcePolicy::whole_module(),
@@ -379,7 +382,7 @@ impl BytecodeCompileService {
     fn compile_target_with(
         target: ScriptCompileTarget<'_>,
         plain_command_dispatch: bool,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: LexerConfig,
         profile: Option<&'static DialectProfile>,
         policy: CompileSourcePolicy<'_>,
@@ -448,7 +451,7 @@ impl BytecodeCompileService {
     fn finish_module_compile(
         ir: tcl_compiler::ir::Module,
         target: ScriptCompileTarget<'_>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: LexerConfig,
         profile: Option<&'static DialectProfile>,
         policy: CompileSourcePolicy<'_>,
@@ -491,7 +494,7 @@ impl BytecodeCompileService {
     /// directly.
     fn lower_fresh_document(
         target: ScriptCompileTarget<'_>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: LexerConfig,
         profile: &'static DialectProfile,
         plain_command_dispatch: bool,
@@ -541,7 +544,7 @@ impl BytecodeCompileService {
 
     fn source_analysis_options<'a>(
         policy: CompileSourcePolicy<'a>,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: LexerConfig,
         profile: Option<&'static DialectProfile>,
     ) -> Option<tcl_compiler::command_binding::SourceAnalysisOptions<'a>> {
@@ -580,7 +583,7 @@ impl BytecodeCompileService {
     fn compile_procedure_target_with(
         target: ProcedureCompileTarget<'_>,
         plain_command_dispatch: bool,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: LexerConfig,
         profile: &'static DialectProfile,
         native_entry: Option<&tcl_runtime_api::NativeCompilationEntry>,
@@ -637,7 +640,7 @@ impl BytecodeCompileService {
     fn compile_script_bytes_target_with(
         target: ScriptCompileTargetBytes<'_>,
         plain: bool,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: LexerConfig,
         profile: &'static DialectProfile,
         entry: Option<&tcl_runtime_api::NativeCompilationEntry>,
@@ -686,7 +689,7 @@ impl BytecodeCompileService {
     fn compile_procedure_bytes_target_with(
         target: ProcedureCompileTargetBytes<'_>,
         plain: bool,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
         config: LexerConfig,
         profile: &'static DialectProfile,
         entry: Option<&tcl_runtime_api::NativeCompilationEntry>,
@@ -779,7 +782,7 @@ impl CompileService for BytecodeCompileService {
         entry: tcl_runtime_api::native_substitution::NativeSubstitutionCompilationEntry<'_>,
     ) -> Result<Self::Module, CompileError> {
         let registry = self.registry.registry_for_profile(profile)?;
-        crate::codegen::native_substitution::compile(target, profile, entry, registry.as_ref())
+        crate::codegen::native_substitution::compile(target, profile, entry, registry.facts())
     }
 
     fn compile(&self, source: &str) -> Result<Self::Module, CompileError> {
@@ -803,7 +806,7 @@ impl CompileService for BytecodeCompileService {
         Self::compile_target_with(
             target,
             false,
-            registry.as_ref(),
+            registry.facts(),
             LexerConfig::from_grammar(profile.grammar),
             Some(profile),
             CompileSourcePolicy::entered(None),
@@ -825,7 +828,7 @@ impl CompileService for BytecodeCompileService {
         Self::compile_target_with(
             target,
             false,
-            registry.as_ref(),
+            registry.facts(),
             LexerConfig::from_grammar(profile.grammar),
             Some(profile),
             CompileSourcePolicy::entered(Some(entry)),
@@ -849,7 +852,7 @@ impl CompileService for BytecodeCompileService {
         Self::compile_procedure_bytes_target_with(
             request.target(),
             dispatch == ProcedureDispatch::Plain,
-            registry.as_ref(),
+            registry.facts(),
             LexerConfig::from_grammar(profile.grammar),
             profile,
             Some(entry),
@@ -873,7 +876,7 @@ impl CompileService for BytecodeCompileService {
         Self::compile_procedure_target_with(
             target,
             dispatch == ProcedureDispatch::Plain,
-            registry.as_ref(),
+            registry.facts(),
             LexerConfig::from_grammar(profile.grammar),
             profile,
             Some(entry),
@@ -901,7 +904,7 @@ impl CompileService for BytecodeCompileService {
         Self::compile_target_with(
             target,
             true,
-            registry.as_ref(),
+            registry.facts(),
             LexerConfig::from_grammar(profile.grammar),
             Some(profile),
             CompileSourcePolicy::entered(None),
@@ -917,7 +920,7 @@ impl CompileService for BytecodeCompileService {
         Self::compile_script_bytes_target_with(
             target,
             false,
-            registry.as_ref(),
+            registry.facts(),
             LexerConfig::from_grammar(profile.grammar),
             profile,
             None,
@@ -933,7 +936,7 @@ impl CompileService for BytecodeCompileService {
         Self::compile_script_bytes_target_with(
             target,
             true,
-            registry.as_ref(),
+            registry.facts(),
             LexerConfig::from_grammar(profile.grammar),
             profile,
             None,
@@ -951,7 +954,7 @@ impl CompileService for BytecodeCompileService {
         Self::compile_script_bytes_target_with(
             target,
             false,
-            registry.as_ref(),
+            registry.facts(),
             LexerConfig::from_grammar(profile.grammar),
             profile,
             Some(entry),
@@ -969,7 +972,7 @@ impl CompileService for BytecodeCompileService {
         Self::compile_script_bytes_target_with(
             target,
             true,
-            registry.as_ref(),
+            registry.facts(),
             LexerConfig::from_grammar(profile.grammar),
             profile,
             Some(entry),
@@ -986,7 +989,7 @@ impl CompileService for BytecodeCompileService {
         Self::compile_procedure_bytes_target_with(
             target,
             dispatch == ProcedureDispatch::Plain,
-            registry.as_ref(),
+            registry.facts(),
             LexerConfig::from_grammar(profile.grammar),
             profile,
             None,
@@ -1006,7 +1009,7 @@ impl CompileService for BytecodeCompileService {
         Self::compile_procedure_bytes_target_with(
             target,
             dispatch == ProcedureDispatch::Plain,
-            registry.as_ref(),
+            registry.facts(),
             LexerConfig::from_grammar(profile.grammar),
             profile,
             Some(entry),
@@ -1070,7 +1073,7 @@ impl CompileService for BytecodeCompileService {
         unit: tcl_runtime_api::CompileUnit,
     ) -> Option<tcl_runtime_api::CompileFailure> {
         let registry = self.registry.registry_for_profile(profile).ok()?;
-        tcl_compiler::compile_84::compile_failure(source, registry.as_ref(), profile, unit)
+        tcl_compiler::compile_84::compile_failure(source, registry.facts(), profile, unit)
     }
 
     fn compile_procedure_for_profile(
@@ -1083,7 +1086,7 @@ impl CompileService for BytecodeCompileService {
         Self::compile_procedure_target_with(
             target,
             dispatch == ProcedureDispatch::Plain,
-            registry.as_ref(),
+            registry.facts(),
             LexerConfig::from_grammar(profile.grammar),
             profile,
             None,
