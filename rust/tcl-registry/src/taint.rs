@@ -652,20 +652,44 @@ pub enum TaintTransformCondition {
     /// `string map` mapping that provably deletes every CR and LF from
     /// whatever it is applied to. See [`mapping_deletes_crlf`].
     MappingDeletesCrlf,
+    /// The call's mapping is a literal `string map` mapping, and the result
+    /// earns each declared colour that mapping proves: `CRLF_FREE` when it
+    /// deletes every CR and LF ([`mapping_value_deletes_crlf`]) and
+    /// `HTML_ESCAPED` when it escapes every `&`, `<`, `>`, `"` and `'`
+    /// ([`mapping_value_escapes_html`]). The colours are proved one by one,
+    /// so a mapping that proves neither earns nothing.
+    MappingSanitises,
 }
 
 impl TaintTransformCondition {
     /// Every condition, in declaration order — the closed vocabulary a pack
     /// may name (by variant spelling, as every catalogued enum is named) and
     /// the studio may offer.
-    pub const ALL: [Self; 1] = [Self::MappingDeletesCrlf];
+    pub const ALL: [Self; 2] = [Self::MappingDeletesCrlf, Self::MappingSanitises];
 
     /// Whether this call's argument words (command name excluded) satisfy the
     /// condition.
     #[must_use]
     pub fn holds(self, args: &[&str]) -> bool {
+        !self.proven(args).is_empty()
+    }
+
+    /// The colours this call's raw argument words (command name excluded)
+    /// prove: every colour for a condition that holds as a whole, the proved
+    /// subset for [`Self::MappingSanitises`], and none when the proof fails.
+    #[must_use]
+    pub fn proven(self, args: &[&str]) -> TaintColour {
         match self {
-            Self::MappingDeletesCrlf => mapping_deletes_crlf(args),
+            Self::MappingDeletesCrlf => {
+                if mapping_deletes_crlf(args) {
+                    TaintColour::all()
+                } else {
+                    TaintColour::empty()
+                }
+            }
+            Self::MappingSanitises => {
+                braced_mapping(args).map_or(TaintColour::empty(), mapping_value_colours)
+            }
         }
     }
 }
@@ -700,35 +724,114 @@ impl TaintTransformCondition {
 /// pinned exactly proves nothing.
 #[must_use]
 pub fn mapping_deletes_crlf(args: &[&str]) -> bool {
+    braced_mapping(args).is_some_and(mapping_value_deletes_crlf)
+}
+
+/// The inner text of a `string map` call's braced mapping word, read as
+/// `SUB ?-option ...? MAPPING SUBJECT`; see [`mapping_deletes_crlf`].
+fn braced_mapping<'a>(args: &[&'a str]) -> Option<&'a str> {
     let [_subcommand, rest @ ..] = args else {
-        return false;
+        return None;
     };
     // A braced word never starts with `-`, so the first non-option word is the
     // mapping, and the subject is the only word allowed to follow it.
-    let Some(mapping_idx) = rest.iter().position(|w| !w.starts_with('-')) else {
-        return false;
-    };
+    let mapping_idx = rest.iter().position(|w| !w.starts_with('-'))?;
     if rest.len() != mapping_idx + 2 {
-        return false;
+        return None;
     }
-    let Some(inner) = rest[mapping_idx]
+    rest[mapping_idx]
         .strip_prefix('{')
         .and_then(|w| w.strip_suffix('}'))
-    else {
-        return false;
-    };
-    let Ok(elements) = tcl_syntax::list::split_list(inner) else {
-        return false;
-    };
+}
+
+/// A mapping list's key/value pairs, or `None` when it is not a mapping.
+fn mapping_pairs(mapping: &str) -> Option<Vec<[String; 2]>> {
+    let elements = tcl_syntax::list::split_list(mapping).ok()?;
     if elements.len() < 2 || elements.len() % 2 != 0 {
-        return false;
+        return None;
     }
-    let pairs = elements.as_chunks::<2>().0;
+    Some(
+        elements
+            .chunks_exact(2)
+            .map(|kv| [kv[0].to_string(), kv[1].to_string()])
+            .collect(),
+    )
+}
+
+/// Prove CR/LF removal from a mapping list; see [`mapping_deletes_crlf`].
+#[must_use]
+pub fn mapping_value_deletes_crlf(mapping: &str) -> bool {
+    let Some(pairs) = mapping_pairs(mapping) else {
+        return false;
+    };
     let has_crlf = |s: &str| s.contains('\r') || s.contains('\n');
     pairs.iter().all(|kv| !has_crlf(&kv[1]))
         && ["\r", "\n"]
             .iter()
             .all(|c| pairs.iter().any(|kv| kv[0] == *c))
+}
+
+/// The `string map` colours a mapping list proves.
+#[must_use]
+pub fn mapping_value_colours(mapping: &str) -> TaintColour {
+    let mut colours = TaintColour::empty();
+    if mapping_value_deletes_crlf(mapping) {
+        colours |= TaintColour::CRLF_FREE;
+    }
+    if mapping_value_escapes_html(mapping) {
+        colours |= TaintColour::HTML_ESCAPED;
+    }
+    colours
+}
+
+/// The characters an HTML text or quoted-attribute context gives meaning.
+const HTML_SPECIALS: [char; 5] = ['&', '<', '>', '"', '\''];
+
+/// Prove that `string map` with this mapping leaves no raw `<`, `>`, `"` or
+/// `'` and no `&` outside a character reference.
+///
+/// Like [`mapping_value_deletes_crlf`], the proof rests on `string map`'s
+/// single left-to-right pass, which never rescans its own output:
+///
+/// - every *value* is safe: it has no `<`, `>`, `"` or `'`, and each `&` in it
+///   begins a reference `&NAME;` (`NAME` letters, digits or `#`), so no
+///   replacement emits markup, and
+/// - each of the five characters is a single-character key, so one that no
+///   earlier key consumed still matches its own key and is replaced.
+///
+/// A subject character is copied only when no key matches at its position, so
+/// no special survives. CR and LF are untouched: `HTML_ESCAPED` does not imply
+/// `CRLF_FREE`. BIG-IP has no `HTML::encode`; this mapping is how a rule
+/// escapes HTML.
+#[must_use]
+pub fn mapping_value_escapes_html(mapping: &str) -> bool {
+    let Some(pairs) = mapping_pairs(mapping) else {
+        return false;
+    };
+    pairs.iter().all(|kv| html_safe_value(&kv[1]))
+        && HTML_SPECIALS.iter().all(|special| {
+            pairs
+                .iter()
+                .any(|kv| kv[0].chars().eq(std::iter::once(*special)))
+        })
+}
+
+fn html_safe_value(value: &str) -> bool {
+    let mut rest = value;
+    while let Some(index) = rest.find(|c| HTML_SPECIALS.contains(&c)) {
+        let tail = &rest[index..];
+        if !tail.starts_with('&') {
+            return false;
+        }
+        let name_len = tail[1..]
+            .find(|c: char| !(c.is_ascii_alphanumeric() || c == '#'))
+            .unwrap_or(tail.len() - 1);
+        if name_len == 0 || !tail[1 + name_len..].starts_with(';') {
+            return false;
+        }
+        rest = &tail[2 + name_len..];
+    }
+    true
 }
 
 /// Colour added to a tainted value by this *call* of `command` — the
@@ -753,15 +856,18 @@ pub fn taint_transform_for_call(
     if let Some(sub) = args.first().and_then(|w| spec.resolve_subcommand(w))
         && let Some(colour) = sub.taint_transform
     {
-        return sub
-            .taint_transform_when
-            .is_none_or(|when| when.holds(args))
-            .then_some(colour);
+        return proved_transform(colour, sub.taint_transform_when, args);
     }
-    let colour = spec.taint_transform?;
-    spec.taint_transform_when
-        .is_none_or(|when| when.holds(args))
-        .then_some(colour)
+    proved_transform(spec.taint_transform?, spec.taint_transform_when, args)
+}
+
+fn proved_transform(
+    colour: TaintColour,
+    when: Option<TaintTransformCondition>,
+    args: &[&str],
+) -> Option<TaintColour> {
+    let colour = when.map_or(colour, |when| colour & when.proven(args));
+    (!colour.is_empty()).then_some(colour)
 }
 
 /// Colour whose presence on the input means `command`/`subcommand`
@@ -1199,9 +1305,41 @@ y"}"#,
             Some(TaintColour::URL_ENCODED.union(TaintColour::CRLF_FREE))
         );
         assert_eq!(
-            taint_double_encode_colour(&registry, "HTML::encode", None),
+            taint_transform_for_call(
+                &registry,
+                "string",
+                &["map", r#"{& &amp; < &lt; > &gt; {"} &quot; ' &#39;}"#, "$x"],
+            ),
             Some(TaintColour::HTML_ESCAPED)
         );
+        assert_eq!(
+            taint_transform_for_call(&registry, "string", &["map", r"{\r {} \n {}}", "$x"]),
+            Some(TaintColour::CRLF_FREE)
+        );
+        assert_eq!(
+            taint_transform_for_call(
+                &registry,
+                "string",
+                &[
+                    "map",
+                    r#"{\r {} \n {} & &amp; < &lt; > &gt; {"} &quot; ' &#39;}"#,
+                    "$x"
+                ],
+            ),
+            Some(TaintColour::CRLF_FREE.union(TaintColour::HTML_ESCAPED))
+        );
+        for partial in [
+            "{< &lt; > &gt;}",
+            r#"{& & < &lt; > &gt; {"} &quot; ' &#39;}"#,
+            r#"{& &amp < &lt; > &gt; {"} &quot; ' &#39;}"#,
+            r#"{& &amp; < <b> > &gt; {"} &quot; ' &#39;}"#,
+        ] {
+            assert_eq!(
+                taint_transform_for_call(&registry, "string", &["map", partial, "$x"]),
+                None,
+                "{partial}"
+            );
+        }
         assert_eq!(
             taint_transform(&registry, "file", Some("join")),
             Some(TaintColour::PATH_JOINED)

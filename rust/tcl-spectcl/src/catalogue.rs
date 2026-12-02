@@ -213,10 +213,16 @@ pub const PATTERN_TYPES: &[Variant] = &[
 
 /// [`TaintTransformCondition`] — the argument-shape proof a command must pass
 /// before its `taint_transform` colour is claimed for a call.
-pub const TAINT_TRANSFORM_CONDITIONS: &[Variant] = &[v(
-    "MappingDeletesCrlf",
-    "the call's braced mapping provably deletes every CR and LF (`string map`)",
-)];
+pub const TAINT_TRANSFORM_CONDITIONS: &[Variant] = &[
+    v(
+        "MappingDeletesCrlf",
+        "the call's braced mapping provably deletes every CR and LF (`string map`)",
+    ),
+    v(
+        "MappingSanitises",
+        "the call's braced mapping earns each declared colour it proves: CRLF_FREE when it deletes CR and LF, HTML_ESCAPED when it escapes & < > \" ' (`string map`)",
+    ),
+];
 
 /// [`TaintNumericCoercion`] — which of a call's argument words the command
 /// reads as numbers (a T100 numeric-coercion sink).
@@ -998,7 +1004,8 @@ mod tests {
         }
         fn transform_condition(k: TaintTransformCondition) -> bool {
             match k {
-                TaintTransformCondition::MappingDeletesCrlf => true,
+                TaintTransformCondition::MappingDeletesCrlf
+                | TaintTransformCondition::MappingSanitises => true,
             }
         }
         fn numeric_coercion(k: TaintNumericCoercion) -> bool {
@@ -1044,6 +1051,7 @@ mod tests {
             && command_table(CommandTableEffect::DefinesProcedure)
             && pattern(PatternType::Glob)
             && transform_condition(TaintTransformCondition::MappingDeletesCrlf)
+            && transform_condition(TaintTransformCondition::MappingSanitises)
             && numeric_coercion(TaintNumericCoercion::IntegerModeOperands)
             && format(FormatType::Sprintf)
             && form(FormKind::Default)
