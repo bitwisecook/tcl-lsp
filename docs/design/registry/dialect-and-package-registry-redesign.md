@@ -172,7 +172,7 @@ The measured facts ([measurements](../f5/bigip-irule-parser-measurements.md)):
   `role-acl` as `None`/empty/roles, and an omitted `run-as` reading as the
   **calling user**, which widens authorisation analysis rather than
   inheriting an administrator surface.
-- **The conformance corpus.** `rust/tcl-registry/src/f5/corpus.rs` holds
+- **The conformance corpus.** `rust/tcl-registry-it/tests/it_2/irules_corpus.rs` holds
   205 hermetic vectors derived from the checked-in transcripts — 21 §4a
   parity cases, 9 §4a environment rows, 16 discriminators, 31 §4b command
   classes, 120 event-context cells, 8 priority facts — each citing its

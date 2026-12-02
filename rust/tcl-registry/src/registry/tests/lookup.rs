@@ -585,24 +585,6 @@ fn declares_command_at_is_the_fresh_interpreter_command_table() {
     }
 }
 
-/// The answer is per dialect, because the command table is: `HTTP::uri`
-/// exists for iRules and nowhere else.
-#[test]
-fn declares_command_at_is_dialect_specific() {
-    assert!(
-        crate::model::ingress::static_context_for("f5-irules")
-            .commands()
-            .declares_command_at("HTTP::uri"),
-        "iRules declares HTTP::uri",
-    );
-    assert!(
-        !crate::model::ingress::static_context_for("tcl9.0")
-            .commands()
-            .declares_command_at("HTTP::uri"),
-        "plain Tcl does not",
-    );
-}
-
 #[test]
 fn smoke_lookup_set_command() {
     let reg = CommandRegistry::build_default();

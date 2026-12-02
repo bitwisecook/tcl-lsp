@@ -227,6 +227,7 @@
 5	tcl-mcp::bin/tcl-mcp	bin	tcl-mcp	tcl-mcp
 5	tcl-platform	lib	tcl-platform	tcl_platform
 5	tcl-regex::nullable_repeat	test	tcl-regex	nullable_repeat
+5	tcl-lib-irules	lib	tcl-lib-irules	tcl_lib_irules
 5	tcl-registry	lib	tcl-registry	tcl_registry
 5	tcl-registry-it::family_surface	test	tcl-registry-it	family_surface
 5	tcl-catalogue::install_contract	test	tcl-catalogue	install_contract

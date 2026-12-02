@@ -23,7 +23,6 @@ use crate::spec::ArgRoleResolver;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use tcl_dialect::DialectProfile;
-use tcl_dialect::model::SpecProvider;
 use tcl_dialect::model::{Family, SpecSurface, SurfaceLayer, SurfaceQuery};
 use tcl_dialect::surface;
 
@@ -34,7 +33,6 @@ mod control_arms;
 mod effective_semantics;
 mod invocation_completion;
 mod invocation_resolution;
-mod irules;
 mod lookup;
 mod native_registration;
 mod object_model;

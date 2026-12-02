@@ -1735,6 +1735,7 @@ dependencies = [
  "tcl-lib-bpf",
  "tcl-lib-expect",
  "tcl-lib-iapps",
+ "tcl-lib-irules",
  "tcl-lib-itcl",
  "tcl-lib-spectcl",
  "tcl-lib-sslictcl",
@@ -1889,6 +1890,16 @@ dependencies = [
 name = "tcl-lib-iapps"
 version = "0.1.0"
 dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-irules"
+version = "0.1.0"
+dependencies = [
+ "tcl-cmd-core",
+ "tcl-core-types",
  "tcl-dialect",
  "tcl-registry",
 ]

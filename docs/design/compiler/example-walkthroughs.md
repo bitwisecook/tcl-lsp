@@ -775,7 +775,7 @@ compiler routing: `name`, per-form `arity`, `arg_roles`, `options`,
 **Form resolution** — `pick_form` (`rust/tcl-registry/src/registry.rs`)
 matches a call's argument count and dialect against the form list; the chosen
 form is reported as the `form` field of the resolved invocation.  Example for
-`HTTP::host` (`rust/tcl-registry/src/commands/irules/http__host.rs`), whose
+`HTTP::host` (`rust/tcl-lib-irules/src/http__host.rs`), whose
 traits and header read are declared on the command spec itself (its purity is
 derived from its facts domains, not declared):
 
@@ -1294,7 +1294,7 @@ separate hint object hung off a callback.  The relevant ones are:
 | `setter_constraints` | `&'static [SetterConstraint]` | Setter-form argument constraints (IRULE3101) |
 
 **Example** — `HTTP::host`
-(`rust/tcl-registry/src/commands/irules/http__host.rs`) is a taint source, one
+(`rust/tcl-lib-irules/src/http__host.rs`) is a taint source, one
 line on its spec literal:
 
 ```rust
@@ -1302,7 +1302,7 @@ taint_source: Some(TaintColour::TAINTED),
 ```
 
 **Example** — `HTTP::header`
-(`rust/tcl-registry/src/commands/irules/http__header.rs`) is both a source and
+(`rust/tcl-lib-irules/src/http__header.rs`) is both a source and
 a subcommand-restricted sink:
 
 ```rust
@@ -2519,7 +2519,7 @@ the command registry.  Here is how each command contributes:
 invocation (including `HTTP::header value Host`) returns tainted data:
 
 ```rust
-// rust/tcl-registry/src/commands/irules/http__header.rs (simplified)
+// rust/tcl-lib-irules/src/http__header.rs (simplified)
 const SUBCOMMANDS: &[SubCommand] = &[
     SubCommand {
         name: "value",
@@ -2556,7 +2556,7 @@ pub const fn spec() -> CommandSpec {
 **`HTTP::respond`** — the response body is a taint sink:
 
 ```rust
-// rust/tcl-registry/src/commands/irules/http__respond.rs
+// rust/tcl-lib-irules/src/http__respond.rs
 // Tainted data in the response body → XSS / content injection.
 taint_output_sink: Some("IRULE3001"),
 // No `taint_output_sink_subcommands` → every invocation is a sink.

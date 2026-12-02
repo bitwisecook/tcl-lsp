@@ -1,0 +1,45 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! `JSON::root` iRules command.
+use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
+pub const fn spec() -> CommandSpec {
+    CommandSpec {
+        name: "JSON::root",
+        surface: Some(SpecSurface::IRULES),
+        arity: Arity::at_least(0),
+        hover: Some(HoverSnippet {
+            summary: "Gets the JSON element (aka.",
+            synopsis: &["JSON::root (JSON_CACHE)?"],
+            snippet: "If a JSON cache handle is supplied, returns the root element of that JSON cache instance. This is useful when a JSON profile is not being used.",
+            source: "https://clouddocs.f5.com/api/irules/JSON__root.html",
+            examples: "when JSON_REQUEST {\n    set rootval [JSON::root]\n    JSON::set $rootval string HelloWorld\n    set rendered [JSON::render $cache]\n}",
+            return_value: "Returns the JSON element at the root of the JSON cache instance.",
+        }),
+        forms: &[FormSpec {
+            synopsis: "JSON::root (JSON_CACHE)?",
+            ..FormSpec::DEFAULT
+        }],
+        side_effects: tcl_registry::knowledge::Knowledge::Partial(&[SideEffect {
+            reads: true,
+            ..SideEffect::DEFAULT
+        }]),
+        ..CommandSpec::DEFAULT
+    }
+}

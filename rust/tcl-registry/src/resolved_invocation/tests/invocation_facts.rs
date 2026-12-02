@@ -285,53 +285,6 @@ fn literal_leaf_normal_world_is_separate_from_error_and_dynamic_operands() {
 }
 
 #[test]
-fn selected_getter_normal_contract_does_not_leak_to_mutator_or_channel_forms() {
-    let registry = crate::model::ingress::static_context_for("f5-irules").commands();
-    let dialect =
-        tcl_native_model::InvocationDialect::of_profile(tcl_dialect::DialectProfile::irules());
-    for values in [&[][..], &["100"][..]] {
-        let invocation = registry
-            .resolve_structured_invocation(
-                crate::InvocationWords::literals("TCP::payload", values).with_dialect(dialect),
-                registry.own_surface_query(),
-            )
-            .resolved()
-            .unwrap();
-        assert_eq!(
-            invocation.facts().successful_handler,
-            Some(crate::native_compilation::SuccessfulHandlerSpec::Leaf)
-        );
-        assert!(
-            !invocation
-                .facts_after_success()
-                .effects
-                .requires_world_barrier()
-        );
-        assert!(invocation.facts().native_compilation.is_none());
-    }
-    let replace = registry
-        .resolve_invocation(
-            "TCP::payload",
-            &["replace", "0", "1", "data"],
-            registry.own_surface_query(),
-        )
-        .unwrap();
-    assert!(replace.facts().successful_handler.is_none());
-    let registry = crate::model::ingress::static_context_for("tcl8.6").commands();
-    let current = registry
-        .resolve_invocation("pid", &[], registry.own_surface_query())
-        .unwrap();
-    assert_eq!(
-        current.facts().successful_handler,
-        Some(crate::native_compilation::SuccessfulHandlerSpec::Leaf)
-    );
-    let channel = registry
-        .resolve_invocation("pid", &["channel"], registry.own_surface_query())
-        .unwrap();
-    assert!(channel.facts().successful_handler.is_none());
-}
-
-#[test]
 fn dictionary_constructor_coerces_keys_and_retains_unknown_value_objects() {
     let registry = crate::model::ingress::static_context_for("tcl8.6").commands();
     let dialect = tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);

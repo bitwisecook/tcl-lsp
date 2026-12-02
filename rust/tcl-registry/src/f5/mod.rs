@@ -46,7 +46,6 @@
 //! Unmeasured releases, restricted-role surfaces and APL contexts remain
 //! unknown; nearest-build assistance cannot supply those facts.
 
-pub mod corpus;
 pub mod evidence;
 pub mod execution_context;
 pub mod naming;
@@ -54,18 +53,12 @@ pub mod rule_identity;
 pub mod storage;
 pub use rule_identity::{RuleIdentity, RuleIdentityError, RuleProcedureTarget};
 
-pub use corpus::{
-    COMMAND_CLASS_VECTORS, CONTEXT_ENVIRONMENT_VECTORS, CaseOutcome, CommandClassVector,
-    ContextEnvironmentVector, DivergenceReason, EVENT_CONTEXT_VECTORS, EventCell,
-    EventContextVector, GrammarAxis, ModelExpectation, ModelProbe, PARSER_PARITY_VECTORS,
-    PRIORITY_VECTORS, ParserParityVector, PriorityCase, PriorityVector,
-    RELEASE_DISCRIMINATOR_VECTORS, ReleaseDiscriminatorVector,
-};
 pub use evidence::{
-    BigIpBuild, CommandPresence, DiscriminatorBehaviour, EMBEDDED_RUNTIME_EVIDENCE,
-    EmbeddedRuntimeEvidence, EvidenceProvenance, EvidenceResolution, EvidenceSource, GlobalValue,
-    MEASURED_BUILDS, PlatformShape, ProbeSetId, RELEASE_DISCRIMINATORS, ResolutionTime,
-    RuntimeFact, RuntimeFactKind, UnknownReason, assistance_fact, evidence_for, measured_fact,
+    BigIpBuild, CommandPresence, DiscriminatorBehaviour, EmbeddedRuntimeEvidence,
+    EvidenceProvenance, EvidenceResolution, EvidenceSource, GlobalValue, MEASURED_BUILDS,
+    PlatformShape, ProbeSetId, RELEASE_DISCRIMINATORS, ResolutionTime, RuntimeFact,
+    RuntimeFactKind, UnknownReason, assistance_fact, embedded_runtime_evidence, evidence_for,
+    measured_fact,
 };
 pub use execution_context::{BigIpExecutionContext, ContextMeasurement};
 

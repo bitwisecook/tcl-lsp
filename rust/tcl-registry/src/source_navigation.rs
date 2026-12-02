@@ -458,43 +458,6 @@ mod tests {
         );
     }
     #[test]
-    fn original_rule_operand_uses_actual_traits_options_and_cardinality() {
-        // Implementation contract: naming.consumer.original-rule-reference-candidates
-        // docs/design/analysis/name-resolution-proofs/original-rule-reference-candidates.md
-        let context = crate::model::ingress::static_context_for("f5-irules");
-        let select = |head, arguments: &[InvocationWord<'_>]| {
-            crate::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
-                Some(context.context()),
-                crate::InvocationWords::structured(InvocationWord::Literal(head), arguments),
-                tcl_dialect::model::InvocationRealm::RuleLoader,
-            )
-            .resolved()
-            .and_then(|selected| selected.authored_source_rule_procedure_operand())
-        };
-        assert_eq!(
-            select(
-                "call",
-                &[InvocationWord::Literal("Lib::one"), InvocationWord::Dynamic]
-            ),
-            Some(0)
-        );
-        assert_eq!(
-            select(
-                "call",
-                &[
-                    InvocationWord::Literal("-debug"),
-                    InvocationWord::Literal("Lib::one")
-                ]
-            ),
-            Some(1)
-        );
-        assert_eq!(select("call", &[InvocationWord::Expanded]), None);
-        assert_eq!(select("call", &[]), None);
-        assert_eq!(select("puts", &[InvocationWord::Literal("Lib::one")]), None);
-    }
-
-    #[test]
     fn original_package_registration_ordinals_keep_query_and_expansion_distinct() {
         let context = crate::model::ingress::static_context_for("tcl8.6");
         let select = |arguments: &[InvocationWord<'_>]| {
