@@ -35,7 +35,7 @@
  */
 
 import { Range, Uri, workspace, WorkspaceEdit } from "vscode";
-import type { Disposable, Location, LocationLink } from "vscode";
+import type { Disposable, Location, LocationLink, TextEdit } from "vscode";
 import type { BaseLanguageClient, LanguageClientOptions } from "vscode-languageclient";
 import type { DiffDiagnosticsSuppressor } from "./diffAnalysis";
 import { TCL_LANGUAGE_IDS } from "./languageIds";
@@ -287,12 +287,17 @@ export const DESKTOP_DOCUMENT_SCHEMES = ["file", "untitled"] as const;
  * hover, but drops their diagnostics, and navigation from the workspace never
  * lands in them. `file` and `untitled` are the workspace itself and are ignored
  * here, so a mistyped entry cannot silence the real files' diagnostics.
+ * Schemes are case-insensitive and VS Code spells them in lower case, so the
+ * entries are lower-cased to match.
  */
 function viewOnlySchemes(): string[] {
   const configured = workspace.getConfiguration("tclLsp").get<unknown>("viewOnlySchemes", []);
   const desktop: readonly string[] = DESKTOP_DOCUMENT_SCHEMES;
   return Array.isArray(configured)
-    ? configured.filter((s): s is string => typeof s === "string" && !desktop.includes(s))
+    ? configured
+        .filter((s): s is string => typeof s === "string")
+        .map((s) => s.toLowerCase())
+        .filter((s) => !desktop.includes(s))
     : [];
 }
 
@@ -302,8 +307,8 @@ function viewOnlySchemes(): string[] {
  * The server indexes every open document, so an open view duplicates each
  * proc of its working-tree file in cross-document answers. Navigation keeps
  * results inside the view the request came from and drops the other views.
- * ponytail: client-side filter; the root fix is the server not indexing these
- * schemes, which needs its publication state machine to learn about them.
+ * This is a client-side filter: the server still indexes open views, so its
+ * own counts (the code-lens reference count) include them.
  */
 function isForeignView(uri: Uri, origin: Uri | undefined, schemes: readonly string[]) {
   return schemes.includes(uri.scheme) && uri.toString() !== origin?.toString();
@@ -328,20 +333,20 @@ export function dropForeignViews<R extends NavigationTarget | NavigationTarget[]
   return foreign(result as NavigationTarget) ? undefined : result;
 }
 
-/** Drop rename edits aimed at foreign views, which are read-only anyway. */
+/**
+ * Drop rename edits aimed at foreign views, which are read-only anyway. The
+ * edit is changed in place so its file operations and metadata survive.
+ * `set(uri, [])` appends nothing; only a missing edit list removes the URI's
+ * text edits, which the typings do not admit.
+ */
 function dropForeignEdits(edit: WorkspaceEdit | null | undefined, origin: Uri) {
   const schemes = viewOnlySchemes();
-  const entries = edit?.entries() ?? [];
-  if (!edit || !entries.some(([uri]) => isForeignView(uri, origin, schemes))) {
-    return edit;
-  }
-  const kept = new WorkspaceEdit();
-  for (const [uri, edits] of entries) {
-    if (!isForeignView(uri, origin, schemes)) {
-      kept.set(uri, edits);
+  for (const [uri] of edit?.entries() ?? []) {
+    if (isForeignView(uri, origin, schemes)) {
+      edit?.set(uri, undefined as unknown as TextEdit[]);
     }
   }
-  return kept;
+  return edit;
 }
 
 /**
