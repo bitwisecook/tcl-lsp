@@ -39,6 +39,6 @@ This is a Rust implementation contract; no native or appliance observation for t
 - Keeps lambda-body and command-substitution positions distinct and does not treat a decoded quoted body value as original inner command geometry. [`original_command_cursor_keeps_lambda_and_substitution_extents_separate`](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor.rs#L210)
 
 - [rust/tcl-lsp-core/src/refactor/inline_proc.rs](../../../../rust/tcl-lsp-core/src/refactor/inline_proc.rs), `original_inline_body`: Select genuine current original procedure/body regions through supplied Logical source context; body source alone cannot certify Native frame or rewrite permission.
-- A nested call in a selected alias body is rewritten, while the apparent call in data passed to a shadowed command produces no action. Private selected-command span and frame-region assertions were removed. [`logical_inline_selects_nested_source_calls_and_ignores_lambda_arguments`](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor.rs#L2606)
+- A nested call in a selected alias body is rewritten, while the apparent call in data passed to a shadowed command produces no action. Private selected-command span and frame-region assertions were removed. [`logical_inline_selects_nested_source_calls_and_ignores_lambda_arguments`](../../../../rust/tcl-lsp-core-it/tests/core_units/refactor/inline_proc_original_boundaries.rs#L51)
 
 These source bindings establish no executed assertion result; exact software outcomes belong to the independently pinned Rust validation receipts.

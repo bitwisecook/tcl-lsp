@@ -25,7 +25,6 @@
 //! - `cfg`
 //! - `compiler_checks`
 //! - `dataflow_graph`
-//! - `declared_frame_effects`
 //! - `def_use`
 //! - `dynamic_names`
 //! - `executable_ir`
@@ -53,7 +52,6 @@ mod compiler_checks_list_element_shimmer_controls;
 mod compiler_checks_payload_contract_tests;
 mod compiler_checks_retained_taint_sink_source_tests;
 mod dataflow_graph;
-mod declared_frame_effects;
 mod def_use;
 mod dynamic_names;
 mod executable_ir;
