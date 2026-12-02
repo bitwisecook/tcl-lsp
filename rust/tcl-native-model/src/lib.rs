@@ -24,7 +24,11 @@
 
 #![deny(missing_docs)]
 
+pub mod arity;
+pub mod hooks;
+pub mod intrinsic;
 pub mod invocation_dialect;
+pub mod semantic_operation;
 pub use invocation_dialect::{
     CompletionOptionsPolicy, EnsembleImplementationFamily, ExpressionQuoteControl,
     InvocationDialect, LogicalExpressionParseProvider, LogicalExpressionQuoteProvider,

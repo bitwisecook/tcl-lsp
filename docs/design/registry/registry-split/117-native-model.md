@@ -387,11 +387,15 @@ engines name most (`native_procedure`, `native_package`,
 2. *Core re-exports.* A moved module stays reachable at its core path, through `pub use tcl_native_model::native_x;` or a split core half's glob. The surface crates and the compiler are therefore unchanged while item 264 lands. Repointing them, and dropping the re-exports, follows item 264.
 3. *Readers of core types stay as core extension traits:* `NativeVwaitDialect::source_roles`, `NativeClassFactoryGrammar`, `NativeProcedureDefinitionGrammar`, `NativeIncrementAmountEmbedding` and `NativeStockListCompletion`.
 4. *Spec readers through the crate root.* The engines reach the installed-spec readers that stay in the core (Jim info's member table, `info_oo_subcommands`, the `fconfigure` and `exec` option resolvers) through the crate root until item 291, as they already reached `JimTryDialect`.
-5. *`NativeCompilationSpec`, `NativeCompilationGrammar` and `NativeCompilationSelection` stay in the core.* They name `SemanticOperationId` and `Arity`, so moving them means moving those types (and `IntrinsicId` and the typed hook IDs) below the core. That is an owner decision; [the handover](../../../work/name-handling/handover/117a/README.md#decision-needed-semanticoperationid-and-arity) sets out both options. The remaining 103 engine lines are the recipes that read these types, plus `native_expression_program`, which reads `mathfunc`.
+5. *`NativeCompilationSpec`, `NativeCompilationGrammar` and `NativeCompilationSelection` stayed in the core in this part.* They name `SemanticOperationId` and `Arity`, so moving them means moving those types (and `IntrinsicId` and the typed hook IDs) below the core. That is an owner decision; [the handover](../../../work/name-handling/handover/117a/README.md#decision-needed-semanticoperationid-and-arity) sets out both options. The remaining 103 engine lines are the recipes that read these types, plus `native_expression_program`, which reads `mathfunc`.
 
 **Tests.** No test was deleted. Unit tests moved with their modules: the model runs 181 and the registry lib 780. Tests that read core types stayed in the core halves. `tcl-vm-it` fails the same 56 tests at base and at head.
 
 **Open.** The first done-when check is not met: 103 lines remain. The handover lists them by blocker.
+
+## Owner decision: the vocabulary moves down (2 December 2026)
+
+`SemanticOperationId`, `IntrinsicId` (with `IntrinsicFamily` and `intrinsic_table_hash`), `Arity` and `ArityCount`, and the typed hook IDs `LoweringHookId`, `CodegenHookId` and `InlineCodegenHookId` move into `tcl-native-model`, as its `semantic_operation`, `intrinsic`, `arity` and `hooks` modules. `tcl-registry` re-exports each at its old path (`crate::hooks`, `crate::intrinsic`, `crate::semantic_operation`, `crate::arity` and the crate root), so specs, surface crates and the compiler are unchanged. `ArityWindow` stays in the core, because it names `Lifecycle`, and so do `AnalyserHookId` and `ReturnTypeHookId`, which the engines never read. `AGENTS.md`'s registry rule names the new owner and the re-export. This answers the handover's open choice with its option 1, and unblocks moving the three compile types.
 
 ## Risks
 
