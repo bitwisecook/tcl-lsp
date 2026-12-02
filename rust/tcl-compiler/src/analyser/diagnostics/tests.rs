@@ -5585,6 +5585,14 @@ fn w220_counts_caller_frame_reads_through_upvar() {
 }
 
 #[test]
+fn w220_keeps_local_read_after_same_named_namespace_write() {
+    let src = "namespace eval ns {variable n 0; proc inc {} {variable n; incr n}}\n\
+               proc q {} {set n 1; ns::inc; return $n}\n\
+               puts [q]";
+    assert!(!has_code(src, "tcl8.6", "W220"));
+}
+
+#[test]
 fn w220_scalar_overwrite_still_fires_via_analyse() {
     // Regression guard for the element-granular scope of the suppression:
     // a genuine *scalar* overwrite must still fire W220 with the place
