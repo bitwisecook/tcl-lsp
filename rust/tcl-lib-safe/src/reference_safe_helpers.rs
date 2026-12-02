@@ -22,8 +22,8 @@
 //! interpreter. The runtime does not embed Safe Base, so these helpers have
 //! no runtime backing; unknown effects remain conservative.
 
-use tcl_registry::prelude::*;
 use tcl_dialect::model::{Family, SpecSurface};
+use tcl_registry::prelude::*;
 
 const TCL84_85: &[SpecSurface] = &[SpecSurface::core_in(Family::Tcl, &[("8.4", Some("8.6"))])];
 const TCL85_86: &[SpecSurface] = &[SpecSurface::core_in(Family::Tcl, &[("8.5", Some("9.0"))])];
