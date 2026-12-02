@@ -68,7 +68,7 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P57 has 10 installed effective-semantics candidates; preserve cache assertions and cross-surface controls pending instrumentation review.
 - R264-P58 has 8 installed selected-script-timing candidates; preserve Tcl/Jim contexts and callback controls.
 - R264-P59 has 9 installed native-registration candidates; the private cache case remains separate and 117a ownership is unverified.
-- R264-P60 has 8 shipped catalogue SslicTcl pack candidates; retain the profile comparison fixture.
+- R264-G35 supersedes the eight SslicTcl P60 catalogue candidates and the one P467 grammar case. Two installed registry profile checks stay in registry-it. Six authored cases have proposed direct fixtures through the public surface descriptor export or a local registry constructed from only that surface. The mixed grammar projection stays held until its authored and registry assertions can be separated while preserving their agreement. Counts are 2 a, 5 b and 2 b?. The future fixture and grammar exports still require verification.
 - R264-P61 has 4 installed Tcl namespace descriptor candidates; uniqueness and cross-crate parity cases remain separate.
 - R264-P62 has 7 installed Tcl string descriptor/fold candidates; preserve Jim/release controls and verify fixture portability.
 - R264-P63 has 9 no-install environment-ingress candidates using compiled data.
@@ -483,9 +483,9 @@ The G4 install audit found no current named-install macro calls: SHIPPED is the 
 
 Two package-require layout tests join G2: public descriptor callbacks preserve their fixed-input role, byte and refusal assertions, without installing a command store. The relocated fixture still needs compilation.
 
-R264-G14–G21 are separate installed surface packages: DES 1, lambda 1, unicode 1, control 3, struct-list 2, clay 1, ticklecharts 1 and thread 2. Each targets its corresponding `tcl-lib-…-it` harness, retains SHIPPED and the original explicit fixtures, and needs future exports and any narrower install verified. G5 adds four named Tk descriptor cases, retaining Tcl/Tk 9.1 context.
+R264-G14–G19 group nine installed surface tests: DES 1, lambda 1, unicode 1, control 3, struct-list 2 and clay 1. They retain SHIPPED and their explicit fixtures in the proposed library integration harnesses. See the P3 notes below for G20 (Ticklecharts) and G21 (Thread). G5 adds four named Tk descriptor cases, retaining Tcl/Tk 9.1 context.
 
-R264-G22–G25 are separate installed surface packages: report 3, textutil-adjust 1, textutil 1 and csv 1, each targeting its matching `tcl-lib-…-it` harness. G5 adds three Tk callback-role cases, G7 adds five iRules HTTP descriptor cases, and G21 adds one thread pool case. Preserve SHIPPED and original profile or descriptor-insertion fixtures; narrower closure and harness exports remain unverified.
+R264-G22–G25 are separate installed surface packages: report 3, textutil-adjust 1, textutil 1 and csv 1, each targeting its matching `tcl-lib-…-it` harness. G5 adds three Tk callback-role cases and G7 adds five iRules HTTP descriptor cases. Preserve SHIPPED and original profile or descriptor-insertion fixtures; narrower closure and harness exports remain unverified.
 
 R264-G7 includes five iRules taint descriptor cases; retain the SHIPPED fixture and explicit `load_irules()` with the existing query contexts. Generic prefix, surface-admission and colour-implication subjects remain separate.
 
@@ -557,11 +557,11 @@ R264-G1 includes three no-install value-transfer integration cases with detached
 
 R264-G1 adds four detached no-install value-transfer cases for cell writes, synthetic abstention precedence, unavailable facts and proved defaults. Preserve exact input/result controls; item-117b ownership remains separately recorded.
 
-R264-G32 groups two no-install argparse descriptor unit rewrite candidates. Preserve the package gate, global switch names and exact takes-value controls. The future `tcl-lib-argparse` export/fixture is unverified; a companion `tcl-lib-argparse-it` harness may host registry-reading cases without a surface-to-catalogue dev edge.
+R264-G32 groups two proposed no-install argparse descriptor rewrites in registry-it for P3. Use the extracted public descriptor export and preserve package, switch and takes-value assertions.
 
 R264-G1 adds two no-install format-transfer cases with detached literal inputs and compiled release profiles. Preserve exact output, decline and release-ambiguity controls; no interpreter witness is executed by these bodies. Item-117b ownership remains separately recorded.
 
-R264-G33 groups two direct BPF descriptor unit candidates. Preserve the named BPF roster, surface tags and typed lowering-descriptor assertions; verify the full constructor chain and future `tcl-lib-bpf` export. The separate `when` hook cross-surface case stays outside. A companion integration harness remains a future target for installed reads.
+P2 superseded G33. Six BPF cases landed in registry-it, including three direct descriptor tests and three tests with shipped lookup or selection fixtures. The per-test ledger records their landed locations and historical evidence.
 
 R264-G1 adds two no-install handler-chain cases with public detached links and compiled numeral grammar. Preserve first-match, fallthrough, completion-code and release controls; no interpreter is launched. Item-117b ownership remains separately recorded.
 
@@ -572,3 +572,7 @@ R264-G3 includes four generic provider-relation cases. Preserve SHIPPED, the ins
 R264-G34 groups two installed Jim descriptor candidates in a proposed `tcl-dialect-jim-it` harness. Preserve SHIPPED, Jim arithmetic arities, package inventory and list/names controls. The narrower closure and extracted public fixture remain unverified; compiled InvocationDialect metadata does not itself require installation.
 
 Two G4 TclOO info tests preserve release-filtered object/class subcommand names and resolver choices in `tcl-dialect-tcl-it`. Both pass in the historical fallback-on run and directly report NOT_INSTALLED on isolated fallback-off reruns. Retain SHIPPED and release-specific context; a narrower installation and extracted public exports remain unverified. Pinned expected answers are not a live Tcl oracle.
+
+For P3, G21 groups three installed Thread invocation cases (3 a), and G36 groups two no-install Thread descriptor cases (1 a, 1 b). The existing registry-it harness is the proposed interim home, following P2 for a surface crate with no test target. Keep the installed fixture and Thread insertion for G21 until a narrower fixture is verified. G36 uses the public descriptor export, with the send layout rewrite observing roles, context, prefix and refusal.
+
+For P3, G20 proposes moving the Ticklecharts chart factory and method test to registry-it with a local registry constructed from the exported Ticklecharts surface (one b). Keep positive and negative public query assertions unchanged. The earlier installed setup is the fallback if local fixture parity is unproven.
