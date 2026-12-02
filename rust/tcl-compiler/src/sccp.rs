@@ -6169,6 +6169,14 @@ mod tests {
         assert_eq!(values.get(&(x, 2)), Some(&LatticeValue::Overdefined));
     }
 
+    #[test]
+    fn a_callees_namespace_eval_can_change_a_global_branch() {
+        let cu = cu(
+            "set done 0\nproc p {} {namespace eval :: {set done 1}}\np\nif {$done eq 0} {puts zero} else {puts changed}",
+        );
+        assert!(cu.top_level.sccp.constant_branches.is_empty());
+    }
+
     /// A call to a command the module cannot see may create or destroy a plain
     /// top-level name as it may a `::` one, and a procedure's local through
     /// `upvar 1`, so `[info exists]` after it decides nothing; a call the

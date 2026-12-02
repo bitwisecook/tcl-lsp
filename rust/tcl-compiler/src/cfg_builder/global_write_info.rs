@@ -442,6 +442,14 @@ fn collect_global_frame_effects_in_frame(
                 let execution_namespace = ExecutionNamespace::exact(namespace);
                 for invocation in aliases.resolve_statement(stmt, registry, namespace) {
                     use crate::command_binding::{ResolvedFrameBody, ResolvedFrameBodySelection};
+                    use tcl_registry::{SemanticOperationId, hooks::LoweringHookId};
+
+                    // Namespace bodies execute outside the procedure's variable frame.
+                    if invocation.facts.operation
+                        == SemanticOperationId::StructuredLowering(LoweringHookId::NamespaceEval)
+                    {
+                        info.opaque_global_frame = true;
+                    }
                     let body =
                         invocation.resolved_frame_body(registry, aliases, &execution_namespace);
                     let selected_global = |selection| match selection {
