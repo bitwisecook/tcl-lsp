@@ -38,29 +38,8 @@ fn field_keys_are_unique_and_documented() {
 }
 
 #[test]
-fn every_nested_property_names_the_form_row_it_is_edited_in() {
-    for nested in NESTED_FIELDS {
-        assert!(
-            command_field(nested.field).is_some() || subcommand_field(nested.field).is_some(),
-            "{} is edited under {}, which is not a spec field",
-            nested.key,
-            nested.field
-        );
-        assert_eq!(
-            to_json()["nestedFields"]
-                .as_array()
-                .and_then(|rows| rows.iter().find(|row| row["key"] == nested.key))
-                .map(|row| row["field"].clone()),
-            Some(json!(nested.field)),
-            "{} must carry its owning row on the wire",
-            nested.key
-        );
-    }
-}
-
-#[test]
 fn every_named_catalogue_exists() {
-    let cats = catalogues();
+    let cats = super::catalogue_values(json!([]));
     let cats = cats.as_object().expect("catalogues is an object");
     for list in [COMMAND_FIELDS, SUBCOMMAND_FIELDS] {
         for field in list {
@@ -76,29 +55,4 @@ fn every_named_catalogue_exists() {
             }
         }
     }
-}
-
-#[test]
-fn schema_json_carries_both_tables() {
-    let schema = to_json();
-    assert_eq!(
-        schema["command"].as_array().map(Vec::len),
-        Some(COMMAND_FIELDS.len())
-    );
-    assert_eq!(
-        schema["subcommand"].as_array().map(Vec::len),
-        Some(SUBCOMMAND_FIELDS.len())
-    );
-    assert_eq!(schema["command"][0]["key"], "name");
-    assert_eq!(
-        schema["nestedFields"].as_array().map(Vec::len),
-        Some(NESTED_FIELDS.len())
-    );
-    assert_eq!(schema["nestedFields"][0]["key"], "taints_var_write");
-    assert!(schema["nestedFields"][0]["help"].as_str().is_some());
-    assert!(
-        schema["nestedFields"][0]["example"]["code"]
-            .as_str()
-            .is_some()
-    );
 }

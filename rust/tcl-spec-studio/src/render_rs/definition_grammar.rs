@@ -185,7 +185,7 @@ fn shipped_grammar_constant(name: &str) -> String {
 /// `'static` exactly as the shipped grammars' constants are.
 pub(super) fn definition_body_expr(value: &Value, indent: &str) -> Option<String> {
     if let Some(name) = value.as_str() {
-        tcl_spectcl::SHIPPED_DEFINITION_BODIES
+        tcl_spectcl::shipped_definition_bodies()
             .iter()
             .any(|(shipped, _)| *shipped == name)
             .then_some(())?;

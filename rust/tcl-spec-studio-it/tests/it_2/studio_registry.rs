@@ -367,3 +367,52 @@ fn pack_formatting_uses_the_shared_spectcl_profile() {
         "speclib demo 1 {\n    command foo {\n        synopsis {foo value}\n        arity 1\n    }\n}\n"
     );
 }
+
+#[test]
+fn every_nested_property_names_the_form_row_it_is_edited_in() {
+    crate::install_surfaces();
+    for nested in schema::NESTED_FIELDS {
+        assert!(
+            schema::command_field(nested.field).is_some()
+                || schema::subcommand_field(nested.field).is_some(),
+            "{} is edited under {}, which is not a spec field",
+            nested.key,
+            nested.field
+        );
+        assert_eq!(
+            schema::to_json()["nestedFields"]
+                .as_array()
+                .and_then(|rows| rows.iter().find(|row| row["key"] == nested.key))
+                .map(|row| row["field"].clone()),
+            Some(json!(nested.field)),
+            "{} must carry its owning row on the wire",
+            nested.key
+        );
+    }
+}
+
+#[test]
+fn schema_json_carries_both_tables() {
+    crate::install_surfaces();
+    let schema = schema::to_json();
+    assert_eq!(
+        schema["command"].as_array().map(Vec::len),
+        Some(schema::COMMAND_FIELDS.len())
+    );
+    assert_eq!(
+        schema["subcommand"].as_array().map(Vec::len),
+        Some(schema::SUBCOMMAND_FIELDS.len())
+    );
+    assert_eq!(schema["command"][0]["key"], "name");
+    assert_eq!(
+        schema["nestedFields"].as_array().map(Vec::len),
+        Some(schema::NESTED_FIELDS.len())
+    );
+    assert_eq!(schema["nestedFields"][0]["key"], "taints_var_write");
+    assert!(schema["nestedFields"][0]["help"].as_str().is_some());
+    assert!(
+        schema["nestedFields"][0]["example"]["code"]
+            .as_str()
+            .is_some()
+    );
+}

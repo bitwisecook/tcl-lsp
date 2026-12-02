@@ -160,6 +160,9 @@ pub struct HookTable {
     pub evaluate: &'static [(&'static str, EvalRoute)],
     /// `facts -native ID`: checked, not stored, so only the ids are kept.
     pub facts: &'static [(&'static str, ())],
+    /// `definition_body NAME`: the definer grammars a pack may name instead
+    /// of spelling one out, by the name it writes (`tcloo`, `snit`, `itcl`).
+    pub definition_body: &'static [(&'static str, &'static DefinitionBodyGrammar)],
     /// The clause grammar the native `try` compiler
     /// ([`NativeCompilationGrammar::Try`]) walks.
     ///
@@ -192,6 +195,7 @@ impl HookTable {
         semantics: &[],
         evaluate: &[],
         facts: &[],
+        definition_body: &[],
         try_clauses: None,
         conditional: None,
         static_display: None,
