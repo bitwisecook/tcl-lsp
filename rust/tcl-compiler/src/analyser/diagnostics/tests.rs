@@ -200,6 +200,11 @@ fn w121_flags_noncontiguous_subnet_mask() {
 }
 
 #[test]
+fn nested_welded_brace_reports_e204() {
+    assert!(has_code("puts [list {a b}c]\n", "tcl8.6", "E204"));
+}
+
+#[test]
 fn subnet_mask_helpers() {
     assert!(is_valid_subnet_mask(255, 255, 255, 0));
     assert!(is_valid_subnet_mask(0, 0, 0, 0));
