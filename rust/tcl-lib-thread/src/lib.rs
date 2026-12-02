@@ -22,18 +22,18 @@
 //! The catalogue is available to spec consumers; selecting and installing a
 //! package profile remains independent of these command declarations.
 
-use crate::evaluation_context::{
+use tcl_dialect::model::SpecSurface;
+use tcl_registry::evaluation_context::{
     EvaluationContext, EvaluationContextSpec, EvaluationFrame, RoleEvaluationContext,
 };
-use crate::hover::{HoverSnippet, OptionSpec, OptionValue, ScriptTiming};
-use crate::world_effect::{
+use tcl_registry::hover::{HoverSnippet, OptionSpec, OptionValue, ScriptTiming};
+use tcl_registry::world_effect::{
     EffectAccessMode, StaticEffectAccess, StaticEffectFootprint, StaticInterpreterScope,
     StaticNamespaceScope, StaticSubjectScope, WorldEffectDescriptor, WorldStateDomain,
 };
-use crate::{
+use tcl_registry::{
     ArgRole, Arity, BodyInterpreter, BodyKind, CommandSpec, InvocationArguments, RuntimeBacking,
 };
-use tcl_dialect::model::SpecSurface;
 
 const SPEC_SURFACE: &[SpecSurface] = SpecSurface::ALL_TCL;
 const NEW_THREAD_CONTEXT: EvaluationContext = EvaluationContext {
@@ -100,7 +100,7 @@ fn send_layout(arguments: InvocationArguments<'_>) -> Option<SendLayout> {
 
 fn send_roles(
     arguments: InvocationArguments<'_>,
-    _: crate::resolved_invocation::InvocationOptions<'_, '_>,
+    _: tcl_registry::resolved_invocation::InvocationOptions<'_, '_>,
 ) -> Option<Vec<(u8, ArgRole)>> {
     let layout = send_layout(arguments)?;
     let mut roles = vec![(u8::try_from(layout.body).ok()?, ArgRole::Body)];
@@ -169,8 +169,8 @@ fn send_timing(arguments: InvocationArguments<'_>) -> Vec<(u8, ScriptTiming)> {
 }
 
 fn send_prefixes(
-    arguments: crate::invocation_words::CommandPrefixArguments<'_>,
-) -> Vec<(u8, crate::arg_role::AppendedArity)> {
+    arguments: tcl_registry::invocation_words::CommandPrefixArguments<'_>,
+) -> Vec<(u8, tcl_registry::arg_role::AppendedArity)> {
     let Some(layout) = send_layout(arguments.words()) else {
         return vec![];
     };
@@ -180,14 +180,14 @@ fn send_prefixes(
     layout
         .result
         .and_then(|index| u8::try_from(index).ok())
-        .map(|index| (index, crate::arg_role::AppendedArity::Exactly(1)))
+        .map(|index| (index, tcl_registry::arg_role::AppendedArity::Exactly(1)))
         .into_iter()
         .collect()
 }
 
 fn create_roles(
     arguments: InvocationArguments<'_>,
-    _: crate::resolved_invocation::InvocationOptions<'_, '_>,
+    _: tcl_registry::resolved_invocation::InvocationOptions<'_, '_>,
 ) -> Option<Vec<(u8, ArgRole)>> {
     create_body_roles(arguments)
 }
@@ -257,8 +257,8 @@ fn send_spec() -> CommandSpec {
             &["thread::send ?-async? ?-head? id script ?varname?"],
             "Thread 3.0.4 threadCmd.c",
         )),
-        semantics: crate::value_transfer::SemanticsDeclaration::Declared(
-            &crate::value_transfer::builtins::THREAD_RESULT,
+        semantics: tcl_registry::value_transfer::SemanticsDeclaration::Declared(
+            &tcl_registry::value_transfer::builtins::THREAD_RESULT,
         ),
         ..CommandSpec::DEFAULT
     }
@@ -324,7 +324,7 @@ fn shared_spec(
             }],
             ..EvaluationContextSpec::EMPTY
         }),
-        world_effects: crate::knowledge::Knowledge::Partial(WorldEffectDescriptor {
+        world_effects: tcl_registry::knowledge::Knowledge::Partial(WorldEffectDescriptor {
             static_footprint: StaticEffectFootprint {
                 accesses: if reads_only {
                     SHARED_READ
@@ -341,11 +341,11 @@ fn shared_spec(
             "Thread 3.0.4 threadSvCmd.c",
         )),
         semantics: if output_variable {
-            crate::value_transfer::SemanticsDeclaration::Declared(
-                &crate::value_transfer::builtins::THREAD_RESULT,
+            tcl_registry::value_transfer::SemanticsDeclaration::Declared(
+                &tcl_registry::value_transfer::builtins::THREAD_RESULT,
             )
         } else {
-            crate::value_transfer::SemanticsDeclaration::Inherited
+            tcl_registry::value_transfer::SemanticsDeclaration::Inherited
         },
         ..CommandSpec::DEFAULT
     }
@@ -407,7 +407,7 @@ fn pool_create_spec() -> CommandSpec {
 
 fn pool_post_roles(
     arguments: InvocationArguments<'_>,
-    _: crate::resolved_invocation::InvocationOptions<'_, '_>,
+    _: tcl_registry::resolved_invocation::InvocationOptions<'_, '_>,
 ) -> Option<Vec<(u8, ArgRole)>> {
     pool_post_body_roles(arguments)
 }
@@ -793,29 +793,25 @@ pub fn thread_command_specs() -> Vec<CommandSpec> {
     .into_iter()
     .chain(PLAIN_COMMANDS.iter().map(plain_spec))
     .map(|mut spec| {
-        spec.traits |= crate::Traits::THREAD_PRIMITIVE;
+        spec.traits |= tcl_registry::Traits::THREAD_PRIMITIVE;
         spec
     })
     .collect()
 }
-
-#[cfg(test)]
-mod tests;
-
 // Outside the W002 universe today, pending the owner's decision (design
 // open question 1).
 /// The `thread` command surface.
-pub static SURFACE: crate::Surface = crate::Surface {
+pub static SURFACE: tcl_registry::Surface = tcl_registry::Surface {
     id: "thread",
     label: "Thread",
     blurb: "Thread script-entry and shared-store contracts.",
-    source_dir: "rust/tcl-registry/src/commands/thread",
-    specs: crate::SpecSource::Built(thread_command_specs),
-    placement: crate::Placement::Base,
+    source_dir: "rust/tcl-lib-thread/src",
+    specs: tcl_registry::SpecSource::Built(thread_command_specs),
+    placement: tcl_registry::Placement::Base,
     views: &[],
-    hooks: &crate::HookTable::EMPTY,
+    hooks: &tcl_registry::HookTable::EMPTY,
     document_grammar: None,
     in_universe: false,
     on_install: None,
-    cell: crate::SpecCell::new(),
+    cell: tcl_registry::SpecCell::new(),
 };

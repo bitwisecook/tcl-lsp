@@ -16,10 +16,19 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::*;
-use crate::{CommandRegistry, InterpreterScope, InvocationWord, InvocationWords};
+//! The Thread surface: its script-entry and shared-store contracts through
+//! the public registry API, with its specs added to the shipped registry.
+
+use tcl_lib_thread::thread_command_specs;
+use tcl_registry::evaluation_context::EvaluationFrame;
+use tcl_registry::prelude::*;
+use tcl_registry::{
+    BodyInterpreter, CommandRegistry, InterpreterScope, InvocationArguments, InvocationWord,
+    InvocationWords, ScriptTiming,
+};
 
 fn registry() -> CommandRegistry {
+    crate::install_surfaces();
     let mut registry = CommandRegistry::build_default();
     for spec in thread_command_specs() {
         registry.insert(spec);
@@ -143,31 +152,42 @@ fn pool_callbacks_and_jobs_are_foreign_without_guessing_a_worker() {
     assert_eq!(context.interpreter, InterpreterScope::Any);
 }
 
+/// Where `thread::send` puts its thread, body and result words, read from
+/// the public argument contexts: the body's interpreter names the thread
+/// word, and the result word is a variable or, after `-command`, a prefix.
 #[test]
 fn send_option_layout_matches_source_bound_and_ignored_trailing_words() {
-    let extra = send_layout(InvocationArguments::literals(&[
-        "tid1", "body", "reply", "ignored", "ignored",
-    ]))
-    .unwrap();
-    assert_eq!(extra.body, 1);
-    assert_eq!(extra.result, Some(2));
-    let combined = send_layout(InvocationArguments::literals(&[
-        "-async", "-head", "tid1", "body", "reply",
-    ]))
-    .unwrap();
-    assert_eq!(combined.thread, 2);
-    assert_eq!(combined.body, 3);
-    assert!(combined.asynchronous);
-    let callback = send_layout(InvocationArguments::literals(&[
-        "-command", "-head", "tid1", "body", "prefix",
-    ]))
-    .unwrap();
-    assert!(callback.callback);
-    assert_eq!(callback.result, Some(4));
-    assert!(
-        send_layout(InvocationArguments::literals(&[
-            "-async", "-head", "-command", "tid1", "body", "prefix"
-        ]))
-        .is_none()
+    let registry = registry();
+    let layout = |words: &[&str]| {
+        let invocation = registry.resolve_invocation("thread::send", words, None)?;
+        let contexts = invocation.argument_evaluation_contexts()?;
+        let body = contexts
+            .iter()
+            .find(|context| context.role == ArgRole::Body)?;
+        let BodyInterpreter::ThreadArgument(thread) = body.context?.interpreter else {
+            return None;
+        };
+        let result = contexts
+            .iter()
+            .find(|context| matches!(context.role, ArgRole::VarWrite | ArgRole::CommandPrefix))
+            .map(|context| (context.argument, context.role));
+        let deferred = body.context?.timing == ScriptTiming::Deferred;
+        Some((usize::from(thread), body.argument, result, deferred))
+    };
+    assert_eq!(
+        layout(&["tid1", "body", "reply", "ignored", "ignored"]),
+        Some((0, 1, Some((2, ArgRole::VarWrite)), false))
+    );
+    assert_eq!(
+        layout(&["-async", "-head", "tid1", "body", "reply"]),
+        Some((2, 3, Some((4, ArgRole::VarWrite)), true))
+    );
+    assert_eq!(
+        layout(&["-command", "-head", "tid1", "body", "prefix"]),
+        Some((2, 3, Some((4, ArgRole::CommandPrefix)), true))
+    );
+    assert_eq!(
+        layout(&["-async", "-head", "-command", "tid1", "body", "prefix"]),
+        None
     );
 }

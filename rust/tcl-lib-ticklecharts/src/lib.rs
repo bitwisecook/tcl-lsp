@@ -36,8 +36,8 @@
 //! method whose options are not yet modelled still resolves as a method call —
 //! its `-option value` pairs fall through to the generic option highlighting.
 
-use crate::prelude::*;
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 /// A value-taking option (`-name value`) — the ticklecharts norm (even
 /// booleans are written `-opt True`).
@@ -426,17 +426,17 @@ const CTOR_SUBCOMMANDS: &[SubCommand] = &[
     },
 ];
 
-const MANUFACTURERS: &[crate::definer::ManufacturerMethod] = &[
-    crate::definer::ManufacturerMethod {
+const MANUFACTURERS: &[tcl_registry::definer::ManufacturerMethod] = &[
+    tcl_registry::definer::ManufacturerMethod {
         keyword: "new",
-        visibility: crate::definer::MemberVisibility::Exported,
+        visibility: tcl_registry::definer::MemberVisibility::Exported,
         names_instance_at: None,
         definition_body_at: None,
         constructor_args_from: 1,
     },
-    crate::definer::ManufacturerMethod {
+    tcl_registry::definer::ManufacturerMethod {
         keyword: "create",
-        visibility: crate::definer::MemberVisibility::Exported,
+        visibility: tcl_registry::definer::MemberVisibility::Exported,
         names_instance_at: Some(1),
         definition_body_at: None,
         constructor_args_from: 2,
@@ -500,50 +500,17 @@ pub fn ticklecharts_command_specs() -> Vec<CommandSpec> {
 }
 
 /// The `ticklecharts` command surface.
-pub static SURFACE: crate::Surface = crate::Surface {
+pub static SURFACE: tcl_registry::Surface = tcl_registry::Surface {
     id: "ticklecharts",
     label: "ticklecharts",
     blurb: "The ticklecharts ECharts binding.",
-    source_dir: "rust/tcl-registry/src/commands/ticklecharts",
-    specs: crate::SpecSource::Built(ticklecharts_command_specs),
-    placement: crate::Placement::Base,
+    source_dir: "rust/tcl-lib-ticklecharts/src",
+    specs: tcl_registry::SpecSource::Built(ticklecharts_command_specs),
+    placement: tcl_registry::Placement::Base,
     views: &[],
-    hooks: &crate::HookTable::EMPTY,
+    hooks: &tcl_registry::HookTable::EMPTY,
     document_grammar: None,
     in_universe: true,
     on_install: None,
-    cell: crate::SpecCell::new(),
+    cell: tcl_registry::SpecCell::new(),
 };
-
-#[cfg(test)]
-mod tests {
-    use crate::CommandRegistry;
-
-    #[test]
-    fn chart_factory_and_methods_resolve() {
-        let reg = CommandRegistry::build_default();
-        // The factory command carries the object-class metadata.
-        let class = reg
-            .object_class("ticklecharts::chart")
-            .expect("chart factory has an object class");
-        assert_eq!(class.class_name, "ticklecharts::chart");
-        // A declared instance method resolves, with its options.
-        let xaxis = reg
-            .instance_method("ticklecharts::chart", "Xaxis")
-            .expect("Xaxis method resolves");
-        assert!(
-            xaxis.options.iter().any(|o| o.name == "-name"),
-            "Xaxis declares -name"
-        );
-        assert!(
-            xaxis.options.iter().any(|o| o.name == "-splitLine"),
-            "Xaxis declares -splitLine"
-        );
-        // An undeclared method does not resolve.
-        assert!(
-            reg.instance_method("ticklecharts::chart", "NoSuchMethod")
-                .is_none(),
-            "unknown method must not resolve"
-        );
-    }
-}

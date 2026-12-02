@@ -118,7 +118,7 @@ mod builtin_shadow {
         // TP (repro, argparse.tcl:17's exact shape): defining the
         // `argparse` package's own entry point must not warn that it
         // shadows a built-in — `argparse` is required_package-gated
-        // (rust/tcl-registry/src/commands/argparse/command.rs), not a core
+        // (rust/tcl-lib-argparse/src/command.rs), not a core
         // command.
         assert!(!fires("proc ::argparse {args} {}", D, "W113"));
         // A tcllib package command name hits the same gate.

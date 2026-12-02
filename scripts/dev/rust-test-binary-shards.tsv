@@ -23,6 +23,9 @@
 @exclude	tcl-fuzz
 @exclude	tcl-engine-wasm
 @exclude	tcl-lib-bpf
+@exclude	tcl-lib-thread
+@exclude	tcl-lib-ticklecharts
+@exclude	tcl-lib-argparse
 @dedicated	tcl-lsp-core-it::conformance	test	tcl-lsp-core-it	conformance	.github/workflows/command-definitions.yml	scripts/dev/run-conformance.sh	conformance
 1	tcl-compiler	lib	tcl-compiler	tcl_compiler
 2	bigip-report-gen-rust	lib	bigip-report-gen-rust	bigip_report_gen_rust
@@ -220,6 +223,7 @@
 5	tcl-registry	lib	tcl-registry	tcl_registry
 5	tcl-registry-it::family_surface	test	tcl-registry-it	family_surface
 5	tcl-catalogue::install_contract	test	tcl-catalogue	install_contract
+5	tcl-catalogue::variable_writers	test	tcl-catalogue	variable_writers
 5	tcl-catalogue	lib	tcl-catalogue	tcl_catalogue
 5	tcl-registry-it	lib	tcl-registry-it	tcl_registry_it
 5	tcl-registry-it::it_5	test	tcl-registry-it	it_5
