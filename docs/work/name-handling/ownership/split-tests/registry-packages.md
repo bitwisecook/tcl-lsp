@@ -557,7 +557,7 @@ R264-G1 includes three no-install value-transfer integration cases with detached
 
 R264-G1 adds four detached no-install value-transfer cases for cell writes, synthetic abstention precedence, unavailable facts and proved defaults. Preserve exact input/result controls; item-117b ownership remains separately recorded.
 
-R264-G32 groups two proposed no-install argparse descriptor rewrites in registry-it for P3. Use the extracted public descriptor export and preserve package, switch and takes-value assertions.
+P3 landed G32 as two no-install argparse descriptor rewrites in registry-it. The installed caller-frame case is recorded separately.
 
 R264-G1 adds two no-install format-transfer cases with detached literal inputs and compiled release profiles. Preserve exact output, decline and release-ambiguity controls; no interpreter witness is executed by these bodies. Item-117b ownership remains separately recorded.
 
@@ -573,6 +573,8 @@ R264-G34 groups two installed Jim descriptor candidates in a proposed `tcl-diale
 
 Two G4 TclOO info tests preserve release-filtered object/class subcommand names and resolver choices in `tcl-dialect-tcl-it`. Both pass in the historical fallback-on run and directly report NOT_INSTALLED on isolated fallback-off reruns. Retain SHIPPED and release-specific context; a narrower installation and extracted public exports remain unverified. Pinned expected answers are not a live Tcl oracle.
 
-For P3, G21 groups three installed Thread invocation cases (3 a), and G36 groups two no-install Thread descriptor cases (1 a, 1 b). The existing registry-it harness is the proposed interim home, following P2 for a surface crate with no test target. Keep the installed fixture and Thread insertion for G21 until a narrower fixture is verified. G36 uses the public descriptor export, with the send layout rewrite observing roles, context, prefix and refusal.
+P3 landed the five Thread cases in registry-it. Four use SHIPPED and insertion of Thread descriptors, including the public send-layout rewrite. The shared-store test uses the public descriptor export without install.
 
-For P3, G20 proposes moving the Ticklecharts chart factory and method test to registry-it with a local registry constructed from the exported Ticklecharts surface (one b). Keep positive and negative public query assertions unchanged. The earlier installed setup is the fallback if local fixture parity is unproven.
+P3 landed G20 as a public Ticklecharts lookup test with SHIPPED. A registry constructed from only the exported Ticklecharts surface remains an unverified alternative.
+
+Five definer library tests use selected TclOO, Snit or Itcl grammar constants to observe public registry grammar behaviour. Plan no-install registry-it placement when the referenced surface grammar exports are available. Keep the current tests until then.
