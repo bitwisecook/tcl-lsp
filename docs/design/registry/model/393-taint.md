@@ -989,11 +989,12 @@ analyser has not applied it (*Bugs* 28):
 **There is no built-in HTML encoder** (D36, decided 2 December 2026). The
 same answer says `HTML::encode` does not exist on 21.1, and that
 `URI::encode_component` and `URI::escape` raise `invalid command name`. That
-run's virtual server had no HTML profile, but F5's own
-[HTML namespace page](https://clouddocs.f5.com/api/irules/HTML.html) (as the
-owner supplied it on 2 December 2026) lists only `HTML::comment`,
-`HTML::disable`, `HTML::enable`, `HTML::tag` and `HTML::tag attribute`: the
-profile does not add an encoder. The registry nevertheless rows
+run's virtual server had no HTML profile, but the `HTML::` namespace of
+21.1.0.1 build 0.0.26 has exactly four commands, `HTML::comment`,
+`HTML::disable`, `HTML::enable` and `HTML::tag` (`HTML::tag attribute` is a
+form of `HTML::tag`), according to the build's own extracted data, checked by the owner on 2 December 2026: TMM's command table (`irule-model-21.1.0.1-0.0.26/tmm-tclcmd.tsv`, where only these four have handler addresses), the command grammar (`irule-grammar-21.1.0.1-0.0.26/commands.txt`, lines 383–387) and the extracted man pages, none of which has `HTML::encode`. F5's
+[HTML namespace page](https://clouddocs.f5.com/api/irules/HTML.html) agrees.
+The profile does not add an encoder. The registry nevertheless rows
 `HTML::encode` and three lookalikes with empty sources (`htmlencode`,
 `html_encode`, `html_escape`), plus `URI::encode_component` and `URI::escape`,
 each as a sanitiser (*Bugs* 39).
@@ -1151,7 +1152,7 @@ request body is on stdin and the query and headers are in `env` (reasoning).
 - **[SpecTcl 3 chapter 2](../spectcl-3/02-grammar.md#taint)**: `colour-row` gains `lead`, `sink-flag` and `taint-flag` gain `-advisory`, `-sink` may repeat on a word, and `result` gains `-keeps LIST -from WORDREF` (393k–393m). (Applied 1 December 2026.)
 - **[SpecTcl 3 chapter 9](../spectcl-3/09-package-surfaces.md#taint)**: the fact is a triple with `shape`, and the sink row has an advisory code. (Applied 1 December 2026.)
 - **[callback-surface-inventory.md](../../contracts/callback-surface-inventory.md)**: every inventory row names its sink kind, and `callback-inventory --check` refuses a projected surface with no sink row (393o).
-- **The 21.1 answer** ([taint-getter-colours](../../../../evidence/bigip/questions/taint-getter-colours.md)): its "`HTML::encode` does not exist" holds although the virtual server had no HTML profile, because F5's HTML namespace documents no encoder (D36, decided 2 December 2026).
+- **The 21.1 answer** ([taint-getter-colours](../../../../evidence/bigip/questions/taint-getter-colours.md)): its "`HTML::encode` does not exist" holds although the virtual server had no HTML profile: 21.1's command table, grammar and man pages have no `HTML::encode` (D36, decided 2 December 2026).
 - **`compiler/taint-analysis.md`**: the clean-identity join is right for `colours` only; origin-free checks (W103, W300, W304) read `shape`.
 - **`tcl-registry/src/taint.rs:89-94`**: the exhaustiveness promise is wrong today (four copies are not matches); 393a makes it true for `CoreColour`.
 
@@ -1255,6 +1256,6 @@ shown, which ran under `f5-irules`):
 
 ## Review fixes (2 December 2026, D36)
 
-- **No built-in HTML encoder.** F5's HTML namespace documents no encoder and 21.1 refuses `HTML::encode`, so its row, three empty-sourced lookalikes, and `URI::encode_component` and `URI::escape` are removed; a literal `string map` of the five characters earns `html-escaped`, which does not imply `crlf-free` (bug 39).
+- **No built-in HTML encoder.** 21.1's TMM command table, command grammar and man pages have four `HTML::` commands and no encoder, F5's HTML page agrees, and 21.1 refuses `HTML::encode`, so its row, three empty-sourced lookalikes, and `URI::encode_component` and `URI::escape` are removed; a literal `string map` of the five characters earns `html-escaped`, which does not imply `crlf-free` (bug 39).
 - **Sanitisers cite their command.** A sanitiser row needs a source for the command itself.
 
