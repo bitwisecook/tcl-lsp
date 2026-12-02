@@ -551,18 +551,7 @@ fn const_bool(expr: &ExprNode) -> Option<bool> {
     let ExprNode::Literal { text, .. } = expr else {
         return None;
     };
-    let t = text.trim();
-    if let Ok(n) = t.parse::<i64>() {
-        return Some(n != 0);
-    }
-    if let Ok(f) = t.parse::<f64>() {
-        return Some(f != 0.0);
-    }
-    match t.to_ascii_lowercase().as_str() {
-        "true" | "yes" | "on" => Some(true),
-        "false" | "no" | "off" => Some(false),
-        _ => None,
-    }
+    tcl_syntax::boolean::truthiness_in_every_release(text.trim())
 }
 
 /// Visit `expr` and every **guaranteed-to-evaluate** sub-expression.  The

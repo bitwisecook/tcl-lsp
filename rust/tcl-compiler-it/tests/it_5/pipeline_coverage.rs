@@ -239,6 +239,15 @@ mod divide_by_zero_corners {
     use super::*;
 
     #[test]
+    fn boolean_word_guards_respect_short_circuiting() {
+        crate::install_surfaces();
+        for (guard, expected) in [("on", 1), ("off", 0)] {
+            let source = format!("proc f {{}} {{ return [expr {{{guard} && 1/0}}] }}");
+            assert_eq!(count(&source, "W233"), expected, "{guard}");
+        }
+    }
+
+    #[test]
     fn nested_forced_ternary_arm_div_zero_fires() {
         crate::install_surfaces();
         // Both ternary guards are constant-true, so the innermost `1/0` is on the
