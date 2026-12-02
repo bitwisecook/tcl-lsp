@@ -23,7 +23,7 @@ use super::{
     obj, BodyExecution, Builder, Code, CommandInstruction, HashMap, Interp, NamespaceOperand,
     NativeBodyArtifact, NativeCompilerWords, WordInstruction,
 };
-use tcl_registry::native_error_compilation::{NativeErrorInstruction, NativeErrorStep};
+use tcl_native_model::native_error_compilation::{NativeErrorInstruction, NativeErrorStep};
 
 pub(super) struct ErrorOperation {
     steps: Vec<ErrorStep>,

@@ -75,7 +75,7 @@ impl Vm {
         tcl_cmd_core::native_info_level::native_level(
             self,
             original,
-            tcl_registry::native_introspection_compilation::native_info_level_getter(version),
+            tcl_native_model::native_introspection_compilation::native_info_level_getter(version),
             tcl_syntax::native_string::NativeStringProtocol::C(version),
         )
     }

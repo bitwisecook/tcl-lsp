@@ -58,44 +58,6 @@ pub enum NativeListIndexUnavailable {
     Encoding,
 }
 
-/// Select original `ListIndex` compilation after native parser expansion.
-/// Registration and compilation context remain independent caller obligations.
-#[must_use]
-pub fn select_original(
-    words: &NativeCompilerWords<'_>,
-    operand_from: usize,
-    version: TclVersion,
-    spec: crate::native_compilation::NativeCompilationSpec,
-) -> crate::native_compilation::NativeCompilationSelection {
-    use crate::native_compilation::NativeCompilationSelection as Selection;
-    let Ok(projected) = project_native_compiler_words(words, version) else {
-        return Selection::Unknown;
-    };
-    if operand_from == 0 {
-        return Selection::Unknown;
-    }
-    let Some(arguments) = projected.get(operand_from..) else {
-        return Selection::Unknown;
-    };
-    if arguments.is_empty() {
-        return Selection::Generic;
-    }
-    match compile_native_list_index(words, operand_from, version) {
-        Ok(_) => Selection::Inline {
-            operation: spec.operation,
-            guard: if version == TclVersion::V8_4 {
-                crate::native_compilation::NativeCompilationGuard::ChunkEntry
-            } else {
-                crate::native_compilation::NativeCompilationGuard::BeforeArguments
-            },
-        },
-        Err(NativeListIndexUnavailable::Expansion) => Selection::Generic,
-        Err(NativeListIndexUnavailable::Geometry | NativeListIndexUnavailable::Encoding) => {
-            Selection::Unknown
-        }
-    }
-}
-
 /// Select operands only; the caller must authenticate the actual compiler.
 ///
 /// # Errors

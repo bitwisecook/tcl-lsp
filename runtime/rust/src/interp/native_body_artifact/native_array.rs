@@ -25,10 +25,10 @@ use super::{
     NativeCompilerWords, NativeVariableWordOperand, Operation, Rc, Target, ValueOps,
     WordInstruction,
 };
+use tcl_native_model::native_array_compilation::{NativeArrayCompilation, NativeArrayInstruction};
+use tcl_native_model::native_compilation::NativeArrayCommand as Command;
 use tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand;
-use tcl_registry::native_array_compilation::{NativeArrayCompilation, NativeArrayInstruction};
-use tcl_registry::native_compilation::NativeArrayCommand as Command;
-use tcl_registry::native_info_exists_compilation::NativeInfoExistsReceiver;
+use tcl_native_model::native_info_exists_compilation::NativeInfoExistsReceiver;
 
 enum ArrayReceiver {
     Original {

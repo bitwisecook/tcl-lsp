@@ -374,9 +374,9 @@ mod tests {
     use super::*;
     use tcl_lexer::{LexerConfig, SourceImage, Span, native_script_words_in};
     use tcl_syntax::native_string::NativeStringProtocol;
-    include!("../tests/data/native_list_operations/cases.rs");
+    include!("../../tcl-registry/tests/data/native_list_operations/cases.rs");
     fn original(source: &[u8], version: TclVersion) -> Vec<tcl_lexer::NativeWord> {
-        let dialect = tcl_native_model::InvocationDialect::for_version(version);
+        let dialect = crate::InvocationDialect::for_version(version);
         native_script_words_in(
             SourceImage::native(source),
             Span::new(0, u32::try_from(source.len()).unwrap()),
@@ -415,23 +415,23 @@ mod tests {
         for (version, rows) in [
             (
                 TclVersion::V8_4,
-                include_str!("../tests/data/native_list_operations/8.4.20.txt"),
+                include_str!("../../tcl-registry/tests/data/native_list_operations/8.4.20.txt"),
             ),
             (
                 TclVersion::V8_5,
-                include_str!("../tests/data/native_list_operations/8.5.19.txt"),
+                include_str!("../../tcl-registry/tests/data/native_list_operations/8.5.19.txt"),
             ),
             (
                 TclVersion::V8_6,
-                include_str!("../tests/data/native_list_operations/8.6.18.txt"),
+                include_str!("../../tcl-registry/tests/data/native_list_operations/8.6.18.txt"),
             ),
             (
                 TclVersion::V9_0,
-                include_str!("../tests/data/native_list_operations/9.0.4.txt"),
+                include_str!("../../tcl-registry/tests/data/native_list_operations/9.0.4.txt"),
             ),
             (
                 TclVersion::V9_1,
-                include_str!("../tests/data/native_list_operations/9.1.0.txt"),
+                include_str!("../../tcl-registry/tests/data/native_list_operations/9.1.0.txt"),
             ),
         ] {
             for row in rows.lines().filter(|r| r.starts_with("R|")) {

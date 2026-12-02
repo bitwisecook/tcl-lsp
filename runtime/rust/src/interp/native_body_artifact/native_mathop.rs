@@ -21,7 +21,7 @@ use super::{
     obj, unavailable, BodyExecution, Builder, Code, CommandInstruction, HashMap, Interp,
     NamespaceOperand, NativeBodyArtifact, NativeCompilerWords, WordInstruction,
 };
-use tcl_registry::native_mathop_compilation::{
+use tcl_native_model::native_mathop_compilation::{
     NativeMathOperator as M, NativeMathopInstruction, NativeMathopStep as S,
 };
 

@@ -18,7 +18,6 @@
 
 //! Grammars of the compiled `string` members, `subst` templates, `regexp` and `regsub`.
 
-use super::implementation_lookup::NativeCompilerImplementationLookup;
 use super::{
     NativeCompilationGuard, NativeCompilationSelection, NativeCompilationWordShape,
     NativeNamedInvocationProtocol, literal_shape,
@@ -26,6 +25,7 @@ use super::{
 use crate::{InvocationWords, SemanticOperationId};
 use tcl_dialect::TclVersion;
 use tcl_native_model::InvocationDialect;
+use tcl_native_model::native_compilation::NativeCompilerImplementationLookup;
 use tcl_native_model::native_compiler_words::splits_into_text_tokens;
 
 // TclCompileSubstCmd (C8.6–9.1): TclWordKnownAtCompileTime options are

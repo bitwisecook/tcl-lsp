@@ -111,7 +111,7 @@ int main(void){Jim_Interp*i=Jim_CreateInterp();Jim_RegisterCoreCommands(i);Jim_C
 
 ## Consumer bindings
 
-- [rust/tcl-registry/src/native_list_operations_compilation.rs](../../../../rust/tcl-registry/src/native_list_operations_compilation.rs), `compile_native_list_operation`: Native Assign recipe retains each original target operation; trace admission is independently selected.
+- [rust/tcl-native-model/src/native_list_operations_compilation.rs](../../../../rust/tcl-native-model/src/native_list_operations_compilation.rs), `compile_native_list_operation`: Native Assign recipe retains each original target operation; trace admission is independently selected.
 
 ## Evidence
 

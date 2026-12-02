@@ -51,7 +51,7 @@ impl InliningCompilerSvc {
         let mut options = entry.options();
         options.compilation_scope = tcl_runtime_api::SourceCompilationScope::WholeModule;
         options.native_compilation.mode =
-            tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject;
+            tcl_native_model::native_compilation::NativeCompilationMode::BytecodeObject;
         let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry, config)
             .with_dialect(Some(profile))
             .for_bytecode_backend()

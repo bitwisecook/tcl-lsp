@@ -115,13 +115,22 @@ pub fn compile_native_introspection(
 
 /// Original `SIMPLE_WORD` option grammar, independent of registration authority.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum NativeNamespaceWhichShape {
-    Command { argument: usize },
+pub enum NativeNamespaceWhichShape {
+    /// The command operand at `argument`.
+    Command {
+        /// Its argv position.
+        argument: usize,
+    },
+    /// The grammar declines to compile.
     Declined,
+    /// The source shape is unavailable.
     Unavailable,
 }
 
-pub(crate) fn namespace_which_shape(
+/// Select `namespace which`'s compiled operand from the original word shapes
+/// and the option word.
+#[must_use]
+pub fn namespace_which_shape(
     shapes: &[Shape],
     option: Option<&[u8]>,
     version: TclVersion,
@@ -181,33 +190,43 @@ pub const fn native_info_level_getter(
 #[cfg(test)]
 mod tests {
     use super::*;
-    include!("../tests/data/native_introspection_compilation/cases.rs");
+    include!("../../tcl-registry/tests/data/native_introspection_compilation/cases.rs");
     #[test]
     fn original_introspection_recipes_match_seventy_five_native_compiler_windows() {
         let mut windows = 0;
         for (version, table) in [
             (
                 TclVersion::V8_4,
-                include_str!("../tests/data/native_introspection_compilation/8.4.20.tsv"),
+                include_str!(
+                    "../../tcl-registry/tests/data/native_introspection_compilation/8.4.20.tsv"
+                ),
             ),
             (
                 TclVersion::V8_5,
-                include_str!("../tests/data/native_introspection_compilation/8.5.19.tsv"),
+                include_str!(
+                    "../../tcl-registry/tests/data/native_introspection_compilation/8.5.19.tsv"
+                ),
             ),
             (
                 TclVersion::V8_6,
-                include_str!("../tests/data/native_introspection_compilation/8.6.18.tsv"),
+                include_str!(
+                    "../../tcl-registry/tests/data/native_introspection_compilation/8.6.18.tsv"
+                ),
             ),
             (
                 TclVersion::V9_0,
-                include_str!("../tests/data/native_introspection_compilation/9.0.4.tsv"),
+                include_str!(
+                    "../../tcl-registry/tests/data/native_introspection_compilation/9.0.4.tsv"
+                ),
             ),
             (
                 TclVersion::V9_1,
-                include_str!("../tests/data/native_introspection_compilation/9.1.0.tsv"),
+                include_str!(
+                    "../../tcl-registry/tests/data/native_introspection_compilation/9.1.0.tsv"
+                ),
             ),
         ] {
-            let dialect = tcl_native_model::InvocationDialect::for_version(version);
+            let dialect = crate::InvocationDialect::for_version(version);
             for row in table.lines().take(15) {
                 let fields: Vec<_> = tcl_test_support::fixture::tsv_fields(row).collect();
                 let case = fields[0].parse::<usize>().unwrap();
@@ -246,7 +265,7 @@ mod tests {
         assert_eq!(windows, 75);
     }
 
-    include!("../tests/data/native_info_commands_literal_original/cases.rs");
+    include!("../../tcl-registry/tests/data/native_info_commands_literal_original/cases.rs");
 
     #[test]
     fn info_commands_selection_matches_one_hundred_fifty_five_original_compiler_windows() {
@@ -254,7 +273,9 @@ mod tests {
         // docs/design/analysis/name-resolution-proofs/compiler-original-info-commands-literal-resolution.md
         // Rows project original native opcode observations; no registration or runtime
         // authority is supplied by the pure source recipe comparison.
-        let rows = include_str!("../tests/data/native_info_commands_literal_original/windows.tsv");
+        let rows = include_str!(
+            "../../tcl-registry/tests/data/native_info_commands_literal_original/windows.tsv"
+        );
         let mut compared = 0;
         for row in rows.lines().skip(1) {
             let fields: Vec<_> = tcl_test_support::fixture::tsv_fields(row).collect();
@@ -263,7 +284,7 @@ mod tests {
             }
             let profile = tcl_dialect::DialectProfile::find(fields[0]).unwrap();
             let version = profile.effective_tcl_version(None).unwrap();
-            let dialect = tcl_native_model::InvocationDialect::for_version(version);
+            let dialect = crate::InvocationDialect::for_version(version);
             let case = ORIGINAL_INFO_COMMANDS_CASES[fields[1].parse::<usize>().unwrap()];
             let parsed = tcl_lexer::native_script_words_in(
                 tcl_lexer::SourceImage::native(case.2),

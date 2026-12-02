@@ -22,8 +22,8 @@ use super::super::{obj, Code};
 use super::{unavailable, ArenaInstruction, Builder, SyntaxInstruction, Target};
 use std::collections::HashMap;
 use tcl_lexer::{ExecutablePart, ExecutablePartArena};
+use tcl_native_model::native_compilation::NativeCompilationFrame;
 use tcl_native_model::native_compiler_words::NativeCompilerWords;
-use tcl_registry::native_compilation::NativeCompilationFrame;
 use tcl_syntax::naming::{
     NativeCompiledVariableEnvironment as Environment, NativeCompiledVariableLookup as Lookup,
 };
@@ -33,7 +33,7 @@ use tcl_syntax::value::ValueError;
 impl Builder<'_> {
     pub(super) fn reject_native_compilation(
         &mut self,
-        failure: tcl_registry::native_compilation::NativeCompilationFailure,
+        failure: tcl_native_model::native_compilation::NativeCompilationFailure,
     ) -> ValueError {
         self.compilation_failure = Some(failure);
         unavailable("native registered compiler rejected original source")

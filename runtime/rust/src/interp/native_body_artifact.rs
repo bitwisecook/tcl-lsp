@@ -90,10 +90,10 @@ use tcl_bytecode_tables::{
     LiteralTable, LocalVarTable, NativeLiteralAction, NativeLiteralAllocation,
 };
 use tcl_lexer::{ExecutablePart, ExecutablePartArena, NativeWord, PartListId, SourceImage, Span};
-use tcl_native_model::native_compiler_words::{NativeCompiledListRecipe, NativeCompilerWords};
-use tcl_registry::native_compilation::{
+use tcl_native_model::native_compilation::{
     NativeCompilationContext as Context, NativeCompilationFrame, NativeCompilationMode,
 };
+use tcl_native_model::native_compiler_words::{NativeCompiledListRecipe, NativeCompilerWords};
 use tcl_registry::native_instruction_plan::{
     NativeAppendInstruction, NativeAppendOperands, NativeArgumentListStep,
 };
@@ -161,7 +161,7 @@ struct CommandInstruction {
     source_extent: Span,
     words: Vec<WordInstruction>,
     operation: Operation,
-    guard: Option<tcl_registry::native_compilation::NativeCompilationGuard>,
+    guard: Option<tcl_native_model::native_compilation::NativeCompilationGuard>,
 }
 struct WordInstruction {
     original: NativeWord,
@@ -238,7 +238,7 @@ enum Operation {
     Increment(Target, Option<usize>, Option<i32>),
     Append(Target, NativeAppendInstruction),
     SelectedReturn(
-        tcl_registry::native_return_compilation::NativeReturnInstruction,
+        tcl_native_model::native_return_compilation::NativeReturnInstruction,
         Option<usize>,
         Option<usize>,
     ),
@@ -269,7 +269,7 @@ struct NamespaceOperation {
 }
 
 struct SwitchOperation {
-    recipe: tcl_registry::native_switch_compilation::NativeSwitchInstruction,
+    recipe: tcl_native_model::native_switch_compilation::NativeSwitchInstruction,
     patterns: Vec<Option<usize>>,
     subject_literal: Option<usize>,
     empty: Option<usize>,
@@ -367,7 +367,7 @@ struct Builder<'a> {
     literals: LiteralTable,
     scripts: HashMap<Span, Script>,
     parse_failure: Option<tcl_lexer::NativeScriptWordCut>,
-    compilation_failure: Option<tcl_registry::native_compilation::NativeCompilationFailure>,
+    compilation_failure: Option<tcl_native_model::native_compilation::NativeCompilationFailure>,
     private_objects: HashMap<usize, obj::Owned>,
     procedure: Option<Weak<ProcDef>>,
 }

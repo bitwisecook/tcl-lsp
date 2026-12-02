@@ -681,7 +681,7 @@ impl Interp {
                 let original_operation = native_list_conversion::BodyObjectOperation::capture(self)
                     .map_err(|error| self.report_cmd_error(error))?;
                 let reached = (|| {
-                    use tcl_registry::native_return_compilation::{
+                    use tcl_native_model::native_return_compilation::{
                         NativeReturnExit as Exit, NativeReturnOptionsOperand as Options,
                     };
                     let stack_options = match &recipe.options {

@@ -27,7 +27,7 @@ use std::collections::HashMap;
 use std::rc::Weak;
 use tcl_bytecode_tables::{LiteralTable, LocalVarTable};
 use tcl_lexer::{SourceImage, Span};
-use tcl_registry::native_compilation::{
+use tcl_native_model::native_compilation::{
     NativeCompilationContext as Context, NativeCompilationFrame, NativeCompilationMode,
 };
 use tcl_runtime_api::native_compilation::{

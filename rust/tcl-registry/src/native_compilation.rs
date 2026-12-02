@@ -26,10 +26,10 @@ use tcl_dialect::TclVersion;
 use tcl_dialect::model::Family;
 use tcl_native_model::InvocationDialect;
 
+pub use tcl_native_model::native_compilation::*;
 pub use tcl_native_model::native_compiler_words::NativeCompilationWordShape;
 
 mod compiled_bodies;
-mod expression_compilation;
 mod grammar_selection;
 mod implementation_lookup;
 mod introspection_grammars;
@@ -40,17 +40,7 @@ mod successful_handler;
 mod variable_and_list_grammars;
 mod word_selection;
 
-pub use compiled_bodies::{
-    NativeCompilationStep, NativeCompilationSteps, NativeCompiledBodies, NativeCompiledBodyContext,
-    NativeCompiledBodyErrorContext, NativeCompiledBodyOperand,
-};
-pub(crate) use expression_compilation::expression_compiler_visits;
-pub use expression_compilation::{
-    NativeCompiledExpressionErrorContext, NativeCompiledExpressionOperand,
-    NativeExpressionCompilation, NativeExpressionCompilerStep, NativeMathFunctionResolution,
-};
 pub(crate) use grammar_selection::clock_reading_value;
-pub use implementation_lookup::NativeCompilerImplementationLookup;
 pub use name_effects::NativeOriginalCompilerNameEffects;
 #[cfg(test)]
 use string_grammars::named_ensemble_grammar;
@@ -63,115 +53,6 @@ pub use successful_handler::{
 };
 pub use tcl_native_model::native_compiler_words::splits_into_text_tokens;
 pub use variable_and_list_grammars::original_upvar_level_width;
-
-/// How the native interpreter evaluates this script object.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum NativeCompilationMode {
-    /// Parse/evaluate commands directly, selecting their targets after argv.
-    Direct,
-    /// Compile a Tcl script object, retaining native operation selection.
-    BytecodeObject,
-    /// Entry does not prove either execution protocol.
-    #[default]
-    Unknown,
-}
-
-/// Compilation capability, independently of the script's physical variable frame.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum NativeCompilationFrame {
-    /// A procedure compiler owns a local-variable table.
-    ProcedureCode,
-    /// A script compiler has no procedure local-variable table.
-    ScriptCode,
-    /// Compilation environment has not been proved.
-    #[default]
-    Unknown,
-}
-
-/// Point at which an interpreter validates the command implementing an opcode.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum NativeCompilationGuard {
-    /// C Tcl 8.4 selects hooks against the compilation chunk entry table.
-    ChunkEntry,
-    /// Later C cores validate the command before this command's argv evaluation.
-    BeforeArguments,
-}
-
-impl NativeCompilationGuard {
-    /// Actual native C command-entry ordering. A profile-only or foreign engine
-    /// supplies no guard, and the guard itself authenticates no captured opcode.
-    #[must_use]
-    pub fn for_native_dialect(dialect: tcl_native_model::InvocationDialect) -> Option<Self> {
-        let tcl_syntax::naming::NativeNameProtocol::C(version) = dialect.native_name_protocol()?
-        else {
-            return None;
-        };
-        Some(Self::for_c_version(version))
-    }
-
-    /// Original C release's compiler currency boundary, separate from command
-    /// identity, metadata selection and any argument execution.
-    #[must_use]
-    pub const fn for_c_version(version: TclVersion) -> Self {
-        match version {
-            TclVersion::V8_4 => Self::ChunkEntry,
-            _ => Self::BeforeArguments,
-        }
-    }
-
-    /// Whether this command boundary consumes current compiler/resolver epochs.
-    /// Chunk-entry selection remains captured while its operands run; it needs
-    /// no newly available epoch from mutations reached during those operands.
-    #[must_use]
-    pub const fn requires_current_epochs(self) -> bool {
-        matches!(self, Self::BeforeArguments)
-    }
-
-    /// A retained command must reacquire current source dispatch before its
-    /// operands when the actual compiler or namespace resolver epoch changed.
-    #[must_use]
-    pub const fn revalidate_source(self, captured: (u64, u64), current: (u64, u64)) -> bool {
-        self.requires_current_epochs() && (captured.0 != current.0 || captured.1 != current.1)
-    }
-}
-
-/// Syntax validation boundary of an actual selected Direct script entry.
-/// This supplies no command lookup, frame, naming or successful entry proof.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum NativeDirectScriptParseEntry {
-    /// Supported C Tcl entries validate each command before its effects.
-    CommandAtTime,
-    /// Jim 0.84 validates the complete script before its first command.
-    WholeScript,
-}
-
-impl NativeDirectScriptParseEntry {
-    fn for_point(point: tcl_dialect::model::DialectPoint) -> Option<Self> {
-        use tcl_dialect::model::Release;
-        match point.release() {
-            Release::TCL_8_4
-            | Release::TCL_8_5
-            | Release::TCL_8_6
-            | Release::TCL_9_0
-            | Release::TCL_9_1 => Some(Self::CommandAtTime),
-            Release::JIM_0_84 => Some(Self::WholeScript),
-            _ => None,
-        }
-    }
-}
-
-/// Native compiler context supplied by the script-entry owner.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub struct NativeCompilationContext {
-    /// Entry evaluation protocol.
-    pub mode: NativeCompilationMode,
-    /// Whether compiler-local variable slots are available.
-    pub frame: NativeCompilationFrame,
-    /// Enclosing native loop depth, independent of runtime command nesting.
-    pub loop_depth: u32,
-    /// Enclosing inline catch exception ranges; absent compiler evidence abstains.
-    pub catch_depth: Option<u32>,
-}
 
 /// Character-script trace callbacks enter the direct evaluator in the
 /// triggering frame; they do not inherit the installer's compiler mode.
@@ -186,42 +67,6 @@ pub const fn trace_callback_compilation(
         loop_depth: 0,
         catch_depth: Some(0),
     }
-}
-
-impl NativeCompilationContext {
-    /// Select parse ordering from this actual Direct entry's physical engine.
-    /// Assistance, handler simulation and lexical grammar cannot supply it.
-    /// Unsupported or missing physical points remain unavailable; bytecode
-    /// entry keeps its independent compiler traversal protocol.
-    #[must_use]
-    pub fn direct_script_parse_entry(
-        self,
-        entry: &tcl_runtime_api::NativeCompilationEntry,
-    ) -> Option<NativeDirectScriptParseEntry> {
-        if self.mode != NativeCompilationMode::Direct {
-            return None;
-        }
-        NativeDirectScriptParseEntry::for_point(entry.execution_point?)
-    }
-
-    /// Enter one inline exception range without inventing an unknown depth.
-    /// Overflow retains unknown exception nesting instead of wrapping.
-    #[must_use]
-    pub fn with_inline_exception_range(self) -> Self {
-        Self {
-            catch_depth: self.catch_depth.and_then(|depth| depth.checked_add(1)),
-            ..self
-        }
-    }
-}
-
-/// Stack and usage protocol of a compiler-selected command name.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum NativeNamedInvocationProtocol {
-    /// Invoke the private name with its ordinary operand vector.
-    Direct,
-    /// Retain original ensemble words and rewrite them at invocation.
-    EnsembleRewrite,
 }
 
 /// Result of an authored compiler grammar; runtime lookup remains independent.
@@ -249,67 +94,6 @@ pub enum NativeCompilationSelection {
     Generic,
     /// The retained syntax/context does not select an authored outcome.
     Unknown,
-}
-
-/// Operand positions selected by an actual native compiler registration.
-/// This does not select an executable operation or prove successful completion.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum NativeCompilationOperandLayout {
-    /// Pattern operand of the compiled regexp matching protocol.
-    Pattern {
-        /// Zero-based post-head position in the original effective argv.
-        argument_index: usize,
-        /// Registration must remain valid at this independent selection boundary.
-        guard: NativeCompilationGuard,
-    },
-}
-
-/// A compiler rejection at a proved native selection boundary.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct NativeCompilationFailure {
-    /// Exact native result when authored operand presentation proves it.
-    /// Absence retains a definite error without inventing its result bytes.
-    pub message: Option<String>,
-    /// Exact native error-code list when the selected compiler grammar proves it.
-    pub error_code: Option<String>,
-    /// Complete contextual error-info bytes, if independently established.
-    /// Missing presentation must not be replaced by the message alone.
-    pub error_info: Option<String>,
-}
-
-/// How an inline child's compiler failure affects the enclosing chunk.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NativeCompilationFailureScope {
-    /// The failure rejects the enclosing compilation chunk before its effects.
-    EnclosingChunk,
-    /// The wrapper declines inline compilation, then catches the separately
-    /// compiled script's error when runtime execution reaches the invocation.
-    FallbackToGeneric,
-}
-
-/// Specialized native array compiler family. C8.6 introduced these private
-/// workers; earlier C releases use their monolithic generic array handler.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum NativeArrayCommand {
-    /// Test the selected root's array kind.
-    Exists,
-    /// Ensure a root or populate its elements from a list.
-    Set,
-    /// Delete an entire array, or invoke the pattern-aware worker.
-    Unset,
-}
-
-/// Registered native clock reading compiler, independent of command spelling.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum NativeClockReading {
-    /// Clicks and its microseconds / milliseconds options.
-    Clicks,
-    /// Microsecond wall clock.
-    Microseconds,
-    /// Millisecond wall clock.
-    Milliseconds,
-    /// Second wall clock.
-    Seconds,
 }
 
 /// Native compiler-hook grammar, separate from a front-end lowering hook.
@@ -536,105 +320,6 @@ pub enum NativeCompilationGrammar {
     },
 }
 
-/// Namespace and argument-stack protocol of the selected C tailcall compiler.
-/// This projection describes emission after the hook has been admitted; it
-/// grants neither procedure-frame eligibility nor command identity.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum NativeTailcallStack {
-    /// C8.6/9.0 evaluate argv before capturing the live namespace.
-    NamespaceAfterArguments,
-    /// C9.1 captures the namespace before evaluating a bounded argv stack.
-    NamespaceBeforeArguments,
-    /// C9.1 captures namespace then builds an expanded or unbounded argv list.
-    NamespacePrefixedList,
-}
-
-impl NativeTailcallStack {
-    /// Native C9.1 builders flush a pending segment after this many words.
-    /// Intermediate list construction preserves the engine's sharing lifetime.
-    pub const LIST_SEGMENT_LIMIT: usize = 1 << 15;
-
-    /// Shared native argument-list segment limit after a list-building compiler
-    /// operation has been admitted. No limit grants an opcode or engine proof.
-    #[must_use]
-    pub fn argument_list_segment_limit(dialect: InvocationDialect) -> Option<usize> {
-        (dialect.family() == Some(Family::Tcl) && dialect.tcl_version == Some(TclVersion::V9_1))
-            .then_some(Self::LIST_SEGMENT_LIMIT)
-    }
-
-    /// Project the actual compiler's stack protocol without consulting a
-    /// catalogue profile or reinterpreting already evaluated argument values.
-    #[must_use]
-    pub fn for_invocation(
-        dialect: InvocationDialect,
-        argument_count: usize,
-        expanded: bool,
-    ) -> Option<Self> {
-        if dialect.family() != Some(Family::Tcl) {
-            return None;
-        }
-        match dialect.tcl_version? {
-            TclVersion::V8_6 | TclVersion::V9_0
-                if !expanded && (1..255).contains(&argument_count) =>
-            {
-                Some(Self::NamespaceAfterArguments)
-            }
-            TclVersion::V8_4 | TclVersion::V8_5 | TclVersion::V8_6 | TclVersion::V9_0 => None,
-            TclVersion::V9_1
-                if expanded
-                    || argument_count == 0
-                    || argument_count >= Self::LIST_SEGMENT_LIMIT =>
-            {
-                Some(Self::NamespacePrefixedList)
-            }
-            TclVersion::V9_1 => Some(Self::NamespaceBeforeArguments),
-        }
-    }
-}
-
-/// Distinct native string and list append compiler protocols.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum NativeAppendKind {
-    /// One-value string append; modern multiple values require a local scalar.
-    String,
-    /// List append; modern stack/array forms also accept multiple values.
-    List,
-}
-
-impl NativeAppendKind {
-    /// Whether the native no-value handler validates its existing value as a
-    /// list. This runtime coercion policy grants no compiler operation.
-    #[must_use]
-    pub fn validates_empty_result(self, dialect: InvocationDialect) -> Option<bool> {
-        match dialect.family()? {
-            Family::Tcl | Family::F5Irules => Some(self == Self::List),
-            Family::Jim
-                if dialect.core_point.is_some_and(|point| {
-                    point.release() == tcl_dialect::model::Release::JIM_0_84
-                }) =>
-            {
-                Some(false)
-            }
-            _ => None,
-        }
-    }
-}
-
-/// Compilation boundary when the selected native command enters a script body.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum NativeBodyCompilation {
-    /// Inline script bodies retain their enclosing compiler environment.
-    Inherit,
-    /// A separately compiled script object has no procedure-local compiler table.
-    ScriptObject,
-    /// A procedure body owns a fresh procedure compiler environment.
-    ProcedureObject,
-    /// Native direct evaluation does not select bytecode operations.
-    Direct,
-    /// C 8.4's uplevel evaluates directly; later C cores compile script objects.
-    Uplevel,
-}
-
 /// Authored native operation grammar and independently selected body boundary.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct NativeCompilationSpec {
@@ -644,15 +329,6 @@ pub struct NativeCompilationSpec {
     pub operation: SemanticOperationId,
     /// Entry environment for scripts run or retained by this implementation.
     pub body: NativeBodyCompilation,
-}
-
-/// Original argv layout of a selected C9.1 frame-evaluation operation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct NativeUplevelOperands {
-    /// Original explicit level operand; absent means the native default `1`.
-    pub level: Option<usize>,
-    /// First script operand, concatenated with every following original word.
-    pub script_from: usize,
 }
 
 impl NativeCompilationSpec {

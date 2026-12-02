@@ -18,7 +18,6 @@
 
 //! The command and variable names a compiler resolves while it prepares its original arguments, and when tracked names survive it.
 
-use super::implementation_lookup::NativeCompilerImplementationLookup;
 use super::string_grammars::named_arity_at;
 use super::{
     NativeCompilationContext, NativeCompilationGrammar, NativeCompilationSelection,
@@ -28,6 +27,7 @@ use crate::SemanticOperationId;
 use tcl_dialect::TclVersion;
 use tcl_dialect::model::Family;
 use tcl_native_model::InvocationDialect;
+use tcl_native_model::native_compilation::NativeCompilerImplementationLookup;
 
 /// Effects of a selected original compiler before its arguments execute.
 /// This supplies no opcode admission, native cache or normal handler result.

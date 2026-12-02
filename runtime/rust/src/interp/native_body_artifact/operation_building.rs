@@ -25,8 +25,8 @@ use super::{
 use std::collections::HashMap;
 use tcl_lexer::{ExecutablePart, NativeWord};
 use tcl_native_model::native_compiler_words::{NativeCompiledListRecipe, NativeCompilerWords};
-use tcl_registry::native_compilation::NativeCompilationSelection;
 use tcl_registry::native_instruction_plan::{native_instruction_plan, NativeInstructionPlan};
+use tcl_registry::NativeCompilationSelection;
 
 impl Builder<'_> {
     pub(super) fn operation(
@@ -271,10 +271,10 @@ impl Builder<'_> {
         }
         if matches!(
             spec.grammar,
-            tcl_registry::native_compilation::NativeCompilationGrammar::Conditional
-                | tcl_registry::native_compilation::NativeCompilationGrammar::ForLoop
-                | tcl_registry::native_compilation::NativeCompilationGrammar::Catch
-                | tcl_registry::native_compilation::NativeCompilationGrammar::WhileLoop
+            tcl_registry::NativeCompilationGrammar::Conditional
+                | tcl_registry::NativeCompilationGrammar::ForLoop
+                | tcl_registry::NativeCompilationGrammar::Catch
+                | tcl_registry::NativeCompilationGrammar::WhileLoop
         ) {
             let recipe = tcl_registry::native_control_instructions::native_control_instruction(
                 spec.grammar,
@@ -285,7 +285,7 @@ impl Builder<'_> {
             )
             .map_err(|_| unavailable("native original control compiler"))?;
             if recipe.outcome
-                == tcl_registry::native_control_compilation::NativeControlOutcome::Generic
+                == tcl_native_model::native_control_compilation::NativeControlOutcome::Generic
             {
                 let _prepared =
                     self.prepare_control_steps(&captured, &recipe.preparations, depth)?;
@@ -296,12 +296,12 @@ impl Builder<'_> {
                 .control_operation(&captured, recipe, depth)
                 .map(|operation| {
                     Some(if operation.recipe.outcome
-                    == tcl_registry::native_control_compilation::NativeControlOutcome::Generic {
+                    == tcl_native_model::native_control_compilation::NativeControlOutcome::Generic {
                     Operation::Invoke
                 } else { Operation::Control(Box::new(operation)) })
                 });
         }
-        if spec.grammar == tcl_registry::native_compilation::NativeCompilationGrammar::Try {
+        if spec.grammar == tcl_registry::NativeCompilationGrammar::Try {
             let recipe = tcl_registry::native_try_compilation::compile_native_try(
                 &captured,
                 arguments_from,
@@ -311,8 +311,8 @@ impl Builder<'_> {
             .map_err(|_| unavailable("native original try compiler"))?;
             return self.try_operation(&captured, recipe, depth).map(Some);
         }
-        if spec.grammar == tcl_registry::native_compilation::NativeCompilationGrammar::Foreach {
-            let recipe = tcl_registry::native_each_compilation::compile_native_each(
+        if spec.grammar == tcl_registry::NativeCompilationGrammar::Foreach {
+            let recipe = tcl_native_model::native_each_compilation::compile_native_each(
                 &captured,
                 arguments_from,
                 self.stamp.physical,
@@ -323,12 +323,9 @@ impl Builder<'_> {
             .map_err(|_| unavailable("native original iterator compiler"))?;
             return self.each_operation(&captured, recipe, depth).map(Some);
         }
-        if let tcl_registry::native_compilation::NativeCompilationGrammar::Array {
-            command, ..
-        } = spec.grammar
-        {
+        if let tcl_registry::NativeCompilationGrammar::Array { command, .. } = spec.grammar {
             if selection == NativeCompilationSelection::Generic {
-                let recipe = tcl_registry::native_array_compilation::native_array_compilation(
+                let recipe = tcl_native_model::native_array_compilation::native_array_compilation(
                     &captured,
                     arguments_from,
                     command,
@@ -387,7 +384,7 @@ impl Builder<'_> {
                 Operation::InfoExists(self.info_exists_operation(&captured, recipe, depth)?)
             }
             NativeInstructionPlan::ListOperations(
-                tcl_registry::native_list_operations_compilation::NativeListOperationInstruction::Set {
+                tcl_native_model::native_list_operations_compilation::NativeListOperationInstruction::Set {
                     ..
                 },
             ) => return Ok(None),
@@ -436,8 +433,8 @@ impl Builder<'_> {
                 if recipe.steps.iter().any(|step| {
                     matches!(
                         step,
-                        tcl_registry::native_error_compilation::NativeErrorStep::Pop
-                            | tcl_registry::native_error_compilation::NativeErrorStep::ThrowTypeCheck
+                        tcl_native_model::native_error_compilation::NativeErrorStep::Pop
+                            | tcl_native_model::native_error_compilation::NativeErrorStep::ThrowTypeCheck
                     )
                 }) {
                     return Ok(None);

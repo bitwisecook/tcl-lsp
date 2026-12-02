@@ -24,27 +24,13 @@ use super::introspection_grammars::{
     NAMESPACE_ORIGIN_IMPLEMENTATION, NAMESPACE_WHICH_IMPLEMENTATION,
 };
 use super::string_grammars::{STRING_EQUAL_IMPLEMENTATION, STRING_LENGTH_IMPLEMENTATION};
-use super::{NativeBodyCompilation, NativeCompilationGrammar, NativeCompilationSpec};
+use super::{
+    NativeBodyCompilation, NativeCompilationGrammar, NativeCompilationSpec,
+    NativeCompilerImplementationLookup,
+};
 use tcl_dialect::TclVersion;
 use tcl_dialect::model::Family;
 use tcl_native_model::InvocationDialect;
-
-/// Original private command used by an ensemble compiler.
-/// Admission of this slot is an entry-table fact; the descriptor cannot prove
-/// that a live interpreter still contains its original implementation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct NativeCompilerImplementationLookup {
-    /// Original ensemble whose dispatch mapping must select this member slot.
-    pub ensemble: &'static str,
-    /// Literal ensemble member in the original mapping.
-    pub member: &'static str,
-    /// Fully qualified original implementation slot.
-    pub slot: &'static str,
-    /// Catalogue command carrying the implementation's semantic descriptors.
-    pub command: &'static str,
-    /// Semantic argument prefix, excluding the catalogue command head.
-    pub prepended: &'static [&'static str],
-}
 
 impl NativeCompilationSpec {
     /// Original implementation prerequisites for this compiler purpose.

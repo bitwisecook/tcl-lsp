@@ -22,7 +22,7 @@ use super::{
     WordInstruction,
 };
 use tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand as Operand;
-use tcl_registry::native_control_compilation::NativeControlPreparationStep as Visit;
+use tcl_native_model::native_control_compilation::NativeControlPreparationStep as Visit;
 
 #[derive(Default)]
 pub(super) struct PreparedControlOperands {
@@ -94,13 +94,13 @@ impl Builder<'_> {
                         .flatten();
                     let previous = self.context;
                     self.context = match context {
-                        tcl_registry::native_compilation::NativeCompiledBodyContext::Inherit => previous,
-                        tcl_registry::native_compilation::NativeCompiledBodyContext::ExceptionRange => previous.with_inline_exception_range(),
-                        tcl_registry::native_compilation::NativeCompiledBodyContext::Loop => Context {
+                        tcl_native_model::native_compilation::NativeCompiledBodyContext::Inherit => previous,
+                        tcl_native_model::native_compilation::NativeCompiledBodyContext::ExceptionRange => previous.with_inline_exception_range(),
+                        tcl_native_model::native_compilation::NativeCompiledBodyContext::Loop => Context {
                             loop_depth: previous.loop_depth.checked_add(1).ok_or_else(|| unavailable("native control loop compiler depth"))?,
                             ..previous
                         },
-                        tcl_registry::native_compilation::NativeCompiledBodyContext::ProtectedLoop => Context {
+                        tcl_native_model::native_compilation::NativeCompiledBodyContext::ProtectedLoop => Context {
                             loop_depth: previous.loop_depth.checked_add(1).ok_or_else(|| unavailable("native control loop compiler depth"))?,
                             ..previous.with_inline_exception_range()
                         },

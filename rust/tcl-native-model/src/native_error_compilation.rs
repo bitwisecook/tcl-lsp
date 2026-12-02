@@ -223,15 +223,15 @@ mod tests {
         for (version, rows) in [
             (
                 TclVersion::V8_6,
-                include_str!("../tests/data/native_error_compilation/8.6.tsv"),
+                include_str!("../../tcl-registry/tests/data/native_error_compilation/8.6.tsv"),
             ),
             (
                 TclVersion::V9_0,
-                include_str!("../tests/data/native_error_compilation/9.0.tsv"),
+                include_str!("../../tcl-registry/tests/data/native_error_compilation/9.0.tsv"),
             ),
             (
                 TclVersion::V9_1,
-                include_str!("../tests/data/native_error_compilation/9.1.tsv"),
+                include_str!("../../tcl-registry/tests/data/native_error_compilation/9.1.tsv"),
             ),
         ] {
             let recipe = compile(

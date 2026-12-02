@@ -264,8 +264,8 @@ impl Builder<'_> {
                     ),
                     Operation::SelectedReturn(recipe,_,_) => {
                         Some(index)==recipe.value_word || match &recipe.options {
-                            tcl_registry::native_return_compilation::NativeReturnOptionsOperand::StackWord(word)=>index==*word,
-                            tcl_registry::native_return_compilation::NativeReturnOptionsOperand::StackPairs(range)=>range.contains(&index),
+                            tcl_native_model::native_return_compilation::NativeReturnOptionsOperand::StackWord(word)=>index==*word,
+                            tcl_native_model::native_return_compilation::NativeReturnOptionsOperand::StackPairs(range)=>range.contains(&index),
                             _=>false,
                         }
                     }
@@ -306,9 +306,9 @@ impl Builder<'_> {
                     *empty = Some(self.literals.intern_bytes(b""));
                 }
                 if recipe.exit
-                    == tcl_registry::native_return_compilation::NativeReturnExit::Immediate
+                    == tcl_native_model::native_return_compilation::NativeReturnExit::Immediate
                 {
-                    let tcl_registry::native_return_compilation::NativeReturnOptionsOperand::Static(
+                    let tcl_native_model::native_return_compilation::NativeReturnOptionsOperand::Static(
                         literal,
                     ) = &recipe.options
                     else {
@@ -334,7 +334,7 @@ impl Builder<'_> {
                         })
                 ))
                 .then(|| {
-                    tcl_registry::native_compilation::NativeCompilationGuard::for_native_dialect(
+                    tcl_native_model::native_compilation::NativeCompilationGuard::for_native_dialect(
                         self.interp.native_invocation_dialect(),
                     )
                 })

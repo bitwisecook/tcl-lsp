@@ -18,13 +18,13 @@
 
 //! Grammars of the compiled `info` and `namespace` introspection commands and the implementations they name.
 
-use super::implementation_lookup::NativeCompilerImplementationLookup;
 use super::{
     NativeCompilationGuard, NativeCompilationSelection, NativeCompilationWordShape,
     NativeNamedInvocationProtocol, literal_shape, static_value_shape,
 };
 use crate::{InvocationWords, SemanticOperationId};
 use tcl_dialect::TclVersion;
+use tcl_native_model::native_compilation::NativeCompilerImplementationLookup;
 
 pub(super) const INFO_EXISTS_IMPLEMENTATION: NativeCompilerImplementationLookup =
     NativeCompilerImplementationLookup {

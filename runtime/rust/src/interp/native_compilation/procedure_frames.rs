@@ -23,7 +23,7 @@ use super::super::{
     Param, ProcFrame, Rc, TclObj,
 };
 use super::{direct_activation, CompiledChunk, NativeCompilerAdmissionFailure, ScriptActivation};
-use tcl_registry::native_compilation::{
+use tcl_native_model::native_compilation::{
     NativeCompilationContext as Context, NativeCompilationFrame, NativeCompilationMode,
 };
 

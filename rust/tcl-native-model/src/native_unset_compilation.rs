@@ -208,9 +208,10 @@ mod tests {
     #[test]
     fn original_unset_validation_matches_85_native_compiler_windows() {
         let mut compared = 0;
-        for row in include_str!("../tests/data/native_unset_compilation/windows.tsv")
-            .lines()
-            .skip(1)
+        for row in
+            include_str!("../../tcl-registry/tests/data/native_unset_compilation/windows.tsv")
+                .lines()
+                .skip(1)
         {
             let columns: Vec<_> = tcl_test_support::fixture::tsv_fields(row).collect();
             if columns[0] == "jim0.84" {
@@ -220,7 +221,7 @@ mod tests {
                 .map(TclVersion::dialect_profile_name)
                 .and_then(tcl_dialect::DialectProfile::find)
                 .unwrap();
-            let version = tcl_native_model::InvocationDialect::of_profile(profile)
+            let version = crate::InvocationDialect::of_profile(profile)
                 .tcl_version
                 .unwrap();
             let source = unhex(columns[2]);

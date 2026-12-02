@@ -21,7 +21,7 @@
 use super::{NativeOperationScope, Op, Value, Vm};
 use crate::interp::native_numeric_ops::OriginalNumericOps;
 use tcl_cmd_core::CmdError;
-use tcl_registry::native_list_operations_compilation::NativeListInsertionInstruction;
+use tcl_native_model::native_list_operations_compilation::NativeListInsertionInstruction;
 use tcl_syntax::value::{ValueError, ValueOps};
 
 impl Vm {

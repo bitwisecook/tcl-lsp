@@ -407,7 +407,7 @@ impl NativeCompilationSpec {
         }
 
         if self.grammar == NativeCompilationGrammar::ListIndex {
-            return Some(crate::native_list_index_compilation::select_original(
+            return Some(select_original_list_index(
                 words,
                 operand_from,
                 version,
@@ -732,5 +732,54 @@ fn flattened_word(
             .ok()
             .map(crate::InvocationWord::Literal),
         None => Some(crate::InvocationWord::Dynamic),
+    }
+}
+
+/// Select original `ListIndex` compilation after native parser expansion.
+/// Registration and compilation context remain independent caller obligations.
+#[must_use]
+fn select_original_list_index(
+    words: &tcl_native_model::native_compiler_words::NativeCompilerWords<'_>,
+    operand_from: usize,
+    version: TclVersion,
+    spec: crate::native_compilation::NativeCompilationSpec,
+) -> crate::native_compilation::NativeCompilationSelection {
+    use crate::native_compilation::NativeCompilationSelection as Selection;
+    let Ok(projected) =
+        tcl_native_model::native_compiler_word_projection::project_native_compiler_words(
+            words, version,
+        )
+    else {
+        return Selection::Unknown;
+    };
+    if operand_from == 0 {
+        return Selection::Unknown;
+    }
+    let Some(arguments) = projected.get(operand_from..) else {
+        return Selection::Unknown;
+    };
+    if arguments.is_empty() {
+        return Selection::Generic;
+    }
+    match tcl_native_model::native_list_index_compilation::compile_native_list_index(
+        words,
+        operand_from,
+        version,
+    ) {
+        Ok(_) => Selection::Inline {
+            operation: spec.operation,
+            guard: if version == TclVersion::V8_4 {
+                crate::native_compilation::NativeCompilationGuard::ChunkEntry
+            } else {
+                crate::native_compilation::NativeCompilationGuard::BeforeArguments
+            },
+        },
+        Err(
+            tcl_native_model::native_list_index_compilation::NativeListIndexUnavailable::Expansion,
+        ) => Selection::Generic,
+        Err(
+            tcl_native_model::native_list_index_compilation::NativeListIndexUnavailable::Geometry
+            | tcl_native_model::native_list_index_compilation::NativeListIndexUnavailable::Encoding,
+        ) => Selection::Unknown,
     }
 }

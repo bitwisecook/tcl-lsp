@@ -1778,7 +1778,7 @@ fn prepare_runtime_fixed_expression_on(
     cached_on: Option<*mut TclObj>,
     source_info: Option<&crate::native_source::NativeJimSourceInfo>,
 ) -> Result<tcl_syntax::expr::NativeExprNode, crate::expr_error::ExprError> {
-    use tcl_registry::native_compilation::NativeMathFunctionResolution as Resolution;
+    use tcl_native_model::native_compilation::NativeMathFunctionResolution as Resolution;
     use tcl_registry::runtime_expr_validation::RuntimeExpressionPreparation as Preparation;
     let context = interp.expression_parse_context();
     let table = interp.native_math_function_table();

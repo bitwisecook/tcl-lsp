@@ -43,7 +43,7 @@ pub enum NativeArrayExistenceResult {
 /// an object, interpreter environment, source body or entered frame.
 #[must_use]
 pub fn native_array_existence_result(
-    dialect: tcl_native_model::InvocationDialect,
+    dialect: crate::InvocationDialect,
 ) -> Option<NativeArrayExistenceResult> {
     use tcl_syntax::native_string::NativeStringProtocol;
     match dialect.native_string_protocol()? {
@@ -265,21 +265,17 @@ mod tests {
             ),
             ("jim", NativeArrayExistenceResult::FreshInteger),
         ] {
-            let profile = crate::model::ingress::resolve_environment(engine).unit_profile();
+            let profile = crate::test_profiles::resolve_environment(engine).unit_profile();
             assert_eq!(
-                native_array_existence_result(tcl_native_model::InvocationDialect::of_profile(
-                    profile
-                )),
+                native_array_existence_result(crate::InvocationDialect::of_profile(profile)),
                 Some(expected),
                 "{engine}"
             );
         }
         for engine in ["f5-irules", "f5-iapps", "tcl"] {
-            let profile = crate::model::ingress::resolve_environment(engine).unit_profile();
+            let profile = crate::test_profiles::resolve_environment(engine).unit_profile();
             assert_eq!(
-                native_array_existence_result(tcl_native_model::InvocationDialect::of_profile(
-                    profile
-                )),
+                native_array_existence_result(crate::InvocationDialect::of_profile(profile)),
                 None,
                 "{engine}"
             );
@@ -287,7 +283,7 @@ mod tests {
     }
 
     use super::*;
-    include!("../tests/data/native_introspection_compilation/cases.rs");
+    include!("../../tcl-registry/tests/data/native_introspection_compilation/cases.rs");
 
     #[test]
     fn original_array_recipes_match_sixty_native_compiler_windows() {
@@ -295,26 +291,36 @@ mod tests {
         for (version, table) in [
             (
                 TclVersion::V8_4,
-                include_str!("../tests/data/native_introspection_compilation/8.4.20.tsv"),
+                include_str!(
+                    "../../tcl-registry/tests/data/native_introspection_compilation/8.4.20.tsv"
+                ),
             ),
             (
                 TclVersion::V8_5,
-                include_str!("../tests/data/native_introspection_compilation/8.5.19.tsv"),
+                include_str!(
+                    "../../tcl-registry/tests/data/native_introspection_compilation/8.5.19.tsv"
+                ),
             ),
             (
                 TclVersion::V8_6,
-                include_str!("../tests/data/native_introspection_compilation/8.6.18.tsv"),
+                include_str!(
+                    "../../tcl-registry/tests/data/native_introspection_compilation/8.6.18.tsv"
+                ),
             ),
             (
                 TclVersion::V9_0,
-                include_str!("../tests/data/native_introspection_compilation/9.0.4.tsv"),
+                include_str!(
+                    "../../tcl-registry/tests/data/native_introspection_compilation/9.0.4.tsv"
+                ),
             ),
             (
                 TclVersion::V9_1,
-                include_str!("../tests/data/native_introspection_compilation/9.1.0.tsv"),
+                include_str!(
+                    "../../tcl-registry/tests/data/native_introspection_compilation/9.1.0.tsv"
+                ),
             ),
         ] {
-            let dialect = tcl_native_model::InvocationDialect::for_version(version);
+            let dialect = crate::InvocationDialect::for_version(version);
             for row in table.lines().skip(15).take(12) {
                 let fields: Vec<_> = tcl_test_support::fixture::tsv_fields(row).collect();
                 let case = fields[0].parse::<usize>().unwrap();

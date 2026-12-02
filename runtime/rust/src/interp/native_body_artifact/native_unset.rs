@@ -24,7 +24,7 @@ use super::{
     WordInstruction,
 };
 use tcl_native_model::native_compiler_word_projection::NativeCompilerWordOperand;
-use tcl_registry::native_unset_compilation::{NativeUnsetInstruction, NativeUnsetReceiver};
+use tcl_native_model::native_unset_compilation::{NativeUnsetInstruction, NativeUnsetReceiver};
 
 pub(super) struct UnsetOperation {
     complain: bool,

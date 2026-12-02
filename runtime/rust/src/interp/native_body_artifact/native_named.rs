@@ -24,7 +24,7 @@ use super::{
     ValueError, WordInstruction,
 };
 use crate::interp::native_arguments::OriginalArguments;
-use tcl_registry::native_compilation::NativeNamedInvocationProtocol;
+use tcl_native_model::native_compilation::NativeNamedInvocationProtocol;
 use tcl_registry::native_instruction_plan::{
     NativeNamedInvocationInstruction, NativeNamedInvocationWord,
 };

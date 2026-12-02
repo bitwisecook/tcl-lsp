@@ -494,7 +494,7 @@ mod tests {
     #[test]
     fn switch_selection_matches_56_native_compiler_frontiers() {
         let mut compared = 0;
-        for row in include_str!("../tests/data/registered-switch56.tsv").lines() {
+        for row in include_str!("../../tcl-registry/tests/data/registered-switch56.tsv").lines() {
             let fields = tcl_test_support::fixture::tsv_fields(row).collect::<Vec<_>>();
             let version = match fields[0] {
                 "8.5.19" => TclVersion::V8_5,
@@ -543,7 +543,9 @@ mod tests {
     #[test]
     fn switch_branch_selection_matches_56_native_compiler_frontiers() {
         let mut compared = 0;
-        for row in include_str!("../tests/data/registered-switch-branches56.tsv").lines() {
+        for row in
+            include_str!("../../tcl-registry/tests/data/registered-switch-branches56.tsv").lines()
+        {
             let fields = tcl_test_support::fixture::tsv_fields(row).collect::<Vec<_>>();
             let version = match fields[0] {
                 "8.5.19" => TclVersion::V8_5,

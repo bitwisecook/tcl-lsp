@@ -22,7 +22,9 @@ use super::{
     obj, unavailable, BodyExecution, Builder, Code, CommandInstruction, Interp, NativeBodyArtifact,
     NativeCompilerWords, Operation, PreparedControlOperands, Rc, TclObj,
 };
-use tcl_registry::native_control_compilation::{NativeControlCompilation, NativeControlOutcome};
+use tcl_native_model::native_control_compilation::{
+    NativeControlCompilation, NativeControlOutcome,
+};
 use tcl_registry::native_try_compilation::{NativeTryCondition, NativeTryInstruction};
 
 pub(super) struct TryOperation {

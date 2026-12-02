@@ -799,7 +799,7 @@ impl ValueOps for Vm {
     }
 
     fn array_existence_result(&mut self, present: bool) -> Result<Value, ValueError> {
-        use tcl_registry::native_array_compilation::{
+        use tcl_native_model::native_array_compilation::{
             NativeArrayExistenceResult, native_array_existence_result,
         };
         if crate::interp::InterpState::name_policy_protocol(self).is_some_and(|policy| {

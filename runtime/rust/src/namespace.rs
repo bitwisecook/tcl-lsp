@@ -449,7 +449,7 @@ pub(crate) enum NativeCompilerRecipe {
     Unknown,
     Registered {
         registration: Vec<u8>,
-        spec: tcl_registry::native_compilation::NativeCompilationSpec,
+        spec: tcl_registry::NativeCompilationSpec,
     },
     ProcedureNoOp,
 }

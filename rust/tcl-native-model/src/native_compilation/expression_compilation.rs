@@ -96,7 +96,7 @@ pub enum NativeExpressionCompilerStep {
 /// Build compiler visits in native order, including all runtime-lazy branches.
 /// Function lookup precedes its required argument visits; argument-count errors
 /// follow those visits. Extra arguments are not compiled after a count error.
-pub(crate) fn expression_compiler_visits<Text: tcl_syntax::expr::ast::ExprText>(
+pub fn expression_compiler_visits<Text: tcl_syntax::expr::ast::ExprText>(
     node: &tcl_syntax::expr::ast::ExprNode<Text>,
     scripts: &[tcl_lexer::Span],
     lookup: &mut impl FnMut(&str) -> NativeMathFunctionResolution,
@@ -172,7 +172,9 @@ pub(crate) fn expression_compiler_visits<Text: tcl_syntax::expr::ast::ExprText>(
     true
 }
 
-pub(crate) fn native_math_compile_error(message: String) -> NativeCompilationFailure {
+/// A math-function compile failure carrying `message`.
+#[must_use]
+pub fn native_math_compile_error(message: String) -> NativeCompilationFailure {
     NativeCompilationFailure {
         message: Some(message),
         error_code: Some("NONE".into()),

@@ -21,7 +21,7 @@ use super::{
     native_list_conversion, new_string, obj, BodyExecution, Builder, Code, CommandInstruction,
     Interp, NativeBodyArtifact, Rc, SwitchOperation, TclObj, ValueError,
 };
-use tcl_registry::native_switch_compilation::{NativeSwitchMatch, NativeSwitchMode};
+use tcl_native_model::native_switch_compilation::{NativeSwitchMatch, NativeSwitchMode};
 impl Builder<'_> {
     pub(super) fn prepare_body_switch(
         &mut self,

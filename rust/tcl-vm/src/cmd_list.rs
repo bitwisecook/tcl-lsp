@@ -121,7 +121,7 @@ fn cmd_lappend(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return failure;
     }
     let value = match current {
-        Some(value) => match tcl_registry::native_compilation::NativeAppendKind::List
+        Some(value) => match tcl_native_model::native_compilation::NativeAppendKind::List
             .validates_empty_result(vm.native_invocation_dialect())
         {
             Some(false) => value,

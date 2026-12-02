@@ -196,7 +196,7 @@ impl NativeReturnMergeObjects for Symbolic {
 
 /// Validate static original option values through the same selected merger.
 /// This projects controls only and never issues physical object authority.
-pub(crate) fn static_controls(
+pub fn static_controls(
     arguments: &[Vec<u8>],
     version: TclVersion,
 ) -> Result<(i32, i32, usize), CmdError> {
@@ -216,7 +216,11 @@ pub(crate) fn static_controls(
 /// Validate a fresh compiler-only completion-code object through the same
 /// original Int/index selection as reached return options. This projects its
 /// value without issuing a retained runtime object or cache receipt.
-pub(crate) fn static_completion_code(value: &[u8], version: TclVersion) -> Result<i32, CmdError> {
+/// The completion code of one static original `-code` value.
+///
+/// # Errors
+/// The selected release's bad completion-code failure.
+pub fn static_completion_code(value: &[u8], version: TclVersion) -> Result<i32, CmdError> {
     tcl_cmd_core::return_options::parse_completion_code(
         &mut Symbolic { version },
         ReturnOptionsProtocol::Tcl86Plus,

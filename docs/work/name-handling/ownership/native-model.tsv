@@ -60,42 +60,42 @@ native_command_literal	literal selection over NativeCompilerWords	tcl-native-mod
 native_variable_trace	NativeVariableTraceProtocol::callback_compilation	tcl-registry::native_compilation::trace_callback_compilation	inverted: returns the compile vocabulary
 invocation_words	InvocationDialect::catch_positional_arity	tcl-registry::catch_invocation::catch_positional_arity	inverted: returns Arity
 native_argument_role_hook	*	tcl-registry	stays: spec vocabulary over ArgRole resolvers; no engine names it
-native_array_compilation	*	pending	compile recipe
-native_compilation	*	pending	compile recipe
+native_array_compilation	*	tcl-native-model	moved; the core re-exports the module
+native_compilation	modes, frames, guards, contexts, failures, the append, array and body enums, compiled-body traversal, expression compilation, NativeCompilerImplementationLookup	tcl-native-model::native_compilation	split; the core module re-exports it
 native_compiler_word_projection	*	tcl-native-model	moved; the core re-exports the module
 native_compiler_words	*, NativeCompilationWordShape, splits_into_text_tokens	tcl-native-model	moved; the core re-exports the module; the two tests that select a NativeCompilationSpec stay in native_compilation/compiler_words_tests.rs
-native_control_compilation	*	pending	compile recipe
+native_control_compilation	*	tcl-native-model	moved; the core re-exports the module
 native_control_instructions	*	pending	compile recipe
 native_coroutine_compilation	*	pending	compile recipe
 native_dictionary	append, path-publication and root protocols	tcl-native-model::native_dictionary	split; NativeDictionaryDialect is an inherent InvocationDialect method; the core module re-exports it
 native_dictionary_compilation	*	pending	compile recipe
-native_dictionary_each_compilation	*	pending	compile recipe
+native_dictionary_each_compilation	*	tcl-native-model	moved; the core re-exports the module
 native_dictionary_scope_compilation	*	pending	compile recipe
-native_each_compilation	*	pending	compile recipe
+native_each_compilation	*	tcl-native-model	moved; the core re-exports the module
 native_each_try_compilation_tests	*	pending	compile recipe
-native_error_compilation	*	pending	compile recipe
+native_error_compilation	*	tcl-native-model	moved; the core re-exports the module
 native_event	*	tcl-native-model	moved; its NativeEventDialect selector is an inherent InvocationDialect method
 native_expression_program	*	pending	runtime model
 native_format_compilation	*	pending	compile recipe
 native_handler_path	*	tcl-registry	stays: spec vocabulary over InvocationArguments; no engine names it
-native_info_exists_compilation	*	pending	compile recipe
+native_info_exists_compilation	*	tcl-native-model	moved; the core re-exports the module
 native_instruction_plan	*	pending	compile recipe
-native_introspection_compilation	*	pending	compile recipe
+native_introspection_compilation	*	tcl-native-model	moved; the core re-exports the module
 native_list_assignment	NativeListAssignmentInvocation, list_assignment_invocation	tcl-native-model::native_list_assignment	split; arity() became minimum()
-native_list_index_compilation	*	pending	compile recipe
-native_list_operations_compilation	*	pending	compile recipe
+native_list_index_compilation	*	tcl-native-model	moved; the core re-exports the module; select_original, which returns a NativeCompilationSelection, moved to native_compilation::original_word_selection
+native_list_operations_compilation	*	tcl-native-model	moved; the core re-exports the module
 native_list_replace_compilation	*	pending	compile recipe
 native_lowering	*	pending	compile recipe
-native_mathop_compilation	*	pending	compile recipe
+native_mathop_compilation	*	tcl-native-model	moved; the core re-exports the module
 native_namespace_binding_compilation	*	pending	compile recipe
-native_namespace_string_compilation	*	pending	compile recipe
+native_namespace_string_compilation	*	tcl-native-model	moved; the core re-exports the module
 native_namespace_upvar_compilation	*	pending	compile recipe
 native_numeric_conversion	*	pending	runtime model
 native_package	*	tcl-native-model	moved; NativePackageDialect is an inherent InvocationDialect method; the core re-exports the module
 native_procedure	*, native_procedure_definition, NativeProcedureDefinitionSpec::select_count, ProcedureArgumentPositions	tcl-native-model::native_procedure	split; the core module re-exports it; the engines select the definition from the argument count
 native_regexp_compilation	*	pending	compile recipe
 native_result	*	pending	runtime model
-native_return_compilation	*	pending	compile recipe
+native_return_compilation	*	tcl-native-model	moved; the core re-exports the module
 native_rmw	*, native_increment_object_protocol	tcl-native-model::native_rmw	split; LegacyIncrementDialect and NativeRmwDialect are inherent InvocationDialect methods; the core module re-exports it
 native_scalar_compilation	*	pending	compile recipe
 native_scripted_distribution	*, ScriptedDictionaryWrapper, stock_scripted_wrappers, scripted_dictionary_dispatch	tcl-native-model	moved with the Jim dictionary and ensemble bodies from native_scripts; ScriptedHelperDialect is an inherent InvocationDialect method; dictionary_scope re-exports the wrapper items
@@ -110,7 +110,7 @@ native_string_operand_compilation	*	pending	compile recipe
 native_string_range_compilation	*	pending	compile recipe
 native_string_replace_compilation	*	pending	compile recipe
 native_string_trim_compilation	*	pending	compile recipe
-native_switch_compilation	*	pending	compile recipe
+native_switch_compilation	*	tcl-native-model	moved; the core re-exports the module
 native_tcloo_bootstrap	*, DefinitionReceiver	tcl-native-model::native_tcloo_bootstrap	split; the core module re-exports it
 native_tcloo_compilation	*	pending	compile recipe
 native_tcloo_info	*, InfoOoSubcommands::from_names, the option name tables	tcl-native-model::native_tcloo_info	split; the core module re-exports it
@@ -118,7 +118,7 @@ native_tcloo_registration	*	pending	runtime model
 native_test_provider	*	tcl-registry	stays: the core's cfg(test) profile helper
 native_try	*	pending	runtime model
 native_try_compilation	*	pending	compile recipe
-native_unset_compilation	*	pending	compile recipe
+native_unset_compilation	*	tcl-native-model	moved; the core re-exports the module
 native_upvar_compilation	*	pending	compile recipe
 native_vwait	NativeVwaitProtocol, NativeVwaitForm, NativeVwaitOperand, native_vwait_protocol	tcl-native-model::native_vwait	split; operand roles are bytes in, NativeVwaitOperand out
 command_lookup	InvocationDialect selectors as EnsembleDispatchDialect	tcl-registry	extension trait: its types stay in the core
@@ -144,3 +144,4 @@ native_tcloo_info	info_oo_subcommands, INFO_PROPERTIES_OPTIONS, METHOD_INFO_OPTI
 native_channel_options	resolve_fconfigure_option	tcl-registry	stays: reads the installed fconfigure spec; engines reach it through the crate root until item 291
 native_exec_options	resolve_exec_switch	tcl-registry	stays: reads the installed exec spec; engines reach it through the crate root until item 291
 native_procedure	BUILTIN_CORE_PROCEDURE_DESCRIPTORS, attach_builtin_core_definition, select_procedure_header, NativeProcedureDefinitionGrammar, select_native_procedure_definition	tcl-registry	stays: CommandSpec attachment, the compile selection and the grammar over InvocationArguments and Arity
+native_compilation	NativeCompilationSpec, NativeCompilationGrammar, NativeCompilationSelection, SuccessfulHandlerSpec and the selectors	tcl-registry	stays: the types name SemanticOperationId and Arity (core vocabulary); engines reach them through the crate root until item 291 or an owner decision moves those down
