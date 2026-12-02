@@ -33,6 +33,14 @@ pub(crate) static HOOKS: HookTable = HookTable {
     try_clauses: Some(&super::try_::GRAMMAR),
     conditional: Some(&CONDITIONAL),
     static_display: Some(&super::STATIC_DISPLAY),
+    definition_body: &[
+        ("tcloo", &crate::definer::TCLOO_GRAMMAR),
+        ("tcloo-abstract", &crate::definer::TCLOO_ABSTRACT_GRAMMAR),
+        (
+            "tcloo-configurable",
+            &crate::definer::TCLOO_CONFIGURABLE_GRAMMAR,
+        ),
+    ],
     ..HookTable::EMPTY
 };
 

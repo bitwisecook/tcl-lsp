@@ -53,7 +53,10 @@ pub fn execute(profile: &Profile, policy: &SandboxPolicy) -> Result<Outcome, Tcl
 /// never block package operations.
 fn audit(profile: &Profile, outcome: Option<&Outcome>, error: Option<&str>) {
     let mut obj = serde_json::Map::new();
-    obj.insert("ts".into(), chrono::Utc::now().to_rfc3339().into());
+    obj.insert(
+        "ts".into(),
+        crate::rfc3339_utc(jiff::Timestamp::now()).into(),
+    );
     obj.insert("label".into(), profile.label.clone().into());
     obj.insert(
         "program".into(),

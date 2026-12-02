@@ -208,6 +208,14 @@ has a program for each, with the tool's observed behaviour.
 | W240–W242 | `analyser/bounds_checks.rs` | the loop header's branch fact decides a header the solver proves — `set n 0; while {$n} {…}` is W240, `set go 1; while {$go} {…}` is W241, neither W242 — and a header nothing decides keeps the condition text's verdict, its counter read from the iteration plan: the bound a literal in the condition and the step a literal amount of the registry's cell update, from the integer a `for`'s start script writes or the solver proves where the loop starts, so `set i $start` is checked; a bound or a step only the solver proves is not read (`set n 10; while {$i < $n} {incr i -1}` reports nothing, #2452) |
 | IRULE4004 | `irules_checks.rs` | a `set` whose value the lattice proves, so `set x [string range abcdefgh 0 3]` in a per-request event is reported as hoistable |
 
+For W210, a saved Boolean derived from `info exists` retains the tested
+binding only until an effect may change that binding. At a join, a read is
+proved initialised when every executable incoming path preserves the binding
+or writes it. An outer disjunction of existence tests can also make an inner
+chain of the same tests exhaustive. The two controls remove that coverage
+independently by allowing an unmatched outer case and by unsetting a tested
+variable before its read. [Tcl execution evidence for the guarded reads](../../../evidence/tcl/guarded-variable-reads.md)
+
 ### Blast radius, and what keeps each family sound
 
 1. **O100 / O101 / O102 / O112 / O129** rewrite source; a wrong value is a

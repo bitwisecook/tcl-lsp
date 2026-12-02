@@ -126,10 +126,9 @@ impl Host for BrowserHost {
 /// at all, by design), so it reports the epoch.
 ///
 /// `now_micros` keeps the trait default (`now_millis() * 1000`) either way:
-/// `Date.now()` has no sub-millisecond resolution to report. So does
-/// `local_offset_secs` (0 = UTC), matching the std host — the browser knows its
-/// timezone, but wiring that is a behaviour change for `clock format`, not a
-/// crash fix.
+/// `Date.now()` has no sub-millisecond resolution to report. The local zone is
+/// the browser's (`Intl.DateTimeFormat`'s IANA name, through jiff's `js`
+/// feature); without `js-clock` it stays UTC.
 struct BrowserClock;
 
 #[cfg(feature = "js-clock")]
@@ -142,6 +141,10 @@ impl Clock for BrowserClock {
 
     fn now_millis(&self) -> i128 {
         js_sys::Date::now() as i128
+    }
+
+    fn local_time_zone(&self) -> tcl_platform::TimeZone {
+        tcl_platform::TimeZone::system()
     }
 }
 

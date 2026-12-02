@@ -358,6 +358,13 @@ fn analyse_w101_rejects_multi_command_subscript() {
 }
 
 #[test]
+fn analyse_no_w101_for_list_with_escaped_semicolon() {
+    crate::install_surfaces();
+    let diags = w101_diags("proc p {user} {\n    eval [list a\\; set x $user]\n}\n");
+    assert!(diags.is_empty(), "got {diags:?}");
+}
+
+#[test]
 fn analyse_no_w101_for_eval_literal_multi_token_word() {
     crate::install_surfaces();
     // ``eval foo{bar}`` is a multi-token word (Esc + Str joined,

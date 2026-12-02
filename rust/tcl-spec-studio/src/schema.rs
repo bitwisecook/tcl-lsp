@@ -36,6 +36,8 @@ mod command_fields;
 mod dsl_display;
 mod subcommand_fields;
 
+#[cfg(test)]
+pub(crate) use catalogues::catalogue_values;
 pub use catalogues::catalogues;
 pub use command_fields::COMMAND_FIELDS;
 pub use dsl_display::{DslDisplayContext, DslDisplayGrammar, DslStatementDisplay, dsl_word_value};

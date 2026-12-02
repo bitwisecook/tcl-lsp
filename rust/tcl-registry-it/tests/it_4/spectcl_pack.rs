@@ -23,8 +23,9 @@
 //! syntax memo (`docs/design/spec-dsl-examples/README.md`), not C-Tcl
 //! behaviour — `SpecTcl` is our own DSL, so the memo *is* its oracle.
 use tcl_dialect::model::SpecSurface;
+use tcl_lib_spectcl::SPECTCL_GRAMMARS;
 use tcl_registry::ArgRole;
-use tcl_registry::definer::{DefinerFamily, SPECTCL_GRAMMARS};
+use tcl_registry::definer::DefinerFamily;
 use tcl_registry::model::ingress::static_context_for;
 
 /// The pack loads by profile identity, through exactly the same
@@ -208,7 +209,7 @@ fn the_override_flag_shifts_the_command_block() {
         "-override shifts the block one place right"
     );
 
-    let member = tcl_registry::definer::SPECTCL_PACK_GRAMMAR
+    let member = tcl_lib_spectcl::SPECTCL_PACK_GRAMMAR
         .member("command")
         .expect("`command` is a pack-level member");
     assert_eq!(
@@ -266,7 +267,7 @@ fn object_class_finds_its_block_past_any_flags() {
     // word still reads as a keyword (`LANGUAGE_KEYWORD`) and still switches
     // grammars (`definition_body`), which is everything member-hood bought it.
     assert!(
-        !tcl_registry::definer::SPECTCL_COMMAND_GRAMMAR.is_member("object_class"),
+        !tcl_lib_spectcl::SPECTCL_COMMAND_GRAMMAR.is_member("object_class"),
         "the resolver, not a member layout, owns `object_class`'s block index"
     );
     let spec = reg.get("object_class").expect("registered statement");
@@ -301,7 +302,7 @@ fn the_spectcl_family_manufactures_nothing() {
 #[test]
 fn the_ruled_spellings_are_the_ones_the_memo_settled() {
     crate::install_surfaces();
-    let grammar = &tcl_registry::definer::SPECTCL_COMMAND_GRAMMAR;
+    let grammar = &tcl_lib_spectcl::SPECTCL_COMMAND_GRAMMAR;
     // Singular row statements, never plural blocks.
     for singular in [
         "option",
@@ -337,7 +338,7 @@ fn the_ruled_spellings_are_the_ones_the_memo_settled() {
         );
     }
     // The three hover keys the memo deliberately renames.
-    let hover = &tcl_registry::definer::SPECTCL_HOVER_GRAMMAR;
+    let hover = &tcl_lib_spectcl::SPECTCL_HOVER_GRAMMAR;
     for renamed in ["description", "example", "returns"] {
         assert!(hover.is_member(renamed), "missing hover key `{renamed}`");
     }

@@ -162,6 +162,35 @@ fn issue_2290_current_complete_tclmeasure_source() {
 }
 
 #[test]
+fn issue_2290_guard_controls_report_reachable_undefined_reads() {
+    crate::install_surfaces();
+    let source =
+        include_str!("../../../tcl-compiler/tests/data/lsp-external-bindings/2290-guards.tcl");
+    let controls = [
+        (
+            "2290-uncovered-type",
+            source.replace("|| [info exists max]", "|| [info exists other]"),
+            "'type'",
+        ),
+        (
+            "2290-uncovered-data",
+            source.replace("set mode {}", "unset -nocomplain data"),
+            "'data'",
+        ),
+    ];
+    for dialect in DIALECTS {
+        for (label, source, name) in &controls {
+            assert!(
+                findings(label, source, dialect).iter().any(|diagnostic| {
+                    diagnostic.code == DiagCode::W210 && diagnostic.message.contains(name)
+                }),
+                "{label} under {dialect}: expected W210 for {name}"
+            );
+        }
+    }
+}
+
+#[test]
 fn issue_2501_original_lassign_loop() {
     crate::install_surfaces();
     let source =
