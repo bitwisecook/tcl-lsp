@@ -28,6 +28,9 @@ use tcl_vm::{Code, NativeCommand, Value, Vm};
 
 use crate::support::install_surfaces;
 
+#[path = "live/original_event_publication.rs"]
+mod original_event_publication;
+
 struct InitPolicyObserver(Rc<RefCell<Vec<Option<tcl_syntax::naming::NamePolicyProtocol>>>>);
 
 impl NativeCommand for InitPolicyObserver {
@@ -1975,82 +1978,6 @@ struct EarlierHost;
 impl NativeCommand for EarlierHost {
     fn invoke(&self, vm: &mut Vm, _: &[Value]) -> Completion<Value> {
         vm.refuse_host_command("original live evaluation Host".into())
-    }
-}
-
-#[test]
-fn original_live_result_projection_keeps_strict_bytes_earlier_eval_cause_and_next_entry() {
-    // naming.embedding.original-host-publication-and-fact-transport
-    // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
-    let mut session = LiveSession::new(&lib_dir()).unwrap();
-    session
-        .vm_mut()
-        .register_native_command("opaqueOriginalResult", Rc::new(OpaqueResult));
-    session
-        .vm_mut()
-        .register_native_command("earlierOriginalHost", Rc::new(EarlierHost));
-    assert_eq!(
-        session.eval("opaqueOriginalResult"),
-        Err(SessionError::Projection(
-            tcl_syntax::raw_string::UnicodeAccessError {
-                valid_up_to: 0,
-                error_len: Some(1)
-            }
-        ))
-    );
-    assert_eq!(session.eval("return NEXT"), Ok("NEXT".into()));
-    let error = session
-        .eval("catch {earlierOriginalHost}; return LATER")
-        .unwrap_err();
-    assert!(
-        matches!(error, SessionError::Execution(tcl_runtime_api::NativeExecutionError::HostCommandRefusal(actual)) if actual.reason == "original live evaluation Host")
-    );
-    assert_eq!(session.eval("return AGAIN"), Ok("AGAIN".into()));
-}
-
-#[test]
-fn original_event_enrolment_refuses_utf8_before_domain_or_later_operand() {
-    // naming.embedding.original-host-publication-and-fact-transport
-    // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
-    for first in [true, false] {
-        let mut session = LiveSession::new(&lib_dir()).expect("session");
-        let values = if first {
-            [Value::from_string_bytes(b"\xff".as_slice()), Value::int(23)]
-        } else {
-            [
-                Value::string("unselectedChild"),
-                Value::from_string_bytes(b"\xff".as_slice()),
-            ]
-        };
-        let counts = values
-            .iter()
-            .map(Value::native_object_reference_count)
-            .collect::<Vec<_>>();
-        let error = session
-            .vm_mut()
-            .try_invoke_command("::tmm::_observed_event_enroll", &values)
-            .expect_err("strict enrolment input refuses");
-        assert!(matches!(
-            error,
-            tcl_runtime_api::NativeExecutionError::ValueAccessRefusal(
-                tcl_syntax::raw_string::NativeValueAccessRefusal::Unicode(
-                    tcl_syntax::raw_string::UnicodeAccessError {
-                        valid_up_to: 0,
-                        error_len: Some(1)
-                    }
-                )
-            )
-        ));
-        assert_eq!(
-            values
-                .iter()
-                .map(Value::native_object_reference_count)
-                .collect::<Vec<_>>(),
-            counts
-        );
-        if first {
-            assert!(values[1].resident_string_bytes().is_none());
-        }
     }
 }
 
