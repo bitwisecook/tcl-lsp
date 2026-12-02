@@ -43,7 +43,6 @@ mod access__saml;
 mod access__session;
 mod access__user;
 mod access__uuid;
-mod accumulate;
 mod acl__action;
 mod acl__eval;
 mod active_members;
@@ -416,11 +415,7 @@ mod hsl__send;
 mod html__comment;
 mod html__disable;
 mod html__enable;
-mod html__encode;
 mod html__tag;
-mod html_encode;
-mod html_escape;
-mod htmlencode;
 mod htonl;
 mod htons;
 mod http2__active;
@@ -465,8 +460,6 @@ mod http__status;
 mod http__uri;
 mod http__username;
 mod http__version;
-mod http_client_ip;
-mod http_content_len_max;
 mod http_cookie;
 mod http_header;
 mod http_host;
@@ -573,7 +566,6 @@ mod link_qos;
 mod listen;
 mod llookup;
 mod local_addr;
-mod local_port;
 mod log;
 mod lsn__address;
 mod lsn__disable;
@@ -673,8 +665,6 @@ mod pem__session;
 mod pem__subscriber;
 mod pem_dtos;
 mod persist;
-mod plugin__disable;
-mod plugin__enable;
 mod policy__controls;
 mod policy__names;
 mod policy__rules;
@@ -697,7 +687,6 @@ mod profile__fasthttp;
 mod profile__fastl4;
 mod profile__ftp;
 mod profile__http;
-mod profile__httpclass;
 mod profile__httpcompression;
 mod profile__list;
 mod profile__oneconnect;
@@ -745,7 +734,6 @@ mod reject;
 mod relate_client;
 mod relate_server;
 mod remote_addr;
-mod remote_port;
 mod resolv__lookup;
 mod resolver__name_lookup;
 mod resolver__summarize;
@@ -960,14 +948,10 @@ mod udp__respond;
 mod udp__sendbuffer;
 mod udp__server_port;
 mod udp__unused_port;
-mod uniq_ordered_ip_list;
-mod uniq_sorted_ip_list;
 mod uri__basename;
 mod uri__compare;
 mod uri__decode;
 mod uri__encode;
-mod uri__encode_component;
-mod uri__escape;
 mod uri__host;
 mod uri__path;
 mod uri__port;
@@ -1016,9 +1000,6 @@ mod x509__subject_public_key_type;
 mod x509__verify_cert_error_string;
 mod x509__version;
 mod x509__whole;
-mod xff_list;
-mod xff_uniq_ordered_ip_list;
-mod xff_uniq_sorted_ip_list;
 mod xlat__listen;
 mod xlat__listen_lifetime;
 mod xlat__src_addr;
@@ -1026,18 +1007,9 @@ mod xlat__src_config;
 mod xlat__src_endpoint_reservation;
 mod xlat__src_nat_valid_range;
 mod xlat__src_port;
-mod xml__address;
-mod xml__collect;
 mod xml__disable;
-mod xml__element;
 mod xml__enable;
-mod xml__event;
-mod xml__eventid;
-mod xml__parse;
 mod xml__payload;
-mod xml__release;
-mod xml__soap;
-mod xml__subscribe;
 
 use crate::spec::CommandSpec;
 use crate::traits::Traits;
@@ -1085,7 +1057,6 @@ pub const IRULES_SPECS: &[CommandSpec] = &[
     access__session::spec(),
     access__user::spec(),
     access__uuid::spec(),
-    accumulate::spec(),
     acl__action::spec(),
     acl__eval::spec(),
     active_members::spec(),
@@ -1458,11 +1429,7 @@ pub const IRULES_SPECS: &[CommandSpec] = &[
     html__comment::spec(),
     html__disable::spec(),
     html__enable::spec(),
-    html__encode::spec(),
     html__tag::spec(),
-    html_encode::spec(),
-    html_escape::spec(),
-    htmlencode::spec(),
     htonl::spec(),
     htons::spec(),
     http2__active::spec(),
@@ -1507,8 +1474,6 @@ pub const IRULES_SPECS: &[CommandSpec] = &[
     http_context(http__uri::spec()),
     http_context(http__username::spec()),
     http_context(http__version::spec()),
-    http_client_ip::spec(),
-    http_content_len_max::spec(),
     http_cookie::spec(),
     http_header::spec(),
     http_host::spec(),
@@ -1615,7 +1580,6 @@ pub const IRULES_SPECS: &[CommandSpec] = &[
     listen::spec(),
     llookup::spec(),
     local_addr::spec(),
-    local_port::spec(),
     log::spec(),
     lsn__address::spec(),
     lsn__disable::spec(),
@@ -1715,8 +1679,6 @@ pub const IRULES_SPECS: &[CommandSpec] = &[
     pem__subscriber::spec(),
     pem_dtos::spec(),
     persist::spec(),
-    plugin__disable::spec(),
-    plugin__enable::spec(),
     policy__controls::spec(),
     policy__names::spec(),
     policy__rules::spec(),
@@ -1739,7 +1701,6 @@ pub const IRULES_SPECS: &[CommandSpec] = &[
     profile__fastl4::spec(),
     profile__ftp::spec(),
     profile__http::spec(),
-    profile__httpclass::spec(),
     profile__httpcompression::spec(),
     profile__list::spec(),
     profile__oneconnect::spec(),
@@ -1787,7 +1748,6 @@ pub const IRULES_SPECS: &[CommandSpec] = &[
     relate_client::spec(),
     relate_server::spec(),
     remote_addr::spec(),
-    remote_port::spec(),
     resolv__lookup::spec(),
     resolver__name_lookup::spec(),
     resolver__summarize::spec(),
@@ -2002,14 +1962,10 @@ pub const IRULES_SPECS: &[CommandSpec] = &[
     udp__sendbuffer::spec(),
     udp__server_port::spec(),
     udp__unused_port::spec(),
-    uniq_ordered_ip_list::spec(),
-    uniq_sorted_ip_list::spec(),
     uri__basename::spec(),
     uri__compare::spec(),
     uri__decode::spec(),
     uri__encode::spec(),
-    uri__encode_component::spec(),
-    uri__escape::spec(),
     uri__host::spec(),
     uri__path::spec(),
     uri__port::spec(),
@@ -2058,9 +2014,6 @@ pub const IRULES_SPECS: &[CommandSpec] = &[
     x509__verify_cert_error_string::spec(),
     x509__version::spec(),
     x509__whole::spec(),
-    xff_list::spec(),
-    xff_uniq_ordered_ip_list::spec(),
-    xff_uniq_sorted_ip_list::spec(),
     xlat__listen::spec(),
     xlat__listen_lifetime::spec(),
     xlat__src_addr::spec(),
@@ -2068,18 +2021,9 @@ pub const IRULES_SPECS: &[CommandSpec] = &[
     xlat__src_endpoint_reservation::spec(),
     xlat__src_nat_valid_range::spec(),
     xlat__src_port::spec(),
-    xml__address::spec(),
-    xml__collect::spec(),
     xml__disable::spec(),
-    xml__element::spec(),
     xml__enable::spec(),
-    xml__event::spec(),
-    xml__eventid::spec(),
-    xml__parse::spec(),
     xml__payload::spec(),
-    xml__release::spec(),
-    xml__soap::spec(),
-    xml__subscribe::spec(),
 ];
 
 #[cfg(test)]

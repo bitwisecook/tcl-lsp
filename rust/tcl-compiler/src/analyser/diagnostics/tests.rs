@@ -13067,12 +13067,10 @@ mod irule2002_drop_in_fix {
 
     #[test]
     fn non_mechanical_replacements_get_no_fix() {
-        // FP guards: `ip_addr` → `IP::addr` restructures its arguments
-        // (`… mask …`); `matchclass` → `class` needs the `match`
+        // FP guards: `matchclass` → `class` needs the `match`
         // subcommand (IRULE2001 carries the correct arity-aware fix);
         // `use` → `virtual` changes the statement shape entirely.
         for src in [
-            "when HTTP_REQUEST {\n  set m [ip_addr 10.0.0.1 255.0.0.0]\n}\n",
             "when HTTP_REQUEST {\n  matchclass $u ::lib\n}\n",
             "when HTTP_REQUEST {\n  use pool aol_pool\n}\n",
         ] {

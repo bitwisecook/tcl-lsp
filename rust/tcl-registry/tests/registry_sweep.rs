@@ -1312,9 +1312,11 @@ fn sweep_deprecated_drop_in_replacements_resolve() {
             );
         }
     }
-    // Sanity floor: the iRules pack stamps the 4.x-compat rename family.
+    // Sanity floor: the iRules pack stamps the 4.x-compat rename family
+    // (18 since `local_port` and `remote_port`, which TMM 21.1 does not
+    // implement, left the registry).
     assert!(
-        drop_ins >= 20,
+        drop_ins >= 18,
         "expected the iRules drop-in rename family, got {drop_ins}"
     );
 }

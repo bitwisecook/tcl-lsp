@@ -123,8 +123,11 @@ classification if it appears in source anyway.
 subcommand's transform over the bare command's:
 
 - `URI::encode` on tainted data: adds `URL_ENCODED | CRLF_FREE`.
-- `HTML::encode` / `HTML::escape` / `htmlencode` on tainted data: adds
-  `HTML_ESCAPED | CRLF_FREE`.
+- `string map` with a braced literal mapping adds each colour the mapping
+  proves (`TaintTransformCondition::MappingSanitises`): `CRLF_FREE` when it
+  deletes CR and LF, `HTML_ESCAPED` when it escapes `& < > " '`. BIG-IP has no
+  `HTML::encode`, `URI::escape` or `URI::encode_component`: 21.1's TMM
+  command table has none of them.
 - `file normalize` adds `PATH_NORMALISED`; `file join` adds `PATH_JOINED`.
 
 A command with *no* registry classification at all — not a source, sanitiser,
