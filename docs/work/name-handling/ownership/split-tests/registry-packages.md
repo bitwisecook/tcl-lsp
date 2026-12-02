@@ -111,7 +111,7 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P103 has 5 no-install binding and package-state API candidates; the proposed integration file does not yet exist.
 - R264-P104 has 5 no-install cross-surface grammar candidates; preserve TclOO, snit and itcl controls and verify catalogue fixture exports without reverse edges.
 - R264-P105 has 5 installed Tcl body-role candidates; generic-query ownership, public fixture and narrow closure remain open.
-- R264-P106 has 6 no-install synthetic option-role walker candidates; the separate installed option-value registry case remains outside.
+- R264-P106 has five no-install public rewrite candidates and one held private rest-arity/undeclared-terminator invariant; the separate installed option-value registry case remains outside.
 - R264-P107 has 6 no-install Tcl subst descriptor rewrite candidates; verify the public descriptor export and harness dependency.
 - R264-P108 has 2 installed F5 catalogue sweeps; preserve the complete corresponding profile and subcommand universes.
 - R264-P109 has 1 installed iRules descriptor version candidate; retain SSL::c3d and persist 21.0/21.1 checks.
