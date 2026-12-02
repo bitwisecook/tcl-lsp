@@ -1754,6 +1754,7 @@ fn hexadecimal_conversion(text: &str, config: tcl_lexer::LexerConfig) -> bool {
         .strip_prefix('"')
         .and_then(|word| word.strip_suffix('"'))
         .unwrap_or(text);
+    // number-drift-ok: `0x` here introduces a substituted hexadecimal string.
     let Some(value) = word.strip_prefix("0x").or_else(|| word.strip_prefix("0X")) else {
         return false;
     };
