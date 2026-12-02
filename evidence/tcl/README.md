@@ -16,6 +16,10 @@ python3 scripts/dev/extract-tcl-evidence.py evidence/tcl/<file>.md -o script.tcl
 
 [Thread script and result-variable worlds](thread-script-and-reply-worlds.md) records source-built Thread 3.0.4 on C Tcl 9.0.4.
 
+[Guarded variable reads and hexadecimal conversion](guarded-variable-reads.md) records the covered branches, two genuinely undefined reads and the `%x` conversion on C Tcl 8.4–9.1.
+
+[Jim Tcl procedure statics and object dispatch](jim-static-proc-and-object-dispatch.md) records repeated static-variable calls and a method dispatched through a constructor result.
+
 [Taint callback positions](taint-callback-positions-run-scripts.md) shows that `after`, `namespace eval`, `trace`, `lsort -command`, `proc` bodies, `interp alias`, `switch -regexp` arms, command words and `exec {*}` run their words on Tcl 8.4–9.1.
 
 [Taint code-sink heads and numeric results](taint-code-sink-heads-and-numeric-results.md) records `list`-built scripts choosing their command, list round-trips, and `-1` from `int`, `scan`, `string first` and `lsearch` read as an option.

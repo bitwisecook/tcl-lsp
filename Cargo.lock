@@ -2142,12 +2142,14 @@ checksum = "c5e77cbfb9fff4798e283c2d69dff39fc2c45e7da017e5ce95b654e46ea41236"
 dependencies = [
  "jiff-core",
  "jiff-static",
+ "jiff-tzdb-platform",
  "js-sys",
  "log",
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
  "wasm-bindgen",
+ "windows-link",
 ]
 
 [[package]]
@@ -2169,6 +2171,21 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "jiff-tzdb"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "12e71a1b68a875a44a33bb7a1dd84392cb77145a3367a552a3cfe6a4f5cf3afc"
+
+[[package]]
+name = "jiff-tzdb-platform"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc65b284afcfa8f6cf189c7274c805505314a7ab975c60e1f548bff56525420e"
+dependencies = [
+ "jiff-tzdb",
 ]
 
 [[package]]
@@ -4640,6 +4657,7 @@ name = "tcl-cmd-core"
 version = "0.1.0"
 dependencies = [
  "data-encoding",
+ "jiff",
  "md-5",
  "sha1",
  "sha2 0.11.1",
@@ -5392,6 +5410,7 @@ dependencies = [
 name = "tcl-platform"
 version = "0.1.0"
 dependencies = [
+ "jiff",
  "libc",
 ]
 
@@ -5692,6 +5711,7 @@ version = "0.1.0"
 name = "tcl-vm"
 version = "0.1.0"
 dependencies = [
+ "jiff",
  "js-sys",
  "num-bigint 0.5.1",
  "num-integer",
