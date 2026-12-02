@@ -800,6 +800,7 @@ mod tests {
 
     #[test]
     fn original_package_refinement_keeps_pack_input_availability_and_full_lexer() {
+        crate::install_surfaces();
         // naming.package.original-manifest-source-advice
         // docs/design/analysis/name-resolution-proofs/original-package-manifest-source-advice.md
         let source = "source_package require json {1.2}";
@@ -836,6 +837,7 @@ mod tests {
 
     #[test]
     fn original_package_refinement_refuses_missing_foreign_stale_and_unavailable_owners() {
+        crate::install_surfaces();
         // naming.package.original-manifest-source-advice
         // docs/design/analysis/name-resolution-proofs/original-package-manifest-source-advice.md
         let source = "source_package require json {1.2}";
@@ -986,6 +988,7 @@ mod tests {
     #[test]
     fn original_package_discovery_ignores_reporting_values_and_refuses_stale_or_opaque_manifest_names()
      {
+        crate::install_surfaces();
         // Implementation contract: naming.package.original-manifest-source-advice
         // docs/design/analysis/name-resolution-proofs/original-package-manifest-source-advice.md
         let source = r"package require {json::write} {1.2}";
@@ -1021,6 +1024,7 @@ mod tests {
 
     #[test]
     fn original_package_requirement_values_keep_actual_option_ordinals_and_unknowns() {
+        crate::install_surfaces();
         // Implementation contract: naming.package.original-manifest-source-advice
         // docs/design/analysis/name-resolution-proofs/original-package-manifest-source-advice.md
         // `-exact` takes one version: with more, Tcl 8.5.19, 8.6.18 and 9.0.4

@@ -51,6 +51,7 @@ const BUMP_TWICE: &str = "template bump {key amount} {\n\
 
 #[test]
 fn template_use_accumulates() {
+    crate::install_surfaces();
     assert_eq!(verdict(BUMP_TWICE), 5);
 }
 
@@ -67,12 +68,14 @@ const GATE: &str = "template gate {limit} {\n\
 
 #[test]
 fn template_param_controls_flow() {
+    crate::install_surfaces();
     // 16-byte packet, limit 100 → not dropped → accept whole packet (16).
     assert_eq!(verdict(GATE), 16);
 }
 
 #[test]
 fn template_param_drops_when_over_limit() {
+    crate::install_surfaces();
     let src = "template gate {limit} {\n\
             pktlen len pkt\n\
             if {$len > $limit} { drop }\n\
@@ -88,12 +91,14 @@ fn template_param_drops_when_over_limit() {
 
 #[test]
 fn unknown_template_rejected() {
+    crate::install_surfaces();
     let err = compile_module("when SOCKET_FILTER { use nope x=1\n accept }\n").unwrap_err();
     assert_eq!(err.code, BpfDiag::BadTemplate);
 }
 
 #[test]
 fn missing_binding_rejected() {
+    crate::install_surfaces();
     let src = "template t {x} { setint y {$x} }\n\
         when SOCKET_FILTER { use t\n accept }\n";
     let err = compile_module(src).unwrap_err();
@@ -102,6 +107,7 @@ fn missing_binding_rejected() {
 
 #[test]
 fn unknown_param_rejected() {
+    crate::install_surfaces();
     let src = "template t {x} { setint y {$x} }\n\
         when SOCKET_FILTER { use t x=1 z=2\n accept }\n";
     let err = compile_module(src).unwrap_err();
@@ -110,6 +116,7 @@ fn unknown_param_rejected() {
 
 #[test]
 fn non_integer_binding_rejected() {
+    crate::install_surfaces();
     let src = "template t {x} { setint y {$x} }\n\
         when SOCKET_FILTER { use t x=hello\n accept }\n";
     let err = compile_module(src).unwrap_err();
@@ -118,9 +125,16 @@ fn non_integer_binding_rejected() {
 
 #[test]
 fn duplicate_template_rejected() {
+    crate::install_surfaces();
     let src = "template t {x} { setint y {$x} }\n\
         template t {z} { setint w {$z} }\n\
         when SOCKET_FILTER { accept }\n";
     let err = compile_module(src).unwrap_err();
     assert_eq!(err.code, BpfDiag::BadTemplate);
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

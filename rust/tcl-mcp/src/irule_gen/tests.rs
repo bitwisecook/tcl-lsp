@@ -97,6 +97,7 @@ fn generated_description_is_one_inert_tcl_word() {
 /// the pattern instead of falling through to the "/" default.
 #[test]
 fn uri_hint_extracts_matches_glob_and_matches_regex() {
+    crate::install_surfaces();
     let cond = if_cond(r#"[HTTP::uri] matches_glob "/api/*""#);
     let lines = build_request_setup("HTTP_REQUEST", &[&cond], Some(request_syntax()));
     assert!(
@@ -167,6 +168,7 @@ fn tcl_regex_match(pattern: &str, subject: &str) -> bool {
 /// strings.
 #[test]
 fn uri_hint_still_extracts_eq_and_starts_with() {
+    crate::install_surfaces();
     let cond = if_cond(r#"[HTTP::uri] eq "/login""#);
     let lines = build_request_setup("HTTP_REQUEST", &[&cond], Some(request_syntax()));
     assert!(
@@ -184,6 +186,7 @@ fn uri_hint_still_extracts_eq_and_starts_with() {
 
 #[test]
 fn extractors_ignore_commented_out_handlers() {
+    crate::install_surfaces();
     let src = "# when HTTP_REQUEST { pool stale }\nwhen HTTP_REQUEST { pool live }\n";
     let commands = executable(src);
     assert_eq!(object_refs(src).pools, vec!["live".to_owned()]);
@@ -192,18 +195,21 @@ fn extractors_ignore_commented_out_handlers() {
 
 #[test]
 fn extractors_ignore_commented_pool_inside_live_handler() {
+    crate::install_surfaces();
     let src = "when HTTP_REQUEST {\n # pool stale\n pool live\n}\n";
     assert_eq!(object_refs(src).pools, vec!["live".to_owned()]);
 }
 
 #[test]
 fn object_refs_ignore_inline_comments_and_pool_like_data() {
+    crate::install_surfaces();
     let src = "when HTTP_REQUEST {\n set x 1; # pool stale\n set quoted \"pool quoted\"\n set braced {pool braced}\n pool live\n}\n";
     assert_eq!(object_refs(src).pools, vec!["live".to_owned()]);
 }
 
 #[test]
 fn object_refs_recurse_into_if_and_command_substitution() {
+    crate::install_surfaces();
     let src = "when HTTP_REQUEST { if {1} { pool nested_pool }; set hit [class match [HTTP::uri] equals uri_dg] }";
     let refs = object_refs(src);
     assert_eq!(refs.pools, vec!["nested_pool".to_owned()]);
@@ -212,6 +218,7 @@ fn object_refs_recurse_into_if_and_command_substitution() {
 
 #[test]
 fn generated_test_inventory_keeps_data_groups_from_braced_expressions() {
+    crate::install_surfaces();
     let src = "when HTTP_REQUEST { if {[class match [HTTP::uri] equals expr_dg]} { pool selected_pool } }";
     let refs = object_refs(src);
     assert_eq!(refs.pools, ["selected_pool"]);
@@ -220,6 +227,7 @@ fn generated_test_inventory_keeps_data_groups_from_braced_expressions() {
 
 #[test]
 fn original_generated_static_setup_preserves_literal_repeated_prefixes() {
+    crate::install_surfaces();
     // naming.consumer.original-irules-source-context
     // docs/design/analysis/name-resolution-proofs/original-irules-source-context.md
     // A source scaffold preserves labels; it proves no loaded variable,
@@ -256,6 +264,7 @@ fn original_generated_static_setup_preserves_literal_repeated_prefixes() {
 
 #[test]
 fn generated_test_sets_up_live_braced_expression_and_quoted_operand_static_variables() {
+    crate::install_surfaces();
     let generated = generate_irule_test(&json!({
         "source": concat!(
             "when HTTP_REQUEST {\n",
@@ -286,6 +295,7 @@ fn generated_test_sets_up_live_braced_expression_and_quoted_operand_static_varia
 
 #[test]
 fn generated_inventory_keeps_quoted_substitutions_before_an_expr_error() {
+    crate::install_surfaces();
     // Tcl 8.6 and 9 substitute the quoted word before `if` rejects its
     // trailing operator. The braced form reaches expr as literal source,
     // so its malformed expression must not seed generated setup.
@@ -313,6 +323,7 @@ fn generated_inventory_keeps_quoted_substitutions_before_an_expr_error() {
 
 #[test]
 fn object_refs_ignore_unavailable_aliases_and_keep_qualified_commands() {
+    crate::install_surfaces();
     let src = "interp alias {} choose {} pool\nrename class group\nwhen HTTP_REQUEST { choose aliased_pool; ::pool qualified_pool; group match x equals aliased_dg }";
     let refs = object_refs(src);
     assert!(!refs.pools.contains(&"aliased_pool".to_owned()));
@@ -322,6 +333,7 @@ fn object_refs_ignore_unavailable_aliases_and_keep_qualified_commands() {
 
 #[test]
 fn executable_inventory_ignores_comments_and_data_but_keeps_live_substitutions() {
+    crate::install_surfaces();
     let inert = "when HTTP_REQUEST {\n # set static::ghost 1; HTTP::respond 200; pool stale; table incr key\n set q {HTTP::respond 201; pool inert; table incr key; set static::data 1}\n set r \"pool quoted; set static::quoted 1\"\n set x [HTTP::uri]\n pool live\n}\n";
     let commands = executable(inert);
     let names = extract_irule_commands(&commands);
@@ -349,6 +361,7 @@ fn executable_inventory_ignores_comments_and_data_but_keeps_live_substitutions()
 
 #[test]
 fn executable_inventory_includes_proc_bodies_and_excludes_invalid_regions() {
+    crate::install_surfaces();
     let src = concat!(
         "pool top_level_stale\n",
         "proc helper {} { pool proc_pool; set x [class match value equals proc_dg] }\n",
@@ -363,6 +376,7 @@ fn executable_inventory_includes_proc_bodies_and_excludes_invalid_regions() {
 
 #[test]
 fn generated_object_setup_follows_the_shared_event_closure() {
+    crate::install_surfaces();
     let src = concat!(
         "proc helper {} { pool helper_pool }\n",
         "proc dormant {} { pool dormant_pool }\n",
@@ -383,6 +397,7 @@ fn generated_object_setup_follows_the_shared_event_closure() {
 
 #[test]
 fn called_helper_static_write_preserves_hot_event_for_multi_tmm() {
+    crate::install_surfaces();
     let generated = generate_irule_test(&json!({
         "source": concat!(
             "proc helper {} { set static::flag 1 }\n",
@@ -400,6 +415,7 @@ fn called_helper_static_write_preserves_hot_event_for_multi_tmm() {
 
 #[test]
 fn generator_builds_one_request_closure_for_every_execution_sensitive_output() {
+    crate::install_surfaces();
     let src = concat!(
         "proc rooted_helper {} { pool helper_pool; call chain_helper }\n",
         "proc chain_helper {} { set selected [class match [HTTP::uri] equals helper_dg]; call rooted_helper }\n",
@@ -453,6 +469,7 @@ fn generator_builds_one_request_closure_for_every_execution_sensitive_output() {
 
 #[test]
 fn unknown_events_and_malformed_procs_are_inert_for_generated_inventory() {
+    crate::install_surfaces();
     let src = concat!(
         "when BOGUS_EVENT { pool bogus; set static::bogus 1; table incr bogus }\n",
         "proc missing {}\n",
@@ -476,6 +493,7 @@ fn unknown_events_and_malformed_procs_are_inert_for_generated_inventory() {
 
 #[test]
 fn generated_event_inventory_uses_exact_shared_handler_grammar() {
+    crate::install_surfaces();
     let src = concat!(
         "when HTTP_REQUEST { pool malformed } trailing\n",
         "when CLIENT_ACCEPTED pool\n",
@@ -494,6 +512,7 @@ fn generated_event_inventory_uses_exact_shared_handler_grammar() {
 
 #[test]
 fn scaffold_deduplicates_events_and_sets_up_registry_classified_pools() {
+    crate::install_surfaces();
     let src = concat!(
         "interp alias {} members {} active_members\n",
         "interp alias {} retry {} LB::reselect\n",
@@ -524,6 +543,7 @@ fn scaffold_deduplicates_events_and_sets_up_registry_classified_pools() {
 }
 #[test]
 fn original_irule_scaffolds_keep_source_candidates_without_predicted_outcomes() {
+    crate::install_surfaces();
     // Implementation contract: naming.mcp.original-irule-test-source-obligations
     // docs/design/analysis/name-resolution-proofs/original-irule-test-source-obligations.md
     // Implementation contract: naming.consumer.original-irules-source-context
@@ -563,6 +583,7 @@ fn original_irule_scaffolds_keep_source_candidates_without_predicted_outcomes() 
 }
 #[test]
 fn cfg_test_generation_uses_retained_source_kind_instead_of_event_labels() {
+    crate::install_surfaces();
     let objects = ObjectRefs {
         pools: Vec::new(),
         datagroups: Vec::new(),
@@ -610,6 +631,7 @@ fn cfg_test_generation_uses_retained_source_kind_instead_of_event_labels() {
 
 #[test]
 fn static_namespace_hints_preserve_actual_literal_variable_roles() {
+    crate::install_surfaces();
     for (name, expected) in [
         ("static::flag", Some("flag")),
         ("static::::flag", Some("::flag")),

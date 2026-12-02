@@ -20,7 +20,7 @@ use serde_json::Value;
 use tcl_diagram::irule_flowchart_graph;
 
 fn install_surfaces() {
-    tcl_registry::install_shipped().unwrap();
+    tcl_catalogue::install().unwrap();
 }
 
 #[test]

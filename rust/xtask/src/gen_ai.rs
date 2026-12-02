@@ -557,6 +557,7 @@ mod tests {
 
     #[test]
     fn committed_catalogues_and_prompt_files_match_generated() {
+        crate::install_surfaces();
         for (rel, content) in artifacts().expect("build AI artifacts") {
             let current = std::fs::read_to_string(repo_root().join(&rel))
                 .unwrap_or_else(|e| panic!("reading {rel}: {e}"));
@@ -569,6 +570,7 @@ mod tests {
 
     #[test]
     fn claude_prompt_copies_match_canonical_prompts() {
+        crate::install_surfaces();
         let artifacts = artifacts().expect("build AI artifacts");
         for (canonical_path, copy_path) in [
             (

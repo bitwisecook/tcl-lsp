@@ -19,7 +19,8 @@
 use tcl_compiler::analyser::Analyser;
 
 fn analyse(source: &str, per_item: bool) -> tcl_compiler::analyser::AnalysisResult {
-    tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
     let mut analyser = Analyser::new();
     if per_item {
         analyser.analyse_per_item(source, "jim")
@@ -76,7 +77,8 @@ fn original_nested_named_read_refuses_alias_rebinding_callee_and_opaque_children
 
 #[test]
 fn original_nested_named_read_refuses_equal_foreign_and_stale_source_owners() {
-    tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
     let mut analyser = Analyser::new();
     for (source, expected) in [
         (

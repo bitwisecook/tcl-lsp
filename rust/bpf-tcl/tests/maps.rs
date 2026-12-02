@@ -33,6 +33,7 @@ const COUNTER: &str = "when SOCKET_FILTER {\n\
 
 #[test]
 fn map_counter_accumulates() {
+    crate::install_surfaces();
     let module = compile_module(COUNTER).expect("counter should compile");
     let program = &module.programs[0].program;
     assert_eq!(program.maps.len(), 1, "one map declared");
@@ -56,6 +57,7 @@ fn map_counter_accumulates() {
 
 #[test]
 fn map_set_then_get_roundtrips() {
+    crate::install_surfaces();
     // Store a value under a key, then read it back into the verdict.
     let src = "when SOCKET_FILTER {\n\
         map m hash 8 8 8\n\
@@ -71,6 +73,13 @@ fn map_set_then_get_roundtrips() {
 
 #[test]
 fn unknown_map_is_rejected() {
+    crate::install_surfaces();
     let err = compile_module("when SOCKET_FILTER { map_get v nope {0}\n accept }\n").unwrap_err();
     assert_eq!(err.code, BpfDiag::UndefinedVar);
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

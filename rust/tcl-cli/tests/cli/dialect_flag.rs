@@ -295,6 +295,7 @@ pub(super) fn problems(rows: &[(String, String)]) -> Vec<&(String, String)> {
 /// `loop` and `sleep` are Jim's commands, disabled in a Tcl document.
 #[test]
 fn diag_reads_the_jim_program_under_jim_and_refuses_it_under_tcl_8_6() {
+    crate::install_surfaces();
     struct Run<'a> {
         label: &'a str,
         text: &'a str,

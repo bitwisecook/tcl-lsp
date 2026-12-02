@@ -24,10 +24,10 @@ records each clone's resolved commit and size in a git-ignored
 
 ## 2. Tool
 
-[`rust/tcl-compiler/examples/aot_command_priority.rs`](../../../rust/tcl-compiler/examples/aot_command_priority.rs):
+[`rust/tcl-compiler-it/examples/aot_command_priority.rs`](../../../rust/tcl-compiler-it/examples/aot_command_priority.rs):
 
 ```
-cargo run --release -p tcl-compiler --example aot_command_priority -- \
+cargo run --release -p tcl-compiler-it --example aot_command_priority -- \
     experiments/aot-corpus/georgtree experiments/aot-corpus/nico-robert \
     experiments/aot-corpus/tcltk experiments/aot-corpus/aplsimple \
     experiments/aot-corpus/eda \

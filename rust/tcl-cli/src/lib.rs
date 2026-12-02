@@ -339,3 +339,10 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
         Command::Spec { action } => commands::spec::run(action),
     }
 }
+
+/// Install the shipped surfaces and Jim's, as the binary does, before a test's first registry read.
+#[cfg(test)]
+pub(crate) fn install_surfaces() {
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the surface set installs");
+}

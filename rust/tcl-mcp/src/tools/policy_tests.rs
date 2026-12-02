@@ -62,6 +62,7 @@ fn has_code(diagnostics: &[Value], code: &str) -> bool {
 
 #[test]
 fn diagnostic_and_fix_ranges_use_utf16_columns() {
+    crate::install_surfaces();
     let args = json!({
         "source": "proc p {} { set s \"éé\"; return [expr {$s == \"x\"}] }",
         "dialect": "tcl8.6",
@@ -90,6 +91,7 @@ fn analyze_suppressed(args: &Value, global_ini: &str) -> Vec<Value> {
 /// unresolved, while the same source under Tcl 8.6 flags them.
 #[test]
 fn a_jim_document_is_analysed_with_the_shipped_packs() {
+    crate::install_surfaces();
     let source = "loop i 0 3 { puts $i }\nsleep 0.1\n";
     let jim = json!({ "source": source, "dialect": "jim" });
     let analysed = analyse_under(source, "jim", &inputs(&jim, "diagnostics", ""));
@@ -112,6 +114,7 @@ fn a_jim_document_is_analysed_with_the_shipped_packs() {
 
 #[test]
 fn analyze_honours_an_inline_noqa() {
+    crate::install_surfaces();
     let plain = json!({ "source": UNSET_READ, "dialect": "tcl9.0" });
     let shown = analyzed(&plain, "");
     assert!(
@@ -132,6 +135,7 @@ fn analyze_honours_an_inline_noqa() {
 
 #[test]
 fn analyze_honours_disable_enable_and_the_global_file() {
+    crate::install_surfaces();
     let disabled = json!({ "source": UNSET_READ, "dialect": "tcl9.0", "disable": "W210" });
     assert!(!has_code(&analyzed(&disabled, ""), "W210"));
 
@@ -150,6 +154,7 @@ fn analyze_honours_disable_enable_and_the_global_file() {
 
 #[test]
 fn analyze_seeds_the_default_off_codes_and_enable_reaches_them() {
+    crate::install_surfaces();
     let plain = json!({ "source": UNPROVABLE_LOOP, "dialect": "tcl9.0" });
     let seeded = analyzed(&plain, "");
     assert!(
@@ -166,6 +171,7 @@ fn analyze_seeds_the_default_off_codes_and_enable_reaches_them() {
 
 #[test]
 fn the_features_toggle_is_an_editor_setting() {
+    crate::install_surfaces();
     let args = json!({ "source": UNSET_READ, "dialect": "tcl9.0" });
     let shown = analyzed(&args, "[features]\ndiagnostics = false\n");
     assert!(
@@ -190,6 +196,7 @@ fn reviewed(source: &str, dialect: &str, section: &str) -> Vec<String> {
 /// could.
 #[test]
 fn review_reports_the_compiler_check_families() {
+    crate::install_surfaces();
     let taint = reviewed("set cmd [gets stdin]\neval $cmd\n", "tcl9.0", "taint");
     assert!(taint.iter().any(|c| c == "T100"), "{taint:?}");
     let security = reviewed(
@@ -214,6 +221,7 @@ fn review_reports_the_compiler_check_families() {
 /// code alike, and the unmarked findings stand.
 #[test]
 fn analyze_honours_the_noqa_fixture_as_tcl_diag_does() {
+    crate::install_surfaces();
     let fixture = include_str!("../../../tcl-cli/tests/fixtures/noqaSuppression.tcl");
     let args = json!({ "source": fixture, "dialect": "tcl9.0" });
     let shown = analyzed(&args, "");
@@ -236,6 +244,7 @@ fn analyze_honours_the_noqa_fixture_as_tcl_diag_does() {
 
 #[test]
 fn analyze_reports_the_source_style_pass() {
+    crate::install_surfaces();
     let trailing = "set x 1   \n";
     let plain = json!({ "source": trailing, "dialect": "tcl9.0" });
     assert!(has_code(&analyzed(&plain, ""), "W112"));
@@ -247,6 +256,7 @@ fn analyze_reports_the_source_style_pass() {
 /// W123 there document-wide — the overlap the editor applies.
 #[test]
 fn analyze_reports_the_sslictcl_loader() {
+    crate::install_surfaces();
     let args = json!({
         "source": "sslictcl 1\nunknown-declaration {a b}\n",
         "dialect": "sslictcl",
@@ -260,6 +270,7 @@ fn analyze_reports_the_sslictcl_loader() {
 /// diagnostics tools run with the optimiser off — not missing.
 #[test]
 fn a_check_emitted_rewrite_is_suppressed_not_missing() {
+    crate::install_surfaces();
     let source = "if {1} { set x 1 } else { set y 2 }\n";
     let args = json!({ "source": source, "dialect": "tcl9.0" });
     assert!(!has_code(&analyzed(&args, ""), "O100"));
@@ -288,6 +299,7 @@ fn a_check_emitted_rewrite_is_suppressed_not_missing() {
 /// tool's own restriction to its code set still applies to the array.
 #[test]
 fn the_diagnostics_tools_list_what_the_policy_hides() {
+    crate::install_surfaces();
     let marked = json!({ "source": "# noqa: W210\nputs $y\n", "dialect": "tcl9.0" });
     let suppressed = analyze_suppressed(&marked, "");
     let w210 = suppressed
@@ -329,6 +341,7 @@ fn the_diagnostics_tools_list_what_the_policy_hides() {
 /// dropping the entry it empties.
 #[test]
 fn the_diagnostics_tools_collapse_the_optimiser_into_one_entry() {
+    crate::install_surfaces();
     use tcl_compiler::compiler_checks::DiagCode;
     use tcl_lsp_core::diagnostic_policy::PRODUCED_WITHOUT_THE_OPTIMISER;
 
@@ -373,6 +386,7 @@ fn the_diagnostics_tools_collapse_the_optimiser_into_one_entry() {
 
 #[test]
 fn analyze_reports_the_resolved_severity() {
+    crate::install_surfaces();
     let args = json!({ "source": UNSET_READ, "dialect": "tcl9.0" });
     let shown = analyzed(&args, "[diagnosticSeverity]\nW210 = error\n");
     let w210 = shown
@@ -384,6 +398,7 @@ fn analyze_reports_the_resolved_severity() {
 
 #[test]
 fn the_grouping_tools_read_the_shown_set() {
+    crate::install_surfaces();
     let unmarked = "proc check {a b} {\n    set total [expr $a + $b]\n    return $total\n}\n";
     let marked = "proc check {a b} {\n    # noqa: W100\n    set total [expr $a + $b]\n    return $total\n}\n";
     let legacy = |source: &str| {
@@ -429,6 +444,7 @@ fn optimized(args: &Value, global_ini: &str) -> Value {
 
 #[test]
 fn optimize_applies_only_the_rewrites_the_directives_leave_shown() {
+    crate::install_surfaces();
     let plain = json!({ "source": FOLDING, "dialect": "tcl9.0" });
     let folded = optimized(&plain, "");
     assert_eq!(folded["optimized_source"], "set x 3\n", "{folded}");
@@ -457,6 +473,7 @@ fn optimize_applies_only_the_rewrites_the_directives_leave_shown() {
 
 #[test]
 fn optimize_honours_the_profile_the_overrides_and_the_global_file() {
+    crate::install_surfaces();
     let readability = optimized(
         &json!({ "source": FOLDING, "dialect": "tcl9.0", "profile": "readability" }),
         "",
@@ -504,6 +521,7 @@ fn optimize_honours_the_profile_the_overrides_and_the_global_file() {
 /// the pass count is the profile in force's.
 #[test]
 fn optimize_a_named_profile_overrules_the_global_file() {
+    crate::install_surfaces();
     let named = json!({ "source": FOLDING, "dialect": "tcl9.0", "profile": "full" });
     let plain = json!({ "source": FOLDING, "dialect": "tcl9.0" });
     let readability = "[optimiser]\nprofile = readability\n";
@@ -537,6 +555,7 @@ fn optimize_a_named_profile_overrules_the_global_file() {
 /// through `optimize`, where the unmarked control eliminates it.
 #[test]
 fn optimize_keeps_a_store_a_noqa_o109_marks() {
+    crate::install_surfaces();
     let marked = "proc f {} {\n    # noqa: O109\n    set x 1\n    set x 2\n    return $x\n}\n";
     let kept = optimized(
         &json!({ "source": marked, "dialect": "tcl9.0", "profile": "full" }),
@@ -581,6 +600,7 @@ fn actions_on_line(source: &str, line: u32, global_ini: &str) -> Vec<Value> {
 /// answer for it exactly as for its `\n` twin.
 #[test]
 fn a_lone_cr_source_optimises_and_acts_like_its_lf_twin() {
+    crate::install_surfaces();
     let lf = "proc p {} {\n    return [expr {1 + 2}]\n}\nputs [p]\n";
     let cr = lf.replace('\n', "\r");
     let opt = |source: &str| optimized(&json!({ "source": source, "dialect": "tcl9.0" }), "");
@@ -601,6 +621,7 @@ fn a_lone_cr_source_optimises_and_acts_like_its_lf_twin() {
 #[test]
 #[allow(clippy::too_many_lines)]
 fn original_code_action_candidates_retain_the_supplied_unit_and_refuse_changed_owners() {
+    crate::install_surfaces();
     // naming.consumer.original-mcp-refactor-context
     // docs/design/analysis/name-resolution-proofs/original-mcp-refactor-context.md
     let args = json!({
@@ -711,6 +732,7 @@ fn original_code_action_candidates_retain_the_supplied_unit_and_refuse_changed_o
 
 #[test]
 fn code_actions_offer_nothing_for_a_silenced_finding() {
+    crate::install_surfaces();
     let brace = |actions: &[Value]| {
         actions
             .iter()
@@ -739,6 +761,7 @@ fn code_actions_offer_nothing_for_a_silenced_finding() {
 
 #[test]
 fn code_actions_offer_a_shown_rewrite_as_a_quickfix() {
+    crate::install_surfaces();
     // The fold rewrites the whole statement it proved constant.
     let fold = |actions: &[Value]| {
         actions.iter().any(|a| {
@@ -840,6 +863,7 @@ fn observed_from_analyze(
 /// `Row::ini`, the slot as the call's `disable` / `enable` arguments.
 #[test]
 fn every_row_renders_through_analyze() {
+    crate::install_surfaces();
     use tcl_lsp_core::diagnostic_policy::truth_table::{ROWS, Row, Surface, check};
 
     let mut failures: Vec<String> = Vec::new();
@@ -867,6 +891,7 @@ fn every_row_renders_through_analyze() {
 /// quick-fix, O101's fold).
 #[test]
 fn every_row_offers_fixes_for_shown_findings_only() {
+    crate::install_surfaces();
     use tcl_lsp_core::diagnostic_policy::truth_table::{
         ActionView, Observed, ObservedState, ROWS, Row, Surface, check, offered,
     };
@@ -930,6 +955,7 @@ fn every_row_offers_fixes_for_shown_findings_only() {
 /// slot's `profile` and per-code keys as the call's own arguments.
 #[test]
 fn every_rewrite_row_renders_through_optimize() {
+    crate::install_surfaces();
     use tcl_lsp_core::diagnostic_policy::truth_table::{
         Observed, ObservedState, ROWS, Row, Surface, check,
     };

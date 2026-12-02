@@ -1552,6 +1552,7 @@ mod tests {
 
     #[test]
     fn the_render_restores_a_missing_on_language_activation() {
+        crate::install_surfaces();
         let original = committed(VSCODE_PACKAGE);
         // The exact shape the hand-written list was in: a contributed
         // language with no activation event, so a lone `.tmsh` file activated
@@ -1582,6 +1583,7 @@ mod tests {
 
     #[test]
     fn the_render_restores_a_missing_zed_extension() {
+        crate::install_surfaces();
         let langs = languages().unwrap();
         for zed in ZED_LANGUAGES {
             let rel = zed_config_path(zed);
@@ -1612,6 +1614,7 @@ mod tests {
 
     #[test]
     fn jim_is_contributed_with_a_shebang_pattern_and_no_extension() {
+        crate::install_surfaces();
         let langs = languages().unwrap();
         let rendered = render_vscode_package(&committed(VSCODE_PACKAGE), &langs).unwrap();
         let jim = manifest_language(&rendered, "tcl-jim");
@@ -1626,6 +1629,7 @@ mod tests {
 
     #[test]
     fn the_selecting_spellings_join_the_identities_in_the_language_id_table() {
+        crate::install_surfaces();
         let rows = language_id_dialects(&languages().unwrap());
         let selecting = selecting_language_ids();
         assert_ne!(selecting, [] as [(String, String); 0]);
@@ -1641,6 +1645,7 @@ mod tests {
 
     #[test]
     fn every_language_with_shebang_words_carries_a_first_line_pattern() {
+        crate::install_surfaces();
         let langs = languages().unwrap();
         let rendered = render_vscode_package(&committed(VSCODE_PACKAGE), &langs).unwrap();
         for lang in &langs {
@@ -1664,6 +1669,7 @@ mod tests {
     /// Tcl; an interpreter another language owns is left to it.
     #[test]
     fn the_plain_tcl_language_recognises_the_shebang_stems_no_other_language_owns() {
+        crate::install_surfaces();
         let langs = languages().unwrap();
         let rendered = render_vscode_package(&committed(VSCODE_PACKAGE), &langs).unwrap();
         let pattern = manifest_language(&rendered, "tcl")["firstLine"]
@@ -1693,6 +1699,7 @@ mod tests {
 
     #[test]
     fn every_language_has_a_semantic_token_block() {
+        crate::install_surfaces();
         let langs = languages().unwrap();
         let broken = {
             let mut manifest: Value = serde_json::from_str(&committed(VSCODE_PACKAGE)).unwrap();
@@ -1735,6 +1742,7 @@ mod tests {
 
     #[test]
     fn a_menu_clause_that_misses_a_language_is_refused_and_repaired() {
+        crate::install_surfaces();
         let langs = languages().unwrap();
         let original = committed(VSCODE_PACKAGE);
         let pattern = language_id_pattern(&langs).unwrap();
@@ -1763,6 +1771,7 @@ mod tests {
 
     #[test]
     fn the_language_id_pattern_groups_ids_by_prefix() {
+        crate::install_surfaces();
         let langs = languages().unwrap();
         assert_eq!(language_id_pattern(&langs).unwrap(), "^(?:sslictcl|tcl)");
     }
@@ -1838,6 +1847,7 @@ mod tests {
     /// even activates the extension.
     #[test]
     fn contributed_filenames_carry_case_folded_patterns() {
+        crate::install_surfaces();
         // Asserted on the **render**, not the committed bytes. Reading the
         // committed manifest would pass even with the projection deleted —
         // the same blindness the drift gate has, and the reason the other
@@ -1886,6 +1896,7 @@ mod tests {
 
     #[test]
     fn the_zed_tcl_language_recognises_every_shebang_word_without_its_own_directory() {
+        crate::install_surfaces();
         let langs = languages().unwrap();
         let tcl = ZED_LANGUAGES.iter().find(|z| z.dir == "tcl").unwrap();
         let rendered = render_zed_language(&committed(&zed_config_path(tcl)), &langs, tcl).unwrap();
@@ -1904,6 +1915,7 @@ mod tests {
 
     #[test]
     fn the_irule_language_id_is_read_from_the_registry() {
+        crate::install_surfaces();
         let langs = languages().unwrap();
         let original = committed(JETBRAINS_RECONCILER);
         let broken = original.replace(
@@ -1940,6 +1952,7 @@ mod checked_editor_publication_tests {
 
     #[test]
     fn complete_model_failure_precedes_every_editor_target_write() {
+        crate::install_surfaces();
         let root = std::env::temp_dir().join(format!(
             "tcl-editor-publication-{}-{:?}",
             std::process::id(),

@@ -26,7 +26,6 @@ use std::process::{Command, Stdio};
 #[test]
 fn the_binary_installs_its_surfaces_before_reading_the_registry() {
     let output = Command::new(env!("CARGO_BIN_EXE_xtask-backing"))
-        .env_remove("TCL_REGISTRY_TEST_INSTALL")
         .args(["command-backing", "--check"])
         .stdin(Stdio::null())
         .output()

@@ -74,6 +74,7 @@ const XDP_MAP_FILTER: &str = "when XDP {\n\
 
 #[test]
 fn verifier_model_accepts_xdp_map_filter() {
+    crate::install_surfaces();
     let obj = kernel_obj(XDP_MAP_FILTER, TargetAbi::KernelXdp);
     assert_eq!(verify(&obj), Vec::new(), "the model must accept the object");
     // Two map-fd loads (one for the get, one for the set), each relocated.
@@ -82,6 +83,7 @@ fn verifier_model_accepts_xdp_map_filter() {
 
 #[test]
 fn verifier_model_accepts_socket_filter_length_verdict() {
+    crate::install_surfaces();
     // A socket filter that accepts a byte count read from the packet.
     let obj = kernel_obj(
         "when SOCKET_FILTER {\n\
@@ -96,6 +98,7 @@ fn verifier_model_accepts_socket_filter_length_verdict() {
 
 #[test]
 fn readelf_accepts_kernel_map_object() {
+    crate::install_surfaces();
     if !has_tool("readelf") {
         eprintln!("skip: readelf unavailable");
         return;
@@ -162,6 +165,7 @@ fn readelf_accepts_kernel_map_object() {
 
 #[test]
 fn llvm_objdump_disassembles_kernel_map_object() {
+    crate::install_surfaces();
     if !has_tool("llvm-objdump") {
         eprintln!("skip: llvm-objdump unavailable");
         return;
@@ -207,6 +211,7 @@ fn llvm_objdump_disassembles_kernel_map_object() {
 
 #[test]
 fn socket_filter_kernel_object_names_socket_section() {
+    crate::install_surfaces();
     if !has_tool("readelf") {
         eprintln!("skip: readelf unavailable");
         return;
@@ -257,6 +262,7 @@ fn eth_ip_tcp_frame(dst_port: u16) -> Vec<u8> {
 
 #[test]
 fn network_order_16bit_ethertype_matches_fixture() {
+    crate::install_surfaces();
     // `load16 … be` reads the big-endian EtherType and yields host-order 0x0800.
     let obj = rbpf_obj(
         "when SOCKET_FILTER {\n\
@@ -275,6 +281,7 @@ fn network_order_16bit_ethertype_matches_fixture() {
 
 #[test]
 fn network_order_16bit_tcp_port_drop() {
+    crate::install_surfaces();
     let obj = rbpf_obj(
         "when SOCKET_FILTER {\n\
          setbuf p ctx\n\
@@ -298,6 +305,7 @@ fn network_order_16bit_tcp_port_drop() {
 
 #[test]
 fn network_order_32bit_field_roundtrips() {
+    crate::install_surfaces();
     // Store a 32-bit network-order value and read it back big-endian.
     let obj = rbpf_obj(
         "when SOCKET_FILTER {\n\
@@ -317,6 +325,7 @@ fn network_order_32bit_field_roundtrips() {
 
 #[test]
 fn little_endian_16bit_differs_from_big_endian() {
+    crate::install_surfaces();
     // The same two bytes read `le` vs `be` give byte-swapped host values.
     let be = rbpf_obj("when SOCKET_FILTER { setbuf p ctx\n load16 v p 0 be\n accept {$v} }\n");
     let le = rbpf_obj("when SOCKET_FILTER { setbuf p ctx\n load16 v p 0 le\n accept {$v} }\n");
@@ -328,6 +337,7 @@ fn little_endian_16bit_differs_from_big_endian() {
 
 #[test]
 fn rbpf_map_object_still_runs() {
+    crate::install_surfaces();
     // The userspace simulator target is untouched by the kernel work.
     let obj = rbpf_obj(
         "when SOCKET_FILTER {\n map m hash 8 8 8\n map_set m {7} {99}\n\
@@ -335,4 +345,10 @@ fn rbpf_map_object_still_runs() {
     );
     let mut pkt = vec![0u8; 8];
     assert_eq!(run_socket_filter(&obj, &mut pkt).unwrap(), 99);
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

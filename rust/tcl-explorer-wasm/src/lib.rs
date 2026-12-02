@@ -34,7 +34,7 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen(start)]
 pub fn start() {
     console_error_panic_hook::set_once();
-    tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM).expect("the shipped list with Jim's surface installs");
 }
 
 /// The explorer's `meta` block (dialect list, view-tab table, severity

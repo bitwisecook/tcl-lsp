@@ -64,6 +64,8 @@ members = [
     "rust/tcl-runtime-api",
     "rust/tcl-native-model",
     "rust/tcl-registry",
+    "rust/tcl-registry-it",
+    "rust/tcl-catalogue",
     "rust/tcl-bigip-schema",
     "rust/tcl-spectcl",
     "rust/tcl-spectcl-it",

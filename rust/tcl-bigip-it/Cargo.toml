@@ -30,8 +30,10 @@ authors.workspace = true
 [dev-dependencies]
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-lexer = { path = "../tcl-lexer" }
+serde_json = "1"
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-bigip = { path = "../tcl-bigip" }
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 
 [lints]

@@ -74,7 +74,6 @@ fn answer(stdin: &Mutex<ChildStdin>, request: &serde_json::Value) {
 #[test]
 fn the_server_installs_its_surfaces_before_analysing_a_document() {
     let mut child = Command::new(env!("CARGO_BIN_EXE_tcl-lsp-server"))
-        .env_remove("TCL_REGISTRY_TEST_INSTALL")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

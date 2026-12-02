@@ -59,7 +59,7 @@ fn analysed(
 }
 
 fn install_surfaces() {
-    tcl_registry::install_shipped().unwrap();
+    tcl_catalogue::install().unwrap();
 }
 
 #[test]

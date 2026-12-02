@@ -35,7 +35,7 @@ use crate::{
 };
 use tcl_dialect::model::SpecSurface;
 
-const SURFACE: &[SpecSurface] = SpecSurface::ALL_TCL;
+const SPEC_SURFACE: &[SpecSurface] = SpecSurface::ALL_TCL;
 const NEW_THREAD_CONTEXT: EvaluationContext = EvaluationContext {
     interpreter: BodyInterpreter::Unknown,
     frame: EvaluationFrame::Global,
@@ -237,7 +237,7 @@ fn pool_post_timing(arguments: InvocationArguments<'_>) -> Vec<(u8, ScriptTiming
 fn send_spec() -> CommandSpec {
     CommandSpec {
         name: "thread::send",
-        surface: Some(SURFACE),
+        surface: Some(SPEC_SURFACE),
         required_package: Some("Thread"),
         runtime_backing: RuntimeBacking::None,
         arity: Arity::new(2, 5),
@@ -267,7 +267,7 @@ fn send_spec() -> CommandSpec {
 fn create_spec() -> CommandSpec {
     CommandSpec {
         name: "thread::create",
-        surface: Some(SURFACE),
+        surface: Some(SPEC_SURFACE),
         required_package: Some("Thread"),
         runtime_backing: RuntimeBacking::None,
         arity: Arity::at_least(0),
@@ -300,7 +300,7 @@ fn shared_spec(
 ) -> CommandSpec {
     CommandSpec {
         name,
-        surface: Some(SURFACE),
+        surface: Some(SPEC_SURFACE),
         required_package: Some("Thread"),
         runtime_backing: RuntimeBacking::None,
         arity,
@@ -354,7 +354,7 @@ fn shared_spec(
 fn pool_create_spec() -> CommandSpec {
     CommandSpec {
         name: "tpool::create",
-        surface: Some(SURFACE),
+        surface: Some(SPEC_SURFACE),
         required_package: Some("Thread"),
         runtime_backing: RuntimeBacking::None,
         arity: Arity::at_least(0),
@@ -432,7 +432,7 @@ fn pool_post_body_roles(arguments: InvocationArguments<'_>) -> Option<Vec<(u8, A
 fn pool_post_spec() -> CommandSpec {
     CommandSpec {
         name: "tpool::post",
-        surface: Some(SURFACE),
+        surface: Some(SPEC_SURFACE),
         required_package: Some("Thread"),
         runtime_backing: RuntimeBacking::None,
         arity: Arity::new(2, 4),
@@ -469,7 +469,7 @@ struct PlainCommand {
 fn plain_spec(command: &PlainCommand) -> CommandSpec {
     CommandSpec {
         name: command.name,
-        surface: Some(SURFACE),
+        surface: Some(SPEC_SURFACE),
         required_package: Some("Thread"),
         runtime_backing: RuntimeBacking::None,
         arity: command.arity,
@@ -801,3 +801,21 @@ pub fn thread_command_specs() -> Vec<CommandSpec> {
 
 #[cfg(test)]
 mod tests;
+
+// Outside the W002 universe today, pending the owner's decision (design
+// open question 1).
+/// The `thread` command surface.
+pub static SURFACE: crate::Surface = crate::Surface {
+    id: "thread",
+    label: "Thread",
+    blurb: "Thread script-entry and shared-store contracts.",
+    source_dir: "rust/tcl-registry/src/commands/thread",
+    specs: crate::SpecSource::Built(thread_command_specs),
+    placement: crate::Placement::Base,
+    views: &[],
+    hooks: &crate::HookTable::EMPTY,
+    document_grammar: None,
+    in_universe: false,
+    on_install: None,
+    cell: crate::SpecCell::new(),
+};

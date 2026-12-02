@@ -694,6 +694,7 @@ mod tests {
 
     #[test]
     fn buckets_are_disjoint_and_nonempty() {
+        crate::install_surfaces();
         let reg = CommandRegistry::build_default();
         let b = classify(&reg);
         assert!(b.control.is_disjoint(&b.other));
@@ -711,6 +712,7 @@ mod tests {
 
     #[test]
     fn builtin_bucket_excludes_test_harness_noise() {
+        crate::install_surfaces();
         let reg = CommandRegistry::build_default();
         let b = classify(&reg);
         // `tclUnixTest.c`-only debug commands — never present in a normal
@@ -738,6 +740,7 @@ mod tests {
 
     #[test]
     fn lmap_is_control_not_builtin() {
+        crate::install_surfaces();
         // The miscategorisation this generator exists to prevent.
         let reg = CommandRegistry::build_default();
         let b = classify(&reg);
@@ -821,6 +824,7 @@ mod tests {
 
     #[test]
     fn committed_grammars_match_generated() {
+        crate::install_surfaces();
         let root = repo_root();
         let reg = CommandRegistry::build_default();
         let b = classify(&reg);
@@ -849,6 +853,7 @@ mod tests {
     /// a byte-for-byte no-op — the strongest form of "touched nothing else".
     #[test]
     fn json_splice_is_confined_and_idempotent() {
+        crate::install_surfaces();
         let root = repo_root();
         let original = fs::read_to_string(root.join(VSCODE_GRAMMAR)).unwrap();
         let reg = CommandRegistry::build_default();
@@ -881,6 +886,7 @@ mod tests {
 
     #[test]
     fn lexical_splices_are_shared_by_both_textmate_grammars() {
+        crate::install_surfaces();
         let root = repo_root();
         let b = classify(&CommandRegistry::build_default());
         let lexical = lexical_regexes();

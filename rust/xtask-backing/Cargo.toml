@@ -36,6 +36,7 @@ path = "src/main.rs"
 [dependencies]
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-host-native = { path = "../tcl-host-native" }
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }
 tcl-syntax = { path = "../tcl-syntax" }

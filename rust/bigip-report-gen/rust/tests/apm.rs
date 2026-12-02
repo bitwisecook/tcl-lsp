@@ -35,6 +35,7 @@ fn scf() -> (String, String) {
 
 #[test]
 fn model_retains_complete_apm_stanzas_after_comment_and_quoted_braces() {
+    crate::install_surfaces();
     let source = "# {\napm profile access \"/Common/profile { one\" {\n}\napm profile access /Common/next {\n    # } ignored by the shell\n    access-policy \"/Common/my\"policy\n}\n";
     let model = collect_model(&[("apm.scf".into(), source.into())], "APM");
     let profiles = model["devices"][0]["apmProfiles"]
@@ -50,6 +51,7 @@ fn model_retains_complete_apm_stanzas_after_comment_and_quoted_braces() {
 
 #[test]
 fn model_carries_apm_walk() {
+    crate::install_surfaces();
     let m = collect_model(&[scf()], "APM");
     let d = &m["devices"][0];
     assert_eq!(d["counts"]["apmProfiles"], J::from(1));
@@ -92,6 +94,7 @@ fn model_carries_apm_walk() {
 
 #[test]
 fn graph_model_is_vpe_shaped() {
+    crate::install_surfaces();
     let m = collect_model(&[scf()], "APM");
     let graph = &m["devices"][0]["apmProfiles"][0]["graph"];
     let nodes = graph["nodes"].as_array().expect("nodes");
@@ -116,6 +119,7 @@ fn graph_model_is_vpe_shaped() {
 
 #[test]
 fn report_has_apm_tab() {
+    crate::install_surfaces();
     let opts = RenderOptions {
         title: "APM".into(),
         generated_at: String::new(),
@@ -136,6 +140,7 @@ fn report_has_apm_tab() {
 
 #[test]
 fn no_apm_tab_without_apm_objects() {
+    crate::install_surfaces();
     // An LTM-only config must not grow an APM tab.
     let ltm = "ltm virtual /Common/v { destination /Common/1.2.3.4:80 }\n";
     let m = collect_model(&[("x".into(), ltm.into())], "LTM");
@@ -151,4 +156,10 @@ fn no_apm_tab_without_apm_objects() {
         !html.contains("data-panel=\"apm\">"),
         "no APM tab for LTM-only config"
     );
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

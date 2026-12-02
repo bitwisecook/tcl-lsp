@@ -797,6 +797,7 @@ fn malformed_expressions_reach_scripts_at_the_default_rate() {
 /// `wasm_diff`'s direct arm does, so no external binary is needed.
 #[test]
 fn malformed_expressions_error_on_our_engine() {
+    crate::install_surfaces();
     for mode in Malformed::ALL {
         if MALFORMED_MODES_WITH_OPEN_DIVERGENCE.contains(mode) {
             continue;

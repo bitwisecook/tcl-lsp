@@ -88,6 +88,7 @@ fn spec_export_expands_a_programmed_pack_into_canonical_source() {
 
 #[test]
 fn spec_export_round_trips_a_canonical_pack_through_the_shared_formatter() {
+    crate::install_surfaces();
     // Every shipped example pack: export, reload, and compare the snapshot
     // the registry would see. This is the CLI-side half of the E-R11 gate —
     // the part that also passes the text through `format_pack`.

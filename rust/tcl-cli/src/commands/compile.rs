@@ -173,6 +173,7 @@ mod original_disassembly_document_tests {
 
     #[test]
     fn document_adapter_keeps_root_and_non_root_bom_roles_for_actual_dialects() {
+        crate::install_surfaces();
         // naming.source.original-configured-script-completeness
         // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
         // Original command geometry does not grant a Native implementation.
@@ -230,6 +231,7 @@ mod original_disassembly_document_tests {
 
     #[test]
     fn document_adapter_keeps_the_actual_custom_grammar_over_the_profile_label() {
+        crate::install_surfaces();
         // naming.source.original-configured-script-completeness
         // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
         let environment = tcl_registry::model::ingress::resolve_known_environment("tcl9.1")

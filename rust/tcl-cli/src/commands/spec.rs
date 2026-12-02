@@ -1293,6 +1293,7 @@ mod tests {
     /// shared CLI ingest boundary.
     #[test]
     fn an_unknown_import_dialect_is_rejected_rather_than_defaulted() {
+        crate::install_surfaces();
         let err = tcl_cli_support::resolve_dialect(Some("klingon"))
             .expect_err("an unregistered dialect name must not resolve");
         let message = err.to_string();

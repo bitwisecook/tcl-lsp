@@ -707,6 +707,7 @@ fn spec_test_stops_a_package_that_does_not_finish_in_time() {
 
 #[test]
 fn spec_test_presence_keeps_literal_colons_and_wildcards() {
+    crate::install_surfaces();
     let described = Described::new(
         "spec-test-literal-presence",
         r"package provide demo 1.0

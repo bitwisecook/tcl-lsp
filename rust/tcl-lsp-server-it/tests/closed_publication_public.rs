@@ -45,7 +45,7 @@ struct LspClient {
 fn install_surfaces() {
     static INSTALLED: OnceLock<()> = OnceLock::new();
     INSTALLED.get_or_init(|| {
-        tcl_registry::install_shipped().expect("install shipped surfaces");
+        tcl_catalogue::install().expect("install shipped surfaces");
     });
 }
 

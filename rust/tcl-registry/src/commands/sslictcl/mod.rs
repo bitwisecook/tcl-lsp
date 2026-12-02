@@ -131,3 +131,19 @@ pub fn sslictcl_command_specs() -> Vec<CommandSpec> {
     specs.extend(rows::specs());
     specs
 }
+
+/// The `sslictcl` command surface.
+pub static SURFACE: crate::Surface = crate::Surface {
+    id: "sslictcl",
+    label: "SslicTcl",
+    blurb: "The .sslictcl TLS-assurance authoring DSL's declaration words.",
+    source_dir: "rust/tcl-registry/src/commands/sslictcl",
+    specs: crate::SpecSource::Built(sslictcl_command_specs),
+    placement: crate::Placement::Layer(tcl_dialect::model::SurfaceLayer::Package("sslictcl")),
+    views: &[],
+    hooks: &crate::HookTable::EMPTY,
+    document_grammar: Some(&crate::definer::SSLICTCL_DOCUMENT_GRAMMAR),
+    in_universe: false,
+    on_install: None,
+    cell: crate::SpecCell::new(),
+};

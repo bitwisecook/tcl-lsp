@@ -1104,6 +1104,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-catalogue"
+version = "0.1.0"
+dependencies = [
+ "tcl-registry",
+]
+
+[[package]]
 name = "tcl-cmd-core"
 version = "0.1.0"
 dependencies = [
@@ -1130,6 +1137,7 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
+ "tcl-names",
  "tcl-native-model",
  "tcl-registry",
  "tcl-runtime-api",
@@ -1154,6 +1162,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-expr",
  "tcl-lexer",
+ "tcl-names",
  "tcl-native-model",
  "tcl-regex",
  "tcl-registry",
@@ -1185,6 +1194,7 @@ dependencies = [
  "tcl-compiler",
  "tcl-dialect",
  "tcl-lexer",
+ "tcl-names",
  "tcl-native-model",
  "tcl-registry",
  "tcl-source",
@@ -1198,6 +1208,7 @@ version = "0.1.0"
 dependencies = [
  "console_error_panic_hook",
  "serde_json",
+ "tcl-catalogue",
  "tcl-explorer",
  "tcl-spectcl",
  "wasm-bindgen",
@@ -1257,12 +1268,27 @@ dependencies = [
  "tcl-dialect",
  "tcl-irules",
  "tcl-lexer",
+ "tcl-names",
  "tcl-native-model",
  "tcl-platform",
  "tcl-regex",
  "tcl-registry",
  "tcl-source",
  "tcl-sslictcl",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-names"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
  "tcl-syntax",
 ]
 

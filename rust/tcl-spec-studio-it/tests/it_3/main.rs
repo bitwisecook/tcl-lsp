@@ -24,5 +24,5 @@ mod versions;
 /// Installs the shipped command surfaces; every test calls it before its
 /// first registry read.
 fn install_surfaces() {
-    tcl_registry::install_shipped().expect("the shipped surface set installs");
+    tcl_catalogue::install().expect("the shipped surface set installs");
 }

@@ -21,6 +21,7 @@ use tcl_dialect::model::EnvironmentRegistry;
 
 #[test]
 fn command_info_preserves_exact_literal_names() {
+    crate::install_surfaces();
     let ordinary = dispatch("command_info", &json!({ "command_name": "HTTP::uri" }))
         .expect("command_info tool");
     assert_eq!(ordinary["command"], "HTTP::uri");

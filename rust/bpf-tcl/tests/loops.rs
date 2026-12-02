@@ -31,6 +31,7 @@ fn run(src: &str) -> (u64, Vec<std::collections::HashMap<u64, u64>>) {
 
 #[test]
 fn loop_sums_map_values() {
+    crate::install_surfaces();
     // Pre-populate four map slots, then loop to sum them.
     let (verdict, _) = run("when SOCKET_FILTER {\n\
          map m hash 8 8 16\n\
@@ -49,6 +50,7 @@ fn loop_sums_map_values() {
 
 #[test]
 fn loop_populates_map() {
+    crate::install_surfaces();
     // m[i] = i*i for i in 0..5.
     let (_, maps) = run("when SOCKET_FILTER {\n\
          map sq hash 8 8 16\n\
@@ -64,6 +66,7 @@ fn loop_populates_map() {
 
 #[test]
 fn nested_loops_unroll() {
+    crate::install_surfaces();
     // m[i*10 + j] = 1 for i in 0..2, j in 0..3 → six entries.
     let (_, maps) = run("when SOCKET_FILTER {\n\
          map m hash 8 8 16\n\
@@ -81,22 +84,31 @@ fn nested_loops_unroll() {
 
 #[test]
 fn over_cap_loop_is_rejected() {
+    crate::install_surfaces();
     let err = compile_module("when SOCKET_FILTER { loop 1000 i { drop } }\n").unwrap_err();
     assert_eq!(err.code, BpfDiag::UnboundedLoop);
 }
 
 #[test]
 fn non_integer_loop_count_is_rejected() {
+    crate::install_surfaces();
     let err = compile_module("when SOCKET_FILTER { loop abc i { drop } }\n").unwrap_err();
     assert_eq!(err.code, BpfDiag::BadInt);
 }
 
 #[test]
 fn native_while_still_rejected() {
+    crate::install_surfaces();
     // `loop` is the only supported loop; native `while` is still a back-edge.
     let err = compile_module(
         "when SOCKET_FILTER { seti32 n {0}\n while {1} { seti32 n {1} }\n accept }\n",
     )
     .unwrap_err();
     assert_eq!(err.code, BpfDiag::UnboundedLoop);
+}
+
+/// Install the surfaces the binary installs, before a test's first registry
+/// read.
+fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
 }

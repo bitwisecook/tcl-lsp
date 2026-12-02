@@ -1,32 +1,32 @@
 site	operation	discovery_reason	classification	owner_or_followup	source_evidence
-rust/tcl-compiler/examples/aot_command_priority.rs::collect_tcl_files	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/aot_command_priority.rs::csv_escape	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/aot_command_priority.rs::Census::walk_substitutions	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/aot_command_priority.rs::word_is_literal	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/mro_delta.rs::collect_tcl_files	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/mro_delta.rs::csv_cell	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/mro_delta.rs::line_of	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/mro_delta.rs::line_text	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/mro_delta.rs::nearest_binding	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/mro_eval.rs::collect_tcl_files	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/mro_interproc.rs::build_coll_elem	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/mro_interproc.rs::build_coll_elem	split_whitespace	review host operation	awaiting site review	—	—
-rust/tcl-compiler/examples/mro_interproc.rs::collect_tcl_files	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/mro_interproc.rs::container_var	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/mro_interproc.rs::container_var	split_whitespace	review host operation	awaiting site review	—	—
-rust/tcl-compiler/examples/mro_interproc.rs::loopvar_binding	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/mro_interproc.rs::loopvar_binding	split	review host operation	awaiting site review	—	—
-rust/tcl-compiler/examples/mro_interproc.rs::loopvar_binding	split_once	review host operation	awaiting site review	—	—
-rust/tcl-compiler/examples/mro_interproc.rs::receiver_taxonomy	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/mro_interproc.rs::strip_dollar	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/mro_overrides.rs::collect_tcl_files	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/object_lattice_cost.rs::collect_tcl_files	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/object_lattice_cost.rs::main	parse	review host operation	awaiting site review	—	—
-rust/tcl-compiler/examples/optimise_memo_experiments.rs::main	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/per_item_divergence.rs::main	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/examples/per_item_divergence.rs::main	parse	review host operation	awaiting site review	—	—
-rust/tcl-compiler/examples/per_item_fallbacks.rs::main	parse	review host operation	awaiting site review	—	—
-rust/tcl-compiler/examples/per_item_fallbacks.rs::tk_audit	split	review host operation	awaiting site review	—	—
+rust/tcl-compiler-it/examples/aot_command_priority.rs::collect_tcl_files	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/aot_command_priority.rs::csv_escape	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/aot_command_priority.rs::Census::walk_substitutions	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/aot_command_priority.rs::word_is_literal	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/mro_delta.rs::collect_tcl_files	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/mro_delta.rs::csv_cell	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/mro_delta.rs::line_of	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/mro_delta.rs::line_text	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/mro_delta.rs::nearest_binding	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/mro_eval.rs::collect_tcl_files	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/mro_interproc.rs::build_coll_elem	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/mro_interproc.rs::build_coll_elem	split_whitespace	review host operation	awaiting site review	—	—
+rust/tcl-compiler-it/examples/mro_interproc.rs::collect_tcl_files	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/mro_interproc.rs::container_var	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/mro_interproc.rs::container_var	split_whitespace	review host operation	awaiting site review	—	—
+rust/tcl-compiler-it/examples/mro_interproc.rs::loopvar_binding	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/mro_interproc.rs::loopvar_binding	split	review host operation	awaiting site review	—	—
+rust/tcl-compiler-it/examples/mro_interproc.rs::loopvar_binding	split_once	review host operation	awaiting site review	—	—
+rust/tcl-compiler-it/examples/mro_interproc.rs::receiver_taxonomy	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/mro_interproc.rs::strip_dollar	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/mro_overrides.rs::collect_tcl_files	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/object_lattice_cost.rs::collect_tcl_files	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/object_lattice_cost.rs::main	parse	review host operation	awaiting site review	—	—
+rust/tcl-compiler-it/examples/optimise_memo_experiments.rs::main	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/per_item_divergence.rs::main	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-compiler-it/examples/per_item_divergence.rs::main	parse	review host operation	awaiting site review	—	—
+rust/tcl-compiler-it/examples/per_item_fallbacks.rs::main	parse	review host operation	awaiting site review	—	—
+rust/tcl-compiler-it/examples/per_item_fallbacks.rs::tk_audit	split	review host operation	awaiting site review	—	—
 rust/tcl-compiler/src/alias.rs::is_current_interpreter	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/allocated_instance.rs::OriginalReceiverVariableCandidates::belongs_to	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/allocated_instance.rs::outward_cell_keys	delimiter and control flow	review structural reader	awaiting site review	—	—

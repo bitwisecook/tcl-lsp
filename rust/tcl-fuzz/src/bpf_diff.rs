@@ -143,6 +143,7 @@ mod tests {
 
     #[test]
     fn tp_real_ebpf_program_returns_the_selected_packet_byte() {
+        crate::install_surfaces();
         // TP: a non-zero packet byte is accepted as exactly that byte count.
         let case = Case {
             offset: 17,
@@ -153,6 +154,7 @@ mod tests {
 
     #[test]
     fn tn_zero_selected_byte_is_the_socket_filter_drop_verdict() {
+        crate::install_surfaces();
         // TN: zero is the documented socket-filter drop value, not a runner
         // error or an implicit accept.
         let case = Case {
@@ -164,6 +166,7 @@ mod tests {
 
     #[test]
     fn fn_registry_spelling_changes_are_not_hidden_in_the_generator() {
+        crate::install_surfaces();
         // FN prevention: verify source construction is possible without a
         // command spelling encoded in this fuzzer module.
         let generated = source(Case::from_seed(7)).expect("registry shape");

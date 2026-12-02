@@ -89,7 +89,7 @@ pub(crate) fn default_host() -> Rc<dyn tcl_platform::Host> {
 /// host already installed its own set.
 fn install_surfaces() {
     if tcl_registry::try_installed().is_none() {
-        let _ = tcl_registry::install_shipped();
+        let _ = tcl_catalogue::install();
     }
 }
 

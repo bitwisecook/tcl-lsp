@@ -38,6 +38,7 @@ tcl-engine-api = { path = "../tcl-engine-api" }
 tcl-engine-tclvm = { path = "../tcl-engine-tclvm" }
 tcl-native-model = { path = "../tcl-native-model" }
 # Installs the shipped command surfaces before the first registry read.
+tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-spec-hooks = { path = "../tcl-spec-hooks" }
 tcl-syntax = { path = "../tcl-syntax" }

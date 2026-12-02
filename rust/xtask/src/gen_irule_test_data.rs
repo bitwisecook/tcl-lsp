@@ -522,6 +522,7 @@ mod tests {
 
     #[test]
     fn user_surface_blocks_modern_qualified_members_without_hiding_tmm_commands() {
+        crate::install_surfaces();
         let registry = crate::environment::store_for_dialect(IRULES_DIALECT);
         let context = crate::environment::context_for_dialect(IRULES_DIALECT);
         let blocked = unavailable_host_commands(registry, context);
@@ -553,6 +554,7 @@ mod tests {
 
     #[test]
     fn mock_stubs_only_project_commands_visible_to_f5_irules() {
+        crate::install_surfaces();
         let registry = crate::environment::store_for_dialect(IRULES_DIALECT);
         let context = crate::environment::context_for_dialect(IRULES_DIALECT);
         let entries = stub_entries(registry, context, &BTreeSet::new());
@@ -585,6 +587,7 @@ mod tests {
 
     #[test]
     fn committed_files_match_registry_generation() {
+        crate::install_surfaces();
         let root = repo_root();
         for (rel, content) in generated_files().expect("generate iRule-test data") {
             let current =

@@ -17,5 +17,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 pub fn install_surfaces() {
-    tcl_registry::install_shipped().expect("the shipped registry surfaces install");
+    tcl_catalogue::install().expect("the shipped registry surfaces install");
 }

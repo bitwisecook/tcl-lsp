@@ -70,6 +70,7 @@ fn diag_keeps_a_bidi_control_on_an_abstaining_document() {
 /// § Configuration).
 #[test]
 fn diag_seeds_the_default_off_codes_like_the_editor() {
+    crate::install_surfaces();
     let scratch = Scratch::new("default-off");
     let no_config = scratch.write("config/.keep", "");
     let xdg = no_config.parent().expect("config dir").as_os_str();

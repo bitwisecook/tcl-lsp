@@ -55,8 +55,10 @@
 //!
 //! ## Ordering
 //!
-//! An entry point that links this crate installs [`SURFACES`] ([`install`])
-//! before its first registry read. The install seeds the rosters through
+//! An entry point that links this crate installs the shipped list plus
+//! [`JIM`] (`tcl_catalogue::install_with!(&JIM)`) before its first registry
+//! read; `tcl-catalogue` cannot name this crate, which sits above
+//! `tcl-compiler`. The install seeds the rosters through
 //! [`JIM`]'s install hook, so a document analysed before the first pack set
 //! is loaded sees the surface a document analysed after it does.
 //!
@@ -68,11 +70,8 @@
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use tcl_dialect::model::{InheritedSurface, InheritedSurfaceRegistration, Provenance};
-use tcl_registry::commands::SHIPPED;
 use tcl_registry::spec::CommandSpec;
-use tcl_registry::{
-    HookTable, InstallConflict, Placement, SpecCell, SpecSource, Surface, SurfaceSet,
-};
+use tcl_registry::{HookTable, Placement, SpecCell, SpecSource, Surface};
 
 use crate::loader::{Pack, PackSurfaceRoster};
 
@@ -171,30 +170,6 @@ pub static JIM: Surface = Surface {
     on_install: Some(seed_builtin_rosters),
     cell: SpecCell::new(),
 };
-
-const fn with_jim<const N: usize>(shipped: &'static [&'static Surface]) -> [&'static Surface; N] {
-    let mut surfaces = [&JIM; N];
-    let mut index = 0;
-    while index < shipped.len() {
-        surfaces[index] = shipped[index];
-        index += 1;
-    }
-    surfaces
-}
-
-/// The surfaces an entry point that links this crate installs: the shipped
-/// list and [`JIM`].
-pub static SURFACES: [&Surface; SHIPPED.len() + 1] = with_jim(SHIPPED);
-
-/// Install [`SURFACES`], which also seeds Jim's rosters into the dialect
-/// model.
-///
-/// # Errors
-///
-/// [`InstallConflict`] when a different list is already installed.
-pub fn install() -> Result<&'static SurfaceSet, InstallConflict> {
-    tcl_registry::install(&SURFACES)
-}
 
 /// Whether the compiled-in rosters have been registered.
 ///

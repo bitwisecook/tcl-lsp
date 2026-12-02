@@ -592,3 +592,19 @@ fn test_harness_specs_h_w() -> Vec<CommandSpec> {
         testwrongnumargs::spec(),
     ]
 }
+
+/// The `stdlib` command surface.
+pub static SURFACE: crate::Surface = crate::Surface {
+    id: "stdlib",
+    label: "Tcl standard library",
+    blurb: "The packages shipped with Tcl itself: http, msgcat, platform, registry.",
+    source_dir: "rust/tcl-registry/src/commands/stdlib",
+    specs: crate::SpecSource::Built(stdlib_command_specs),
+    placement: crate::Placement::Base,
+    views: &[],
+    hooks: &crate::HookTable::EMPTY,
+    document_grammar: None,
+    in_universe: true,
+    on_install: None,
+    cell: crate::SpecCell::new(),
+};

@@ -1615,3 +1615,19 @@ mod tests {
         }
     }
 }
+
+/// The `tk` command surface.
+pub static SURFACE: crate::Surface = crate::Surface {
+    id: "tk",
+    label: "Tk",
+    blurb: "Tk's widgets, geometry managers, and window-system commands.",
+    source_dir: "rust/tcl-registry/src/commands/tk",
+    specs: crate::SpecSource::Built(tk_command_specs),
+    placement: crate::Placement::BaseLayer(tcl_dialect::model::SurfaceLayer::Package("Tk")),
+    views: &[],
+    hooks: &crate::HookTable::EMPTY,
+    document_grammar: None,
+    in_universe: true,
+    on_install: None,
+    cell: crate::SpecCell::new(),
+};

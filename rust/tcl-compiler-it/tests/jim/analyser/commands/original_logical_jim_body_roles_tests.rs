@@ -43,7 +43,8 @@ fn analyse(source: &str) -> tcl_compiler::analyser::AnalysisResult {
 
 #[test]
 fn selected_logical_if_body_retains_original_jim_class_metadata() {
-    tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
     let source = "if {1} {class Point {x 0}; class Derived Point {z 0}}";
     let result = analyse(source);
     let point = result
@@ -64,7 +65,8 @@ fn selected_logical_if_body_retains_original_jim_class_metadata() {
 
 #[test]
 fn replaced_logical_handler_and_inert_data_do_not_donate_body_roles() {
-    tcl_spectcl::core_surfaces::install().expect("the tcl-spectcl surface list installs");
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("the shipped list with Jim's surface installs");
     for source in [
         "proc if {args} {}; if {1} {class Hidden {x 0}}",
         "set text {class Hidden {x 0}}",

@@ -36,7 +36,6 @@ fn the_binary_installs_its_surfaces_before_reading_the_registry() {
     .expect("write the probe");
     let conf = conf.to_str().expect("a UTF-8 temporary path");
     let output = Command::new(env!("CARGO_BIN_EXE_bigip-report-gen"))
-        .env_remove("TCL_REGISTRY_TEST_INSTALL")
         .args(["--json", "-o", "-", conf])
         .stdin(Stdio::null())
         .output()

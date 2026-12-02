@@ -44,7 +44,7 @@ use tcl_bigip_io::{
 /// Install the command surfaces before any export reads the registry.
 #[wasm_bindgen(start)]
 pub fn start() {
-    tcl_registry::install_shipped().expect("the shipped surface set installs");
+    tcl_catalogue::install().expect("the shipped surface set installs");
 }
 
 /// Turn one uploaded file into SCF text.

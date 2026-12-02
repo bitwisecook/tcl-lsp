@@ -1377,6 +1377,7 @@ mod tests {
 
     #[test]
     fn every_file_is_clean_or_at_its_pin() {
+        crate::install_surfaces();
         let root = repo_root();
         let lint = lint(&root);
         assert!(

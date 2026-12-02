@@ -155,7 +155,7 @@ for excluded in \
     rust/tcl-bigip-it/Cargo.toml \
     rust/tcl-bigip-it/tests/integration.rs \
     rust/tcl-codegen-it/tests/it_2/codegen.rs \
-    rust/tcl-bigip/examples/dump_apl.rs; do
+    rust/tcl-bigip-it/examples/dump_apl.rs; do
     if grep -Fxq "$excluded" "$listed_file"; then
         fail "native-engine source identity includes non-compilation input $excluded"
     fi

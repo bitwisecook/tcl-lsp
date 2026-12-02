@@ -34,6 +34,7 @@ fn docstring_for(proc_name: &str) -> String {
 
 #[test]
 fn qualified_name_resolves_to_that_namespace() {
+    crate::install_surfaces();
     // `z::dup` names `::z::dup` exactly — its `omegaparam` shows, never
     // `::a::dup`'s `alphaparam`.
     let ds = docstring_for("z::dup");
@@ -43,6 +44,7 @@ fn qualified_name_resolves_to_that_namespace() {
 
 #[test]
 fn bare_name_without_a_namespace_does_not_choose_an_unrelated_declaration() {
+    crate::install_surfaces();
     let result = generate_docstring(&json!({
         "source": TWO_NS_DUP,
         "proc_name": "dup",
@@ -58,6 +60,7 @@ fn bare_name_without_a_namespace_does_not_choose_an_unrelated_declaration() {
 
 #[test]
 fn original_doc_tools_preserve_opaque_names_and_repeated_declarations() {
+    crate::install_surfaces();
     let source = r"proc p\uD800 {} {}
 proc p\uD801 {} {}
 proc repeated {first} {}

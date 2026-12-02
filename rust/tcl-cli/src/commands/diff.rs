@@ -611,6 +611,7 @@ mod tests {
 
     #[test]
     fn original_diff_subcommands_use_current_source_targets_and_captured_prefixes() {
+        crate::install_surfaces();
         // naming.compiler.original-analysis-metadata-context
         // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
         // The document is Tcl 9.0 and so is its profile: the test is about
@@ -649,6 +650,7 @@ mod tests {
 
     #[test]
     fn original_diff_pack_subcommands_keep_availability_and_refuse_withdrawn_inputs() {
+        crate::install_surfaces();
         // naming.compiler.original-analysis-metadata-context
         // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
         let profile = tcl_dialect::DialectProfile::plain_tcl();
@@ -718,6 +720,7 @@ mod tests {
 
     #[test]
     fn original_diff_ir_and_cfg_share_the_exact_checked_source_input() {
+        crate::install_surfaces();
         // naming.compiler.original-analysis-metadata-context
         // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
         let profile = tcl_dialect::DialectProfile::plain_tcl();
@@ -779,6 +782,7 @@ mod tests {
 
     #[test]
     fn inline_sources_are_usable_without_paths() {
+        crate::install_surfaces();
         // `--left-source` / `--right-source` work on their own,
         // not only appended to a positional path.
         let show = vec!["ast".to_owned()];

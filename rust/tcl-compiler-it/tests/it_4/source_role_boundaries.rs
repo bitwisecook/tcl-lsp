@@ -21,7 +21,7 @@ use tcl_compiler::analyser::Analyser;
 #[test]
 fn conditional_body_roles_publish_both_source_declarations() {
     crate::install_surfaces();
-    tcl_registry::install_shipped().expect("shipped surfaces");
+    tcl_catalogue::install().expect("shipped surfaces");
     let result = Analyser::new().analyse(
         "if {$unknown} {proc yes {} {}} else {proc no {} {}}",
         "tcl8.6",
@@ -33,7 +33,7 @@ fn conditional_body_roles_publish_both_source_declarations() {
 #[test]
 fn lambda_body_locals_do_not_become_global_declarations() {
     crate::install_surfaces();
-    tcl_registry::install_shipped().expect("shipped surfaces");
+    tcl_catalogue::install().expect("shipped surfaces");
     let result = Analyser::new().analyse(
         "apply {{argument} {set local $argument}} 1\nputs $local",
         "tcl8.6",
@@ -48,7 +48,7 @@ use tcl_registry::CommandRegistry;
 #[test]
 fn proc_body_statement_spans_are_absolute() {
     crate::install_surfaces();
-    tcl_registry::install_shipped().expect("shipped surfaces");
+    tcl_catalogue::install().expect("shipped surfaces");
     let src = "proc ::f {} { set x 1; return $x }";
     let r = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
@@ -68,7 +68,7 @@ fn proc_body_statement_spans_are_absolute() {
 #[test]
 fn ghost_recovery_retains_the_original_diagnostic_and_fix() {
     crate::install_surfaces();
-    tcl_registry::install_shipped().expect("shipped surfaces");
+    tcl_catalogue::install().expect("shipped surfaces");
     let source = "set x [foo bar\nset after 1\n";
     let result = Analyser::new().analyse(source, "tcl8.6");
     let diagnostic = result

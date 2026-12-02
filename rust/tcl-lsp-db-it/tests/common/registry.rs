@@ -22,6 +22,6 @@ use std::sync::OnceLock;
 pub fn install_surfaces() {
     static INSTALLED: OnceLock<()> = OnceLock::new();
     INSTALLED.get_or_init(|| {
-        tcl_registry::install_shipped().expect("the database test surface set is stable");
+        tcl_catalogue::install().expect("the database test surface set is stable");
     });
 }

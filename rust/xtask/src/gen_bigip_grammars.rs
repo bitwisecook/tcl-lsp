@@ -530,6 +530,7 @@ mod tests {
 
     #[test]
     fn committed_grammars_match_generated() {
+        crate::install_surfaces();
         let root = repo_root();
         for (rel, content) in generated_files().expect("render") {
             let current = fs::read_to_string(root.join(rel))

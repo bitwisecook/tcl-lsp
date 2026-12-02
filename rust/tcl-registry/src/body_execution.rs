@@ -757,7 +757,10 @@ impl CapturedLifecycleSpec {
     /// Computed script values retain known operand positions; computed option
     /// names or expansions retain `UnknownArguments`.
     ///
-    /// ```
+    /// After an entry point has installed its surfaces (`tcl-registry-it`
+    /// runs this example as `documented_examples`):
+    ///
+    /// ```no_run
     /// use tcl_registry::{CommandRegistry, InvocationArguments};
     /// use tcl_registry::body_execution::{BodyExecutionSelection};
     /// let registry = CommandRegistry::build_default();

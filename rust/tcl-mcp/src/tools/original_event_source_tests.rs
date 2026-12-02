@@ -20,6 +20,7 @@ use super::*;
 
 #[test]
 fn original_mcp_event_reports_keep_requested_analysis_and_ignore_reporting_maps() {
+    crate::install_surfaces();
     // Implementation contract: naming.consumer.original-mcp-event-source-advice
     // docs/design/analysis/name-resolution-proofs/original-mcp-event-source-advice.md
     let source = "when HTTP_REQUEST {}";

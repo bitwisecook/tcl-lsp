@@ -393,7 +393,7 @@ fn deep_dump(group: &str) {
 // splitting it into helpers would scatter the one linear control flow.
 #[allow(clippy::too_many_lines)]
 fn main() {
-    tcl_registry::install_shipped().expect("the shipped surface set installs");
+    tcl_catalogue::install().expect("the shipped surface set installs");
     let group = std::env::args().nth(1).unwrap_or_else(|| {
         eprintln!("usage: dump_specs <group>");
         std::process::exit(2);

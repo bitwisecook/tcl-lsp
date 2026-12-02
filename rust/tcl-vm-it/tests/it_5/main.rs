@@ -76,7 +76,7 @@ mod variable_container_models;
 /// Installs the shipped command surfaces; the tests that moved here from
 /// `tcl-vm` call it before their first registry read.
 fn install_surfaces() {
-    tcl_registry::install_shipped().expect("the shipped surface set installs");
+    tcl_catalogue::install().expect("the shipped surface set installs");
 }
 mod cmd_file;
 mod cmd_regexp;

@@ -99,7 +99,7 @@ construction, not parsing.
 
 | tool | what it isolates |
 |---|---|
-| `cargo run --profile ci -p tcl-spectcl --example surface_costs` | Per phase, in-process: Jim seed, bundled pack load, hook host build per thread, registry selection, per-lookup resolve (known and unknown heads) under `jim` and `tcl8.6` |
+| `cargo run --profile ci -p tcl-spectcl-it --example surface_costs` | Per phase, in-process: Jim seed, bundled pack load, hook host build per thread, registry selection, per-lookup resolve (known and unknown heads) under `jim` and `tcl8.6` |
 | `python3 scripts/perf/dialect_pair_bench.py --server … --corpus DIR --dialect jim --dialect tcl8.6` | One server per dialect over the same bytes: initialize, time to first tokens, per-file open → tokens and → diagnostics, edit → tokens, RSS at each stage |
 | `valgrind --tool=callgrind target/ci/tcl diag --dialect D FILE` | Attribution when `perf` is unavailable |
 

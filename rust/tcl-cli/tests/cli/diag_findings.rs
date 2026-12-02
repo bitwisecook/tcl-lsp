@@ -26,6 +26,7 @@ use super::*;
 /// fold (I230); adding the file that calls it with `dev` must retract that.
 #[test]
 pub(super) fn diag_shares_call_sites_across_inputs() {
+    crate::install_surfaces();
     let lib = fixtures_dir().join("issue977Lib.tcl");
     let main = fixtures_dir().join("issue977Main.tcl");
     let alone = String::from_utf8(run_tcl_allow_failure(&["diag", lib.to_str().unwrap()]))

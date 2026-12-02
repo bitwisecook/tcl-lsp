@@ -24,6 +24,6 @@
 #![forbid(unsafe_code)]
 
 fn main() -> std::process::ExitCode {
-    tcl_registry::install_shipped().expect("the shipped surface set installs");
+    tcl_catalogue::install().expect("the shipped surface set installs");
     f5_cli::run(std::env::args_os())
 }

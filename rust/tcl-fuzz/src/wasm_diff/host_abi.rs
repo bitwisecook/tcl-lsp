@@ -449,6 +449,7 @@ mod tests {
 
     #[test]
     fn every_selected_import_has_the_actual_registry_signature() {
+        crate::install_surfaces();
         use tcl_runtime_api::codegen_abi::CodegenAbiValueType;
         let (mut store, linker) = host();
         for id in [
@@ -489,6 +490,7 @@ mod tests {
 
     #[test]
     fn live_frames_are_disjoint_and_freed_storage_is_reused() {
+        crate::install_surfaces();
         let (mut store, linker) = host();
         let alloc =
             function::<(i32, i32), i32>(&mut store, &linker, CodegenAbiImportId::CallFrameAlloc);
@@ -509,6 +511,7 @@ mod tests {
 
     #[test]
     fn cleanup_keeps_the_first_actual_transport_refusal_pending() {
+        crate::install_surfaces();
         let (mut store, linker) = host();
         assert_eq!(
             store
@@ -572,6 +575,7 @@ mod tests {
 
     #[test]
     fn condition_keeps_full_owned_guest_completion_and_truth_publication_order() {
+        crate::install_surfaces();
         let (mut store, linker) = host();
         let alloc =
             function::<(i32, i32), i32>(&mut store, &linker, CodegenAbiImportId::CallFrameAlloc);
@@ -638,6 +642,7 @@ mod tests {
 
     #[test]
     fn actual_missing_compiler_refusal_leaves_outputs_untouched_through_cleanup() {
+        crate::install_surfaces();
         let profile = tcl_registry::model::resolve_environment("tcl9.0").unit_profile();
         let vm = tcl_vm::Vm::with_native_core(
             Box::new(std::io::sink()),

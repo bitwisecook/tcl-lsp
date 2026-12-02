@@ -40,7 +40,7 @@ rather than a long soak.
 ### Run the direct-infrastructure suite alone
 
 ```
-cargo run --release -p tcl-lsp-db --example stress_concurrent_analysis
+cargo run --release -p tcl-lsp-db-it --example stress_concurrent_analysis
 ```
 
 One writer thread hammers `SourceFile::set_text` against several reader
@@ -50,7 +50,7 @@ environment variables:
 
 ```
 STRESS_PROCS=600 STRESS_READERS=8 STRESS_WRITES=200 STRESS_TIMEOUT_SECS=120 \
-  cargo run --release -p tcl-lsp-db --example stress_concurrent_analysis
+  cargo run --release -p tcl-lsp-db-it --example stress_concurrent_analysis
 ```
 
 ### Run the LSP-API suite alone

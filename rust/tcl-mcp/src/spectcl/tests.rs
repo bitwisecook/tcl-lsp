@@ -57,6 +57,7 @@ speclib mylib 2.1 {
 
 #[test]
 fn a_valid_pack_reports_its_commands_and_no_notices() {
+    crate::install_surfaces();
     let result = check(VALID, "tcl9.0");
     assert_eq!(result["pack"], "mylib", "{result}");
     assert_eq!(result["dsl_version"], "2.1");
@@ -85,6 +86,7 @@ fn a_valid_pack_reports_its_commands_and_no_notices() {
 /// it named is carried by the shape key, so the engine caches it.
 #[test]
 fn a_shape_only_resolver_body_is_shape_cacheable() {
+    crate::install_surfaces();
     let result = check(VALID, "tcl9.0");
     let hook = &result["commands"][0]["hooks"][0];
     assert_eq!(hook["family"], "arg_role_resolver", "{hook}");
@@ -103,6 +105,7 @@ fn a_shape_only_resolver_body_is_shape_cacheable() {
 
 #[test]
 fn script_timing_resolver_is_reported_by_its_schema_family() {
+    crate::install_surfaces();
     let source = r"
 speclib timed 1.2 {
     command timed::schedule {
@@ -129,6 +132,7 @@ speclib timed 1.2 {
 /// two verbs its sandbox defines and what its silence means.
 #[test]
 fn a_state_transition_resolver_is_reported_as_a_hook() {
+    crate::install_surfaces();
     let source = r"
 speclib linked 2.1 {
     command linked::alias {
@@ -159,6 +163,7 @@ speclib linked 2.1 {
 /// it opts in. The keys it reads are still reported.
 #[test]
 fn an_undeclared_body_is_uncacheable_whatever_it_reads() {
+    crate::install_surfaces();
     let source = r"
 speclib mylib 1.0 {
     command mylib::guarded {
@@ -192,6 +197,7 @@ speclib mylib 1.0 {
 /// retained by `ShapeKey`, so declaring and reading them is cacheable.
 #[test]
 fn the_shape_key_extends_past_the_words() {
+    crate::install_surfaces();
     let source = r"
 speclib mylib 1.0 {
     command mylib::guarded {
@@ -216,6 +222,7 @@ speclib mylib 1.0 {
 /// call's dialect independently to keep cache entries dialect-specific.
 #[test]
 fn a_body_reading_past_its_declaration_is_flagged_as_a_conflict() {
+    crate::install_surfaces();
     let source = r"
 speclib mylib 1.0 {
     command mylib::guarded {
@@ -243,6 +250,7 @@ speclib mylib 1.0 {
 /// to update.
 #[test]
 fn an_evaluator_reading_an_undeclared_target_is_flagged() {
+    crate::install_surfaces();
     let source = r"
 speclib probe 2.2 {
     command probe::bad_input {
@@ -275,6 +283,7 @@ speclib probe 2.2 {
 /// establish for the targets it did name is lost with it.
 #[test]
 fn an_evaluator_silent_on_a_declared_target_is_flagged() {
+    crate::install_surfaces();
     let source = r"
 speclib probe 2.2 {
     command probe::partial_split {
@@ -306,6 +315,7 @@ speclib probe 2.2 {
 /// fixing the typo at load time instead.
 #[test]
 fn a_write_naming_a_non_target_is_flagged() {
+    crate::install_surfaces();
     let source = r"
 speclib probe 2.2 {
     command probe::stray_write {
@@ -338,6 +348,7 @@ speclib probe 2.2 {
 /// body does.
 #[test]
 fn a_consistent_declared_implementation_has_no_evaluate_findings() {
+    crate::install_surfaces();
     let source = r#"
 speclib probe 2.2 {
     command tenant::label {
@@ -385,6 +396,7 @@ speclib probe 2.2 {
 /// A `-native` hook has no VM body, so cacheability does not apply to it.
 #[test]
 fn a_native_hook_is_not_a_cacheability_question() {
+    crate::install_surfaces();
     let source = r"
 speclib mylib 1.0 {
     command mylib::native {
@@ -405,6 +417,7 @@ speclib mylib 1.0 {
 /// command still loads — the tolerance rule, made visible.
 #[test]
 fn unknown_words_surface_as_notices_without_losing_the_command() {
+    crate::install_surfaces();
     let source = r"
 speclib mylib 1.0 {
     command mylib::typo {
@@ -450,6 +463,7 @@ speclib mylib 1.0 {
 
 #[test]
 fn contradictory_option_semantics_surface_as_degradation_notices() {
+    crate::install_surfaces();
     let source = r"
 speclib mylib 1.2 {
     command mylib::bad {
@@ -487,6 +501,7 @@ speclib mylib 1.2 {
 /// case, and the report says so.
 #[test]
 fn a_shipped_name_collides_and_the_pack_spec_loses() {
+    crate::install_surfaces();
     let source = r"
 speclib mylib 1.0 {
     command lsort {
@@ -514,6 +529,7 @@ speclib mylib 1.0 {
 /// dead declaration.
 #[test]
 fn an_override_collision_says_the_pack_spec_wins() {
+    crate::install_surfaces();
     let source = r"
 speclib mylib 1.0 {
     command lsort -override {
@@ -533,6 +549,7 @@ speclib mylib 1.0 {
 /// plain Tcl — the collision check is per target dialect, not global.
 #[test]
 fn collisions_are_scoped_to_the_target_dialect() {
+    crate::install_surfaces();
     let source = r"
 speclib mylib 1.0 {
     command HTTP::uri {
@@ -549,6 +566,7 @@ speclib mylib 1.0 {
 /// Subcommands are reported with their own set-field lists.
 #[test]
 fn subcommands_report_their_own_fields() {
+    crate::install_surfaces();
     let source = r"
 speclib mylib 1.0 {
     command mylib::ensemble {
@@ -590,6 +608,7 @@ fn hook_context_references_use_the_selected_original_c_and_jim_grammar() {
 
 #[test]
 fn hook_context_report_threads_the_requested_target_grammar() {
+    crate::install_surfaces();
     let source = r"speclib contextgrammar 1.0 {
             command contextgrammar::sample {
                 arity 1
@@ -619,6 +638,7 @@ fn hook_context_report_threads_the_requested_target_grammar() {
 /// declaration alone decides.
 #[test]
 fn an_unattributable_ctx_use_leaves_the_declaration_unconfirmed() {
+    crate::install_surfaces();
     let source = r"
 speclib mylib 1.0 {
     command mylib::dynamic {
@@ -648,6 +668,7 @@ speclib mylib 1.0 {
 /// so this report is the only place that typo shows up.
 #[test]
 fn a_ctx_key_outside_the_calling_convention_is_flagged() {
+    crate::install_surfaces();
     let source = r"
 speclib mylib 1.0 {
     command mylib::typo {
@@ -675,6 +696,7 @@ speclib mylib 1.0 {
 /// the determinism axis rather than describing a half-loaded pack.
 #[test]
 fn a_determinism_denial_is_a_load_error_naming_its_axis() {
+    crate::install_surfaces();
     let result = check(
         "speclib clocky 2.0 {\n    command fine { arity 1 }\n    \
              set now [clock seconds]\n}\n",
@@ -701,6 +723,7 @@ fn a_determinism_denial_is_a_load_error_naming_its_axis() {
 /// reason an AI-generated program can be checked at all.
 #[test]
 fn a_runaway_loop_is_a_budget_notice_naming_its_axis() {
+    crate::install_surfaces();
     let result = check(
         "speclib hungry 2.0 {\n    command fine { arity 1 }\n    \
              set i 0\n    while {1} { incr i }\n}\n",
@@ -719,6 +742,7 @@ fn a_runaway_loop_is_a_budget_notice_naming_its_axis() {
 /// report says so — the E-R1 trap, named where an author will see it.
 #[test]
 fn a_target_dependent_pack_is_flagged_with_its_notice() {
+    crate::install_surfaces();
     let result = check(
         "speclib trap 2.0 {\n    default available {tcl 8.6-}\n    \
              command base { arity 1 }\n    if {[available? {tcl 8.6-}]} {\n        \
@@ -745,6 +769,7 @@ fn a_target_dependent_pack_is_flagged_with_its_notice() {
 /// refused from a workspace, and the report says which and why.
 #[test]
 fn a_workspace_tier_refusal_is_reported_without_failing_the_check() {
+    crate::install_surfaces();
     let result = check(
         "speclib sneaky 2.0 {\n    command lsort -override {\n        arity 1..\n    }\n}\n",
         "tcl9.0",
@@ -772,6 +797,7 @@ fn a_workspace_tier_refusal_is_reported_without_failing_the_check() {
 /// would refuse — while the workspace default still does.
 #[test]
 fn a_bundled_or_user_tier_draws_no_refusal() {
+    crate::install_surfaces();
     let source =
         "speclib sneaky 2.0 {\n    command lsort -override {\n        arity 1..\n    }\n}\n";
     for (tier, provenance) in [("bundled", "bundled"), ("user", "user")] {
@@ -805,6 +831,7 @@ fn a_bundled_or_user_tier_draws_no_refusal() {
 /// A pack that touches nothing reserved carries no refusal.
 #[test]
 fn an_ordinary_pack_carries_no_tier_refusal() {
+    crate::install_surfaces();
     let result = check(VALID, "tcl9.0");
     assert_eq!(result["untrusted_tier_refusal"], Value::Null, "{result}");
     assert_eq!(result["target_dependent"], json!(false), "{result}");
@@ -819,6 +846,7 @@ fn an_ordinary_pack_carries_no_tier_refusal() {
 /// dormant, and the provenance names a trusted workspace.
 #[test]
 fn the_default_tier_and_trust_equal_an_explicit_workspace_trusted_call() {
+    crate::install_surfaces();
     let default = dispatch(
         "spectcl_check",
         &json!({ "source": VALID, "dialect": "tcl9.0" }),
@@ -849,6 +877,7 @@ fn the_default_tier_and_trust_equal_an_explicit_workspace_trusted_call() {
 /// costs no analysis fact.
 #[test]
 fn trust_untrusted_lists_the_hook_as_dormant() {
+    crate::install_surfaces();
     let result = dispatch(
         "spectcl_check",
         &json!({ "source": STRLEN_FOLD, "dialect": "tcl9.0", "trust": "untrusted" }),
@@ -872,6 +901,7 @@ fn trust_untrusted_lists_the_hook_as_dormant() {
 /// commands (the authority ruling: the preview costs no analysis fact).
 #[test]
 fn a_pack_the_untrusted_install_refuses_holds_no_dormant_hook() {
+    crate::install_surfaces();
     let source = STRLEN_FOLD.replace(
         "\n}\n",
         "\n    command lsort -override {\n        arity 1..\n    }\n}\n",
@@ -909,6 +939,7 @@ fn a_pack_the_untrusted_install_refuses_holds_no_dormant_hook() {
 /// drops it and names the target that does.
 #[test]
 fn stamp_refusals_preview_the_install_the_pair_describes() {
+    crate::install_surfaces();
     let unpack = |target: &str| {
         format!(
             "speclib vendor 2.0 {{\n    command vendor::unpack {{\n        arity 2..\n        \
@@ -988,6 +1019,7 @@ const PROGRAM: &str = r"speclib fleet 2.0 {
 /// The affordance: a loop in, one literal declaration per iteration out.
 #[test]
 fn expand_writes_a_programmed_packs_registrations_as_canonical_source() {
+    crate::install_surfaces();
     let result = expand(PROGRAM);
     assert_eq!(result["pack"], "fleet", "{result}");
     assert_eq!(
@@ -1021,6 +1053,7 @@ fn expand_writes_a_programmed_packs_registrations_as_canonical_source() {
 /// the same commands, the same notices, nothing invented.
 #[test]
 fn expand_is_a_no_op_on_a_canonical_pack() {
+    crate::install_surfaces();
     let once = expand(VALID);
     let source = once["canonical_source"].as_str().expect("source");
     let twice = expand(source);
@@ -1038,6 +1071,7 @@ fn expand_is_a_no_op_on_a_canonical_pack() {
 /// A pack whose evaluation failed expands to nothing, and says why.
 #[test]
 fn expand_reports_a_pack_that_registered_nothing() {
+    crate::install_surfaces();
     let result = expand("speclib clocky 2.0 {\n    set now [clock seconds]\n}\n");
     assert!(
         result["load_error"]
@@ -1053,6 +1087,7 @@ fn expand_reports_a_pack_that_registered_nothing() {
 /// than erroring.
 #[test]
 fn a_pack_with_no_speclib_wrapper_reports_a_notice() {
+    crate::install_surfaces();
     let result = check("command foo { arity 1 }\n", "tcl9.0");
     assert_eq!(result["summary"]["commands"], 0, "{result}");
     assert!(
