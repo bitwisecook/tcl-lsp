@@ -30,7 +30,7 @@ per-dialect spec packs, never as name-matching in a consumer (see
 | Stdlib  | e.g. `"http"`, `"msgcat"`      | `tcl-registry/src/commands/stdlib` |
 | Tcllib  | derived from `tcllib_package`  | `tcl-registry/src/commands/tcllib` |
 | Tk      | `"Tk"`                         | `tcl-registry/src/commands/tk`     |
-| iRules  | n/a (no packages on BIG-IP)    | `tcl-registry/src/commands/irules` |
+| iRules  | n/a (no packages on BIG-IP)    | `tcl-lib-irules/src` |
 
 ## Runtime discovery completion
 

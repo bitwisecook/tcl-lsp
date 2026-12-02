@@ -127,63 +127,6 @@ impl ContextRegistry {
 mod tests {
     use super::*;
     #[test]
-    fn excluded_command_metadata_uses_related_providers_and_actual_realm() {
-        // naming.diagnostic.original-command-source-unavailability
-        // docs/design/analysis/name-resolution-proofs/diagnostic-original-command-source-unavailability.md
-        let old = crate::model::ingress::static_context_for("tcl8.4");
-        let new = crate::model::ingress::static_context_for("tcl8.6");
-        let loader = InvocationRealm::RuleLoader;
-        assert_eq!(
-            old.command_source_unavailability("dict", loader)
-                .unwrap()
-                .kind(),
-            CommandSourceUnavailabilityKind::Unavailable
-        );
-        assert!(new.command_source_unavailability("dict", loader).is_none());
-        assert!(
-            old.command_source_unavailability("no_registered_command", loader)
-                .is_none()
-        );
-        let jim = crate::model::ingress::static_context_for("jim");
-        // Inherited source metadata is fail-open without a loaded roster.
-        // Its absence cannot be inferred from the separate Native command set.
-        let native = tcl_native_model::InvocationDialect::of_point(
-            tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
-        );
-        let actual = jim.commands().effective_semantics_for_dialect(native);
-        assert!(
-            actual.binding_names().contains("::alias"),
-            "the audited Native Jim roster is nonempty"
-        );
-        assert!(!actual.binding_names().contains("::coroutine"));
-        let unmeasured = tcl_native_model::InvocationDialect::of_point(
-            tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_79),
-        );
-        assert!(
-            jim.commands()
-                .effective_semantics_for_dialect(unmeasured)
-                .binding_names()
-                .is_empty()
-        );
-        assert!(
-            jim.command_source_unavailability("system", loader)
-                .is_none()
-        );
-        let irules = crate::model::ingress::static_context_for("f5-irules");
-        assert_eq!(
-            irules
-                .command_source_unavailability("rename", loader)
-                .unwrap()
-                .kind(),
-            CommandSourceUnavailabilityKind::RuleLoaderRefused
-        );
-        assert!(
-            irules
-                .command_source_unavailability("rename", InvocationRealm::InterpreterRuntime)
-                .is_none()
-        );
-    }
-    #[test]
     fn excluded_overlay_rows_remain_in_the_actual_store_availability_query() {
         // naming.diagnostic.original-command-source-unavailability
         // docs/design/analysis/name-resolution-proofs/diagnostic-original-command-source-unavailability.md

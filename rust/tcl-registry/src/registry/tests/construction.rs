@@ -329,32 +329,6 @@ fn timerate_registered_with_body_and_int_hint() {
 }
 
 #[test]
-fn load_irules_dialect() {
-    let mut reg = CommandRegistry::build_default();
-    assert!(reg.get("HTTP::header").is_none()); // not loaded yet
-    reg.load_irules();
-    assert!(reg.get("HTTP::header").is_some());
-    assert!(reg.len() > 200); // should have 1000+ commands now
-}
-
-#[test]
-fn irules_command_has_irules_dialect() {
-    let mut reg = CommandRegistry::build_default();
-    reg.load_irules();
-    let spec = reg.get("HTTP::header").unwrap();
-    assert_eq!(spec.surface, Some(SpecSurface::IRULES));
-}
-
-#[test]
-fn irules_idempotent_load() {
-    let mut reg = CommandRegistry::build_default();
-    reg.load_irules();
-    let count1 = reg.len();
-    reg.load_irules(); // second load should be no-op
-    assert_eq!(reg.len(), count1);
-}
-
-#[test]
 fn default_includes_stdlib_and_tcllib() {
     let reg = CommandRegistry::build_default();
     // stdlib and tcllib are loaded by default

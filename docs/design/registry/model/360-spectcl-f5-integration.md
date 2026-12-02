@@ -19,7 +19,7 @@ with no pack form, and its consumers keep their own copies. Counts from
 
 | Fact | Today | Copies elsewhere |
 |---|---|---|
-| Event props | 176 `EventProps` rows (`tcl-registry/src/events/event_props_table.rs`), 16 with a lifecycle | MCP `HTTP_EVENTS`, `DNS_EVENTS`, `UDP_EVENTS`, `HOT_EVENTS` (`tcl-mcp/src/irule_gen.rs:50-74`) |
+| Event props | 176 `EventProps` rows (`tcl-lib-irules/src/event_props_table.rs`), 16 with a lifecycle | MCP `HTTP_EVENTS`, `DNS_EVENTS`, `UDP_EVENTS`, `HOT_EVENTS` (`tcl-mcp/src/irule_gen.rs:50-74`) |
 | Event categories | 158 rows in `event_facts/generated.rs`, which has no generator (Q2); 18 events in the props table have no row (`XML_*`, `SIP_*_DONE`, `*_GTM`, …) | — |
 | Order | 74 `OrderEntry` rows (`events/event_order.rs`), 7 flow chains (`flow_chains.rs`) | `_event_data.tcl` (generated), `explain_flow.rs:353` event filter |
 | Profiles | 66 `ProfileSpec`, 113 `ProtocolNamespaceSpec`, 4 `StackModification` (`profiles.rs:537`) | `tcl-bigip` `classify_profile` (`parser/bespoke.rs:390`, 22 arms), `registry_profile_name` (`validator.rs:684`), `tcl-irule-test` `infer_profile_type` (`topology.rs:364`, name substrings) |

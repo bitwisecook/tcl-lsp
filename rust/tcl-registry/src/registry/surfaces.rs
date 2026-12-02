@@ -173,6 +173,10 @@ pub struct HookTable {
     ///
     /// [`NativeCompilationGrammar::Conditional`]: crate::native_compilation::NativeCompilationGrammar::Conditional
     pub conditional: Option<&'static ConditionalClauseHooks>,
+    /// Implementations of direct evaluator routes owned by a surface.
+    pub native_transfer: Option<crate::value_transfer::NativeTransferLookup>,
+    /// Authored iRules event, profile and command policy rows.
+    pub irules: Option<&'static crate::irules_policy::IrulesRows>,
     /// The rows of the cross-editor static source display.
     pub static_display: Option<&'static StaticDisplayRecipe>,
 }
@@ -198,6 +202,8 @@ impl HookTable {
         definition_body: &[],
         try_clauses: None,
         conditional: None,
+        native_transfer: None,
+        irules: None,
         static_display: None,
     };
 }

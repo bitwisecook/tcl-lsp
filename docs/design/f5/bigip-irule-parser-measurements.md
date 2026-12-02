@@ -777,7 +777,7 @@ state. Executed in `RULE_INIT`, all six fail at runtime, and the four `HTTP::`
 ones now load with a warning
 ([§12](#rule_init-runtime-for-the-six-load-accepted-flow-commands)). The corpus records that distinction as `RuleInitCompileAcceptance`.
 
-| Command and event | Current constraint in `rust/tcl-registry/src/commands/irules/` |
+| Command and event | Current constraint in `rust/tcl-lib-irules/src/` |
 | --- | --- |
 | `HTTP::uri` in `HTTP_RESPONSE` | `excluded_events: ["HTTP_RESPONSE"]` on `http__uri.rs` |
 | `HTTP::status` in `HTTP_REQUEST` | `excluded_events: ["HTTP_REQUEST"]` on `http__status.rs` |
@@ -787,7 +787,7 @@ ones now load with a warning
 | `IP::server_addr` in `CLIENT_ACCEPTED`, `CLIENT_DATA`, `HTTP_REQUEST`, `CLIENT_CLOSED` | `flow: true` without a server-side requirement; the documented result before a serverside connection exists is `0` |
 
 The current per-command constraints and measured results are checked by
-`rust/tcl-registry/src/f5/corpus.rs`. Compile acceptance, runtime availability
+`rust/tcl-registry-it/tests/it_2/irules_corpus.rs`. Compile acceptance, runtime availability
 and event-state requirements remain independent.
 
 ### Rule priority
@@ -954,7 +954,7 @@ Both build profiles remain `Unknown`; iApp's measured width selects
   are separate `RuntimeFact::TclPlatform` observations. A fabricated platform
   field does not establish a native object ABI. Ordinary-global CMP demotion
   does not establish a shared cross-TMM variable cell.
-- `rust/tcl-registry/src/f5/corpus.rs` checks measured grammar, command surface,
+- `rust/tcl-registry-it/tests/it_2/irules_corpus.rs` checks measured grammar, command surface,
   event and priority cases against the current model. Agreement, explained
   divergence and unavailable model answers remain distinct outcomes.
 

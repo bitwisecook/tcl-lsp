@@ -95,7 +95,8 @@ literal arms against a pin of 0). That is the set every package must keep.
 | P5 | done, 2 December 2026: `tcl-lib-expect` (command module only; `CaseListSpec::EXPECT` is a constant on a core type and stays). Its six core tests are in `tcl-registry-it` `it_2::expect_surface` and `tcl-catalogue/tests/shipped_set.rs` (the C7 sweep, which also gets a `catalogue-callers` allow row). Failure sets equal the base's; gates 49 of 50 (`registry-axes` as at the base). |
 | P6 | `tcl-lib-tk` owns the command surface and geometry manager rows. The geometry model stays in the registry core. Registry tests that read Tk rows run in `tcl-registry-it` and the dynamic resolver census runs in `tcl-catalogue`. |
 | P7 | `tcl-lib-iapps` owns iApps rows and metadata. `tcl-lib-tmsh` owns the shared rows and syntax and contributes the same descriptors to both layers. Neither crate links the BIG-IP schema or the other surface crate. The combined `it_2` shard passes 111 tests. |
-| P8–P13 | not started |
+| P8 | `tcl-lib-irules` owns the iRules surface, event and profile rows, command-presence lists and native transfers. The registry reads typed surface hooks. Surface tests run in `tcl-registry-it` or `tcl-catalogue`. The seven remaining core failures and moved invocation-effect failure match the earlier baseline. The integration suite also reproduces the pre-extraction `ip_addr` evidence failure. |
+| P9–P13 | not started |
 
 ## Decisions
 

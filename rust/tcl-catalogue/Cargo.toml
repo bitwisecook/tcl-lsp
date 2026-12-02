@@ -43,6 +43,7 @@ tcl-lib-expect = { path = "../tcl-lib-expect" }
 tcl-lib-tk = { path = "../tcl-lib-tk" }
 tcl-lib-iapps = { path = "../tcl-lib-iapps" }
 tcl-lib-tmsh = { path = "../tcl-lib-tmsh" }
+tcl-lib-irules = { path = "../tcl-lib-irules" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-lib-bpf = { path = "../tcl-lib-bpf" }
 

@@ -106,7 +106,7 @@ call /other_partition/other_rule::my_helper ;# another partition
 ```
 
 The iRule *name* is the namespace. `call` is an ordinary registry command
-(`rust/tcl-registry/src/commands/irules/call.rs`) carrying
+(`rust/tcl-lib-irules/src/call.rs`) carrying
 `Traits::INVOKES_USER_PROC`, an `ArgRole::Name` on its first argument, and a
 `SideEffectTarget::ProcDefinition` read — so navigation, references, and the
 call graph reach the target through the same machinery as any other user-proc
@@ -147,7 +147,7 @@ on the edge's `RelationMode`.
 | `rust/tcl-bigip-schema/src/profile_defaults/` | per-profile default settings |
 | `rust/tcl-registry/src/events.rs` | `EventProps`, `implied_profiles`, flow chains |
 | `rust/tcl-registry/src/event_facts/` | structural event → category facts |
-| `rust/tcl-registry/src/commands/irules/call.rs` | the `call` spec |
+| `rust/tcl-lib-irules/src/call.rs` | the `call` spec |
 | `rust/tcl-irules/src/walker.rs` | the iRules body walker |
 
 ## Discoverability

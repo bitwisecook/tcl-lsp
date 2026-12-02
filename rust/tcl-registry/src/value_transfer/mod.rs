@@ -52,7 +52,6 @@ pub mod declared;
 pub mod decline;
 pub mod destructure;
 pub mod inputs;
-pub mod irules;
 pub mod iteration;
 pub mod keyed_update;
 pub mod lift;
@@ -95,7 +94,7 @@ pub use declaration::{
 pub use declared::{
     DeclaredEffect, DeclaredEvaluation, DeclaredImplementation, DeclaredIteration,
     DeclaredSemantics, DeclaredStores, DeclaredStructure, ExtensionArtefact, IterableWord,
-    OutcomeKind, PACK_DIRECT_EVALUATORS, SemanticType, pack_direct_evaluator,
+    OutcomeKind, SemanticType, pack_direct_evaluator,
 };
 pub use decline::{AnalysisTier, Axis, BudgetLimit, DeclineReason, NoRouteReason};
 pub use inputs::{
@@ -189,6 +188,9 @@ impl ConditionalSourceTargetUpdate {
         self.stored
     }
 }
+
+/// Looks up a direct evaluator implementation provided by a surface.
+pub type NativeTransferLookup = fn(NativeEvalId) -> Option<&'static dyn CommandSemantics>;
 
 /// What a registry-owned specialisation supplies for one invocation.
 ///

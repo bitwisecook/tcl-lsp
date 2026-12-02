@@ -51,42 +51,6 @@ fn possible_handler_bodies_share_grammar_without_native_compiler_licence() {
 }
 
 #[test]
-fn successful_handler_metadata_does_not_depend_on_vendor_compiler_selection() {
-    let registry = crate::model::ingress::static_context_for("f5-irules").commands();
-    let dialect =
-        tcl_native_model::InvocationDialect::of_profile(tcl_dialect::DialectProfile::irules());
-    for (head, words) in [
-        ("IP::client_addr", vec![]),
-        ("append", vec!["::counter", "x"]),
-        ("unset", vec!["::counter"]),
-        ("array", vec!["set", "::items", "a 1"]),
-        ("scan", vec!["value", "%s", "::parsed"]),
-        ("catch", vec!["set x 1", "::err"]),
-    ] {
-        let facts = registry
-            .resolve_invocation(head, &words, registry.own_surface_query())
-            .unwrap()
-            .facts();
-        let arguments = crate::InvocationArguments::literals(&words).with_dialect(dialect);
-        assert!(
-            facts
-                .successful_handler_effects(arguments, crate::VariableAliasFrame::Procedure)
-                .is_some(),
-            "{head}"
-        );
-        assert!(facts.successful_handler.is_some(), "{head}");
-        if head != "IP::client_addr" {
-            assert!(
-                facts
-                    .successful_handler_effects(arguments, crate::VariableAliasFrame::Unknown)
-                    .is_none(),
-                "{head}: unknown frame cannot license address transfer"
-            );
-        }
-    }
-}
-
-#[test]
 fn catch_output_binding_phase_and_legacy_arity_stay_explicit() {
     assert_eq!(
         SuccessfulHandlerSpec::CatchOutputs.variable_binding_phase(),

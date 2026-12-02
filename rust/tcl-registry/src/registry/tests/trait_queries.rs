@@ -22,39 +22,6 @@ use super::*;
 
 // Cross-language RPC roles.
 
-/// The remote-method relation is registry data on the iRules surface, so
-/// it exists there and nowhere else. A consumer asking the registry —
-/// rather than naming `ILX::call` — is what makes the dialect gate
-/// automatic.
-#[test]
-fn remote_method_commands_are_an_irules_only_surface() {
-    let plain = CommandRegistry::build_default();
-    assert!(
-        plain.remote_method_commands().is_empty(),
-        "stock Tcl has no cross-language RPC commands"
-    );
-    assert!(plain.remote_method("ILX::call").is_none());
-
-    let mut irules = CommandRegistry::build_default();
-    irules.load_irules();
-    assert_eq!(
-        irules.remote_method_commands(),
-        vec!["ILX::call", "ILX::init", "ILX::notify"]
-    );
-    // The explicitly-global spelling is the same command.
-    assert!(irules.remote_method("::ILX::call").is_some());
-    assert!(
-        irules
-            .remote_method("ILX::init")
-            .is_some_and(|role| role.opens_handle().is_some())
-    );
-    assert!(
-        irules
-            .remote_method("ILX::notify")
-            .is_some_and(|role| role.calls_method().is_some())
-    );
-}
-
 /// `SAFE_INTERP_HIDDEN` and `TRANSFERS_CONTROL` were the same bit.
 ///
 /// Both were spelled `1 << 61`, so the 65th trait silently aliased the

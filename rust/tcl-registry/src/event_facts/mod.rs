@@ -29,9 +29,11 @@
 //! schema-derived table cannot drift from it. Profile names match
 //! [`crate::profiles::ProfileSpec::name`].
 
-mod generated;
-
-pub use generated::EVENT_FACTS;
+/// Event facts from the installed iRules surface.
+#[must_use]
+pub fn all_event_facts() -> &'static [EventFacts] {
+    crate::irules_policy::irules_rows().map_or(&[], |rows| rows.event_facts)
+}
 
 /// Structural facts for one iRule event.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,7 +47,7 @@ pub struct EventFacts {
 /// The facts recorded for `event`, or `None` when the event is unknown.
 #[must_use]
 pub fn event_facts(event: &str) -> Option<&'static EventFacts> {
-    EVENT_FACTS.iter().find(|e| e.event == event)
+    all_event_facts().iter().find(|e| e.event == event)
 }
 
 /// Events enabled by profile type `profile` (case-insensitive), sorted.
@@ -73,7 +75,7 @@ pub fn events_for_profile(profile: &str) -> Vec<&'static str> {
 /// Events in protocol `category` (case-insensitive), sorted.
 #[must_use]
 pub fn events_in_category(category: &str) -> Vec<&'static str> {
-    let mut out: Vec<&'static str> = EVENT_FACTS
+    let mut out: Vec<&'static str> = all_event_facts()
         .iter()
         .filter(|e| {
             e.categories
@@ -84,46 +86,4 @@ pub fn events_in_category(category: &str) -> Vec<&'static str> {
         .collect();
     out.sort_unstable();
     out
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn table_is_broad_and_well_formed() {
-        assert!(
-            EVENT_FACTS.len() > 100,
-            "expected a broad event set, got {}",
-            EVENT_FACTS.len()
-        );
-        // Sorted by event name, unique.
-        for w in EVENT_FACTS.windows(2) {
-            assert!(w[0].event < w[1].event, "events sorted & unique");
-        }
-    }
-
-    #[test]
-    fn http_request_facts_resolve() {
-        let f = event_facts("HTTP_REQUEST").expect("HTTP_REQUEST present");
-        assert!(f.categories.contains(&"HTTP"));
-        assert!(event_facts("__NO_SUCH_EVENT__").is_none());
-    }
-
-    #[test]
-    fn inverse_views_tie_to_the_profile_graph() {
-        // The HTTP profile enables HTTP_REQUEST (case-insensitive lookup).
-        let http_events = events_for_profile("http");
-        assert!(http_events.contains(&"HTTP_REQUEST"));
-        // events_for_profile is sourced from events.rs implied_profiles, so it
-        // reflects the full registry — e.g. FASTHTTP enables HTTP_RESPONSE,
-        // which the old generated table dropped.
-        assert!(events_for_profile("FASTHTTP").contains(&"HTTP_RESPONSE"));
-        // Category grouping works.
-        let ssl_events = events_in_category("SSL");
-        assert_ne!(ssl_events.len(), 0);
-        // Unknown profile/category → empty.
-        assert_eq!(events_for_profile("__nope__").len(), 0);
-        assert_eq!(events_in_category("__nope__").len(), 0);
-    }
 }

@@ -110,28 +110,6 @@ mod tests {
     use super::{CommandRegistry, NativeArgumentRoleHook};
 
     #[test]
-    fn a_shipped_hook_is_found_on_the_surface_that_ships_its_command() {
-        // `when` is the iRules pack's own; the default registry has no such
-        // command, and `binary scan` is in it.
-        assert!(CommandRegistry::build_default().get("when").is_none());
-        for (id, found) in [
-            ("when::arg_role_count_resolver", true),
-            ("binary::scan::arg_role_count_resolver", true),
-            ("when::arg_role_layout_resolver", false),
-            ("no_such_command::arg_role_count_resolver", false),
-        ] {
-            assert_eq!(
-                matches!(
-                    super::shipped_native_argument_role_hook(id),
-                    Some(NativeArgumentRoleHook::Count(_))
-                ),
-                found,
-                "{id}"
-            );
-        }
-    }
-
-    #[test]
     fn native_role_ids_keep_qualified_command_precedence_over_members() {
         let mut registry = CommandRegistry::build_default();
         assert!(matches!(

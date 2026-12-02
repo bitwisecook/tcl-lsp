@@ -1170,40 +1170,6 @@ fn vendor_surface_groups_constructed_rooted_descriptors() {
     assert_eq!(Some(summary), profile.vendor_surface(&registry));
 }
 
-#[test]
-fn vendor_surface_matches_the_profile_query() {
-    use crate::profile_queries::LegacyProfileOracle;
-    use tcl_dialect::DialectProfile;
-    let mut with_surface = 0usize;
-    for profile in DialectProfile::all() {
-        let ctx = context(profile.name);
-        let store = crate::model::ingress::static_context_for(profile.name).commands();
-        let ported = ctx.vendor_command_surface(store);
-        assert_eq!(
-            ported,
-            profile.vendor_surface(store),
-            "{} vendor surface",
-            profile.name
-        );
-        if ported.is_some() {
-            with_surface += 1;
-        }
-    }
-    assert!(
-        with_surface > 0,
-        "no catalogue profile has a vendor surface — the sweep is vacuous"
-    );
-    // The lenient sink and the additive `tk` ingress author under no
-    // vendor provider, so neither has a surface of its own.
-    for lenient in ["tcl", "tk"] {
-        let store = crate::model::ingress::static_context_for(lenient).commands();
-        assert!(
-            context(lenient).vendor_command_surface(store).is_none(),
-            "{lenient} has no vendor surface"
-        );
-    }
-}
-
 /// §5.4 range targeting: the targets grammar, the window/gate
 /// remainder queries, and the diagnostic spellings.
 #[test]
