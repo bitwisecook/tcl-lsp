@@ -51,8 +51,8 @@ fn handler_chain(
 /// release that has `try`.
 #[test]
 fn a_handler_chain_names_the_code_each_handler_selects() {
-    crate::install_surfaces();
     use tcl_registry::completion::CompletionCode as Code;
+    crate::install_surfaces();
     let on = |selector: &'static str, dialect| handler_chain(&[("on", selector, false)], dialect);
     for (selector, up_to_86, from_90) in [
         ("ok", Some(Code::Ok), Some(Code::Ok)),
@@ -101,8 +101,8 @@ fn a_handler_chain_names_the_code_each_handler_selects() {
 /// is tclsh 8.6, 9.0 and 9.1's, the script that ran given beside it.
 #[test]
 fn a_handler_chain_runs_the_first_match_as_tclsh_does() {
-    crate::install_surfaces();
     use tcl_registry::completion::CompletionCode as Code;
+    crate::install_surfaces();
     let (on_error, on_ok) = (("on", "error", false), ("on", "ok", false));
     let dash = |selector| ("on", selector, true);
 
@@ -199,10 +199,10 @@ fn try_plan(words: &[&'static str]) -> PlanAnswer {
 /// binds (the first two) and its script — none for a `-` handler.
 #[test]
 fn try_declares_its_handler_protocol() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::{
         Binder, BinderName, BodyPlan, CompletionProtocol, HandlerMatch, HandlerPlan, Reconcile,
     };
+    crate::install_surfaces();
     let names = |names: &[&str]| -> Vec<Binder> {
         names
             .iter()
@@ -313,8 +313,8 @@ fn try_declares_its_handler_protocol() {
 /// place and binds nothing.
 #[test]
 fn try_binds_the_first_two_names_of_a_variable_list() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::{Binder, BinderName, CompletionProtocol};
+    crate::install_surfaces();
     let names = |names: &[&str]| -> Vec<Binder> {
         names
             .iter()

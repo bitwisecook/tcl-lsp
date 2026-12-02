@@ -591,7 +591,6 @@ mod tests {
 
     #[test]
     fn original_datagroup_suggestions_separate_heuristics_from_current_edit_eligibility() {
-        crate::install_surfaces();
         // Implementation contract: naming.mcp.original-datagroup-suggestion-eligibility
         // docs/design/analysis/name-resolution-proofs/original-datagroup-suggestion-eligibility.md
         const OUTPUTS: &[tcl_registry::SubCommand] = &[
@@ -606,6 +605,7 @@ mod tests {
                 ..tcl_registry::SubCommand::DEFAULT
             },
         ];
+        crate::install_surfaces();
         let source = "if {$host eq \"a.com\"} {pool p} elseif {$host eq \"b.com\"} {pool p} elseif {$host eq \"c.com\"} {pool p}";
         let hosted = crate::tools::analyse(source, DIALECT);
         let native = crate::tools::analyse(source, "tcl8.6");

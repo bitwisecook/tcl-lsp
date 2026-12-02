@@ -16,18 +16,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `map` — declare a BPF map
-//! (`map NAME hash|array KEYSZ VALSZ MAX ?shared|percpu?`).
-use crate::prelude::*;
+//! `load16` — load a 16-bit value from the packet (`load16 DST SRC OFFSET ?be|le|native?`).
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::structural(BpfOpKind::MapDeclare);
+    const OP: BpfOpSpec = BpfOpSpec::gated(
+        BpfOpKind::PacketLoad { width_bits: 16 },
+        BpfEffects::PKT_READ,
+    );
     CommandSpec {
-        name: "map",
+        name: "load16",
         surface: Some(SpecSurface::BPF),
-        // NAME hash|array KEYSZ VALSZ MAX ?shared|percpu?
-        arity: Arity::new(5, 6),
+        // DST SRC OFFSET ?be|le|native?
+        arity: Arity::new(3, 4),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

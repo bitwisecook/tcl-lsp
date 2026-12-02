@@ -16,17 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `setu32` — assign a 32-bit unsigned integer from an expression.
-use crate::prelude::*;
+//! `accept` — accept the packet, optionally a byte count (`accept ?N?`).
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
     const OP: BpfOpSpec =
-        BpfOpSpec::structural(BpfOpKind::ScalarSet(BpfScalarWidth::U32ZeroExtended));
+        BpfOpSpec::verdict(BpfVerdictKind::Accept, BpfProgTypeSet::SOCKET_FILTER_ONLY);
     CommandSpec {
-        name: "setu32",
+        name: "accept",
         surface: Some(SpecSurface::BPF),
-        arity: Arity::exact(2),
+        arity: Arity::new(0, 1),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

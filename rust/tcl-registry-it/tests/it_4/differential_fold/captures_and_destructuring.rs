@@ -132,10 +132,10 @@ const REGEX_WITNESSES: &[RegexWitness] = &[
 /// the first five witnesses and the restart rows answer under every release.
 #[test]
 fn regexp_witnesses_match_every_release_on_path() {
-    crate::install_surfaces();
     // The first five witnesses and the six restart rows, which every
     // release answers.
     const REQUIRED: [usize; 11] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     for version in tcl_dialect::TclVersion::ALL {
         let Some(tclsh) = find_tclsh(version.version_string()) else {
@@ -484,7 +484,6 @@ fn destructuring_witnesses_match_every_release_on_path() {
 /// and the page's program answers `done` and leaves `d` as `a 2`.
 #[test]
 fn dict_with_binds_the_keys_tclsh_binds() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::{
         BinderName, ExactValue, LiteralInputs, PlanAnswer, resolve_semantics,
     };
@@ -495,6 +494,7 @@ fn dict_with_binds_the_keys_tclsh_binds() {
         ("x {p 1 q 2} y 3", &["x"]),
         ("x {y {k v}}", &["x", "y"]),
     ];
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     let spec = reg.get("dict").expect("dict");
     let semantics = resolve_semantics(spec, Some(spec.subcommand("with").expect("with")), None);

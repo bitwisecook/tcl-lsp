@@ -341,7 +341,6 @@ fn format_folds_match_tcl9() {
 /// release answer under the point where, with no release, they decline.
 #[test]
 fn versioned_folds_under_irules_match_tclsh84() {
-    crate::install_surfaces();
     const DEPENDENT: &[Case] = &[
         ("string", Some("is"), &["integer", "4294967296"]),
         ("string", Some("is"), &["integer", "4294967295"]),
@@ -351,6 +350,7 @@ fn versioned_folds_under_irules_match_tclsh84() {
         ("format", None, &["%d", "010"]),
         ("format", None, &["%x", "-1"]),
     ];
+    crate::install_surfaces();
     let Some(tclsh) = find_tclsh("8.4") else {
         return;
     };
@@ -432,7 +432,6 @@ fn an_unmeasured_vendor_base_leaves_a_versioned_fold_to_the_invariant_subset() {
 /// route answers under it as 8.4 does.
 #[test]
 fn format_witnesses_match_every_release_on_path() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::{
         Budget, EvalAnswer, ExactValueOrUnavailable, LiteralInputs, resolve_semantics,
     };
@@ -443,6 +442,7 @@ fn format_witnesses_match_every_release_on_path() {
         ("format", None, &["%#o", "8"]),
         ("format", None, &["%#d", "5"]),
     ];
+    crate::install_surfaces();
     let profiles = tcl_dialect::TclVersion::ALL
         .map(|version| (version, version.dialect_profile_name()))
         .into_iter()
@@ -609,9 +609,9 @@ fn binary_format_oracle(tclsh: &str, witness: &[&str]) -> Option<String> {
 /// shared fields — the spellings, fields and ranges the releases part on.
 #[test]
 fn binary_format_witnesses_match_every_release_on_path() {
-    crate::install_surfaces();
     /// The witnesses every release packs alike, which the route must answer.
     const SHARED: usize = 25;
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     for version in tcl_dialect::TclVersion::ALL {
         let Some(tclsh) = find_tclsh(version.version_string()) else {
@@ -654,9 +654,9 @@ fn binary_format_witnesses_match_every_release_on_path() {
 /// word `yes` and makes `1` an integer, `list` leaves `{}` a pure string.
 #[test]
 fn a_string_is_type_is_the_representation_its_test_leaves() {
-    crate::install_surfaces();
     use tcl_registry::TclType;
     use tcl_registry::commands::tcl::string_is_member_type;
+    crate::install_surfaces();
     // (class, its option words, members, the first release with the class)
     let classes: [(&str, &[&str], &[&str], &str); 7] = [
         (

@@ -16,16 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `loop` — a bounded, unrolled loop (`loop N VAR { body }`).
-use crate::prelude::*;
+//! `seti32` — assign a 32-bit signed integer from an expression.
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::structural(BpfOpKind::LoopMacro);
+    const OP: BpfOpSpec =
+        BpfOpSpec::structural(BpfOpKind::ScalarSet(BpfScalarWidth::I32SignExtended));
     CommandSpec {
-        name: "loop",
+        name: "seti32",
         surface: Some(SpecSurface::BPF),
-        arity: Arity::exact(3),
+        arity: Arity::exact(2),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

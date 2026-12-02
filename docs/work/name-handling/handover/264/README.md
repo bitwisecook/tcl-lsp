@@ -78,11 +78,12 @@ that take the catalogue). The same set is cross-checked statically from
 ## State
 
 Gates at the base (`75e28a6821`): `cargo xtask batch` over `make xtask-gates`
-list passes 50 of 51; `registry-axes --check` fails with two findings,
+list passes 49 of 50; `registry-axes --check` fails with two findings,
 `rust/tcl-compiler/src/interval_bounds.rs:562` and `:563` (unwaived boolean
 literal arms against a pin of 0). That is the set every package must keep.
 
 | Package | State |
 |---|---|
 | P1 | done, 2 December 2026 (see plan item 264's P1 bullet). Checked: `cargo fmt --check`, `cargo check --workspace --all-targets`, `tcl-registry-it` and `tcl-catalogue` tests (failures equal the base's moved targets), the entry points' unit and integration tests (failure sets equal the base's), `bigip-query-wasm` natively. Not checked locally: the other WASM host workspaces (`tcl-vm-wasm`, `tcl-lsp-server-wasi`/`-wasm`, `tcl-explorer-wasm`, `tcl-spec-studio-wasm`, `bigip-report-gen` python/wasm); their lockfiles are refreshed and the edit is the same one-line install. |
-| P2–P13 | not started |
+| P2 | done, 2 December 2026: `rust/tcl-lib-bpf` (`[lib] test = false`, `doctest = false`; `@exclude`d from the nextest shard map, which needs a lib or bin harness per package). The module moved unchanged (`crate::` became `tcl_registry::`; no core item needed wider visibility). Its four tests and the two core unit tests that read BPF rows (`selected_effect_hint_controls`, and the `::next` assertion of `registry::tests::lookup::rooted_contextual_commands_do_not_fall_back_to_bare_specs`) are in `tcl-registry-it` `it_2::bpf_surface`, unchanged against the public API. `registry-axes` treats `rust/tcl-dialect-*`, `rust/tcl-lib-*` and `rust/tcl-catalogue` as the registry. Failure sets of `tcl-registry --lib`, `tcl-registry-it` and `tcl-catalogue` equal P1's; gates as at the base; workspace clippy clean in the files this item touched. |
+| P3–P13 | not started |

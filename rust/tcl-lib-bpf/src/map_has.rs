@@ -16,15 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `template` — declare a reusable parameterised handler
-//! (`template NAME { params } { body }`), expanded at each `use` site.
-use crate::prelude::*;
+//! `map_has` — key-presence test (`map_has DST NAME {KEY}`): `DST` becomes 1
+//! when the key is present, 0 when absent — the way to distinguish a missing
+//! key from a stored zero (`map_get` folds both to 0).
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::framework(BpfDeclKind::Template);
+    const OP: BpfOpSpec = BpfOpSpec::gated(BpfOpKind::MapHas, BpfEffects::MAP_READ);
     CommandSpec {
-        name: "template",
+        name: "map_has",
         surface: Some(SpecSurface::BPF),
         arity: Arity::exact(3),
         bpf_op: Some(&OP),

@@ -34,6 +34,7 @@ authors.workspace = true
 # surface uses `install_with!`.
 [dependencies]
 tcl-registry = { path = "../tcl-registry" }
+tcl-lib-bpf = { path = "../tcl-lib-bpf" }
 
 [lints]
 workspace = true

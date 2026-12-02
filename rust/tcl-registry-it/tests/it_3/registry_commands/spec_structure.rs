@@ -103,7 +103,6 @@ fn socket_server_option_is_documented() {
 /// the cross-dialect list and checked separately.
 #[test]
 fn registry_covers_core_commands_in_every_tcl_dialect() {
-    crate::install_surfaces();
     const CORE: &[&str] = &[
         "set",
         "proc",
@@ -139,6 +138,7 @@ fn registry_covers_core_commands_in_every_tcl_dialect() {
         "read",
         "gets",
     ];
+    crate::install_surfaces();
     // `dict` arrived in 8.5, so skip 8.4 for the cross-dialect sweep.
     for d in ["tcl8.5", "tcl8.6", "tcl9.0"] {
         let (reg, ds) = reg_and_set(d);
@@ -223,8 +223,8 @@ fn validation_metadata_is_available() {
 /// registry-metadata.
 #[test]
 fn form_kind_variants_exist() {
-    crate::install_surfaces();
     use tcl_registry::hover::FormKind;
+    crate::install_surfaces();
     // Distinctness of the variants is the contract under test.
     assert_ne!(FormKind::Default, FormKind::Getter);
     assert_ne!(FormKind::Getter, FormKind::Setter);
@@ -375,8 +375,8 @@ fn dict_iteration_subcommands_declare_cfg_rewrite_names() {
 /// Tcl, but "the body runs in its own frame" is our SSA-facing annotation.)
 #[test]
 fn proc_body_is_structural() {
-    crate::install_surfaces();
     use tcl_registry::body_kind::BodyKind;
+    crate::install_surfaces();
     let (reg, _) = reg_and_set("tcl8.6");
     let proc = reg.get("proc").expect("proc registered");
     assert_eq!(proc.body_kind, BodyKind::Structural);
@@ -443,8 +443,8 @@ fn tcltest_test_is_namespace_exported() {
 /// f5-dialect + registry-metadata.
 #[test]
 fn when_defines_its_event_as_an_outline_symbol() {
-    crate::install_surfaces();
     use tcl_registry::DefinedSymbolKind;
+    crate::install_surfaces();
     let (reg, ds) = reg_and_set("f5-irules");
     let sym = reg
         .defines_symbol("when", ds)
@@ -459,8 +459,8 @@ fn when_defines_its_event_as_an_outline_symbol() {
 /// f5-dialect + registry-metadata.
 #[test]
 fn when_body_is_structural() {
-    crate::install_surfaces();
     use tcl_registry::body_kind::BodyKind;
+    crate::install_surfaces();
     let (reg, ds) = reg_and_set("f5-irules");
     let when = reg.get_for_surface("when", ds).expect("when registered");
     assert_eq!(when.body_kind, BodyKind::Structural);

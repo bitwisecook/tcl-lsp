@@ -16,17 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `seti32` — assign a 32-bit signed integer from an expression.
-use crate::prelude::*;
+//! `allow` — restrict a program to a set of gated verbs (`allow CMD ?CMD …?`).
+//! Part of the profile-based top layer's capability/policy facet.
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec =
-        BpfOpSpec::structural(BpfOpKind::ScalarSet(BpfScalarWidth::I32SignExtended));
+    const OP: BpfOpSpec = BpfOpSpec::framework(BpfDeclKind::Allow);
     CommandSpec {
-        name: "seti32",
+        name: "allow",
         surface: Some(SpecSurface::BPF),
-        arity: Arity::exact(2),
+        arity: Arity::at_least(1),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

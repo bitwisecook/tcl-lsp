@@ -125,8 +125,8 @@ fn the_lift_evaluates_per_member_over_one_finite_input() {
 /// key. The same identity read as the value is one distinct value.
 #[test]
 fn a_keyed_update_lifts_its_dictionary_as_one_finite_input() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::keyed_update::{DICT_INCR, DICT_SET};
+    crate::install_surfaces();
     let dictionaries = |identity: u64| {
         FactView::Finite(
             vec![ExactValue::text("a 1"), ExactValue::text("a 2")],
@@ -212,11 +212,11 @@ fn a_keyed_update_lifts_its_dictionary_as_one_finite_input() {
 /// except the byte append, which reads nothing release-dependent.
 #[test]
 fn the_cores_the_routes_call_read_only_admitted_axes() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::builtins::{
         ListLengthSemantics, ListOfArgsSemantics, StringLengthSemantics,
     };
     use tcl_registry::value_transfer::keyed_update::{DICT_INCR, DICT_SET};
+    crate::install_surfaces();
     let context = AnalysisContext::detached(None);
     let closed = |ops: ConstOps<'_>| ops.take(ConstValue::int(0)).err();
 
@@ -322,10 +322,10 @@ fn the_cores_the_routes_call_read_only_admitted_axes() {
 /// driver composes them once they resolve to one place.
 #[test]
 fn validate_outcome_rejects_a_store_to_a_non_target() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::{
         CompletionOutcome, DependencyEvidence, InvocationOutcome, TypeFacts, validate_outcome,
     };
+    crate::install_surfaces();
     let target = |index| TargetId(OperandId(index));
     let write = |index| StoreOutcome::Write {
         target: target(index),
@@ -436,8 +436,8 @@ fn validate_outcome_rejects_a_store_to_a_non_target() {
 /// leaves no value, and a place no write reaches is the program point's.
 #[test]
 fn the_ordered_state_reads_its_own_writes_first() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::{FactBounds, NestedPolicy, WrittenPlace, written_in};
+    crate::install_surfaces();
     let target = TargetId(OperandId(0));
     let write = |value: &str| StoreOutcome::Write {
         target,

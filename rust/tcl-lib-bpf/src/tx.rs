@@ -16,18 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `map_has` — key-presence test (`map_has DST NAME {KEY}`): `DST` becomes 1
-//! when the key is present, 0 when absent — the way to distinguish a missing
-//! key from a stored zero (`map_get` folds both to 0).
-use crate::prelude::*;
+//! `tx` — the `XDP_TX` verdict (bounce the packet back out).
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::gated(BpfOpKind::MapHas, BpfEffects::MAP_READ);
+    const OP: BpfOpSpec = BpfOpSpec::verdict(BpfVerdictKind::Tx, BpfProgTypeSet::XDP_ONLY);
     CommandSpec {
-        name: "map_has",
+        name: "tx",
         surface: Some(SpecSurface::BPF),
-        arity: Arity::exact(3),
+        arity: Arity::exact(0),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

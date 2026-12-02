@@ -272,8 +272,8 @@ fn search_routes_match_every_release_on_path() {
 /// folds case by its own tables.
 #[test]
 fn a_search_route_reads_non_ascii_only_where_the_release_decodes_it() {
-    crate::install_surfaces();
     use tcl_dialect::TclVersion;
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     let route =
         |command, sub, args: &[&str], version| literal_route(&reg, command, sub, args, version);
@@ -385,8 +385,8 @@ const BASE32_WITNESSES: &[(&str, &str)] = &[
 /// release from 8.5, and the routes decline them.
 #[test]
 fn base32_routes_decline_a_word_count_the_package_raises_on() {
-    crate::install_surfaces();
     use tcl_dialect::TclVersion;
+    crate::install_surfaces();
     let Some(modules) = tcllib_modules() else {
         eprintln!(
             "[differential_fold] skipped: no tcllib 2.0 under tmp/ (fetch it, or set TCLLIB_2_0_DIR)"
@@ -440,10 +440,10 @@ fn base32_routes_decline_a_word_count_the_package_raises_on() {
 /// every release agrees on.
 #[test]
 fn base32_routes_match_tcllib_on_every_release_on_path() {
-    crate::install_surfaces();
     use std::fmt::Write as _;
 
     use tcl_dialect::TclVersion;
+    crate::install_surfaces();
     let Some(modules) = tcllib_modules() else {
         eprintln!(
             "[differential_fold] skipped: no tcllib 2.0 under tmp/ (fetch it, or set TCLLIB_2_0_DIR)"

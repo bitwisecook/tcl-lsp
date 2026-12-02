@@ -16,17 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `allow` — restrict a program to a set of gated verbs (`allow CMD ?CMD …?`).
-//! Part of the profile-based top layer's capability/policy facet.
-use crate::prelude::*;
+//! `setbuf` — bind a packet/context buffer pointer (`setbuf NAME ctx`).
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::framework(BpfDeclKind::Allow);
+    const OP: BpfOpSpec = BpfOpSpec::structural(BpfOpKind::BindPacket);
     CommandSpec {
-        name: "allow",
+        name: "setbuf",
         surface: Some(SpecSurface::BPF),
-        arity: Arity::at_least(1),
+        // `setbuf NAME ctx` or `setbuf NAME = ctx`.
+        arity: Arity::new(2, 3),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

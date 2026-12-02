@@ -16,16 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `setint` — assign a 64-bit integer from an expression.
-use crate::prelude::*;
+//! `use` — expand a `template` inline (`use NAME ?param=value …?`).
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::structural(BpfOpKind::ScalarSet(BpfScalarWidth::I64));
+    const OP: BpfOpSpec = BpfOpSpec::framework(BpfDeclKind::Use);
     CommandSpec {
-        name: "setint",
+        name: "use",
         surface: Some(SpecSurface::BPF),
-        arity: Arity::exact(2),
+        // `use NAME` plus zero or more `key=value` bindings.
+        arity: Arity::at_least(1),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

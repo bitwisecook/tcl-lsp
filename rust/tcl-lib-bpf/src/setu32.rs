@@ -16,17 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `profile` — select a built-in profile or declare one (`profile NAME { … }`).
-use crate::prelude::*;
+//! `setu32` — assign a 32-bit unsigned integer from an expression.
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::framework(BpfDeclKind::Profile);
+    const OP: BpfOpSpec =
+        BpfOpSpec::structural(BpfOpKind::ScalarSet(BpfScalarWidth::U32ZeroExtended));
     CommandSpec {
-        name: "profile",
+        name: "setu32",
         surface: Some(SpecSurface::BPF),
-        // `profile NAME`  or  `profile NAME { body }`
-        arity: Arity::new(1, 2),
+        arity: Arity::exact(2),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

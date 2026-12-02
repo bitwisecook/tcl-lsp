@@ -23,6 +23,7 @@ rust/tcl-f5mku
 rust/tcl-irules
 rust/tcl-irules-it
 rust/tcl-lexer
+rust/tcl-lib-bpf
 rust/tcl-names
 rust/tcl-native-model
 rust/tcl-numeric

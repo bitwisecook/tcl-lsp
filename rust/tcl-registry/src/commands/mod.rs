@@ -25,7 +25,6 @@
 //! production from day one").
 
 pub mod argparse;
-pub mod bpf;
 mod closed_evidence;
 pub mod expect;
 pub mod iapps;
@@ -55,7 +54,6 @@ pub(crate) static IN_TREE: &[&crate::Surface] = &[
     &thread::SURFACE,
     &tk::SURFACE,
     &expect::SURFACE,
-    &bpf::SURFACE,
     &irules::SURFACE,
     &iapps::SURFACE,
     &spectcl::SURFACE,

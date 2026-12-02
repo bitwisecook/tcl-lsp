@@ -16,16 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `pktlen` — read the packet length (`pktlen DST SRC`).
-use crate::prelude::*;
+//! `template` — declare a reusable parameterised handler
+//! (`template NAME { params } { body }`), expanded at each `use` site.
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::gated(BpfOpKind::PacketLen, BpfEffects::PKT_READ);
+    const OP: BpfOpSpec = BpfOpSpec::framework(BpfDeclKind::Template);
     CommandSpec {
-        name: "pktlen",
+        name: "template",
         surface: Some(SpecSurface::BPF),
-        arity: Arity::exact(2),
+        arity: Arity::exact(3),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

@@ -16,20 +16,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `load8` — load an 8-bit value from the packet (`load8 DST SRC OFFSET ?be|le|native?`).
-use crate::prelude::*;
+//! `attach` — declare a program's deployment target (`attach KIND TARGET`,
+//! e.g. `attach xdp eth0`). Part of the profile-based top layer's
+//! attach/deployment facet.
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::gated(
-        BpfOpKind::PacketLoad { width_bits: 8 },
-        BpfEffects::PKT_READ,
-    );
+    const OP: BpfOpSpec = BpfOpSpec::framework(BpfDeclKind::Attach);
     CommandSpec {
-        name: "load8",
+        name: "attach",
         surface: Some(SpecSurface::BPF),
-        // DST SRC OFFSET ?be|le|native?
-        arity: Arity::new(3, 4),
+        arity: Arity::exact(2),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

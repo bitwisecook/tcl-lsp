@@ -31,8 +31,8 @@ use super::*;
 /// Tcl).
 #[test]
 fn expression_assembly_follows_the_word_kinds() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::builtins::{BPF_EXPR, EXPR, ExpressionSource};
+    crate::install_surfaces();
     let dynamic = |text| OperandView {
         text,
         kind: InvocationWordKind::Dynamic,
@@ -178,10 +178,10 @@ fn elements_of_and_loop_list_header_derive_nothing() {
 /// command's, and an abstention anywhere also stops the derivation.
 #[test]
 fn abstention_exists_at_command_subcommand_and_form_scope() {
-    crate::install_surfaces();
     // Any declared specialisation stands in for the subcommand's own.
     static DECLARED: &tcl_registry::value_transfer::builtins::ListLengthSemantics =
         &tcl_registry::value_transfer::builtins::LIST_LENGTH;
+    crate::install_surfaces();
     let declined_form = CommandForm {
         name: "declined",
         semantics: SemanticsDeclaration::Declined,
@@ -303,8 +303,8 @@ fn destroys_variable_derives_an_unbind_transfer() {
 /// and a variable's exact value `NotExact`.
 #[test]
 fn literal_inputs_answer_existence_unavailable() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::{AnalysisTier, LiteralInputs};
+    crate::install_surfaces();
     let inputs = LiteralInputs::new("set", None, &["x", "1"], None);
     let unavailable = FactView::Top(DeclineReason::Unavailable(AnalysisTier::Structure));
     assert_eq!(inputs.variable("x", FactDomain::Existence), unavailable);
@@ -330,8 +330,8 @@ fn literal_inputs_answer_existence_unavailable() {
 /// exists`). Its existence transfer binds a scalar on the normal path.
 #[test]
 fn const_binds_only_an_absent_place() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::{BindingKind, DomainFact, Existence};
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     let resolved = resolve_semantics(reg.get("const").expect("const"), None, None);
     let semantics = resolved.semantics().expect("a declared route");
@@ -396,8 +396,8 @@ fn const_binds_only_an_absent_place() {
 /// stays. `array default` (from 9.0) may bind its name as an array.
 #[test]
 fn array_unset_unbinds_only_an_array() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::{BindingKind, DomainFact, Existence};
+    crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     let array = reg.get("array").expect("array");
     let unset = resolve_semantics(array, Some(array.subcommand("unset").expect("unset")), None);
@@ -549,9 +549,9 @@ fn the_resolver_projects_the_declaration_state() {
 /// the cells live, and none has a route.
 #[test]
 fn the_binders_state_their_scope_alias_plan() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::scope_alias::{GLOBAL, MY_VARIABLE, SHAREDVAR, VARIABLE};
     use tcl_registry::value_transfer::{AliasFrame, ScopeAliasPlan};
+    crate::install_surfaces();
     for (semantics, frame) in [
         (&GLOBAL, AliasFrame::Global),
         (&VARIABLE, AliasFrame::Namespace),
@@ -594,9 +594,9 @@ fn the_binders_state_their_scope_alias_plan() {
 /// level and pairs, the level word present by argument-count parity.
 #[test]
 fn a_binder_names_its_frame_and_its_level() {
-    crate::install_surfaces();
     use tcl_registry::frame_effect::FrameLevel;
     use tcl_registry::value_transfer::AliasFrame;
+    crate::install_surfaces();
     let registry = tcl_registry::default_registry();
     for (name, args, frame) in [
         ("global", &["a", "b"][..], Some(AliasFrame::Global)),
@@ -645,8 +645,8 @@ fn a_binder_names_its_frame_and_its_level() {
 /// and the result is an unknown boolean.
 #[test]
 fn info_default_writes_the_default_the_analysis_proves() {
-    crate::install_surfaces();
     use tcl_registry::value_transfer::scope_alias::INFO_DEFAULT;
+    crate::install_surfaces();
     let inputs = |defaults: &[((&str, &str), ParameterDefault)]| {
         let mut inputs = TestInputs::new(
             "info",

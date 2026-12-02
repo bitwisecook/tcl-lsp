@@ -16,17 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `deny` — forbid a set of verbs (`deny CMD ?CMD …?`). Part of the
-//! profile-based top layer's capability/policy facet.
-use crate::prelude::*;
+//! `loop` — a bounded, unrolled loop (`loop N VAR { body }`).
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::framework(BpfDeclKind::Deny);
+    const OP: BpfOpSpec = BpfOpSpec::structural(BpfOpKind::LoopMacro);
     CommandSpec {
-        name: "deny",
+        name: "loop",
         surface: Some(SpecSurface::BPF),
-        arity: Arity::at_least(1),
+        arity: Arity::exact(3),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

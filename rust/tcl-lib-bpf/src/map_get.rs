@@ -16,20 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `load16` — load a 16-bit value from the packet (`load16 DST SRC OFFSET ?be|le|native?`).
-use crate::prelude::*;
+//! `map_get` — read a value from a map, 0 if absent (`map_get DST NAME {KEY}`).
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::gated(
-        BpfOpKind::PacketLoad { width_bits: 16 },
-        BpfEffects::PKT_READ,
-    );
+    const OP: BpfOpSpec = BpfOpSpec::gated(BpfOpKind::MapGet, BpfEffects::MAP_READ);
     CommandSpec {
-        name: "load16",
+        name: "map_get",
         surface: Some(SpecSurface::BPF),
-        // DST SRC OFFSET ?be|le|native?
-        arity: Arity::new(3, 4),
+        arity: Arity::exact(3),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

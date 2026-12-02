@@ -16,19 +16,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `field` — declare a header field inside a `profile` body
-//! (`field NAME OFFSET WIDTHBITS ?be|le|native?`; the byte order defaults to
-//! `be` — network order).
-use crate::prelude::*;
+//! `map` — declare a BPF map
+//! (`map NAME hash|array KEYSZ VALSZ MAX ?shared|percpu?`).
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::framework(BpfDeclKind::Field);
+    const OP: BpfOpSpec = BpfOpSpec::structural(BpfOpKind::MapDeclare);
     CommandSpec {
-        name: "field",
+        name: "map",
         surface: Some(SpecSurface::BPF),
-        // NAME OFFSET WIDTHBITS ?be|le|native?
-        arity: Arity::new(3, 4),
+        // NAME hash|array KEYSZ VALSZ MAX ?shared|percpu?
+        arity: Arity::new(5, 6),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

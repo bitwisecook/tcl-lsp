@@ -21,6 +21,7 @@
 //! (`scripts/dev/rust-test-binary-shards.tsv`). Add a test file here as a
 //! module; a new top-level `tests/*.rs` is a binary of its own.
 
+mod bpf_surface;
 mod name_lookup_issue_witnesses;
 mod provider_relation;
 mod snapshot;

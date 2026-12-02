@@ -16,17 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `use` — expand a `template` inline (`use NAME ?param=value …?`).
-use crate::prelude::*;
+//! `map_set` — store a value into a map (`map_set NAME {KEY} {VAL}`).
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::framework(BpfDeclKind::Use);
+    const OP: BpfOpSpec = BpfOpSpec::gated(BpfOpKind::MapSet, BpfEffects::MAP_WRITE);
     CommandSpec {
-        name: "use",
+        name: "map_set",
         surface: Some(SpecSurface::BPF),
-        // `use NAME` plus zero or more `key=value` bindings.
-        arity: Arity::at_least(1),
+        arity: Arity::exact(3),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

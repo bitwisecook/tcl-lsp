@@ -16,17 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `pass` — the `XDP_PASS` verdict (XDP), `TC_ACT_OK` (TC), or the
-//! allow-connect/allow-bind outcome (the cgroup sock-addr hooks).
-use crate::prelude::*;
+//! `setint` — assign a 64-bit integer from an expression.
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::verdict(BpfVerdictKind::Pass, BpfProgTypeSet::PASS_LIKE);
+    const OP: BpfOpSpec = BpfOpSpec::structural(BpfOpKind::ScalarSet(BpfScalarWidth::I64));
     CommandSpec {
-        name: "pass",
+        name: "setint",
         surface: Some(SpecSurface::BPF),
-        arity: Arity::exact(0),
+        arity: Arity::exact(2),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

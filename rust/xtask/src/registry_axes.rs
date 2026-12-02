@@ -586,8 +586,17 @@ struct Lint {
 /// Whether a repository-relative path is one the lint reads: never a registry
 /// source (the vocabulary's owner), never a file under a `tests/` directory,
 /// and never a `tests.rs` module.
+/// The registry is the core and its surface crates: `tcl-registry`, every
+/// `tcl-dialect-*` and `tcl-lib-*` crate, and `tcl-catalogue`.
+fn is_registry(rel: &str) -> bool {
+    rel.starts_with("rust/tcl-registry/")
+        || rel.starts_with("rust/tcl-dialect-")
+        || rel.starts_with("rust/tcl-lib-")
+        || rel.starts_with("rust/tcl-catalogue/")
+}
+
 fn is_scanned(rel: &str) -> bool {
-    !rel.starts_with("rust/tcl-registry/")
+    !is_registry(rel)
         && !rel.contains("/tests/")
         && !rel.ends_with("/tests.rs")
         && !crate::util::test_sources::is_test_module_file(rel)
@@ -1485,6 +1494,9 @@ mod tests {
         for excluded in [
             "rust/tcl-registry/src/registry.rs",
             "rust/tcl-registry/src/commands/tcl/if_.rs",
+            "rust/tcl-lib-bpf/src/when.rs",
+            "rust/tcl-dialect-tcl/src/if_.rs",
+            "rust/tcl-catalogue/src/lib.rs",
             "rust/tcl-compiler-it/tests/it_4/analyser.rs",
             "rust/tcl-lsp-core/src/formatting/tests.rs",
             "rust/tcl-compiler/src/lowering/tests/structured.rs",
@@ -1492,6 +1504,7 @@ mod tests {
             assert!(!is_scanned(excluded), "{excluded}");
         }
         assert!(is_scanned("rust/tcl-compiler/src/lowering/structured.rs"));
+        assert!(is_scanned("rust/tcl-dialect/src/model.rs"));
         // A `test-support` module holds test bodies, so it is skipped too.
         let src = "#[cfg(feature = \"test-support\")]\npub mod tests {\n    fn g(w: &str) -> bool { w == \"then\" }\n}\nfn h(w: &str) -> bool { w == \"set\" }\n";
         assert_eq!(lines(src), vec![5]);

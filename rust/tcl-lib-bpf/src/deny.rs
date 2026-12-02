@@ -16,16 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `drop` — drop the packet (verdict 0).
-use crate::prelude::*;
+//! `deny` — forbid a set of verbs (`deny CMD ?CMD …?`). Part of the
+//! profile-based top layer's capability/policy facet.
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::verdict(BpfVerdictKind::Drop, BpfProgTypeSet::ALL);
+    const OP: BpfOpSpec = BpfOpSpec::framework(BpfDeclKind::Deny);
     CommandSpec {
-        name: "drop",
+        name: "deny",
         surface: Some(SpecSurface::BPF),
-        arity: Arity::exact(0),
+        arity: Arity::at_least(1),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

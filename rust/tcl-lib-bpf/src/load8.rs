@@ -16,16 +16,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `tx` — the `XDP_TX` verdict (bounce the packet back out).
-use crate::prelude::*;
+//! `load8` — load an 8-bit value from the packet (`load8 DST SRC OFFSET ?be|le|native?`).
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::verdict(BpfVerdictKind::Tx, BpfProgTypeSet::XDP_ONLY);
+    const OP: BpfOpSpec = BpfOpSpec::gated(
+        BpfOpKind::PacketLoad { width_bits: 8 },
+        BpfEffects::PKT_READ,
+    );
     CommandSpec {
-        name: "tx",
+        name: "load8",
         surface: Some(SpecSurface::BPF),
-        arity: Arity::exact(0),
+        // DST SRC OFFSET ?be|le|native?
+        arity: Arity::new(3, 4),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

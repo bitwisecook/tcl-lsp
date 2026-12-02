@@ -16,18 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `attach` — declare a program's deployment target (`attach KIND TARGET`,
-//! e.g. `attach xdp eth0`). Part of the profile-based top layer's
-//! attach/deployment facet.
-use crate::prelude::*;
+//! `pass` — the `XDP_PASS` verdict (XDP), `TC_ACT_OK` (TC), or the
+//! allow-connect/allow-bind outcome (the cgroup sock-addr hooks).
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::framework(BpfDeclKind::Attach);
+    const OP: BpfOpSpec = BpfOpSpec::verdict(BpfVerdictKind::Pass, BpfProgTypeSet::PASS_LIKE);
     CommandSpec {
-        name: "attach",
+        name: "pass",
         surface: Some(SpecSurface::BPF),
-        arity: Arity::exact(2),
+        arity: Arity::exact(0),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

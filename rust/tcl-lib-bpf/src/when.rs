@@ -16,24 +16,21 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `next` — the explicit, non-terminal continuation outcome for handler
-//! composition. A handler that ends a path with `next` yields no
-//! decision, so the next handler in priority order runs; if every handler on a
-//! path yields `next`, the event's declared default verdict applies.
+//! `when` — attach a handler to a BPF event (`when EVENT ?priority N? { body }`).
 //!
-//! `next` is a verdict for lowering purposes (it ends the handler's program by
-//! returning a reserved continuation sentinel), but the composition model reads
-//! that sentinel as "continue the chain" rather than a packet decision. It is
-//! valid in every program type.
-use crate::prelude::*;
+//! Unlike the F5 iRules `when`, this spec carries **no** `LoweringHookId::When`,
+//! so the BPF-Tcl front-end keeps it a generic call and re-lowers the body in
+//! its own (BPF-native) event space.
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::verdict(BpfVerdictKind::Next, BpfProgTypeSet::ALL);
+    const OP: BpfOpSpec = BpfOpSpec::framework(BpfDeclKind::When);
     CommandSpec {
-        name: "next",
+        name: "when",
         surface: Some(SpecSurface::BPF),
-        arity: Arity::exact(0),
+        // EVENT BODY  |  EVENT priority N BODY
+        arity: Arity::new(2, 4),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

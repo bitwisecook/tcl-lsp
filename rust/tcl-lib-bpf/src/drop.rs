@@ -16,17 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `setbuf` — bind a packet/context buffer pointer (`setbuf NAME ctx`).
-use crate::prelude::*;
+//! `drop` — drop the packet (verdict 0).
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::structural(BpfOpKind::BindPacket);
+    const OP: BpfOpSpec = BpfOpSpec::verdict(BpfVerdictKind::Drop, BpfProgTypeSet::ALL);
     CommandSpec {
-        name: "setbuf",
+        name: "drop",
         surface: Some(SpecSurface::BPF),
-        // `setbuf NAME ctx` or `setbuf NAME = ctx`.
-        arity: Arity::new(2, 3),
+        arity: Arity::exact(0),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

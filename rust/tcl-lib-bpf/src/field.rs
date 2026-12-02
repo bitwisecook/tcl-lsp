@@ -16,16 +16,19 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `map_get` — read a value from a map, 0 if absent (`map_get DST NAME {KEY}`).
-use crate::prelude::*;
+//! `field` — declare a header field inside a `profile` body
+//! (`field NAME OFFSET WIDTHBITS ?be|le|native?`; the byte order defaults to
+//! `be` — network order).
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::gated(BpfOpKind::MapGet, BpfEffects::MAP_READ);
+    const OP: BpfOpSpec = BpfOpSpec::framework(BpfDeclKind::Field);
     CommandSpec {
-        name: "map_get",
+        name: "field",
         surface: Some(SpecSurface::BPF),
-        arity: Arity::exact(3),
+        // NAME OFFSET WIDTHBITS ?be|le|native?
+        arity: Arity::new(3, 4),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

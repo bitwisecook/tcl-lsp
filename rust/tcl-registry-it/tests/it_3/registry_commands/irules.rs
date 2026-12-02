@@ -330,8 +330,8 @@ fn side_switch_arities() {
 /// is registry metadata.
 #[test]
 fn close_side_effects_differ_by_dialect() {
-    crate::install_surfaces();
     use tcl_registry::side_effects::SideEffectTarget;
+    crate::install_surfaces();
     let (tcl_reg, tcl_ds) = reg_and_set("tcl8.6");
     let tcl_close = tcl_reg
         .get_for_surface("close", tcl_ds)
@@ -361,8 +361,8 @@ fn close_side_effects_differ_by_dialect() {
 
 #[test]
 fn irules_payload_lifecycle_inventory_is_registry_complete() {
-    crate::install_surfaces();
     use tcl_registry::DataCollectionAction::{Collect, Payload, Release};
+    crate::install_surfaces();
 
     let mut reg = CommandRegistry::build_default();
     reg.load_surface(SurfaceLayer::Core(Family::F5Irules, ""));
@@ -422,8 +422,8 @@ fn irules_payload_lifecycle_inventory_is_registry_complete() {
 
 #[test]
 fn mqtt_payload_forms_declare_event_and_collection_contracts() {
-    crate::install_surfaces();
     use tcl_registry::PayloadCollectionRequirement::{ExplicitCollect, NotRequired};
+    crate::install_surfaces();
 
     let mut reg = CommandRegistry::build_default();
     reg.load_surface(SurfaceLayer::Core(Family::F5Irules, ""));

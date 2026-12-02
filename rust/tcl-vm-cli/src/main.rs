@@ -528,6 +528,12 @@ fn repl_loop<W: Write>(
     0
 }
 
+/// Install the shipped surfaces, as the binary does, before a test's first registry read.
+#[cfg(test)]
+pub(crate) fn install_surfaces() {
+    tcl_catalogue::install().expect("the surface set installs");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -817,10 +823,4 @@ mod tests {
         let (_, options) = parse(&["-c", "puts hi"]);
         assert!(!options.static_extensions, "no flag, no load");
     }
-}
-
-/// Install the shipped surfaces, as the binary does, before a test's first registry read.
-#[cfg(test)]
-pub(crate) fn install_surfaces() {
-    tcl_catalogue::install().expect("the surface set installs");
 }

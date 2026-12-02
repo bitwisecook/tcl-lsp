@@ -449,8 +449,8 @@ mod tests {
 
     #[test]
     fn every_selected_import_has_the_actual_registry_signature() {
-        crate::install_surfaces();
         use tcl_runtime_api::codegen_abi::CodegenAbiValueType;
+        crate::install_surfaces();
         let (mut store, linker) = host();
         for id in [
             CodegenAbiImportId::HostRefusalPending,

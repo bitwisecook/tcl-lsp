@@ -120,12 +120,12 @@ fn tcltest_and_harness_commands_are_never_in_irules_or_iapps() {
 
 #[test]
 fn test_command_declares_a_symbol_definer() {
-    crate::install_surfaces();
     // `tcltest::test` binds a navigable definition name (arg 0)
     // with its description at arg 1, filed under the `Test` outline category —
     // and this must be *registry data* the analyser / symbol providers read,
     // not a command-name check baked into the compiler.
     use tcl_registry::symbol_def::DefinedSymbolKind;
+    crate::install_surfaces();
     let r = reg();
     let sym = r
         .defines_symbol(
@@ -258,11 +258,11 @@ fn c_harness_commands_are_registered_and_version_gated() {
 
 #[test]
 fn testconstraint_and_custommatch_declare_their_own_symbol_kinds() {
-    crate::install_surfaces();
     // Every tcltest command that *binds a name* is a symbol definer with its
     // own outline category — a constraint and a match mode are distinct from a
     // test case.
     use tcl_registry::symbol_def::DefinedSymbolKind;
+    crate::install_surfaces();
     let r = reg();
 
     let constraint = r

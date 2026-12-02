@@ -16,20 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `load32` — load a 32-bit value from the packet (`load32 DST SRC OFFSET ?be|le|native?`).
-use crate::prelude::*;
+//! `profile` — select a built-in profile or declare one (`profile NAME { … }`).
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::gated(
-        BpfOpKind::PacketLoad { width_bits: 32 },
-        BpfEffects::PKT_READ,
-    );
+    const OP: BpfOpSpec = BpfOpSpec::framework(BpfDeclKind::Profile);
     CommandSpec {
-        name: "load32",
+        name: "profile",
         surface: Some(SpecSurface::BPF),
-        // DST SRC OFFSET ?be|le|native?
-        arity: Arity::new(3, 4),
+        // `profile NAME`  or  `profile NAME { body }`
+        arity: Arity::new(1, 2),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

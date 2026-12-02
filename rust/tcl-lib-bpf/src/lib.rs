@@ -64,7 +64,7 @@ mod deny;
 // Layer 4 — the profile-based top layer (attach/deployment facet).
 mod attach;
 
-use crate::spec::CommandSpec;
+use tcl_registry::spec::CommandSpec;
 
 /// Return all BPF-Tcl command specifications.
 #[must_use]
@@ -99,70 +99,18 @@ pub fn bpf_command_specs() -> Vec<CommandSpec> {
     ]
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use tcl_dialect::model::SpecSurface;
-
-    #[test]
-    fn all_bpf_commands_present_and_tagged() {
-        let specs = bpf_command_specs();
-        assert_eq!(specs.len(), 26);
-        let names: Vec<&str> = specs.iter().map(|s| s.name).collect();
-        for n in [
-            "setint", "seti32", "setu32", "setbuf", "load8", "load16", "load32", "pktlen", "map",
-            "map_get", "map_has", "map_set", "accept", "drop", "next", "pass", "tx", "loop",
-            "when", "profile", "field", "template", "use", "allow", "deny", "attach",
-        ] {
-            assert!(names.contains(&n), "missing `{n}`");
-        }
-        assert!(specs.iter().all(|s| s.surface == Some(SpecSurface::BPF)));
-    }
-
-    #[test]
-    fn every_bpf_command_carries_a_typed_lowering_descriptor() {
-        // The registry is the source of truth for BPF lowering —
-        // a BPF-dialect spec without a `bpf_op` descriptor cannot be lowered
-        // and must never exist.
-        for spec in bpf_command_specs() {
-            assert!(
-                spec.bpf_op.is_some(),
-                "BPF command `{}` has no bpf_op descriptor",
-                spec.name
-            );
-        }
-    }
-
-    #[test]
-    fn when_has_no_lowering_hook() {
-        // The BPF `when` must stay a generic call the front-end re-lowers — it
-        // must NOT carry the F5 `LoweringHookId::When`.
-        let specs = bpf_command_specs();
-        let when = specs.iter().find(|s| s.name == "when").expect("when spec");
-        assert!(when.lowering_hook.is_none());
-    }
-
-    #[test]
-    fn bpf_verbs_known_in_any_dialect() {
-        let reg = crate::registry::CommandRegistry::build_default();
-        assert!(reg.known_in_any_dialect("setint"));
-        assert!(reg.known_in_any_dialect("map"));
-        assert!(reg.known_in_any_dialect("pktlen"));
-    }
-}
-
 /// The `bpf` command surface.
-pub static SURFACE: crate::Surface = crate::Surface {
+pub static SURFACE: tcl_registry::Surface = tcl_registry::Surface {
     id: "bpf",
     label: "BPF-Tcl",
     blurb: "The BPF-Tcl packet-filter dialect.",
-    source_dir: "rust/tcl-registry/src/commands/bpf",
-    specs: crate::SpecSource::Built(bpf_command_specs),
-    placement: crate::Placement::Layer(tcl_dialect::model::SurfaceLayer::Package("bpf")),
+    source_dir: "rust/tcl-lib-bpf/src",
+    specs: tcl_registry::SpecSource::Built(bpf_command_specs),
+    placement: tcl_registry::Placement::Layer(tcl_dialect::model::SurfaceLayer::Package("bpf")),
     views: &[],
-    hooks: &crate::HookTable::EMPTY,
+    hooks: &tcl_registry::HookTable::EMPTY,
     document_grammar: None,
     in_universe: true,
     on_install: None,
-    cell: crate::SpecCell::new(),
+    cell: tcl_registry::SpecCell::new(),
 };

@@ -16,16 +16,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `map_set` — store a value into a map (`map_set NAME {KEY} {VAL}`).
-use crate::prelude::*;
+//! `load32` — load a 32-bit value from the packet (`load32 DST SRC OFFSET ?be|le|native?`).
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::gated(BpfOpKind::MapSet, BpfEffects::MAP_WRITE);
+    const OP: BpfOpSpec = BpfOpSpec::gated(
+        BpfOpKind::PacketLoad { width_bits: 32 },
+        BpfEffects::PKT_READ,
+    );
     CommandSpec {
-        name: "map_set",
+        name: "load32",
         surface: Some(SpecSurface::BPF),
-        arity: Arity::exact(3),
+        // DST SRC OFFSET ?be|le|native?
+        arity: Arity::new(3, 4),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }

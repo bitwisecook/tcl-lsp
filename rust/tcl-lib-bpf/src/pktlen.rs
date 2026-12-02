@@ -16,21 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `when` — attach a handler to a BPF event (`when EVENT ?priority N? { body }`).
-//!
-//! Unlike the F5 iRules `when`, this spec carries **no** `LoweringHookId::When`,
-//! so the BPF-Tcl front-end keeps it a generic call and re-lowers the body in
-//! its own (BPF-native) event space.
-use crate::prelude::*;
+//! `pktlen` — read the packet length (`pktlen DST SRC`).
 use tcl_dialect::model::SpecSurface;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
-    const OP: BpfOpSpec = BpfOpSpec::framework(BpfDeclKind::When);
+    const OP: BpfOpSpec = BpfOpSpec::gated(BpfOpKind::PacketLen, BpfEffects::PKT_READ);
     CommandSpec {
-        name: "when",
+        name: "pktlen",
         surface: Some(SpecSurface::BPF),
-        // EVENT BODY  |  EVENT priority N BODY
-        arity: Arity::new(2, 4),
+        arity: Arity::exact(2),
         bpf_op: Some(&OP),
         ..CommandSpec::DEFAULT
     }
