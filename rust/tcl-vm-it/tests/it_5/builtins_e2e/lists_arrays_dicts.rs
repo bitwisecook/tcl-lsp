@@ -22,6 +22,7 @@ use super::*;
 
 #[test]
 fn list_basics() {
+    crate::install_surfaces();
     out_eq("set l [list 1 2 3]\nputs [llength $l]\n", "3\n");
     out_eq("puts [lindex {a b c} 1]\n", "b\n");
     out_eq("puts [lindex {a b c} end]\n", "c\n");
@@ -36,6 +37,7 @@ fn list_basics() {
 
 #[test]
 fn lappend_and_lassign() {
+    crate::install_surfaces();
     out_eq("set l {}\nlappend l a b\nlappend l c\nputs $l\n", "a b c\n");
     out_eq("lassign {1 2 3} x y\nputs \"$x $y\"\n", "1 2\n");
 }
@@ -44,6 +46,7 @@ fn lappend_and_lassign() {
 /// `tcl_cmd_core::lsearch` (it had only a `-exact`/`-glob` stub). Pinned to tclsh.
 #[test]
 fn lsearch_shared_core() {
+    crate::install_surfaces();
     assert_eq!(run("lsearch {a b c d} c").1, "2");
     assert_eq!(run("lsearch {a b c d} x").1, "-1");
     assert_eq!(run("lsearch -all {a b a c a} a").1, "0 2 4");
@@ -71,6 +74,7 @@ fn lsearch_shared_core() {
 /// `tcl_cmd_core::lsort` (it had only flat comparison modes). Pinned to tclsh.
 #[test]
 fn lsort_shared_core() {
+    crate::install_surfaces();
     assert_eq!(run("lsort {b a c}").1, "a b c");
     assert_eq!(
         run("lsort -decreasing -dictionary {x9 x10 x100}").1,
@@ -107,6 +111,7 @@ fn lsort_shared_core() {
 
 #[test]
 fn arrays() {
+    crate::install_surfaces();
     out_eq("set a(x) 1\nset a(y) 2\nputs [array size a]\n", "2\n");
     out_eq(
         "set a(x) 1\nset a(y) 2\nputs [lsort [array names a]]\n",
@@ -121,6 +126,7 @@ fn arrays() {
 /// `tcl_cmd_core::array` core (over the VM's `VarStore`). Pinned to tclsh 9.0.
 #[test]
 fn array_shared_core() {
+    crate::install_surfaces();
     assert_eq!(run("array set a {x 1 y 2 z 3}; array exists a").1, "1");
     assert_eq!(run("array set a {x 1 y 2 z 3}; array size a").1, "3");
     assert_eq!(
@@ -152,6 +158,7 @@ fn array_shared_core() {
 
 #[test]
 fn dict_ops() {
+    crate::install_surfaces();
     out_eq("set d [dict create a 1 b 2]\nputs [dict get $d b]\n", "2\n");
     out_eq("puts [dict exists [dict create a 1] a]\n", "1\n");
     out_eq("puts [dict exists [dict create a 1] z]\n", "0\n");
@@ -174,6 +181,7 @@ fn dict_ops() {
 /// VM's Family-B adapter (the VM lacked `dict filter` entirely). Pinned to tclsh.
 #[test]
 fn dict_filter() {
+    crate::install_surfaces();
     assert_eq!(run("dict filter {a 1 b 2 aa 3} key a*").1, "a 1 aa 3");
     assert_eq!(run("dict filter {a 1 b 2 aa 3} value 2").1, "b 2");
     assert_eq!(run("dict filter {a 1 b 2} key").1, ""); // no patterns → empty
@@ -197,6 +205,7 @@ fn dict_filter() {
 
 #[test]
 fn linsert_lreplace_inline() {
+    crate::install_surfaces();
     out_eq("puts [linsert {a c} 1 b]\n", "a b c\n");
     out_eq("puts [linsert {a b} end c]\n", "a b c\n");
     out_eq("puts [lreplace {a b c d} 1 2 X]\n", "a X d\n");
@@ -206,6 +215,7 @@ fn linsert_lreplace_inline() {
 
 #[test]
 fn dict_incr_append_lappend() {
+    crate::install_surfaces();
     out_eq(
         "set d [dict create a 1]\ndict incr d a 5\nputs [dict get $d a]\n",
         "6\n",
@@ -222,6 +232,7 @@ fn dict_incr_append_lappend() {
 
 #[test]
 fn array_element_incr_append_lappend() {
+    crate::install_surfaces();
     // incr/append/lappend must resolve `arr(key)` to the array element, both
     // at top level (incrArrayStkImm) and on proc locals (invokeStk builtins).
     out_eq("set a(x) 1\nincr a(x)\nputs $a(x)\n", "2\n");
@@ -242,6 +253,7 @@ fn array_element_incr_append_lappend() {
 
 #[test]
 fn lappend_no_values_preserves_string_rep() {
+    crate::install_surfaces();
     // `lappend var` with no values returns the variable unchanged — it does NOT
     // re-render the list, so a leading `#` element keeps its bare form instead
     // of being requoted to `{#}` (Tcl shimmer-validates but never reformats).
@@ -261,6 +273,7 @@ fn lappend_no_values_preserves_string_rep() {
 
 #[test]
 fn list_element_quoting_balanced_braces() {
+    crate::install_surfaces();
     // Balanced braces inside an element stay bare; `]`/`"` escape; `[`/`$` brace.
     out_eq("puts [list a{b}c b{} d]\n", "a{b}c b{} d\n");
     out_eq("set e {a]b}\nputs [list $e]\n", "a\\]b\n");
@@ -269,6 +282,7 @@ fn list_element_quoting_balanced_braces() {
 
 #[test]
 fn list_constant_fold_decodes_and_quotes() {
+    crate::install_surfaces();
     // Constant-folding `[list …]` must decode quoted/bare argument values
     // (`\x00` → NUL, `\t` → tab) and treat braced ones verbatim, then requote.
     out_eq(
@@ -289,6 +303,7 @@ fn list_constant_fold_decodes_and_quotes() {
 /// array element, not no-op on a base-name lookup.
 #[test]
 fn compiled_unset_array_element_removes_it() {
+    crate::install_surfaces();
     out_eq(
         "proc f {} { set a(k) v; unset a(k); return [info exists a(k)] }\nputs [f]\n",
         "0\n",
@@ -304,6 +319,7 @@ fn compiled_unset_array_element_removes_it() {
 /// Tcl error, while `-nocomplain` stays silent.
 #[test]
 fn compiled_unset_missing_honours_complain_flag() {
+    crate::install_surfaces();
     let (ok, result, _) = run("proc f {} { unset nope }\nf\n");
     assert!(!ok, "unset of a missing var should error");
     assert!(
@@ -320,6 +336,7 @@ fn compiled_unset_missing_honours_complain_flag() {
 
 #[test]
 fn dict_for_compiled_inline_executes() {
+    crate::install_surfaces();
     // dict for compiled inline (dictFirst/dictNext) iterates in order.
     out_eq(
         "proc p {} { set d {a 1 b 2 c 3}; set out {}; dict for {k v} $d { lappend out $k=$v }; return $out }\nputs [p]\n",
@@ -339,6 +356,7 @@ fn dict_for_compiled_inline_executes() {
 
 #[test]
 fn dict_map_compiled_inline_executes() {
+    crate::install_surfaces();
     // dict map doubles each value, keyed by k.
     out_eq(
         "proc p {} { set d {a 1 b 2 c 3}; return [dict map {k v} $d { expr {$v * 2} }] }\nputs [p]\n",
@@ -360,6 +378,7 @@ fn dict_map_compiled_inline_executes() {
 
 #[test]
 fn dict_update_compiled_inline_executes() {
+    crate::install_surfaces();
     // Two keys mutated in the body flow back into the dict.
     out_eq(
         "proc p {} { set d {a 1 b 2}; dict update d a x b y { set x [expr {$x*10}]; set y [expr {$y*10}] }; return $d }\nputs [p]\n",
@@ -379,6 +398,7 @@ fn dict_update_compiled_inline_executes() {
 
 #[test]
 fn dict_with_compiled_inline_executes() {
+    crate::install_surfaces();
     // Keys become locals; the body reads them, the dict is unchanged.
     out_eq(
         "proc p {} { set d {a 1 b 2}; set r [dict with d { expr {$a+$b} }]; return [list $d $r] }\nputs [p]\n",
@@ -401,6 +421,7 @@ fn dict_with_compiled_inline_executes() {
 /// back to the runtime `dict` invoke — which must still execute correctly.
 #[test]
 fn dict_update_with_control_flow_body_falls_back_and_executes() {
+    crate::install_surfaces();
     out_eq(
         "proc p {} { set d {a 1 b 2}; dict update d a x b y { if {$x > 0} { set x [expr {$x+$y}] } }; return $d }\nputs [p]\n",
         "a 3 b 2\n",
@@ -417,6 +438,7 @@ fn dict_update_with_control_flow_body_falls_back_and_executes() {
 /// `split_whitespace` var-list parsing bug.
 #[test]
 fn dict_for_map_malformed_var_list_errors_via_fallback() {
+    crate::install_surfaces();
     // `{{a b}}` is one element → "must have exactly two variable names".
     let (ok, result, _out) = run("proc p {} { set d {x 1}; dict for {{a b}} $d { puts hi } }\np\n");
     assert!(!ok, "malformed dict for var list must error");
@@ -439,6 +461,7 @@ fn dict_for_map_malformed_var_list_errors_via_fallback() {
 /// mid-emission fallback corruption.
 #[test]
 fn dict_inline_return_body_falls_back_cleanly() {
+    crate::install_surfaces();
     // dict map over an empty dict never runs the body → empty result.
     out_eq(
         "proc a {} { dict map {k v} {} { return 5 } }\nputs \"[a]|\"\n",
@@ -457,6 +480,7 @@ fn dict_inline_return_body_falls_back_cleanly() {
 
 #[test]
 fn dictionary_original_fallback_preserves_order_and_rebinding() {
+    crate::install_surfaces();
     out_eq(
         "set trace {}\nproc side {x} {global trace; lappend trace $x; return $x}\nset d {a 2}\ndict incr [side d] [side a] [side 5]\nputs [list $trace $d]\n",
         "{d a 5} {a 7}\n",

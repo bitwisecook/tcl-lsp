@@ -104,6 +104,7 @@ fn cmd_err(cmd: &str, msg: &str) {
 /// `expr {…}` form const-folds away. All values pinned to tclsh 8.6/9.0.
 #[test]
 fn expr_stk_dynamic_evaluation() {
+    crate::install_surfaces();
     cmd_eq("set e {2 + 3}; expr $e", "5"); // arith
     cmd_eq("set e {sqrt(16)}; expr $e", "4.0"); // call
     cmd_eq("set x 5; set e {$x * 2}; expr $e", "10"); // var
@@ -122,6 +123,7 @@ fn expr_stk_dynamic_evaluation() {
 
 #[test]
 fn expr_stk_call_error_and_unknown_function() {
+    crate::install_surfaces();
     // The dynamic `ExprEval::call` path: a real function that errors, and an
     // unknown function.  tclsh 8.6/9.0:
     let (ok, result, _) = run("set e {sqrt(-1)}; expr $e");
@@ -134,6 +136,7 @@ fn expr_stk_call_error_and_unknown_function() {
 
 #[test]
 fn expr_stk_unary_plus_promotion() {
+    crate::install_surfaces();
     // `ExprEval::unary` Pos over a big-int and a double (dynamic path).
     // tclsh 8.6/9.0:
     cmd_eq(
@@ -150,6 +153,7 @@ fn expr_stk_unary_plus_promotion() {
 
 #[test]
 fn expr_stk_dynamic_errors() {
+    crate::install_surfaces();
     // Error propagation through the dynamic ExprEval path.  tclsh 8.6/9.0:
     let (ok, result, _) = run("set e {1 / 0}; expr $e");
     assert!(!ok);
@@ -177,6 +181,7 @@ fn expr_stk_dynamic_errors() {
 /// instead, yielding the expression's own source text.
 #[test]
 fn expr_command_rejects_an_unparsable_expression() {
+    crate::install_surfaces();
     // A dangling operator. tclsh: `missing operand at _@_` (`tclCompExpr.c:1151`)
     expr_err("1+", "missing operand at _@_\nin expression \"1+_@_\"");
     // Two operands, no operator (parseExpr-21.6's `expr {0 0}` shape).
@@ -201,6 +206,7 @@ fn expr_command_rejects_an_unparsable_expression() {
 /// `-errorcode` and `errorInfo` C attaches at the same site.
 #[test]
 fn expr_stk_rejects_an_unparsable_expression() {
+    crate::install_surfaces();
     for (expr, message) in [
         ("1+", "missing operand at _@_\nin expression \"1+_@_\""),
         ("1 2", "missing operator at _@_\nin expression \"1 _@_2\""),
@@ -256,6 +262,7 @@ fn expr_stk_rejects_an_unparsable_expression() {
 /// returns 3.
 #[test]
 fn expr_accepts_a_comment_as_c_does() {
+    crate::install_surfaces();
     // The headline case: a trailing comment. C returns 3.
     expr_eq("1 + 2 # note", "3");
     // A comment after a command substitution (the operand is not a literal).
@@ -290,6 +297,7 @@ fn expr_accepts_a_comment_as_c_does() {
 /// expr-62.2 pins exactly this: `expr "1 #\n+ 2"` is 3, not 1.
 #[test]
 fn a_comment_ends_at_its_newline_not_the_expression() {
+    crate::install_surfaces();
     expr_eq("1 #\n+ 2", "3");
     expr_eq("1 # comment\n+ 2", "3");
     // expr-62.5/62.6: a comment does not splice the tokens it separates —
@@ -307,6 +315,7 @@ fn a_comment_ends_at_its_newline_not_the_expression() {
 /// its own.
 #[test]
 fn a_comment_only_expression_is_the_empty_expression() {
+    crate::install_surfaces();
     expr_err("# c", "empty expression\nin expression \"# c\"");
     expr_err("#", "empty expression\nin expression \"#\"");
     cmd_eq(
@@ -319,6 +328,7 @@ fn a_comment_only_expression_is_the_empty_expression() {
 /// comment must not raise the syntax error `e1b3e534a` introduced.
 #[test]
 fn a_comment_does_not_raise_the_unparsable_expression_error() {
+    crate::install_surfaces();
     for script in [
         "expr {1 + 2 # note}",
         "expr {[llength {a b}] # c}",
@@ -357,6 +367,7 @@ fn a_comment_does_not_raise_the_unparsable_expression_error() {
 /// answer outright, which is what the `1+1` / `1+2` vectors pin.
 #[test]
 fn a_word_operand_is_not_re_parsed_as_an_expression() {
+    crate::install_surfaces();
     // tclsh: `lit` — the subject is the string `1+1`, so the `1+1` arm matches.
     assert_eq!(
         run("switch -- 1+1 {2 {set r two} 1+1 {set r lit} default {set r miss}}").1,
@@ -382,6 +393,7 @@ fn a_word_operand_is_not_re_parsed_as_an_expression() {
 
 #[test]
 fn expr_integer_arithmetic() {
+    crate::install_surfaces();
     // tclsh: shared 8.6/9.0
     expr_eq("3 + 4", "7");
     expr_eq("10 - 3", "7");
@@ -397,6 +409,7 @@ fn expr_integer_arithmetic() {
 
 #[test]
 fn expr_floored_division_and_modulo() {
+    crate::install_surfaces();
     // Tcl `/` rounds toward negative infinity; `%` takes the divisor's sign.
     // tclsh: -7 / 2 -> -4 ; -7 % 2 -> 1
     expr_eq("-7 / 2", "-4");
@@ -410,6 +423,7 @@ fn expr_floored_division_and_modulo() {
 
 #[test]
 fn expr_division_by_zero_errors() {
+    crate::install_surfaces();
     // tclsh 8.6/9.0: both raise "divide by zero".
     expr_err("1 / 0", "divide by zero");
     expr_err("5 % 0", "divide by zero");
@@ -418,6 +432,7 @@ fn expr_division_by_zero_errors() {
 
 #[test]
 fn expr_power_right_associative() {
+    crate::install_surfaces();
     // `**` is right-associative: 2 ** 3 ** 2 == 2 ** 9 == 512.  tclsh: 512
     expr_eq("2 ** 3 ** 2", "512");
     // Negative exponent of an integer base other than +/-1 is 0 (integer pow).
@@ -430,6 +445,7 @@ fn expr_power_right_associative() {
 
 #[test]
 fn expr_integer_promotion_on_overflow() {
+    crate::install_surfaces();
     // The VM promotes i64 overflow into i128 (its bounded bignum stand-in),
     // matching tclsh's bignum on the values that fit i128.
     // tclsh: 9223372036854775807 + 1 -> 9223372036854775808
@@ -443,6 +459,7 @@ fn expr_integer_promotion_on_overflow() {
 
 #[test]
 fn expr_double_arithmetic() {
+    crate::install_surfaces();
     // tclsh: shared 8.6/9.0
     expr_eq("1.5 + 2.5", "4.0");
     expr_eq("5.0 - 1.5", "3.5");
@@ -456,6 +473,7 @@ fn expr_double_arithmetic() {
 
 #[test]
 fn expr_double_infinity() {
+    crate::install_surfaces();
     // Division of a finite double by 0.0 is +/-Inf (NOT "divide by zero").
     // tclsh 8.6/9.0: 5.0/0.0 -> Inf ; -5.0/0.0 -> -Inf
     expr_eq("5.0 / 0.0", "Inf");
@@ -465,6 +483,7 @@ fn expr_double_infinity() {
 
 #[test]
 fn expr_double_default_formatting() {
+    crate::install_surfaces();
     // Tcl's default %g-ish formatting (17-sig shortest round-trip). These all
     // go through an operation/function (not a bare literal), so the VM emits the
     // canonical form.  tclsh 8.6/9.0:
@@ -487,6 +506,7 @@ fn expr_double_default_formatting() {
 //   script:        set v 1e3; expr {$v}  tclsh 8.6/9.0: 1000.0   tcl-vm: 1e3
 #[test]
 fn bug_bare_literal_operand_not_normalized() {
+    crate::install_surfaces();
     expr_eq("1e3", "1000.0"); // tclsh: 1000.0
     expr_eq("5e0", "5.0"); // tclsh: 5.0
     expr_eq("1.5e-2", "0.015"); // tclsh: 0.015
@@ -507,6 +527,7 @@ fn bug_bare_literal_operand_not_normalized() {
 //   tcl-vm:        NaN (ok=true)
 #[test]
 fn bug_double_nan_result_is_domain_error() {
+    crate::install_surfaces();
     // tclsh: expr {0.0 / 0.0} -> domain error: argument not in valid range
     expr_err("0.0 / 0.0", "domain error: argument not in valid range");
     // tclsh: expr {Inf - Inf} -> domain error: argument not in valid range
@@ -517,6 +538,7 @@ fn bug_double_nan_result_is_domain_error() {
 
 #[test]
 fn expr_bitwise_operators() {
+    crate::install_surfaces();
     // tclsh: shared 8.6/9.0
     expr_eq("12 & 10", "8");
     expr_eq("12 | 10", "14");
@@ -528,6 +550,7 @@ fn expr_bitwise_operators() {
 
 #[test]
 fn expr_shift_operators() {
+    crate::install_surfaces();
     // tclsh: shared 8.6/9.0
     expr_eq("1 << 4", "16");
     expr_eq("256 >> 2", "64");
@@ -541,6 +564,7 @@ fn expr_shift_operators() {
 
 #[test]
 fn expr_integer_only_operator_rejects_float() {
+    crate::install_surfaces();
     // The bitwise/shift/% operators reject a (valid) floating-point operand,
     // naming the offending side. tclsh 9.0 wording (VM tracks 9.0):
     expr_err(
@@ -565,6 +589,7 @@ fn expr_integer_only_operator_rejects_float() {
 
 #[test]
 fn expr_numeric_comparisons() {
+    crate::install_surfaces();
     // tclsh: shared 8.6/9.0
     expr_eq("9 < 10", "1");
     expr_eq("10 < 9", "0");
@@ -580,6 +605,7 @@ fn expr_numeric_comparisons() {
 
 #[test]
 fn expr_string_vs_numeric_comparison() {
+    crate::install_surfaces();
     // `<` on two numeric-looking strings compares numerically (9 < 10),
     // but on non-numeric strings it is lexical.  tclsh: shared 8.6/9.0
     expr_eq("\"9\" < \"10\"", "1"); // numeric
@@ -591,6 +617,7 @@ fn expr_string_vs_numeric_comparison() {
 
 #[test]
 fn expr_string_equality_operators() {
+    crate::install_surfaces();
     // `eq`/`ne` are always string comparisons: 10 eq 10.0 is false (distinct
     // strings) even though 10 == 10.0 is true.  tclsh: shared 8.6/9.0
     expr_eq("\"abc\" eq \"abc\"", "1");
@@ -602,6 +629,7 @@ fn expr_string_equality_operators() {
 
 #[test]
 fn expr_in_and_ni_operators() {
+    crate::install_surfaces();
     // `in`/`ni` test list membership by string equality.  tclsh: shared 8.6/9.0
     expr_eq("\"b\" in {a b c}", "1");
     expr_eq("\"z\" in {a b c}", "0");
@@ -615,6 +643,7 @@ fn expr_in_and_ni_operators() {
 
 #[test]
 fn expr_logical_operators() {
+    crate::install_surfaces();
     // tclsh: shared 8.6/9.0
     expr_eq("1 && 1", "1");
     expr_eq("1 && 0", "0");
@@ -631,6 +660,7 @@ fn expr_logical_operators() {
 
 #[test]
 fn expr_short_circuit_evaluation() {
+    crate::install_surfaces();
     // `&&`/`||` short-circuit: the divide-by-zero on the dead side is not
     // evaluated.  tclsh 8.6/9.0: both yield a clean boolean.
     expr_eq("0 && (1/0)", "0");
@@ -639,6 +669,7 @@ fn expr_short_circuit_evaluation() {
 
 #[test]
 fn expr_ternary_operator() {
+    crate::install_surfaces();
     // tclsh: shared 8.6/9.0
     expr_eq("1 ? 10 : 20", "10");
     expr_eq("0 ? 10 : 20", "20");
@@ -654,6 +685,7 @@ fn expr_ternary_operator() {
 
 #[test]
 fn expr_unary_operand_errors() {
+    crate::install_surfaces();
     // tclsh 9.0 wording (the VM tracks 9.0's operand-type messages):
     // `~` on a double / non-number
     expr_err(
@@ -673,6 +705,7 @@ fn expr_unary_operand_errors() {
 
 #[test]
 fn expr_binary_operand_errors() {
+    crate::install_surfaces();
     // A non-numeric operand to `+` names the side (tclsh 9.0 wording).
     expr_err(
         "\"abc\" + 1",
@@ -688,6 +721,7 @@ fn expr_binary_operand_errors() {
 
 #[test]
 fn expr_radix_literals() {
+    crate::install_surfaces();
     // Radix prefixes parsed in an arithmetic context (a bare literal hits the
     // not-normalised case, covered separately).  tclsh: shared 8.6/9.0 (avoiding
     // bare 0NNN octal, which 8.6/9.0 disagree on).
@@ -701,6 +735,7 @@ fn expr_radix_literals() {
 
 #[test]
 fn expr_scientific_notation() {
+    crate::install_surfaces();
     // Scientific notation parsed in an arithmetic context.  tclsh: shared 8.6/9.0
     expr_eq("1e3 + 0.0", "1000.0");
     expr_eq("2.5e2 + 0.0", "250.0");
@@ -713,6 +748,7 @@ fn expr_scientific_notation() {
 
 #[test]
 fn expr_precedence_and_associativity() {
+    crate::install_surfaces();
     // tclsh: shared 8.6/9.0
     expr_eq("2 + 3 * 4", "14"); // * before +
     expr_eq("2 + 3 * 4 - 1", "13");
@@ -729,6 +765,7 @@ fn expr_precedence_and_associativity() {
 
 #[test]
 fn expr_variable_and_command_operands() {
+    crate::install_surfaces();
     // a $var operand
     cmd_eq("set x 5; expr {$x * 2}", "10");
     // a [command] operand
@@ -742,6 +779,7 @@ fn expr_variable_and_command_operands() {
 /// substituted both spellings and ran `id` (#2227).
 #[test]
 fn expr_braced_operand_is_literal_at_runtime() {
+    crate::install_surfaces();
     cmd_eq(
         "proc id {v} { return $v }; set e {{[id 9]}}; expr $e",
         "[id 9]",
@@ -756,6 +794,7 @@ fn expr_braced_operand_is_literal_at_runtime() {
 
 #[test]
 fn expr_unknown_variable_errors() {
+    crate::install_surfaces();
     // tclsh: can't read "nope": no such variable
     let (ok, result, _) = run("expr {$nope + 1}");
     assert!(!ok);
@@ -783,6 +822,7 @@ fn expr_ab_err(a: &str, b: &str, e: &str, msg: &str) {
 
 #[test]
 fn expr_runtime_integer_arith() {
+    crate::install_surfaces();
     // Integer path through `int_arith` (variable operands).  tclsh 8.6/9.0:
     expr_ab("5", "2", "$a + $b", "7");
     expr_ab("5", "2", "$a - $b", "3");
@@ -801,6 +841,7 @@ fn expr_runtime_integer_arith() {
 
 #[test]
 fn expr_runtime_integer_promotion() {
+    crate::install_surfaces();
     // i64 overflow promotes through i128 in `int_value` (variable operands).
     // tclsh 8.6/9.0:
     expr_ab("9223372036854775807", "1", "$a + $b", "9223372036854775808");
@@ -821,6 +862,7 @@ const P200: &str = "160693804425899027554196209234116260252220299378279283530137
 
 #[test]
 fn expr_runtime_bignum_operands_past_i128() {
+    crate::install_surfaces();
     // An operand already past i128 (e.g. a prior 2**200 result) is numeric —
     // it reaches the exact bignum path instead of erroring as a non-numeric
     // string (the operand gap).  tclsh 8.6/9.0:
@@ -852,6 +894,7 @@ fn expr_runtime_bignum_operands_past_i128() {
 
 #[test]
 fn expr_runtime_bignum_float_contagion() {
+    crate::install_surfaces();
     // A bignum operand mixed with a float converts to its nearest double
     // (C's `TclBignumToDouble`, round-to-nearest-even) and computes in f64 —
     // never an error.  tclsh 8.5.19 to 9.1.0 print exactly 2^64 as
@@ -882,6 +925,7 @@ fn expr_runtime_bignum_float_contagion() {
 
 #[test]
 fn expr_runtime_pow_and_shift_limits() {
+    crate::install_surfaces();
     // tclsh 8.6/9.0: the `**` exponent limit is 2^28 - 1; past it the result
     // is "exponent too large" (never computed), while |base| <= 1 collapses
     // for any exponent magnitude, parity included.
@@ -909,6 +953,7 @@ fn expr_runtime_pow_and_shift_limits() {
 
 #[test]
 fn expr_runtime_ipow_negative_exponent() {
+    crate::install_surfaces();
     // The integer `ipow` negative-exponent special cases (variable operands).
     // tclsh 8.6/9.0:
     expr_ab("2", "-1", "$a ** $b", "0"); // |base|>1 -> 0
@@ -919,6 +964,7 @@ fn expr_runtime_ipow_negative_exponent() {
 
 #[test]
 fn expr_runtime_double_arith() {
+    crate::install_surfaces();
     // Double path through `dbl_arith` (variable operands).  tclsh 8.6/9.0:
     expr_ab("1.5", "2.5", "$a + $b", "4.0");
     expr_ab("5.0", "2.0", "$a - $b", "3.0");
@@ -932,6 +978,7 @@ fn expr_runtime_double_arith() {
 
 #[test]
 fn expr_runtime_divide_by_zero() {
+    crate::install_surfaces();
     // `int_arith` div/mod by zero (variable operands).  tclsh 8.6/9.0:
     expr_ab_err("1", "0", "$a / $b", "divide by zero");
     expr_ab_err("5", "0", "$a % $b", "divide by zero");
@@ -939,6 +986,7 @@ fn expr_runtime_divide_by_zero() {
 
 #[test]
 fn expr_runtime_comparisons() {
+    crate::install_surfaces();
     // `compare` numeric and string paths (variable operands).  tclsh 8.6/9.0:
     expr_ab("9", "10", "$a < $b", "1"); // numeric
     expr_ab("10", "9", "$a < $b", "0");
@@ -954,6 +1002,7 @@ fn expr_runtime_comparisons() {
 
 #[test]
 fn expr_runtime_unary_operators() {
+    crate::install_surfaces();
     // `unary` Neg/Pos/BitNot/Not (variable operands).  tclsh 8.6/9.0:
     expr_ab("5", "0", "-$a", "-5");
     expr_ab("5", "0", "+$a", "5");
@@ -966,6 +1015,7 @@ fn expr_runtime_unary_operators() {
 
 #[test]
 fn expr_runtime_operand_type_errors() {
+    crate::install_surfaces();
     // `arith`/`unary` operand-type errors (variable operands, tclsh 9.0 wording).
     // The integer-only operators reject a float operand, naming the side.
     expr_ab_err(
@@ -1005,6 +1055,7 @@ fn expr_runtime_operand_type_errors() {
 
 #[test]
 fn expr_runtime_unary_list_operand_error() {
+    crate::install_surfaces();
     // A multi-element *list* operand to a unary operator is phrased without
     // quotes (the `max_list_length > 1` branch of `unary_operand_err`).
     // tclsh 9.0:
@@ -1020,12 +1071,14 @@ fn expr_runtime_unary_list_operand_error() {
 //   tcl-vm:        negative shift count
 #[test]
 fn bug_negative_shift_error_wording() {
+    crate::install_surfaces();
     expr_ab_err("1", "-1", "$a << $b", "negative shift argument");
     expr_ab_err("1", "-2", "$a >> $b", "negative shift argument");
 }
 
 #[test]
 fn expr_command_substitution_operand() {
+    crate::install_surfaces();
     // A `[command]` operand evaluated by `ExprEval::command`; a non-Ok
     // completion (error) propagates rather than becoming the string result.
     cmd_eq("expr {[expr {2 + 3}] * 2}", "10"); // tclsh: 10
@@ -1036,6 +1089,7 @@ fn expr_command_substitution_operand() {
 
 #[test]
 fn expr_unknown_math_function() {
+    crate::install_surfaces();
     // `ExprEval::call` -> unknown function.  tclsh 8.6/9.0:
     let (ok, result, _) = run("expr {nosuchfn(1)}");
     assert!(!ok);
@@ -1048,6 +1102,7 @@ fn expr_unknown_math_function() {
 
 #[test]
 fn expr_read_trace_fires_on_operand() {
+    crate::install_surfaces();
     // `ExprEval::var` fires a read trace; a callback error aborts the read.
     let (ok, result, _) = run(concat!(
         "set x 5\n",
@@ -1064,6 +1119,7 @@ fn expr_read_trace_fires_on_operand() {
 
 #[test]
 fn mathfunc_abs() {
+    crate::install_surfaces();
     // tclsh: shared 8.6/9.0
     expr_eq("abs(-5)", "5");
     expr_eq("abs(5)", "5");
@@ -1080,12 +1136,14 @@ fn mathfunc_abs() {
 //   tcl-vm:        -9223372036854775808
 #[test]
 fn bug_abs_of_most_negative_wide() {
+    crate::install_surfaces();
     // tclsh: expr {abs(-9223372036854775808)} -> 9223372036854775808
     expr_eq("abs(-9223372036854775808)", "9223372036854775808");
 }
 
 #[test]
 fn mathfunc_int_wide_entier() {
+    crate::install_surfaces();
     // int()/wide()/entier() truncate toward zero.  tclsh: shared 8.6/9.0
     expr_eq("int(3.9)", "3");
     expr_eq("int(-3.9)", "-3");
@@ -1099,6 +1157,7 @@ fn mathfunc_int_wide_entier() {
 
 #[test]
 fn mathfunc_wide_truncates_out_of_range_literal() {
+    crate::install_surfaces();
     // wide() wraps an out-of-range integer literal two's-complement to 64 bits.
     // tclsh 8.6/9.0: wide(0x8000000000000000) -> -9223372036854775808
     expr_eq("wide(0x8000000000000000)", "-9223372036854775808");
@@ -1107,6 +1166,7 @@ fn mathfunc_wide_truncates_out_of_range_literal() {
 
 #[test]
 fn mathfunc_int_wide_are_the_64bit_window() {
+    crate::install_surfaces();
     // `wide()` is the mod-2^64 window in every release: an integer of any
     // magnitude folds two's-complement; a double truncates toward zero first,
     // then wraps the same way (variable args defeat const folding).
@@ -1159,6 +1219,7 @@ fn mathfunc_int_wide_are_the_64bit_window() {
 
 #[test]
 fn mathfunc_entier_round_are_exact_unbounded() {
+    crate::install_surfaces();
     // entier()/round() are exact and *unbounded* — no 64-bit window.  tclsh
     // 8.6/9.0 return the full 301-digit integer for 1e300 (the exact value of
     // the nearest double to 10^300), where int()/wide() wrap to 0.
@@ -1182,6 +1243,7 @@ fn mathfunc_entier_round_are_exact_unbounded() {
 
 #[test]
 fn mathfunc_abs_and_double_stay_bignum_exact() {
+    crate::install_surfaces();
     // abs() of an integer past i64 — or past i128 — is the exact magnitude,
     // never a rounded double.  tclsh 8.6/9.0 (2^64 and 2^150):
     cmd_eq(
@@ -1207,6 +1269,7 @@ fn mathfunc_abs_and_double_stay_bignum_exact() {
 
 #[test]
 fn mathfunc_double() {
+    crate::install_surfaces();
     // tclsh: shared 8.6/9.0
     expr_eq("double(5)", "5.0");
     expr_eq("double(0)", "0.0");
@@ -1216,6 +1279,7 @@ fn mathfunc_double() {
 
 #[test]
 fn mathfunc_round() {
+    crate::install_surfaces();
     // round() rounds half away from zero, returns an integer.  tclsh: 8.6/9.0
     expr_eq("round(2.5)", "3");
     expr_eq("round(2.4)", "2");
@@ -1228,6 +1292,7 @@ fn mathfunc_round() {
 
 #[test]
 fn mathfunc_floor_ceil() {
+    crate::install_surfaces();
     // floor()/ceil() return doubles.  tclsh: shared 8.6/9.0
     expr_eq("floor(2.7)", "2.0");
     expr_eq("floor(-2.1)", "-3.0");
@@ -1238,6 +1303,7 @@ fn mathfunc_floor_ceil() {
 
 #[test]
 fn mathfunc_isqrt() {
+    crate::install_surfaces();
     // isqrt() is the integer floor of the square root.  tclsh: shared 8.6/9.0
     expr_eq("isqrt(0)", "0");
     expr_eq("isqrt(1)", "1");
@@ -1251,6 +1317,7 @@ fn mathfunc_isqrt() {
 
 #[test]
 fn mathfunc_isqrt_negative_errors() {
+    crate::install_surfaces();
     // tclsh: expr {isqrt(-1)} -> square root of negative argument
     expr_err("isqrt(-1)", "square root of negative argument");
     expr_err("isqrt(-100)", "square root of negative argument");
@@ -1258,6 +1325,7 @@ fn mathfunc_isqrt_negative_errors() {
 
 #[test]
 fn mathfunc_bool() {
+    crate::install_surfaces();
     // bool() coerces a boolean-ish value to 0/1.  tclsh: shared 8.6/9.0
     expr_eq("bool(5)", "1");
     expr_eq("bool(0)", "0");
@@ -1272,6 +1340,7 @@ fn mathfunc_bool() {
 
 #[test]
 fn mathfunc_sqrt_pow_exp_log() {
+    crate::install_surfaces();
     // tclsh: shared 8.6/9.0
     expr_eq("sqrt(16)", "4.0");
     expr_eq("sqrt(2)", "1.4142135623730951");
@@ -1286,6 +1355,7 @@ fn mathfunc_sqrt_pow_exp_log() {
 
 #[test]
 fn mathfunc_log_pole_is_negative_infinity() {
+    crate::install_surfaces();
     // log(0) is the pole -Inf (allowed), NOT a domain error.  tclsh: 8.6/9.0
     expr_eq("log(0)", "-Inf");
     expr_eq("log10(0)", "-Inf");
@@ -1293,6 +1363,7 @@ fn mathfunc_log_pole_is_negative_infinity() {
 
 #[test]
 fn mathfunc_domain_errors() {
+    crate::install_surfaces();
     // A non-NaN argument that yields NaN is a domain error.  tclsh: 8.6/9.0
     expr_err("sqrt(-1)", "domain error: argument not in valid range");
     expr_err("log(-1)", "domain error: argument not in valid range");
@@ -1304,6 +1375,7 @@ fn mathfunc_domain_errors() {
 
 #[test]
 fn mathfunc_pow_negative_base_pole() {
+    crate::install_surfaces();
     // pow(0,-1) is the pole Inf (allowed).  tclsh 8.6/9.0: Inf
     expr_eq("pow(0,-1)", "Inf");
 }
@@ -1312,6 +1384,7 @@ fn mathfunc_pow_negative_base_pole() {
 
 #[test]
 fn mathfunc_trigonometric() {
+    crate::install_surfaces();
     // tclsh: shared 8.6/9.0
     expr_eq("sin(0)", "0.0");
     expr_eq("cos(0)", "1.0");
@@ -1323,6 +1396,7 @@ fn mathfunc_trigonometric() {
 
 #[test]
 fn mathfunc_two_arg_functions() {
+    crate::install_surfaces();
     // atan2 / hypot / fmod.  tclsh: shared 8.6/9.0
     expr_eq("atan2(1,1)", "0.7853981633974483");
     expr_eq("hypot(3,4)", "5.0");
@@ -1333,6 +1407,7 @@ fn mathfunc_two_arg_functions() {
 
 #[test]
 fn mathfunc_fmod_by_zero_is_domain_error() {
+    crate::install_surfaces();
     // fmod(x, 0) yields NaN -> domain error.  tclsh 8.6/9.0:
     expr_err(
         "fmod(5.0, 0.0)",
@@ -1345,6 +1420,7 @@ fn mathfunc_fmod_by_zero_is_domain_error() {
 
 #[test]
 fn mathfunc_classification_predicates() {
+    crate::install_surfaces();
     // The classification predicates (Tcl 9.0; 8.6 lacks them) inspect a double
     // and return 0/1 with no domain check. Pinned to tclsh 9.0. Note `Inf` is
     // supplied via `1.0/0.0` (a literal `Inf` operand hits the bare-literal bug).
@@ -1361,6 +1437,7 @@ fn mathfunc_classification_predicates() {
 
 #[test]
 fn mathfunc_hyperbolic() {
+    crate::install_surfaces();
     // sinh/cosh/tanh.  tclsh: shared 8.6/9.0
     expr_eq("sinh(0)", "0.0");
     expr_eq("cosh(0)", "1.0");
@@ -1370,6 +1447,7 @@ fn mathfunc_hyperbolic() {
 
 #[test]
 fn mathfunc_nonnumeric_argument_float_error() {
+    crate::install_surfaces();
     // A non-numeric `$var` argument to a float function gives the canonical
     // "floating-point number" coercion error (the `as_double` Err branch).
     // tclsh 9.0:
@@ -1396,6 +1474,7 @@ fn mathfunc_nonnumeric_argument_float_error() {
 
 #[test]
 fn mathfunc_bool_nonboolean_argument_error() {
+    crate::install_surfaces();
     // bool() of a non-boolean `$var` gives the boolean coercion error (the
     // `as_bool` Err branch).  tclsh 9.0:
     let (ok, result, _) = run("set x abc; expr {bool($x)}");
@@ -1411,6 +1490,7 @@ fn mathfunc_bool_nonboolean_argument_error() {
 //   tcl-vm:        expected floating-point number but got "abc"
 #[test]
 fn bug_integer_mathfunc_nonnumeric_error_wording() {
+    crate::install_surfaces();
     for f in ["abs", "int", "round", "entier", "isqrt"] {
         let (ok, result, _) = run(&format!("set x abc; expr {{{f}($x)}}"));
         assert!(!ok, "{f}($x) should error");
@@ -1432,6 +1512,7 @@ fn bug_integer_mathfunc_nonnumeric_error_wording() {
 //   tcl-vm:        expected floating-point number but got "NaN" (ok=false)
 #[test]
 fn bug_classification_predicate_rejects_nan_literal() {
+    crate::install_surfaces();
     expr_eq("isnan(NaN)", "1"); // tclsh 9.0
     expr_eq("isunordered(NaN, 1.0)", "1"); // tclsh 9.0
 }
@@ -1440,6 +1521,7 @@ fn bug_classification_predicate_rejects_nan_literal() {
 
 #[test]
 fn mathfunc_max_min_integer() {
+    crate::install_surfaces();
     // All-integer args -> integer result.  tclsh: shared 8.6/9.0
     expr_eq("max(1,2,3)", "3");
     expr_eq("min(3,1,2)", "1");
@@ -1451,6 +1533,7 @@ fn mathfunc_max_min_integer() {
 
 #[test]
 fn mathfunc_max_min_double() {
+    crate::install_surfaces();
     // All-double (or chosen element is a double) -> double result.
     // tclsh: shared 8.6/9.0
     expr_eq("max(1.5,2.5)", "2.5");
@@ -1468,6 +1551,7 @@ fn mathfunc_max_min_double() {
 //   tcl-vm:        2.0
 #[test]
 fn bug_max_min_mixed_preserves_winner_type() {
+    crate::install_surfaces();
     // tclsh: expr {max(1.5, 2)} -> 2
     expr_eq("max(1.5, 2)", "2");
     // tclsh: expr {min(1, 2.5)} -> 1
@@ -1488,6 +1572,7 @@ fn bug_max_min_mixed_preserves_winner_type() {
 //   tcl-vm:        too many/few args to math function "…"
 #[test]
 fn bug_mathfunc_arity_error_wording() {
+    crate::install_surfaces();
     // "too many" direction (one-arg funcs given two; two-arg funcs given three).
     expr_err("abs(1,2)", "too many arguments for math function \"abs\"");
     expr_err(
@@ -1537,6 +1622,7 @@ fn bug_mathfunc_arity_error_wording() {
 /// the function at all.
 #[test]
 fn srand_is_deterministic() {
+    crate::install_surfaces();
     expr_eq("srand(1)", "7.826369259425611e-6");
 }
 
@@ -1544,6 +1630,7 @@ fn srand_is_deterministic() {
 /// seed `srand` installed.
 #[test]
 fn rand_returns_the_unit_interval() {
+    crate::install_surfaces();
     let (ok, result, _) = run("expr {srand(99)}; set x [expr {rand()}]; expr {$x >= 0 && $x < 1}");
     assert!(ok, "rand() should produce a number in [0,1): {result}");
     assert_eq!(result, "1");
@@ -1553,6 +1640,7 @@ fn rand_returns_the_unit_interval() {
 
 #[test]
 fn mathop_arithmetic_fold() {
+    crate::install_surfaces();
     // Variadic fold / identity / single-arg forms.  tclsh: shared 8.6/9.0
     cmd_eq("::tcl::mathop::+ 1 2 3", "6");
     cmd_eq("::tcl::mathop::+", "0"); // additive identity
@@ -1565,6 +1653,7 @@ fn mathop_arithmetic_fold() {
 
 #[test]
 fn mathop_division_forms() {
+    crate::install_surfaces();
     // tclsh: shared 8.6/9.0
     cmd_eq("::tcl::mathop::/ 7 2", "3"); // integer floor
     cmd_eq("::tcl::mathop::/ 7.0 2", "3.5"); // double
@@ -1574,6 +1663,7 @@ fn mathop_division_forms() {
 
 #[test]
 fn mathop_power_right_associative() {
+    crate::install_surfaces();
     // `**` folds right-associatively: 2 ** (3 ** 2) == 512.  tclsh: 8.6/9.0
     cmd_eq("::tcl::mathop::** 2 3 2", "512");
     cmd_eq("::tcl::mathop::** 2 10", "1024");
@@ -1581,6 +1671,7 @@ fn mathop_power_right_associative() {
 
 #[test]
 fn mathop_modulo_and_shifts() {
+    crate::install_surfaces();
     // tclsh: shared 8.6/9.0
     cmd_eq("::tcl::mathop::% 17 5", "2");
     cmd_eq("::tcl::mathop::<< 1 4", "16");
@@ -1589,6 +1680,7 @@ fn mathop_modulo_and_shifts() {
 
 #[test]
 fn mathop_bitwise() {
+    crate::install_surfaces();
     // tclsh: shared 8.6/9.0
     cmd_eq("::tcl::mathop::& 12 10", "8");
     cmd_eq("::tcl::mathop::| 1 2 4", "7");
@@ -1600,6 +1692,7 @@ fn mathop_bitwise() {
 
 #[test]
 fn mathop_comparison_chained() {
+    crate::install_surfaces();
     // Comparison operators chain over all args.  tclsh: shared 8.6/9.0
     cmd_eq("::tcl::mathop::< 1 2 3", "1"); // strictly increasing
     cmd_eq("::tcl::mathop::< 1 3 2", "0");
@@ -1613,6 +1706,7 @@ fn mathop_comparison_chained() {
 
 #[test]
 fn mathop_string_comparisons() {
+    crate::install_surfaces();
     // `eq`/`ne` always string; `lt`/`le`/`gt`/`ge` (Tcl 9) string compare.
     // tclsh 9.0 (8.6 lacks lt/le/gt/ge as mathop commands):
     cmd_eq("::tcl::mathop::eq abc abc", "1");
@@ -1625,6 +1719,7 @@ fn mathop_string_comparisons() {
 
 #[test]
 fn mathop_lt_le_gt_ge_are_lexicographic_not_numeric() {
+    crate::install_surfaces();
     // Every existing lt/le/gt/ge
     // case above (`a`/`b`, `1`/`1`, `2`/`1`, `2`/`2`) happens to agree
     // whether compared as strings or as numbers, so none of them would
@@ -1641,6 +1736,7 @@ fn mathop_lt_le_gt_ge_are_lexicographic_not_numeric() {
 
 #[test]
 fn mathop_membership() {
+    crate::install_surfaces();
     // tclsh: shared 8.6/9.0
     cmd_eq("::tcl::mathop::in b {a b c}", "1");
     cmd_eq("::tcl::mathop::in z {a b c}", "0");
@@ -1650,6 +1746,7 @@ fn mathop_membership() {
 
 #[test]
 fn mathop_errors() {
+    crate::install_surfaces();
     // Division by zero / modulo by zero.  tclsh: shared 8.6/9.0
     cmd_err("::tcl::mathop::/ 5 0", "divide by zero");
     cmd_err("::tcl::mathop::% 5 0", "divide by zero");
@@ -1675,6 +1772,7 @@ fn mathop_errors() {
 
 #[test]
 fn mathop_invoked_name_via_namespace_path() {
+    crate::install_surfaces();
     // When invoked unqualified through `namespace path`, the usage error names
     // the operator as the bare word, not the resolved `::tcl::mathop::!`.
     // tclsh 8.6/9.0 (mathop-3.9/4.9 family):
@@ -1691,6 +1789,7 @@ fn mathop_invoked_name_via_namespace_path() {
 
 #[test]
 fn mathop_namespace_import() {
+    crate::install_surfaces();
     // `::tcl::mathop` exports every operator, so `namespace import` works.
     // tclsh 8.6/9.0:
     let (ok, result, _) = run(concat!(
@@ -1711,6 +1810,7 @@ fn mathop_namespace_import() {
 /// source text instead would return the string `0o8` for `expr {0o8}`.
 #[test]
 fn radix_invalid_numerals_are_barewords() {
+    crate::install_surfaces();
     for (bad, radix) in [("0o8", "octal"), ("0o9", "octal"), ("0b2", "binary")] {
         let (ok, result, _) = run(&format!("expr {{{bad}}}"));
         assert!(!ok, "`expr {{{bad}}}` must error, got: {result}");
@@ -1730,6 +1830,7 @@ fn radix_invalid_numerals_are_barewords() {
 /// 'x'` in its hint switch, so these get no parenthesised guess.
 #[test]
 fn bad_hex_numerals_are_barewords_without_a_hint() {
+    crate::install_surfaces();
     for bad in ["0x", "0xg"] {
         let (ok, result, _) = run(&format!("expr {{{bad}}}"));
         assert!(!ok, "`expr {{{bad}}}` must error, got: {result}");
@@ -1749,6 +1850,7 @@ fn bad_hex_numerals_are_barewords_without_a_hint() {
 /// which is decimal under the 9.0 default.
 #[test]
 fn valid_numerals_in_every_radix_still_evaluate() {
+    crate::install_surfaces();
     for (src, want) in [
         ("0x1f", "31"),
         ("0o17", "15"),

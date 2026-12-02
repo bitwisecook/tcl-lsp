@@ -97,6 +97,7 @@ fn assert_releases(releases: &[TclVersion], src: &str, expected: &str) {
 /// significant digits otherwise. 9.0 has no such variable.
 #[test]
 fn tcl_precision_sets_how_doubles_print() {
+    crate::install_surfaces();
     let src = r"set out {}
 lappend out [expr {1/3.0}] [expr {1e-7}] [expr {123456789012345.0}] [info exists tcl_precision]
 foreach p {6 17 0 18 abc} { lappend out [catch {set tcl_precision $p} m] $m [expr {2/3.0}] [expr {1e-7}] }
@@ -122,6 +123,7 @@ set out";
 /// trace re-installs itself when the variable is unset.
 #[test]
 fn tcl_precision_is_shared_and_survives_unset() {
+    crate::install_surfaces();
     let src = r"set tcl_precision 5
 interp create c
 c eval {set tcl_precision 3}
@@ -139,6 +141,7 @@ list $a [info exists tcl_precision] $tcl_precision [expr {2/3.0}] [trace info va
 /// later releases keep the trace's frame.
 #[test]
 fn refused_tcl_precision_reports_like_its_release() {
+    crate::install_surfaces();
     let src = r"proc f {} { global tcl_precision; set tcl_precision 99 }
 list [catch f m] $m $::errorInfo";
     assert_releases(
@@ -167,6 +170,7 @@ list [catch f m] $m $::errorInfo";
 /// An `expr` nested in a command substitution canonicalises its result.
 #[test]
 fn nested_expr_literal_is_canonical() {
+    crate::install_surfaces();
     let src = r"list [list [expr {1e3}]] [concat [expr {0x10}]] [string length [expr {1e3}]] [list [expr 1e3]]";
     assert_releases(
         &[
@@ -185,6 +189,7 @@ fn nested_expr_literal_is_canonical() {
 /// so `expr $x` runs a command in `x`'s value and `\"` reaches `expr` as `"`.
 #[test]
 fn unbraced_expr_word_is_substituted_then_evaluated() {
+    crate::install_surfaces();
     let src = r#"set x {[set z 7]}
 set a {1+1}
 set r [list [expr $x] [info exists z] [expr $a*2] [expr "$a*2"]]
@@ -207,6 +212,7 @@ lappend r [expr \"a\"=={a}] [p] [expr 1+2]"#;
 /// and its value evaluated as an expression, at top level and in a body.
 #[test]
 fn substituted_conditions_evaluate_their_value() {
+    crate::install_surfaces();
     let src = r#"set c {1==1}
 set d {2<1}
 set r {}
@@ -235,6 +241,7 @@ lappend r [p]"#;
 /// `-8` on 8.4 and 8.5. From 8.5 integers are unbounded.
 #[test]
 fn integers_wrap_at_64_bits_on_8_4() {
+    crate::install_surfaces();
     let src = r#"proc t {e} { if {[catch {uplevel 1 [list expr $e]} r]} { return "ERR $r | $::errorCode" } else { return $r } }
 set big 18446744073709551616; set wrap 18446744073709551615
 set i 9223372036854775807
@@ -274,6 +281,7 @@ list [t {9223372036854775807 + 1}] [t {9223372036854775807 * 2}] [t {-(-92233720
 /// releases return `Inf`, and NaN is a domain error everywhere.
 #[test]
 fn doubles_overflow_and_divide_by_zero_per_release() {
+    crate::install_surfaces();
     let src = r#"proc t {e} { if {[catch {uplevel 1 [list expr $e]} r]} { return "ERR $r | $::errorCode" } else { return $r } }
 list [t {1e308 * 10}] [t {1.0 / 0}] [t {0.0 / 0}] [t {1e999}] [t {"1e999"}] [t {1e-999}] [t {1e-300 * 1e-300}] [t {exp(1000)}] [t {exp(-1000)}] [t {log(0)}]"#;
     assert_releases(
@@ -297,6 +305,7 @@ list [t {1e308 * 10}] [t {1.0 / 0}] [t {0.0 / 0}] [t {1e999}] [t {"1e999"}] [t {
 /// table checks them.
 #[test]
 fn math_functions_follow_the_release() {
+    crate::install_surfaces();
     let src = r#"proc t {e} { if {[catch {uplevel 1 [list expr $e]} r]} { return "ERR $r | $::errorCode" } else { return $r } }
 list [t {abs(-9223372036854775808)}] [t {abs("x")}] [t {int(1e20)}] [t {round(-2.5)}] [t {round(9.3e18)}] [t {double("x")}] [t {sin()}] [t {sqrt("x")}] [t {srand(1.5)}]"#;
     assert_releases(
@@ -327,6 +336,7 @@ list [t {abs(-9223372036854775808)}] [t {abs("x")}] [t {int(1e20)}] [t {round(-2
 /// `-8` and is not modelled.
 #[test]
 fn int_of_the_minimum_double_formats_per_release() {
+    crate::install_surfaces();
     let src = "expr {int(-9223372036854775808.0)}";
     assert_releases(&[TclVersion::V8_4], src, "-8");
     assert_releases(
@@ -340,6 +350,7 @@ fn int_of_the_minimum_double_formats_per_release() {
 /// 8.5 has today's messages without the `TCL PARSE EXPR` errorCode 8.6 adds.
 #[test]
 fn expr_syntax_errors_per_release() {
+    crate::install_surfaces();
     let src = r#"proc t {e} { if {[catch {uplevel 1 [list expr $e]} r]} { return "ERR $r | $::errorCode" } else { return $r } }
 list [t {1 +}] [t "(1"] [t {1 2}] [t {foo}] [t {2 ** 3}] [t {"a" in {a b}}] [t {0o17}] [t {08}] [t {sin 1}] [t {,}]"#;
     assert_releases(
@@ -396,6 +407,7 @@ in expression "_@_," | TCL PARSE EXPR MISSING}"#,
 /// an unknown math function is a command lookup with its errorCode from 8.6.
 #[test]
 fn operand_errors_per_release() {
+    crate::install_surfaces();
     let src = r#"proc t {e} { if {[catch {uplevel 1 [list expr $e]} r]} { return "ERR $r | $::errorCode" } else { return $r } }
 list [t {"x" + 1}] [t {1.5 % 1}] [t {~1.5}] [t {!"x"}] [t {foo(1)}]"#;
     assert_releases(
@@ -427,6 +439,7 @@ list [t {"x" + 1}] [t {1.5 % 1}] [t {~1.5}] [t {!"x"}] [t {foo(1)}]"#;
 /// strings. Measured on tclsh 8.4.20; 8.5 onward read the numbers.
 #[test]
 fn out_of_range_strings_per_release() {
+    crate::install_surfaces();
     let src = r"set out {}
 foreach x {1e-320 1e-400 1e400} {
     lappend out [catch {expr {$x*1}} r] $r [catch {expr {sin($x)}} r] $r
@@ -464,6 +477,7 @@ set out";
 /// `bytelength` exists through 8.6.
 #[test]
 fn string_follows_the_release() {
+    crate::install_surfaces();
     let src = r"set r {}
 foreach c {{string bytelength abc} {string bogus x} {string} {string t x} {string totitle abc}} {
   if {[catch $c m]} { lappend r $m $::errorCode } else { lappend r $m }
@@ -495,6 +509,7 @@ set r";
 /// NUL in two bytes and keeps every character within three.
 #[test]
 fn string_bytelength_counts_internal_utf8() {
+    crate::install_surfaces();
     assert_releases(
         &[TclVersion::V8_4, TclVersion::V8_5, TclVersion::V8_6],
         r#"list [string bytelength "a\0b"] [string bytelength [format %c 0xFFFF]] [string bytelength [format %c 0x1F600]]"#,
@@ -505,6 +520,7 @@ fn string_bytelength_counts_internal_utf8() {
 /// `wrong # args` carries `TCL WRONGARGS` from 8.6.
 #[test]
 fn wrong_args_error_code_starts_in_8_6() {
+    crate::install_surfaces();
     let src = r"proc p {a} {}
 list [catch set m] $m $::errorCode [catch p m] $m $::errorCode";
     assert_releases(

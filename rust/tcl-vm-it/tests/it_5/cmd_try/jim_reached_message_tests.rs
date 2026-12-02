@@ -39,6 +39,7 @@ fn word(value: &str) -> Value {
 
 #[test]
 fn original_jim_unselected_script_and_later_trap_keep_reached_integer_getters_lazy() {
+    crate::install_surfaces();
     for mode in [11, 12, 13] {
         let mut vm = crate::fixture::distribution(tcl_vm::test_support::profile("jim"));
         crate::fixture::eval(

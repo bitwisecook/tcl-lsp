@@ -47,6 +47,7 @@ fn setup(vm: &mut Vm) {
 
 #[test]
 fn import_commits_each_original_pattern_before_reaching_the_next_getter() {
+    crate::install_surfaces();
     for release in RELEASES {
         let mut vm = actual(release);
         setup(&mut vm);
@@ -63,6 +64,7 @@ fn import_commits_each_original_pattern_before_reaching_the_next_getter() {
 
 #[test]
 fn import_force_uses_exact_leading_c_extent_and_later_force_remains_a_pattern() {
+    crate::install_surfaces();
     for release in RELEASES {
         let mut vm = actual(release);
         setup(&mut vm);
@@ -110,6 +112,7 @@ fn import_force_uses_exact_leading_c_extent_and_later_force_remains_a_pattern() 
 
 #[test]
 fn import_keeps_opaque_original_pattern_bytes_and_actual_source_token() {
+    crate::install_surfaces();
     for release in RELEASES {
         let mut vm = actual(release);
         setup(&mut vm);
@@ -139,6 +142,7 @@ fn import_keeps_opaque_original_pattern_bytes_and_actual_source_token() {
 
 #[test]
 fn import_preload_observes_actual_release_shadow_selection_before_validation() {
+    crate::install_surfaces();
     for release in RELEASES {
         let mut vm = actual(release);
         let completion = crate::fixture::eval(
@@ -160,6 +164,7 @@ fn import_preload_observes_actual_release_shadow_selection_before_validation() {
 
 #[test]
 fn import_preload_c84_direct_call_bypasses_ordinary_execution_trace() {
+    crate::install_surfaces();
     for release in RELEASES {
         let mut vm = actual(release);
         assert_eq!(
@@ -179,6 +184,7 @@ fn import_preload_c84_direct_call_bypasses_ordinary_execution_trace() {
 
 #[test]
 fn import_preload_uses_fresh_c_extent_objects_and_restores_nested_original_vectors() {
+    crate::install_surfaces();
     for release in RELEASES {
         let mut vm = actual(release);
         eval(
@@ -201,6 +207,7 @@ fn import_preload_uses_fresh_c_extent_objects_and_restores_nested_original_vecto
 
 #[test]
 fn import_preload_can_publish_source_before_validation_and_absence_never_enters_unknown() {
+    crate::install_surfaces();
     for release in RELEASES {
         let mut vm = actual(release);
         eval(
@@ -228,6 +235,7 @@ fn refuse_import(vm: &mut Vm, _: &[Value]) -> Completion<Value> {
 }
 #[test]
 fn import_publication_callback_refusal_stops_before_import_stamp_and_later_getter() {
+    crate::install_surfaces();
     for release in RELEASES {
         let mut vm = actual(release);
         setup(&mut vm);

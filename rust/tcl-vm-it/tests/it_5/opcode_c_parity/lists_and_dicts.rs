@@ -26,6 +26,7 @@ use super::*;
 /// depth yields the default instead of erroring (C `INST_DICT_GET_DEF`).
 #[test]
 fn dict_get_def_reads_or_defaults() {
+    crate::install_surfaces();
     // Present single key.
     let mut a = Asm::new();
     a.push("a 1 b 2")
@@ -68,6 +69,7 @@ fn dict_get_def_reads_or_defaults() {
 /// keys (C distinguishes `DICT_PATH_NON_EXISTENT` from a failed conversion).
 #[test]
 fn dict_get_def_rejects_malformed_dict() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("a 1 b")
         .push("a")
@@ -84,6 +86,7 @@ fn dict_get_def_rejects_malformed_dict() {
 /// into the variable, dropping keys whose local was unset.
 #[test]
 fn dict_recombine_stk_writes_back() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     // d = {a 1 b 2}
     a.push("d").push("a 1 b 2").op(Op::STORE_SCALAR_STK, &[]);
@@ -106,6 +109,7 @@ fn dict_recombine_stk_writes_back() {
 /// the `Imm` form (and `dict with`) does.
 #[test]
 fn dict_recombine_stk_drops_unset_keys() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("d").push("a 1 b 2").op(Op::STORE_SCALAR_STK, &[]);
     a.op(Op::POP, &[]);
@@ -124,6 +128,7 @@ fn dict_recombine_stk_drops_unset_keys() {
 /// an empty successful command rather than looking up the empty command name.
 #[test]
 fn invoke_expanded_with_no_words_returns_empty_success() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.op(Op::EXPAND_START, &[])
         .push("")
@@ -137,6 +142,7 @@ fn invoke_expanded_with_no_words_returns_empty_success() {
 /// opcode boundary must preserve it when the expanded word is malformed.
 #[test]
 fn expand_stktop_preserves_list_error_code() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.op(Op::EXPAND_START, &[])
         .push("list {")
@@ -150,6 +156,7 @@ fn expand_stktop_preserves_list_error_code() {
 /// the depth its `expandStart` recorded (C `INST_EXPAND_DROP`).
 #[test]
 fn expand_drop_restores_pre_expansion_depth() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("keep");
     a.op(Op::EXPAND_START, &[]);
@@ -165,6 +172,7 @@ fn expand_drop_restores_pre_expansion_depth() {
 /// `expandStart`/`invokeExpanded` pair still invokes the right word count.
 #[test]
 fn expand_drop_leaves_marker_stack_clean() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.op(Op::EXPAND_START, &[]);
     a.push("string").push("cat x y").op(Op::EXPAND_STKTOP, &[]);
@@ -184,6 +192,7 @@ fn expand_drop_leaves_marker_stack_clean() {
 /// and a spec that is neither is `bad index …` (4758-4761).
 #[test]
 fn list_index_implements_tcl_lindex_list() {
+    crate::install_surfaces();
     for (list, idx, want) in [
         ("{a b} {c d}", "1 0", "c"),        // nested drill
         ("{a b} {c d}", "", "{a b} {c d}"), // empty index list ⇒ whole list
@@ -203,6 +212,7 @@ fn list_index_implements_tcl_lindex_list() {
 /// A syntactically bad index is an error, not the empty string.
 #[test]
 fn list_index_bad_index_errors() {
+    crate::install_surfaces();
     for idx in ["foo", "1.5", "end-"] {
         let mut a = Asm::new();
         a.push("a b c").push(idx).op(Op::LIST_INDEX, &[]);
@@ -220,6 +230,7 @@ fn list_index_bad_index_errors() {
 /// the empty string, and a malformed one returns `NULL` → `goto gotError`.
 #[test]
 fn lindex_multi_validates_every_index() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("{a b} {c d}").push("1").push("0");
     a.op(Op::LINDEX_MULTI, &[3]);
@@ -246,6 +257,7 @@ fn lindex_multi_validates_every_index() {
 /// implemented `TclLindexList`/`TclLindexFlat` faithfully.
 #[test]
 fn list_index_matches_lindex_command() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(compiler::svc()));
     let cmd = vm

@@ -30,6 +30,7 @@ use super::*;
 /// propagates.
 #[test]
 fn try_body_only_passes_through() {
+    crate::install_surfaces();
     // tclsh: `2`
     assert_eq!(run("set t try; $t { expr {1+1} }").1, "2");
     // No matching handler: the error propagates.
@@ -44,6 +45,7 @@ fn try_body_only_passes_through() {
 /// carries `-code`/`-errorcode`.
 #[test]
 fn try_on_ok_and_on_error() {
+    crate::install_surfaces();
     // tclsh: `5`
     assert_eq!(run("set t try; $t { expr {2+3} } on ok r { set r }").1, "5");
     // on error binds result + options; -code is 1 (error).
@@ -58,6 +60,7 @@ fn try_on_ok_and_on_error() {
 /// body; the symbolic word `break` (code 3) matches a `break` body.
 #[test]
 fn try_on_numeric_and_symbolic_codes() {
+    crate::install_surfaces();
     // A custom completion code 7 raised by the body matches `on 7`.
     // tclsh: `hi`
     assert_eq!(
@@ -76,6 +79,7 @@ fn try_on_numeric_and_symbolic_codes() {
 /// given leading sublist. An empty pattern matches any error.
 #[test]
 fn try_trap_errorcode_prefix() {
+    crate::install_surfaces();
     // A `throw {MY ERR} boom` is trapped by `trap MY` (leading-sublist match).
     // tclsh: `caught boom {MY ERR}`
     assert_eq!(
@@ -102,6 +106,7 @@ fn try_trap_errorcode_prefix() {
 /// match, so the error propagates.
 #[test]
 fn try_trap_no_match_propagates() {
+    crate::install_surfaces();
     // errorcode is {MY ERR}; `trap OTHER` does not match → propagate.
     // tclsh: error "boom" (rc 1)
     let (ok, msg, _) = run("set t try; $t { throw {MY ERR} boom } trap OTHER {} { set r x }");
@@ -113,6 +118,7 @@ fn try_trap_no_match_propagates() {
 /// finally overrides it.
 #[test]
 fn try_finally_runs_and_can_override() {
+    crate::install_surfaces();
     // finally runs for its side effect; the on-error result is preserved.
     // tclsh stdout: "FIN\n", and the `try` result is "got".
     assert_eq!(
@@ -130,6 +136,7 @@ fn try_finally_runs_and_can_override() {
 /// `finally` runs even when the body succeeds and no handler matches.
 #[test]
 fn try_finally_runs_on_success() {
+    crate::install_surfaces();
     // tclsh stdout: "FIN\n", result "5".
     assert_eq!(
         run("set t try; puts [$t { expr {2+3} } finally { puts FIN }]").2,
@@ -141,6 +148,7 @@ fn try_finally_runs_on_success() {
 /// via `-during` (TIP 329 exception chaining): the body's options ride along.
 #[test]
 fn try_handler_throws_chains_during() {
+    crate::install_surfaces();
     let (ok, _msg, _) = run("set t try; $t { error body } on error {} { error handler }");
     assert!(!ok);
     // The propagated error's options carry a `-during` link to the body error,
@@ -160,6 +168,7 @@ fn try_handler_throws_chains_during() {
 /// An `on error -` (dash body) falls through to the next clause's body.
 #[test]
 fn try_dash_fallthrough() {
+    crate::install_surfaces();
     // The first clause's `-` body falls through to the next `on` clause's body.
     // tclsh: `fell`
     assert_eq!(
@@ -187,6 +196,7 @@ fn try_dash_fallthrough() {
 #[test]
 fn try_handler_type_resolves_like_tcl_get_index_from_obj() {
     const MUST: &str = "must be finally, on, or trap";
+    crate::install_surfaces();
     // Unique prefixes resolve to their clause grammar.
     assert_eq!(run("set t try; $t {set x ok} o error {} {set x h}").1, "ok");
     assert_eq!(run("set t try; $t {set x ok} f {set y 1}").1, "ok");
@@ -207,6 +217,7 @@ fn try_handler_type_resolves_like_tcl_get_index_from_obj() {
 /// `parse_clauses`).
 #[test]
 fn try_grammar_errors() {
+    crate::install_surfaces();
     // tclsh: `bad handler type "badkw": must be finally, on, or trap`
     assert_eq!(
         run("set t try; catch {$t good badkw foo} e; set e").1,
@@ -254,6 +265,7 @@ fn try_grammar_errors() {
 /// in `parse_clauses`). The VM reports a `must be a list` prefix error.
 #[test]
 fn try_trap_bad_pattern_list() {
+    crate::install_surfaces();
     // An unbalanced brace makes the pattern an invalid list; the parse error is
     // caught. The VM's `parse_clauses` rejects it with a "must be a list" wording.
     let (ok, m, _) = run("set t try; catch {$t good trap \"a b \\{\" {} {x}} e; set e");
@@ -268,6 +280,7 @@ fn try_trap_bad_pattern_list() {
 /// word (error-20.2): `code_word_to_int` rejects it.
 #[test]
 fn try_on_code_out_of_int_range() {
+    crate::install_surfaces();
     // tclsh: `bad completion code "9999999999": ...`
     assert_eq!(
         run("set t try; catch {$t good on 9999999999 {} {x}} e; set e").1,
@@ -280,6 +293,7 @@ fn try_on_code_out_of_int_range() {
 /// a non-empty list; `throw` arity is exactly 2.
 #[test]
 fn throw_command() {
+    crate::install_surfaces();
     // tclsh: `boom {MY ERR}`
     assert_eq!(
         run("set th throw; catch {$th {MY ERR} boom} m o; list $m [dict get $o -errorcode]").1,
@@ -307,6 +321,7 @@ fn throw_command() {
 ///
 #[test]
 fn try_literal_form_on_error_handler() {
+    crate::install_surfaces();
     // tclsh: `oops` (the handler runs and returns the body's message)
     let (ok, msg, _) = run("try { error oops } on error {m o} { set m }");
     assert!(
@@ -322,6 +337,7 @@ fn try_literal_form_on_error_handler() {
 /// an error completion that a handler can catch — the `eval_body` `Err(e)` arm.
 #[test]
 fn try_body_parse_error_is_catchable() {
+    crate::install_surfaces();
     // `set "x"yyy` is a hard parse error (text after a close-quote); the
     // `on error` handler runs.
     // tclsh: result "h" (the handler ran)
@@ -336,6 +352,7 @@ fn try_body_parse_error_is_catchable() {
 /// chains the body's exception via `-during` (C's `handlerFailed`).
 #[test]
 fn try_handler_var_bind_failure_chains_during() {
+    crate::install_surfaces();
     // Binding the result var into a constant `c` fails.
     // tclsh 9.0: `can't set "c": variable is a constant`
     let (ok, msg, _) = run("const c 1; set t try; $t { error body } on error {c} { set r ran }");
@@ -360,6 +377,7 @@ fn try_handler_var_bind_failure_chains_during() {
 /// surviving `-during` still resolves to the body's `-code` (1).
 #[test]
 fn try_add_during_replaces_existing() {
+    crate::install_surfaces();
     // tclsh: `1`
     assert_eq!(
         run(concat!(
@@ -376,6 +394,7 @@ fn try_add_during_replaces_existing() {
 /// propagates *without* running any handler or the `finally` clause.
 #[test]
 fn try_exit_skips_handlers_and_finally() {
+    crate::install_surfaces();
     // The finally must NOT run (no "FIN" on stdout) and an on-error handler must
     // not catch the exit. (tclsh actually terminates the process here with the
     // exit code; the VM models the unwind, but the observable — finally skipped —
@@ -393,6 +412,7 @@ fn try_exit_skips_handlers_and_finally() {
 /// arm in `cmd_throw`).
 #[test]
 fn throw_bad_type_list() {
+    crate::install_surfaces();
     // An unbalanced brace makes the type an invalid list.
     // tclsh: `unmatched open brace in list`
     let (ok, msg, _) = run("set th throw; $th \"a \\{ b\" msg");
@@ -408,6 +428,7 @@ fn throw_bad_type_list() {
 /// surviving `-during` still resolves to the body's `-code` (1).
 #[test]
 fn try_add_during_replaces_in_nested_chain() {
+    crate::install_surfaces();
     // tclsh: `1`
     assert_eq!(
         run(concat!(
@@ -439,6 +460,7 @@ fn try_add_during_replaces_in_nested_chain() {
 /// `x(y)` to the array element and fails on a scalar base (guards regression).
 #[test]
 fn try_handler_var_bind_array_on_scalar_should_fail() {
+    crate::install_surfaces();
     let (ok, msg, _) = run("set t try; set x 1; $t { error e } on error {x(y)} { set r ran }");
     assert!(
         !ok,

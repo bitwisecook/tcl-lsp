@@ -68,6 +68,7 @@ const CASES: &[(&str, &str, Option<&str>)] = &[
 
 #[test]
 fn procedure_header_policy_matches_actual_native_compiler_registration() {
+    crate::install_surfaces();
     let cases = [
         ("args", ""),
         (" args ", " \t\n\u{b}\u{c}\r"),
@@ -101,6 +102,7 @@ fn procedure_header_policy_matches_actual_native_compiler_registration() {
 
 #[test]
 fn selected_noop_header_survives_argument_mutation_once() {
+    crate::install_surfaces();
     let cases = [
         "proc noop args {}; set ::count 0; proc P {} {set value [noop [incr ::count; proc noop args {return CUSTOM}]]; list $value $::count}; P",
         "proc noop args {}; set ::count 0; proc P {} {set value \"[noop [incr ::count; proc noop args {return CUSTOM}]]\"; list $value $::count}; P",
@@ -148,6 +150,7 @@ fn selected_noop_header_survives_argument_mutation_once() {
 
 #[test]
 fn reused_handles_preserve_native_compiler_invalidation_policy() {
+    crate::install_surfaces();
     let cases = [
         (
             "proc noop args {return OLD}; set ::count 0",
@@ -201,6 +204,7 @@ fn reused_handles_preserve_native_compiler_invalidation_policy() {
 
 #[test]
 fn namespace_resolver_cache_admission_matches_native_c() {
+    crate::install_surfaces();
     for reference in available_tclshs() {
         let profile = DialectProfile::find(reference.version.dialect_profile_name()).unwrap();
         let mut cases = vec![
@@ -295,6 +299,7 @@ fn compare_native_procedure_header(
 
 #[test]
 fn actual_variable_observers_preserve_compiled_selection_and_callback_effects() {
+    crate::install_surfaces();
     for reference in available_tclshs() {
         let profile = DialectProfile::find(reference.version.dialect_profile_name()).unwrap();
         let registration = if reference.version == tcl_dialect::TclVersion::V8_4 {
@@ -335,6 +340,7 @@ fn actual_variable_observers_preserve_compiled_selection_and_callback_effects() 
 
 #[test]
 fn native_uplevel_selection_and_frames_match_actual_c() {
+    crate::install_surfaces();
     for reference in available_tclshs() {
         let profile = DialectProfile::find(reference.version.dialect_profile_name()).unwrap();
         for source in [
@@ -375,6 +381,7 @@ fn native_uplevel_selection_and_frames_match_actual_c() {
 
 #[test]
 fn actual_info_ensemble_private_commands_and_map_mutations_match_c() {
+    crate::install_surfaces();
     for reference in available_tclshs() {
         let profile = DialectProfile::find(reference.version.dialect_profile_name()).unwrap();
         let mut cases = vec![
@@ -432,6 +439,7 @@ fn actual_info_ensemble_private_commands_and_map_mutations_match_c() {
 
 #[test]
 fn native_yield_relay_preserves_lookup_namespace_and_resumer_frame() {
+    crate::install_surfaces();
     let cases = [
         "namespace eval N {proc target args {list N [namespace current] [info level 0]};proc P {} {yieldto target ARG}};coroutine C N::P",
         "namespace eval N {proc P {} {yieldto namespace current}};coroutine C N::P",
@@ -477,6 +485,7 @@ fn native_yield_relay_preserves_lookup_namespace_and_resumer_frame() {
 
 #[test]
 fn actual_array_ensemble_private_commands_and_map_mutations_match_c() {
+    crate::install_surfaces();
     for reference in available_tclshs() {
         let profile = DialectProfile::find(reference.version.dialect_profile_name()).unwrap();
         let mut cases = vec![
@@ -526,6 +535,7 @@ fn actual_array_ensemble_private_commands_and_map_mutations_match_c() {
 
 #[test]
 fn output_lookup_after_write_traces_matches_selected_c_protocol() {
+    crate::install_surfaces();
     for reference in available_tclshs() {
         let profile = DialectProfile::find(reference.version.dialect_profile_name()).unwrap();
         let cases =
@@ -603,6 +613,7 @@ fn compare(path: &Path, profile: &'static DialectProfile) {
 
 #[test]
 fn native_compilation_timing_matches_actual_c_releases() {
+    crate::install_surfaces();
     let references = available_tclshs();
     assert!(!references.is_empty(), "configure C Tcl references");
     for reference in references {
@@ -615,6 +626,7 @@ fn native_compilation_timing_matches_actual_c_releases() {
 
 #[test]
 fn native_compilation_timing_matches_actual_current_jim() {
+    crate::install_surfaces();
     let reference = if std::env::var_os("TCL_LSP_REQUIRE_JIM_ORACLE").is_some() {
         Some(require_jimsh().expect("required current Jim"))
     } else {
@@ -630,6 +642,7 @@ fn native_compilation_timing_matches_actual_current_jim() {
 
 #[test]
 fn jim_alias_retains_root_slot_and_caller_lookup_and_frame() {
+    crate::install_surfaces();
     let reference = if std::env::var_os("TCL_LSP_REQUIRE_JIM_ORACLE").is_some() {
         Some(require_jimsh().expect("required current Jim"))
     } else {
@@ -665,6 +678,7 @@ fn jim_alias_retains_root_slot_and_caller_lookup_and_frame() {
 // docs/design/analysis/name-resolution-proofs/jim-rooted-alias-publication-and-lookup.md
 #[test]
 fn jim_rooted_alias_publication_matches_original_native_source_and_values() {
+    crate::install_surfaces();
     compare_alias_publication_fixture(
         "jim",
         include_str!("../../tcl-registry/tests/data/native_jim_alias_publication194/probe.tcl"),
@@ -718,6 +732,7 @@ fn compare_alias_publication_fixture(engine: &str, source: &str, native: &[u8]) 
 // docs/design/analysis/name-resolution-proofs/alias-c-current-namespace-publication-holder.md
 #[test]
 fn alias_publication_uses_current_c_holder_and_preserves_jim_incompatible_api() {
+    crate::install_surfaces();
     let source = include_str!("../../tcl-registry/tests/data/native_c_alias_holder197/probe.tcl");
     for (engine, native) in [
         (
@@ -759,6 +774,7 @@ fn alias_publication_uses_current_c_holder_and_preserves_jim_incompatible_api() 
 // docs/design/analysis/name-resolution-proofs/alias-original-child-interpreter-publication.md
 #[test]
 fn child_alias_publication_matches_original_supported_provider_apis() {
+    crate::install_surfaces();
     let source =
         include_str!("../../tcl-registry/tests/data/native_child_alias_publication199/probe.tcl");
     for (engine, native) in [
@@ -814,6 +830,7 @@ fn unresolved_foreign_native_preflight_is_a_host_admission_error() {
     use tcl_runtime_api::{
         NativeCompilationAdmissionError, NativeCompilationPreflight, NativeExecutionError,
     };
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     let unresolved = tcl_bytecode::FunctionAsm {
         native_compilation_preflight: NativeCompilationPreflight::UnpresentedDefiniteFailure,
@@ -862,6 +879,7 @@ fn malformed_native_operation_ranges_are_host_admission_errors() {
         CommandBindingGuard, CommandBindingIdentity, NativeCompilationAdmissionError,
         NativeExecutionError,
     };
+    crate::install_surfaces();
     let valid = NativeOperationSelectionSite {
         compiler_prerequisite: None,
         requirements: vec![CommandBindingIdentity::in_rooted_namespace(
@@ -919,6 +937,7 @@ fn malformed_native_operation_ranges_are_host_admission_errors() {
 
 #[test]
 fn native_compilation_failure_admission_matches_c_before_formals_and_stores() {
+    crate::install_surfaces();
     let references = available_tclshs();
     assert!(!references.is_empty(), "configure C Tcl references");
     for reference in references {
@@ -958,6 +977,7 @@ fn native_compilation_failure_admission_matches_c_before_formals_and_stores() {
 
 #[test]
 fn native_compilation_trace_selection_matches_actual_c_releases() {
+    crate::install_surfaces();
     let references = available_tclshs();
     assert!(!references.is_empty(), "configure C Tcl references");
     for reference in references {
@@ -1040,6 +1060,7 @@ fn native_compilation_trace_selection_matches_actual_c_releases() {
 
 #[test]
 fn selected_native_set_keeps_live_variable_cell_traces() {
+    crate::install_surfaces();
     let definitions = "set ::cell_hits 0\n\
         proc record_cell {args} {incr ::cell_hits}\n\
         proc install_cell_trace {value} {\
@@ -1072,6 +1093,7 @@ fn selected_native_set_keeps_live_variable_cell_traces() {
 
 #[test]
 fn empty_lappend_updates_match_actual_native_read_and_write_traces() {
+    crate::install_surfaces();
     for reference in available_tclshs() {
         let profile = DialectProfile::find(reference.version.dialect_profile_name()).unwrap();
         for (initial, action, array) in [
@@ -1144,6 +1166,7 @@ fn empty_lappend_source(
 #[test]
 fn native_append_selection_matches_shared_original_source_vectors() {
     use tcl_syntax::execution_conformance::{ExecutionDomain, vectors};
+    crate::install_surfaces();
     let cases = vectors(ExecutionDomain::CommandBinding)
         .into_iter()
         .filter(|case| {
@@ -1195,6 +1218,7 @@ fn compare_append_vectors(
 
 #[test]
 fn tailcall_preserves_scheduled_activation_and_lookup_namespace_against_c() {
+    crate::install_surfaces();
     let cases = [
         "proc target {} {return GLOBAL}; namespace eval N {proc target {} {return OWN}; proc P {} {tailcall target}}; N::P",
         "proc P {} {set x ISSUER; set t tailcall; $t set x AFTER}; proc caller {} {set x BEFORE; list [P] $x}; caller",
@@ -1235,6 +1259,7 @@ fn tailcall_preserves_scheduled_activation_and_lookup_namespace_against_c() {
 
 #[test]
 fn namespace_code_retains_literal_builder_and_dynamic_private_worker() {
+    crate::install_surfaces();
     let common = [
         "proc P {} {namespace code {my tick}}; P",
         "namespace eval N {proc P {} {namespace code {my tick}}}; N::P",
@@ -1265,6 +1290,7 @@ fn namespace_code_retains_literal_builder_and_dynamic_private_worker() {
 
 #[test]
 fn namespace_origin_preserves_original_opcode_across_operand_mutation() {
+    crate::install_surfaces();
     let common = [
         "proc target {} {return OK}; proc P {} {namespace origin target}; P",
         "namespace eval N {proc target {} {}; proc P {} {namespace origin target}}; N::P",
@@ -1298,6 +1324,7 @@ fn namespace_origin_preserves_original_opcode_across_operand_mutation() {
 
 #[test]
 fn namespace_usage_and_alias_objv_dispatch_match_actual_native_contexts() {
+    crate::install_surfaces();
     let common = [
         "namespace current EXTRA",
         "namespace cur EXTRA",
@@ -1347,6 +1374,7 @@ fn compare_namespace_usage(path: &Path, profile: &'static DialectProfile, source
 
 #[test]
 fn binary_decoder_options_and_value_provenance_match_native_engines() {
+    crate::install_surfaces();
     let sources = tcl_test_support::binary_values::BINARY_VALUE_SCRIPTS;
     let mut failures = Vec::new();
     for reference in available_tclshs() {
@@ -1370,6 +1398,7 @@ fn binary_decoder_options_and_value_provenance_match_native_engines() {
 
 #[test]
 fn binary_strict_decoder_options_match_shared_native_observations() {
+    crate::install_surfaces();
     let mut failures = Vec::new();
     for reference in available_tclshs()
         .into_iter()
@@ -1396,6 +1425,7 @@ fn binary_strict_decoder_options_match_shared_native_observations() {
 
 #[test]
 fn string_and_dict_live_worker_maps_match_native_compilation() {
+    crate::install_surfaces();
     let mut failures = Vec::new();
     for reference in available_tclshs()
         .into_iter()
@@ -1420,6 +1450,7 @@ fn string_and_dict_live_worker_maps_match_native_compilation() {
 
 #[test]
 fn native_operation_replay_preserves_the_original_source_namespace() {
+    crate::install_surfaces();
     let mut failures = Vec::new();
     for reference in available_tclshs()
         .into_iter()
@@ -1440,6 +1471,7 @@ fn native_operation_replay_preserves_the_original_source_namespace() {
 
 #[test]
 fn jim_quoted_substitution_reconstructs_the_native_string_character_cache() {
+    crate::install_surfaces();
     let Some(reference) = locate_jimsh().expect("Jim string cache oracle") else {
         return;
     };
@@ -1450,6 +1482,7 @@ fn jim_quoted_substitution_reconstructs_the_native_string_character_cache() {
 
 #[test]
 fn jim_string_comparison_and_case_follow_the_native_raw_unit_protocol() {
+    crate::install_surfaces();
     let Some(reference) = locate_jimsh().expect("Jim comparison oracle") else {
         return;
     };
@@ -1465,6 +1498,7 @@ fn jim_string_comparison_and_case_follow_the_native_raw_unit_protocol() {
 
 #[test]
 fn jim_string_search_and_repeat_follow_the_native_byte_protocol() {
+    crate::install_surfaces();
     let Some(reference) = locate_jimsh().expect("Jim string search oracle") else {
         return;
     };
@@ -1480,6 +1514,7 @@ fn jim_string_search_and_repeat_follow_the_native_byte_protocol() {
 
 #[test]
 fn jim_glob_matches_the_native_byte_and_numeric_unit_protocol() {
+    crate::install_surfaces();
     let Some(reference) = locate_jimsh().expect("Jim glob oracle") else {
         return;
     };
@@ -1495,6 +1530,7 @@ fn jim_glob_matches_the_native_byte_and_numeric_unit_protocol() {
 
 #[test]
 fn jim_trim_retains_native_physical_ownership_and_cached_count() {
+    crate::install_surfaces();
     let Some(reference) = locate_jimsh().expect("Jim trim oracle") else {
         return;
     };
@@ -1510,6 +1546,7 @@ fn jim_trim_retains_native_physical_ownership_and_cached_count() {
 
 #[test]
 fn jim_binary_uses_the_actual_scripted_compound_tailcall() {
+    crate::install_surfaces();
     let Some(reference) = locate_jimsh().expect("Jim Binary compound oracle") else {
         return;
     };
@@ -1594,6 +1631,7 @@ fn diagnose_namespace_usage_entry(profile: &'static DialectProfile, source: &str
 
 #[test]
 fn missing_alias_targets_preserve_native_handler_selection_and_resolution() {
+    crate::install_surfaces();
     let common = [
         "proc unknown args {return ROOTPROC}; interp alias {} go {} absent; namespace eval N {proc unknown args {return LOCALPROC}; go}",
         "proc unknown args {return ROOTPROC}; namespace eval T {proc unknown args {return TARGETPROC}}; interp alias {} go {} T::absent; namespace eval N {proc unknown args {return LOCALPROC}; go}",
@@ -1638,6 +1676,7 @@ fn missing_alias_targets_preserve_native_handler_selection_and_resolution() {
 
 #[test]
 fn automatic_jim_errors_retain_actual_evaluation_frames_and_source_locations() {
+    crate::install_surfaces();
     let Some(reference) = locate_jimsh().expect("Jim oracle discovery") else {
         return;
     };
@@ -1668,6 +1707,7 @@ fn automatic_jim_errors_retain_actual_evaluation_frames_and_source_locations() {
 
 #[test]
 fn increment_retains_native_receiver_across_observer_lifetimes() {
+    crate::install_surfaces();
     compare_receiver_lifetime_cases(
         |id| {
             id.starts_with("variable_rmw_")
@@ -1679,11 +1719,13 @@ fn increment_retains_native_receiver_across_observer_lifetimes() {
 
 #[test]
 fn array_unset_stages_preserve_original_cell_receivers() {
+    crate::install_surfaces();
     compare_receiver_lifetime_cases(|id| id.starts_with("variable_array_unset_"), 8);
 }
 
 #[test]
 fn list_index_native_selection_preserves_original_operands_and_dispatch_phase() {
+    crate::install_surfaces();
     let mut sources = [
         "catch {lindex} result; set result",
         r"set malformed \{; lindex $malformed",
@@ -1718,6 +1760,7 @@ fn list_index_native_selection_preserves_original_operands_and_dispatch_phase() 
 
 #[test]
 fn binary_usage_retains_actual_public_private_and_rewritten_prefixes() {
+    crate::install_surfaces();
     let common = ["binary format", "binary scan"];
     let modern = [
         "binary encode hex",
@@ -1763,6 +1806,7 @@ fn binary_usage_retains_actual_public_private_and_rewritten_prefixes() {
 
 #[test]
 fn array_unset_expression_callback_uses_actual_compilation_entry() {
+    crate::install_surfaces();
     compare_receiver_lifetime_cases(
         |id| id == "variable_unset_recreated_root_survives_old_members",
         1,
@@ -1771,6 +1815,7 @@ fn array_unset_expression_callback_uses_actual_compilation_entry() {
 
 #[test]
 fn array_unset_recreated_root_keeps_original_member_trace_receivers() {
+    crate::install_surfaces();
     compare_receiver_lifetime_cases(
         |id| id == "variable_array_unset_captured_member_prefixes_ignore_recreated_root",
         1,
@@ -1818,6 +1863,7 @@ fn compare_receiver_lifetime_cases(select_case: impl Fn(&str) -> bool, minimum: 
 
 #[test]
 fn increment_amount_grammar_and_phase_match_actual_engines() {
+    crate::install_surfaces();
     let sources = [
         "set x 10; incr x {1+2}",
         "set x 10; incr x {1/2}",
@@ -1850,6 +1896,7 @@ fn increment_amount_grammar_and_phase_match_actual_engines() {
 
 #[test]
 fn increment_alias_preserves_a_previously_retired_namespace_owner() {
+    crate::install_surfaces();
     let source = "namespace eval N {variable x 10}; proc p {} {upvar #0 N::x x; namespace delete N; catch {incr x} r; list $r}; p";
     let mut failures = Vec::new();
     for reference in available_tclshs() {
@@ -1864,6 +1911,7 @@ fn increment_alias_preserves_a_previously_retired_namespace_owner() {
 #[test]
 fn original_variable_operands_preserve_native_index_evaluation_and_lexical_axes() {
     use tcl_syntax::execution_conformance::{ExecutionDomain, vectors};
+    crate::install_surfaces();
     let cases: Vec<_> = vectors(ExecutionDomain::CommandBinding)
         .into_iter()
         .filter(|case| case.id.starts_with("variable_word_"))
@@ -1898,6 +1946,7 @@ fn original_variable_operands_preserve_native_index_evaluation_and_lexical_axes(
 
 #[test]
 fn jim_expression_comparisons_and_conversion_errors_preserve_original_byte_objects() {
+    crate::install_surfaces();
     let reference = require_jimsh().expect("required current Jim expression oracle");
     let profile = tcl_registry::model::ingress::resolve_environment("jim").unit_profile();
     let mut failures = Vec::new();
@@ -1914,6 +1963,7 @@ fn jim_expression_comparisons_and_conversion_errors_preserve_original_byte_objec
 
 #[test]
 fn expression_numeric_nul_inputs_follow_each_actual_native_scalar_getter() {
+    crate::install_surfaces();
     let mut failures = Vec::new();
     for reference in available_tclshs() {
         let profile = DialectProfile::find(reference.version.dialect_profile_name()).unwrap();
@@ -1935,6 +1985,7 @@ fn expression_numeric_nul_inputs_follow_each_actual_native_scalar_getter() {
 
 #[test]
 fn expression_ordering_retains_actual_native_character_units() {
+    crate::install_surfaces();
     let source = "set a 😀; set b \u{e000}; list [string length $a] [expr {$a < $b}] [expr {$a == $b}] [expr {$a eq $b}]";
     let mut failures = Vec::new();
     for reference in available_tclshs() {
@@ -1949,4 +2000,10 @@ fn expression_ordering_retains_actual_native_character_units() {
         failures.push(error);
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// Installs the shipped command surfaces; every test calls it before its
+/// first registry read, so the binary needs no test-install fallback.
+fn install_surfaces() {
+    tcl_registry::install_shipped().expect("the shipped surface set installs");
 }

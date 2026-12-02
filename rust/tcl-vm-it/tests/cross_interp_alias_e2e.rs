@@ -174,6 +174,7 @@ fn expected(vector: &Vector, version: TclVersion) -> String {
 
 #[test]
 fn vm_matches_the_pinned_cross_interp_alias_vectors() {
+    crate::install_surfaces();
     for version in TclVersion::ALL {
         for vector in VECTORS {
             assert_eq!(
@@ -188,6 +189,7 @@ fn vm_matches_the_pinned_cross_interp_alias_vectors() {
 
 #[test]
 fn deleting_an_alias_target_retires_a_retained_source_token() {
+    crate::install_surfaces();
     // The active ::N frame retains its alias after namespace deletion. Target
     // interpreter teardown must still find and delete that exact source token.
     // Exact Tcl 9.0.4 oracle.
@@ -210,6 +212,7 @@ fn deleting_an_alias_target_retires_a_retained_source_token() {
 
 #[test]
 fn child_interpreter_deletion_uses_command_token_lifecycle_once() {
+    crate::install_surfaces();
     // The child naming command's delete trace runs while the interpreter still
     // exists. A later child at the same spelling is a new generation and does
     // not inherit the old trace. Exact Tcl 9.0.4 oracle.
@@ -234,6 +237,7 @@ fn child_interpreter_deletion_uses_command_token_lifecycle_once() {
 /// All five validated C engines retain the exact native behavior vectors.
 #[test]
 fn vectors_match_real_tclsh() {
+    crate::install_surfaces();
     for oracle in required_tclshs(&TclVersion::ALL).expect("all five pinned C alias engines") {
         for vector in VECTORS {
             assert_eq!(
@@ -249,6 +253,7 @@ fn vectors_match_real_tclsh() {
 
 #[test]
 fn jim_c_style_interpreter_alias_surfaces_are_explicitly_unsupported() {
+    crate::install_surfaces();
     let oracle = require_jimsh().expect("pinned Jim interpreter surface");
     assert!(!oracle.supports(JimCapability::InterpCreate));
     assert!(!oracle.supports(JimCapability::InterpAlias));
@@ -260,6 +265,7 @@ fn jim_c_style_interpreter_alias_surfaces_are_explicitly_unsupported() {
 
 #[test]
 fn jim_child_handle_aliases_keep_original_parent_lookup_and_retirement() {
+    crate::install_surfaces();
     let oracle = require_jimsh().expect("pinned Jim child aliases");
     assert!(oracle.supports(JimCapability::InterpHandleCreate));
     assert!(oracle.supports(JimCapability::InterpHandleAlias));
@@ -276,4 +282,10 @@ fn jim_child_handle_aliases_keep_original_parent_lookup_and_retirement() {
         assert_eq!(common::oracle_output(&oracle.path, script), expected);
         assert_eq!(common::vm_output(script, "jim"), expected);
     }
+}
+
+/// Installs the shipped command surfaces; every test calls it before its
+/// first registry read, so the binary needs no test-install fallback.
+fn install_surfaces() {
+    tcl_registry::install_shipped().expect("the shipped surface set installs");
 }

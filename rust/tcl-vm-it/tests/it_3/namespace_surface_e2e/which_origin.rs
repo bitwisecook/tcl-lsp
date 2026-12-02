@@ -25,6 +25,7 @@ use super::*;
 
 #[test]
 fn which_variable_ignores_proc_locals() {
+    crate::install_surfaces();
     // tclsh 8.6.16 / 9.0.4: {} — a proc local is not a namespace variable.
     assert_eq!(
         run("proc t {} {set loc 1; namespace which -variable loc}\nt"),
@@ -47,6 +48,7 @@ fn which_variable_ignores_proc_locals() {
 
 #[test]
 fn which_variable_resolves_real_namespace_variables() {
+    crate::install_surfaces();
     // tclsh 8.6.16 / 9.0.4: the namespace's own table, qualified or not.
     assert_eq!(
         run("namespace eval nv {variable nsv 1}\nnamespace which -variable ::nv::nsv"),
@@ -69,6 +71,7 @@ fn which_variable_resolves_real_namespace_variables() {
 
 #[test]
 fn which_variable_global_fallback_is_a_release_axis() {
+    crate::install_surfaces();
     // `ObjFindNamespaceVar` hands `TclGetNamespaceForQualName` two candidate
     // namespaces; Tcl 9.0 added `flags |= TCL_NAMESPACE_ONLY`
     // (tcl9.0.4 tclVar.c:5951), blanking the second.
@@ -81,6 +84,7 @@ fn which_variable_global_fallback_is_a_release_axis() {
 
 #[test]
 fn declared_but_unset_namespace_variables_are_introspectable() {
+    crate::install_surfaces();
     // Tcl 9.0.4: `variable only` materialises an unset varTable cell. Both
     // namespace introspection surfaces see it; `info exists` still says 0.
     assert_eq!(
@@ -92,6 +96,7 @@ fn declared_but_unset_namespace_variables_are_introspectable() {
 
 #[test]
 fn namespace_which_validates_its_positional_option_shape() {
+    crate::install_surfaces();
     let usage = "wrong # args: should be \"namespace which ?-command? ?-variable? name\"";
     assert_eq!(run("catch {namespace which -zork puts} m; set m"), usage);
     assert_eq!(
@@ -105,6 +110,7 @@ fn namespace_which_validates_its_positional_option_shape() {
 
 #[test]
 fn origin_follows_import_chains() {
+    crate::install_surfaces();
     // tclsh 8.6.16 / 9.0.4 (`NamespaceOriginCmd` → `TclGetOriginalCommand`).
     assert_eq!(
         run(
@@ -135,6 +141,7 @@ fn origin_follows_import_chains() {
 #[test]
 fn command_origin_reports_none_for_a_command_that_was_not_imported() {
     use tcl_runtime_api::Namespaces;
+    crate::install_surfaces();
 
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let svc = BytecodeCompileService::for_profile(profile);
@@ -171,6 +178,7 @@ fn command_origin_reports_none_for_a_command_that_was_not_imported() {
 
 #[test]
 fn command_lookup_codes_are_attached_only_by_real_lookup_failures() {
+    crate::install_surfaces();
     // Message text is not identity: a user-generated error that happens to use
     // Tcl's lookup wording keeps NONE, while the bootstrap `unknown` path for a
     // true miss carries the command name in TCL LOOKUP COMMAND. Exact 9.0.4.
@@ -189,6 +197,7 @@ fn command_lookup_codes_are_attached_only_by_real_lookup_failures() {
 
 #[test]
 fn lookup_error_codes_quote_dynamic_names_as_list_elements() {
+    crate::install_surfaces();
     // Error codes are four-element Tcl lists even when the looked-up name is
     // not itself a valid bare list element. Exact Tcl 9.0.4 oracle results.
     assert_eq!(
@@ -230,6 +239,7 @@ fn lookup_error_codes_quote_dynamic_names_as_list_elements() {
 /// `CompiledLocal` in C and stays invisible. Both directions tclsh-pinned.
 #[test]
 fn namespace_scoped_links_are_namespace_variables() {
+    crate::install_surfaces();
     assert_eq!(
         run("set ::x 42\nnamespace eval n {namespace upvar :: x y}\n\
              namespace eval n {namespace which -variable y}"),

@@ -114,6 +114,7 @@ fn installed(vm: &mut Vm) -> InstalledCommandCleanup {
 
 #[test]
 fn original_true_command_deletion_keeps_release_order_and_visible_source_imports() {
+    crate::install_surfaces();
     for environment in RELEASES {
         let mut vm = native(environment);
         let (events, calls) = installed(&mut vm);
@@ -156,6 +157,7 @@ impl NativeCommand for Nested {
 
 #[test]
 fn original_recursive_delete_unlinks_once_and_outer_owner_retires_captured_implementation() {
+    crate::install_surfaces();
     for environment in RELEASES {
         for recreate in [false, true] {
             let mut vm = native(environment);
@@ -204,6 +206,7 @@ fn original_recursive_delete_unlinks_once_and_outer_owner_retires_captured_imple
 
 #[test]
 fn delete_trace_recreation_keeps_imports_on_the_new_command() {
+    crate::install_surfaces();
     // tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0 all print the expected list.
     let script = r"namespace eval src {namespace export *; proc victim {} {return 1}}
         namespace eval dst {namespace import ::src::victim}
@@ -239,6 +242,7 @@ impl NativeCommand for MoveSource {
 
 #[test]
 fn original_command_retirement_follows_actual_rename_without_repeating_delete_trace() {
+    crate::install_surfaces();
     for environment in RELEASES {
         let mut vm = native(environment);
         let (events, retired) = installed(&mut vm);
@@ -287,6 +291,7 @@ impl NativeCommand for RecreateCoroutine {
 
 #[test]
 fn original_coroutine_retirement_leaves_a_genuine_same_key_recreated_state() {
+    crate::install_surfaces();
     let mut vm = native("tcl9.1");
     assert_eq!(
         eval(

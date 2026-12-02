@@ -57,11 +57,13 @@ fn matches_original(source: &str, expected: &str, versions: &[TclVersion]) {
 
 #[test]
 fn compiled_caches_convert_to_a_list() {
+    crate::install_surfaces();
     matches_original(COMPILED_CACHES, "2 1 2", &TclVersion::ALL);
 }
 
 #[test]
 fn a_lambda_reads_the_length_of_its_own_body() {
+    crate::install_surfaces();
     let versions = [
         TclVersion::V8_5,
         TclVersion::V8_6,

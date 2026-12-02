@@ -312,6 +312,7 @@ impl CompileService for InliningCompilerSvc {
 
 #[test]
 fn explicit_inline_codegen_pipeline_invalidates_after_user_proc_redefinition() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let source = "proc target {} {return OLD}; proc caller {} {target}";
     let _compiler_owner = InliningCompilerSvc(BytecodeCompileService::for_profile(profile));
@@ -373,6 +374,7 @@ fn explicit_inline_codegen_pipeline_invalidates_after_user_proc_redefinition() {
 
 #[test]
 fn inlined_bare_procedure_call_revalidates_resolution_after_local_shadow() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let source = concat!(
         "namespace eval ::N {}\n",
@@ -444,6 +446,7 @@ fn inlined_bare_procedure_call_revalidates_resolution_after_local_shadow() {
 
 #[test]
 fn inlined_namespaced_body_revalidates_commands_in_its_defining_namespace() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let source = concat!(
         "namespace eval ::n {}\n",
@@ -537,6 +540,7 @@ const INLINED_NAMESPACED_BOUNDARY_SOURCE: &str = concat!(
 
 #[test]
 fn active_inlined_namespaced_boundary_replays_in_its_defining_namespace() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let source = INLINED_NAMESPACED_BOUNDARY_SOURCE;
     let _compiler_owner = InliningCompilerSvc(BytecodeCompileService::for_profile(profile));
@@ -634,6 +638,7 @@ fn active_inlined_namespaced_boundary_replays_in_its_defining_namespace() {
 
 #[test]
 fn namespaced_boundary_replay_preserves_the_frame_namespace_pairing() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let source = concat!(
         "namespace eval ::n {}\n",
@@ -662,6 +667,7 @@ fn namespaced_boundary_replay_preserves_the_frame_namespace_pairing() {
 
 #[test]
 fn top_level_cross_namespace_call_keeps_its_proc_frame_and_matches_tcl90() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let body = "llength $::trigger; puts -nonewline {}; expr {40 + 2}";
     let source = format!("proc ::n::callee {{}} {{{body}}}\n::n::callee\n");

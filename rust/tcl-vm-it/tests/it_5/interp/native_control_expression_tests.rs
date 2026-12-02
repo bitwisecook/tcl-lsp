@@ -71,6 +71,7 @@ fn run_outputs(table: &str, expected: usize) {
 
 #[test]
 fn registered_control_instructions_match_75_native_controls() {
+    crate::install_surfaces();
     run_outputs(
         include_str!("../../../../tcl-registry/tests/data/native_control_expression/control75.tsv"),
         75,
@@ -79,6 +80,7 @@ fn registered_control_instructions_match_75_native_controls() {
 
 #[test]
 fn compound_expression_programs_match_40_native_controls() {
+    crate::install_surfaces();
     run_outputs(
         include_str!(
             "../../../../tcl-registry/tests/data/native_control_expression/compound40.tsv"
@@ -110,6 +112,7 @@ fn run_expression_codes(table: &str, expected_count: usize) {
 
 #[test]
 fn compiled_expression_storage_matches_40_original_native_windows() {
+    crate::install_surfaces();
     run_expression_codes(
         include_str!("../../../../tcl-registry/tests/data/native_control_expression/storage40.tsv"),
         40,
@@ -118,6 +121,7 @@ fn compiled_expression_storage_matches_40_original_native_windows() {
 
 #[test]
 fn folded_logical_literal_ownership_matches_eight_native_collisions() {
+    crate::install_surfaces();
     run_expression_codes(
         include_str!(
             "../../../../tcl-registry/tests/data/native_control_expression/folded-boolean8.tsv"
@@ -128,6 +132,7 @@ fn folded_logical_literal_ownership_matches_eight_native_collisions() {
 
 #[test]
 fn c84_logical_storage_and_short_circuit_match_eight_native_controls() {
+    crate::install_surfaces();
     run_expression_codes(
         include_str!("../../../../tcl-registry/tests/data/native_control_expression/logical84.tsv"),
         8,
@@ -136,6 +141,7 @@ fn c84_logical_storage_and_short_circuit_match_eight_native_controls() {
 
 #[test]
 fn compiled_catch_store_order_matches_four_native_alias_controls() {
+    crate::install_surfaces();
     let mut compared = 0;
     for row in
         include_str!("../../../../tcl-registry/tests/data/native_control_expression/catch4.tsv")
@@ -164,6 +170,7 @@ fn compiled_catch_store_order_matches_four_native_alias_controls() {
 
 #[test]
 fn catch_publication_and_store_order_match_six_native_engines() {
+    crate::install_surfaces();
     let mut compared = 0;
     for row in include_str!(
         "../../../../tcl-registry/tests/data/native_control_expression/catch-publication6.tsv"

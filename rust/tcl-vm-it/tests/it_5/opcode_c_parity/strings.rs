@@ -26,6 +26,7 @@ use super::*;
 /// `from to string` with the subject on top (C `INST_STR_MAP`).
 #[test]
 fn str_map_stack_order_and_mapping() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("ab").push("X").push("abcab").op(Op::STR_MAP, &[]);
     let (_vm, c) = run_fresh(a);
@@ -36,6 +37,7 @@ fn str_map_stack_order_and_mapping() {
 /// whole-string match all behave like the general mapping loop.
 #[test]
 fn str_map_edge_cases() {
+    crate::install_surfaces();
     for (from, to, subject, want) in [
         ("", "X", "abc", "abc"),     // empty key never matches
         ("abcd", "X", "abc", "abc"), // key longer than the subject
@@ -54,6 +56,7 @@ fn str_map_edge_cases() {
 /// The opcode and the `string map` command agree on the same one-pair map.
 #[test]
 fn str_map_matches_string_map_command() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(compiler::svc()));
     let cmd = vm
@@ -78,6 +81,7 @@ fn str_map_matches_string_map_command() {
 /// OBJ_AT_TOS, …)` — needle under, haystack on top (`tclExecute.c:5555-5567`).
 #[test]
 fn str_find_empty_needle_is_minus_one() {
+    crate::install_surfaces();
     for (op, want) in [(Op::STR_FIND, "-1"), (Op::STR_RFIND, "-1")] {
         let mut a = Asm::new();
         a.push("").push("abc").op(op, &[]);
@@ -99,6 +103,7 @@ fn str_find_empty_needle_is_minus_one() {
 /// already returned -1 for an empty needle.
 #[test]
 fn str_find_matches_string_first_last_commands() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(compiler::svc()));
     for (sub, op) in [("first", Op::STR_FIND), ("last", Op::STR_RFIND)] {
@@ -126,6 +131,7 @@ fn str_find_matches_string_first_last_commands() {
 /// expand (`ß` → `SS`, `İ` → `i` + U+0307) if these arms used them.
 #[test]
 fn str_case_ops_use_simple_unicode_mapping() {
+    crate::install_surfaces();
     for (op, subject, want) in [
         // Expanding full mappings have no C counterpart: character preserved.
         (Op::STR_UPPER, "\u{00DF}", "\u{00DF}"), // ß, not SS
@@ -152,6 +158,7 @@ fn str_case_ops_use_simple_unicode_mapping() {
 /// simple-mapping helpers, so they cannot drift apart again.
 #[test]
 fn str_case_ops_match_string_case_commands() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(compiler::svc()));
     for (sub, op) in [
@@ -186,6 +193,7 @@ fn str_case_ops_match_string_case_commands() {
 /// `2` and `1.5` are *not* booleans even though they are truthy in `if`.
 #[test]
 fn try_cvt_to_boolean_pushes_flag_and_keeps_value() {
+    crate::install_surfaces();
     for (subject, want_flag) in [
         ("yes", "1"),
         ("0", "1"),
@@ -225,6 +233,7 @@ fn try_cvt_to_boolean_pushes_flag_and_keeps_value() {
 /// plausible-looking substring.
 #[test]
 fn str_index_and_range_reject_bad_indices() {
+    crate::install_surfaces();
     let bad = |spec: &str| {
         format!("bad index \"{spec}\": must be integer?[+-]integer? or end?[+-]integer?")
     };
@@ -255,6 +264,7 @@ fn str_index_and_range_reject_bad_indices() {
 /// Valid-but-out-of-range indices keep C's clamp/empty behaviour — no error.
 #[test]
 fn str_index_and_range_still_clamp_valid_indices() {
+    crate::install_surfaces();
     for (idx, want) in [("0", "a"), ("2", "c"), ("end", "c"), ("9", ""), ("-1", "")] {
         let mut a = Asm::new();
         a.push("abc").push(idx).op(Op::STR_INDEX, &[]);

@@ -60,6 +60,7 @@ macro_rules! origins {
     ($test:ident, $engine:literal, $provider:literal) => {
         #[test]
         fn $test() {
+            crate::install_surfaces();
             compare($engine, include_bytes!(concat!("../../../../../experiments/name-handling/namespace-origin-query/", $provider, "/stdout.bin")),
                 include_str!("../../../../../experiments/name-handling/namespace-origin-query/input.tcl"),37);
             compare($engine, include_bytes!(concat!("../../../../../experiments/name-handling/namespace-origin-query/helper-root/", $provider, "/stdout.bin")),

@@ -30,6 +30,7 @@ mod tests {
 
     #[test]
     fn helper_cpp_executes_only_the_actual_method_frame_and_original_words() {
+        crate::install_surfaces();
         for version in [
             tcl_dialect::TclVersion::V8_6,
             tcl_dialect::TclVersion::V9_0,
@@ -79,6 +80,7 @@ list [obj m A B] [obj by C D] [obj static] [obj object] [string match ::oo::Obj*
 
     #[test]
     fn definition_namespace_and_variable_activation_are_original() {
+        crate::install_surfaces();
         for version in [
             tcl_dialect::TclVersion::V8_6,
             tcl_dialect::TclVersion::V9_0,
@@ -118,6 +120,7 @@ list [obj m A B] [obj by C D] [obj static] [obj object] [string match ::oo::Obj*
 
     #[test]
     fn nested_definitions_retain_actual_caller_frames_and_qualified_workers() {
+        crate::install_surfaces();
         for version in [
             tcl_dialect::TclVersion::V8_6,
             tcl_dialect::TclVersion::V9_0,
@@ -159,6 +162,7 @@ list $chained $ordinary $magic [namespace current] $outside [dict get $options -
 
     #[test]
     fn cached_object_name_retains_the_original_header_until_rename() {
+        crate::install_surfaces();
         for version in [
             tcl_dialect::TclVersion::V8_6,
             tcl_dialect::TclVersion::V9_0,
@@ -212,6 +216,7 @@ list $chained $ordinary $magic [namespace current] $outside [dict get $options -
 
     #[test]
     fn uplevel_selection_restores_original_namespace_for_source_and_object_bodies() {
+        crate::install_surfaces();
         for version in [
             tcl_dialect::TclVersion::V8_6,
             tcl_dialect::TclVersion::V9_0,

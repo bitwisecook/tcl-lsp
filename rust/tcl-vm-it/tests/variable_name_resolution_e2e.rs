@@ -519,6 +519,7 @@ fn outcome_output(stdout: &str, error: Option<&str>) -> String {
 
 #[test]
 fn vm_matches_the_pinned_variable_name_vectors() {
+    crate::install_surfaces();
     for v in VECTORS {
         assert_eq!(
             vm_output(v.script, TclVersion::V8_6),
@@ -538,6 +539,7 @@ fn vm_matches_the_pinned_variable_name_vectors() {
 /// Check every older/newer release against its native-measured outcome.
 #[test]
 fn release_invariant_vectors_hold_at_every_release() {
+    crate::install_surfaces();
     for (case, vector) in VECTORS.iter().enumerate() {
         for version in TclVersion::ALL {
             let (stdout, error) = expected_outcome(case, vector, version);
@@ -554,6 +556,7 @@ fn release_invariant_vectors_hold_at_every_release() {
 /// Missing or wrongly-versioned native interpreters fail this suite.
 #[test]
 fn vectors_match_real_tclsh() {
+    crate::install_surfaces();
     for oracle in required_tclshs(&TclVersion::ALL).expect("all five pinned C Tcl oracles") {
         for (case, vector) in VECTORS.iter().enumerate() {
             let (stdout, error) = expected_outcome(case, vector, oracle.version);
@@ -613,6 +616,7 @@ const ELEMENT_TARGET_WANTS: &[(TclVersion, &str)] = &[
 
 #[test]
 fn a_named_variable_that_spells_an_element_stores_the_element() {
+    crate::install_surfaces();
     for &(release, want) in ELEMENT_TARGET_WANTS {
         assert_eq!(vm_output(ELEMENT_TARGETS, release), want, "[{release:?}]");
     }
@@ -620,6 +624,7 @@ fn a_named_variable_that_spells_an_element_stores_the_element() {
 
 #[test]
 fn element_target_vectors_match_each_tclsh() {
+    crate::install_surfaces();
     for &(release, want) in ELEMENT_TARGET_WANTS {
         let Some(tclsh) = tcl_test_support::witness_tclsh(release) else {
             continue;
@@ -682,6 +687,7 @@ const TRY_RELEASES: &[TclVersion] = &[TclVersion::V8_6, TclVersion::V9_0, TclVer
 
 #[test]
 fn a_fallen_through_try_handler_binds_as_the_release_runs_it() {
+    crate::install_surfaces();
     for &release in TRY_RELEASES {
         assert_eq!(
             vm_output(TRY_FALLTHROUGH, release),
@@ -693,6 +699,7 @@ fn a_fallen_through_try_handler_binds_as_the_release_runs_it() {
 
 #[test]
 fn try_fallthrough_vectors_match_each_tclsh() {
+    crate::install_surfaces();
     for &release in TRY_RELEASES {
         let Some(tclsh) = tcl_test_support::witness_tclsh(release) else {
             continue;
@@ -706,4 +713,10 @@ fn try_fallthrough_vectors_match_each_tclsh() {
             "[tclsh {release:?}]"
         );
     }
+}
+
+/// Installs the shipped command surfaces; every test calls it before its
+/// first registry read, so the binary needs no test-install fallback.
+fn install_surfaces() {
+    tcl_registry::install_shipped().expect("the shipped surface set installs");
 }

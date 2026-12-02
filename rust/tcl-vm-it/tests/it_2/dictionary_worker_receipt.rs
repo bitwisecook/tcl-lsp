@@ -126,6 +126,7 @@ fn eval(vm: &mut Vm, source: &str) -> (Code, String) {
 
 #[test]
 fn dictionary_named_fallback_rechecks_retained_worker() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(profile, Box::new(std::io::sink()));
     let emitted = Rc::new(RefCell::new(Vec::new()));

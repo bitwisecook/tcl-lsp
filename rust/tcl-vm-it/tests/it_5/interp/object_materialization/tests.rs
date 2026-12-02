@@ -81,6 +81,7 @@ fn one_proc_reads_and_writes_its_lists_under_one_recipe_in_each_realm() {
         ("lindex {a\\x4142 b} 0", "aB", "aA42"),
         ("linsert {a\\x4142 b} 0 x", "x aB b", "x aA42 b"),
     ];
+    crate::install_surfaces();
     let mut vm = simulation();
     answer(&vm.try_eval_source(DEFINE).unwrap(), DEFINE);
     let mut framework = simulation();
@@ -104,6 +105,7 @@ fn one_proc_reads_and_writes_its_lists_under_one_recipe_in_each_realm() {
 
 #[test]
 fn a_list_sealed_by_one_realm_is_refused_by_the_other() {
+    crate::install_surfaces();
     let mut vm = simulation();
     answer(
         &vm.try_eval_native_host_source("set ::crossing [list a b]; llength $::crossing")
@@ -121,6 +123,7 @@ fn a_list_sealed_by_one_realm_is_refused_by_the_other() {
 
 #[test]
 fn a_framework_read_of_an_authored_frame_uses_the_frame_names() {
+    crate::install_surfaces();
     let host = tcl_vm::test_support::profile("tcl9.0");
     let mut vm = simulation();
     assert!(vm.register_framework_builtin("::host_uplevel", "uplevel", host));

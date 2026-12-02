@@ -27,6 +27,7 @@ use super::*;
 /// `INST_LOAD_STK` cases, so they behave exactly like the general forms.
 #[test]
 fn load_store_scalar_stk_round_trip() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("x").push("42").op(Op::STORE_SCALAR_STK, &[]);
     a.op(Op::POP, &[]).push("x").op(Op::LOAD_SCALAR_STK, &[]);
@@ -41,6 +42,7 @@ fn load_store_scalar_stk_round_trip() {
 /// Reading an unset scalar through `loadScalarStk` raises C's read miss.
 #[test]
 fn load_scalar_stk_missing_variable_errors() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("nope").op(Op::LOAD_SCALAR_STK, &[]);
     let (_vm, c) = run_fresh(a);
@@ -53,6 +55,7 @@ fn load_scalar_stk_missing_variable_errors() {
 /// the array is the LVT slot, the element key is on the stack.
 #[test]
 fn load_store_array4_round_trip() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     let slot = a.slot("arr");
     a.push("k").push("v1").op(Op::STORE_ARRAY4, &[slot]);
@@ -64,6 +67,7 @@ fn load_store_array4_round_trip() {
 /// A missing element reports the array-specific read miss.
 #[test]
 fn load_array4_missing_element_errors() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     let slot = a.slot("arr");
     a.push("k").push("v").op(Op::STORE_ARRAY4, &[slot]);
@@ -83,6 +87,7 @@ fn load_array4_missing_element_errors() {
 /// `incrScalarStkImm` from its 1-byte operand. Both push the new value.
 #[test]
 fn incr_scalar_stk_forms() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("n").push("7").op(Op::STORE_SCALAR_STK, &[]);
     a.op(Op::POP, &[]);
@@ -96,6 +101,7 @@ fn incr_scalar_stk_forms() {
 /// A non-integer increment reports the canonical coercion error.
 #[test]
 fn incr_scalar_stk_bad_amount_errors() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("n").push("abc").op(Op::INCR_SCALAR_STK, &[]);
     let (_vm, c) = run_fresh(a);
@@ -107,6 +113,7 @@ fn incr_scalar_stk_bad_amount_errors() {
 /// stack (`name key amount`, amount on top).
 #[test]
 fn incr_array_forms() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     let slot = a.slot("arr");
     a.push("k").push("1").op(Op::STORE_ARRAY4, &[slot]);
@@ -129,6 +136,7 @@ fn incr_array_forms() {
 /// An unset element starts from 0, exactly as `incr` does.
 #[test]
 fn incr_array_stk_creates_from_zero() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("arr")
         .push("fresh")
@@ -144,6 +152,7 @@ fn incr_array_stk_creates_from_zero() {
 /// named on the stack, each leaving the new value on the stack.
 #[test]
 fn append_and_lappend_stk() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("s").push("ab").op(Op::STORE_SCALAR_STK, &[]);
     a.op(Op::POP, &[]);
@@ -161,6 +170,7 @@ fn append_and_lappend_stk() {
 /// The `*ArrayStk` forms take `name key value` and append to the element.
 #[test]
 fn append_and_lappend_array_stk() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("arr")
         .push("k")
@@ -190,6 +200,7 @@ fn append_and_lappend_array_stk() {
 /// `lappendArrayStk` appends one element (the whole value), not its elements.
 #[test]
 fn lappend_array_stk_appends_one_element() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("arr")
         .push("li")
@@ -205,6 +216,7 @@ fn lappend_array_stk_appends_one_element() {
 /// {*}$list`), unlike `lappendStk`.
 #[test]
 fn lappend_list_stk_appends_each_element() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("l").push("a").op(Op::LAPPEND_STK, &[]);
     a.op(Op::POP, &[]);
@@ -216,6 +228,7 @@ fn lappend_list_stk_appends_each_element() {
 /// An unparsable list value errors before any write (C checks the list first).
 #[test]
 fn lappend_list_stk_rejects_invalid_list() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     a.push("l").push("a {b").op(Op::LAPPEND_LIST_STK, &[]);
     let (vm, c) = run_fresh(a);
@@ -227,6 +240,7 @@ fn lappend_list_stk_rejects_invalid_list() {
 /// (array name from the stack) both append each element to the element's list.
 #[test]
 fn lappend_list_array_forms() {
+    crate::install_surfaces();
     let mut a = Asm::new();
     let slot = a.slot("arr");
     a.push("k").push("a b").op(Op::LAPPEND_LIST_ARRAY, &[slot]);
@@ -279,6 +293,7 @@ fn record_lappend_trace(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 
 #[test]
 fn lappend_list_retains_the_original_cell_when_read_trace_retargets_alias() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_compiler(Box::new(compiler::svc()));
     vm.register("record", record_lappend_trace);
@@ -343,6 +358,7 @@ fn empty_lappend_asm(op: Op) -> Asm {
 
 #[test]
 fn empty_lappend_list_forms_preserve_read_only_values_and_captured_cells() {
+    crate::install_surfaces();
     let profiles = ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"];
     let ops = [
         Op::LAPPEND_LIST,

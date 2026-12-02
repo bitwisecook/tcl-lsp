@@ -33,6 +33,7 @@ fn vendor_vm() -> Vm {
 
 #[test]
 fn genuine_framework_source_uses_core_manifest_and_restores_vendor_pin() {
+    crate::install_surfaces();
     let mut vm = vendor_vm();
     let completion = vm
         .try_eval_native_host_source("set framework_value 42")

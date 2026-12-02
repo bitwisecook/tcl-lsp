@@ -112,12 +112,14 @@ fn assert_workers_inherit_a_separate_host_command_surface() {
 /// make the override disappear only in an optimised worker.
 #[test]
 fn workers_inherit_a_separate_host_command_surface() {
+    crate::install_surfaces();
     assert_workers_inherit_a_separate_host_command_surface();
 }
 
 #[cfg(not(debug_assertions))]
 #[test]
 fn workers_inherit_a_separate_host_command_surface_in_release() {
+    crate::install_surfaces();
     assert_workers_inherit_a_separate_host_command_surface();
 }
 
@@ -125,6 +127,7 @@ fn workers_inherit_a_separate_host_command_surface_in_release() {
 
 #[test]
 fn thread_id_and_platform_flag() {
+    crate::install_surfaces();
     // The main interpreter is thread 1, and the package advertises itself.
     assert_eq!(result("list [thread::id] $tcl_platform(threaded)"), "1 1");
 }
@@ -149,6 +152,7 @@ fn run_unrequired(src: &str) -> String {
 
 #[test]
 fn thread_commands_exist_only_after_package_require() {
+    crate::install_surfaces();
     // tclsh with Thread installed (3.0.4 on 9.0.4): no `thread::` command and
     // no provided package until `package require Thread`.
     assert_eq!(
@@ -170,6 +174,7 @@ fn thread_commands_exist_only_after_package_require() {
 
 #[test]
 fn an_async_send_with_a_variable_is_waited_for_with_vwait() {
+    crate::install_surfaces();
     assert_eq!(
         run_unrequired(
             "package require Thread; set t [thread::create {thread::wait}]; \
@@ -181,6 +186,7 @@ fn an_async_send_with_a_variable_is_waited_for_with_vwait() {
 
 #[test]
 fn a_caught_sync_error_carries_the_workers_error_code_once() {
+    crate::install_surfaces();
     // tclsh 9.0.4 with Thread 3.0.4: the sender's `-errorcode` is the
     // worker's `errorCode` as one list element, and the next send is clean.
     assert_eq!(
@@ -196,6 +202,7 @@ fn a_caught_sync_error_carries_the_workers_error_code_once() {
 
 #[test]
 fn thread_package_absent_without_enable() {
+    crate::install_surfaces();
     // A VM that never called `enable_threads` reports `threaded` 0 and rejects
     // `thread::create`.
     let registry =
@@ -218,6 +225,7 @@ fn thread_package_absent_without_enable() {
 
 #[test]
 fn sync_send_returns_the_eval_result() {
+    crate::install_surfaces();
     // A synchronous `thread::send` evaluates in the worker and returns its value.
     assert_eq!(
         result(
@@ -229,6 +237,7 @@ fn sync_send_returns_the_eval_result() {
 
 #[test]
 fn worker_keeps_its_own_state() {
+    crate::install_surfaces();
     // Each worker has its own interpreter: a variable set in one send is visible
     // to the next send to the *same* worker, and workers are independent.
     assert_eq!(
@@ -245,6 +254,7 @@ fn worker_keeps_its_own_state() {
 
 #[test]
 fn error_in_worker_propagates_to_a_sync_send() {
+    crate::install_surfaces();
     // A worker error surfaces as the `thread::send` result (catchable).
     assert_eq!(
         result(
@@ -258,6 +268,7 @@ fn error_in_worker_propagates_to_a_sync_send() {
 
 #[test]
 fn send_to_a_missing_thread_errors() {
+    crate::install_surfaces();
     assert_eq!(
         result("catch {thread::send 9999 {puts hi}} e; set e"),
         "thread \"9999\" does not exist"
@@ -266,6 +277,7 @@ fn send_to_a_missing_thread_errors() {
 
 #[test]
 fn exists_names_and_release() {
+    crate::install_surfaces();
     // `thread::names` lists this thread plus workers; release drops one.
     assert_eq!(
         result(
@@ -282,6 +294,7 @@ fn exists_names_and_release() {
 
 #[test]
 fn tsv_counter_is_atomic_across_threads() {
+    crate::install_surfaces();
     // Four workers each bump a shared counter 250 times; `tsv::incr` is atomic
     // under the store's mutex, so the total is exactly 1000. Reading it only
     // after every worker is released removes any timing race.
@@ -299,6 +312,7 @@ fn tsv_counter_is_atomic_across_threads() {
 
 #[test]
 fn async_send_result_observed_via_tsv() {
+    crate::install_surfaces();
     // `-async` returns immediately; the worker publishes its result to `tsv`,
     // which the main thread reads back after joining the worker.
     assert_eq!(
@@ -317,6 +331,7 @@ fn async_send_result_observed_via_tsv() {
 
 #[test]
 fn tsv_element_operations() {
+    crate::install_surfaces();
     assert_eq!(
         result(
             "tsv::set a x 5; tsv::incr a x 3; \
@@ -343,6 +358,7 @@ fn tsv_element_operations() {
 
 #[test]
 fn tsv_unset_and_names() {
+    crate::install_surfaces();
     assert_eq!(
         result(
             "tsv::set a k 1; tsv::set b k 2; tsv::set c k 3; \
@@ -355,6 +371,7 @@ fn tsv_unset_and_names() {
 
 #[test]
 fn tsv_get_missing_key_errors_but_with_var_reports_presence() {
+    crate::install_surfaces();
     assert_eq!(
         result("tsv::set a k 1; catch {tsv::get a nope} e; set e"),
         "key \"nope\" does not exist in shared variable \"a\""
@@ -374,6 +391,7 @@ fn tsv_get_missing_key_errors_but_with_var_reports_presence() {
 
 #[test]
 fn mutex_create_lock_unlock_roundtrip() {
+    crate::install_surfaces();
     // Handles are minted; lock/unlock/destroy succeed and return empty.
     assert_eq!(
         result(
@@ -387,6 +405,7 @@ fn mutex_create_lock_unlock_roundtrip() {
 
 #[test]
 fn recursive_mutex_relocks_on_same_thread() {
+    crate::install_surfaces();
     // A -recursive mutex can be re-locked by its owner without deadlocking.
     assert_eq!(
         result(
@@ -401,6 +420,7 @@ fn recursive_mutex_relocks_on_same_thread() {
 
 #[test]
 fn mutex_serialises_a_non_atomic_read_modify_write() {
+    crate::install_surfaces();
     // Four workers each do 250 *non-atomic* tsv increments under one mutex; the
     // total is exact only because the mutex provides real mutual exclusion.
     let src = "
@@ -428,6 +448,7 @@ fn mutex_serialises_a_non_atomic_read_modify_write() {
 
 #[test]
 fn cond_wait_wakes_on_notify_with_a_predicate_loop() {
+    crate::install_surfaces();
     // The canonical wait-in-a-predicate-loop idiom: a worker waits on the cond
     // (releasing the mutex) until a shared flag is set; the short timeout makes
     // it robust against a notify that races the wait.
@@ -458,6 +479,7 @@ fn cond_wait_wakes_on_notify_with_a_predicate_loop() {
 
 #[test]
 fn cond_wait_times_out_without_a_notify() {
+    crate::install_surfaces();
     // A bounded wait with no notify returns (does not hang), leaving the mutex
     // relocked so the following unlock succeeds.
     assert_eq!(
@@ -472,6 +494,7 @@ fn cond_wait_times_out_without_a_notify() {
 
 #[test]
 fn rwmutex_write_lock_guards_a_non_atomic_increment() {
+    crate::install_surfaces();
     // A write lock is exclusive: the same non-atomic-increment total holds.
     let src = "
         tsv::set c n 0
@@ -498,6 +521,7 @@ fn rwmutex_write_lock_guards_a_non_atomic_increment() {
 
 #[test]
 fn mutex_missing_handle_errors() {
+    crate::install_surfaces();
     assert_eq!(
         result("catch {thread::mutex lock nope} e; set e"),
         "mutex \"nope\" does not exist"
@@ -508,6 +532,7 @@ fn mutex_missing_handle_errors() {
 
 #[test]
 fn thread_commands_convert_original_job_lists_and_shared_counts() {
+    crate::install_surfaces();
     // Thread 2.8.13 uses Tcl_ListObjGetElements before pool lookup and
     // Tcl_GetWideIntFromObj on each job. Unknown IDs retain their spelling.
     let script = r"
@@ -533,6 +558,7 @@ fn thread_commands_convert_original_job_lists_and_shared_counts() {
 
 #[test]
 fn tpool_posts_and_collects_results() {
+    crate::install_surfaces();
     // Two jobs on a pool; `tpool::get` blocks until each is done.
     assert_eq!(
         result(
@@ -548,6 +574,7 @@ fn tpool_posts_and_collects_results() {
 
 #[test]
 fn tpool_worker_state_survives_across_jobs_via_initcmd() {
+    crate::install_surfaces();
     // `-initcmd` runs once per worker; with a single worker, a variable it sets
     // is visible to every job that worker runs.
     assert_eq!(
@@ -562,6 +589,7 @@ fn tpool_worker_state_survives_across_jobs_via_initcmd() {
 
 #[test]
 fn tpool_wait_reports_done_and_pending() {
+    crate::install_surfaces();
     // `tpool::wait` blocks until the job finishes, returns it as done, and stores
     // the (now empty) pending list in the var.
     assert_eq!(
@@ -578,6 +606,7 @@ fn tpool_wait_reports_done_and_pending() {
 
 #[test]
 fn tpool_job_error_propagates_through_get() {
+    crate::install_surfaces();
     assert_eq!(
         result(
             "set p [tpool::create -maxworkers 1]; \
@@ -590,6 +619,7 @@ fn tpool_job_error_propagates_through_get() {
 
 #[test]
 fn tpool_detached_job_runs_without_a_result_id() {
+    crate::install_surfaces();
     // A detached post returns empty and still runs (observable via tsv).
     assert_eq!(
         result(
@@ -605,6 +635,7 @@ fn tpool_detached_job_runs_without_a_result_id() {
 
 #[test]
 fn tpool_names_lists_live_pools() {
+    crate::install_surfaces();
     assert_eq!(
         result("set p [tpool::create]; set n [tpool::names]; tpool::release $p; set n"),
         "tpool0"

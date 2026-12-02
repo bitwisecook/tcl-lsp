@@ -83,6 +83,7 @@ mod original_members_tests;
 mod per_item_tests;
 mod provider_definition;
 mod recovery;
+mod restored_public_observations;
 mod scope_constant_values;
 mod scope_logical_alias_occurrence_tests;
 mod scope_logical_array_indices;

@@ -72,6 +72,36 @@ fn cases(text: &str) -> Vec<(&str, String)> {
     out
 }
 
+/// The captured cases write their scratch files as `set name /tmp/<file>`;
+/// each run gets its own name for them, so parallel or sharded runs of the
+/// same case cannot collide, and the files are removed after the case even
+/// when it stops early. No case's answer prints the name.
+fn private_scratch_paths(
+    body: &str,
+    group: &str,
+    shell: &str,
+    case: &str,
+) -> (String, Vec<std::path::PathBuf>) {
+    let mut paths = Vec::new();
+    let body = body
+        .split_inclusive('\n')
+        .map(|line| match line.strip_prefix("set name /tmp/") {
+            Some(file) => {
+                let path = std::env::temp_dir().join(format!(
+                    "{}-{group}-{shell}-{case}-{}",
+                    std::process::id(),
+                    file.trim_end()
+                ));
+                let line = format!("set name {{{}}}\n", path.display());
+                paths.push(path);
+                line
+            }
+            None => line.to_owned(),
+        })
+        .collect();
+    (body, paths)
+}
+
 /// A case whose VM answer is known to differ from one shell's, kept out of
 /// the comparison until the named plan item is done. The check fails once
 /// the two agree, so the entry is removed with the fix.
@@ -105,8 +135,13 @@ pub(crate) fn check(
             let wanted = answers
                 .get(*name)
                 .unwrap_or_else(|| panic!("{group}/{shell}: no capture for {name}"));
+            let (body, scratch) = private_scratch_paths(body, group, shell, name);
             let mut vm = crate::fixture::distribution(profile);
-            let line = match vm.eval_source(&format!("{DRIVER_HEAD}{body}{DRIVER_TAIL}")) {
+            let evaluated = vm.eval_source(&format!("{DRIVER_HEAD}{body}{DRIVER_TAIL}"));
+            for path in &scratch {
+                let _ = std::fs::remove_file(path);
+            }
+            let line = match evaluated {
                 Ok(completion) if shell.starts_with("jimsh-") => {
                     let bytes = crate::fixture::bytes(&vm, &completion.result);
                     String::from_utf8(bytes).unwrap_or_else(|error| {
@@ -145,6 +180,7 @@ macro_rules! oracle_group {
     ($test:ident, $dir:literal, [$($shell:literal),+ $(,)?], $divergences:expr) => {
         #[test]
         fn $test() {
+            crate::install_surfaces();
             check(
                 $dir,
                 include_str!(concat!("../data/script_oracle/", $dir, "/cases.tcl")),

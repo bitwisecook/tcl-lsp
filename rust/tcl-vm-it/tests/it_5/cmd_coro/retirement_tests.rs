@@ -22,6 +22,7 @@ use crate::prelude::*;
 
 #[test]
 fn yieldto_retains_deleted_entered_namespace_when_its_spelling_is_recreated() {
+    crate::install_surfaces();
     for engine in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         for relay in ["yieldto target", "$relay target"] {
             let profile = tcl_dialect::DialectProfile::find(engine).unwrap();

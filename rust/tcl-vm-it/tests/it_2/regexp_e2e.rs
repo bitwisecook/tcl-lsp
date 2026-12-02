@@ -113,6 +113,7 @@ const CASES: &[(&str, &str)] = &[
 
 #[test]
 fn regexp_command_corpus() {
+    crate::install_surfaces();
     let mut failures = Vec::new();
     for (src, expected) in CASES {
         let (ok, result) = run(src);
@@ -169,6 +170,7 @@ fn run_for_version(src: &str, version: tcl_dialect::TclVersion) -> (bool, String
 /// ```
 #[test]
 fn regsub_command_evaluates_the_prefix() {
+    crate::install_surfaces();
     let cases: &[(&str, &str)] = &[
         (
             r#"regsub -command {.x.} {abcxdef} {string length}"#,
@@ -214,6 +216,7 @@ fn regsub_command_evaluates_the_prefix() {
 ///
 #[test]
 fn regsub_command_error_appends_the_c_error_info_trailer() {
+    crate::install_surfaces();
     let (ok, result) = run(r#"proc boomp args { error boom }
            catch {regsub -command {.x.} abcxdef boomp} e
            list $e $::errorInfo"#);
@@ -243,6 +246,7 @@ fn regsub_command_error_appends_the_c_error_info_trailer() {
 /// ```
 #[test]
 fn regsub_command_non_error_code_propagates_untouched() {
+    crate::install_surfaces();
     let (ok, result) = run(r#"proc q args { return -code continue }
            list [catch {regsub -command {.x.} {abcxdef} q} r] $r [info exists ::errorInfo]"#);
     assert!(ok, "script errored: {result}");
@@ -264,9 +268,10 @@ fn regsub_command_non_error_code_propagates_untouched() {
 /// ```
 #[test]
 fn regsub_command_is_a_9_0_option() {
-    use tcl_dialect::TclVersion;
     const ENUM: &str =
         "must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --";
+    use tcl_dialect::TclVersion;
+    crate::install_surfaces();
     let src = r#"regsub -command {a} abc {string toupper}"#;
     for (version, want) in [
         (
@@ -309,7 +314,6 @@ fn regsub_command_is_a_9_0_option() {
 /// pair).
 #[test]
 fn regsub_literal_empty_pattern_walks_the_releases_characters() {
-    use tcl_dialect::TclVersion;
     const OBSERVE: &str =
         "proc cps v {set r {}; foreach c [split $v {}] {lappend r [scan $c %c]}; return $r}
 set counts {}
@@ -324,6 +328,8 @@ set answer [list $counts $points]
                         {88 97 88 240 88 157 88 132 88 158 88 98}}";
     const TCL86: &str = "{2 4 4 8} {{88 88 119070} {88 97 88 88 119070 88 98}}";
     const TCL9: &str = "{1 2 3 6} {{88 119070} {88 97 88 119070 88 98}}";
+    use tcl_dialect::TclVersion;
+    crate::install_surfaces();
     for (version, want) in [
         (TclVersion::V8_4, TCL8),
         (TclVersion::V8_5, TCL8),
@@ -359,6 +365,7 @@ set answer [list $counts $points]
 #[test]
 fn z_anchor_is_a_9_1_escape() {
     use tcl_dialect::TclVersion;
+    crate::install_surfaces();
     let cases: &[(&str, &str)] = &[
         (r"regexp {a\z} xa", "1"),
         ("regexp -line {a\\z} \"a\\nb\"", "0"),
@@ -399,6 +406,7 @@ fn z_anchor_is_a_9_1_escape() {
 #[test]
 fn compile_error_prefix_follows_the_release() {
     use tcl_dialect::TclVersion;
+    crate::install_surfaces();
     let cases = [
         "regexp {(} x",
         "regexp -about {(}",

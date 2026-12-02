@@ -46,6 +46,7 @@ fn declare_jim_library(vm: &mut tcl_vm::Vm, profile: &'static tcl_dialect::Diale
 
 #[test]
 fn selected_container_models_match_native_root_and_alias_vectors() {
+    crate::install_surfaces();
     let mut failures = Vec::new();
     let mut checked = 0;
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
@@ -86,6 +87,7 @@ fn selected_container_models_match_native_root_and_alias_vectors() {
 
 #[test]
 fn dictionary_element_aliases_follow_replacements_and_values_copy_on_write() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::ingress::resolve_environment("jim").unit_profile();
     for (source, expected) in [
         (

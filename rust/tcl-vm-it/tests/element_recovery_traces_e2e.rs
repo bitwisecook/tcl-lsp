@@ -137,6 +137,7 @@ const VECTORS: &[Vector] = &[
 
 #[test]
 fn element_recovery_follows_the_selected_release() {
+    crate::install_surfaces();
     for vector in VECTORS {
         assert_eq!(
             vm_output(SCRIPT, vector.version),
@@ -149,6 +150,7 @@ fn element_recovery_follows_the_selected_release() {
 
 #[test]
 fn vectors_match_real_tclsh_when_available() {
+    crate::install_surfaces();
     for oracle in required_tclshs(&TclVersion::ALL).expect("all five pinned C Tcl oracles") {
         let vector = VECTORS
             .iter()
@@ -166,6 +168,7 @@ fn vectors_match_real_tclsh_when_available() {
 /// The release axis is a dialect fact, so a profile edit moves both engines.
 #[test]
 fn the_dialect_owns_the_release_boundary() {
+    crate::install_surfaces();
     for version in [TclVersion::V8_4, TclVersion::V8_5, TclVersion::V8_6] {
         assert!(
             !version.traces_recover_linked_array_element(),
@@ -175,4 +178,10 @@ fn the_dialect_owns_the_release_boundary() {
     for version in [TclVersion::V9_0, TclVersion::V9_1] {
         assert!(version.traces_recover_linked_array_element(), "{version:?}");
     }
+}
+
+/// Installs the shipped command surfaces; every test calls it before its
+/// first registry read, so the binary needs no test-install fallback.
+fn install_surfaces() {
+    tcl_registry::install_shipped().expect("the shipped surface set installs");
 }

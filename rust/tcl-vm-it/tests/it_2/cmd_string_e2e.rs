@@ -97,6 +97,7 @@ fn err_eq(src: &str, want: &str) {
 /// core-backed subcommands, exercised through the VM's `string` dispatcher.
 #[test]
 fn string_basics_index_range_repeat() {
+    crate::install_surfaces();
     // tclsh: string length hello -> 5 ; héllo (1 char accent) -> 5
     res_eq("string length hello", "5");
     res_eq("string length héllo", "5");
@@ -141,6 +142,7 @@ fn string_basics_index_range_repeat() {
 /// model being wrong. The literal below has no escape at all.
 #[test]
 fn compiled_string_length_uses_the_selected_runtime_character_model() {
+    crate::install_surfaces();
     let script = "string length A😀Z";
     for (version, expected) in [
         (tcl_dialect::TclVersion::V8_4, "6"),
@@ -160,6 +162,7 @@ fn compiled_string_length_uses_the_selected_runtime_character_model() {
 /// `string repeat` with a non-integer count -> canonical coercion error.
 #[test]
 fn string_repeat_bad_count() {
+    crate::install_surfaces();
     // tclsh: string repeat ab x -> expected integer but got "x"
     err_eq("string repeat ab x", "expected integer but got \"x\"");
 }
@@ -171,6 +174,7 @@ fn string_repeat_bad_count() {
 /// argument/target errors.
 #[test]
 fn append_command() {
+    crate::install_surfaces();
     // tclsh: concatenation of several values
     res_eq("set s foo; append s bar baz", "foobarbaz");
     // tclsh: appending to an unset var creates it from empty
@@ -199,6 +203,7 @@ fn append_command() {
 /// abbreviations.
 #[test]
 fn string_compare_equal_options() {
+    crate::install_surfaces();
     // tclsh: compare returns -1 / 0 / 1
     res_eq("string compare abc abd", "-1");
     res_eq("string compare abc abc", "0");
@@ -227,6 +232,7 @@ fn string_compare_equal_options() {
 /// `string compare` / `string equal` argument and option errors.
 #[test]
 fn string_compare_equal_errors() {
+    crate::install_surfaces();
     // tclsh: bad option
     err_eq(
         "string compare -bogus a b",
@@ -273,6 +279,7 @@ fn string_compare_equal_errors() {
 /// `-nocase`, escaped metacharacters, and the option/arity errors.
 #[test]
 fn string_match_command() {
+    crate::install_surfaces();
     // tclsh: glob `*` and `?`
     res_eq("string match {f*o} foo", "1");
     res_eq("string match {a?c} abc", "1");
@@ -299,6 +306,7 @@ fn string_match_command() {
 /// Original C8.6/C9.0: `string match -bogus a b` reports bad option "-bogus".
 #[test]
 fn bug_string_match_bad_option() {
+    crate::install_surfaces();
     // tclsh 8.6 + 9.0
     err_eq(
         "string match -bogus a b",
@@ -312,6 +320,7 @@ fn bug_string_match_bad_option() {
 /// `string first needle haystack ?startIndex?`.
 #[test]
 fn string_first_command() {
+    crate::install_surfaces();
     // tclsh
     res_eq("string first bc abcbc", "1");
     res_eq("string first bc abcbc 2", "3"); // resume at index 2
@@ -334,6 +343,7 @@ fn string_first_command() {
 /// `string last needle haystack ?lastIndex?`.
 #[test]
 fn string_last_command() {
+    crate::install_surfaces();
     // tclsh
     res_eq("string last bc abcbc", "3");
     res_eq("string last bc abcbc 2", "1"); // search at/before index 2
@@ -357,6 +367,7 @@ fn string_last_command() {
 /// Case conversion with the optional `?first? ?last?` range form.
 #[test]
 fn string_case_conversion() {
+    crate::install_surfaces();
     // tclsh: whole-string
     res_eq("string toupper hello", "HELLO");
     res_eq("string tolower HELLO", "hello");
@@ -381,6 +392,7 @@ fn string_case_conversion() {
 /// Case-conversion argument and index errors.
 #[test]
 fn string_case_conversion_errors() {
+    crate::install_surfaces();
     // tclsh: bad `first` / `last` index
     err_eq(
         "string toupper hello xx",
@@ -410,6 +422,7 @@ fn string_case_conversion_errors() {
 /// The `string trim` family, default and custom trim sets.
 #[test]
 fn string_trim_family() {
+    crate::install_surfaces();
     // tclsh: default whitespace trim
     res_eq("string trim {  hi  }", "hi");
     res_eq("string trimleft {  hi}", "hi");
@@ -446,6 +459,7 @@ fn string_trim_family() {
 /// `string map ?-nocase? charMap string`.
 #[test]
 fn string_map_command() {
+    crate::install_surfaces();
     // tclsh
     res_eq("string map {a A o O} banana", "bAnAnA");
     res_eq("string map {a A b B} abcab", "ABcAB");
@@ -474,6 +488,7 @@ fn string_map_command() {
 /// `string replace string first last ?newstring?`.
 #[test]
 fn string_replace_command() {
+    crate::install_surfaces();
     // tclsh
     res_eq("string replace abcde 1 3", "ae");
     res_eq("string replace abcde 1 3 XY", "aXYe");
@@ -507,6 +522,7 @@ fn string_replace_command() {
 /// (the subcommand does not exist in 8.6).
 #[test]
 fn string_insert_command() {
+    crate::install_surfaces();
     // tclsh9.0
     res_eq("string insert abc 1 XY", "aXYbc");
     res_eq("string insert abc 0 Q", "Qabc");
@@ -529,6 +545,7 @@ fn string_subcommand_dispatch() {
     const MUST: &str = "must be cat, compare, equal, first, index, insert, is, last, length, \
                         map, match, range, repeat, replace, reverse, tolower, totitle, \
                         toupper, trim, trimleft, trimright, wordend, or wordstart";
+    crate::install_surfaces();
     // tclsh: unique prefixes resolve
     res_eq("string le hello", "5"); // le -> length
     res_eq("string rev hello", "olleh"); // rev -> reverse
@@ -576,6 +593,7 @@ fn string_subcommand_dispatch() {
 /// classes cite tclsh9.0.
 #[test]
 fn string_is_class_membership() {
+    crate::install_surfaces();
     // tclsh: character classes
     res_eq("string is alnum abc123", "1");
     res_eq("string is alnum {ab c}", "0"); // space breaks alnum
@@ -634,6 +652,7 @@ fn string_is_class_membership() {
 /// (8.6 lacks `dict` and treats an over-wide `integer` as a non-member).
 #[test]
 fn string_is_tcl9_classes() {
+    crate::install_surfaces();
     // tclsh9.0: `dict` class.
     res_eq("string is dict {a 1 b 2}", "1");
     res_eq("string is dict {a 1 b}", "0"); // odd length
@@ -653,6 +672,7 @@ fn string_is_tcl9_classes() {
 #[test]
 fn string_is_double_range_errors_follow_the_runtime_release() {
     use tcl_dialect::TclVersion;
+    crate::install_surfaces();
     for (version, range_error) in [
         (TclVersion::V8_4, "0"),
         (TclVersion::V8_5, "1"),
@@ -702,6 +722,7 @@ fn string_is_double_range_errors_follow_the_runtime_release() {
 /// option abbreviation/order, and the class-name/option errors.
 #[test]
 fn string_is_strict_and_failindex() {
+    crate::install_surfaces();
     // tclsh: the empty string is a member of every char class unless -strict.
     res_eq("string is alpha {}", "1");
     res_eq("string is alpha -strict {}", "0");
@@ -731,6 +752,7 @@ fn string_is_strict_and_failindex() {
 /// (includes `dict`), so the bad/ambiguous-class messages cite tclsh9.0.
 #[test]
 fn string_is_errors() {
+    crate::install_surfaces();
     // tclsh9.0: a bad class lists the canonical classes (with `dict`).
     let (ok, msg, _) = run("string is bogus abc");
     assert!(!ok);
@@ -777,6 +799,7 @@ fn string_is_errors() {
 /// tclsh 8.6/9.0: bad option "a": must be -strict or -failindex
 #[test]
 fn bug_string_is_bad_option_with_trailing_arg() {
+    crate::install_surfaces();
     // tclsh 8.6 + 9.0
     err_eq(
         "string is alpha a b",
@@ -788,6 +811,7 @@ fn bug_string_is_bad_option_with_trailing_arg() {
 /// so C's `Tcl_GetIndexFromObj` reports it as ambiguous, not bad.
 #[test]
 fn string_is_dash_and_empty_option_words_are_ambiguous() {
+    crate::install_surfaces();
     // tclsh 8.6.16: ambiguous option "-": must be -strict or -failindex
     err_eq(
         "string is integer - 5",
@@ -806,6 +830,7 @@ fn string_is_dash_and_empty_option_words_are_ambiguous() {
 /// tclsh 8.6/9.0: 3
 #[test]
 fn bug_string_is_integer_failindex_internal_space() {
+    crate::install_surfaces();
     // tclsh 8.6 + 9.0
     res_eq("string is integer -failindex fi {12 x}; set fi", "3");
 }
@@ -815,6 +840,7 @@ fn bug_string_is_integer_failindex_internal_space() {
 /// `format` integer conversions with flags, width, precision, and `*`.
 #[test]
 fn format_integer_conversions() {
+    crate::install_surfaces();
     // tclsh
     res_eq("format %d 42", "42");
     res_eq("format %5d 42", "   42");
@@ -864,6 +890,7 @@ fn format_integer_conversions() {
 /// These vectors are from tclsh9.0.4; Tcl 8.x rejects the modifier itself.
 #[test]
 fn format_i_family_modifiers_issue_2163() {
+    crate::install_surfaces();
     res_eq("format %Id 5000000000", "705032704");
     res_eq("format %I32d 5000000000", "705032704");
     res_eq("format %I64d 5000000000", "5000000000");
@@ -927,6 +954,7 @@ fn format_i_family_modifiers_issue_2163() {
 
 #[test]
 fn format_i_family_modifiers_rejected_before_tcl9_issue_2163() {
+    crate::install_surfaces();
     for version in [
         tcl_dialect::TclVersion::V8_4,
         tcl_dialect::TclVersion::V8_5,
@@ -989,6 +1017,7 @@ fn format_i_family_modifiers_rejected_before_tcl9_issue_2163() {
 /// the same shared formatter path.
 #[test]
 fn format_modified_percent_issue_2203() {
+    crate::install_surfaces();
     for format in ["%I%", "%I32%", "%I64%", "%5%", "%l%"] {
         err_eq(
             &format!("format {format}"),
@@ -1031,6 +1060,7 @@ fn format_modified_percent_issue_2203() {
 /// do not add a sign. These exact results are from tclsh9.0.4.
 #[test]
 fn format_pointer_precision_and_flags() {
+    crate::install_surfaces();
     res_eq("format %.4p 42", "0x002a");
     res_eq("format %08.4p 42", "  0x002a");
     res_eq("format %.0p 0", "0x0");
@@ -1043,6 +1073,7 @@ fn format_pointer_precision_and_flags() {
 /// sign; unbounded `ll` conversions retain their existing signed behaviour.
 #[test]
 fn format_fixed_unsigned_ignores_sign_flags_issue_2223() {
+    crate::install_surfaces();
     for version in [tcl_dialect::TclVersion::V8_6, tcl_dialect::TclVersion::V9_0] {
         for (value, expected) in [
             ("0", "0 0 0 0 0 0 0 0 0 0"),
@@ -1091,6 +1122,7 @@ fn format_fixed_unsigned_ignores_sign_flags_issue_2223() {
 /// the unbounded `%ll`/`%L` path below.
 #[test]
 fn format_fixed_width_bignums_issue_2163() {
+    crate::install_surfaces();
     res_eq("format %I64u 18446744073709551615", "18446744073709551615");
     res_eq("format %I64d 18446744073709551615", "-1");
     res_eq("format %I64d 18446744073709551616", "0");
@@ -1162,6 +1194,7 @@ const TCL9: &[tcl_dialect::TclVersion] =
 /// agree on all of them.
 #[test]
 fn format_pointer_width_modifiers_are_lp64_issue_2163() {
+    crate::install_surfaces();
     results_for_versions(
         TCL9,
         &[
@@ -1252,6 +1285,7 @@ fn format_pointer_width_modifiers_are_lp64_issue_2163() {
 /// and 9.1.0 on an LP64 host.
 #[test]
 fn format_pointer_conversion_keeps_the_lp64_width_issue_2163() {
+    crate::install_surfaces();
     results_for_versions(
         TCL9,
         &[
@@ -1290,6 +1324,7 @@ fn format_pointer_conversion_keeps_the_lp64_width_issue_2163() {
 /// 8.6.18 on an LP64 host.
 #[test]
 fn format_pre_tcl9_long_width_and_unknown_modifiers_issue_2163() {
+    crate::install_surfaces();
     results_for_versions(
         TCL8,
         &[
@@ -1399,6 +1434,7 @@ fn format_pre_tcl9_long_width_and_unknown_modifiers_issue_2163() {
 /// `tclsh9.0.4` and its upstream `tests/format.test` 17.5/17.6.
 #[test]
 fn format_bignum_conversions_issue_2162() {
+    crate::install_surfaces();
     res_eq("format %lld 18446744073709551616", "18446744073709551616");
     res_eq("format %Lx 18446744073709551616", "10000000000000000");
     res_eq(
@@ -1468,6 +1504,7 @@ fn format_bignum_conversions_issue_2162() {
 /// diagnostic is from `tclsh8.4.20`'s upstream `tests/format.test` surface.
 #[test]
 fn format_bignum_modifier_is_rejected_in_tcl84_issue_2162() {
+    crate::install_surfaces();
     let (ok, result, _) = run_for_version("format %lld 42", tcl_dialect::TclVersion::V8_4);
     assert!(!ok, "format %lld unexpectedly succeeded on Tcl 8.4");
     assert_eq!(result, "bad field specifier \"l\"");
@@ -1485,6 +1522,7 @@ fn format_bignum_modifier_is_rejected_in_tcl84_issue_2162() {
 /// `format` string and character conversions.
 #[test]
 fn format_string_char_conversions() {
+    crate::install_surfaces();
     // tclsh
     res_eq("format %s hello", "hello");
     res_eq("format %.3s hello", "hel"); // precision truncates
@@ -1502,6 +1540,7 @@ fn format_string_char_conversions() {
 /// `bug_format_g_exponential_range`.)
 #[test]
 fn format_float_conversions() {
+    crate::install_surfaces();
     // tclsh
     res_eq("format %f 3.14159", "3.141590");
     res_eq("format %.2f 3.14159", "3.14");
@@ -1520,6 +1559,7 @@ fn format_float_conversions() {
 /// uppercase the non-finite spelling. These exact results are from tclsh9.0.4.
 #[test]
 fn format_float_nonfinite_alternate_and_uppercase() {
+    crate::install_surfaces();
     res_eq("format %#.0f Inf", "inf");
     res_eq("format %#.0e -Inf", "-inf");
     res_eq("format %#.0g Inf", "inf");
@@ -1535,6 +1575,7 @@ fn format_float_nonfinite_alternate_and_uppercase() {
 /// positional/mixing cases are VM bugs — see `bug_format_*`.)
 #[test]
 fn format_errors() {
+    crate::install_surfaces();
     // tclsh
     err_eq(
         "format %d",
@@ -1565,6 +1606,7 @@ fn format_errors() {
 /// tclsh 8.6/9.0: 0b101
 #[test]
 fn bug_format_hash_binary_prefix() {
+    crate::install_surfaces();
     // tclsh 8.6 + 9.0
     res_eq("format %#b 5", "0b101");
 }
@@ -1574,6 +1616,7 @@ fn bug_format_hash_binary_prefix() {
 /// tclsh 9.0:  0o10
 #[test]
 fn bug_format_hash_octal_prefix_tcl9() {
+    crate::install_surfaces();
     // tclsh9.0
     res_eq("format %#o 8", "0o10");
 }
@@ -1583,6 +1626,7 @@ fn bug_format_hash_octal_prefix_tcl9() {
 /// tclsh 9.0:  0d42
 #[test]
 fn bug_format_hash_decimal_prefix_tcl9() {
+    crate::install_surfaces();
     // tclsh9.0
     res_eq("format %#d 42", "0d42");
 }
@@ -1593,6 +1637,7 @@ fn bug_format_hash_decimal_prefix_tcl9() {
 /// tclsh 8.6/9.0: 00003.14
 #[test]
 fn bug_format_zero_flag_on_float() {
+    crate::install_surfaces();
     // tclsh 8.6 + 9.0
     res_eq("format %08.2f 3.14", "00003.14");
     res_eq("format %+08.2f 3.14", "+0003.14");
@@ -1603,6 +1648,7 @@ fn bug_format_zero_flag_on_float() {
 /// tclsh 8.6/9.0: 1.234568e+04
 #[test]
 fn bug_format_exponent_format() {
+    crate::install_surfaces();
     // tclsh 8.6 + 9.0
     res_eq("format %e 12345.678", "1.234568e+04");
     res_eq("format %.2e 12345.678", "1.23e+04");
@@ -1615,6 +1661,7 @@ fn bug_format_exponent_format() {
 /// tclsh 8.6/9.0: 1.23457e+06           |   1e-05
 #[test]
 fn bug_format_g_exponential_range() {
+    crate::install_surfaces();
     // tclsh 8.6 + 9.0
     res_eq("format %g 1234567.0", "1.23457e+06");
     res_eq("format %g 0.00001", "1e-05");
@@ -1625,6 +1672,7 @@ fn bug_format_g_exponential_range() {
 /// tclsh 8.6/9.0: a b a
 #[test]
 fn bug_format_positional_specifiers() {
+    crate::install_surfaces();
     // tclsh 8.6 + 9.0
     res_eq("format {%1$s %2$s %1$s} a b", "a b a");
     res_eq("format {%2$d-%1$d} 10 20", "20-10");
@@ -1636,6 +1684,7 @@ fn bug_format_positional_specifiers() {
 /// `n+1`); and a format must not *mix* positional and sequential specifiers.
 #[test]
 fn format_positional_mode_star_and_mixing() {
+    crate::install_surfaces();
     // A lone positional spec selects its argument, leaving extras unused.
     res_eq("format {%2$d} 10 20", "20");
     // The same argument can be reused without advancing a cursor.
@@ -1663,6 +1712,7 @@ fn format_positional_mode_star_and_mixing() {
 /// tclsh 8.6/9.0: (error) not enough arguments for all format specifiers
 #[test]
 fn bug_format_trailing_incomplete_specifier() {
+    crate::install_surfaces();
     // tclsh 8.6 + 9.0
     err_eq(
         "format %5",
@@ -1677,6 +1727,7 @@ fn bug_format_trailing_incomplete_specifier() {
 /// end to end.
 #[test]
 fn string_format_through_puts() {
+    crate::install_surfaces();
     // tclsh
     assert_eq!(run("puts [string toupper hello]").2, "HELLO\n");
     assert_eq!(run("puts [string is integer 42]").2, "1\n");

@@ -882,6 +882,7 @@ const VECTORS: &[Vector] = &[
 /// exactly (tclsh9.0.3-verified).
 #[test]
 fn step_traces_observe_inlined_commands_too() {
+    crate::install_surfaces();
     let out = vm_output(
         "proc st args { puts \"S:[join $args |]\" }\n\
          proc stepped2 {} { helperp }\n\
@@ -901,6 +902,7 @@ fn step_traces_observe_inlined_commands_too() {
 
 #[test]
 fn vm_matches_the_pinned_trace_vectors() {
+    crate::install_surfaces();
     for version in [TclVersion::V8_6, TclVersion::V9_0] {
         for vector in VECTORS {
             assert_eq!(
@@ -915,6 +917,7 @@ fn vm_matches_the_pinned_trace_vectors() {
 
 #[test]
 fn replacement_retires_a_generation_moved_by_its_delete_trace() {
+    crate::install_surfaces();
     // `proc p` replaces the old command, but its delete callback moves that
     // old generation to q. Publication re-reserves p for the new generation
     // only after the moved old one is retired. Exact Tcl 9.0.4 oracle.
@@ -950,6 +953,7 @@ impl NativeCommand for NativeTarget {
 /// before the generic name is re-resolved.
 #[test]
 fn native_invoke_uses_the_post_enter_trace_owner_snapshot() {
+    crate::install_surfaces();
     let profile = tcl_registry::model::resolve_environment("tcl9.0").unit_profile();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(profile, Box::new(std::io::sink()));
     vm.set_compiler(Box::new(BytecodeCompileService::for_profile(profile)));
@@ -989,6 +993,7 @@ fn native_invoke_uses_the_post_enter_trace_owner_snapshot() {
 /// The table itself is pinned to C Tcl (8.6 and 9.0 agree on every shape).
 #[test]
 fn vectors_match_real_tclsh() {
+    crate::install_surfaces();
     let oracles = required_tclshs(&[TclVersion::V8_6, TclVersion::V9_0])
         .expect("both pinned command-trace engines");
     for oracle in oracles {
@@ -1008,6 +1013,7 @@ fn vectors_match_real_tclsh() {
 fn command_trace_rename_and_retirement_match_all_five_native_engines() {
     const SOURCE: &str = "set log {}\nproc cb {old new op} {lappend ::log [list $old $new $op]}\nproc p {} {return OLD}\ntrace add command p {rename delete} cb\nrename p moved\nrename moved {}\nputs $log\n";
     const EXPECTED: &str = "{::p ::moved rename} {::moved {} delete}";
+    crate::install_surfaces();
     for oracle in required_tclshs(&TclVersion::ALL).expect("all five pinned command-trace engines")
     {
         assert_eq!(
@@ -1027,10 +1033,17 @@ fn command_trace_rename_and_retirement_match_all_five_native_engines() {
 
 #[test]
 fn jim_command_traces_are_explicitly_unsupported() {
+    crate::install_surfaces();
     let oracle = require_jimsh().expect("pinned Jim command-trace surface");
     assert!(!oracle.supports(JimCapability::CommandTrace));
     let source = "puts [catch {trace add command p delete list} message]\nputs $message\n";
     let expected = "1\ninvalid command name \"trace\"";
     assert_eq!(common::oracle_output(&oracle.path, source), expected);
     assert_eq!(common::vm_output(source, "jim"), expected);
+}
+
+/// Installs the shipped command surfaces; every test calls it before its
+/// first registry read, so the binary needs no test-install fallback.
+fn install_surfaces() {
+    tcl_registry::install_shipped().expect("the shipped surface set installs");
 }

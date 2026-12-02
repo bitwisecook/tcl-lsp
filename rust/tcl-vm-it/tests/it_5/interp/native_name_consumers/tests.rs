@@ -22,6 +22,7 @@ use crate::prelude::*;
 
 #[test]
 fn original_jim_namespace_eval_uses_its_actual_holder_without_c_tree_registration() {
+    crate::install_surfaces();
     // Jim_EvalNamespace evaluates each body in a new call frame, so only a
     // global outlives the first evaluation.
     let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile("jim"));

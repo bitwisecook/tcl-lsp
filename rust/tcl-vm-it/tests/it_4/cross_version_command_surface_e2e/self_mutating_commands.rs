@@ -130,6 +130,7 @@ puts $log
 
 #[test]
 fn active_coroutine_and_execution_trace_follow_self_hide() {
+    crate::install_surfaces();
     for profile in [
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
@@ -175,6 +176,7 @@ fn active_coroutine_and_execution_trace_follow_self_hide() {
 
 #[test]
 fn self_hide_vectors_match_real_tcl_when_available() {
+    crate::install_surfaces();
     for (env, names) in [
         ("TCLSH86", &["tclsh8.6", "tclsh"][..]),
         ("TCLSH90", &["tclsh9.0"][..]),
@@ -221,6 +223,7 @@ fn self_hide_vectors_match_real_tcl_when_available() {
 /// and the callback-created replacement remains authoritative.
 #[test]
 fn deleted_hidden_enter_trace_matches_real_tclsh() {
+    crate::install_surfaces();
     let src = concat!(
         "proc p {} {return hidden}\n",
         "proc replace args {\n",

@@ -123,6 +123,7 @@ fn slot_names(asm: &tcl_bytecode::FunctionAsm) -> Vec<String> {
 
 #[test]
 fn catch_and_info_exists_allocate_c_slots_in_every_position() {
+    crate::install_surfaces();
     for profile in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         for case in CASES {
             let asm = compiled_body(profile, case);
@@ -140,6 +141,7 @@ fn catch_and_info_exists_allocate_c_slots_in_every_position() {
 
 #[test]
 fn tcl_8_4_allocates_catch_slots_but_not_info_exists_slots() {
+    crate::install_surfaces();
     for case in CASES {
         let asm = compiled_body("tcl8.4", case);
         let expected = case.slots_8_4.unwrap_or(case.slots);

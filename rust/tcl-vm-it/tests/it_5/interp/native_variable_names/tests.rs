@@ -95,6 +95,7 @@ fn jim_trace_setup_observation(source: &[u8], expected: &[u8]) {
 
 #[test]
 fn active_read_unset_matches_five_original_source_controls() {
+    crate::install_surfaces();
     // Native proof: naming.variable.unset-active-read-callback-retirement
     // docs/design/analysis/name-resolution-proofs/variable-unset-active-read-callback-retirement.md
     for (engine, expected) in [
@@ -146,6 +147,7 @@ fn active_read_unset_matches_five_original_source_controls() {
 
 #[test]
 fn active_read_unset_preserves_jim_unsupported_setup() {
+    crate::install_surfaces();
     // Native proof: naming.variable.unset-active-read-callback-retirement
     // docs/design/analysis/name-resolution-proofs/variable-unset-active-read-callback-retirement.md
     jim_trace_setup_observation(
@@ -160,6 +162,7 @@ fn active_read_unset_preserves_jim_unsupported_setup() {
 
 #[test]
 fn recreated_element_read_trace_matches_five_original_source_controls() {
+    crate::install_surfaces();
     // Native proof: naming.variable.recreated-element-independent-read-trace
     // docs/design/analysis/name-resolution-proofs/variable-recreated-element-independent-read-trace.md
     for (engine, expected) in [
@@ -211,6 +214,7 @@ fn recreated_element_read_trace_matches_five_original_source_controls() {
 
 #[test]
 fn recreated_element_trace_preserves_jim_unsupported_setup() {
+    crate::install_surfaces();
     // Native proof: naming.variable.recreated-element-independent-read-trace
     // docs/design/analysis/name-resolution-proofs/variable-recreated-element-independent-read-trace.md
     jim_trace_setup_observation(
@@ -225,6 +229,7 @@ fn recreated_element_trace_preserves_jim_unsupported_setup() {
 
 #[test]
 fn list_assignment_arity_matches_five_original_source_controls() {
+    crate::install_surfaces();
     // Native proof: naming.list.original-lassign-target-arity
     // docs/design/analysis/name-resolution-proofs/list-original-lassign-target-arity.md
     // Literal, dynamic and proc source entry are observations, not admission proofs.
@@ -277,6 +282,7 @@ fn list_assignment_arity_matches_five_original_source_controls() {
 
 #[test]
 fn list_assignment_arity_matches_current_jim_original_source_controls() {
+    crate::install_surfaces();
     // Native proof: naming.list.original-lassign-target-arity
     // docs/design/analysis/name-resolution-proofs/list-original-lassign-target-arity.md
     trace_source_observation(
@@ -292,6 +298,7 @@ fn list_assignment_arity_matches_current_jim_original_source_controls() {
 
 #[test]
 fn variable_read_diagnostics_match_five_original_source_controls() {
+    crate::install_surfaces();
     // Native proof: naming.variable.original-read-diagnostic-input
     // docs/design/analysis/name-resolution-proofs/variable-original-read-diagnostic-input.md
     // These source-entry outcomes grant no private layout or compiler admission.
@@ -344,6 +351,7 @@ fn variable_read_diagnostics_match_five_original_source_controls() {
 
 #[test]
 fn variable_read_input_preserves_current_jim_dictionary_results() {
+    crate::install_surfaces();
     // Native proof: naming.variable.original-read-diagnostic-input
     // docs/design/analysis/name-resolution-proofs/variable-original-read-diagnostic-input.md
     // Jim's array-valued root reads succeed; its scalar element reads fail.
@@ -360,6 +368,7 @@ fn variable_read_input_preserves_current_jim_dictionary_results() {
 
 #[test]
 fn array_root_write_diagnostics_match_five_original_source_controls() {
+    crate::install_surfaces();
     // Native proof: naming.variable.original-array-root-write-diagnostic
     // docs/design/analysis/name-resolution-proofs/variable-original-array-root-write-diagnostic.md
     // Full source output is compared; no private receiver or compiler admission is inferred.
@@ -412,6 +421,7 @@ fn array_root_write_diagnostics_match_five_original_source_controls() {
 
 #[test]
 fn array_root_write_preserves_current_jim_dictionary_replacement() {
+    crate::install_surfaces();
     // Native proof: naming.variable.original-array-root-write-diagnostic
     // docs/design/analysis/name-resolution-proofs/variable-original-array-root-write-diagnostic.md
     // Jim replaces its dictionary-valued root with the scalar result.
@@ -436,6 +446,7 @@ fn original_unset_execution_matches_85_native_completion_windows() {
             .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
             .collect()
     }
+    crate::install_surfaces();
     let mut compared = 0;
     for row in
         include_str!("../../../../../tcl-registry/tests/data/native_unset_compilation/windows.tsv")
@@ -486,6 +497,7 @@ fn original_unset_options_match_66_native_results() {
             .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
             .collect()
     }
+    crate::install_surfaces();
     let mut compared = 0;
     for (engine, rows) in [
         (
@@ -563,6 +575,7 @@ fn original_unset_traces_and_operand_order_match_36_native_results() {
             .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
             .collect()
     }
+    crate::install_surfaces();
     let mut compared = 0;
     for (engine, rows) in [
         (
@@ -640,6 +653,7 @@ fn generic_namespace_declarations_match_all_25_native_execution_results() {
             Ok(())
         }
     }
+    crate::install_surfaces();
     let source =
         include_str!("../../../../../tcl-vm/tests/data/native_namespace_handler_order/source.tcl");
     for (engine, expected) in [

@@ -21,6 +21,7 @@ mod semantic_identity_tests {
 
     #[test]
     fn command_refs_survive_rename_and_split_on_recreation() {
+        crate::install_surfaces();
         let mut vm = tcl_vm::test_support::native_vm();
         vm.set_compiler(Box::new(
             tcl_codegen::compile_service::BytecodeCompileService::default(),

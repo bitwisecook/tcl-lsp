@@ -96,6 +96,7 @@ fn overflows(scripts: &[&str]) {
 #[test]
 fn lrepeat_count_and_arity_follow_the_release() {
     use tcl_dialect::TclVersion::{V8_5, V8_6, V9_0, V9_1};
+    crate::install_surfaces();
     for version in [V8_5, V8_6, V9_0, V9_1] {
         let empty = "0 {} {}";
         let (zero, bare) = if version == V8_5 {
@@ -121,6 +122,7 @@ fn lrepeat_count_and_arity_follow_the_release() {
 
 #[test]
 fn recursion_limits_read_through_the_shared_integer_read() {
+    crate::install_surfaces();
     overflows(&[
         "interp recursionlimit {} 99999999999999999999",
         "interp recursionlimit {} 9223372036854775808",
@@ -153,6 +155,7 @@ fn recursion_limits_read_through_the_shared_integer_read() {
 /// value out of range is `BADVALUE`.
 #[test]
 fn interp_limit_values_read_through_the_shared_integer_read() {
+    crate::install_surfaces();
     overflows(&[
         "interp create c; interp limit c commands -value 99999999999999999999",
         "interp create c; interp limit c commands -granularity 4294967296",
@@ -174,6 +177,7 @@ fn interp_limit_values_read_through_the_shared_integer_read() {
 /// beyond-wide count is the overflow and a non-integer `TCL VALUE NUMBER`.
 #[test]
 fn shared_cores_report_c_integer_read_failures() {
+    crate::install_surfaces();
     overflows(&[
         "string repeat x 99999999999999999999",
         "lrepeat 99999999999999999999 a",
@@ -241,6 +245,7 @@ fn shared_cores_report_c_integer_read_failures() {
 /// `TCL VALUE INDEX` (tclsh 9.0.4/9.1.0).
 #[test]
 fn index_reads_carry_their_codes() {
+    crate::install_surfaces();
     expect(&[
         (
             "string index abc abc",
@@ -270,6 +275,7 @@ fn index_reads_carry_their_codes() {
 /// 8.6.18/9.0.4/9.1.0).
 #[test]
 fn ensemble_options_keep_their_error_codes() {
+    crate::install_surfaces();
     expect(&[
         (
             "namespace ensemble create -command ::q -map {} -prefixes {yes }",
@@ -298,6 +304,7 @@ fn ensemble_options_keep_their_error_codes() {
 /// counts as C 9.0's `ClockParseFmtScnArgs`/`ClockAddObjCmd` do.
 #[test]
 fn clock_reads_follow_clock_parse_fmt_scn_args() {
+    crate::install_surfaces();
     expect(&[
         (
             "clock format 99999999999999999999 -gmt 1",
@@ -345,6 +352,7 @@ fn clock_reads_follow_clock_parse_fmt_scn_args() {
 /// read, the shared cores' and `incr`'s alike.
 #[test]
 fn a_held_double_is_tcl_value_integer() {
+    crate::install_surfaces();
     for (script, word) in [
         ("string repeat x [expr {1.5}]", "1.5"),
         ("lrepeat [expr {1.5}] a", "1.5"),
@@ -372,6 +380,7 @@ fn a_held_double_is_tcl_value_integer() {
 /// `regexp`/`regsub` refusals carry C 9.0's codes through the shared core.
 #[test]
 fn regexp_refusals_carry_their_codes() {
+    crate::install_surfaces();
     let bad_index = |word: &str| {
         format!(
             "1 {{bad index \"{word}\": must be integer?[+-]integer? or end?[+-]integer?}} \
@@ -397,6 +406,7 @@ fn regexp_refusals_carry_their_codes() {
 /// `lseq` reads its words as numbers with C 9.0's codes, never as expressions.
 #[test]
 fn lseq_words_read_as_numbers_with_c_codes() {
+    crate::install_surfaces();
     overflows(&[
         "lseq 99999999999999999999",
         "lseq 0 count 99999999999999999999",
@@ -424,6 +434,7 @@ fn lseq_words_read_as_numbers_with_c_codes() {
 /// `return -level`/`-code` are merged last-wins, then read as C `int`s.
 #[test]
 fn return_level_and_code_words_are_validated_once_merged() {
+    crate::install_surfaces();
     for word in [
         "99999999999999999999",
         "4294967295",
@@ -478,6 +489,7 @@ fn return_level_and_code_words_are_validated_once_merged() {
 /// owner, compiled `upvar` included.
 #[test]
 fn level_words_resolve_as_tcl_obj_get_frame_does() {
+    crate::install_surfaces();
     let bad = |word: &str| format!("1 {{bad level \"{word}\"}} {{TCL LOOKUP LEVEL {word}}}");
     expect(&[
         (
@@ -509,6 +521,7 @@ fn level_words_resolve_as_tcl_obj_get_frame_does() {
 /// `TCL LOOKUP INDEX argument`.
 #[test]
 fn after_delays_read_wide_with_their_code() {
+    crate::install_surfaces();
     for word in ["99999999999999999999", "abc", "1.5"] {
         assert_eq!(
             caught(&format!("after {word} {{}}")),
@@ -532,6 +545,7 @@ fn after_delays_read_wide_with_their_code() {
 /// interpreted and compiled.
 #[test]
 fn dict_path_misses_are_tcl_lookup_dict() {
+    crate::install_surfaces();
     let miss = |key: &str| {
         format!("1 {{key \"{key}\" not known in dictionary}} {{TCL LOOKUP DICT {key}}}")
     };
@@ -550,6 +564,7 @@ fn dict_path_misses_are_tcl_lookup_dict() {
 /// `r+`, `w+`, `a+` and `RDWR` channels both read and write one offset.
 #[test]
 fn read_write_channels_read_and_write() {
+    crate::install_surfaces();
     let path = std::env::temp_dir().join(format!("tclvm_chan_rw_{}.txt", std::process::id()));
     let p = path.display();
     let cases: &[(&str, &str, &str)] = &[
@@ -594,6 +609,7 @@ fn read_write_channels_read_and_write() {
 #[test]
 fn index_steps_and_clock_units_follow_the_release() {
     use tcl_dialect::TclVersion::{V8_5, V8_6, V9_0, V9_1};
+    crate::install_surfaces();
     let unit_miss = |word: &str| {
         format!(
             "1 {{unknown unit \"{word}\", must be  years, months, weeks, days, hours, minutes or seconds}} \
@@ -640,6 +656,7 @@ fn index_steps_and_clock_units_follow_the_release() {
 #[test]
 fn a_compiled_upvar_level_that_does_not_exist_fails_as_the_release_does() {
     use tcl_dialect::TclVersion::{V8_5, V8_6, V9_0, V9_1};
+    crate::install_surfaces();
     let bad = |word: &str, code: &str| format!("1 {{bad level \"{word}\"}} {code}");
     let lookup = |word: &str| bad(word, &format!("{{TCL LOOKUP LEVEL {word}}}"));
     let wrong = "1 {wrong # args: should be \"upvar ?level? otherVar localVar ?otherVar localVar ...?\"} NONE";

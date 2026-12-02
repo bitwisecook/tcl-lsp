@@ -93,6 +93,7 @@ const CONTROLS: &[OriginalControl] = &[
 
 #[test]
 fn original_child_alias_publication_matches_all_36_native_public_windows() {
+    crate::install_surfaces();
     // naming.alias.original-child-publication-and-inventory
     // docs/design/analysis/name-resolution-proofs/alias-original-child-publication-and-inventory.md
     // Replay each complete original source without altering counted input.

@@ -77,6 +77,7 @@ impl NativeCommand for RelativeHostProcDefiner {
 
 #[test]
 fn invoke_command_is_callable_without_a_driver_script() {
+    crate::install_surfaces();
     let mut vm = vm();
     let result = vm.invoke_command("string", &[Value::string("length"), Value::string("abcde")]);
     assert!(result.code.is_ok());
@@ -85,6 +86,7 @@ fn invoke_command_is_callable_without_a_driver_script() {
 
 #[test]
 fn invoke_command_catch_applies_a_fatal_tail_after_its_complete_prefix() {
+    crate::install_surfaces();
     let mut vm = vm();
     vm.set_var("side", Value::int(0)).expect("side is settable");
 
@@ -129,6 +131,7 @@ fn invoke_command_catch_applies_a_fatal_tail_after_its_complete_prefix() {
 
 #[test]
 fn a_compiled_handle_runs_repeatedly_without_recompiling() {
+    crate::install_surfaces();
     let mut vm = vm();
     let handle = vm
         .compile_function("set n [expr {$n + 1}]")
@@ -143,6 +146,7 @@ fn a_compiled_handle_runs_repeatedly_without_recompiling() {
 
 #[test]
 fn host_defined_procedure_compiles_parameters_as_proc_locals() {
+    crate::install_surfaces();
     let mut vm = vm();
     vm.define_procedure(
         "join",
@@ -157,6 +161,7 @@ fn host_defined_procedure_compiles_parameters_as_proc_locals() {
 
 #[test]
 fn host_defined_procedure_uses_canonical_command_and_namespace_keys() {
+    crate::install_surfaces();
     let mut vm = vm();
     vm.eval_source("namespace eval outer {}; namespace eval : {}")
         .expect("namespace setup compiles");
@@ -185,6 +190,7 @@ fn host_defined_procedure_uses_canonical_command_and_namespace_keys() {
 
 #[test]
 fn raw_function_execution_is_fallback_only_and_cannot_bypass_module_profile() {
+    crate::install_surfaces();
     let v85 = tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile();
     let service = BytecodeCompileService::for_profile(v85);
     let named = service
@@ -219,6 +225,7 @@ fn raw_function_execution_is_fallback_only_and_cannot_bypass_module_profile() {
 
 #[test]
 fn an_embedder_command_carries_its_own_state() {
+    crate::install_surfaces();
     let mut vm = vm();
     let recorder = Rc::new(Recorder {
         calls: RefCell::new(Vec::new()),
@@ -240,6 +247,7 @@ fn an_embedder_command_carries_its_own_state() {
 
 #[test]
 fn native_mathfunc_identity_survives_rename_and_hide_expose_across_profiles() {
+    crate::install_surfaces();
     let mut vm = vm();
     let recorder = Rc::new(Recorder {
         calls: RefCell::new(Vec::new()),
@@ -270,6 +278,7 @@ fn native_mathfunc_identity_survives_rename_and_hide_expose_across_profiles() {
 
 #[test]
 fn embedder_can_remove_a_builtin_hidden_by_the_current_release() {
+    crate::install_surfaces();
     let mut vm = vm_of("tcl8.4");
     assert!(
         !vm.invoke_command("lassign", &[]).code.is_ok(),
@@ -303,6 +312,7 @@ const DISPATCHING_LOOP: &str =
 
 #[test]
 fn the_command_limit_is_enforced() {
+    crate::install_surfaces();
     let mut vm = vm();
     vm.set_command_limit(Some(50));
     let handle = vm
@@ -327,6 +337,7 @@ fn the_command_limit_is_enforced() {
 /// 8.6.18 and 9.0.4).
 #[test]
 fn an_inlined_loop_is_charged_per_command() {
+    crate::install_surfaces();
     let mut vm = vm();
     vm.set_command_limit(Some(1));
     let handle = vm
@@ -342,6 +353,7 @@ fn an_inlined_loop_is_charged_per_command() {
 
 #[test]
 fn the_command_counter_refills_per_invocation() {
+    crate::install_surfaces();
     let mut vm = vm();
     // Enough for ten dispatching iterations, nowhere near the hundred thousand
     // the loop would run unbudgeted: without the refill the second invocation
@@ -362,6 +374,7 @@ fn the_command_counter_refills_per_invocation() {
 
 #[test]
 fn an_unlimited_vm_still_counts_commands() {
+    crate::install_surfaces();
     let mut vm = vm();
     assert_eq!(vm.command_limit(), None);
     let handle = vm
@@ -379,6 +392,7 @@ fn an_unlimited_vm_still_counts_commands() {
 
 #[test]
 fn retain_commands_reduces_the_table_to_a_whitelist() {
+    crate::install_surfaces();
     let mut vm = vm();
     let before = vm.command_names().expect("Unicode command names").len();
     let allowed = ["set", "expr", "if", "string", "list", "lindex", "return"];
@@ -424,6 +438,7 @@ fn run(vm: &mut Vm, script: &str) -> String {
 
 #[test]
 fn a_package_the_host_provides_satisfies_a_require() {
+    crate::install_surfaces();
     let mut vm = vm();
     assert_eq!(
         run(&mut vm, "package require hostpkg"),
@@ -447,6 +462,7 @@ fn a_package_the_host_provides_satisfies_a_require() {
 
 #[test]
 fn a_package_the_host_provides_is_refused_as_package_provide_refuses_it() {
+    crate::install_surfaces();
     let mut vm = vm();
     vm.package_provide("hostpkg", "1.0")
         .expect("a version is provided");
@@ -496,6 +512,7 @@ fn a_package_the_host_provides_is_refused_as_package_provide_refuses_it() {
 
 #[test]
 fn info_loaded_lists_the_libraries_a_host_recorded() {
+    crate::install_surfaces();
     let mut vm = vm();
     assert_eq!(run(&mut vm, "info loaded"), "", "nothing is loaded");
     assert_eq!(run(&mut vm, "info loaded {}"), "");
@@ -552,6 +569,7 @@ fn failed(result: Result<Value, tcl_vm::TclError>) -> String {
 
 #[test]
 fn a_variable_is_read_written_and_unset_as_set_and_unset_do() {
+    crate::install_surfaces();
     let mut vm = vm();
     vm.write_variable("x", Value::string("1"))
         .expect("a scalar is set");
@@ -611,6 +629,7 @@ fn a_variable_is_read_written_and_unset_as_set_and_unset_do() {
 
 #[test]
 fn the_variable_forms_fire_the_traces_a_script_would() {
+    crate::install_surfaces();
     let mut vm = vm();
     assert_eq!(
         run(
@@ -643,6 +662,7 @@ impl NativeCommand for VariableTraceHostRefusal {
 
 #[test]
 fn variable_embedding_returns_original_trace_host_cause_and_preserves_prior_effects() {
+    crate::install_surfaces();
     // Software contract: naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     for version in tcl_dialect::TclVersion::ALL {
@@ -692,6 +712,7 @@ fn variable_embedding_returns_original_trace_host_cause_and_preserves_prior_effe
 
 #[test]
 fn embedding_entry_refuses_an_earlier_original_cause_before_new_variable_or_package_effects() {
+    crate::install_surfaces();
     // Software contract: naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     let original = tcl_syntax::raw_string::NativeValueAccessRefusal::CommandProtocolUnavailable(
@@ -730,6 +751,7 @@ fn failure(message: &str, options: Value) -> Completion<Value> {
 
 #[test]
 fn an_error_a_host_took_as_its_own_leaves_error_code_and_error_info() {
+    crate::install_surfaces();
     // Software metadata contract: naming.diagnostics.original-error-code-metadata-not-message
     // docs/design/analysis/name-resolution-proofs/diagnostics-original-error-code-metadata-not-message.md
     let mut vm = vm();
@@ -775,6 +797,7 @@ fn an_error_a_host_took_as_its_own_leaves_error_code_and_error_info() {
 
 #[test]
 fn a_completion_that_is_not_an_error_publishes_nothing() {
+    crate::install_surfaces();
     let mut vm = vm();
     for code in [Code::Ok, Code::Return, Code::Break, Code::Continue] {
         vm.publish_caught_error(&Completion::new(code, Value::string("x"), Value::empty()))
@@ -786,6 +809,7 @@ fn a_completion_that_is_not_an_error_publishes_nothing() {
 
 #[test]
 fn confined_stores_keep_a_taken_error_out_of_the_globals() {
+    crate::install_surfaces();
     let mut vm = vm();
     vm.set_stores_confined(true);
     vm.publish_caught_error(&failure("boom", Value::empty()))
@@ -800,6 +824,7 @@ fn confined_stores_keep_a_taken_error_out_of_the_globals() {
 
 #[test]
 fn caught_guest_publication_preserves_opaque_message_info_and_explicit_code_bytes() {
+    crate::install_surfaces();
     // Software contract: naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     let mut vm = vm();
@@ -838,6 +863,7 @@ fn caught_guest_publication_preserves_opaque_message_info_and_explicit_code_byte
 
 #[test]
 fn caught_publication_preserves_first_typed_host_cause_before_any_guest_access() {
+    crate::install_surfaces();
     // Software contract: naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     let mut vm = vm();

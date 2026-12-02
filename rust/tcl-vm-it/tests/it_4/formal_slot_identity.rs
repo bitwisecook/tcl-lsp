@@ -32,6 +32,7 @@ fn vm(dialect: &str) -> Vm {
 
 #[test]
 fn duplicate_formals_keep_native_binding_and_enumeration_identity() {
+    crate::install_surfaces();
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let mut vm = vm(dialect);
         let definition = vm.try_invoke_command("proc", &[
@@ -73,6 +74,7 @@ fn duplicate_formals_keep_native_binding_and_enumeration_identity() {
 
 #[test]
 fn counted_formals_separate_dynamic_cells_from_native_compiler_comparison() {
+    crate::install_surfaces();
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         for identical in [false, true] {
             let mut vm = vm(dialect);

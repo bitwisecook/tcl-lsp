@@ -119,6 +119,7 @@ fn run(src: &str) -> (bool, String, String) {
 /// in table order; empty `string` matches all; no match yields the empty list.
 #[test]
 fn prefix_all_lists_matches() {
+    crate::install_surfaces();
     // tclsh (both): -> "apple apricot"
     assert_eq!(
         run("tcl::prefix all {apple apricot banana} ap").1,
@@ -133,6 +134,7 @@ fn prefix_all_lists_matches() {
 /// `tcl::prefix all` wrong arg count.
 #[test]
 fn prefix_all_wrong_args() {
+    crate::install_surfaces();
     // tclsh (both): wrong # args: should be "tcl::prefix all table string"
     let (ok, msg, _) = run("tcl::prefix all a");
     assert!(!ok);
@@ -145,6 +147,7 @@ fn prefix_all_wrong_args() {
 /// `tcl::prefix all` over a malformed table surfaces the list parse error.
 #[test]
 fn prefix_all_bad_list_errors() {
+    crate::install_surfaces();
     // tclsh (both): catch {tcl::prefix all "\{" z} -> "unmatched open brace in list"
     let (ok, msg, _) = run("tcl::prefix all \"\\{\" z");
     assert!(!ok);
@@ -156,6 +159,7 @@ fn prefix_all_bad_list_errors() {
 /// empty `string` -> longest common prefix of the whole table.
 #[test]
 fn prefix_longest_common_prefix() {
+    crate::install_surfaces();
     // tclsh (both): -> "ap"
     assert_eq!(run("tcl::prefix longest {apple apricot banana} ap").1, "ap");
     // tclsh (both): a single match returns that whole entry.
@@ -169,6 +173,7 @@ fn prefix_longest_common_prefix() {
 /// `tcl::prefix longest` wrong arg count.
 #[test]
 fn prefix_longest_wrong_args() {
+    crate::install_surfaces();
     // tclsh (both): wrong # args: should be "tcl::prefix longest table string"
     let (ok, msg, _) = run("tcl::prefix longest a");
     assert!(!ok);
@@ -182,6 +187,7 @@ fn prefix_longest_wrong_args() {
 /// wins even when it is also a prefix of another entry.
 #[test]
 fn prefix_match_unique_and_exact_entry() {
+    crate::install_surfaces();
     // tclsh (both): unique prefix -> "banana"
     assert_eq!(
         run("tcl::prefix match {apple apricot banana} b").1,
@@ -195,6 +201,7 @@ fn prefix_match_unique_and_exact_entry() {
 /// rendering (no comma for two entries, comma + "or" for three+).
 #[test]
 fn prefix_match_ambiguous_and_bad() {
+    crate::install_surfaces();
     // tclsh (both): ambiguous prefix over 3 entries (Oxford comma).
     let (ok, msg, _) = run("tcl::prefix match {apple apricot banana} ap");
     assert!(!ok);
@@ -238,6 +245,7 @@ fn prefix_match_ambiguous_and_bad() {
 #[test]
 fn prefix_ensemble_and_match_options_resolve_like_tclsh() {
     const OPT_MUST: &str = "must be -error, -exact, or -message";
+    crate::install_surfaces();
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
         assert!(!ok, "expected an error for {src}, got ok");
@@ -269,6 +277,7 @@ fn prefix_ensemble_and_match_options_resolve_like_tclsh() {
 /// key before the abbreviation count is consulted.
 #[test]
 fn prefix_match_empty_word_never_abbreviates() {
+    crate::install_surfaces();
     // tclsh 8.6.16: bad option "": must be apple
     let (ok, msg, _) = run(r#"tcl::prefix match {apple} """#);
     assert!(!ok);
@@ -282,6 +291,7 @@ fn prefix_match_empty_word_never_abbreviates() {
 /// `tcl::prefix match -exact` requires a full table entry; a mere prefix fails.
 #[test]
 fn prefix_match_exact_option() {
+    crate::install_surfaces();
     // tclsh (both): exact match succeeds.
     assert_eq!(
         run("tcl::prefix match -exact {apple apricot} apple").1,
@@ -297,6 +307,7 @@ fn prefix_match_exact_option() {
 /// ("option" -> the given word). Works combined with other options.
 #[test]
 fn prefix_match_message_option() {
+    crate::install_surfaces();
     // tclsh (both): -message switch -> bad switch "z": ...
     let (ok, msg, _) = run("tcl::prefix match -message switch {apple apricot} z");
     assert!(!ok);
@@ -312,6 +323,7 @@ fn prefix_match_message_option() {
 /// return options applied (still an error, same message).
 #[test]
 fn prefix_match_error_option() {
+    crate::install_surfaces();
     // tclsh (both): -error {} on a non-match -> empty result, no error.
     let (ok, res, _) = run("tcl::prefix match -error {} {apple apricot} z");
     assert!(ok, "got: {res}");
@@ -334,6 +346,7 @@ fn prefix_match_error_option() {
 /// `tcl::prefix match` arg-count and bad-option diagnostics.
 #[test]
 fn prefix_match_arg_and_option_errors() {
+    crate::install_surfaces();
     // tclsh (both): too few args.
     let (ok, msg, _) = run("tcl::prefix match");
     assert!(!ok);
@@ -361,6 +374,7 @@ fn prefix_match_arg_and_option_errors() {
 /// `tcl::prefix` dispatch: missing subcommand, and an unknown subcommand.
 #[test]
 fn prefix_dispatch_errors() {
+    crate::install_surfaces();
     // tclsh (both): no subcommand.
     let (ok, msg, _) = run("tcl::prefix");
     assert!(!ok);
@@ -382,6 +396,7 @@ fn prefix_dispatch_errors() {
 /// `info exists` — scalars, arrays, and array elements (shared `VarStore`).
 #[test]
 fn info_exists_scalar_array_element() {
+    crate::install_surfaces();
     // tclsh (both): set x 1 -> exists x = 1, exists y = 0.
     assert_eq!(
         run("set x 1; list [info exists x] [info exists y]").1,
@@ -402,6 +417,7 @@ fn info_exists_scalar_array_element() {
 /// literal (`{[}` is complete).
 #[test]
 fn info_complete_cases() {
+    crate::install_surfaces();
     assert_eq!(run("info complete {set x 1}").1, "1"); // tclsh (both): 1
     assert_eq!(run("info complete {set x [}").1, "0"); // tclsh (both): 0 (open bracket)
     assert_eq!(run("info complete {{[}}").1, "1"); // tclsh (both): 1 (bracket in braces)
@@ -411,6 +427,7 @@ fn info_complete_cases() {
 /// command inside a proc, and `bad level` for out-of-range / negative numbers.
 #[test]
 fn info_level_depth_and_errors() {
+    crate::install_surfaces();
     assert_eq!(run("info level").1, "0"); // tclsh (both): top-level depth 0
     // tclsh (both): inside f -> level 1, and `info level 1` is the call argv.
     assert_eq!(
@@ -431,6 +448,7 @@ fn info_level_depth_and_errors() {
 /// that resolves a command created in a child namespace.
 #[test]
 fn info_commands_pattern() {
+    crate::install_surfaces();
     // tclsh (both): exact builtin name.
     assert_eq!(run("info commands set").1, "set");
     // tclsh (both): a known builtin appears in the unfiltered list.
@@ -445,6 +463,7 @@ fn info_commands_pattern() {
 /// `info procs ?pattern?` — only user procs, glob-filtered.
 #[test]
 fn info_procs_pattern() {
+    crate::install_surfaces();
     assert_eq!(run("proc foo {} {}; info procs foo").1, "foo"); // tclsh (both): foo
     // tclsh (both): glob over two procs.
     assert_eq!(
@@ -460,6 +479,7 @@ fn info_procs_pattern() {
 /// global namespace.
 #[test]
 fn info_vars_globals_locals() {
+    crate::install_surfaces();
     assert_eq!(run("set abc 1; info vars abc").1, "abc"); // tclsh (both): abc
     assert_eq!(run("set ::gv1 1; info globals gv1").1, "gv1"); // tclsh (both): gv1
     // tclsh (both): inside a proc, info vars lists only the local (no globals).
@@ -475,6 +495,7 @@ fn info_vars_globals_locals() {
 /// "isn't a procedure" / "doesn't have an argument" errors.
 #[test]
 fn info_args_body_default() {
+    crate::install_surfaces();
     assert_eq!(run("proc f {a b} {}; info args f").1, "a b"); // tclsh (both): a b
     assert_eq!(run("proc f {} {set x 1}; info body f").1, "set x 1"); // tclsh (both)
     // tclsh (both): info default writes the default into the named var, returns 1.
@@ -507,6 +528,7 @@ fn info_args_body_default() {
 /// tclsh9.0 exactly (they DIFFER from 8.6, which reports 8.6 / 8.6.14).
 #[test]
 fn info_version_patchlevel() {
+    crate::install_surfaces();
     // tclsh9.0: 9.0  (tclsh8.6: 8.6) — VM targets 9.
     assert_eq!(run("info tclversion").1, "9.0");
     // tclsh9.0: 9.0.4  (tclsh8.6: 8.6.14) — VM targets 9.
@@ -522,6 +544,7 @@ fn info_version_patchlevel() {
 /// the glob filter works.
 #[test]
 fn info_functions_lists_mathfuncs() {
+    crate::install_surfaces();
     assert_eq!(run("expr {\"abs\" in [info functions]}").1, "1"); // tclsh (both): 1
     assert_eq!(run("info functions abs").1, "abs"); // tclsh (both): abs
     // a pattern that matches nothing -> empty.
@@ -532,6 +555,7 @@ fn info_functions_lists_mathfuncs() {
 /// also reports "" when sourcing from stdin / a string).
 #[test]
 fn info_script_empty_for_string_eval() {
+    crate::install_surfaces();
     // tclsh (both, via stdin): info script -> "" .
     assert_eq!(run("list <[info script]>").1, "<>");
 }
@@ -542,6 +566,7 @@ fn info_script_empty_for_string_eval() {
 /// UNIMPLEMENTED / env-specific: tclsh -> "/usr/local/bin/tclsh9.0"; VM -> "".
 #[test]
 fn info_nameofexecutable_stub_empty() {
+    crate::install_surfaces();
     let (ok, res, _) = run("info nameofexecutable");
     assert!(ok, "must not error: {res}");
     // VM stub: empty (tclsh returns a path — environment-specific, not asserted).
@@ -552,6 +577,7 @@ fn info_nameofexecutable_stub_empty() {
 /// (`info comm` -> commands, `info ex` -> exists) via `Tcl_GetIndexFromObj`.
 #[test]
 fn info_dispatch_and_abbreviation() {
+    crate::install_surfaces();
     // tclsh (both): no subcommand.
     let (ok, msg, _) = run("info");
     assert!(!ok);
@@ -581,6 +607,7 @@ fn info_dispatch_and_abbreviation() {
 /// no implementation.
 #[test]
 fn info_unimplemented_subcommands_error() {
+    crate::install_surfaces();
     for sub in ["cmdcount", "hostname", "frame"] {
         let (ok, msg, _) = run(&format!("info {sub}"));
         assert!(!ok, "VM unexpectedly implemented `info {sub}`: {msg}");
@@ -599,6 +626,7 @@ fn info_unimplemented_subcommands_error() {
 /// absorbed as the result.
 #[test]
 fn namespace_eval_current_return() {
+    crate::install_surfaces();
     assert_eq!(run("namespace current").1, "::"); // tclsh (both): global is ::
     assert_eq!(run("namespace eval foo {namespace current}").1, "::foo"); // tclsh (both)
     // tclsh (both): nested eval reports the nested namespace.
@@ -615,6 +643,7 @@ fn namespace_eval_current_return() {
 /// `namespace eval` arg-count errors.
 #[test]
 fn namespace_eval_wrong_args() {
+    crate::install_surfaces();
     // tclsh (both): no body.
     let (ok, msg, _) = run("namespace eval foo");
     assert!(!ok);
@@ -628,6 +657,7 @@ fn namespace_eval_wrong_args() {
 /// namespace's parent is empty.
 #[test]
 fn namespace_parent() {
+    crate::install_surfaces();
     // tclsh (both): inside ::a::b -> ::a .
     assert_eq!(run("namespace eval a::b {namespace parent}").1, "::a");
     // tclsh (both): of a named namespace.
@@ -643,6 +673,7 @@ fn namespace_parent() {
 /// optional glob filter.
 #[test]
 fn namespace_children() {
+    crate::install_surfaces();
     // tclsh (both): the created child appears in ::'s children.
     assert_eq!(
         run("namespace eval zzq {}; expr {\"::zzq\" in [namespace children ::]}").1,
@@ -659,6 +690,7 @@ fn namespace_children() {
 /// colons is one separator).
 #[test]
 fn namespace_qualifiers_tail() {
+    crate::install_surfaces();
     assert_eq!(run("namespace qualifiers ::a::b::c").1, "::a::b"); // tclsh (both)
     assert_eq!(run("namespace tail ::a::b::c").1, "c"); // tclsh (both)
     assert_eq!(run("namespace tail foo").1, "foo"); // tclsh (both): no qualifier
@@ -670,6 +702,7 @@ fn namespace_qualifiers_tail() {
 /// `namespace exists` — for a present and an absent namespace.
 #[test]
 fn namespace_exists() {
+    crate::install_surfaces();
     // tclsh (both): present -> 1, absent -> 0.
     assert_eq!(
         run("namespace eval foo {}; list [namespace exists ::foo] [namespace exists ::bar]").1,
@@ -681,6 +714,7 @@ fn namespace_exists() {
 /// (after deleting any earlier ones).
 #[test]
 fn namespace_delete() {
+    crate::install_surfaces();
     // tclsh (both): after delete the namespace no longer exists.
     assert_eq!(
         run("namespace eval foo {}; namespace delete foo; namespace exists ::foo").1,
@@ -699,6 +733,7 @@ fn namespace_delete() {
 /// (empty when unresolved).
 #[test]
 fn namespace_which_command() {
+    crate::install_surfaces();
     assert_eq!(run("namespace which -command set").1, "::set"); // tclsh (both)
     assert_eq!(run("namespace which -command no_such_cmd_xyz").1, ""); // tclsh (both)
     // a bare name (no flag) still resolves the command.
@@ -711,6 +746,7 @@ fn namespace_which_command() {
 ///   tclsh (both): `::foo::v` — matched by the VM (guards regression).
 #[test]
 fn namespace_which_variable_bug() {
+    crate::install_surfaces();
     let (ok, res, _) = run("namespace eval foo {variable v 1}; namespace which -variable ::foo::v");
     assert!(ok, "must not error: {res}");
     // tclsh-correct; VM currently yields "" (the documented divergence).
@@ -722,6 +758,7 @@ fn namespace_which_variable_bug() {
 /// defined command the qualified name matches tclsh.)
 #[test]
 fn namespace_origin() {
+    crate::install_surfaces();
     assert_eq!(run("namespace origin set").1, "::set"); // tclsh (both)
     // tclsh (both): unknown command.
     let (ok, msg, _) = run("namespace origin nope_xyz");
@@ -733,6 +770,7 @@ fn namespace_origin() {
 /// callback prefix.
 #[test]
 fn namespace_code() {
+    crate::install_surfaces();
     // tclsh (both): -> "::namespace inscope ::foo {bar baz}"
     assert_eq!(
         run("namespace eval foo {namespace code {bar baz}}").1,
@@ -744,6 +782,7 @@ fn namespace_code() {
 /// seeing its variables; bad arg counts error.
 #[test]
 fn namespace_inscope() {
+    crate::install_surfaces();
     // tclsh (both): the body sees foo's variable.
     assert_eq!(
         run("namespace eval foo {variable v hi}; namespace inscope foo {set v}").1,
@@ -772,6 +811,7 @@ const SHAPE_NS: &str = "namespace eval foo \
 /// reports a bad channel. Space-joining in both would be wrong.
 #[test]
 fn namespace_inscope_appends_list_args_where_eval_concatenates() {
+    crate::install_surfaces();
     // tclsh (both): prints "a b" — a single argument.
     let (ok, res, out) = run("namespace inscope :: {puts} {a b}");
     assert!(ok, "must not error: {res}");
@@ -787,6 +827,7 @@ fn namespace_inscope_appends_list_args_where_eval_concatenates() {
 /// `Tcl_ConvertElement`) round-trips them.
 #[test]
 fn namespace_inscope_tail_args_are_list_elements() {
+    crate::install_surfaces();
     // tclsh (both): -> "1:x y"
     assert_eq!(
         run(&format!("{SHAPE_NS}namespace inscope foo shape {{x y}}")).1,
@@ -821,6 +862,7 @@ fn namespace_inscope_tail_args_are_list_elements() {
 /// substitution or command termination happens inside the built script.
 #[test]
 fn namespace_inscope_tail_args_special_characters() {
+    crate::install_surfaces();
     // tclsh (both): empty word -> "{}" -> one empty argument.
     assert_eq!(
         run(&format!("{SHAPE_NS}namespace inscope foo shape {{}}")).1,
@@ -870,6 +912,7 @@ fn namespace_inscope_tail_args_special_characters() {
 /// *inside* the script stays one argument and a plain script is untouched.
 #[test]
 fn namespace_inscope_zero_tail_args_leaves_script_verbatim() {
+    crate::install_surfaces();
     // tclsh (both): -> "1:x y"
     assert_eq!(
         run(&format!(
@@ -890,6 +933,7 @@ fn namespace_inscope_zero_tail_args_leaves_script_verbatim() {
 /// no leading separator at all (the tail alone becomes the script).
 #[test]
 fn namespace_inscope_script_is_concat_trimmed() {
+    crate::install_surfaces();
     // tclsh (both): -> "1:tail"
     assert_eq!(
         run(&format!(
@@ -910,6 +954,7 @@ fn namespace_inscope_script_is_concat_trimmed() {
 /// the target's variables.
 #[test]
 fn namespace_inscope_relative_resolution_unchanged() {
+    crate::install_surfaces();
     // tclsh (both): `bar` resolves against `foo` -> "1:x y"
     assert_eq!(
         run("namespace eval foo {namespace eval bar \
@@ -935,6 +980,7 @@ fn namespace_inscope_relative_resolution_unchanged() {
 /// for the identical generated line.
 #[test]
 fn namespace_inscope_fuzz_generator_tail_shapes() {
+    crate::install_surfaces();
     let ns = "namespace eval n1 {proc _shape {args} \
               {return [llength $args]:[join $args ,]}}; ";
     // tclsh (both): -> "0:" (zero-word tail, script evaluated verbatim).
@@ -986,6 +1032,7 @@ fn namespace_inscope_fuzz_generator_tail_shapes() {
 /// arrives at the captured command as one argument.
 #[test]
 fn namespace_code_capture_invoked_with_extra_arg() {
+    crate::install_surfaces();
     // tclsh (both): -> "cb:1:x y"
     assert_eq!(
         run(
@@ -1009,6 +1056,7 @@ fn namespace_code_capture_invoked_with_extra_arg() {
 /// unqualified after import.
 #[test]
 fn namespace_export_import() {
+    crate::install_surfaces();
     // tclsh (both): after import, `bar` resolves to foo::bar -> "B".
     assert_eq!(
         run("namespace eval foo {namespace export bar; proc bar {} {return B}}; namespace import foo::bar; bar").1,
@@ -1020,6 +1068,7 @@ fn namespace_export_import() {
 /// once set, an unqualified command resolves through it.
 #[test]
 fn namespace_path() {
+    crate::install_surfaces();
     // tclsh (both): default path is empty.
     assert_eq!(run("namespace eval foo {namespace path}").1, "");
     // tclsh (both): a set path resolves the math operator unqualified.
@@ -1038,6 +1087,7 @@ fn namespace_path() {
 /// subcommand list used by C Tcl's error.
 #[test]
 fn namespace_dispatch_unknown_subcommand() {
+    crate::install_surfaces();
     // tclsh (both): no subcommand.
     let (ok, msg, _) = run("namespace");
     assert!(!ok);
@@ -1062,6 +1112,7 @@ fn namespace_dispatch_unknown_subcommand() {
 ///   VM:           after forget, `catch {bar}` -> 1 (command removed)
 #[test]
 fn namespace_forget_removes_imported_command() {
+    crate::install_surfaces();
     let (ok, res, _) = run(concat!(
         "namespace eval foo {namespace export bar; proc bar {} {return B}}; ",
         "namespace import foo::bar; namespace forget foo::bar; catch {bar}",
@@ -1078,6 +1129,7 @@ fn namespace_forget_removes_imported_command() {
 ///   tclsh (both): namespace ensemble create -> "::"
 #[test]
 fn namespace_ensemble_create_dispatches() {
+    crate::install_surfaces();
     let (ok, res, _) = run("namespace ensemble create");
     assert!(ok, "must not error: {res}");
     assert_eq!(res, "::");
@@ -1094,6 +1146,7 @@ fn namespace_ensemble_create_dispatches() {
 ///   tclsh9.0/8.6: `set ::g 99; namespace upvar :: g lg; set lg 100` -> `100:100`.
 #[test]
 fn namespace_upvar_links_namespace_cell() {
+    crate::install_surfaces();
     let (ok, result, _) = run("set ::g 99; namespace upvar :: g lg; set lg 100; list $lg $::g");
     assert!(ok, "namespace upvar must succeed: {result}");
     assert_eq!(result, "100 100");
@@ -1105,6 +1158,7 @@ fn namespace_upvar_links_namespace_cell() {
 /// introspection (8.6 has neither). The VM matches tclsh9.0.
 #[test]
 fn info_constant_and_consts() {
+    crate::install_surfaces();
     // tclsh9.0: const c 5 -> info constant c = 1, info constant x = 0.
     assert_eq!(
         run("const c 5; list [info constant c] [info constant x]").1,
@@ -1134,6 +1188,7 @@ fn info_constant_and_consts() {
 
 #[test]
 fn info_consts_enumerates_bindings_and_namespace_global_fallback() {
+    crate::install_surfaces();
     // Exact Tcl 9.0.4 results. `info constant` follows links, but `info consts`
     // enumerates only cells directly marked const. At namespace scope a scan
     // includes only unshadowed global constants, while a trivial exact pattern
@@ -1193,6 +1248,7 @@ fn info_consts_enumerates_bindings_and_namespace_global_fallback() {
 
 #[test]
 fn info_consts_includes_only_tcloo_instance_links() {
+    crate::install_surfaces();
     // Tcl 9.0.4's method-frame enumeration includes automatic instance
     // projections, but excludes ordinary aliases. A formal shadows
     // the automatic projection, and an ordinary upvar retarget removes its
@@ -1235,6 +1291,7 @@ fn info_consts_includes_only_tcloo_instance_links() {
 fn info_consts_drops_a_projection_the_body_compiled_a_slot_for() {
     const CLASS: &str =
         "oo::class create C { variable pub; constructor {} {const pub 7}; method m {} ";
+    crate::install_surfaces();
     // tclsh 9.0.4 / 9.1b0, one row per body shape.
     for (body, expect) in [
         // Never mentions it: listed. This is the half that must not regress —
@@ -1265,6 +1322,7 @@ fn info_consts_drops_a_projection_the_body_compiled_a_slot_for() {
 fn info_consts_tracks_source_roles_across_inline_introspection() {
     const CLASS: &str =
         "oo::class create C { variable pub; constructor {} {const pub 7}; method m {} ";
+    crate::install_surfaces();
     for (body, expect) in [
         ("{info exists pub; info consts}", ""),
         ("{info exists {pub}; info consts}", ""),
@@ -1297,6 +1355,7 @@ fn info_consts_tracks_source_roles_across_inline_introspection() {
 /// treating its compatibility text as the finished name for `existStk`.
 #[test]
 fn return_info_exists_keeps_unproven_names_dynamic() {
+    crate::install_surfaces();
     // tclsh 9.0.4: every row returns 1. The first is the regression: `::$n`
     // must substitute `n`; the remaining rows ensure literal brace and
     // backslash values still survive the generic return path unchanged.
@@ -1333,6 +1392,7 @@ fn return_info_exists_keeps_unproven_names_dynamic() {
 /// source snapshot is available. Tcl 9.0.4 returns `{{alpha beta} B 2 2 1 boom}`.
 #[test]
 fn assignment_keeps_expanded_multicommand_and_inline_dispatch() {
+    crate::install_surfaces();
     assert_eq!(
         run("proc p {} {\
                  set cmd [list list alpha beta]; \
@@ -1353,6 +1413,7 @@ fn assignment_keeps_expanded_multicommand_and_inline_dispatch() {
 /// is decoded and must use a stack lookup.
 #[test]
 fn info_exists_braced_raw_names_intern_their_literal_slots() {
+    crate::install_surfaces();
     for (class, expected) in [
         (
             r"oo::class create C {variable {p\x75b}; constructor {} {const {p\x75b} 7}; method m {} {info exists {p\x75b}; info consts}}",
@@ -1387,6 +1448,7 @@ fn info_exists_braced_raw_names_intern_their_literal_slots() {
 /// preserves C Tcl's local shadowing of the `TclOO` instance projection.
 #[test]
 fn info_exists_preserves_formal_shadowing_of_an_instance_projection() {
+    crate::install_surfaces();
     assert_eq!(
         run(
             "oo::class create C {variable pub; constructor {} {const pub 7}; method m {pub} {info exists pub; info consts}}; [C new] m shadow",
@@ -1401,6 +1463,7 @@ fn info_exists_preserves_formal_shadowing_of_an_instance_projection() {
 /// method body. That slot shadows the instance variable from `info consts`.
 #[test]
 fn catch_body_info_exists_preserves_instance_projection_shadowing() {
+    crate::install_surfaces();
     // tclsh 9.0.4: empty. The catch result is irrelevant; its body
     // still enters `pub` in the method's compiled local table.
     assert_eq!(
@@ -1422,6 +1485,7 @@ fn catch_body_info_exists_preserves_instance_projection_shadowing() {
 /// LVT entry by name would drop it.
 #[test]
 fn info_consts_ignores_compiler_temporaries_in_the_slot_test() {
+    crate::install_surfaces();
     // tclsh 9.0.4 / 9.1b0: `{{#dictfor_spare0}}` and `{{#temp0}}` — the method
     // never mentions either name.
     assert_eq!(
@@ -1464,6 +1528,7 @@ fn info_consts_ignores_compiler_temporaries_in_the_slot_test() {
 /// matches tclsh9.0.
 #[test]
 fn info_cmdtype() {
+    crate::install_surfaces();
     assert_eq!(run("proc f {} {}; info cmdtype f").1, "proc"); // tclsh9.0: proc
     assert_eq!(run("info cmdtype set").1, "native"); // tclsh9.0: native
     // tclsh9.0: a missing command.
@@ -1476,6 +1541,7 @@ fn info_cmdtype() {
 /// empty; a named (non-existent) interp errors.
 #[test]
 fn info_loaded() {
+    crate::install_surfaces();
     assert_eq!(run("list <[info loaded]>").1, "<>"); // tclsh (both): empty
     // tclsh (both): an unknown interpreter.
     let (ok, msg, _) = run("info loaded badinterp");
@@ -1491,6 +1557,7 @@ fn info_loaded() {
 /// tclsh would return e.g. "/usr/local/lib/tcl9.0".
 #[test]
 fn info_library_unseeded_errors_in_vm() {
+    crate::install_surfaces();
     let (ok, msg, _) = run("info library");
     assert!(!ok);
     assert_eq!(msg, "no library has been specified for Tcl");
@@ -1503,6 +1570,7 @@ fn info_library_unseeded_errors_in_vm() {
 /// slot is consumed by the trailing `table`/`string`).
 #[test]
 fn prefix_match_missing_option_value_in_region() {
+    crate::install_surfaces();
     // `-exact -message {a b} z`: opts = `-exact -message`, so `-message` has no
     // value within the region.
     // tclsh (both): missing value for -message
@@ -1520,6 +1588,7 @@ fn prefix_match_missing_option_value_in_region() {
 /// (the `entries` failure path).
 #[test]
 fn prefix_longest_bad_list_errors() {
+    crate::install_surfaces();
     // tclsh (both): unmatched open brace in list
     let (ok, msg, _) = run("tcl::prefix longest \"\\{\" z");
     assert!(!ok);
@@ -1529,6 +1598,7 @@ fn prefix_longest_bad_list_errors() {
 /// `namespace import -force` overrides an existing command with the import.
 #[test]
 fn namespace_import_force() {
+    crate::install_surfaces();
     // tclsh (both): -force lets foo::bar replace the local `bar` -> "B".
     assert_eq!(
         run(concat!(
@@ -1546,6 +1616,7 @@ fn namespace_import_force() {
 /// tclsh and pins the VM's arg-count message separately.)
 #[test]
 fn namespace_path_set_errors() {
+    crate::install_surfaces();
     // tclsh (both): a malformed path list surfaces the parse error.
     let (ok, msg, _) = run("namespace eval foo {namespace path \"\\{\"}");
     assert!(!ok);
@@ -1561,6 +1632,7 @@ fn namespace_path_set_errors() {
 /// The `info` subcommands' wrong-#-args usage messages (the error arms).
 #[test]
 fn info_subcommand_wrong_args() {
+    crate::install_surfaces();
     for (script, want) in [
         (
             "info complete a b",
@@ -1607,6 +1679,7 @@ fn info_subcommand_wrong_args() {
 /// surfaces (the var-write error path, not the default lookup).
 #[test]
 fn info_default_var_write_error() {
+    crate::install_surfaces();
     // tclsh (both): can't set "arr": variable is array
     let (ok, msg, _) = run("proc f {a {b 5}} {}; set arr(x) 1; info default f b arr");
     assert!(!ok);
@@ -1616,6 +1689,7 @@ fn info_default_var_write_error() {
 /// `namespace parent` / `children` of a non-existent namespace error.
 #[test]
 fn namespace_parent_children_missing() {
+    crate::install_surfaces();
     // tclsh (both): namespace "::nosuch_ns" not found
     let (ok, msg, _) = run("namespace parent ::nosuch_ns");
     assert!(!ok);
@@ -1630,6 +1704,7 @@ fn namespace_parent_children_missing() {
 /// catchable runtime error (the `eval_in_ns` Err arm).
 #[test]
 fn namespace_eval_global_and_body_parse_error() {
+    crate::install_surfaces();
     // tclsh (both): the body sets a global -> 7.
     assert_eq!(run("namespace eval :: {set ::zq 7}; set ::zq").1, "7");
     // tclsh (both): a parse error in the body is catchable with C's message.
@@ -1647,6 +1722,7 @@ fn namespace_eval_global_and_body_parse_error() {
 ///   VM:       `wrong # args: should be "namespace inscope namespace arg ?arg ...?"`
 #[test]
 fn namespace_inscope_eval_bare_wrong_args() {
+    crate::install_surfaces();
     let (ok, msg, _) = run("namespace inscope foo");
     assert!(!ok);
     assert_eq!(
@@ -1665,6 +1741,7 @@ fn namespace_inscope_eval_bare_wrong_args() {
 /// and over a malformed table value (the `entries` error path in match).
 #[test]
 fn prefix_match_one_arg_and_bad_table() {
+    crate::install_surfaces();
     // tclsh (both): one positional is still too few.
     let (ok, msg, _) = run("tcl::prefix match x");
     assert!(!ok);
@@ -1682,6 +1759,7 @@ fn prefix_match_one_arg_and_bad_table() {
 /// `display_ns` empty-canonical branch).
 #[test]
 fn namespace_code_at_global_scope() {
+    crate::install_surfaces();
     // tclsh (both): -> "::namespace inscope :: {x y}"
     assert_eq!(
         run("namespace code {x y}").1,
@@ -1694,6 +1772,7 @@ fn namespace_code_at_global_scope() {
 /// + `?arg ...?` rather than tclsh9.0's `name` + `?arg...?`.)
 #[test]
 fn namespace_inscope_zero_args() {
+    crate::install_surfaces();
     let (ok, msg, _) = run("namespace inscope");
     assert!(!ok);
     assert_eq!(
@@ -1727,6 +1806,7 @@ fn namespace_inscope_zero_args() {
 ///                (exists/executable/extension all start with `ex`)
 #[test]
 fn info_and_file_ensemble_misses_carry_the_full_option_list() {
+    crate::install_surfaces();
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
         assert!(!ok, "expected an error for {src}, got ok");
@@ -1784,6 +1864,7 @@ fn file_subcommand_table_follows_the_emulated_release() {
                                 pathtype, readable, readlink, rename, rootname, separator, \
                                 size, split, stat, system, tail, tempfile, type, volumes, \
                                 or writable";
+    crate::install_surfaces();
 
     // 8.6: `te` is unique (no `tempdir`), so it resolves to `tempfile`; `h`
     // matches nothing, and the enumeration has no 9.0 names in it.
@@ -1837,6 +1918,7 @@ fn file_subcommand_table_follows_the_emulated_release() {
 ///   array f x          -> unknown "f"          / `array for`'s own arity error
 #[test]
 fn ensemble_tables_follow_the_emulated_release() {
+    crate::install_surfaces();
     let v86 = tcl_dialect::TclVersion::V8_6;
     let v90 = tcl_dialect::TclVersion::V9_0;
 
@@ -1908,6 +1990,7 @@ fn ensemble_tables_follow_the_emulated_release() {
 /// Below 8.6 the sentence is C's pre-ensemble `Tcl_GetIndexFromObj` wording.
 #[test]
 fn binary_and_encoding_tables_follow_the_emulated_release() {
+    crate::install_surfaces();
     let v84 = tcl_dialect::TclVersion::V8_4;
     let v85 = tcl_dialect::TclVersion::V8_5;
     let v86 = tcl_dialect::TclVersion::V8_6;

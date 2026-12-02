@@ -37,6 +37,7 @@ fn selected_vm(engine: &str) -> Vm {
 
 #[test]
 fn array_default_usage_matches_sixteen_native_original_headers() {
+    crate::install_surfaces();
     let mut count = 0;
     for row in include_str!("../../../../../runtime/rust/tests/data/native_array_default/usage.tsv")
         .lines()

@@ -180,6 +180,7 @@ impl CompileService for CountingCompilerSvc {
 /// the final builtin identity.
 #[test]
 fn version_mutation_rechecks_an_existing_imports_source_identity() {
+    crate::install_surfaces();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile(),
         Box::new(std::io::stdout()),
@@ -221,6 +222,7 @@ fn version_mutation_rechecks_an_existing_imports_source_identity() {
 #[test]
 #[allow(clippy::too_many_lines)] // One stateful profile lifecycle must stay in one causal vector.
 fn profile_mutation_recompiles_cached_bodies_and_rejects_live_continuations() {
+    crate::install_surfaces();
     let v85 = tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile();
     let v84 = tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile();
     let v86 = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
@@ -428,6 +430,7 @@ fn profile_mutation_recompiles_cached_bodies_and_rejects_live_continuations() {
 
 #[test]
 fn tcloo_method_profile_refresh_is_persisted_after_the_first_call() {
+    crate::install_surfaces();
     let calls = Rc::new(Cell::new(0));
     // TclOO's class factory is 8.6+; the object it makes is
     // script-created and survives the flip to 8.4 below.
@@ -469,6 +472,7 @@ fn tcloo_method_profile_refresh_is_persisted_after_the_first_call() {
 /// import, never the `ProcDef` source name, which may now name a replacement.
 #[test]
 fn imported_proc_refresh_preserves_renamed_source_replacement() {
+    crate::install_surfaces();
     let src = concat!(
         "namespace eval src {proc p {} {return original}; namespace export p}\n",
         "namespace eval dst {namespace import ::src::p}\n",
@@ -503,6 +507,7 @@ fn imported_proc_refresh_preserves_renamed_source_replacement() {
 /// "0b10 + 1": extra tokens at end of expression`.
 #[test]
 fn a_profile_flip_answers_as_a_fresh_interpreter_of_the_new_release() {
+    crate::install_surfaces();
     let v86 = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let v85 = tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile();
     let v84 = tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile();
@@ -539,6 +544,7 @@ fn a_profile_flip_answers_as_a_fresh_interpreter_of_the_new_release() {
 /// while the commands whose surface moves with the dialect still compile.
 #[test]
 fn a_logical_only_release_flip_refuses_expressions_without_an_authored_provider() {
+    crate::install_surfaces();
     let v86 = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let v85 = tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(v86, Box::new(std::io::sink()));
@@ -569,6 +575,7 @@ fn a_logical_only_release_flip_refuses_expressions_without_an_authored_provider(
 /// answer no tclsh gives, as it refuses an old release's continuations.
 #[test]
 fn a_whole_release_move_to_an_engine_without_tcloo_refuses_its_objects() {
+    crate::install_surfaces();
     let v86 = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let v84 = tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(v86, Box::new(std::io::sink()));
@@ -591,6 +598,7 @@ fn a_whole_release_move_to_an_engine_without_tcloo_refuses_its_objects() {
 /// tclsh 9.0.4 is 10.
 #[test]
 fn a_cached_method_body_answers_as_the_release_it_moved_to() {
+    crate::install_surfaces();
     let v86 = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let v90 = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(v86, Box::new(std::io::sink()));
@@ -612,6 +620,7 @@ fn a_cached_method_body_answers_as_the_release_it_moved_to() {
 /// it as a catchable error instead of resuming stale instructions.
 #[test]
 fn a_parked_coroutine_is_rejected_after_a_whole_release_move() {
+    crate::install_surfaces();
     let v86 = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let v90 = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let mut vm = tcl_vm::test_support::native_vm_for_profile(v86, Box::new(std::io::sink()));

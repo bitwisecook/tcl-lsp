@@ -41,6 +41,7 @@ fn script(case: usize) -> Value {
 // docs/design/analysis/name-resolution-proofs/variable.explicit-uplevel-level-body-cache-and-frame-restoration.md
 #[test]
 fn uplevel_matches_the_native_level_body_and_restore_rows() {
+    crate::install_surfaces();
     let levels: [&[u8]; 14] = [
         b"#0", b"0", b"1", b"bad", b"+0", b"99", b"-1", b"1.0", b"1\0X", b"#0\0X", b"#0", b"#0",
         b"#0", b"#0",

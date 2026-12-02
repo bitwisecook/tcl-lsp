@@ -67,6 +67,7 @@ fn level(vm: &mut Vm) -> String {
 
 #[test]
 fn original_name_dispatch_keeps_direct_success_and_guest_error_separate() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     // Actual closed VM values and software callbacks; no external extension issuer.
@@ -95,6 +96,7 @@ fn original_name_dispatch_keeps_direct_success_and_guest_error_separate() {
 #[cfg(debug_assertions)]
 #[test]
 fn original_name_dispatch_checks_enter_and_leave_before_later_work() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     for operation in ["enter", "leave"] {
@@ -116,6 +118,7 @@ fn original_name_dispatch_checks_enter_and_leave_before_later_work() {
 #[cfg(debug_assertions)]
 #[test]
 fn original_name_dispatch_retains_deferred_body_scope_through_refused_cleanup() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     for body in [
@@ -139,6 +142,7 @@ fn original_name_dispatch_retains_deferred_body_scope_through_refused_cleanup() 
 #[cfg(debug_assertions)]
 #[test]
 fn original_name_dispatch_carries_tailcall_owner_into_replacement() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     for withdraw in [false, true] {
@@ -164,6 +168,7 @@ fn original_name_dispatch_carries_tailcall_owner_into_replacement() {
 #[cfg(debug_assertions)]
 #[test]
 fn original_name_dispatch_keeps_parked_coroutine_receipt_without_reissuing_it() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     for change in 0..3 {
@@ -210,6 +215,7 @@ fn original_name_dispatch_keeps_parked_coroutine_receipt_without_reissuing_it() 
 
 #[test]
 fn original_name_dispatch_parks_caught_tailcall_owner_before_unrelated_entry() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     // A caught TCL_RETURN retains the genuine request on the actual procedure frame.
@@ -238,6 +244,7 @@ fn original_name_dispatch_parks_caught_tailcall_owner_before_unrelated_entry() {
 
 #[test]
 fn original_name_dispatch_probe_checks_saved_currency_before_callback() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     // `coroprobe` is Tcl 9's (tclsh8.6: `invalid command name "coroprobe"`);
@@ -290,6 +297,7 @@ fn original_name_dispatch_probe_checks_saved_currency_before_callback() {
 #[cfg(debug_assertions)]
 #[test]
 fn original_name_dispatch_injection_refusal_stops_older_callbacks_and_body() {
+    crate::install_surfaces();
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     // Selected C9 injection ordering with software Host callbacks, not an external extension.

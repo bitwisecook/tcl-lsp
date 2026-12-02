@@ -42,6 +42,7 @@ fn select(vm: &mut Vm) -> AuthoredObservedFrameStorageContext {
 
 #[test]
 fn observed_counted_set_dispatch_uses_independent_command_and_source_issuers() {
+    crate::install_surfaces();
     let profile = tcl_vm::test_support::profile("tcl9.0");
     let mut vm = crate::fixture::interpreter(profile);
     let context = select(&mut vm);
@@ -57,6 +58,7 @@ fn observed_counted_set_dispatch_uses_independent_command_and_source_issuers() {
 
 #[test]
 fn counted_array_root_and_scalar_queries_use_normal_source_dispatch() {
+    crate::install_surfaces();
     let profile = tcl_vm::test_support::profile("tcl9.0");
     let mut vm = crate::fixture::interpreter(profile);
     let context = select(&mut vm);
@@ -72,6 +74,7 @@ fn counted_array_root_and_scalar_queries_use_normal_source_dispatch() {
 
 #[test]
 fn observed_trace_and_upvar_purposes_are_unavailable_in_source_dispatch() {
+    crate::install_surfaces();
     for source in [
         "trace add variable A write {set callback}",
         "upvar 0 A alias",

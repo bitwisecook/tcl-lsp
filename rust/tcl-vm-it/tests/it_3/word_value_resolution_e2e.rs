@@ -518,6 +518,7 @@ puts C:[string length "x\$y"]
 
 #[test]
 fn vm_matches_the_pinned_word_value_vectors() {
+    crate::install_surfaces();
     for v in VECTORS {
         assert_eq!(
             vm_output(v.script, TclVersion::V8_6),
@@ -538,6 +539,7 @@ fn vm_matches_the_pinned_word_value_vectors() {
 /// 8.5 and 9.1 as well.
 #[test]
 fn the_vectors_hold_at_every_release() {
+    crate::install_surfaces();
     for v in VECTORS {
         for version in [TclVersion::V8_4, TclVersion::V8_5, TclVersion::V9_1] {
             if version < v.since {
@@ -558,6 +560,7 @@ fn the_vectors_hold_at_every_release() {
 /// (CI / dev machines with `make ensure-test-deps` have both).
 #[test]
 fn vectors_match_real_tclsh() {
+    crate::install_surfaces();
     let mut ran = 0;
     for v in VECTORS {
         for version in [TclVersion::V8_6, TclVersion::V9_0] {

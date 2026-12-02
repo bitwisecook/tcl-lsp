@@ -26,6 +26,7 @@ use super::*;
 /// redefinition and loop forever. Matches tclsh's proc-7.3 (Bug 729692).
 #[test]
 fn loop_body_redefining_continue_is_honoured() {
+    crate::install_surfaces();
     let (ok, result, _) = run(concat!(
         "set i 0\n",
         "while {1} {\n",
@@ -43,6 +44,7 @@ fn loop_body_redefining_continue_is_honoured() {
 /// Regression for while-old-4.3 / for-old-1.7.
 #[test]
 fn while_for_reject_wrong_arg_count() {
+    crate::install_surfaces();
     let (ok, result, _) = run("catch {while 1 2 3} m\nset m");
     assert!(ok, "script should complete: {result}");
     assert_eq!(result, "wrong # args: should be \"while test command\"");
@@ -62,6 +64,7 @@ fn while_for_reject_wrong_arg_count() {
 /// loop.
 #[test]
 fn break_continue_reject_arguments() {
+    crate::install_surfaces();
     let (ok, result, _) =
         run("set r {}\nforeach x {1 2 3} {catch {break foo} m; lappend r $m; break}\nset r");
     assert!(ok, "script should complete: {result}");
@@ -83,6 +86,7 @@ fn break_continue_reject_arguments() {
 /// activation stack or hit the recursion limit (the whole point of `tailcall`).
 #[test]
 fn tailcall_basic_and_deep() {
+    crate::install_surfaces();
     // Tail call replaces the proc's continuation.
     assert_eq!(run("proc f {} { tailcall set g 9 }; f; puts $g").2, "9\n");
     assert_eq!(
@@ -132,6 +136,7 @@ fn assert_tailcall_rows(rows: &[(&str, &str, bool, &str)]) {
 /// than accepting the native command's empty placeholder result.
 #[test]
 fn tailcall_deferred_script_completion_matrix() {
+    crate::install_surfaces();
     assert_tailcall_rows(&[
         (
             "eval ok",
@@ -194,6 +199,7 @@ fn tailcall_deferred_script_completion_matrix() {
 /// 9.0.4 does after a nested tailcall installs them.
 #[test]
 fn tailcall_deferred_control_completion_matrix() {
+    crate::install_surfaces();
     assert_tailcall_rows(&[
         (
             "catch ok",
@@ -256,6 +262,7 @@ fn tailcall_deferred_control_completion_matrix() {
 /// their body completion rules remain exact after a nested tailcall.
 #[test]
 fn tailcall_deferred_each_loop_completion_matrix() {
+    crate::install_surfaces();
     assert_tailcall_rows(&[
         (
             "foreach ok",
@@ -302,6 +309,7 @@ fn tailcall_deferred_each_loop_completion_matrix() {
 /// argument.
 #[test]
 fn tailcall_deferred_yield_matrix() {
+    crate::install_surfaces();
     assert_tailcall_rows(&[
         (
             "eval yield",
@@ -359,6 +367,7 @@ fn tailcall_deferred_yield_matrix() {
 /// to Tcl 9.0.4.
 #[test]
 fn tailcall_exec_trace_timing_and_ownership() {
+    crate::install_surfaces();
     let (_, result, _) = run_bytecode(concat!(
         "set events {}\n",
         "proc note {tag args} {lappend ::events $tag:[lindex $args end]:[lindex $args 1]:[lindex $args 2]}\n",
@@ -391,6 +400,7 @@ fn tailcall_exec_trace_timing_and_ownership() {
 /// placeholder and continuing either discarded body.
 #[test]
 fn tailcall_13_2_indirect_tailcall_command() {
+    crate::install_surfaces();
     let (ok, result, _) = run_bytecode(concat!(
         "catch {apply {{} {",
         "apply {{} {tailcall eval tailcall subst ok; subst b}}; ",
@@ -408,6 +418,7 @@ fn tailcall_13_2_indirect_tailcall_command() {
 /// edge (which is the one fixed value, 0).
 #[test]
 fn time_command() {
+    crate::install_surfaces();
     // Body runs in the caller's frame.
     assert_eq!(run("time {set x 99}; puts $x").2, "99\n");
     assert_eq!(run("set n 0; time {incr n} 4; puts $n").2, "4\n");

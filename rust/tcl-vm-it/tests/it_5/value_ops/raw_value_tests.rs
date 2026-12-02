@@ -25,6 +25,7 @@ fn reached_host_refusal_cannot_initialise_or_write_an_increment_receiver() {
     fn refuse(vm: &mut Vm, _: &[Value]) -> tcl_runtime_api::Completion<Value> {
         vm.refuse_host_command("test native-access refusal".to_owned())
     }
+    crate::install_surfaces();
     for version in tcl_dialect::TclVersion::ALL {
         let mut vm = crate::fixture::interpreter(
             tcl_dialect::DialectProfile::find(version.dialect_profile_name()).unwrap(),

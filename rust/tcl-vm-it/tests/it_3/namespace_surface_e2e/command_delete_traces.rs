@@ -22,6 +22,7 @@ use super::*;
 
 #[test]
 fn nested_command_delete_traces_preserve_deferred_result() {
+    crate::install_surfaces();
     // Tcl 9.0.4: each nested trace chain restores its caller's result.
     assert_eq!(
         run(r"set log {}
@@ -40,6 +41,7 @@ fn nested_command_delete_traces_preserve_deferred_result() {
 
 #[test]
 fn command_delete_trace_error_preserves_result_and_continues_chain() {
+    crate::install_surfaces();
     // Tcl 9.0.4 ignores callback errors and restores the pending result.
     assert_eq!(
         run(r"set log {}
@@ -58,6 +60,7 @@ fn command_delete_trace_error_preserves_result_and_continues_chain() {
 
 #[test]
 fn command_trace_unmatched_operation_does_not_fire_callback() {
+    crate::install_surfaces();
     assert_eq!(
         run(r"set log {}
               proc cb {args} {lappend ::log fired}
@@ -70,6 +73,7 @@ fn command_trace_unmatched_operation_does_not_fire_callback() {
 
 #[test]
 fn command_trace_error_preserves_pending_error_code() {
+    crate::install_surfaces();
     // Tcl 9.0.4 preserves the pending error across ignored callback errors.
     assert_eq!(
         run(r"set log {}
@@ -95,6 +99,7 @@ fn command_trace_error_preserves_pending_error_code() {
 
 #[test]
 fn command_trace_retains_active_interpreter_during_callback_deletion() {
+    crate::install_surfaces();
     // Tcl 9.0.4 keeps the active child alive until its evaluation unwinds.
     assert_eq!(
         run(r"interp create i
@@ -110,6 +115,7 @@ fn command_trace_retains_active_interpreter_during_callback_deletion() {
 
 #[test]
 fn command_trace_alias_sweep_rejects_deleted_interpreter_reentry() {
+    crate::install_surfaces();
     // Tcl 9.0.4: the alias trace sees a deleted target and unlinked child.
     assert_eq!(
         run(r"interp create i
@@ -130,6 +136,7 @@ fn command_trace_alias_sweep_rejects_deleted_interpreter_reentry() {
 
 #[test]
 fn command_trace_deleted_child_recreation_keeps_generations_distinct() {
+    crate::install_surfaces();
     // Tcl 9.0.4: the old active child finishes while its replacement stays live.
     assert_eq!(
         run(r"interp create i
@@ -150,6 +157,7 @@ fn command_trace_deleted_child_recreation_keeps_generations_distinct() {
 
 #[test]
 fn command_trace_nested_child_delete_preserves_name_until_callback_returns() {
+    crate::install_surfaces();
     // Tcl 9.0.4: nested deletion succeeds but cannot recreate the name yet.
     assert_eq!(
         run(r"interp create i
@@ -169,6 +177,7 @@ fn command_trace_nested_child_delete_preserves_name_until_callback_returns() {
 
 #[test]
 fn command_trace_rename_callback_can_delete_child_interpreter() {
+    crate::install_surfaces();
     // Tcl 9.0.4: a rename trace does not suppress the nested deletion.
     assert_eq!(
         run(r"interp create i
@@ -186,6 +195,7 @@ fn command_trace_rename_callback_can_delete_child_interpreter() {
 
 #[test]
 fn command_trace_repeated_nested_child_delete_keeps_original_token() {
+    crate::install_surfaces();
     // Tcl 9.0.4: the second nested delete still addresses the unlinked token.
     for (outer, expected) in [
         ("rename i {}", "0 {} {1 i 0 {} 1 {} 0 {} 1 {}} 0 {}"),
@@ -217,6 +227,7 @@ fn command_trace_repeated_nested_child_delete_keeps_original_token() {
 
 #[test]
 fn command_trace_replacement_repeated_nested_child_delete_keeps_original_token() {
+    crate::install_surfaces();
     // Tcl 9.0.4: replacing the child command retains its deleting token.
     assert_eq!(
         run(r"interp create i

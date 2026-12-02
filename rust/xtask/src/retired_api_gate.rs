@@ -726,15 +726,13 @@ const OWNED: &[OwnedPattern] = &[
     // `DeclaredSurface::new()` there instead of catching it. The retained
     // source entry, the optimiser's source-owner options and the LSP server's
     // fresh-analysis and proposal inputs carry the workspace set the same way;
-    // `declared_frame_effects.rs` reads it only through `DocumentCommandSurface`;
-    // the advice-slot tests hand-build one as a fixture.
+    // `declared_frame_effects.rs` reads it only through `DocumentCommandSurface`.
     OwnedPattern {
         needle: "DeclaredSurface",
         owners: &[
             "rust/tcl-registry/src/",
             "rust/tcl-compiler/src/command_binding/source_analysis_entry.rs",
             "rust/tcl-compiler/src/command_binding/retained_source.rs",
-            "rust/tcl-compiler/src/command_binding/original_advice_slot_tests.rs",
             "rust/tcl-compiler/src/compilation_unit/optimiser_source_owner.rs",
             "rust/tcl-compiler/src/declared_frame_effects.rs",
             // Its registry-reading tests, moved out of `src` (item 264a),

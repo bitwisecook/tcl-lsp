@@ -23,6 +23,7 @@ mod original_format_scan_tests {
 
     #[test]
     fn original_binary_scan_trace_first_cause_stops_later_assignment() {
+        crate::install_surfaces();
         // naming.embedding.original-host-publication-and-fact-transport
         // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
         let mut vm = crate::fixture::interpreter(tcl_vm::test_support::profile("tcl8.6"));

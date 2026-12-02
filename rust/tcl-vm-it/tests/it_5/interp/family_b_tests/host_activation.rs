@@ -70,6 +70,7 @@ impl tcl_vm::NativeCommand for Words {
 /// comes back after host source and neither reuses the other's compiled body.
 #[test]
 fn explicit_host_activation_restores_user_policy_and_separates_cached_bodies() {
+    crate::install_surfaces();
     let mut vm = irules_over_tcl90();
     vm.register_native_command("words", Rc::new(Words));
     let source = "words {*}{A B}";
@@ -89,6 +90,7 @@ fn explicit_host_activation_restores_user_policy_and_separates_cached_bodies() {
 
 #[test]
 fn host_script_and_its_nested_substitution_use_the_explicit_source_activation() {
+    crate::install_surfaces();
     let mut vm = irules_over_tcl90();
     let completion = vm
         .try_eval_native_host_source("set original [list {*}{A B}]; set original")

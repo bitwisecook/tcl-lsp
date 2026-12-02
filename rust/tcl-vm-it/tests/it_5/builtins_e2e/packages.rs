@@ -22,6 +22,7 @@ use super::*;
 
 #[test]
 fn package_stubs() {
+    crate::install_surfaces();
     out_eq("puts [package require Tcl 8.5-]\n", "9.0.4\n");
     out_eq("puts [package vsatisfies 9.0 9.0-]\n", "1\n");
     out_eq("puts [package vsatisfies 8.4 8.5-]\n", "0\n");
@@ -35,6 +36,7 @@ fn package_stubs() {
 /// run a loader or the unknown callback in an attempt to replace it.
 #[test]
 fn package_require_rejects_a_provided_conflict_before_discovery() {
+    crate::install_surfaces();
     out_eq(
         "set events {}\n\
          package provide P 2.0\n\
@@ -51,6 +53,7 @@ fn package_require_rejects_a_provided_conflict_before_discovery() {
 /// two stages makes the deliberately-failing unknown callback win instead.
 #[test]
 fn package_require_uses_a_registered_loader_before_unknown() {
+    crate::install_surfaces();
     out_eq(
         "set events {}\n\
          package ifneeded P 1.0 {lappend ::events loader; package provide P 1.0}\n\
@@ -66,6 +69,7 @@ fn package_require_uses_a_registered_loader_before_unknown() {
 /// namespace, guarding the frame transition as well as variable visibility.
 #[test]
 fn package_unknown_and_loader_scripts_run_in_global_scope() {
+    crate::install_surfaces();
     out_eq(
         "set events {}\n\
          proc discover {name args} {\n\
@@ -90,6 +94,7 @@ fn package_unknown_and_loader_scripts_run_in_global_scope() {
 /// explicit stable request is a no-op and reports the resulting state.
 #[test]
 fn package_prefer_defaults_to_stable_selection() {
+    crate::install_surfaces();
     out_eq(
         "set initial [package prefer]\n\
          set requested [package prefer stable]\n\
@@ -104,6 +109,7 @@ fn package_prefer_defaults_to_stable_selection() {
 /// but does not lower the policy, and the prerelease is then selected.
 #[test]
 fn package_prefer_latest_is_stateful_and_sticky() {
+    crate::install_surfaces();
     out_eq(
         "set raised [package prefer latest]\n\
          set lowered [package prefer stable]\n\
@@ -119,6 +125,7 @@ fn package_prefer_latest_is_stateful_and_sticky() {
 /// provide receives Tcl's dedicated WRONGPROVIDE result.
 #[test]
 fn package_loader_must_provide_its_selected_version() {
+    crate::install_surfaces();
     out_eq(
         "package ifneeded Equivalent 1.0 {package provide Equivalent 1.0.0}\n\
          set equivalent [package require Equivalent]\n\
@@ -134,6 +141,7 @@ fn package_loader_must_provide_its_selected_version() {
 /// (tclsh 8.5.19 through 9.1.0 agree).
 #[test]
 fn package_loader_generated_failures_name_the_loader_in_error_info() {
+    crate::install_surfaces();
     out_eq(
         r"package ifneeded Unprovided 1.0 {}
 catch {package require Unprovided} message options
@@ -158,6 +166,7 @@ puts [list [dict get $options -errorinfo] [package provide Wrong]]
 /// and providing a second, different version preserves Tcl's package state.
 #[test]
 fn package_version_arguments_match_tcl_validation_and_conflicts() {
+    crate::install_surfaces();
     out_eq(
         r"catch {package provide Invalid a.b} message options
 puts [list $message [dict get $options -errorcode]]
@@ -190,6 +199,7 @@ puts [list $same $message [dict get $options -errorcode] [package provide Stable
 /// being provided. The marker must carry Tcl's dedicated error code.
 #[test]
 fn package_require_detects_circular_ifneeded_loaders() {
+    crate::install_surfaces();
     out_eq(
         r"package forget foo
 package ifneeded foo 1 {package require foo 1}
@@ -235,6 +245,7 @@ puts [list $message [dict get $options -errorcode]]
 /// package is circular.
 #[test]
 fn package_require_allows_nested_require_after_provide() {
+    crate::install_surfaces();
     out_eq(
         r"package forget P
 package ifneeded P 1 {package provide P 1; package require P 1}
@@ -248,6 +259,7 @@ puts [list [package require P 1] [package provide P]]
 /// circular marker, while retaining the ifneeded registration for a retry.
 #[test]
 fn package_require_loader_failure_can_be_retried() {
+    crate::install_surfaces();
     out_eq(
         r"package forget P
 package ifneeded P 1 {package provide P 1; error boom}
@@ -262,6 +274,7 @@ puts [list $afterFailure [package require P 1] [package provide P]]
 
 #[test]
 fn package_ifneeded_non_error_completions_become_badresult_and_can_be_retried() {
+    crate::install_surfaces();
     out_eq(
         r#"foreach {kind script} {break {break} continue {continue} return {return} custom {return -level 0 -code 10}} {
     package forget foo
@@ -285,6 +298,7 @@ retry 1\n",
 
 #[test]
 fn package_unknown_non_error_completions_become_badresult() {
+    crate::install_surfaces();
     out_eq(
         r#"set previous [package unknown]
 foreach {kind script} {break {break} continue {continue} return {return} custom {return -level 0 -code 10}} {
@@ -307,6 +321,7 @@ retry 1\n",
 
 #[test]
 fn package_discovery_preserves_ordinary_script_errors() {
+    crate::install_surfaces();
     out_eq(
         r#"package forget foo bar
 package ifneeded foo 1 {error boom LOAD {LOADER ORIGINAL}}
@@ -324,6 +339,7 @@ package unknown $previous
 
 #[test]
 fn package_badresult_seeds_explicitly_empty_error_info() {
+    crate::install_surfaces();
     // Unmodified Tcl 9.0.4 seeds the generated BADRESULT message before the
     // loader frame even when return carries an explicitly empty -errorinfo.
     out_eq(
@@ -348,6 +364,7 @@ puts [list $message [dict get $options -errorinfo] [dict get $options -errorcode
 
 #[test]
 fn package_badresult_resets_non_error_traces_and_preserves_carried_error_info() {
+    crate::install_surfaces();
     out_eq(
         r#"set previous [package unknown]
 foreach {kind script carried} {
@@ -389,6 +406,7 @@ package unknown $previous
 #[test]
 fn package_badresult_preserves_ancillary_options_and_pending_error_stack() {
     use std::fmt::Write as _;
+    crate::install_surfaces();
     // Tcl 9.0.4: custom options survive both discovery paths, while only a
     // pending error return retains its explicit error stack.
     for (script, pending) in [
@@ -430,6 +448,7 @@ fn package_badresult_preserves_ancillary_options_and_pending_error_stack() {
 /// replacement before the outer loader returns.
 #[test]
 fn package_forget_clears_active_loader_marker() {
+    crate::install_surfaces();
     out_eq(
         r"package forget P
 package ifneeded P 1 {package forget P; package ifneeded P 1 {package provide P 1}; package require P 1}
