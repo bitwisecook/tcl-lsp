@@ -22,6 +22,8 @@ python3 scripts/dev/extract-tcl-evidence.py evidence/tcl/<file>.md -o script.tcl
 
 [Taint design review: shape claims](taint-design-review-shape-claims.md) records the list, container, path, `format`, `regexp` and 9.1 `subst` facts behind design 393's review.
 
+[A literal `string map` HTML escape](string-map-html-escape-single-pass.md) shows the five-character map is single-pass and keeps CR and LF, on Tcl 8.4–9.1 and Jim.
+
 [Glob brackets have no negation](glob-bracket-has-no-negation.md) shows `string match {[!…]}` and `{[^…]}` match `!` and `^` rather than negating.
 
 [Leading `|` in path-command results](path-result-lead-and-pipeline-open.md) records `file normalize`, `file join`, `file tail` and `list` against `open`'s pipeline selection on Tcl 8.4–9.1 and Jim.

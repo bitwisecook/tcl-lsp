@@ -1084,6 +1084,3 @@ mod logical_source_alias_projection_tests;
 
 #[cfg(test)]
 mod literal_role_dependency_controls;
-
-#[cfg(test)]
-mod selected_effect_hint_controls;

@@ -33,6 +33,10 @@ authors.workspace = true
 # The shipped surfaces these tests install. The core cannot name them, so its
 # tests that read surface rows live here (plan item 264).
 tcl-catalogue = { path = "../tcl-catalogue" }
+tcl-lib-bpf = { path = "../tcl-lib-bpf" }
+tcl-lib-argparse = { path = "../tcl-lib-argparse" }
+tcl-lib-ticklecharts = { path = "../tcl-lib-ticklecharts" }
+tcl-lib-thread = { path = "../tcl-lib-thread" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-dialect = { path = "../tcl-dialect" }

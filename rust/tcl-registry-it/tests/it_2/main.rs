@@ -21,10 +21,14 @@
 //! (`scripts/dev/rust-test-binary-shards.tsv`). Add a test file here as a
 //! module; a new top-level `tests/*.rs` is a binary of its own.
 
+mod argparse_surface;
+mod bpf_surface;
 mod name_lookup_issue_witnesses;
 mod provider_relation;
 mod snapshot;
 mod tabulation_plan;
+mod thread_surface;
+mod ticklecharts_surface;
 
 /// Install the shipped surfaces before a test's first registry read.
 fn install_surfaces() {

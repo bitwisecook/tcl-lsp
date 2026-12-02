@@ -1729,6 +1729,10 @@ dependencies = [
 name = "tcl-catalogue"
 version = "0.1.0"
 dependencies = [
+ "tcl-lib-argparse",
+ "tcl-lib-bpf",
+ "tcl-lib-thread",
+ "tcl-lib-ticklecharts",
  "tcl-registry",
 ]
 
@@ -1845,6 +1849,38 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "thiserror",
+]
+
+[[package]]
+name = "tcl-lib-argparse"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-bpf"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-thread"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
+]
+
+[[package]]
+name = "tcl-lib-ticklecharts"
+version = "0.1.0"
+dependencies = [
+ "tcl-dialect",
+ "tcl-registry",
 ]
 
 [[package]]

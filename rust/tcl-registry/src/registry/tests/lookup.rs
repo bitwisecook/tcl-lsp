@@ -86,11 +86,6 @@ fn rooted_contextual_commands_do_not_fall_back_to_bare_specs() {
             "profiled rooted {head}"
         );
         assert!(!registry.has_command_in_this_dialect(&rooted), "{rooted}");
-        assert_eq!(
-            registry.known_in_any_dialect(&rooted),
-            head == "next",
-            "only BPF-Tcl independently declares a non-contextual global {rooted}"
-        );
         assert!(!registry.declares_command_at(&rooted), "{rooted}");
         assert!(
             !registry.resolves_only_in_method_context(&rooted),

@@ -24,8 +24,6 @@
 //! as bundled `.tclspec` loadables … so the loader path is exercised in
 //! production from day one").
 
-pub mod argparse;
-pub mod bpf;
 mod closed_evidence;
 pub mod expect;
 pub mod iapps;
@@ -36,8 +34,6 @@ pub mod sslictcl;
 pub mod stdlib;
 pub mod tcl;
 pub mod tcllib;
-pub mod thread;
-pub mod ticklecharts;
 pub mod tk;
 
 /// The surfaces still in this crate, which its own unit tests install when
@@ -49,13 +45,9 @@ pub(crate) static IN_TREE: &[&crate::Surface] = &[
     &tcl::SURFACE,
     &stdlib::SURFACE,
     &tcllib::SURFACE,
-    &argparse::SURFACE,
-    &ticklecharts::SURFACE,
     &itcl::SURFACE,
-    &thread::SURFACE,
     &tk::SURFACE,
     &expect::SURFACE,
-    &bpf::SURFACE,
     &irules::SURFACE,
     &iapps::SURFACE,
     &spectcl::SURFACE,

@@ -325,8 +325,8 @@ vim.filetype.add({ extension = {
 vim.lsp.enable('tcl_lsp')
 ```
 
-See [editors/neovim/README.md](editors/neovim/README.md) for
-nvim-lspconfig and autocommand variants.
+See the Neovim guide for nvim-lspconfig, autocommand variants, and semantic
+highlighting in Fugitive and Diffview. [Neovim setup](editors/neovim/README.md)
 
 ## Emacs
 

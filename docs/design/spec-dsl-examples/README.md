@@ -1413,7 +1413,7 @@ does the same thing".
   word plus its arguments) and `allow_unknown_subcommands`, and the
   `manufacturer` rows say which word names the instance
   (`-names-instance-at`) and where the constructor's own arguments begin
-  (`-constructor-args-from`) — the shape `commands/ticklecharts/mod.rs`
+  (`-constructor-args-from`) — the shape `rust/tcl-lib-ticklecharts/src/lib.rs`
   uses.
 
 ## Known limits carried forward

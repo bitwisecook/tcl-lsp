@@ -5,8 +5,8 @@
   "multi_folder_files": ["multiFolderConfig.test.js"],
   "expected_tests": {
     "single_root": {
-      "identities": 1014,
-      "passed": 1013,
+      "identities": 1015,
+      "passed": 1014,
       "pending": 1
     },
     "multi_folder": {
