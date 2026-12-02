@@ -1068,6 +1068,30 @@ fn export_default_is_lowercase_initial() {
 }
 
 #[test]
+fn unknown_method_receives_the_missing_name_and_its_arguments() {
+    // tclsh 8.6.18 / 9.1.0: unknown:-sync:get k (retcl's `$r -sync get k`).
+    assert_eq!(
+        result(
+            "oo::class create C { method unknown {m args} { return \"unknown:$m:$args\" } }; \
+             set o [C new]; $o -sync get k"
+        ),
+        "unknown:-sync:get k"
+    );
+}
+
+#[test]
+fn my_unknown_without_a_handler_reports_its_first_argument() {
+    // tclsh 8.6.18 / 9.1.0.
+    let (ok, msg, _) = run("oo::class create E { method foo {} {} }; E create e; \
+         oo::objdefine e method t {} { my unknown bar }; e t");
+    assert!(!ok);
+    assert_eq!(
+        msg,
+        "unknown method \"bar\": must be <cloned>, destroy, eval, foo, t, unknown, variable or varname"
+    );
+}
+
+#[test]
 fn unexport_hides_from_public_dispatch() {
     crate::install_surfaces();
     // tclsh 9.0.4: unexport removes public reachability -> catch returns 1.
