@@ -284,9 +284,6 @@ pub(crate) fn compiled_bodies(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::native_compilation::{
-        NativeBodyCompilation, NativeCompilationMode, NativeCompilationSpec,
-    };
 
     #[test]
     fn jim_try_handlers_share_the_actual_declaration_without_donating_foreign_caches() {
@@ -322,74 +319,5 @@ mod tests {
                 .is_none()
         );
         assert_eq!(jim.native_jim_try_handler(3), None);
-    }
-
-    #[test]
-    fn try_compiler_shares_clauses_and_protected_child_contexts() {
-        let dialect = InvocationDialect::for_version(TclVersion::V8_6);
-        let spec = NativeCompilationSpec {
-            grammar: crate::native_compilation::NativeCompilationGrammar::Try,
-            operation: SemanticOperationId::StructuredLowering(crate::hooks::LoweringHookId::Try),
-            body: NativeBodyCompilation::Inherit,
-        };
-        let context = NativeCompilationContext {
-            mode: NativeCompilationMode::BytecodeObject,
-            frame: NativeCompilationFrame::ProcedureCode,
-            catch_depth: Some(2),
-            loop_depth: 0,
-        };
-        let args = [
-            "expr {1+2}",
-            "on",
-            "error",
-            "m o",
-            "set m handled",
-            "finally",
-            "set done 1",
-        ];
-        let words = InvocationWords::literals("try", &args).with_dialect(dialect);
-        let shapes = [NativeCompilationWordShape::BracedLiteral; 7];
-        assert!(matches!(
-            spec.select(words, &shapes, Some(dialect), context),
-            NativeCompilationSelection::Inline { .. }
-        ));
-        let NativeCompiledBodies::Known(bodies) = compiled_bodies(words, dialect) else {
-            panic!("closed clauses");
-        };
-        assert_eq!(
-            bodies.iter().map(|body| body.argument).collect::<Vec<_>>(),
-            [0, 4, 6]
-        );
-        assert!(
-            bodies
-                .iter()
-                .all(|body| body.entered_context(context).unwrap().catch_depth == Some(3))
-        );
-        assert_eq!(
-            spec.select(
-                words,
-                &shapes,
-                Some(dialect),
-                NativeCompilationContext {
-                    frame: NativeCompilationFrame::ScriptCode,
-                    ..context
-                }
-            ),
-            NativeCompilationSelection::Generic
-        );
-        let finally = InvocationWords::literals("try", &["return value", "finally", "set done 1"])
-            .with_dialect(dialect);
-        assert!(matches!(
-            spec.select(
-                finally,
-                &shapes[..3],
-                Some(dialect),
-                NativeCompilationContext {
-                    frame: NativeCompilationFrame::ScriptCode,
-                    ..context
-                }
-            ),
-            NativeCompilationSelection::Inline { .. }
-        ));
     }
 }

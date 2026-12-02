@@ -51,7 +51,7 @@ fn registry() -> CommandRegistry {
         allow_unknown_methods: false,
         method_prefix_matching: PrefixMatching::Strict,
     };
-    let mut registry = CommandRegistry::build_default();
+    let mut registry = CommandRegistry::from_surfaces(&[]);
     for (class, package) in [(&CHILD, "ChildPackage"), (&PARENT, "ParentPackage")] {
         registry.insert(CommandSpec {
             name: class.class_name,

@@ -26,30 +26,29 @@ hints, call-graph integration) — the same way `tcllib` is wired in?
 
 ## Answer
 
-The registry lives in the `tcl-registry` crate. The pattern is one Rust
-file per command, each exposing a `spec()` function that returns a
-`CommandSpec`, and a `mod.rs` per package that lists the modules and
-collects their specs.
+The registry vocabulary lives in `tcl-registry`; each bundled library owns
+its command rows in a surface crate. The pattern is one Rust file per
+command, each exposing a `spec()` function returning a `CommandSpec`, and
+a `src/lib.rs` collector per package.
 
 This walkthrough uses `sqlite3` — the same package used as the running
 stub example elsewhere — as a concrete target.
 
 ### 1. Decide the home
 
-Pick the directory under `rust/tcl-registry/src/commands/` that matches
-the package's distribution shape:
+Pick the surface that matches the package's distribution shape:
 
 | Distribution shape | Folder |
 |---|---|
 | Bundled with the Tcl core | `tcl/` |
-| Standard library package (Tk, http, msgcat, …) | `stdlib/` |
+| Tcl bundled library (http, msgcat, …) | its `rust/tcl-lib-<package>` crate |
 | tcllib package | `tcllib/` |
-| Dialect-specific (iRules, iApps, Expect, itcl) | `irules/`, `iapps/`, `expect/`, `itcl/` |
+| Dialect-specific (iRules, iApps, Expect, itcl) | the matching surface module or crate |
 | An EDA vendor shell | **not this guide** — see below |
-| Standalone C extension (sqlite3, tdom, …) | `stdlib/` |
+| Standalone C extension (sqlite3, tdom, …) | a `tcl-lib-<package>` crate |
 
 `sqlite3` is a standalone C extension that needs `package require
-sqlite3`, so it belongs under `stdlib/`.
+sqlite3`, so it belongs in its own `tcl-lib-sqlite3` surface crate.
 
 **The EDA vendor libraries are not Rust modules.** `sdc_base` and the five
 vendor packs are bundled `SpecTcl` loadables — `specs/*.tclspec`, shipped
@@ -64,14 +63,14 @@ applies to them.
 
 ### 2. Add one module per command
 
-Create `rust/tcl-registry/src/commands/stdlib/sqlite3.rs`. Follow the
-shape of an existing neighbour such as `msgcat__mc.rs` — a package
+Create `rust/tcl-lib-sqlite3/src/sqlite3.rs`. Follow the
+shape of an existing command such as `rust/tcl-lib-msgcat/src/msgcat__mc.rs` — a package
 namespace is spelled with a double underscore in the filename. Each
 module exposes a single `spec()`:
 
 ```rust
 //! `sqlite3` command.
-use crate::prelude::*;
+use tcl_registry::prelude::*;
 
 pub fn spec() -> CommandSpec {
     CommandSpec {
@@ -90,9 +89,7 @@ struct is wide and the defaults are the neutral answer.
 
 ### 3. Wire it into the package
 
-Add a `mod sqlite3;` line and a `sqlite3::spec(),` entry to the package's
-`mod.rs` collector. Nothing else registers it; the collector is the only
-list.
+Add a `mod sqlite3;` line and its spec to the surface crate's `src/lib.rs` collector. Add the crate to the workspace and its surface to `tcl-catalogue`.
 
 ### 4. Model the instance command
 
@@ -139,8 +136,7 @@ instead of copying option names or callback argument counts.
 
 ### 6. Add tests
 
-Unit tests live beside the code, in the package's `mod.rs` or the command
-module itself. Assert the spec is reachable by name, that its arity and
+Tests of shipped command rows live in the appropriate integration harness. Assert the spec is reachable by name, that its arity and
 argument roles are what the manual page says, and — for a command with a
 script argument — that a body actually recurses.
 

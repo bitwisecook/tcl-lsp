@@ -360,7 +360,7 @@ impl Lowerer<'_> {
 
                 // `when EVENT ?priority N? body` — iRules event
                 // handler.  The hook stamp lives on the `when` spec
-                // in `tcl-registry/src/commands/irules/when.rs`,
+                // in `tcl-lib-irules/src/when.rs`,
                 // which `load_dialect(SpecSurface::IRULES)` brings
                 // into the registry.  Production callers (the LSP
                 // server) load the active dialect

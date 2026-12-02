@@ -186,7 +186,7 @@ mod tests {
         assert_eq!(root.bytes(), operand.bytes());
         assert_eq!(root.policy(), operand.policy());
         let mut inventory =
-            OriginalReceiverVariableInventory::empty(&tcl_registry::definer::TCLOO_GRAMMAR, policy)
+            OriginalReceiverVariableInventory::empty(&crate::test_oo_grammar::DEFINITION, policy)
                 .unwrap();
         for input in [operand, value] {
             inventory.apply(None, vec![input]).unwrap();
@@ -201,7 +201,7 @@ mod tests {
         use tcl_dialect::TclVersion;
         for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
             let mut inventory = OriginalReceiverVariableInventory::empty(
-                &tcl_registry::definer::TCLOO_GRAMMAR,
+                &crate::test_oo_grammar::DEFINITION,
                 NamePolicyProtocol::authored_tcl(version),
             )
             .unwrap();

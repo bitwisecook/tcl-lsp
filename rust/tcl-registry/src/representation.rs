@@ -713,64 +713,6 @@ mod tests {
     }
 
     #[test]
-    fn numeric_conversion_effects_require_the_authored_original_layout() {
-        use crate::{InvocationArguments, InvocationWord, InvocationWords};
-        use tcl_native_model::InvocationDialect;
-        let operands = [InvocationWord::Dynamic];
-        for environment in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-            let context = crate::model::ingress::static_context_for(environment);
-            let dialect = InvocationDialect::of_profile(context.commands().profile().unwrap());
-            let words = InvocationWords::structured(
-                InvocationWord::Literal("::tcl::mathfunc::sin"),
-                &operands,
-            )
-            .with_dialect(dialect);
-            let facts = context
-                .commands()
-                .resolve_structured_invocation(words, dialect.authoring_query())
-                .resolved()
-                .unwrap()
-                .facts();
-            assert_eq!(
-                facts.numeric_object_conversion_arguments(words.arguments()),
-                Some(vec![0])
-            );
-            assert!(facts.native_result.is_none());
-            let mut conflict = dialect;
-            conflict.core_point = Some(tcl_dialect::model::DialectPoint::canonical(
-                tcl_dialect::model::Release::JIM_0_84,
-            ));
-            assert!(
-                facts
-                    .numeric_object_conversion_arguments(
-                        InvocationArguments::structured(&operands).with_dialect(conflict),
-                    )
-                    .is_none()
-            );
-            assert!(
-                facts
-                    .numeric_object_conversion_arguments(InvocationArguments::structured(&operands))
-                    .is_none()
-            );
-            let expanded = [InvocationWord::Expanded];
-            assert!(
-                facts
-                    .numeric_object_conversion_arguments(
-                        InvocationArguments::structured(&expanded).with_dialect(dialect)
-                    )
-                    .is_none()
-            );
-            let mut unrelated = facts.clone();
-            unrelated.representation_effect = RepresentationEffect::None;
-            assert!(
-                unrelated
-                    .numeric_object_conversion_arguments(words.arguments())
-                    .is_none()
-            );
-        }
-    }
-
-    #[test]
     fn ordinary_list_length_completion_requires_its_native_operand_contract() {
         use crate::{InvocationArguments, InvocationWord};
         use tcl_dialect::TclVersion;

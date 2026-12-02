@@ -150,7 +150,8 @@ fn cmd_exec(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let host = vm.host_rc();
     let profile = vm.dialect_profile();
     let release = vm.runtime_version();
-    let resolve = |word: &str| tcl_registry::commands::tcl::resolve_exec_switch(profile, word);
+    let resolve =
+        |word: &str| tcl_registry::native_exec_options::resolve_exec_switch(profile, word);
     match tcl_cmd_core::platform::exec(vm, &*host, release, resolve, args) {
         Ok(v) => ok(v),
         Err(e) => crate::command::completion_from_cmd_error(vm, e),

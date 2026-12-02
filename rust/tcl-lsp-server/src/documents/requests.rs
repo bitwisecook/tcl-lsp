@@ -63,9 +63,11 @@ impl Backend {
         // store. Retaining this turn while suspended on a shared store blocks
         // every request in `edits_settled()` even though the transport is
         // still alive.
+        let view_only = self.is_view_only(&uri);
         let state = DocumentState::with_version(params.text_document.text, dialect, version)
             .with_path_admission(Arc::clone(&path_admission))
             .with_language_id(params.text_document.language_id.clone())
+            .with_view_only(view_only)
             .with_publication_pending();
         turn.at("did_open: documents.lock");
         let mut documents = self.documents.lock("did_open").await;

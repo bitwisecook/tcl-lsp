@@ -41,12 +41,27 @@ tcl-lib-itcl = { path = "../tcl-lib-itcl" }
 tcl-lib-spectcl = { path = "../tcl-lib-spectcl" }
 tcl-lib-sslictcl = { path = "../tcl-lib-sslictcl" }
 tcl-lib-expect = { path = "../tcl-lib-expect" }
+tcl-lib-stdlib-core = { path = "../tcl-lib-stdlib-core" }
+tcl-lib-http = { path = "../tcl-lib-http" }
+tcl-lib-msgcat = { path = "../tcl-lib-msgcat" }
+tcl-lib-platform = { path = "../tcl-lib-platform" }
+tcl-lib-safe = { path = "../tcl-lib-safe" }
+tcl-lib-cookiejar = { path = "../tcl-lib-cookiejar" }
+tcl-lib-opt = { path = "../tcl-lib-opt" }
+tcl-lib-platform-shell = { path = "../tcl-lib-platform-shell" }
+tcl-lib-tcltest = { path = "../tcl-lib-tcltest" }
+tcl-lib-test-harness = { path = "../tcl-lib-test-harness" }
+tcl-lib-tk = { path = "../tcl-lib-tk" }
+tcl-lib-iapps = { path = "../tcl-lib-iapps" }
+tcl-lib-tmsh = { path = "../tcl-lib-tmsh" }
 tcl-registry = { path = "../tcl-registry" }
+tcl-core-types = { path = "../tcl-core-types" }
 tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-native-model = { path = "../tcl-native-model" }
 tcl-syntax = { path = "../tcl-syntax" }
+tcl-runtime-api = { path = "../tcl-runtime-api" }
 tcl-test-support = { path = "../tcl-test-support" }
 
 [lints]

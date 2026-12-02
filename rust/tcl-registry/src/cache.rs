@@ -467,6 +467,7 @@ mod tests {
     fn a_pack_row_outranks_the_core_surface_row_it_ties_with() {
         use tcl_dialect::model::SurfaceQuery;
         const OVERLAY: u64 = 0x00A8_0001;
+        crate::install(&[]).expect("empty generation test surface set installs");
         let compiled_in = probe_specs()[0];
         let pack_row: &'static CommandSpec = Box::leak(Box::new(CommandSpec {
             name: PROBE_NAME,
@@ -513,15 +514,14 @@ mod tests {
     /// key had already built — and those commands went silently unknown.
     ///
     /// Driven through [`prune_overlays`] against a table of synthetic keys
-    /// rather than by building 65 real registries: the entries all point at
-    /// one leaked registry, so this exercises the real threshold and the real
-    /// predicate for the cost of a single build.
+    /// rather than by building 65 registries. Every entry shares one empty
+    /// registry, so the test still exercises the real threshold and predicate.
     #[test]
     fn pruning_keeps_the_overlay_being_built() {
         const CURRENT: u64 = 0x00C0_FFEE;
         const OLD: u64 = 0x00DE_CAF0;
 
-        let one = Arc::new(CommandRegistry::build_default());
+        let one = Arc::new(CommandRegistry::from_surfaces(&[]));
         let mut map = RegistryTable::default();
 
         // A closed set of un-overlaid entries, the profiles this reload has
@@ -581,13 +581,19 @@ mod tests {
         const WATCHED: u64 = 0x5EED_0001;
         const FILL_BASE: u64 = 0x6000_0000;
 
+        crate::install(&[]).expect("empty generation test surface set installs");
         let profile = crate::model::ingress::resolve_environment("tcl").analyser_profile();
 
         // The plain entry for this profile, captured before anything is
         // swept, so we can prove the sweep left it exactly where it was.
         let plain = registry_handle_for_profile(profile);
 
-        let generation = registry_for_profile_with_overlay(profile, WATCHED, |_| {});
+        let generation = registry_for_profile_with_overlay(profile, WATCHED, |registry| {
+            registry.insert(crate::CommandSpec {
+                name: "cache-test-marker",
+                ..crate::CommandSpec::DEFAULT
+            });
+        });
         let watch = Arc::downgrade(&generation);
         assert!(
             registry_for_profile_if_built(profile, WATCHED).is_some(),
@@ -610,7 +616,7 @@ mod tests {
         // alone must keep the generation alive and readable.
         let alive = watch.upgrade().expect("a live holder must keep it alive");
         assert!(
-            alive.get("set").is_some(),
+            alive.get("cache-test-marker").is_some(),
             "an evicted-but-held generation must still be usable"
         );
         drop(alive);
@@ -641,6 +647,7 @@ mod tests {
     #[test]
     fn installing_and_retiring_an_overlay_moves_the_epoch() {
         const INSTALLED: u64 = 0x0E90_0001;
+        crate::install(&[]).expect("empty generation test surface set installs");
         let profile = crate::model::ingress::resolve_environment("tcl8.5").analyser_profile();
 
         let before = overlay_epoch();
@@ -652,7 +659,7 @@ mod tests {
         );
 
         let mut map = RegistryTable::default();
-        let one = Arc::new(CommandRegistry::build_default());
+        let one = Arc::new(CommandRegistry::from_surfaces(&[]));
         for stale in 0..OVERLAY_LIMIT as u64 {
             map.insert((profile.cache_key(), 0x0E91_0000 + stale), Arc::clone(&one));
         }
@@ -673,6 +680,7 @@ mod snapshot_cache_tests {
 
     #[test]
     fn same_name_execution_snapshots_never_share_registry_entries() {
+        crate::install(&[]).expect("empty generation test surface set installs");
         let early = DialectProfile::projected_from_point(
             "jim",
             &[],

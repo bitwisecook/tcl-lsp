@@ -762,7 +762,7 @@ impl OptionSpec {
     /// The appended-arity of a [`ArgRole::CommandPrefix`] value
     /// ([`AppendedArity::Unknown`] for a flag or any other role).
     #[must_use]
-    pub const fn value_appended_arity(&self) -> AppendedArity {
+    pub fn value_appended_arity(&self) -> AppendedArity {
         match self.value {
             OptionValue::Flag => AppendedArity::Unknown,
             OptionValue::Takes(arg) => match arg.callback_protocol {

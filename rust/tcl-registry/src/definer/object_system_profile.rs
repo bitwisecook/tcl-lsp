@@ -235,56 +235,6 @@ pub const JIM_PROFILE: ObjectSystemProfile = ObjectSystemProfile {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::definer::{DefinerFamily, DefinitionBodyGrammar, TCLOO_GRAMMAR};
-
-    #[test]
-    fn identity_does_not_select_namespace_export_or_native_worker_metadata() {
-        let renamed = DefinitionBodyGrammar {
-            family: DefinerFamily::SpecTcl,
-            ..TCLOO_GRAMMAR
-        };
-        assert_eq!(
-            renamed.member_current_namespace(),
-            MemberCurrentNamespace::RuntimeReceiver
-        );
-        assert!(renamed.member_default_exported("lower"));
-        assert!(!renamed.member_default_exported("Upper"));
-        assert_eq!(
-            renamed.default_construction_lookup_dependencies(),
-            Some(&["::oo::class", "::oo::object"][..])
-        );
-        assert!(
-            renamed
-                .definition_member_lookup(renamed.member("method").unwrap(), None)
-                .is_some()
-        );
-    }
-
-    #[test]
-    fn independent_profile_facts_override_the_same_family_identity() {
-        let custom = DefinitionBodyGrammar {
-            profile: ObjectSystemProfile {
-                current_namespace: MemberCurrentNamespace::DefinedEntity,
-                export_rule: MemberExportRule::All,
-                native_definition_namespace: None,
-                default_construction_dependencies: &[],
-                ..TCLOO_PROFILE
-            },
-            ..TCLOO_GRAMMAR
-        };
-        assert_eq!(
-            custom.member_current_namespace(),
-            MemberCurrentNamespace::DefinedEntity
-        );
-        assert!(custom.member_default_exported("Upper"));
-        assert_eq!(custom.default_construction_lookup_dependencies(), None);
-        assert!(
-            custom
-                .definition_member_lookup(custom.member("method").unwrap(), None)
-                .is_none()
-        );
-        assert!(custom.profile.manufactures_runtime_commands());
-    }
 
     #[test]
     fn shipped_profiles_keep_distinct_orthogonal_storage_and_body_facts() {

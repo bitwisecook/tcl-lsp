@@ -713,14 +713,14 @@ mod tests {
     use super::*;
     use crate::model::ingress::{is_known_environment_name, resolve_environment};
 
-    /// The source channel replaces the whole source-keyed state, so two
-    /// tests driving it concurrently would retire each other's sources.
-    /// Every test that syncs takes this first.
-    static SYNCING: Mutex<()> = Mutex::new(());
     use tcl_dialect::model::{
         CoreProfileSelector, DetectionFacts, EnvironmentId, EnvironmentKind, EnvironmentPolicy,
         Family, KeyedAxis, Placement, Release, VersionAxisId, VersionSet, WorldPolicy,
     };
+
+    // Both registration channels advance the live generation. Serialise
+    // writers so a test can observe the generation across its own calls.
+    static REGISTRATION_TEST_LOCK: Mutex<()> = Mutex::new(());
 
     fn arc(text: &str) -> Arc<str> {
         Arc::from(text)
@@ -769,6 +769,9 @@ mod tests {
     /// declared facts, at a bumped generation.
     #[test]
     fn a_registered_environment_resolves_with_its_facts() {
+        let _syncing = REGISTRATION_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let before = live_environments().generation();
         let generation = register_environments(
             vec![definition("registration-probe-env", Provenance::User)],
@@ -806,6 +809,9 @@ mod tests {
     #[test]
     fn the_live_registry_refuses_the_claims_it_cannot_resolve_one_way() {
         use tcl_dialect::model::EditorLanguageIdentityId;
+        let _syncing = REGISTRATION_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let claiming = |id: &str, edit: fn(&mut EnvironmentDefinition)| {
             let mut claimant = definition(id, Provenance::User);
             edit(&mut claimant);
@@ -862,6 +868,9 @@ mod tests {
     /// environment appears in it, and the lenient sink never does.
     #[test]
     fn a_registered_environment_joins_the_live_selectable_set() {
+        let _syncing = REGISTRATION_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         register_environments(
             vec![definition("selectable-probe-env", Provenance::User)],
             Vec::new(),
@@ -882,7 +891,8 @@ mod tests {
     /// provenance named, and the bundled definition keeps resolving.
     #[test]
     fn a_bundled_restatement_replaces_its_seed_row_and_lower_tiers_are_refused() {
-        let _syncing = SYNCING
+        crate::install(&[]).expect("empty generation test surface set installs");
+        let _syncing = REGISTRATION_TEST_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let seed = tcl_dialect::model::bundled_pack_definitions()
@@ -969,6 +979,9 @@ mod tests {
     /// the live registry is untouched.
     #[test]
     fn a_reserved_name_claim_fails_with_the_provenance_error() {
+        let _syncing = REGISTRATION_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let before = live_environments().generation();
         let error = register_environments(
             vec![definition("tcl8.6", Provenance::WorkspaceTrusted)],
@@ -1001,7 +1014,8 @@ mod tests {
     /// still answered from the pre-reload assembly.
     #[test]
     fn a_reload_refreshes_the_promoted_static_view() {
-        let _syncing = SYNCING
+        crate::install(&[]).expect("empty generation test surface set installs");
+        let _syncing = REGISTRATION_TEST_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let ambient = |ambient: bool| EnvironmentSource {
@@ -1037,7 +1051,7 @@ mod tests {
     /// order discovery hands the two over in.
     #[test]
     fn a_cross_source_extension_does_not_depend_on_discovery_order() {
-        let _syncing = SYNCING
+        let _syncing = REGISTRATION_TEST_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let extender = EnvironmentSource {
@@ -1089,7 +1103,7 @@ mod tests {
     /// other breaking the rule.
     #[test]
     fn two_broken_sources_are_isolated_from_the_valid_ones() {
-        let _syncing = SYNCING
+        let _syncing = REGISTRATION_TEST_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let source = |id: &str, environment: &str| EnvironmentSource {
@@ -1133,6 +1147,9 @@ mod tests {
     /// lands additively and idempotently.
     #[test]
     fn extensions_respect_the_trust_lattice() {
+        let _syncing = REGISTRATION_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let untrusted = EnvironmentExtension {
             base: "expect".to_owned(),
             file_extensions: Vec::new(),
@@ -1203,6 +1220,9 @@ mod tests {
     /// An extension of a base nothing declares is refused by name.
     #[test]
     fn an_unknown_extension_base_is_refused() {
+        let _syncing = REGISTRATION_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let error = register_environments(
             Vec::new(),
             vec![EnvironmentExtension {
@@ -1225,7 +1245,8 @@ mod tests {
     /// moving the generation, and **retires** what a later set drops.
     #[test]
     fn a_synced_source_registers_and_retires() {
-        let _syncing = SYNCING
+        crate::install(&[]).expect("empty generation test surface set installs");
+        let _syncing = REGISTRATION_TEST_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let source = EnvironmentSource {
@@ -1258,7 +1279,7 @@ mod tests {
     /// same sync still registers.
     #[test]
     fn a_rejected_source_does_not_take_the_others_with_it() {
-        let _syncing = SYNCING
+        let _syncing = REGISTRATION_TEST_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let good = EnvironmentSource {
@@ -1293,6 +1314,9 @@ mod tests {
     /// cache keys a fresh generation.
     #[test]
     fn registration_bumps_the_resolved_generation() {
+        let _syncing = REGISTRATION_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let before = resolve_environment("tcl9.0").identity.generation;
         register_environments(
             vec![definition(
@@ -1336,7 +1360,7 @@ mod tests {
     }
     #[test]
     fn successful_source_receipts_exclude_refused_payloads_and_survive_no_change() {
-        let _sync = SYNCING
+        let _sync = REGISTRATION_TEST_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let good = EnvironmentSource {

@@ -27,7 +27,7 @@
 //! references in this module (`§4a`, `§4b`, `§8`, …) are that measurements
 //! document unless said otherwise.
 //!
-//! Four layers, and the direction of dependence matters:
+//! Three layers, and the direction of dependence matters:
 //!
 //! - [`execution_context`] — [`BigIpExecutionContext`]: seven independent
 //!   contexts, including iCall; APL and its Tcl callbacks are unmeasured.
@@ -41,46 +41,26 @@
 //!   row citing its measurements section, each tested against the model so
 //!   that a model change contradicting measured behaviour fails a test
 //!   rather than shipping.
-//! - [`tmsh_syntax`] and [`iapp_metadata`] — F6's third version axis with
-//!   its `tmsh::modify cli version active` transition, and F7's
-//!   action-local overlays (`requires-bigip-version-min`/`-max`,
-//!   `role-acl`, `run-as`).
 //!
 //! Semantic facts require their exact measured build and execution context.
 //! Unmeasured releases, restricted-role surfaces and APL contexts remain
 //! unknown; nearest-build assistance cannot supply those facts.
 
-pub mod corpus;
 pub mod evidence;
 pub mod execution_context;
-pub mod iapp_metadata;
 pub mod naming;
 pub mod rule_identity;
 pub mod storage;
-pub mod tmsh_syntax;
 pub use rule_identity::{RuleIdentity, RuleIdentityError, RuleProcedureTarget};
 
-pub use corpus::{
-    COMMAND_CLASS_VECTORS, CONTEXT_ENVIRONMENT_VECTORS, CaseOutcome, CommandClassVector,
-    ContextEnvironmentVector, DivergenceReason, EVENT_CONTEXT_VECTORS, EventCell,
-    EventContextVector, GrammarAxis, ModelExpectation, ModelProbe, PARSER_PARITY_VECTORS,
-    PRIORITY_VECTORS, ParserParityVector, PriorityCase, PriorityVector,
-    RELEASE_DISCRIMINATOR_VECTORS, ReleaseDiscriminatorVector,
-};
 pub use evidence::{
-    BigIpBuild, CommandPresence, DiscriminatorBehaviour, EMBEDDED_RUNTIME_EVIDENCE,
-    EmbeddedRuntimeEvidence, EvidenceProvenance, EvidenceResolution, EvidenceSource, GlobalValue,
-    MEASURED_BUILDS, PlatformShape, ProbeSetId, RELEASE_DISCRIMINATORS, ResolutionTime,
-    RuntimeFact, RuntimeFactKind, UnknownReason, assistance_fact, evidence_for, measured_fact,
+    BigIpBuild, CommandPresence, DiscriminatorBehaviour, EmbeddedRuntimeEvidence,
+    EvidenceProvenance, EvidenceResolution, EvidenceSource, GlobalValue, MEASURED_BUILDS,
+    PlatformShape, ProbeSetId, RELEASE_DISCRIMINATORS, ResolutionTime, RuntimeFact,
+    RuntimeFactKind, UnknownReason, assistance_fact, embedded_runtime_evidence, evidence_for,
+    measured_fact,
 };
 pub use execution_context::{BigIpExecutionContext, ContextMeasurement};
-pub use iapp_metadata::{
-    IAppActionOverlay, IAppMetadataError, RunAsPrincipal, parse_iapp_action_metadata,
-};
-pub use tmsh_syntax::{
-    TMSH_SYNTAX_VERSIONED_SINCE, TmshSyntaxSelection, TmshSyntaxState, TmshSyntaxTransition,
-    tmsh_syntax_transition_for,
-};
 
 pub use storage::{
     VariableStorageDomain, WorkerExecution, namespace_storage_domain,

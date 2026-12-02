@@ -191,7 +191,7 @@ The dialect-agnostic binary sources (`binary format`, `binary decode`,
   `BytePayloadSpec`'s `replace_data_arg` / `is_getter_call`
 - `rust/tcl-registry/src/spec.rs` — `BytePayloadSpec`, `CommandSpec::byte_array_payload`
 - `rust/tcl-registry/src/registry.rs` — `CommandRegistry::byte_array_payload_layouts`
-- `rust/tcl-registry/src/commands/irules/*__payload.rs` — `byte_array_payload: Some(BytePayloadSpec::DEFAULT)`
+- `rust/tcl-lib-irules/src/*__payload.rs` — `byte_array_payload: Some(BytePayloadSpec::DEFAULT)`
   (default index-3 layout) or an explicit `Some(BytePayloadSpec { … })`
 - `rust/tcl-compiler/src/compiler_checks.rs` — `run_all_checks`, where the
   dialect gate builds the payload-layout map and the warnings are lifted to

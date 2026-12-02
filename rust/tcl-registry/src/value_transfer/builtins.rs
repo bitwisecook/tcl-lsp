@@ -65,7 +65,11 @@ fn exact_operand(input: &dyn AnalysisInputs, index: usize) -> Result<ExactValue,
 }
 
 /// Operands `range`'s exact values, in order.
-pub(super) fn exact_operands(
+///
+/// # Errors
+///
+/// Returns an evaluation decline when an operand has no exact value.
+pub fn exact_operands(
     input: &dyn AnalysisInputs,
     range: std::ops::Range<usize>,
 ) -> Result<Vec<ConstValue>, EvalAnswer> {
@@ -76,7 +80,8 @@ pub(super) fn exact_operands(
 
 /// The outcome of a pure direct route: its result, no store, and the
 /// evidence it rests on.
-pub(super) fn pure_outcome(
+#[must_use]
+pub fn pure_outcome(
     id: NativeEvalId,
     revision: u64,
     value: ExactValue,
@@ -140,7 +145,8 @@ fn run_core(
 }
 
 /// The type transfer of a route that writes nothing: its result type.
-pub(super) fn result_type_transfer(domain: FactDomain, result_type: TclType) -> TransferAnswer {
+#[must_use]
+pub fn result_type_transfer(domain: FactDomain, result_type: TclType) -> TransferAnswer {
     match domain {
         FactDomain::Type => TransferAnswer::Type(TypeFacts {
             result: Some(result_type),

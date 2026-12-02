@@ -122,33 +122,6 @@ pub struct TkGeometryManagerSpec {
     pub release_subcommands: &'static [&'static str],
 }
 
-/// `pack`: direct/configure place widgets; `forget` releases them.
-pub const PACK_GEOMETRY: TkGeometryManagerSpec = TkGeometryManagerSpec {
-    container_policy: TkGeometryContainerPolicy::Exclusive,
-    container_option: Some("-in"),
-    direct_form: true,
-    placement_subcommand: Some("configure"),
-    release_subcommands: &["forget"],
-};
-
-/// `grid`: direct/configure place widgets; `forget` and `remove` release them.
-pub const GRID_GEOMETRY: TkGeometryManagerSpec = TkGeometryManagerSpec {
-    container_policy: TkGeometryContainerPolicy::Exclusive,
-    container_option: Some("-in"),
-    direct_form: true,
-    placement_subcommand: Some("configure"),
-    release_subcommands: &["forget", "remove"],
-};
-
-/// `place`: direct/configure place widgets; `forget` releases them.
-pub const PLACE_GEOMETRY: TkGeometryManagerSpec = TkGeometryManagerSpec {
-    container_policy: TkGeometryContainerPolicy::Independent,
-    container_option: Some("-in"),
-    direct_form: true,
-    placement_subcommand: Some("configure"),
-    release_subcommands: &["forget"],
-};
-
 #[cfg(test)]
 mod tests {
     use super::*;

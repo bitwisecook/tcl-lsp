@@ -16,32 +16,22 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::{CommandRegistry, MethodDispatchKind};
+use super::CommandRegistry;
 use crate::ArgRole;
 use crate::forms::LiteralArgumentPrefix;
-use crate::spec::ArgRoleResolver;
 use std::collections::BTreeSet;
 use std::sync::Arc;
-use tcl_dialect::DialectProfile;
-use tcl_dialect::model::SpecProvider;
-use tcl_dialect::model::{Family, SpecSurface, SurfaceLayer, SurfaceQuery};
+use tcl_dialect::model::{Family, SpecSurface, SurfaceQuery};
 use tcl_dialect::surface;
 
 mod argument_roles;
-mod body_roles;
 mod construction;
-mod control_arms;
 mod effective_semantics;
-mod invocation_completion;
 mod invocation_resolution;
-mod irules;
 mod lookup;
 mod native_registration;
 mod object_model;
-mod script_timing;
 mod stamp_windows;
-mod trait_queries;
-mod variable_projection;
 
 fn origin() -> crate::pack_origin::PackOrigin {
     crate::pack_origin::PackOrigin {
@@ -88,14 +78,4 @@ fn indices(options: &[crate::hover::OptionSpec], args: &[&str], role: ArgRole) -
         PrefixMatching::Enabled,
     );
     out.into_iter().map(|(index, _)| index).collect()
-}
-
-/// Explicit metadata environment; this does not install a source receiver.
-fn callback_metadata_registry() -> CommandRegistry {
-    let mut registry = CommandRegistry::build_default()
-        .project_for_profile(tcl_dialect::DialectProfile::find("tcl9.1").unwrap());
-    for (package, version) in [("Tk", "9.1"), ("tcltest", "2.5.8"), ("bibtex", "0.8")] {
-        registry.insert_ambient_package(package, version);
-    }
-    registry
 }

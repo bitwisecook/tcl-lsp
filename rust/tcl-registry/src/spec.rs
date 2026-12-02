@@ -1755,6 +1755,3 @@ impl CommandSpec {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod command_closed_value_prefix_controls;

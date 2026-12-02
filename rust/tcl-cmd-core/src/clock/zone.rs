@@ -84,7 +84,11 @@ impl Zone {
 
     /// The zone for this call's options: `-gmt` wins, then `-timezone`, then
     /// the host's local zone.
-    pub fn for_call(gmt: bool, timezone: Option<&str>, clock: &dyn Clock) -> Result<Self, CmdError> {
+    pub fn for_call(
+        gmt: bool,
+        timezone: Option<&str>,
+        clock: &dyn Clock,
+    ) -> Result<Self, CmdError> {
         if gmt {
             return Ok(Self::gmt());
         }
@@ -95,7 +99,8 @@ impl Zone {
     }
 
     /// C Tcl's `SetupTimeZone`: `:localtime`, a fixed `±HH[[:]MM[[:]SS]]`
-    /// offset, `:Name` from the zone database, a POSIX TZ string, then a bare
+    /// offset, `:Name` from the zone database, a POSIX TZ string (with Tcl's
+    /// default DST rules when it names a DST zone but gives none), then a bare
     /// `Name` from the database.
     pub fn parse(spec: &str, clock: &dyn Clock) -> Result<Self, CmdError> {
         if spec == ":localtime" {
@@ -120,7 +125,12 @@ impl Zone {
         if let Some(name) = spec.strip_prefix(':') {
             return named(name).ok_or_else(|| not_found(spec));
         }
-        if let Ok(tz) = TimeZone::posix(spec) {
+        let posix = TimeZone::posix(spec).or_else(|error| {
+            with_default_rules(spec)
+                .ok_or(error)
+                .and_then(|full| TimeZone::posix(&full))
+        });
+        if let Ok(tz) = posix {
             return Ok(Self {
                 tz,
                 label: Label::Abbreviation,
@@ -155,7 +165,11 @@ impl Zone {
     pub fn to_utc(&self, local: i64) -> Result<Resolved, CmdError> {
         let ts = Timestamp::from_second(local);
         let (offset, in_gap) = match ts {
-            Ok(ts) => match self.tz.to_ambiguous_timestamp(Offset::UTC.to_datetime(ts)).offset() {
+            Ok(ts) => match self
+                .tz
+                .to_ambiguous_timestamp(Offset::UTC.to_datetime(ts))
+                .offset()
+            {
                 AmbiguousOffset::Unambiguous { offset } => (offset.seconds(), false),
                 AmbiguousOffset::Gap { before, .. } => (before.seconds(), true),
                 AmbiguousOffset::Fold { before, .. } => (before.seconds(), false),
@@ -175,6 +189,51 @@ fn timestamp(secs: i64) -> Timestamp {
     Timestamp::from_second(secs).unwrap_or(Timestamp::UNIX_EPOCH)
 }
 
+/// `spec` with C Tcl's default DST rules appended (`ProcessPosixTimeZone`),
+/// when it is a POSIX TZ string naming a DST zone but no transition rules:
+/// EU rules for a standard offset 0 to 12 hours east of UTC, US rules
+/// otherwise. jiff rejects such a string without rules.
+fn with_default_rules(spec: &str) -> Option<String> {
+    if spec.contains(',') {
+        return None;
+    }
+    let after_std = skip_posix_name(spec)?;
+    let (east, after_offset) = match after_std.as_bytes().first()? {
+        b'-' => (true, &after_std[1..]),
+        b'+' => (false, &after_std[1..]),
+        _ => (false, after_std),
+    };
+    let digits = after_offset.bytes().take_while(u8::is_ascii_digit).count();
+    if !(1..=2).contains(&digits) {
+        return None;
+    }
+    let hours: i32 = after_offset[..digits].parse().ok()?;
+    let rest = after_offset[digits..].trim_start_matches(|c: char| c == ':' || c.is_ascii_digit());
+    skip_posix_name(rest)?;
+    let east_hours = if east { hours } else { -hours };
+    let rules = if (0..=12).contains(&east_hours) {
+        let (start, end) = if hours > 2 {
+            (2, 3)
+        } else {
+            (hours + 1, hours + 2)
+        };
+        format!("M3.5.0/{start},M10.5.0/{end}")
+    } else {
+        "M3.2.0/2,M11.1.0/2".to_string()
+    };
+    Some(format!("{spec},{rules}"))
+}
+
+/// The text after a POSIX zone name: `<...>` or three or more letters.
+fn skip_posix_name(text: &str) -> Option<&str> {
+    if let Some(quoted) = text.strip_prefix('<') {
+        let end = quoted.find('>')?;
+        return Some(&quoted[end + 1..]);
+    }
+    let letters = text.bytes().take_while(u8::is_ascii_alphabetic).count();
+    (letters >= 3).then(|| &text[letters..])
+}
+
 /// `±HH[[:]MM[[:]SS]]` at the start of `spec` (Tcl's regexp is anchored only
 /// at the start), as seconds east of UTC.
 fn fixed_offset(spec: &str) -> Option<i32> {
@@ -192,7 +251,11 @@ fn fixed_offset(spec: &str) -> Option<i32> {
     };
     // An optional `:` then two digits, returning the value and the next index.
     let field = |at: usize| {
-        let start = if bytes.get(at) == Some(&b':') { at + 1 } else { at };
+        let start = if bytes.get(at) == Some(&b':') {
+            at + 1
+        } else {
+            at
+        };
         two(start).map(|value| (value, start + 2))
     };
     let hours = two(1)?;
@@ -265,15 +328,42 @@ mod tests {
     /// tclsh 8.6.18 / 9.0.4 at 1700000000 and 1690000000.
     #[test]
     fn named_and_posix_zones_match_tclsh() {
-        assert_eq!(reading(":America/New_York", 1_700_000_000), (-18_000, "EST".into()));
+        assert_eq!(
+            reading(":America/New_York", 1_700_000_000),
+            (-18_000, "EST".into())
+        );
         assert_eq!(reading("America/Chicago", 0), (-21_600, "CST".into()));
         assert_eq!(reading(":Europe/Dublin", 0), (3600, "IST".into()));
         assert_eq!(reading(":UTC", 0), (0, "UTC".into()));
         assert_eq!(reading("EST5EDT", 1_700_000_000), (-18_000, "EST".into()));
         assert_eq!(reading("EST5EDT", 1_690_000_000), (-14_400, "EDT".into()));
         assert_eq!(reading("<+03>-3", 0), (10_800, "+03".into()));
-        assert_eq!(reading(":America/New_York", -20_000_000_000), (-17_762, "LMT".into()));
+        assert_eq!(
+            reading(":America/New_York", -20_000_000_000),
+            (-17_762, "LMT".into())
+        );
         assert_eq!(format_offset(-17_762), "-045602");
+    }
+
+    /// tclsh 8.6.18 / 9.0.4 at 1142424000 (2006-03-15, after the US switch,
+    /// before the EU one) and 1153137600 (2006-07-17).
+    #[test]
+    fn posix_zones_without_rules_take_tcls_defaults() {
+        assert_eq!(
+            with_default_rules("EST5EDT").as_deref(),
+            Some("EST5EDT,M3.2.0/2,M11.1.0/2")
+        );
+        assert_eq!(
+            with_default_rules("CET-1CEST").as_deref(),
+            Some("CET-1CEST,M3.5.0/2,M10.5.0/3")
+        );
+        assert_eq!(with_default_rules("EST5"), None);
+        assert_eq!(with_default_rules("EST5EDT,M3.2.0,M11.1.0"), None);
+        assert_eq!(reading("EST5EDT", 1_142_424_000), (-14_400, "EDT".into()));
+        assert_eq!(reading("FOO5BAR", 1_142_424_000), (-14_400, "BAR".into()));
+        assert_eq!(reading("CET-1CEST", 1_142_424_000), (3600, "CET".into()));
+        assert_eq!(reading("CET-1CEST", 1_153_137_600), (7200, "CEST".into()));
+        assert_eq!(reading("EST5", 1_142_424_000), (-18_000, "EST".into()));
     }
 
     #[test]
@@ -281,7 +371,10 @@ mod tests {
         for spec in ["Foo/Bar", ":Foo/Bar"] {
             let err = Zone::parse(spec, &utc_host()).unwrap_err();
             assert_eq!(err.message().unwrap(), "time zone \":Foo/Bar\" not found");
-            assert_eq!(err.error_code().unwrap(), Some("CLOCK badTimeZone :Foo/Bar"));
+            assert_eq!(
+                err.error_code().unwrap(),
+                Some("CLOCK badTimeZone :Foo/Bar")
+            );
         }
     }
 
@@ -305,6 +398,9 @@ mod tests {
         assert_eq!((gap.utc, gap.in_gap), (1_678_606_200, true));
         let fold = ny.to_utc(1_699_147_800).unwrap();
         assert_eq!((fold.utc, fold.in_gap), (1_699_162_200, false));
-        assert_eq!(ny.to_utc(i64::MAX).unwrap_err().message().unwrap(), "integer value too large to represent");
+        assert_eq!(
+            ny.to_utc(i64::MAX).unwrap_err().message().unwrap(),
+            "integer value too large to represent"
+        );
     }
 }

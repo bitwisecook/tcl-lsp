@@ -361,45 +361,6 @@ mod tests {
             );
         }
     }
-    #[test]
-    fn original_vwait_owned_registry_roles_do_not_retag_option_values() {
-        // Implementation contract: naming.event.original-vwait-operand-boundaries
-        // docs/design/analysis/name-resolution-proofs/event-original-vwait-operand-boundaries.md
-        for profile in ["tcl9.0", "tcl9.1"] {
-            let owner = crate::model::ingress::static_context_for(profile);
-            let selected = owner
-                .commands()
-                .resolve_invocation(
-                    "vwait",
-                    &["-timeout", "5", "-variable", "::N::x", "--", "bare"],
-                    None,
-                )
-                .unwrap()
-                .facts();
-            let names = selected
-                .arg_roles
-                .into_iter()
-                .filter(|(_, role)| *role == ArgRole::VarWrite)
-                .collect::<Vec<_>>();
-            assert!(selected.arg_roles_complete, "{profile}");
-            assert_eq!(
-                names,
-                vec![(3, ArgRole::VarWrite), (5, ArgRole::VarWrite)],
-                "{profile}"
-            );
-        }
-        let owner = crate::model::ingress::static_context_for("jim");
-        let selected = owner
-            .commands()
-            .resolve_invocation("vwait", &["-signal", "::N::x", "break"], None)
-            .unwrap()
-            .facts();
-        assert_eq!(
-            selected.arg_roles,
-            vec![(1, ArgRole::VarWrite), (2, ArgRole::Body)]
-        );
-        assert!(selected.arg_roles_complete);
-    }
 }
 
 #[cfg(test)]

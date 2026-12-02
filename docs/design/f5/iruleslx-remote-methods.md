@@ -300,7 +300,7 @@ registers the JavaScript reference provider as the desktop one does.
 ## Anchors
 
 - `rust/tcl-registry/src/remote_method.rs` — the descriptors.
-- `rust/tcl-registry/src/commands/irules/ilx__{init,call,notify}.rs` — the
+- `rust/tcl-lib-irules/src/ilx__{init,call,notify}.rs` — the
   three specs that carry them.
 - `rust/tcl-irules/src/ilx.rs` — the Tcl walk and the JavaScript scanner.
 - `rust/tcl-lsp-core/src/ilx_navigation.rs` — workspace association,

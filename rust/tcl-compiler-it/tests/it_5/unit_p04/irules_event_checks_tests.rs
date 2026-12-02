@@ -965,7 +965,7 @@ fn irule1001_hints_unconfirmed_namespace_profile() {
 /// compiler refuses `HTTP::uri` in `HTTP_RESPONSE` and `HTTP::status`
 /// in `HTTP_REQUEST` at rule load, though both events carry an HTTP
 /// profile. The registry model must refuse them too — the F5 conformance
-/// corpus (`tcl_registry::f5::corpus`) carries both rows as `Agrees`.
+/// corpus in `tcl-registry-it` carries both rows as `Agrees`.
 #[test]
 fn irule1001_warns_the_measured_http_asymmetries() {
     crate::install_surfaces();

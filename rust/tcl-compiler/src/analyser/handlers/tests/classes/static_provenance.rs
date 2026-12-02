@@ -23,11 +23,11 @@ use super::*;
 #[test]
 fn builtin_next_completion_requires_the_actual_mro_end() {
     assert_eq!(
-        Analyser::builtin_next_completion(&tcl_registry::definer::TCLOO_GRAMMAR, "unknown", 0, 2,),
+        Analyser::builtin_next_completion(&crate::test_oo_grammar::DEFINITION, "unknown", 0, 2,),
         None
     );
     assert_eq!(
-        Analyser::builtin_next_completion(&tcl_registry::definer::TCLOO_GRAMMAR, "unknown", 1, 2,),
+        Analyser::builtin_next_completion(&crate::test_oo_grammar::DEFINITION, "unknown", 1, 2,),
         Some(true)
     );
 }

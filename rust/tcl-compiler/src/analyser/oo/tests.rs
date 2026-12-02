@@ -23,11 +23,10 @@ mod definition_aborts;
 mod member_effects;
 mod unknown_proc;
 
-/// The `TclOO` definition-body grammar the `apply_oo_subcommand` /
-/// `extract_method_def` helpers read their member argument layout from —
-/// the same `&'static` the analyser fetches from the registry at runtime.
+/// The test definition-body grammar the `apply_oo_subcommand` /
+/// `extract_method_def` helpers read their member argument layout from.
 fn tcloo() -> &'static DefinitionBodyGrammar {
-    &tcl_registry::definer::TCLOO_GRAMMAR
+    &crate::test_oo_grammar::DEFINITION
 }
 
 fn class() -> ClassDef {

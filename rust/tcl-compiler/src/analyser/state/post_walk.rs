@@ -73,7 +73,7 @@ impl Analyser {
     ) {
         if self.profile.is_irules() {
             names.extend(
-                tcl_registry::irules_policy::IRULES_COMPILER_REFUSED
+                tcl_registry::irules_policy::compiler_refused_commands()
                     .iter()
                     .map(|name| (*name).to_string()),
             );

@@ -193,7 +193,7 @@ mod tests {
         // Native proof: naming.list.original-lassign-target-arity
         // docs/design/analysis/name-resolution-proofs/list-original-lassign-target-arity.md
         // This is Rust metadata coverage; renamed labels do not grant native lookup.
-        let mut registry = crate::CommandRegistry::build_default();
+        let mut registry = crate::CommandRegistry::from_surfaces(&[]);
         registry.insert(crate::CommandSpec {
             name: "assigned-label",
             semantic_operation: Some(SemanticOperationId::Intrinsic(

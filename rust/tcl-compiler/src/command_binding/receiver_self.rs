@@ -23,7 +23,7 @@ use super::{
     SourceInvocationBinding, SourceObjectInstanceProof, SourceOutcomes,
 };
 use tcl_names::variable::VariableExecutionFrame;
-use tcl_registry::definer::{BuiltinObjectMethodOperation, MethodReach, TCLOO_GRAMMAR};
+use tcl_registry::definer::{BuiltinObjectMethodOperation, MethodReach, tcloo_grammar};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(super) struct FrozenSourceObjectHead {
@@ -609,7 +609,7 @@ impl SourceInvocationBinding {
             return None;
         }
         let method = self.evaluated_argument_values.first()?.as_deref()?;
-        let operation = TCLOO_GRAMMAR.builtin_method_operation(
+        let operation = tcloo_grammar()?.builtin_method_operation(
             method,
             MethodReach::SelfDispatch,
             state.baseline.dialect?,
@@ -709,7 +709,7 @@ impl SourceCommandBindings {
             return None;
         }
         let method = effective.get(1)?.as_registry_word().literal()?;
-        let operation = TCLOO_GRAMMAR.builtin_method_operation(
+        let operation = tcloo_grammar()?.builtin_method_operation(
             method,
             MethodReach::SelfDispatch,
             state.baseline.dialect?,

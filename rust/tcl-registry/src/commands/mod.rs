@@ -24,24 +24,9 @@
 //! as bundled `.tclspec` loadables … so the loader path is exercised in
 //! production from day one").
 
-mod closed_evidence;
-pub mod iapps;
-pub mod irules;
-pub mod stdlib;
-pub mod tcl;
-pub mod tcllib;
-pub mod tk;
-
 /// The surfaces still in this crate, which its own unit tests install when
 /// they read the registry before any install. Entry points install
 /// `tcl_catalogue::SHIPPED`; this list shrinks as item 264 moves each surface
 /// to its own crate, and goes with the last one.
 #[cfg(test)]
-pub(crate) static IN_TREE: &[&crate::Surface] = &[
-    &tcl::SURFACE,
-    &stdlib::SURFACE,
-    &tcllib::SURFACE,
-    &tk::SURFACE,
-    &irules::SURFACE,
-    &iapps::SURFACE,
-];
+pub(crate) static IN_TREE: &[&crate::Surface] = &[];

@@ -18,7 +18,7 @@
 
 use tcl_dialect::model::{Family, SurfaceLayer};
 use tcl_lsp_core::oo_body::{HeadWords, next_definition_grammar, outer_definition_grammar};
-use tcl_registry::{CommandRegistry, definer::TCLOO_GRAMMAR};
+use tcl_registry::CommandRegistry;
 
 fn registry() -> CommandRegistry {
     let mut r = CommandRegistry::build_default();
@@ -88,7 +88,7 @@ fn ordinary_commands_are_not_outer() {
 fn context_transitions() {
     super::install_surfaces();
     let reg = registry();
-    let tcloo = Some(&TCLOO_GRAMMAR);
+    let tcloo = Some(tcl_registry::definer::tcloo_grammar().unwrap());
     // Entering an outer (metaclass create) body switches on.
     assert!(
         next_definition_grammar(
@@ -143,7 +143,7 @@ fn context_transitions() {
 fn wrapper_block_body_stays_in_definition_grammar() {
     super::install_surfaces();
     let reg = registry();
-    let tcloo = Some(&TCLOO_GRAMMAR);
+    let tcloo = Some(tcl_registry::definer::tcloo_grammar().unwrap());
     // The bare-block wrapper form `private { … }` / `self { … }` is a nested
     // definition script — the block keeps the enclosing grammar so its
     // members (`method`, `variable`, …) are still recognised.
@@ -189,4 +189,210 @@ fn wrapper_block_body_stays_in_definition_grammar() {
         .is_none(),
         "private method … body is ordinary Tcl",
     );
+}
+
+mod descriptor_indices {
+    use tcl_dialect::model::Family;
+    use tcl_dialect::model::SurfaceQuery;
+    use tcl_lsp_core::oo_body::{
+        member_body_indices, member_body_indices_in, member_namespace_indices_in,
+        member_option_indices_in, member_param_indices, member_var_indices,
+    };
+
+    #[test]
+    fn tcloo_member_body_indices_cover_every_shape() {
+        super::super::install_surfaces();
+        let g = tcl_registry::definer::tcloo_grammar().unwrap();
+        assert_eq!(
+            member_body_indices(g, "constructor", &["{}", "body"]),
+            vec![1]
+        );
+        assert_eq!(member_body_indices(g, "destructor", &["body"]), vec![0]);
+        assert_eq!(member_body_indices(g, "initialise", &["body"]), vec![0]);
+        assert_eq!(member_body_indices(g, "private", &["body"]), vec![0]);
+        assert_eq!(
+            member_body_indices(g, "method", &["n", "{}", "body"]),
+            vec![2]
+        );
+        assert_eq!(
+            member_body_indices(g, "method", &["n", "-private", "{}", "body"]),
+            vec![3]
+        );
+        assert_eq!(
+            member_body_indices(g, "classmethod", &["n", "{a}", "body"]),
+            vec![2]
+        );
+        assert_eq!(
+            member_body_indices(g, "self", &["constructor", "{}", "body"]),
+            vec![2]
+        );
+        assert_eq!(
+            member_body_indices(g, "self", &["destructor", "body"]),
+            vec![1]
+        );
+        assert_eq!(
+            member_body_indices(g, "self", &["method", "n", "{}", "body"]),
+            vec![3]
+        );
+        assert_eq!(
+            member_body_indices(g, "property", &["name", "-set", "s", "-get", "z"]),
+            vec![2, 4]
+        );
+    }
+
+    /// `TclOO`'s `private` (and `self`) accept both the prefix-wrapper form
+    /// (`private method m {} {…}`) and the bare script-block form
+    /// (`private { … }`).  The wrapper must recurse into the inner member's
+    /// roles for the former and treat arg 0 as the body for the latter
+    /// (issue 157).
+    #[test]
+    fn tcloo_private_wrapper_and_block_forms() {
+        super::super::install_surfaces();
+        let g = tcl_registry::definer::tcloo_grammar().unwrap();
+        // Prefix-wrapper form: body/params/name come from the inner `method`,
+        // shifted past the `private` word — NOT arg 0 (`method`) as a script.
+        assert_eq!(
+            member_body_indices(g, "private", &["method", "m", "{a}", "body"]),
+            vec![3]
+        );
+        assert_eq!(
+            member_param_indices(g, "private", &["method", "m", "{a}", "body"]),
+            vec![2]
+        );
+        // `private variable a b c` — the inner unbounded `variable` form: every
+        // trailing word is a declared name (shifted past `private`).
+        assert_eq!(
+            member_var_indices(g, "private", &["variable", "a", "b", "c"]),
+            vec![1, 2, 3]
+        );
+        // Bare script-block form: arg 0 is the definition-script body.
+        assert_eq!(member_body_indices(g, "private", &["{body}"]), vec![0]);
+        assert_eq!(
+            member_param_indices(g, "private", &["{body}"]),
+            [] as [usize; 0]
+        );
+        // `self` shares the same dual shape.
+        assert_eq!(
+            member_body_indices(g, "self", &["method", "m", "{}", "body"]),
+            vec![3]
+        );
+        assert_eq!(member_body_indices(g, "self", &["{body}"]), vec![0]);
+    }
+
+    #[test]
+    fn tcloo_member_param_indices() {
+        super::super::install_surfaces();
+        let g = tcl_registry::definer::tcloo_grammar().unwrap();
+        assert_eq!(
+            member_param_indices(g, "method", &["n", "{a}", "b"]),
+            vec![1]
+        );
+        assert_eq!(
+            member_param_indices(g, "method", &["n", "-unexport", "{a}", "b"]),
+            vec![2]
+        );
+        assert_eq!(
+            member_param_indices(g, "constructor", &["{a}", "b"]),
+            vec![0]
+        );
+        assert_eq!(
+            member_param_indices(g, "self", &["method", "n", "{a}", "b"]),
+            vec![2]
+        );
+        assert_eq!(
+            member_param_indices(g, "destructor", &["b"]),
+            [] as [usize; 0]
+        );
+    }
+
+    #[test]
+    fn tcloo_definitionnamespace_roles_are_exposed_to_lsp_consumers() {
+        super::super::install_surfaces();
+        let g = tcl_registry::definer::tcloo_grammar().unwrap();
+        assert_eq!(
+            member_option_indices_in(g, "definitionnamespace", &["-instance", "::defs"], None),
+            vec![0]
+        );
+        assert_eq!(
+            member_namespace_indices_in(g, "definitionnamespace", &["-instance", "::defs"], None),
+            vec![1]
+        );
+        assert_eq!(
+            member_namespace_indices_in(g, "definitionnamespace", &["::defs"], None),
+            vec![0]
+        );
+    }
+
+    #[test]
+    fn tcloo_method_option_layout_is_profile_aware() {
+        super::super::install_surfaces();
+        let g = tcl_registry::definer::tcloo_grammar().unwrap();
+        let args = ["m", "-private", "{x}", "body"];
+        assert_eq!(
+            member_body_indices_in(
+                g,
+                "method",
+                &args,
+                Some(SurfaceQuery::core(Family::Tcl, "8.6")),
+            ),
+            [] as [usize; 0]
+        );
+        assert_eq!(
+            member_body_indices_in(
+                g,
+                "method",
+                &args,
+                Some(SurfaceQuery::core(Family::Tcl, "9.0")),
+            ),
+            vec![3]
+        );
+    }
+
+    #[test]
+    fn snit_member_shapes() {
+        super::super::install_surfaces();
+        let g = tcl_registry::definer::named_grammar("snit").expect("installed Snit grammar");
+        assert_eq!(
+            member_body_indices(g, "typemethod", &["n", "{a}", "body"]),
+            vec![2]
+        );
+        assert_eq!(
+            member_param_indices(g, "typemethod", &["n", "{a}", "b"]),
+            vec![1]
+        );
+        assert_eq!(
+            member_body_indices(g, "typeconstructor", &["body"]),
+            vec![0]
+        );
+        assert_eq!(
+            member_body_indices(g, "onconfigure", &["-o", "vv", "body"]),
+            vec![2]
+        );
+        assert_eq!(
+            member_var_indices(g, "onconfigure", &["-o", "vv", "body"]),
+            vec![1]
+        );
+        assert_eq!(member_body_indices(g, "oncget", &["-o", "body"]), vec![1]);
+        assert_eq!(member_var_indices(g, "typevariable", &["v"]), vec![0]);
+        assert_eq!(member_var_indices(g, "component", &["c"]), vec![0]);
+    }
+
+    #[test]
+    fn tcloo_variable_marks_every_name() {
+        super::super::install_surfaces();
+        let g = tcl_registry::definer::tcloo_grammar().unwrap();
+        assert_eq!(
+            member_var_indices(g, "variable", &["a", "b", "c"]),
+            vec![0, 1, 2]
+        );
+    }
+
+    #[test]
+    fn member_indices_reject_short_forms() {
+        super::super::install_surfaces();
+        let g = tcl_registry::definer::tcloo_grammar().unwrap();
+        assert_eq!(member_body_indices(g, "method", &["n"]), [] as [usize; 0]);
+        assert_eq!(member_body_indices(g, "destructor", &[]), [] as [usize; 0]);
+        assert_eq!(member_body_indices(g, "set", &["x", "1"]), [] as [usize; 0]);
+    }
 }

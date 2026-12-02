@@ -18,7 +18,7 @@
 
 //! Original pinned Jim name objects, active command leases and weak VarVal caches.
 
-use tcl_registry::commands::tcl::JimInfoDialect;
+use tcl_registry::native_jim_info::JimInfoDialect;
 type OriginalJimLookupCheck<'a> = &'a dyn Fn(&Interp) -> Result<(), ValueError>;
 
 use super::{
@@ -500,11 +500,11 @@ impl Interp {
     /// key-object stages rather than reconstructing keys from their reports.
     pub(crate) fn original_jim_variable_inventory(
         &mut self,
-        scope: tcl_registry::commands::tcl::NativeJimInfoScope,
+        scope: tcl_registry::native_jim_info::NativeJimInfoScope,
         original: &[*mut TclObj],
         arguments: &OriginalArguments,
         selector: usize,
-        kind: tcl_registry::commands::tcl::NativeJimVariableInventoryKind,
+        kind: tcl_registry::native_jim_info::NativeJimVariableInventoryKind,
     ) -> Code {
         let refuse = |error: ValueError| arguments.retain_refusal(error.into());
         let reached = (|| -> Result<Code, tcl_cmd_core::CmdError> {
@@ -555,7 +555,8 @@ impl Interp {
                 }
             }
             let top = self.frames.borrow().current_level() == 0;
-            if kind == tcl_registry::commands::tcl::NativeJimVariableInventoryKind::Locals && top {
+            if kind == tcl_registry::native_jim_info::NativeJimVariableInventoryKind::Locals && top
+            {
                 let context = self.native_jim_object_context().map_err(refuse)?;
                 check(self)?;
                 self.set_result(context.empty_object().as_ptr());
@@ -648,7 +649,7 @@ impl Interp {
     }
     fn capture_original_jim_variable_inventory_table(
         &self,
-        kind: tcl_registry::commands::tcl::NativeJimVariableInventoryKind,
+        kind: tcl_registry::native_jim_info::NativeJimVariableInventoryKind,
         top: bool,
         lookup: tcl_syntax::native_jim_lookup::NativeJimVariableInventoryLookup<'_>,
     ) -> Result<crate::frame::OriginalJimVariableInventory, ValueError> {
@@ -727,11 +728,11 @@ impl Interp {
     /// The actual complete argv and weak namespace/frame owner remain independent.
     pub(crate) fn original_jim_command_inventory(
         &mut self,
-        scope: tcl_registry::commands::tcl::NativeJimInfoScope,
+        scope: tcl_registry::native_jim_info::NativeJimInfoScope,
         original: &[*mut TclObj],
         arguments: &OriginalArguments,
         selector: usize,
-        kind: tcl_registry::commands::tcl::NativeJimCommandInventoryKind,
+        kind: tcl_registry::native_jim_info::NativeJimCommandInventoryKind,
     ) -> Code {
         let reached = (|| -> Result<Code, tcl_cmd_core::CmdError> {
             if self
@@ -780,7 +781,7 @@ impl Interp {
                 scope.command_inventory(original.len() - 1, first_operand.as_deref(), &bytes?)
             };
             let code = match selected {
-                tcl_registry::commands::tcl::NativeJimCommandInventory::NamespaceHelper => {
+                tcl_registry::native_jim_info::NativeJimCommandInventory::NamespaceHelper => {
                     let head = Owned::fresh(super::new_string(b"namespace info"));
                     let mut invocation = Vec::with_capacity(original.len() + 1);
                     invocation.push(head.as_ptr());
@@ -808,7 +809,7 @@ impl Interp {
                     }
                     code
                 }
-                tcl_registry::commands::tcl::NativeJimCommandInventory::Flat {
+                tcl_registry::native_jim_info::NativeJimCommandInventory::Flat {
                     pattern,
                     include_spaces,
                 } => {
@@ -839,13 +840,13 @@ impl Interp {
                         Err(error) => self.report_cmd_error(error),
                     }
                 }
-                tcl_registry::commands::tcl::NativeJimCommandInventory::WrongArguments => {
+                tcl_registry::native_jim_info::NativeJimCommandInventory::WrongArguments => {
                     let selector = self.native_string_bytes(&original[0]);
                     check(self)?;
                     let selector = selector?;
                     self.report_cmd_error(
                 tcl_cmd_core::CmdError::new_bytes(
-                    tcl_registry::commands::tcl::NativeJimCommandInventory::wrong_arguments_message(
+                    tcl_registry::native_jim_info::NativeJimCommandInventory::wrong_arguments_message(
                         &selector,
                     ),
                 )

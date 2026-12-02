@@ -1264,7 +1264,13 @@ mod tests {
             "Tue Tuesday Nov November PM"
         );
         assert_eq!(
-            render(&c, "%j %u %w %e %I %z %%", &gmt(), 0, ClockFormatGrammar::Tcl85),
+            render(
+                &c,
+                "%j %u %w %e %I %z %%",
+                &gmt(),
+                0,
+                ClockFormatGrammar::Tcl85
+            ),
             "318 2 2 14 10 +0000 %"
         );
         assert_eq!(
@@ -1386,10 +1392,7 @@ mod tests {
             msg
         );
         // A non-overflowing add still works on the i128 path.
-        assert_eq!(
-            add_units(0, 1, Unit::Weeks, &utc).unwrap(),
-            7 * 86_400
-        );
+        assert_eq!(add_units(0, 1, Unit::Weeks, &utc).unwrap(), 7 * 86_400);
     }
 
     /// tclsh 9.0.4/9.1.0 take any unique unit prefix and `weekdays`; 8.5.19

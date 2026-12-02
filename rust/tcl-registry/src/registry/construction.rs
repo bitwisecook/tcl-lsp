@@ -84,7 +84,7 @@ impl CommandRegistry {
         if self.loaded_layers.contains(&layer) {
             return;
         }
-        if let Some((surface, specs)) = super::surfaces::installed().layer(layer) {
+        for (surface, specs) in super::surfaces::installed().layers(layer) {
             if let Some(grammar) = surface.document_grammar {
                 self.document_grammar = Some(grammar);
             }

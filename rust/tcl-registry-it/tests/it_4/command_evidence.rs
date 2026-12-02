@@ -163,7 +163,7 @@ fn complete_rows_match_the_c_evidence() {
 fn tmsh_commands_state_their_effects_as_unknown() {
     crate::install_surfaces();
     let tmsh: Vec<_> = tcl_registry::installed()
-        .specs_of("iapps")
+        .specs_of("tmsh")
         .iter()
         .filter(|spec| spec.name.starts_with("tmsh::"))
         .collect();

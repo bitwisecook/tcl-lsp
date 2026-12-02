@@ -277,7 +277,7 @@ pub(in super::super) fn unindexed_open_documents(
     docs: &HashMap<Uri, DocumentState>,
 ) -> Vec<String> {
     docs.iter()
-        .filter(|(_, doc)| !doc.backing_file_deleted)
+        .filter(|(_, doc)| !doc.outside_index())
         .map(|(uri, _)| uri.as_str())
         .filter(|uri| !index.contains_document(uri))
         .map(ToOwned::to_owned)
@@ -426,7 +426,7 @@ pub(in super::super) fn orphaned_fact_consumers(
         .filter(|tail| !tail.is_empty())
         .collect();
     docs.iter()
-        .filter(|(_, doc)| doc.backing_file_deleted)
+        .filter(|(_, doc)| doc.outside_index())
         .filter(|(uri, doc)| {
             change.source_or_package_changed
                 || tails.iter().any(|tail| doc.text.contains(tail))

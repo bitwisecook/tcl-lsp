@@ -42,6 +42,9 @@ The client treats files on these schemes as read-only review views.
 - Definition, references, rename, and call and type hierarchy skip other
   review views. Requests from an open review can still return locations in
   that review. Workspace symbols exclude all review views.
+- Their procs never count for your workspace files. An old revision that
+  still defines a deleted proc, or an older signature, does not hide an
+  argument-count or unknown-command warning in the working tree.
 
 The list excludes `file` and `untitled`. Remove `git` from the list to go
 back to plain TextMate colouring for Git revisions.

@@ -1312,6 +1312,3 @@ pub fn owner_of_keyword(word: &str) -> Option<&'static str> {
         .find(|keyword| keyword.word == word)
         .map(|keyword| keyword.owner)
 }
-
-#[cfg(test)]
-mod tests;

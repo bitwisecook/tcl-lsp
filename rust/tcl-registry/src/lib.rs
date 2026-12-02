@@ -56,15 +56,6 @@ macro_rules! eprintln {
     };
 }
 
-#[cfg(test)]
-macro_rules! println {
-    ($($arg:tt)*) => {
-        if ::tcl_runtime_api::diagnostic_output::host_diagnostics_enabled() {
-            ::std::println!($($arg)*);
-        }
-    };
-}
-
 /// Whether `TCL_LSP_TRACE_DEFERRED_WRITES_ANY` asks for metadata-availability
 /// tracing. Read once: resolution consults it on every lookup.
 #[must_use]
@@ -92,6 +83,7 @@ pub mod channel_options;
 pub mod channel_protocols;
 pub mod clause_grammar;
 pub mod clause_shape;
+pub mod closed_evidence;
 pub mod codegen_stamp;
 pub mod command_lookup;
 pub mod command_prefix_target;
@@ -137,6 +129,7 @@ pub mod metadata_catalogue;
 pub mod model;
 pub mod native_argument_role_hook;
 pub mod native_array_compilation;
+pub mod native_channel_options;
 pub mod native_command_literal;
 pub mod native_compilation;
 pub mod native_compiler_word_projection;
@@ -151,9 +144,12 @@ pub mod native_each_compilation;
 #[cfg(test)]
 mod native_each_try_compilation_tests;
 pub mod native_error_compilation;
+pub mod native_exec_options;
 pub mod native_expression_program;
 mod native_format_compilation;
 pub mod native_introspection_compilation;
+pub mod native_jim_exists;
+pub mod native_jim_info;
 pub mod native_mathop_compilation;
 pub mod native_namespace_binding_compilation;
 pub mod native_namespace_string_compilation;
@@ -242,6 +238,7 @@ pub mod spec;
 pub mod special_vars;
 pub mod stamp_window;
 pub mod state_transition;
+pub mod string_is;
 pub mod substitution;
 pub mod symbol_def;
 pub mod taint;
@@ -381,8 +378,8 @@ pub mod prelude {
         TaintTransformCondition,
     };
     pub use crate::tk_geometry::{
-        GRID_GEOMETRY, PACK_GEOMETRY, PLACE_GEOMETRY, TkGeometryContainerPolicy,
-        TkGeometryManagerSpec, is_widget_path, is_widget_path_or_root, widget_path_is_within,
+        TkGeometryContainerPolicy, TkGeometryManagerSpec, is_widget_path, is_widget_path_or_root,
+        widget_path_is_within,
     };
     pub use crate::traits::Traits;
     pub use crate::types::{ReturnElements, TclType, VarElementsEffect, VarWriteTyping};

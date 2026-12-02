@@ -2006,8 +2006,9 @@ server keeps analysing and no diagnostics are lost.  See
 The *original* side of a Git diff, and any revision opened from the
 **Source Control** graph, uses the `git:` scheme.  These, and any scheme
 listed in `tclLsp.viewOnlySchemes`, get semantic highlighting and hover
-but no diagnostics, and navigation from your workspace files never lands
-in them:
+but no diagnostics.  The server keeps them out of the workspace index, so
+an old revision never changes your files' diagnostics, and navigation from
+your workspace files never lands in them:
 
 ```json
 "tclLsp.viewOnlySchemes": ["git", "gl-review", "gitlab-remote"]
@@ -2015,7 +2016,8 @@ in them:
 
 The default is `["git"]`. GitLab Workflow uses `gl-review` for merge-request
 views and `gitlab-remote` for remote files. Reload the desktop window after
-changing the setting. [Setup guide](docs/kcs/kcs-howto-highlight-tcl-in-git-and-review-views.md)
+changing the setting.
+[Setup guide](docs/kcs/kcs-howto-highlight-tcl-in-git-and-review-views.md)
 · [VS Code screenshots](https://github.com/bitwisecook/tcl-lsp/pull/2550#screenshots)
 
 Neovim can also show semantic highlighting and hover in Fugitive and Diffview

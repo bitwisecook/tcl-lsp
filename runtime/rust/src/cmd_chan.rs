@@ -740,7 +740,7 @@ fn fconfigure_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         [option] => {
             let word = obj_bytes(*option);
             let word = String::from_utf8_lossy(&word);
-            match tcl_registry::commands::tcl::resolve_fconfigure_option(
+            match tcl_registry::native_channel_options::resolve_fconfigure_option(
                 interp.dialect_profile(),
                 &word,
             ) {
@@ -755,7 +755,7 @@ fn fconfigure_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             for pair in pairs.chunks_exact(2) {
                 let option_word = obj_bytes(pair[0]);
                 let option_word = String::from_utf8_lossy(&option_word);
-                let option = match tcl_registry::commands::tcl::resolve_fconfigure_option(
+                let option = match tcl_registry::native_channel_options::resolve_fconfigure_option(
                     interp.dialect_profile(),
                     &option_word,
                 ) {

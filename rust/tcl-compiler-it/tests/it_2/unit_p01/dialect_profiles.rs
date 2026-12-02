@@ -116,7 +116,7 @@ fn w123_vendor_profiles_still_flag_genuinely_unknown_commands() {
 #[test]
 fn irules_4b_disabled_split_pins_two_diagnostic_severities() {
     crate::install_surfaces();
-    for absent in tcl_registry::irules_policy::IRULES_INTERPRETER_ABSENT {
+    for absent in tcl_registry::irules_policy::interpreter_absent_commands() {
         let src = format!("when RULE_INIT {{ {absent} }}");
         let codes = codes_for_dialect(&src, "f5-irules");
         assert!(
@@ -128,7 +128,7 @@ fn irules_4b_disabled_split_pins_two_diagnostic_severities() {
             "{absent}: interpreter-absent is not a policy refusal, got {codes:?}"
         );
     }
-    for refused in tcl_registry::irules_policy::IRULES_COMPILER_REFUSED {
+    for refused in tcl_registry::irules_policy::compiler_refused_commands() {
         let src = format!("when RULE_INIT {{ {refused} }}");
         let codes = codes_for_dialect(&src, "f5-irules");
         assert!(

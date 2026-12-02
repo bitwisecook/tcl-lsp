@@ -1005,7 +1005,7 @@ fn the_manufacturer_derivation_agrees_with_the_shipped_resolver() {
 
     // 1. The two tables agree on every keyword and body index. Visibility is
     //    deliberately *not* compared: that is exactly where they differ.
-    let shipped_grammar = &tcl_registry::definer::TCLOO_GRAMMAR;
+    let shipped_grammar = tcl_registry::definer::tcloo_grammar().unwrap();
     for method in ported.spec.manufacturer_methods {
         let counterpart = shipped_grammar
             .manufacturer(method.keyword)
@@ -1197,7 +1197,7 @@ fn the_inline_snit_grammar_matches_the_shipped_constant() {
         .spec
         .definition_body
         .expect("the inline definition_body");
-    let shipped = &tcl_registry::definer::SNIT_GRAMMAR;
+    let shipped = tcl_registry::definer::named_grammar("snit").expect("installed Snit grammar");
 
     // The port's own claim, spelled out so a silently-empty grammar cannot
     // pass the field comparisons below by matching nothing against nothing.

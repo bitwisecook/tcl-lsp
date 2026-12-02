@@ -234,7 +234,6 @@ impl FormatType {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::registry::CommandRegistry;
     use crate::types::example_checks::assert_examples_valid;
 
     #[test]
@@ -261,21 +260,5 @@ mod tests {
         assert_eq!(PatternType::Regex.as_str(), "regex");
         assert_eq!(FormatType::Sprintf.as_str(), "sprintf");
         assert_eq!(FormatType::Regsub.as_str(), "regsub");
-    }
-
-    /// `regexp` / `regsub` carry `PatternType::Regex`.
-    #[test]
-    fn regexp_and_regsub_are_regex_patterns() {
-        let registry = CommandRegistry::build_default();
-        assert_eq!(
-            registry.get("regexp").unwrap().pattern_type,
-            Some(PatternType::Regex)
-        );
-        assert_eq!(
-            registry.get("regsub").unwrap().pattern_type,
-            Some(PatternType::Regex)
-        );
-        // A non-pattern command stays `None`.
-        assert_eq!(registry.get("puts").unwrap().pattern_type, None);
     }
 }

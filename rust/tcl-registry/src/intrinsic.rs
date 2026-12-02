@@ -1181,22 +1181,4 @@ mod tests {
             GuardDomains::EMPTY
         );
     }
-
-    #[test]
-    fn command_spec_collects_intrinsics_from_its_subcommands() {
-        let registry = crate::CommandRegistry::build_default();
-        let string = registry.get("string").expect("string spec");
-        let ids = string.intrinsic_ids();
-        for expected in [
-            IntrinsicId::StringCompare,
-            IntrinsicId::StringEqual,
-            IntrinsicId::StringIndex,
-            IntrinsicId::StringIs,
-            IntrinsicId::StringLength,
-            IntrinsicId::StringRange,
-            IntrinsicId::StringReplace,
-        ] {
-            assert!(ids.contains(&expected), "missing {expected:?}");
-        }
-    }
 }

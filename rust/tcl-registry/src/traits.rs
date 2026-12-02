@@ -1555,21 +1555,7 @@ fn derived_clause_words(
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        RETIRED_TRAITS, Trait, clause_keywords_without_command_spec, clause_noise_keywords,
-    };
-
-    /// The derivation replaced two hand-kept tables; it must answer exactly
-    /// what they said, which is also what the generated `TextMate` keyword
-    /// lists were built from.
-    #[test]
-    fn derived_clause_keyword_tables_equal_the_pinned_lists() {
-        assert_eq!(
-            clause_keywords_without_command_spec(),
-            ["else", "elseif", "finally", "on", "trap"]
-        );
-        assert_eq!(clause_noise_keywords(), ["then"]);
-    }
+    use super::{RETIRED_TRAITS, Trait};
 
     /// The gate that stops a retired trait coming back. Reviving a spelling
     /// would leave the loader telling a pack author the flag moved while the
