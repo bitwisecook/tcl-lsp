@@ -25,7 +25,6 @@
 //! production from day one").
 
 mod closed_evidence;
-pub mod stdlib;
 pub mod tcllib;
 
 /// The surfaces still in this crate, which its own unit tests install when
@@ -34,6 +33,5 @@ pub mod tcllib;
 /// to its own crate, and goes with the last one.
 #[cfg(test)]
 pub(crate) static IN_TREE: &[&crate::Surface] = &[
-    &stdlib::SURFACE,
     &tcllib::SURFACE,
 ];

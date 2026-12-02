@@ -44,10 +44,25 @@ fn group_specs(group: &str) -> Vec<CommandSpec> {
         eprintln!("unknown group: {group}");
         std::process::exit(2);
     }
-    tcl_registry::installed()
-        .specs_of(group)
-        .iter()
-        .map(|spec| (*spec).clone())
+    let installed = tcl_registry::installed();
+    let ids: &[&str] = if group == "stdlib" {
+        &[
+            "stdlib-core",
+            "http",
+            "msgcat",
+            "platform",
+            "safe",
+            "tcltest",
+            "test-harness",
+            "cookiejar",
+            "opt",
+            "platform-shell",
+        ]
+    } else {
+        std::slice::from_ref(&group)
+    };
+    ids.iter()
+        .flat_map(|id| installed.specs_of(id).iter().map(|spec| (*spec).clone()))
         .collect()
 }
 

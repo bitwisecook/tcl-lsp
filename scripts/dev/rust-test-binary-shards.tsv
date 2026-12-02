@@ -24,6 +24,16 @@
 @exclude	tcl-engine-wasm
 @exclude	tcl-lib-bpf
 @exclude	tcl-lib-expect
+@exclude	tcl-lib-cookiejar
+@exclude	tcl-lib-http
+@exclude	tcl-lib-msgcat
+@exclude	tcl-lib-opt
+@exclude	tcl-lib-platform
+@exclude	tcl-lib-platform-shell
+@exclude	tcl-lib-safe
+@exclude	tcl-lib-stdlib-core
+@exclude	tcl-lib-tcltest
+@exclude	tcl-lib-test-harness
 @exclude	tcl-lib-tk
 @exclude	tcl-lib-iapps
 @exclude	tcl-lib-tmsh

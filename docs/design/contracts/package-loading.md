@@ -27,7 +27,7 @@ per-dialect spec packs, never as name-matching in a consumer (see
 
 | Source  | `required_package` value       | Spec pack                          |
 |---------|--------------------------------|------------------------------------|
-| Stdlib  | e.g. `"http"`, `"msgcat"`      | `tcl-registry/src/commands/stdlib` |
+| Stdlib  | e.g. `"http"`, `"msgcat"`      | `rust/tcl-lib-http`, `rust/tcl-lib-msgcat`, and other bundled-library crates |
 | Tcllib  | derived from `tcllib_package`  | `tcl-registry/src/commands/tcllib` |
 | Tk      | `"Tk"`                         | `tcl-registry/src/commands/tk`     |
 | iRules  | n/a (no packages on BIG-IP)    | `tcl-lib-irules/src` |
