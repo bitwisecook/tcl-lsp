@@ -578,3 +578,5 @@ P3 landed the five Thread cases in registry-it. Four use SHIPPED and insertion o
 P3 landed G20 as a public Ticklecharts lookup test with SHIPPED. A registry constructed from only the exported Ticklecharts surface remains an unverified alternative.
 
 Five definer library tests use selected TclOO, Snit or Itcl grammar constants to observe public registry grammar behaviour. Plan no-install registry-it placement when the referenced surface grammar exports are available. Keep the current tests until then.
+
+The two it_3 direct cross-family grammar cases join the same proposed registry-it destination (two b). Their current integration installer is disconnected from the constant-only assertions. Retain built-in method reach, bare-word construction and member-body command controls. Public imports and the no-install harness remain to be verified.
