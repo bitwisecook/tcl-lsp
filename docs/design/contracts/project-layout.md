@@ -90,12 +90,15 @@ dependency graph (a crate can only use what it declares in
    packs live in `tcl-registry`; they describe commands (arity,
    subcommands, arg-roles) and are reload-safe. The registry core holds the
    command vocabulary and its resolution. `tcl-native-model` holds the
-   interpreter model below it: it depends only on `tcl-dialect`,
-   `tcl-syntax`, `tcl-lexer`, `tcl-core-types`, `tcl-cmd-core` and
-   `tcl-runtime-api`, never on `tcl-registry`, and `cargo xtask crate-layer`
-   checks that. A selector that reads specs or the registry's word view
-   stays in the registry, under the same module name. Neither reaches into a
-   compiler or analysis crate.
+   interpreter model below it, with the compile vocabulary the engines read
+   (`SemanticOperationId`, `IntrinsicId`, `Arity`, the typed lowering and
+   codegen hook IDs, and the native compile spec). Among workspace crates it
+   depends only on `tcl-dialect`, `tcl-syntax`, `tcl-lexer`,
+   `tcl-core-types`, `tcl-cmd-core` and `tcl-runtime-api`, never on
+   `tcl-registry`, and `cargo xtask crate-layer` checks that. The registry
+   re-exports what moved at its old paths. A selector that reads specs or
+   the registry's word view stays in the registry, under the same module
+   name. Neither reaches into a compiler or analysis crate.
 5. **LSP feature logic lives in `tcl-lsp-core`; transport lives in
    `tcl-lsp-server`.**  Feature providers are pure and reusable; the
    server crate owns the `tower-lsp-server` wiring and the `ServerCapabilities`

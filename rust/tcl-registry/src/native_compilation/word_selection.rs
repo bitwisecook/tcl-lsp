@@ -579,7 +579,7 @@ impl WordSelection for NativeCompilationSpec {
     }
 }
 
-impl<'words> NativeCompilationWords for InvocationWords<'words> {
+impl NativeCompilationWords for InvocationWords<'_> {
     fn select_compilation(
         self,
         spec: NativeCompilationSpec,

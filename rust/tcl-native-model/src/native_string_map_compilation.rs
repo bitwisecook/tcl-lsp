@@ -73,6 +73,7 @@ fn pair(map: &[u8], version: TclVersion) -> Option<[Vec<u8>; 2]> {
 }
 
 /// Select the `string map` compiler from operand shapes and compile-known values.
+#[must_use]
 pub fn select(
     shapes: &[Shape],
     member: Option<&[u8]>,
@@ -141,6 +142,7 @@ pub fn select(
 }
 
 /// Select the `string map` compiler over its original words.
+#[must_use]
 pub fn select_original(
     words: &NativeCompilerWords<'_>,
     operand_from: usize,
@@ -167,6 +169,7 @@ pub fn select_original(
 }
 
 /// The inline instruction for a selected compile-known two-element map.
+#[must_use]
 pub fn instruction(
     words: &NativeCompilerWords<'_>,
     operand_from: usize,

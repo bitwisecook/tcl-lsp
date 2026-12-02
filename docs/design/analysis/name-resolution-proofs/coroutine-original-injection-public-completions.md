@@ -40,9 +40,9 @@ No appliance execution answers this exact question.
 
 ## Consumer bindings
 
-- [rust/tcl-registry/src/native_coroutine_compilation.rs](../../../../rust/tcl-registry/src/native_coroutine_compilation.rs), `NativeCoroutineInjectionProtocol`: Select finite C9.0/C9.1 public chronology independently of private object/frame protocols and fold pending completions newest-first.
+- [rust/tcl-native-model/src/native_coroutine_compilation.rs](../../../../rust/tcl-native-model/src/native_coroutine_compilation.rs), `NativeCoroutineInjectionProtocol`: Select finite C9.0/C9.1 public chronology independently of private object/frame protocols and fold pending completions newest-first.
 - [runtime/rust/src/cmd_coro.rs](../../../../runtime/rust/src/cmd_coro.rs), `coroinject_cmd`: Use selected public injection chronology and current callback result route without expanding object/frame admission.
-- [rust/tcl-registry/src/native_coroutine_compilation.rs](../../../../rust/tcl-registry/src/native_coroutine_compilation.rs), `native_coroutine_compilation::injection_tests::original_injection_chronology_replaces_errors_and_retains_suspend_kind` (linked): Pure selected C9.0/C9.1 newest-first scheduler, replacement after an error and exact yield/yieldto kind; C8.x, Logical and Jim recipe selection refuses. Native public and private object observations remain independent.
+- [rust/tcl-native-model/src/native_coroutine_compilation.rs](../../../../rust/tcl-native-model/src/native_coroutine_compilation.rs), `native_coroutine_compilation::injection_tests::original_injection_chronology_replaces_errors_and_retains_suspend_kind` (linked): Pure selected C9.0/C9.1 newest-first scheduler, replacement after an error and exact yield/yieldto kind; C8.x, Logical and Jim recipe selection refuses. Native public and private object observations remain independent.
 - [runtime/rust/src/cmd_coro.rs](../../../../runtime/rust/src/cmd_coro.rs), `cmd_coro::tests::original_injection_public_completions_match_both_c9_releases` (linked): All eight untouched official original/error sources and both C9.0/C9.1 whole public columns retain caught code/result/log/kind values (16 Runtime comparisons); terminal/replacement controls remain separate from original identical-B outcomes.
 
 ## Evidence

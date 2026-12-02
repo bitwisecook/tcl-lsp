@@ -124,6 +124,7 @@ pub enum C84Pattern {
 
 /// C8.4's rewrite: a leading `^`, an unescaped trailing `$`, then a leading
 /// or trailing `.*`; what remains must hold none of `*+?{}()[].\|^$`.
+#[must_use]
 pub fn c84_pattern(pattern: &[u8]) -> C84Pattern {
     let mut end = pattern.len();
     if end == 0 {
@@ -169,6 +170,7 @@ pub fn c84_pattern(pattern: &[u8]) -> C84Pattern {
 }
 
 /// The bytes of a `TCL_TOKEN_SIMPLE_WORD`, or `None` for any other token.
+#[must_use]
 pub fn simple_word_bytes(shape: NativeCompilationWordShape, value: Option<&[u8]>) -> Option<&[u8]> {
     use NativeCompilationWordShape as Shape;
     match shape {
