@@ -41,8 +41,8 @@ use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use tcl_platform::{
-    Capabilities, Clock, Env, ExecOutput, Filesystem, Host, HostError, Metadata, Process, StdIo,
-    SystemEncoding,
+    Capabilities, ChildExit, Clock, Env, ExecOutput, Filesystem, Host, HostError, Metadata,
+    Process, StdIo, SystemEncoding,
 };
 
 /// The native, std-backed host. Holds its capability objects so the `Host`
@@ -556,13 +556,40 @@ impl Process for NativeProcess {
                 None => command.env_remove(key),
             };
         }
-        let output = command.output().map_err(|e| map_io(&e))?;
+        let child = command
+            .stdin(std::process::Stdio::inherit())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .map_err(|e| map_io(&e))?;
+        let pid = child.id();
+        let output = child.wait_with_output().map_err(|e| map_io(&e))?;
         Ok(ExecOutput {
-            status: output.status.code().unwrap_or(-1),
+            pid,
+            exit: child_exit(output.status),
             stdout: output.stdout,
             stderr: output.stderr,
         })
     }
+}
+
+#[cfg(unix)]
+fn child_exit(status: std::process::ExitStatus) -> ChildExit {
+    use std::os::unix::process::ExitStatusExt as _;
+    match status.signal() {
+        Some(signal) => ChildExit::Killed {
+            signal,
+            name: nix::sys::signal::Signal::try_from(signal)
+                .ok()
+                .map(nix::sys::signal::Signal::as_str),
+        },
+        None => ChildExit::Exited(status.code().unwrap_or(-1)),
+    }
+}
+
+#[cfg(not(unix))]
+fn child_exit(status: std::process::ExitStatus) -> ChildExit {
+    ChildExit::Exited(status.code().unwrap_or(-1))
 }
 
 #[cfg(test)]

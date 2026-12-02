@@ -25,6 +25,7 @@
 //! divergence the architecture is built around.
 
 use tcl_cmd_core::platform;
+use tcl_dialect::TclVersion;
 use tcl_vm::host_native::NativeHost;
 use tcl_vm::{Value, Vm};
 
@@ -33,8 +34,33 @@ fn exec_runs_on_native_host() {
     let mut vm = Vm::new();
     let host = NativeHost::new();
     let args = [Value::string("echo"), Value::string("hello")];
-    let result = platform::exec(&mut vm, &host, &args).expect("native host should run exec");
+    let result = platform::exec(&mut vm, &host, &args, TclVersion::V9_1)
+        .expect("native host should run exec");
     assert_eq!(&*result.to_str(), "hello");
+}
+
+#[test]
+fn exec_ignorestderr_lets_stderr_output_pass() {
+    let mut vm = Vm::new();
+    let host = NativeHost::new();
+    let script = ["sh", "-c", "echo out; echo err >&2"];
+    let plain: Vec<Value> = script.iter().copied().map(Value::string).collect();
+    let err = platform::exec(&mut vm, &host, &plain, TclVersion::V9_1)
+        .expect_err("stderr output is an error by default");
+    assert_eq!((err.message(), err.error_code()), ("out\nerr", None));
+    let ignoring: Vec<Value> = std::iter::once("-ignorestderr")
+        .chain(script)
+        .map(Value::string)
+        .collect();
+    let result = platform::exec(&mut vm, &host, &ignoring, TclVersion::V9_1)
+        .expect("-ignorestderr accepts stderr output");
+    assert_eq!(&*result.to_str(), "out");
+    let err = platform::exec(&mut vm, &host, &ignoring, TclVersion::V8_4)
+        .expect_err("8.4 has no -ignorestderr");
+    assert_eq!(
+        err.message(),
+        "bad switch \"-ignorestderr\": must be -keepnewline or --"
+    );
 }
 
 #[test]
@@ -44,8 +70,8 @@ fn exec_unsupported_on_sandboxed_host() {
     // returns `None` for on every WASM target.
     let host = NativeHost::sandboxed();
     let args = [Value::string("echo"), Value::string("hello")];
-    let err =
-        platform::exec(&mut vm, &host, &args).expect_err("a sandboxed host has no subprocess");
+    let err = platform::exec(&mut vm, &host, &args, TclVersion::V9_1)
+        .expect_err("a sandboxed host has no subprocess");
     assert!(
         err.message().contains("no subprocess support"),
         "expected the faithful unsupported error, got: {}",
