@@ -739,9 +739,14 @@ fn braced_mapping<'a>(args: &[&'a str]) -> Option<&'a str> {
     if rest.len() != mapping_idx + 2 {
         return None;
     }
-    rest[mapping_idx]
+    let inner = rest[mapping_idx]
         .strip_prefix('{')
-        .and_then(|w| w.strip_suffix('}'))
+        .and_then(|w| w.strip_suffix('}'))?;
+    // C Tcl folds each backslash-newline in a braced word to one space before
+    // the command sees it, which can split an element and shift every later
+    // key/value pair; Jim keeps the bytes. Neither reading is the raw text
+    // list-parsed here, so a mapping with a continuation proves nothing.
+    (!inner.contains("\\\n")).then_some(inner)
 }
 
 /// A mapping list's key/value pairs, or `None` when it is not a mapping.
@@ -1329,6 +1334,18 @@ y"}"#,
                 ],
             ),
             Some(TaintColour::CRLF_FREE.union(TaintColour::HTML_ESCAPED))
+        );
+        // Tcl folds `\<newline>` in a braced word to one space, shifting the
+        // pairs: this mapping turns `&amp;svg/onload=alert()&lt;` back into
+        // `<svg/onload=alert()>` (tclsh 8.4 and 9.1), so it proves nothing.
+        let shifted = "{0\\\n1 2 & &amp; < &lt; > &gt; {\"} &quot; ' &#39; 3\\\n4 5}";
+        assert_eq!(
+            taint_transform_for_call(&registry, "string", &["map", shifted, "$x"]),
+            None
+        );
+        assert_eq!(
+            taint_transform_for_call(&registry, "string", &["map", "{\\r {} \\\n\\n {}}", "$x"]),
+            None
         );
         for partial in [
             "{< &lt; > &gt;}",
