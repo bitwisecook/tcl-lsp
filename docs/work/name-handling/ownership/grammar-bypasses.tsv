@@ -377,8 +377,8 @@ rust/tcl-pkg/src/venv/config.rs	scripts	decode:trim	-	2
 rust/tcl-registry/src/body_execution.rs	lists	common_surface:split_whitespace	-	2
 rust/tcl-registry/src/body_execution.rs	lists	possible_commands:split_whitespace	-	1
 rust/tcl-registry/src/body_execution.rs	lists	possible_exports:split_whitespace	-	1
-rust/tcl-registry/src/commands/tcl/format_.rs	scripts	admit_operand:trim_ascii	Inspects the ASCII decimal compatibility subset.	1
-rust/tcl-registry/src/commands/tcl/format_.rs	scripts	decimal_operand:trim_ascii	Identifies the decimal subset for the shared number parser.	1
+rust/tcl-dialect-tcl/src/format_.rs	scripts	admit_operand:trim_ascii	Inspects the ASCII decimal compatibility subset.	1
+rust/tcl-dialect-tcl/src/format_.rs	scripts	decimal_operand:trim_ascii	Identifies the decimal subset for the shared number parser.	1
 rust/tcl-registry/src/conditional_expression.rs	scripts	node_result:trim	-	1
 rust/tcl-registry/src/dialects.rs	lists	KEY:split_whitespace	-	1
 rust/tcl-registry/src/dialects.rs	lists	basename:split_whitespace	-	1
@@ -386,8 +386,8 @@ rust/tcl-registry/src/dialects.rs	lists	matches:split_ascii_whitespace	-	1
 rust/tcl-registry/src/dialects.rs	scripts	KEY:trim_start	-	1
 rust/tcl-registry/src/dialects.rs	scripts	has_irules_when:trim_start	-	3
 rust/tcl-registry/src/dialects.rs	scripts	strip_comment_lines:trim_start	-	1
-rust/tcl-registry/src/f5/iapp_metadata.rs	lists	parse_iapp_action_metadata:split_whitespace	-	1
-rust/tcl-registry/src/f5/iapp_metadata.rs	scripts	parse_iapp_action_metadata:trim	-	3
+rust/tcl-lib-iapps/src/iapp_metadata.rs	lists	parse_iapp_action_metadata:split_whitespace	-	1
+rust/tcl-lib-iapps/src/iapp_metadata.rs	scripts	parse_iapp_action_metadata:trim	-	3
 rust/tcl-registry/src/model/declaration.rs	lists	from_stub_flags:split_whitespace	-	1
 rust/tcl-registry/src/native_expression_program.rs	elements	c_eager_compiler_scripts:contains	-	1
 rust/tcl-bigip-schema/src/profile_defaults/mod.rs	scripts	parse:trim	-	3

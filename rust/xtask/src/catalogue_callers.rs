@@ -125,7 +125,7 @@ const ALLOWED: &[(&str, &str)] = &[
         "tests: a runtime context agrees with every catalogue profile",
     ),
     (
-        "rust/tcl-registry/src/model/semantic.rs",
+        "rust/tcl-registry-it/tests/it_2/tcl_p13_model/mod.rs",
         "tests: the semantic handle agrees with every catalogue profile",
     ),
     (

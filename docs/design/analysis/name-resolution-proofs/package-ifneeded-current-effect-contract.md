@@ -28,11 +28,11 @@ This is a Rust Registry effect/provenance contract. No C Tcl, Jim or BIG-IP exec
 
 ## Consumer bindings
 
-- [rust/tcl-registry/src/commands/tcl/package_.rs](../../../../rust/tcl-registry/src/commands/tcl/package_.rs), `PACKAGE_REGISTRATION_EFFECTS`: Selected current handler effects; no Normal or native body grant.
+- [rust/tcl-dialect-tcl/src/package_.rs](../../../../rust/tcl-dialect-tcl/src/package_.rs), `PACKAGE_REGISTRATION_EFFECTS`: Selected current handler effects; no Normal or native body grant.
 - [rust/tcl-registry/src/world_effect.rs](../../../../rust/tcl-registry/src/world_effect.rs), `EffectFootprint::from_legacy_with_transition_coverage`: Removes only the covered write source and retains reads and callbacks.
-- [rust/tcl-registry/src/commands/tcl/package_.rs](../../../../rust/tcl-registry/src/commands/tcl/package_.rs), `commands::tcl::package_::tests::package_ifneeded_stores_future_script_without_current_callback_effect` (linked): Checks every selected C release, current package-state effects, absent current script/unknown callbacks, and the retained require barrier.
+- [rust/tcl-dialect-tcl/src/package_.rs](../../../../rust/tcl-dialect-tcl/src/package_.rs), `commands::tcl::package_::tests::package_ifneeded_stores_future_script_without_current_callback_effect` (linked): Checks every selected C release, current package-state effects, absent current script/unknown callbacks, and the retained require barrier.
 
 ## Evidence
 
-- [rust/tcl-registry/src/commands/tcl/package_.rs](../../../../rust/tcl-registry/src/commands/tcl/package_.rs)
+- [rust/tcl-dialect-tcl/src/package_.rs](../../../../rust/tcl-dialect-tcl/src/package_.rs)
 - [rust/tcl-registry/src/world_effect.rs](../../../../rust/tcl-registry/src/world_effect.rs)

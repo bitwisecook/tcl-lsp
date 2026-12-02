@@ -11,11 +11,12 @@ Rows are commands and subcommands. Each domain is counted as unknown / partial /
 | group | rows | side effects | world effects | completion | result stability | state transitions | callbacks | taint | pure at 8.4 / 8.5 / 8.6 / 9.0 / 9.1 |
 | --- | ---: | --- | --- | --- | --- | --- | --- | --- | --- |
 | expect | 35 | 35 / 0 / 0 | 35 / 0 / 0 | 35 / 0 / 0 | 35 / 0 / 0 | 35 / 0 / 0 | 35 / 0 / 0 | 35 / 0 / 0 | 0 / 0 / 0 / 0 / 0 |
-| iapps | 49 | 49 / 0 / 0 | 49 / 0 / 0 | 49 / 0 / 0 | 49 / 0 / 0 | 49 / 0 / 0 | 49 / 0 / 0 | 49 / 0 / 0 | 0 / 0 / 0 / 0 / 0 |
+| iapps | 19 | 19 / 0 / 0 | 19 / 0 / 0 | 19 / 0 / 0 | 19 / 0 / 0 | 19 / 0 / 0 | 19 / 0 / 0 | 19 / 0 / 0 | 0 / 0 / 0 / 0 / 0 |
 | irules | 1258 | 2 / 1256 / 0 | 1254 / 4 / 0 | 1258 / 0 / 0 | 1258 / 0 / 0 | 1257 / 1 / 0 | 1254 / 4 / 0 | 1056 / 202 / 0 | 0 / 0 / 0 / 0 / 0 |
+| jim | 69 | 67 / 2 / 0 | 69 / 0 / 0 | 68 / 1 / 0 | 69 / 0 / 0 | 68 / 1 / 0 | 69 / 0 / 0 | 69 / 0 / 0 | 0 / 0 / 0 / 0 / 0 |
 | stdlib | 306 | 283 / 23 / 0 | 304 / 2 / 0 | 306 / 0 / 0 | 306 / 0 / 0 | 305 / 1 / 0 | 304 / 2 / 0 | 305 / 1 / 0 | 0 / 0 / 0 / 0 / 0 |
-| tcl | 655 | 98 / 330 / 227 | 364 / 64 / 227 | 384 / 44 / 227 | 416 / 12 / 227 | 379 / 88 / 188 | 364 / 64 / 227 | 584 / 71 / 0 | 35 / 152 / 157 / 176 / 224 |
-| tcllib | 1768 | 1612 / 156 / 0 | 1768 / 0 / 0 | 1767 / 1 / 0 | 1768 / 0 / 0 | 1768 / 0 / 0 | 1768 / 0 / 0 | 1768 / 0 / 0 | 0 / 0 / 0 / 0 / 0 |
+| tcl | 686 | 86 / 370 / 230 | 378 / 78 / 230 | 411 / 45 / 230 | 444 / 12 / 230 | 393 / 103 / 190 | 378 / 78 / 230 | 591 / 95 / 0 | 36 / 155 / 160 / 177 / 225 |
+| tcllib | 1774 | 1616 / 158 / 0 | 1774 / 0 / 0 | 1773 / 1 / 0 | 1774 / 0 / 0 | 1774 / 0 / 0 | 1774 / 0 / 0 | 1774 / 0 / 0 | 0 / 0 / 0 / 0 / 0 |
 | tk | 771 | 0 / 771 / 0 | 771 / 0 / 0 | 771 / 0 / 0 | 771 / 0 / 0 | 208 / 563 / 0 | 771 / 0 / 0 | 548 / 223 / 0 | 0 / 0 / 0 / 0 / 0 |
 
 ## Pure rows
@@ -41,6 +42,7 @@ Every row pure at some Tcl release, with the windows its four domains are comple
 | tcl | `file rootname` | 8.4 | `{8.4 8.4}` |
 | tcl | `format` | 8.4 8.5 8.6 9.0 9.1 | `{8.4 9.1}` |
 | tcl | `info complete` | 8.4 8.5 8.6 9.0 9.1 | `{8.4 9.1}` |
+| tcl | `info sharedlibextension` | 8.4 8.5 8.6 9.0 9.1 | `{8.4 9.1}` |
 | tcl | `join` | 8.4 8.5 8.6 9.0 9.1 | `{8.4 9.1}` |
 | tcl | `divmod` | 9.1 | `{9.1 9.1}` |
 | tcl | `frexp` | 9.1 | `{9.1 9.1}` |
@@ -57,6 +59,8 @@ Every row pure at some Tcl release, with the windows its four domains are comple
 | tcl | `lreverse` | 8.5 8.6 9.0 9.1 | `{8.5 9.1}` |
 | tcl | `namespace qualifiers` | 8.4 8.5 8.6 9.0 9.1 | `{8.4 9.1}` |
 | tcl | `namespace tail` | 8.4 8.5 8.6 9.0 9.1 | `{8.4 9.1}` |
+| tcl | `package vcompare` | 8.5 8.6 | `{8.5 8.6}` |
+| tcl | `package vsatisfies` | 8.5 8.6 | `{8.5 8.6}` |
 | tcl | `tcl::prefix all` | 8.6 9.0 9.1 | `{8.6 9.1}` |
 | tcl | `tcl::prefix longest` | 8.6 9.0 9.1 | `{8.6 9.1}` |
 | tcl | `split` | 8.4 8.5 8.6 9.0 9.1 | `{8.4 9.1}` |
@@ -518,7 +522,6 @@ Rows authored pure before purity was derived (`formerly_pure.tsv`) that no evide
 | tcl | `info patchlevel` | open: `variables:Tcl_GetVar2` |
 | tcl | `info procs` | open: `commands:TclGetOriginalCommand` |
 | tcl | `info script` | open: `interpreter:InfoScriptCmd:scriptFile` |
-| tcl | `info sharedlibextension` | closed, but authored facts are not closed |
 | tcl | `info tclversion` | open: `variables:Tcl_GetVar2Ex` |
 | tcl | `info vars` | open: `interpreter:TclInfoVarsCmd:varFramePtr` |
 | tcl | `info version` | no C entry |
@@ -544,9 +547,7 @@ Rows authored pure before purity was derived (`formerly_pure.tsv`) that no evide
 | tcl | `package list` | no C entry |
 | tcl | `package names` | open: `interpreter:body:packageTable` |
 | tcl | `package present` | open: `interpreter:body:packageTable` |
-| tcl | `package vcompare` | closed, but authored facts are not closed |
 | tcl | `package versions` | open: `interpreter:body:packageTable` |
-| tcl | `package vsatisfies` | closed, but authored facts are not closed |
 | tcl | `pkg::create` | no C entry |
 | tcl | `self` | no C entry |
 | tcl | `tcl::mathfunc` | no C entry |
@@ -956,13 +957,13 @@ Rows authored pure before purity was derived (`formerly_pure.tsv`) that no evide
 
 ## Pure under Tcl 8.4, not evidenced for F5
 
-An iRules call resolves at the F5 iRules and F5 Tcl releases, which descend from Tcl 8.4 by a fork whose source is not available, so the core-Tcl evidence does not close them. These 36 rows were authored pure and are pure at Tcl 8.4, and are not pure under `f5-irules`; `docs/work/name-handling/bigip-name-checks.md` check 33 is the device test that would evidence them. A further 898 rows authored pure under `f5-irules` (iRules commands and core rows not closed at 8.4) have no evidence at all.
+An iRules call resolves at the F5 iRules and F5 Tcl releases, which descend from Tcl 8.4 by a fork whose source is not available, so the core-Tcl evidence does not close them. These 35 rows were authored pure and are pure at Tcl 8.4, and are not pure under `f5-irules`; `docs/work/name-handling/bigip-name-checks.md` check 33 is the device test that would evidence them. A further 899 rows authored pure under `f5-irules` (iRules commands and core rows not closed at 8.4) have no evidence at all.
 
-`concat`, `file extension`, `file rootname`, `format`, `info complete`, `info sharedlibextension`, `join`, `lindex`, `linsert`, `list`, `llength`, `lrange`, `lreplace`, `namespace qualifiers`, `namespace tail`, `split`, `string bytelength`, `string compare`, `string equal`, `string first`, `string index`, `string last`, `string length`, `string map`, `string match`, `string range`, `string repeat`, `string replace`, `string tolower`, `string totitle`, `string toupper`, `string trim`, `string trimleft`, `string trimright`, `string wordend`, `string wordstart`
+`file extension`, `file rootname`, `format`, `info complete`, `info sharedlibextension`, `join`, `lindex`, `linsert`, `list`, `llength`, `lrange`, `lreplace`, `namespace qualifiers`, `namespace tail`, `split`, `string bytelength`, `string compare`, `string equal`, `string first`, `string index`, `string last`, `string length`, `string map`, `string match`, `string range`, `string repeat`, `string replace`, `string tolower`, `string totitle`, `string toupper`, `string trim`, `string trimleft`, `string trimright`, `string wordend`, `string wordstart`
 
 ## Audit findings recorded as unknown
 
-- `tmsh::*`: 30 iApps rows state no side effects, so their side effects are `Unknown`, never verified empty. `tmsh::create`, `modify` and `delete` change the BIG-IP configuration; what each touches needs a device (`docs/work/name-handling/bigip-name-checks.md`).
+- `tmsh::*`: 0 iApps rows state no side effects, so their side effects are `Unknown`, never verified empty. `tmsh::create`, `modify` and `delete` change the BIG-IP configuration; what each touches needs a device (`docs/work/name-handling/bigip-name-checks.md`).
 - `SideEffectTarget::ChannelIo` is stated by no shipped row: the core channel commands state `FileIo`, as a lower bound. Channel effects are `Partial` until a row is evidenced.
 - iRules `event … disable` states no side effect of its own: whether it is event control or connection control on a device is unknown, so its effects are `Unknown` for that form.
 

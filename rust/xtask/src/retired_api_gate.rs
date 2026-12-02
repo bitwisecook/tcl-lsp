@@ -636,6 +636,7 @@ const OWNED: &[OwnedPattern] = &[
     OwnedPattern {
         needle: "has_command_in_this_dialect",
         owners: &[
+            "rust/tcl-registry-it/tests/it_2/tcl_registry_lookup.rs",
             "rust/tcl-registry/src/",
             "rust/tcl-codegen/src/codegen/",
             "rust/tcl-spectcl-it/tests/jim/jim_own_surface.rs",
@@ -652,7 +653,11 @@ const OWNED: &[OwnedPattern] = &[
     // that recomputes the set from the catalogue is a second rule.
     OwnedPattern {
         needle: "is_closed_world_package",
-        owners: &["rust/tcl-registry/src/"],
+        owners: &[
+            "rust/tcl-registry/src/",
+            "rust/tcl-registry-it/tests/it_2/tcl_p13_model/legacy_profile.rs",
+            "rust/tcl-catalogue/tests/tcllib_packages.rs",
+        ],
     },
     // The bundled-manifest generator precompiles exactly this classification
     // into the deferrable-pack table, asking the predicate rather than
@@ -660,6 +665,8 @@ const OWNED: &[OwnedPattern] = &[
     OwnedPattern {
         needle: "is_placement_gated_package",
         owners: &[
+            "rust/tcl-registry-it/tests/it_2/tcl_p13_model/mod.rs",
+            "rust/tcl-catalogue/tests/tcllib_packages.rs",
             "rust/tcl-registry/src/",
             "rust/xtask/src/gen_bundled_manifests.rs",
         ],
@@ -694,6 +701,7 @@ const OWNED: &[OwnedPattern] = &[
     OwnedPattern {
         needle: "ESTABLISHES_VARIABLE_TRACE",
         owners: &[
+            "rust/tcl-dialect-tcl/src/trace.rs",
             "rust/tcl-registry/",
             // The registry sweep, hosted by `tcl-spectcl` because it loads
             // the shipped packs.
@@ -734,6 +742,8 @@ const OWNED: &[OwnedPattern] = &[
     OwnedPattern {
         needle: "DeclaredSurface",
         owners: &[
+            "rust/tcl-registry-it/tests/it_2/tcl_model_context.rs",
+            "rust/tcl-registry-it/tests/it_2/tcl_p13_model/mod.rs",
             "rust/tcl-registry/src/",
             "rust/tcl-compiler/src/command_binding/source_analysis_entry.rs",
             "rust/tcl-compiler/src/command_binding/retained_source.rs",

@@ -176,10 +176,10 @@ const HEAD_BINDINGS: &[&str] = &[
     "subcommand",
 ];
 
-/// The registry's portable list and dictionary fold callbacks are kernel
-/// re-exports. SCCP is held to registry dispatch by the source lint below.
+/// The Tcl surface's portable list and dictionary callbacks use the shared
+/// kernels. SCCP is held to registry dispatch by the source lint below.
 fn container_fold_owner_problems(root: &Path) -> Result<Vec<String>> {
-    const SOURCE: &str = "rust/tcl-registry/src/literal_folds.rs";
+    const SOURCE: &str = "rust/tcl-dialect-tcl/src/hooks.rs";
     const OWNED: &[&str] = &[
         "fold_dict_create",
         "fold_dict_exists",
@@ -198,15 +198,18 @@ fn container_fold_owner_problems(root: &Path) -> Result<Vec<String>> {
     ];
     let source =
         fs::read_to_string(root.join(SOURCE)).with_context(|| format!("reading {SOURCE}"))?;
-    let exports = source
-        .split_once("use tcl_cmd_core::literal_value::{")
-        .and_then(|(_, rest)| rest.split_once("};"))
-        .map_or("", |(exports, _)| exports);
-    let exported: BTreeSet<_> = exports.split(',').map(str::trim).collect();
     Ok(OWNED
         .iter()
-        .filter(|name| !exported.contains(*name))
-        .map(|name| format!("{SOURCE} must re-export {name} from tcl_cmd_core::literal_value"))
+        .filter(|name| {
+            let path = format!("tcl_cmd_core::literal_value::{name}");
+            !source.match_indices(&path).any(|(index, _)| {
+                source[index + path.len()..]
+                    .chars()
+                    .next()
+                    .is_none_or(|next| !next.is_ascii_alphanumeric() && next != '_')
+            })
+        })
+        .map(|name| format!("{SOURCE} must dispatch {name} through tcl_cmd_core::literal_value"))
         .collect())
 }
 

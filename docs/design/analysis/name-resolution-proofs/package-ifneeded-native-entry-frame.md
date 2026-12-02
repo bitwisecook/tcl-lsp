@@ -113,7 +113,7 @@ No observation for this exact question.
 ## Consumer bindings
 
 - [rust/tcl-registry/src/body_execution.rs](../../../../rust/tcl-registry/src/body_execution.rs), `body_execution::tests::deferred_global_entry_keeps_the_authored_native_family` (linked): Authored C-only deferred frame data covers C8.4–9.1 and refuses Jim and hosted profiles; it does not execute the retained native frame probe.
-- [rust/tcl-registry/src/commands/tcl/package_.rs](../../../../rust/tcl-registry/src/commands/tcl/package_.rs), `commands::tcl::package_::tests::jim_package_inventory_keeps_hidden_list_and_excludes_ifneeded` (linked): Genuine Jim-point catalogue contains no ifneeded row; no entered Jim callback frame or appliance behaviour is asserted.
+- [rust/tcl-dialect-tcl/src/package_.rs](../../../../rust/tcl-dialect-tcl/src/package_.rs), `commands::tcl::package_::tests::jim_package_inventory_keeps_hidden_list_and_excludes_ifneeded` (linked): Genuine Jim-point catalogue contains no ifneeded row; no entered Jim callback frame or appliance behaviour is asserted.
 
 ## Evidence
 

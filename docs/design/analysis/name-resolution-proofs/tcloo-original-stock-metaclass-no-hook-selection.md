@@ -28,6 +28,6 @@ No guest execution of this Rust implementation question is claimed.
 
 ## Consumer bindings
 
-- [rust/tcl-registry/src/commands/tcl/oo_class.rs](../../../../rust/tcl-registry/src/commands/tcl/oo_class.rs), `OO_NATIVE_COMPILATION`: Shared intrinsic stock object-command no-hook descriptor, without factory completion or body authority.
+- [rust/tcl-dialect-tcl/src/oo_class.rs](../../../../rust/tcl-dialect-tcl/src/oo_class.rs), `OO_NATIVE_COMPILATION`: Shared intrinsic stock object-command no-hook descriptor, without factory completion or body authority.
 - [rust/tcl-registry/src/native_compilation.rs](../../../../rust/tcl-registry/src/native_compilation.rs), `NativeCompilationSpec::select`: Generic argv settlement for independently selected no-hook descriptors; compiler-bearing unresolved modes remain unknown.
-- [rust/tcl-registry/src/commands/tcl/oo_class.rs](../../../../rust/tcl-registry/src/commands/tcl/oo_class.rs), `commands::tcl::oo_class::tests::original_stock_metaclass_compilation_has_no_hook_without_factory_authority` (linked): Available stock metaclasses select NoHook and Generic under Unknown compilation mode; earlier unsupported release surfaces remain unavailable.
+- [rust/tcl-dialect-tcl/src/oo_class.rs](../../../../rust/tcl-dialect-tcl/src/oo_class.rs), `commands::tcl::oo_class::tests::original_stock_metaclass_compilation_has_no_hook_without_factory_authority` (linked): Available stock metaclasses select NoHook and Generic under Unknown compilation mode; earlier unsupported release surfaces remain unavailable.
