@@ -1164,7 +1164,7 @@ Commands and subcommands that declare no semantics, write no variable, and decla
 | cadence-eda-tcl | 1191 |
 | expect | 2534 |
 | f5-iapps | 1017 |
-| f5-irules | 1046 |
+| f5-irules | 1047 |
 | f5-tmsh | 998 |
 | intel-quartus-eda-tcl | 2570 |
 | mentor-eda-tcl | 2831 |

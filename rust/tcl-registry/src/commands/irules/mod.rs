@@ -508,6 +508,7 @@ mod ip__stats;
 mod ip__tos;
 mod ip__ttl;
 mod ip__version;
+mod ip_addr;
 mod ip_protocol;
 mod ip_tos;
 mod ip_ttl;
@@ -1521,6 +1522,7 @@ pub const IRULES_SPECS: &[CommandSpec] = &[
     ip__tos::spec(),
     ip__ttl::spec(),
     ip__version::spec(),
+    ip_addr::spec(),
     ip_protocol::spec(),
     ip_tos::spec(),
     ip_ttl::spec(),
