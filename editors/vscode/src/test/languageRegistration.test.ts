@@ -167,11 +167,12 @@ suite("Language Registration", () => {
     assert.ok(isTclLanguage("tcl-apl"), "isTclLanguage('tcl-apl') should be true");
   });
 
-  test("tclLsp.viewOnlySchemes drives the desktop selector and drops diagnostics", async () => {
+  test("tclLsp.viewOnlySchemes drives the desktop selector and the server's view list", async () => {
     const cfg = vscode.workspace.getConfiguration("tclLsp");
     assert.deepStrictEqual(cfg.get("viewOnlySchemes"), ["git"], "built-in Git is on by default");
-    // `file` must be ignored in any case, or one stray entry would hide every
-    // real diagnostic; other entries match VS Code's lower-case schemes.
+    // `file` must be ignored in any case, or one stray entry would take every
+    // real file out of the server's index; other entries match VS Code's
+    // lower-case schemes.
     await cfg.update(
       "viewOnlySchemes",
       ["git", "GL-Review", "FILE"],
@@ -190,21 +191,10 @@ suite("Language Registration", () => {
       }
       assert.ok(!has("gitlab-remote", "tcl"), "an unlisted scheme stays out of the selector");
 
-      // A view-only document gets highlighting, never diagnostics.
-      const diagnostic = new vscode.Diagnostic(new vscode.Range(0, 0, 0, 1), "x");
-      const applied = new Map<string, number>();
-      const sink = (uri: vscode.Uri, diags: vscode.Diagnostic[]) =>
-        applied.set(uri.scheme, diags.length);
-      const handle = options.middleware?.handleDiagnostics;
-      assert.ok(handle, "handleDiagnostics middleware should be installed");
-      handle(vscode.Uri.parse("git:/w/a.tcl?ref"), [diagnostic], sink);
-      handle(vscode.Uri.parse("gl-review:/w/a.tcl"), [diagnostic], sink);
-      handle(vscode.Uri.parse("gitlab-remote:/w/a.tcl"), [diagnostic], sink);
-      handle(vscode.Uri.file("/w/a.tcl"), [diagnostic], sink);
-      assert.strictEqual(applied.get("git"), 0);
-      assert.strictEqual(applied.get("gl-review"), 0);
-      assert.strictEqual(applied.get("gitlab-remote"), 1);
-      assert.strictEqual(applied.get("file"), 1);
+      // The server is told which schemes are views, so it keeps them out of
+      // its index and publishes no diagnostics for them.
+      const init = options.initializationOptions as () => { viewOnlySchemes?: string[] };
+      assert.deepStrictEqual(init().viewOnlySchemes, ["git", "gl-review"]);
 
       // Rename drops edits aimed at other views in place, so the file
       // operations and metadata the public API cannot list are kept.

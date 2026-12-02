@@ -44,9 +44,9 @@ that is not part of your workspace:
   hierarchy from your workspace files never land in them, so an open
   revision does not show up as a duplicate result. Inside a view,
   results in that same view are kept.
-- The code-lens reference count still includes open review views. The
-  server counts them before the client filters results, so the list
-  that opens can be shorter than the count.
+- Their procs never count for your workspace files. An old revision that
+  still defines a deleted proc, or an older signature, does not hide an
+  argument-count or unknown-command warning in the working tree.
 
 `file` and `untitled` are always your workspace and are ignored in this
 list. Remove `git` from the list to go back to plain TextMate colouring

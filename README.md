@@ -1976,8 +1976,9 @@ server keeps analysing and no diagnostics are lost.  See
 The *original* side of a Git diff, and any revision opened from the
 **Source Control** graph, uses the `git:` scheme.  These, and any scheme
 listed in `tclLsp.viewOnlySchemes`, get semantic highlighting and hover
-but no diagnostics, and navigation from your workspace files never lands
-in them:
+but no diagnostics.  The server keeps them out of the workspace index, so
+an old revision never changes your files' diagnostics, and navigation from
+your workspace files never lands in them:
 
 ```json
 "tclLsp.viewOnlySchemes": ["git", "gl-review", "gitlab-remote"]
@@ -1985,9 +1986,7 @@ in them:
 
 The default is `["git"]`; `gl-review` and `gitlab-remote` are the GitLab
 Workflow extension's merge-request and remote-file views.  Reload the
-window after changing it.  The code-lens reference count still includes
-open views, because the server counts them before the client filters
-results.  See
+window after changing it.  See
 [`docs/kcs/kcs-howto-highlight-tcl-in-git-and-review-views.md`](docs/kcs/kcs-howto-highlight-tcl-in-git-and-review-views.md).
 
 ## Changing how prominent a diagnostic is

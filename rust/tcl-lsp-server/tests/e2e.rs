@@ -162,5 +162,7 @@ mod tcloo_navigation;
 mod tk_dialect;
 #[path = "e2e/unicode_positions.rs"]
 mod unicode_positions;
+#[path = "e2e/view_only_schemes.rs"]
+mod view_only_schemes;
 #[path = "e2e/vscode_parity.rs"]
 mod vscode_parity;

@@ -269,11 +269,10 @@ function viewOnlySchemes(): string[] {
 /**
  * Whether `uri` is a view-only document other than `origin`.
  *
- * The server indexes every open document, so an open view duplicates each
- * proc of its working-tree file in cross-document answers. Navigation keeps
- * results inside the view the request came from and drops the other views.
- * This is a client-side filter: the server still indexes open views, so its
- * own counts (the code-lens reference count) include them.
+ * The server keeps views out of its workspace index (it is told the schemes
+ * in `initializationOptions.viewOnlySchemes`); this filter also covers a
+ * server that does not, and requests that reach a view directly. Navigation
+ * keeps results inside the view the request came from.
  */
 function isForeignView(uri: Uri, origin: Uri | undefined, schemes: readonly string[]) {
   return schemes.includes(uri.scheme) && uri.toString() !== origin?.toString();
@@ -347,8 +346,13 @@ export function buildClientOptions(
       ),
     ],
     // A function, so every start — the first and each restart — reads the
-    // trust state as it is then.
-    initializationOptions: () => ({ workspaceTrust: workspaceTrustState() }),
+    // trust state as it is then. `viewOnlySchemes` keeps the server from
+    // indexing views, so an old revision's procs never reach the workspace's
+    // own diagnostics.
+    initializationOptions: () => ({
+      workspaceTrust: workspaceTrustState(),
+      viewOnlySchemes: viewOnlySchemes(),
+    }),
     synchronize: {
       configurationSection: "tclLsp",
       // No `fileEvents` watchers here on purpose. The server registers
@@ -361,9 +365,7 @@ export function buildClientOptions(
     },
     middleware: {
       handleDiagnostics: (uri, diagnostics, next) =>
-        viewOnlySchemes().includes(uri.scheme)
-          ? next(uri, [])
-          : diffSuppressor.handleDiagnostics(uri, diagnostics, next),
+        diffSuppressor.handleDiagnostics(uri, diagnostics, next),
       provideDefinition: async (document, position, token, next) =>
         dropForeignViews(await next(document, position, token), document.uri),
       provideDeclaration: async (document, position, token, next) =>
