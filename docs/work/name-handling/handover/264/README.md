@@ -1,6 +1,6 @@
 # Item 264: extract the dialect and library crates and `tcl-catalogue`
 
-**[in progress]** Work-package breakdown, 2 December 2026. Design:
+**[completed]** Work-package breakdown, 2 December 2026; completed the same day (plan item 264). Design:
 [03-extract-crates](../../../../design/registry/registry-split/03-extract-crates.md).
 Item 265 ([04-dependency-hygiene](../../../../design/registry/registry-split/04-dependency-hygiene.md))
 comes next and is not done here; nothing below adds an edge its role table
