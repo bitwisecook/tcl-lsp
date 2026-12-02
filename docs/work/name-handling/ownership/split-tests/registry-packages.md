@@ -1,6 +1,6 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 2,134 are in the 453 candidate packages below and 220 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 2,154 are in the 467 candidate packages below and 200 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
 Proposed execution grouping R264-G1 combines 230 registry-core no-install unit candidates (225 a, 5 b) from P4, P5, P8, P12, P23, P55, P63, P96, P100, P127, P132, P133, P143, P152, P159, P162, P168, P171, P175, P179, P220, P231, P237, P239, P241, P254, P260, P272, P273, P280, P282, P286, P302, P305, P344, P354, P410 and P425. Each retains its source target; verify fixture parity, exports and overlaps. R264-G2 groups 130 Tcl-surface no-install unit candidates (46 a, 80 b, 4 b?): 37 TclOO grammar, 27 if, 8 interp, 7 subst, 7 variable, 38 command descriptor and 6 fold/list descriptor cases. Module layouts, public descriptor rewrites, captured fixtures and Jim environment seed remain unverified. Remaining cohorts are ungrouped.
 
@@ -410,3 +410,4 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P431 has 6 no-install Tcl descriptor rewrite candidates; public aggregate exports and one classvariable rewrite need verification. P432 has 1 no-install Jim inventory candidate; move its native fixtures and verify exports.
 - R264-P433–P439 contain 15 dialect-profile, iRules, Tcl object, Snit, registry-context and tmsh integration candidates. Preserve selected contexts and exact iApps tmsh subset; confirm owner, fixtures and installation closure.
 - R264-P440–P453 contain 20 context, source registration, body-role, control-arm, index, display, source-path and transition candidates. Preserve live or compiled environment distinctions, selected surface rosters and registration synchronisation. Exact targets and fixture exports remain unverified.
+- R264-P454–P467 contain 20 Tcl/Jim, BPF, ticklecharts, catalogue evidence, selector, registry isolation and SslicTcl candidates. Preserve original surface rosters, test-local fixtures, oracle data and process isolation; owner and exact target remain provisional.
