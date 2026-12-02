@@ -785,7 +785,7 @@ mod t105_cross_interp {
 // T106 double-encode — each encoder family BIG-IP has (URL via URI::encode,
 // regex via the quote spellings) re-applied to its own already-stamped
 // colour. BIG-IP 21.1 has no HTML::encode, URI::escape or
-// URI::encode_component (design 393, D36). f5-dialect for URI::; regex
+// URI::encode_component (TMM's 21.1 command table). f5-dialect for URI::; regex
 // quotes are core/tcllib.
 mod t106_double_encode_breadth {
     use super::*;

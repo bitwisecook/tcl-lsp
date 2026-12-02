@@ -44,7 +44,7 @@ fn every_irules_spec_constructs_at_runtime() {
 /// Every iRules row names a source for the command itself: a vendor page
 /// under `https://` that is not the bare iRules index. Rows with an empty or
 /// index-only source described commands BIG-IP does not have (`HTML::encode`
-/// and its lookalikes were trusted as taint sanitisers; design 393, D36).
+/// and its lookalikes were trusted as taint sanitisers).
 #[test]
 fn every_irules_spec_cites_a_specific_source() {
     const INDEXES: &[&str] = &[
