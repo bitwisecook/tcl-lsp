@@ -79,6 +79,7 @@ mod platform__patterns;
 mod platform__shell__generic;
 mod platform__shell__identify;
 mod reference_library_helpers;
+mod reference_safe_helpers;
 mod safe__interpaddtoaccesspath;
 mod safe__interpconfigure;
 mod safe__interpcreate;
@@ -284,6 +285,7 @@ pub fn stdlib_command_specs() -> Vec<CommandSpec> {
     specs.extend(tcl_namespace_specs());
     specs.extend(tcl__tm__path::member_specs());
     specs.extend(reference_library_helpers::specs());
+    specs.extend(reference_safe_helpers::specs());
     specs.extend(tcltest_specs());
     specs.extend(test_harness_specs());
     specs.extend(test_harness_specs_h_w());

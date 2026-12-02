@@ -524,6 +524,20 @@ fn core_tcl_roster_excludes_optional_thread_package() {
 }
 
 #[test]
+fn safe_base_internal_helpers_follow_the_pinned_tcl_release() {
+    crate::install_surfaces();
+    let mut analyser = Analyser::new();
+    let old = analyse_call(&mut analyser, "tcl8.4", None, "safe::InterpCreate", "", 5);
+    assert!(!old.missing && !old.arity, "{}", old.text);
+    let newer = analyse_call(&mut analyser, "tcl9.0", None, "safe::InterpCreate", "", 7);
+    assert!(!newer.missing && !newer.arity, "{}", newer.text);
+    let too_few = analyse_call(&mut analyser, "tcl9.0", None, "safe::InterpCreate", "", 5);
+    assert!(!too_few.missing && too_few.arity, "{}", too_few.text);
+    let removed = analyse_call(&mut analyser, "tcl8.6", None, "safe::DeleteHookName", "", 1);
+    assert!(removed.missing, "{}", removed.text);
+}
+
+#[test]
 fn confirmed_command_definitions() {
     const CASES: &str = include_str!(
         "../../../docs/work/name-handling/handover/oo-dispatch-probe/definitions/confirmed.tsv"
