@@ -1,5 +1,8 @@
 # Detailed survey snapshot
 
+**Later evidence supersedes parts of this snapshot.** The [owner answers](decisions.md#owner-answers-1-december-2026) establish that compiled `EnvironmentRegistry` reads do not require an installed registry or an `-it` target. Statements below that assign such a target solely for an environment read are historical and need per-test reconciliation. Pinned Tcl 8.4–9.1 and Jim interpreters were subsequently installed: the values C Tcl oracle fails on Tcl 8.4 `18446744073709551615 + 0`, and the Jim oracle passes; earlier missing-oracle/skip descriptions below are superseded. Registry P1 also changed the installation contract and integration paths; see [P1 reconciliation](registry-p1-reconciliation.md). Use the [current survey summary](README.md) and per-test records for later counts and results.
+
+
 Status update: 264a completed on 2 December 2026. References below to paused P04–P12 packages describe the historical survey snapshot; their moves remain outside this task, and both recorded alternatives stay unselected pending individual reconciliation.
 
 This preserves the detailed notes from the earlier README. Source locations are historical where later commits moved tests; in particular `e0cce729` subsequently moved P08 lowering tests, and `c109f597` completed the P07 remainder. Consult the per-test ledgers for current overlap evidence.
