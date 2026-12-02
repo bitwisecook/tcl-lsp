@@ -1,8 +1,8 @@
 # Registry 264 candidate packages
 
-Of 2,354 inventoried tests, 2,223 are in the 495 candidate packages below and 131 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
+Of 2,354 inventoried tests, 2,259 are in the 510 candidate packages below and 95 remain outside them. Membership does not establish that fixture migration, surface closure or public rewrites have been verified.
 
-Proposed execution grouping R264-G1 combines 236 registry-core no-install unit candidates (231 a, 5 b) from P4, P5, P8, P12, P23, P55, P63, P96, P100, P127, P132, P133, P143, P152, P159, P162, P168, P171, P175, P179, P220, P231, P237, P239, P241, P254, P260, P272, P273, P280, P282, P286, P302, P305, P344, P354, P410, P425 and P475. Each retains its source target; verify fixture parity, exports and overlaps. R264-G2 groups 138 Tcl-surface no-install unit candidates (47 a, 87 b, 4 b?): 37 TclOO grammar, 27 if, 8 interp, 7 subst, 7 variable, 40 command descriptor and 12 fold/list descriptor cases. Module layouts, public descriptor rewrites, captured fixtures and Jim environment seed remain unverified. Remaining cohorts are ungrouped.
+Proposed execution grouping R264-G1 combines 273 registry-core no-install unit candidates (266 a, 7 b) from P4, P5, P8, P12, P23, P55, P63, P96, P100, P127, P132, P133, P143, P152, P159, P162, P168, P171, P175, P179, P220, P231, P237, P239, P241, P254, P260, P272, P273, P280, P282, P286, P302, P305, P344, P354, P410, P425 and P475, plus two generic-query cases, five invocation-word cases, 13 environment-registration cases eight public pack-hook cases six public state-transition cases three declared-transfer cases and one Tcl alias-projection case. Hook cases retain thread isolation and reset fixtures. Registration cases retain their synchronisation and cleanup fixture; unrelated environment mutations can still race and require isolation review. Each retains its source target; verify fixture parity, exports and overlaps. R264-G2 groups 131 Tcl-surface no-install unit candidates (39 a, 86 b, 6 b?), pending public descriptor rewrites, surface exports and fixture parity. R264-G3 groups 62 public registry-it candidates using installed fixtures; retain each test’s recorded context and helper requirements. Targets, fixture parity and split exports remain unverified. R264-G4 groups 224 installed Tcl-surface candidates, including ten Tcl 9.1 cases with one optional native oracle and ten Tcl string fold/abbreviation cases; retain the current SHIPPED setup until a Tcl-only closure is verified. R264-G5 groups 20 installed Tk-surface candidates in `tcl-lib-tk-it`: four oracle-fixture/table tests, eight widget descriptor/lifecycle tests, one teardown test, three callback-role tests and four callback timing/taint tests. The last four retain the existing Tcl/Tk profile and ambient tcltest and bibtex fixture inputs. Preserve release tables, ambient Tk contexts and public descriptor identity. R264-G6 groups 13 installed tcltest-surface descriptor and lifecycle candidates in `tcl-lib-tcltest-it`; narrower package installation is unverified. R264-G7 groups 33 installed iRules-surface command, event and taint-descriptor candidates in `tcl-lib-irules-it`; event APIs remain core until item 304 and narrower installation is unverified. R264-G8 groups four installed SpecTcl-surface grammar/role candidates in `tcl-lib-spectcl-it`; narrower context installation is unverified. R264-G9 groups three installed Expect-surface candidates in `tcl-lib-expect-it`; preserve base installation and explicit Expect context/load. Remaining cohorts are ungrouped.
 
 These are candidate cohorts, not approved mechanical moves. The [per-test inventory](../split-tests-registry-264-tests.tsv) records exact membership, observations, installation requirements and remaining risks.
 
@@ -38,7 +38,7 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P30 has 16 installed iRules command and event candidates; Tcl proc and mixed close subjects remain separate.
 - R264-P31 has 11 Tcl-surface dialect-membership integration candidates; the Tcl/Jim case remains separate.
 - R264-P32 has 14 no-install pack-hook unit candidates (10 a, 4 unresolved); cache instrumentation and private assertions need review.
-- R264-P33 has 57 Tcl value-transfer integration candidates; the Tcl-only surface fixture and helper parity remain unverified.
+- R264-P33 has 54 registry-core value-transfer integration candidates and three mixed-owner holds; SHIPPED fixture and helper parity remain unverified.
 - R264-P34 has 13 no-install core environment-registration candidates; preserve global-state isolation and cleanup.
 - R264-P35 has 9 installed Tcl trace candidates (7 a, 2 b); public rewrites and a narrower fixture remain unverified.
 - R264-P36 has 12 installed Tcl trait-membership candidates; preserve the full projected-context control and verify a narrower fixture.
@@ -111,7 +111,7 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P103 has 5 no-install binding and package-state API candidates; the proposed integration file does not yet exist.
 - R264-P104 has 5 no-install cross-surface grammar candidates; preserve TclOO, snit and itcl controls and verify catalogue fixture exports without reverse edges.
 - R264-P105 has 5 installed Tcl body-role candidates; generic-query ownership, public fixture and narrow closure remain open.
-- R264-P106 has 6 no-install synthetic option-role walker candidates; the separate installed option-value registry case remains outside.
+- R264-P106 has five no-install public rewrite candidates and one held private rest-arity/undeclared-terminator invariant; the separate installed option-value registry case remains outside.
 - R264-P107 has 6 no-install Tcl subst descriptor rewrite candidates; verify the public descriptor export and harness dependency.
 - R264-P108 has 2 installed F5 catalogue sweeps; preserve the complete corresponding profile and subcommand universes.
 - R264-P109 has 1 installed iRules descriptor version candidate; retain SSL::c3d and persist 21.0/21.1 checks.
@@ -418,3 +418,86 @@ These are candidate cohorts, not approved mechanical moves. The [per-test invent
 - R264-P488 keeps 4 no-install doctests with their owning public APIs; the other 2 doctests remain outside pending dependency-legal setup. P489–P492 contain 4 descriptor, display, intrinsic and release-range candidates with distinct fixture requirements.
 - R264-P493 contains 10 no-install native compiler and selector candidates; keep existing registry and item-117a ownership alternatives, original profile fixtures and public exports under review. The installed compiled-bodies case remains outside pending public setup equivalence.
 - R264-P494–P495 contain 15 no-install native procedure and protocol candidates. Preserve live versus compiled profiles, captured fixtures and the registry/item-117a ownership alternatives.
+- R264-P496–P501 contain 8 installed native worker, list-index, vwait and result-contract candidates. Preserve all profile inputs, captured windows and existing registry/item-117a owner alternatives.
+- R264-P502 is one full-catalogue plus iRules body-role sweep; P503 is one no-install public stamp-window candidate retaining item-117a alternatives.
+- R264-P504 contains 8 no-install native selector, scalar, integer and try candidates. Preserve public observations, compiled profile inputs, test-support fixtures and item-117a owner alternatives.
+- R264-P505–P508 contain 11 native compiler candidates with existing item-117a alternatives and source-specific profiles; P509 retains 3 no-install extension detector cases in their existing registry harness. Preserve captured fixtures and unresolved exports.
+- R264-P510 has 4 no-command-install detector and profile metadata integration candidates; preserve live environment definitions, content-signature controls and current harness.
+
+Independent review withdrew five original G3 tests pending cross-surface ownership: the Tk loader also checks shipped composition; Tcl 9 visibility includes F5; leading-zero selection includes Tcl and F5/iApps; descriptor selection compares BPF, TclOO and Tcl; taint lookup compares base and iRules. Three iRules invocation tests now join G7 and the Tcl regexp descriptor joins G4. Generic ingress/profile tests remain core candidates when their subject is the core selection invariant. All existing install and fixture caveats still apply.
+
+Independent G1 review retained the public SecurityFloor rewrite and compiled-environment context tests. It removed the provider-wide special-variable negative until the post-split fixture is known, and retained a private logical-append invariant locally pending a public equivalent. A list representation assertion has an exact public ConstValue equality rewrite.
+
+G4 includes 15 Tcl return-type tests and two Tcl regexp/regsub role or fold tests. Independent source review found only Tcl command assertions; preserve the shipped fixture and compiled environment until a narrower install and extracted exports are verified.
+
+A further independent source audit placed 12 invocation-fact and four completion-route tests with their Tcl command surface (G4); one Tcl/Jim list-length completion comparison remains held across surfaces. Four synthetic-descriptor invocation cases remain core integration candidates pending an executed no-install fixture rewrite.
+
+Fifteen argument-role and presentation tests assert Tcl-authored descriptor facts and join G4. Five adjacent tests remain core registry integration candidates for the generic query algorithm; shipped fixtures and extracted exports remain unverified.
+
+Six additional trace and dict role cases assert Tcl-authored descriptor facts and join G4. Generic role-query cases remain registry integration candidates; shipped fixtures and extracted exports remain unverified.
+
+A 61-row invocation/role audit moved 50 named Tcl descriptor cases to G4 and two tcltest option cases to G6; seven generic synthetic-fixture cases remain registry integration candidates. A Tcl/Jim role comparison and a Tcl/native-model comparison remain ungrouped cross-owner holds. Retain current installed and environment fixtures until narrower closures are verified.
+
+A subsequent surface audit moved 29 named Tcl descriptor/trait cases from G3 to G4 and held three Tcl/Jim comparisons. G2 removed six cross-owner assertions, five cases needing surface-local public fixtures, one oo::util-only case and one tcl-value-syntax case. Its BPF public rewrite must call the Tcl surface hook directly: the generic registry query reads installed hooks. All post-split fixtures remain unverified.
+
+Additional source review places four literal-kernel cases with existing tcl-cmd-core, holds four cross-owner fold comparisons and three future special-variable fixtures, and holds one core/Tcl recipe boundary. Two Tcl/Jim callback comparisons remain ungrouped. Thirteen Tcl completion/timing assertions join G4; their current full install and oracle fixtures are retained.
+
+Nine additional installed invocation tests assert Tcl-specific form, option, availability or subcommand facts and join G4. Generic resolver and adapter tests remain in G3 pending further owner review.
+
+An independent source audit added 27 Tcl-only command registration and descriptor integration candidates to G4. Two info tests comparing Tcl source witnesses and native compiler metadata remain held across owners; private-module helper tests remain outside the group. Preserve SHIPPED and per-test release fixtures.
+
+Follow-up source review held the zipfs lookup test because it independently asserts the tcl-dialect Tcl 9 release roster; preserve both subjects.
+
+G4 also includes 12 integration trait-membership tests over named Tcl commands; keep their current shipped and static-context fixtures until the narrower surface closure is verified.
+
+A source audit placed the ungrouped Tk destroy teardown test in G5; its RuleLoader context and SHIPPED installation remain required pending narrower-fixture verification.
+
+Owner decision 3 recheck places 54 it_4 cases in R264-G11: their asserted transfer results are registry-core contracts and Tcl descriptors are inputs. Three cases also independently assert Tcl declaration or alias facts and remain held. Retain SHIPPED and distinguish the 16 core-only P75 cases.
+
+Fifteen additional integration cases assert Tcl-authored registry metadata and join G4; generic lookup/body algorithms, Tcl/Jim comparisons and whole-roster sweeps remain outside this cohort.
+
+G4 adds six named Tcl descriptor cases and three curated Tcl 8.6/9.0 oracle comparisons. Preserve their original witness discovery/skip behaviour and SHIPPED fixture; TclOO private/future export and native-compiler comparisons remain outside.
+
+Provisional work package **R264-TCL1** is exactly the union of G2 and G4: 355 tests (263 a, 86 b, 6 b?). It pairs Tcl surface unit tests with the separate `rust/tcl-dialect-tcl-it` installed harness. The G2 unit cases must not acquire a catalogue dev-edge; G4 retains the surveyed SHIPPED installation as one class; named-only installs remain unverified narrowing follow-ups. Preserve each documented release/oracle fixture. The two b? rows, public rewrites, exports and fixture parity remain open, so this is a planning bundle rather than an approved mechanical move. The per-test `execution_group` column records membership; the union does not add tests.
+
+Correction after direct-body recheck: `descriptor_coordinate_cache_preserves_bytes_collisions_and_old_generations` uses public snapshot APIs; the private-field attribution applied to adjacent tests, not this body. It is an installed G3 candidate. A separate native-procedure attachment test has a proposed no-install public Surface::specs rewrite; compile and parity remain unverified.
+
+Owner decision 3 recheck withdrew 18 generic registry-query tests from the Tcl surface cohort: Tcl descriptors are fixtures, while the asserted contract is core selection/resolution. They remain ungrouped registry-it candidates pending their per-test install class. One exact shipped reverse-index assertion is a catalogue own-tests candidate. Preserve all controls and existing installs.
+
+R264-G11 is a 54-test registry-it candidate package (54 a), retaining SHIPPED and original parent/leaf fixtures; exports, split build and any narrower named-surface install remain unverified. It has no identified P04–P12 overlap.
+
+Provisional work package **R264-CORE1** is exactly G1, G11, G12 and G13: 378 tests (371 a, 7 b). Its registry-core own tests use no surface installation; its separate `rust/tcl-registry-it` harness retains SHIPPED for 54 value-transfer, 15 invocation and 36 core-query cases. No P04–P12 overlap is identified in these rows. Public rewrites, helper parity and split-build dependencies are unverified; the group is not a mechanical move instruction. Per-test `execution_group` membership defines the union without adding tests.
+
+R264-G12 adds 15 core invocation-resolution tests to CORE1. Preserve SHIPPED in the integration harness; a named Tcl core install is a narrower unverified follow-up.
+
+R264-G13 adds 36 generic core-query tests to CORE1. They retain the current SHIPPED fixture; a named Tcl surface is a recorded, unverified narrowing follow-up.
+
+Decision 3 recheck moves three registry API contract cases into G13. Two tests independently assert Tcl descriptor data and generic registry behavior, so their future split is held pending equivalent coverage.
+
+An additional 15 option, argument-role and trait-query cases assert generic core selection/projection using Tcl descriptors as fixtures; they join G13. Their command-specific expected results and current SHIPPED setup must be preserved.
+
+The G4 install audit found no current named-install macro calls: SHIPPED is the surveyed class, while earlier named-only notes are proposals. The exact projected branch-selected trait-carrier roster is a catalogue own-tests candidate, not a single-surface test.
+
+Two package-require layout tests join G2: public descriptor callbacks preserve their fixed-input role, byte and refusal assertions, without installing a command store. The relocated fixture still needs compilation.
+
+R264-G14–G21 are separate installed surface packages: DES 1, lambda 1, unicode 1, control 3, struct-list 2, clay 1, ticklecharts 1 and thread 2. Each targets its corresponding `tcl-lib-…-it` harness, retains SHIPPED and the original explicit fixtures, and needs future exports and any narrower install verified. G5 adds four named Tk descriptor cases, retaining Tcl/Tk 9.1 context.
+
+R264-G22–G25 are separate installed surface packages: report 3, textutil-adjust 1, textutil 1 and csv 1, each targeting its matching `tcl-lib-…-it` harness. G5 adds three Tk callback-role cases, G7 adds five iRules HTTP descriptor cases, and G21 adds one thread pool case. Preserve SHIPPED and original profile or descriptor-insertion fixtures; narrower closure and harness exports remain unverified.
+
+R264-G7 includes five iRules taint descriptor cases; retain the SHIPPED fixture and explicit `load_irules()` with the existing query contexts. Generic prefix, surface-admission and colour-implication subjects remain separate.
+
+R264-G3 includes fourteen clause-resolver rewrite candidates with Tcl grammar inputs. Keep the SHIPPED fixture and each role, timing and defect assertion; the public lookup rewrite and narrower closure remain unverified. The all-shipped keyword sweep and the array-for release-availability comparison remain separate pending their respective ownership/fixture review.
+
+R264-G3 includes two Tk instance callback-role resolver cases. Keep the callback metadata fixture, including ambient package rows, and the Tk environment/Tcl 8.6 no-Tk negative control; smaller closure and integration exports remain unverified. Their fallback-off results are NOT_INSTALLED fixture failures.
+
+R264-G4 includes nine Tcl taint-source, sanitiser and sink descriptor cases. Preserve SHIPPED and their exact command/form controls; a narrower surface closure is unverified. The mixed Tcl/HTTP sink and generic coercion cases stay separate.
+
+R264-G26 contains four no-install literal-value unit rewrite candidates in existing `tcl-cmd-core`: dictionary folds and parsing, release-neutral index parsing, and list splitting. The optional Tcl witness uses its existing `tcl-test-support` dev-dependency; preserve missing-oracle behaviour and verify imports and fixture parity after the split. The private registry adapter and cross-provider comparisons remain outside.
+
+R264-G6 includes four public tcltest lifecycle contract cases and one symbol-kind case. Retain SHIPPED, captured lifecycle and named package-release fixtures; the separate tcltest-executable surface and mixed-provider symbol checks remain outside.
+
+R264-G2 adds four Tcl special-variable data candidates with no current install. Public special-variable observations cover the private helper assertions, but a surface-local row fixture/export after the split remains unproved; retain b? and verify no dev-edge. The version-bit case also asserts generic SurfaceQuery identity and remains held for its two-owner boundary.
+
+R264-G7 includes five further iRules descriptor cases: structural sink options, CloudDocs source, `when` symbol/body metadata and BIG-IP 21.1 version gates. Preserve SHIPPED, explicit F5 contexts and load helpers; other-provider controls and whole-set sweeps remain separate.
+
+R264-G27 groups twelve no-install iRules event-table unit candidates. Provisional **R264-IRULES1** combines G27 with the 33 installed G7 candidates: 45 a tests in the iRules owner unit and separate `tcl-lib-irules-it` harness. Event mechanisms remain core until item 304; preserve the named event-table assertions and verify the future surface layout, SHIPPED fixture and exports. No independent scanner or mixed-provider cases join this bundle.
