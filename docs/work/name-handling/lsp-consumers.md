@@ -320,7 +320,7 @@ Every row is retained from the accompanying sealed candidate-callsite snapshot; 
 | `rust/tcl-lsp-core/src/source_structure.rs::reference_from_arena` | 200, 203 | `tcl_syntax::naming::element_var_name_for_style, tcl_syntax::naming::variable_reference_root_bytes` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
 | `rust/tcl-lsp-core/src/tk_preview.rs::source_requires_tk` | 636 | `source_registry_words` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
 | `rust/tcl-lsp-core/src/tk_preview.rs::tk_source_head` | 605 | `source_registry_words` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
-| `rust/tcl-lsp-core/src/type_definition.rs::type_definition` | 58 | `original_variable_root_in_source` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
+| `rust/tcl-ide-nav/src/type_definition.rs::type_definition` | 58 | `original_variable_root_in_source` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
 | `rust/tcl-lsp-core/src/variable_symbol.rs::<module>` | 20 | `original_variable_rename_edits` | module binding/import; not a runtime consumer |
 | `rust/tcl-lsp-core/src/variable_symbol.rs::alias_template_at_offset` | 318 | `original_variable_alias_templates_in_source` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |
 | `rust/tcl-lsp-core/src/variable_symbol.rs::alias_template_reference_spans` | 348 | `original_variable_alias_templates_in_source` | caller input/domain guards + positive/negative controls require reconciliation; no fresh execution |

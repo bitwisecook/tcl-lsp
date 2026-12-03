@@ -101,7 +101,7 @@ pub(crate) use tcl_ide_model::source_structure;
 pub(crate) use tcl_ide_model::source_walk;
 mod standalone_analysis;
 pub mod tk_preview;
-pub mod type_definition;
+pub use tcl_ide_nav::type_definition;
 pub use tcl_ide_nav::type_hierarchy;
 pub mod variable_symbol;
 pub use tcl_ide_names::vendor_declaration;

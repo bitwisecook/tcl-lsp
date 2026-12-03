@@ -32,7 +32,7 @@
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::LineIndex;
 
-use crate::definition::{LspRange, byte_offset_at, span_to_range};
+use tcl_ide_model::positions::{LspRange, byte_offset_at, span_to_range};
 
 /// Compute "go-to-type-definition" locations for the symbol at the
 /// cursor.
@@ -43,7 +43,8 @@ pub fn type_definition(
     character: u32,
     analysis: &AnalysisResult,
 ) -> Vec<LspRange> {
-    let Some(current) = crate::original_context::CurrentSourceContext::capture(source, analysis)
+    let Some(current) =
+        tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)
     else {
         return Vec::new();
     };
@@ -56,10 +57,12 @@ pub fn type_definition(
             .original_variable_root_in_source(&image, config, cursor)
             .is_some()
         {
-            return crate::receiver_identity::class_at_read(analysis, source, cursor)
+            return tcl_ide_names::receiver_identity::class_at_read(analysis, source, cursor)
                 .map_or_default(|class| vec![span_to_range(source, &line_index, class.name_span)]);
         }
-        return match crate::method_symbol::local_candidate(source, analysis, line, character) {
+        return match tcl_ide_names::method_symbol::local_candidate(
+            source, analysis, line, character,
+        ) {
             std::ops::ControlFlow::Break(Some(method)) => method
                 .declaring_class_in(source, analysis)
                 .map_or_default(|class| {
@@ -77,11 +80,13 @@ pub fn type_definition(
 
     // The actual object read retains its original class allocation. A
     // singleton candidate type cannot supply a type-navigation declaration.
-    if crate::definition::substituting_var_at_position(source, analysis, line, character, cursor)
-        .is_some()
+    if tcl_ide_names::variable_queries::substituting_var_at_position(
+        source, analysis, line, character, cursor,
+    )
+    .is_some()
     {
         let cursor = byte_offset_at(&line_index, source, line, character);
-        return crate::receiver_identity::class_at_read(analysis, source, cursor)
+        return tcl_ide_names::receiver_identity::class_at_read(analysis, source, cursor)
             .map_or_default(|class| vec![span_to_range(source, &line_index, class.name_span)]);
     }
 
@@ -105,7 +110,7 @@ fn declared_member_type(
     analysis: &AnalysisResult,
     cursor: u32,
 ) -> Vec<LspRange> {
-    crate::definition::declared_self_dispatch_at(source, analysis, cursor)
+    tcl_ide_names::object_dispatch::declared_self_dispatch_at(source, analysis, cursor)
         .filter(|(_, _, method)| {
             // The declaration record must still describe this source.
             method.name_span.end() <= method.body_span.start()

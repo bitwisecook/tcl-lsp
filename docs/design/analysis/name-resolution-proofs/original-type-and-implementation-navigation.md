@@ -28,7 +28,7 @@ This precise Rust source contract has no native execution receipt.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/type_definition.rs](../../../../rust/tcl-lsp-core/src/type_definition.rs), `type_definition`: Select a canonical declaring-class source range from a genuine current original method or independently retained object read.
+- [rust/tcl-ide-nav/src/type_definition.rs](../../../../rust/tcl-ide-nav/src/type_definition.rs), `type_definition`: Select a canonical declaring-class source range from a genuine current original method or independently retained object read.
 - [rust/tcl-lsp-core/src/implementation.rs](../../../../rust/tcl-lsp-core/src/implementation.rs), `method_implementations_in_inventory`: Keep canonical own declarations and exact instance descendants under independent current URI/source/configuration; class-object candidates use their own class table.
 - [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs), `OriginalMethodCandidate::declaring_class_in`: Revalidate canonical declaration, metadata and receiver side in the owning current source, independently of effective moved selector spelling.
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `goto_implementation`: Gather the complete current declaration inventory and return each implementation in its independently revalidated owning document.
@@ -42,7 +42,7 @@ This precise Rust source contract has no native execution receipt.
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/type_definition.rs](../../../../rust/tcl-lsp-core/src/type_definition.rs)
+- [rust/tcl-ide-nav/src/type_definition.rs](../../../../rust/tcl-ide-nav/src/type_definition.rs)
 - [rust/tcl-lsp-core/src/implementation.rs](../../../../rust/tcl-lsp-core/src/implementation.rs)
 - [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs)
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs)

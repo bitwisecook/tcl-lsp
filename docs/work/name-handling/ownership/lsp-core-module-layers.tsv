@@ -22,7 +22,6 @@ document_links	tcl-ide-nav	5
 linked_editing_range	tcl-ide-nav	5
 original_call_hierarchy	tcl-ide-nav	5
 references	tcl-ide-nav	5
-type_definition	tcl-ide-nav	5
 completion	tcl-ide-assist	5
 hover	tcl-ide-assist	5
 inlay_hints	tcl-lsp-core	7
