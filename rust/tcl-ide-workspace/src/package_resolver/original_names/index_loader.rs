@@ -154,7 +154,7 @@ enum WordOrigin {
 
 impl<'a> IndexLoader<'a> {
     pub(super) fn new(source: &'a str, analysis: &'a AnalysisResult) -> Option<Self> {
-        crate::original_context::CurrentSourceContext::capture(source, analysis)?;
+        tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)?;
         let input = analysis.resolved_input.as_ref()?;
         analysis
             .matches_original_source_image(&SourceImage::document(source), input.lexer_config())
@@ -621,7 +621,7 @@ impl<'a> IndexLoader<'a> {
             LoaderInput::Original(_) | LoaderInput::OriginalSource(_) => {
                 self.original_input()?.borrowed_context_registry()
             }
-            LoaderInput::Standalone => crate::context_for_dialect("tcl"),
+            LoaderInput::Standalone => tcl_registry::model::ingress::static_context_for("tcl"),
         };
         if matches!(origin, WordOrigin::Original) {
             let schema = self.source_words_at(words.first()?.span().start())?;

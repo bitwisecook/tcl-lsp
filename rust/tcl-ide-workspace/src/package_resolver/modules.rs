@@ -25,7 +25,10 @@ use tcl_dialect::{TclVersion, validate_version_for};
 use tcl_syntax::native_string::NativeStringProtocol;
 
 use super::reachability::Conditions;
-use super::{PackageInfo, PackagePrefer, PackageResolver, candidate_package_infos, sorted_subdirs};
+use super::{
+    LoaderIndexAnalysis, PackageInfo, PackagePrefer, PackageResolver, candidate_package_infos,
+    sorted_subdirs,
+};
 use tcl_source_store::SourceStore;
 
 /// Module file advertisements keyed by the release's package name bytes.
@@ -83,7 +86,7 @@ impl ModuleCatalog {
     }
 }
 
-impl PackageResolver {
+impl<Host: LoaderIndexAnalysis> PackageResolver<Host> {
     /// Index one Tcl module search root in its priority order, under the
     /// selected interpreter release. The bounded walk collects filenames
     /// for later queries without evaluating module bodies.

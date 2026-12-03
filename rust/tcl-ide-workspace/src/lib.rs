@@ -20,6 +20,7 @@
 
 pub mod config_ini;
 pub mod package_index;
+pub mod package_resolver;
 pub mod source_graph;
 pub mod tcl_install;
 pub mod workspace_symbols;

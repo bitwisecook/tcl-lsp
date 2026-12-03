@@ -105,7 +105,7 @@ pub(super) struct FileCandidateScanner<'a> {
     source: &'a str,
     analysis: &'a AnalysisResult,
     context: Arc<ContextRegistry>,
-    structure: crate::source_structure::SourceStructure,
+    structure: tcl_ide_model::source_structure::SourceStructure,
 }
 
 impl<'a> FileCandidateScanner<'a> {
@@ -125,7 +125,7 @@ impl<'a> FileCandidateScanner<'a> {
             source,
             analysis,
             context,
-            structure: crate::source_structure::SourceStructure::capture(
+            structure: tcl_ide_model::source_structure::SourceStructure::capture(
                 source,
                 Some(analysis),
                 config,
