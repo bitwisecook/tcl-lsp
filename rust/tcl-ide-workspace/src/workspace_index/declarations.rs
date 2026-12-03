@@ -165,7 +165,7 @@ impl WorkspaceIndex {
         Item = (
             &str,
             &WorkspaceDiagnosticSourceContext,
-            &crate::vendor_declaration::RetainedOriginalVendorDeclaration,
+            &tcl_ide_names::vendor_declaration::RetainedOriginalVendorDeclaration,
         ),
     > {
         self.docs.iter().flat_map(|document| {
@@ -214,7 +214,8 @@ impl WorkspaceIndex {
         analysis: &tcl_compiler::analyser::AnalysisResult,
         cursor: u32,
     ) -> Vec<(String, tcl_lexer::Span)> {
-        let Some(relation) = crate::original_oo::relation_word_at(source, analysis, cursor) else {
+        let Some(relation) = tcl_ide_names::original_oo::relation_word_at(source, analysis, cursor)
+        else {
             return Vec::new();
         };
         let declarations = self

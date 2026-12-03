@@ -88,6 +88,7 @@ mod declarations;
 mod document_records;
 mod load_order;
 mod logical_navigation;
+mod method_workspace;
 mod namespace_imports;
 mod records;
 mod settlement_dependencies;
@@ -188,7 +189,7 @@ struct DocumentRecords {
     dialect: String,
     diagnostic_source: Option<WorkspaceDiagnosticSourceContext>,
     /// Genuine source-point/body/input owners; no executed chronology.
-    source_order_context: Option<crate::source_graph::SourceOrderContext>,
+    source_order_context: Option<tcl_ide_names::source_graph::SourceOrderContext>,
     procs: Vec<WorkspaceProc>,
     classes: Vec<WorkspaceClass>,
     /// Complete original declarations, including opaque names and records
@@ -201,7 +202,7 @@ struct DocumentRecords {
     original_source_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     logical_command_calls: Vec<WorkspaceLogicalCommandCall>,
     logical_namespace_locations:
-        Vec<crate::original_indexed_location::LogicalIndexedNamespaceLocation>,
+        Vec<tcl_ide_names::original_indexed_location::LogicalIndexedNamespaceLocation>,
     logical_procedure_declarations:
         Vec<tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration>,
     original_procs: Vec<
@@ -215,8 +216,9 @@ struct DocumentRecords {
         >,
     >,
     original_symbols: Vec<IndexedWorkspaceSymbol>,
-    original_vendor_declarations: Vec<crate::vendor_declaration::RetainedOriginalVendorDeclaration>,
-    original_method_queries: Vec<crate::method_symbol::OriginalMethodQuery>,
+    original_vendor_declarations:
+        Vec<tcl_ide_names::vendor_declaration::RetainedOriginalVendorDeclaration>,
+    original_method_queries: Vec<tcl_ide_names::method_symbol::OriginalMethodQuery>,
     original_variables:
         Vec<tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>,
     variables: Vec<WorkspaceVariable>,
@@ -322,7 +324,7 @@ pub struct WorkspaceIndex {
     constant_folder: Option<ConstantFolder>,
     /// The `source`-graph load order derived from it — see
     /// [`WorkspaceIndex::run_order`].
-    run_order: Derived<crate::source_graph::RunOrder>,
+    run_order: Derived<tcl_ide_names::source_graph::RunOrder>,
     /// Per-document **imported** path constants — values source-graph
     /// ancestors establish before the document runs — see
     /// [`WorkspaceIndex::imported_constants`].

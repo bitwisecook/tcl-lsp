@@ -19,15 +19,12 @@
 //! Core workspace and readonly reference adapters for original method symbols.
 
 use std::ops::ControlFlow;
-use tcl_compiler::analyser::{AnalysisResult, ClassDef, ProcDef};
-use tcl_compiler::command_binding::{OriginalCommandLookup, OriginalCommandPublication};
+use tcl_compiler::analyser::{AnalysisResult, ClassDef};
 use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
-use tcl_core_types::ByteCommandSlot;
-use tcl_ide_names::method_symbol::{self, MethodWorkspace};
-use tcl_lexer::{LexerConfig, SourceImage, Span};
+use tcl_ide_names::method_symbol;
+use tcl_lexer::{SourceImage, Span};
 use tcl_model::class_members::MemberSide;
-use tcl_syntax::naming::NamePolicyProtocol;
 
 use crate::workspace_index::WorkspaceIndex;
 
@@ -46,52 +43,6 @@ pub enum OriginalMethodNavigation {
         /// Include the canonical declaring operand among the source occurrences.
         include_declaration: bool,
     },
-}
-
-impl MethodWorkspace for WorkspaceIndex {
-    fn document_source(&self, uri: &str) -> Option<(&SourceImage, LexerConfig)> {
-        let context = self.diagnostic_source_context(uri)?;
-        Some((context.image(), context.config()))
-    }
-
-    fn original_class_declarations(
-        &self,
-    ) -> impl Iterator<Item = (&str, &SourceDeclarationMetadata<ClassDef>)> {
-        WorkspaceIndex::original_class_declarations(self)
-    }
-
-    fn original_procedure_declarations(
-        &self,
-    ) -> impl Iterator<Item = (&str, &SourceDeclarationMetadata<ProcDef>)> {
-        WorkspaceIndex::original_procedure_declarations(self)
-    }
-
-    fn original_command_candidates(
-        &self,
-        lookup: &OriginalCommandLookup,
-    ) -> Option<Vec<(&str, &OriginalCommandPublication)>> {
-        WorkspaceIndex::original_command_candidates(self, lookup)
-    }
-
-    fn original_class_source_candidates(
-        &self,
-    ) -> impl Iterator<
-        Item = (
-            &str,
-            &SourceDeclarationMetadata<ClassDef>,
-            &ByteCommandSlot,
-            NamePolicyProtocol,
-        ),
-    > {
-        WorkspaceIndex::original_class_source_candidates(self)
-    }
-
-    fn original_procedure_source_slots(
-        &self,
-    ) -> impl Iterator<Item = (&ByteCommandSlot, NamePolicyProtocol)> {
-        self.original_procedure_source_candidates()
-            .map(|(_, _, slot, policy)| (slot, policy))
-    }
 }
 
 /// Select a document-owned method through the workspace's original command

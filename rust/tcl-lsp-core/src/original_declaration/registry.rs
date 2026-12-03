@@ -122,69 +122,7 @@ impl<'de> Deserialize<'de> for OriginalDeclarationHandle {
     }
 }
 
-/// Session-only host publication payload. This stores and compares an actual
-/// host-owned typed stamp; it cannot issue semantic/source authority and is
-/// never serialised into editor data. Different host stamp types never match.
-#[derive(Debug, Clone)]
-pub struct LogicalCallHostPublication(std::sync::Arc<dyn HostPublicationValue>);
-
-pub(super) trait HostPublicationValue: std::fmt::Debug + Send + Sync {
-    fn as_any(&self) -> &dyn std::any::Any;
-    fn same_value(&self, other: &dyn HostPublicationValue) -> bool;
-}
-
-impl<T: std::fmt::Debug + Eq + Send + Sync + 'static> HostPublicationValue for T {
-    fn as_any(&self) -> &dyn std::any::Any {
-        self
-    }
-    fn same_value(&self, other: &dyn HostPublicationValue) -> bool {
-        other
-            .as_any()
-            .downcast_ref::<T>()
-            .is_some_and(|other| self == other)
-    }
-}
-
-impl LogicalCallHostPublication {
-    /// Retain a host-owned stamp independently of the source selection. This
-    /// constructor checks no host currency; its actual issuer must do so under
-    /// the host's publication lease before issuing or resolving a readonly handle.
-    #[must_use]
-    pub fn retain<T: std::fmt::Debug + Eq + Send + Sync + 'static>(stamp: T) -> Self {
-        Self(std::sync::Arc::new(stamp))
-    }
-}
-
-impl PartialEq for LogicalCallHostPublication {
-    fn eq(&self, other: &Self) -> bool {
-        self.0.same_value(other.0.as_ref())
-    }
-}
-
-impl Eq for LogicalCallHostPublication {}
-
-/// A source view's typed host publication stamp. The host must validate its
-/// actual physical parent, path, source and publication leases independently.
-/// This equality-only payload grants no semantic or Native authority and is
-/// never serialized into editor data.
-#[derive(Debug, Clone)]
-pub struct OriginalSourceViewPublication(std::sync::Arc<dyn HostPublicationValue>);
-
-impl OriginalSourceViewPublication {
-    /// Retain a host-owned stamp without asserting that it is current.
-    #[must_use]
-    pub fn retain<T: std::fmt::Debug + Eq + Send + Sync + 'static>(stamp: T) -> Self {
-        Self(std::sync::Arc::new(stamp))
-    }
-}
-
-impl PartialEq for OriginalSourceViewPublication {
-    fn eq(&self, other: &Self) -> bool {
-        self.0.same_value(other.0.as_ref())
-    }
-}
-
-impl Eq for OriginalSourceViewPublication {}
+pub use tcl_ide_model::publication::{LogicalCallHostPublication, OriginalSourceViewPublication};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum RetainedDeclaration {

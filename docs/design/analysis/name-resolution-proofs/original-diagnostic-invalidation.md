@@ -28,7 +28,7 @@ This precise Rust source contract has no native execution receipt.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/workspace_index.rs](../../../../rust/tcl-lsp-core/src/workspace_index.rs), `WorkspaceDiagnosticSourceContext`: Retain complete actual ingress source/configuration and explicit advice mode without lookup or modeled-world authority.
+- [rust/tcl-ide-workspace/src/workspace_index.rs](../../../../rust/tcl-ide-workspace/src/workspace_index.rs), `WorkspaceDiagnosticSourceContext`: Retain complete actual ingress source/configuration and explicit advice mode without lookup or modeled-world authority.
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `IndexedDiagnosticFacts`: Compare independently retained original provider declaration/publication facts alongside explicit compatibility invalidation data.
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs), `original_diagnostic_consumers`: Match actual original lookup/allocation dependencies and conservatively retain all relevant Tcl participants when current dependency inventory is unknown.
 - [rust/tcl-lsp-it/tests/core_units/workspace_index/original_settlement_transport_tests.rs](../../../../rust/tcl-lsp-it/tests/core_units/workspace_index/original_settlement_transport_tests.rs#L283), `diagnostic_source_context_retains_currency_and_clears_reused_slots` (linked): Clone, remove, reused-slot and stale full configuration paths preserve or withdraw actual source context without stale inventory.
@@ -36,5 +36,5 @@ This precise Rust source contract has no native execution receipt.
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/workspace_index.rs](../../../../rust/tcl-lsp-core/src/workspace_index.rs)
+- [rust/tcl-ide-workspace/src/workspace_index.rs](../../../../rust/tcl-ide-workspace/src/workspace_index.rs)
 - [rust/tcl-lsp-server/src/lib.rs](../../../../rust/tcl-lsp-server/src/lib.rs)

@@ -19,8 +19,9 @@
 //! Exact analysis owners retained alongside flattened workspace presentations.
 
 use super::{AnalysisResult, WorkspaceIndex};
-use crate::original_declaration::{OriginalDeclarationDocument, OriginalSourceViewPublication};
 use std::sync::Arc;
+use tcl_ide_model::publication::OriginalSourceViewPublication;
+use tcl_ide_names::declarations::OriginalDeclarationDocument;
 
 /// A host-selected source interpretation. This carrier supplies ownership only;
 /// its host publication must still be rejoined before rendering a response.
@@ -88,7 +89,8 @@ impl WorkspaceOriginalSourceView {
         }
         match region {
             None => {
-                crate::original_context::CurrentSourceContext::capture(source, analysis).is_some()
+                tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)
+                    .is_some()
             }
             Some(region) => analysis.body_lexer_config.is_some_and(|config| {
                 region.matches_region_analysis(analysis)

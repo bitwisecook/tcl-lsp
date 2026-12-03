@@ -27,20 +27,20 @@ use super::{
     CallSite, GlobImportRow, ImportSite, NamespaceImports, WildcardImportIndex, exact_import_site,
     export_events, exported_at_site, glob_import_site, importing_namespace_of, ns_eq,
 };
-use crate::namespace_import::ExportVerdict;
-use crate::source_graph::RunPoint;
 use std::collections::HashSet;
+use tcl_ide_names::namespace_import::ExportVerdict;
+use tcl_ide_names::source_graph::RunPoint;
 use tcl_syntax::naming::unroot_rooted_key;
 
 /// The names a source namespace had exported by the time one recorded import
 /// ran — the word-independent half of
-/// [`crate::namespace_import::exported_at_import_site`], decided once per
+/// [`tcl_ide_names::namespace_import::exported_at_import_site`], decided once per
 /// import at index-build time.
 ///
 /// An import's position is fixed by the source text, so which export rows are
 /// visible from it, and which of those a `-clear` tombstone revokes, cannot
 /// depend on the call being resolved. Only the final glob match can. Asking
-/// the whole question per call would run the [`crate::source_graph::RunOrder`]
+/// the whole question per call would run the [`tcl_ide_names::source_graph::RunOrder`]
 /// walk once per (invocation × in-scope import × export row); with the
 /// timeline half hoisted here it runs once per import, and the per-call cost is
 /// a hash probe plus a glob match against however few non-literal patterns
@@ -76,11 +76,11 @@ impl<'a> ExportGate<'a> {
     /// gate when the namespace has no export rows at all.
     pub(in super::super) fn decide(
         exports_by_ns: &std::collections::HashMap<&'a str, Vec<&'a WorkspaceNamespaceExport>>,
-        order: &crate::source_graph::RunOrder,
+        order: &tcl_ide_names::source_graph::RunOrder,
         source_ns: &str,
         site: ImportSite<'_>,
         query: ExportQuery<'_, '_, 'a>,
-        purpose: crate::namespace_import::NamespaceStatementPurpose,
+        purpose: tcl_ide_names::namespace_import::NamespaceStatementPurpose,
     ) -> Self {
         let ExportQuery {
             pattern: original,
@@ -114,7 +114,7 @@ impl<'a> ExportGate<'a> {
                 .copied()
                 .filter(|name| {
                     original.matches_imported_command(name.slot(), name.policy()) == Some(true)
-                        && crate::namespace_import::exported_original_for_purpose(
+                        && tcl_ide_names::namespace_import::exported_original_for_purpose(
                             exports_by_ns.values().flatten().filter_map(|event| {
                                 Some((
                                     event.original.as_ref()?,
@@ -154,7 +154,7 @@ impl<'a> ExportGate<'a> {
                 .copied()
                 .filter(|event| event.original.is_none() && !event.unknown),
         );
-        let surviving = crate::namespace_import::export_patterns_for_purpose(
+        let surviving = tcl_ide_names::namespace_import::export_patterns_for_purpose(
             &mut events,
             order,
             site.point(),
@@ -171,7 +171,7 @@ impl<'a> ExportGate<'a> {
     }
 
     /// Whether the gate lets `name` through — the answer
-    /// [`crate::namespace_import::exported_at_import_site`] would give for the
+    /// [`tcl_ide_names::namespace_import::exported_at_import_site`] would give for the
     /// same name at the same site.
     pub(in super::super) fn covers(&self, name: &str) -> bool {
         self.literal.contains(name)
@@ -300,13 +300,13 @@ impl<'a> WildcardImportIndex<'a> {
     pub(in super::super) fn build(index: &'a WorkspaceIndex) -> Self {
         Self::build_for_purpose(
             index,
-            crate::namespace_import::NamespaceStatementPurpose::Modeled,
+            tcl_ide_names::namespace_import::NamespaceStatementPurpose::Modeled,
         )
     }
 
     pub(super) fn build_for_purpose(
         index: &'a WorkspaceIndex,
-        purpose: crate::namespace_import::NamespaceStatementPurpose,
+        purpose: tcl_ide_names::namespace_import::NamespaceStatementPurpose,
     ) -> Self {
         // Exports first: every import row's gate is decided against them here,
         // once, instead of once per call site.
@@ -508,7 +508,7 @@ impl<'a> WildcardImportIndex<'a> {
 
     /// Every removal event bearing on the alias `importing_ns` took from
     /// `source_ns` for `name`, as seen from `query` — the cross-document
-    /// half of [`crate::namespace_import::alias_live_at`]'s event log.
+    /// half of [`tcl_ide_names::namespace_import::alias_live_at`]'s event log.
     ///
     /// Three kinds, and the ordering rule differs per kind because the
     /// underlying facts differ:
@@ -530,15 +530,16 @@ impl<'a> WildcardImportIndex<'a> {
         name: &'e str,
         install_at: ImportSite<'e>,
         query: Option<RunPoint<'e>>,
-    ) -> impl Iterator<Item = crate::namespace_import::AliasEvent<'e>> + 'e {
-        use crate::namespace_import::{AliasEvent, AliasEventKind};
+    ) -> impl Iterator<Item = tcl_ide_names::namespace_import::AliasEvent<'e>> + 'e {
+        use tcl_ide_names::namespace_import::{AliasEvent, AliasEventKind};
         let forgets = self
             .forgets_by_ns
             .get(importing_ns)
             .map_or_default(Vec::as_slice)
             .iter()
             .filter(move |f| {
-                if self.purpose == crate::namespace_import::NamespaceStatementPurpose::SourceHorizon
+                if self.purpose
+                    == tcl_ide_names::namespace_import::NamespaceStatementPurpose::SourceHorizon
                 {
                     return self.source_patterns.iter().any(|(uri, forget)| {
                         *uri == f.uri
@@ -578,7 +579,7 @@ impl<'a> WildcardImportIndex<'a> {
             .map_or_default(Vec::as_slice)
             .iter()
             .filter(move |_| {
-                self.purpose == crate::namespace_import::NamespaceStatementPurpose::Modeled
+                self.purpose == tcl_ide_names::namespace_import::NamespaceStatementPurpose::Modeled
             })
             .map(move |&(uri, at)| AliasEvent {
                 kind: AliasEventKind::Remove,
@@ -600,10 +601,10 @@ impl<'a> WildcardImportIndex<'a> {
                 enclosing_body: None,
             })
             .filter(move |&at| match self.purpose {
-                crate::namespace_import::NamespaceStatementPurpose::Modeled => true,
+                tcl_ide_names::namespace_import::NamespaceStatementPurpose::Modeled => true,
                 // Source advice drops a destruction unless the call's own
                 // document runs it, in straight-line order, before the call.
-                crate::namespace_import::NamespaceStatementPurpose::SourceHorizon => query
+                tcl_ide_names::namespace_import::NamespaceStatementPurpose::SourceHorizon => query
                     .is_some_and(|query| {
                         query.uri == at.uri
                             && self.order.source_advice_statement_precedence(at, query)
@@ -620,7 +621,7 @@ impl<'a> WildcardImportIndex<'a> {
     /// Whether the alias `importing_ns` took from `source_ns` for `name` is
     /// still there when the call at `call` runs — the cross-document binding
     /// of the shared lifecycle decision
-    /// [`crate::namespace_import::alias_live_at`].
+    /// [`tcl_ide_names::namespace_import::alias_live_at`].
     ///
     /// `install_at` is the import's own site. It is ordered against the call
     /// **only when the two share a document**: a byte offset in the importing
@@ -649,7 +650,7 @@ impl<'a> WildcardImportIndex<'a> {
         install_at: ImportSite<'_>,
         call: CallSite<'_>,
     ) -> bool {
-        use crate::namespace_import::{AliasEvent, AliasEventKind};
+        use tcl_ide_names::namespace_import::{AliasEvent, AliasEventKind};
         let install = std::iter::once(AliasEvent {
             kind: AliasEventKind::Install,
             at: install_at.point(),
@@ -661,7 +662,7 @@ impl<'a> WildcardImportIndex<'a> {
             install_at,
             Some(call.point()),
         ));
-        crate::namespace_import::alias_for_purpose(
+        tcl_ide_names::namespace_import::alias_for_purpose(
             &mut events,
             &self.order,
             Some(call.point()),
@@ -695,7 +696,7 @@ impl<'a> WildcardImportIndex<'a> {
     /// an import from conflicting with itself.
     ///
     /// Within that document the order is
-    /// [`crate::namespace_import::load_order`], shared with the same-document
+    /// [`tcl_ide_names::namespace_import::load_order`], shared with the same-document
     /// resolver's slot-log fold. A raw `other.at < site.at` is wrong for
     /// exactly the shape this whole family exists to model: a **body-local**
     /// import is not ordered against a top-level import of its own file by
@@ -712,7 +713,7 @@ impl<'a> WildcardImportIndex<'a> {
     /// events in bodies that may never run, which is the safe direction for a
     /// *removal* and the unsafe one for a conflict — applied here it makes the
     /// two imports above cancel each other and the name resolve nowhere.
-    /// [`crate::namespace_import::load_order`] carries the reasoning.
+    /// [`tcl_ide_names::namespace_import::load_order`] carries the reasoning.
     ///
     /// Self-exclusion comes for free: an import's own key is never less than
     /// itself, so it cannot conflict with itself.
@@ -765,7 +766,7 @@ impl<'a> WildcardImportIndex<'a> {
     /// must be certainly live at the later import, so a removal whose position
     /// is unknown (another document, a deferred body, a conditional branch)
     /// leaves it possibly dead and the later install stands
-    /// ([`crate::namespace_import::alias_certainly_live`]).
+    /// ([`tcl_ide_names::namespace_import::alias_certainly_live`]).
     fn alias_certainly_live_at(
         &self,
         importing_ns: &str,
@@ -774,7 +775,7 @@ impl<'a> WildcardImportIndex<'a> {
         install_at: ImportSite<'_>,
         call: CallSite<'_>,
     ) -> bool {
-        use crate::namespace_import::{AliasEvent, AliasEventKind};
+        use tcl_ide_names::namespace_import::{AliasEvent, AliasEventKind};
         let install = std::iter::once(AliasEvent {
             kind: AliasEventKind::Install,
             at: install_at.point(),
@@ -786,7 +787,7 @@ impl<'a> WildcardImportIndex<'a> {
             install_at,
             Some(call.point()),
         ));
-        crate::namespace_import::alias_certainly_live(
+        tcl_ide_names::namespace_import::alias_certainly_live(
             &mut events,
             &self.order,
             call.point(),
@@ -839,7 +840,7 @@ impl<'a> WildcardImportIndex<'a> {
         gate: &WorkspaceImportGate,
         uri: &str,
     ) -> bool {
-        use crate::namespace_import::{AliasEvent, AliasEventKind};
+        use tcl_ide_names::namespace_import::{AliasEvent, AliasEventKind};
         if self
             .deletions_by_name
             .contains_key(tcl_syntax::naming::qualify(&gate.source_ns, &gate.name).as_str())
@@ -857,7 +858,7 @@ impl<'a> WildcardImportIndex<'a> {
             exact_import_site(gate, uri),
             None,
         ));
-        crate::namespace_import::alias_live_at(&mut events, &self.order, None)
+        tcl_ide_names::namespace_import::alias_live_at(&mut events, &self.order, None)
     }
 
     /// Whether `ns` (`::`-rooted) had exported the unqualified `name` **as of
@@ -866,7 +867,7 @@ impl<'a> WildcardImportIndex<'a> {
     /// namespace has actually exported — `Tcl_Export`, `tclNamesp.c`), taken
     /// per import site rather than against the workspace's final export state.
     ///
-    /// Delegates to [`crate::namespace_import::exported_at_import_site`] — the
+    /// Delegates to [`tcl_ide_names::namespace_import::exported_at_import_site`] — the
     /// same function the same-document resolver
     /// (`definition::exported_original_slot_at_import_in`) calls, so the two tiers cannot
     /// disagree about what an import site sees. The only tier-specific part
@@ -913,13 +914,13 @@ impl<'a> WildcardImportIndex<'a> {
                             site.point(),
                         )
                         .and_then(
-                            crate::source_graph::SourceNavigationOrder::modeled_source_exclusion,
+                            tcl_ide_names::source_graph::SourceNavigationOrder::modeled_source_exclusion,
                         )
                         .unwrap_or(true)
             }) {
                 return false;
             }
-            return crate::namespace_import::exported_original_at_import_site(
+            return tcl_ide_names::namespace_import::exported_original_at_import_site(
                 self.exports_by_ns.values().flatten().filter_map(|event| {
                     Some((
                         event.original.as_ref()?,

@@ -38,7 +38,7 @@ pub struct LogicalWorkspaceCommandCandidate {
     /// Optional descriptive signature summary.
     detail: Option<String>,
     procedure: Option<tcl_compiler::analyser::types::LogicalSourceProcedureDeclaration>,
-    location: crate::original_indexed_location::LogicalIndexedDeclarationLocation,
+    location: tcl_ide_names::original_indexed_location::LogicalIndexedDeclarationLocation,
 }
 
 impl LogicalWorkspaceCommandCandidate {
@@ -95,7 +95,7 @@ pub struct WorkspaceLogicalClassMemberTargets {
     /// Actual retained caller source allocation, rechecked after asynchronous reads.
     pub call: WorkspaceLogicalCommandCall,
     /// Genuine direct public source method declarations, possibly unavailable/empty.
-    pub targets: Vec<crate::original_indexed_location::LogicalIndexedMemberLocation>,
+    pub targets: Vec<tcl_ide_names::original_indexed_location::LogicalIndexedMemberLocation>,
 }
 
 /// Original member-body caller and independently selected same-side declarations.
@@ -103,9 +103,9 @@ pub struct WorkspaceLogicalClassMemberTargets {
 #[derive(Debug, Clone)]
 pub struct WorkspaceLogicalSelfMemberTargets {
     /// Exact original enclosing source member, rechecked through existing membership.
-    pub caller: crate::original_indexed_location::LogicalIndexedMemberLocation,
+    pub caller: tcl_ide_names::original_indexed_location::LogicalIndexedMemberLocation,
     /// Conditional original source declarations, with no dispatch entry claim.
-    pub targets: Vec<crate::original_indexed_location::LogicalIndexedMemberLocation>,
+    pub targets: Vec<tcl_ide_names::original_indexed_location::LogicalIndexedMemberLocation>,
 }
 
 impl WorkspaceIndex {
@@ -265,7 +265,8 @@ impl WorkspaceIndex {
     pub fn logical_declaration_targets_for_call(
         &self,
         call: &WorkspaceLogicalCommandCall,
-    ) -> Option<Vec<crate::original_indexed_location::LogicalIndexedDeclarationLocation>> {
+    ) -> Option<Vec<tcl_ide_names::original_indexed_location::LogicalIndexedDeclarationLocation>>
+    {
         call.is_retained_in(self).then_some(())?;
         let coordinates = call.candidates().external_header_coordinates()?;
         let mut targets = Vec::new();
@@ -283,7 +284,7 @@ impl WorkspaceIndex {
                     continue;
                 };
                 if coordinates.contains(&coordinate)
-                    && let Some(target) = crate::original_indexed_location::LogicalIndexedDeclarationLocation::procedure(&document.uri, context, input, declaration) {
+                    && let Some(target) = tcl_ide_names::original_indexed_location::LogicalIndexedDeclarationLocation::procedure(&document.uri, context, input, declaration) {
                         targets.push(target);
                     }
             }
@@ -296,7 +297,7 @@ impl WorkspaceIndex {
                     .source_candidate_coordinate()
                     .is_some_and(|coordinate| coordinates.contains(coordinate))
                     && let Some(target) =
-                        crate::original_indexed_location::LogicalIndexedDeclarationLocation::class(
+                        tcl_ide_names::original_indexed_location::LogicalIndexedDeclarationLocation::class(
                             &document.uri,
                             context,
                             input,
@@ -315,7 +316,7 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn logical_declaration_location_is_retained(
         &self,
-        location: &crate::original_indexed_location::LogicalIndexedDeclarationLocation,
+        location: &tcl_ide_names::original_indexed_location::LogicalIndexedDeclarationLocation,
     ) -> bool {
         self.slots
             .get(location.uri())
@@ -342,7 +343,7 @@ impl WorkspaceIndex {
         source: &str,
         analysis: &AnalysisResult,
         occurrence: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableOccurrence,
-    ) -> Option<crate::original_indexed_location::LogicalIndexedVariableLocation> {
+    ) -> Option<tcl_ide_names::original_indexed_location::LogicalIndexedVariableLocation> {
         let input = analysis.resolved_input.as_ref()?;
         let context = WorkspaceDiagnosticSourceContext::for_analysis(analysis)?;
         (context.image().bytes() == source.as_bytes()).then_some(())?;
@@ -352,7 +353,7 @@ impl WorkspaceIndex {
             .iter()
             .any(|current| occurrence.shares_logical_source_allocation(current))
             .then_some(())?;
-        crate::original_indexed_location::LogicalIndexedVariableLocation::capture(
+        tcl_ide_names::original_indexed_location::LogicalIndexedVariableLocation::capture(
             uri, &context, input, occurrence,
         )
     }
@@ -361,8 +362,8 @@ impl WorkspaceIndex {
     /// recipes and complete input correspondence. This is no cell census.
     pub fn logical_variable_source_locations(
         &self,
-        request: &crate::original_indexed_location::LogicalIndexedVariableLocation,
-    ) -> Vec<crate::original_indexed_location::LogicalIndexedVariableLocation> {
+        request: &tcl_ide_names::original_indexed_location::LogicalIndexedVariableLocation,
+    ) -> Vec<tcl_ide_names::original_indexed_location::LogicalIndexedVariableLocation> {
         if !self.logical_variable_location_is_retained(request) {
             return Vec::new();
         }
@@ -373,7 +374,7 @@ impl WorkspaceIndex {
                     (document.original_source_input.as_ref() == Some(request.input())
                         && occurrence.symbol() == request.symbol())
                     .then_some(())?;
-                    crate::original_indexed_location::LogicalIndexedVariableLocation::capture(
+                    tcl_ide_names::original_indexed_location::LogicalIndexedVariableLocation::capture(
                         &document.uri,
                         document.diagnostic_source.as_ref()?,
                         document.original_source_input.as_ref()?,
@@ -388,7 +389,7 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn logical_variable_location_is_retained(
         &self,
-        location: &crate::original_indexed_location::LogicalIndexedVariableLocation,
+        location: &tcl_ide_names::original_indexed_location::LogicalIndexedVariableLocation,
     ) -> bool {
         self.slots
             .get(location.uri())
@@ -410,7 +411,7 @@ impl WorkspaceIndex {
         source: &str,
         analysis: &AnalysisResult,
         offset: u32,
-    ) -> Option<crate::original_indexed_location::LogicalIndexedNamespaceLocation> {
+    ) -> Option<tcl_ide_names::original_indexed_location::LogicalIndexedNamespaceLocation> {
         let context = WorkspaceDiagnosticSourceContext::for_analysis(analysis)?;
         (context.image().bytes() == source.as_bytes()).then_some(())?;
         let document = self.docs.get(*self.slots.get(uri)?)?;
@@ -419,7 +420,7 @@ impl WorkspaceIndex {
             .iter()
             .filter(|row| row.span.start() <= offset && offset < row.span.end())
             .filter_map(|row| {
-                crate::original_indexed_location::LogicalIndexedNamespaceLocation::capture(
+                tcl_ide_names::original_indexed_location::LogicalIndexedNamespaceLocation::capture(
                     uri, analysis, row,
                 )
             })
@@ -438,9 +439,9 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn logical_namespace_source_locations(
         &self,
-        request: &crate::original_indexed_location::LogicalIndexedNamespaceLocation,
-        symbol: &crate::namespace_symbol::OriginalNamespaceSymbol,
-    ) -> Vec<crate::original_indexed_location::LogicalIndexedNamespaceLocation> {
+        request: &tcl_ide_names::original_indexed_location::LogicalIndexedNamespaceLocation,
+        symbol: &tcl_ide_names::namespace_symbol::OriginalNamespaceSymbol,
+    ) -> Vec<tcl_ide_names::original_indexed_location::LogicalIndexedNamespaceLocation> {
         if !request.names(symbol) || !self.logical_namespace_location_is_retained(request) {
             return Vec::new();
         }
@@ -456,9 +457,9 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn logical_namespace_parent_locations(
         &self,
-        request: &crate::original_indexed_location::LogicalIndexedNamespaceLocation,
-        symbol: &crate::namespace_symbol::OriginalNamespaceSymbol,
-    ) -> Vec<crate::original_indexed_location::LogicalIndexedNamespaceLocation> {
+        request: &tcl_ide_names::original_indexed_location::LogicalIndexedNamespaceLocation,
+        symbol: &tcl_ide_names::namespace_symbol::OriginalNamespaceSymbol,
+    ) -> Vec<tcl_ide_names::original_indexed_location::LogicalIndexedNamespaceLocation> {
         if !request.names(symbol) || !self.logical_namespace_location_is_retained(request) {
             return Vec::new();
         }
@@ -474,7 +475,7 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn logical_namespace_location_is_retained(
         &self,
-        location: &crate::original_indexed_location::LogicalIndexedNamespaceLocation,
+        location: &tcl_ide_names::original_indexed_location::LogicalIndexedNamespaceLocation,
     ) -> bool {
         self.slots
             .get(location.uri())
@@ -557,7 +558,7 @@ impl WorkspaceIndex {
         let context = WorkspaceDiagnosticSourceContext::for_analysis(analysis)?;
         (context.image().bytes() == source.as_bytes()).then_some(())?;
         let caller =
-            crate::original_indexed_location::LogicalIndexedMemberLocation::capture_self_source(
+            tcl_ide_names::original_indexed_location::LogicalIndexedMemberLocation::capture_self_source(
                 uri,
                 &context,
                 input,
@@ -611,7 +612,7 @@ impl WorkspaceIndex {
                     {
                         continue;
                     }
-                    if let Some(location) = crate::original_indexed_location::LogicalIndexedMemberLocation::capture_self_source(
+                    if let Some(location) = tcl_ide_names::original_indexed_location::LogicalIndexedMemberLocation::capture_self_source(
                         &document.uri, context, input, member, &request,
                     ) { targets.push(location); }
                 }
@@ -701,7 +702,7 @@ impl WorkspaceIndex {
                         continue;
                     }
                     if let Some(location) =
-                        crate::original_indexed_location::LogicalIndexedMemberLocation::capture(
+                        tcl_ide_names::original_indexed_location::LogicalIndexedMemberLocation::capture(
                             &document.uri,
                             context,
                             input,
@@ -723,7 +724,7 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn logical_member_location_is_retained(
         &self,
-        location: &crate::original_indexed_location::LogicalIndexedMemberLocation,
+        location: &tcl_ide_names::original_indexed_location::LogicalIndexedMemberLocation,
     ) -> bool {
         self.slots
             .get(location.uri())
@@ -841,7 +842,7 @@ impl WorkspaceIndex {
         let context = document.diagnostic_source.as_ref()?;
         let input = document.original_source_input.as_ref()?;
         let location =
-            crate::original_indexed_location::LogicalIndexedDeclarationLocation::procedure(
+            tcl_ide_names::original_indexed_location::LogicalIndexedDeclarationLocation::procedure(
                 uri,
                 context,
                 input,
@@ -900,7 +901,7 @@ impl WorkspaceIndex {
                     candidates.push(LogicalWorkspaceCommandCandidate {
                         location: match class.logical_declaration.as_ref().and_then(|declaration| {
                             let document = self.docs.get(*self.slots.get(&class.uri)?)?;
-                            crate::original_indexed_location::LogicalIndexedDeclarationLocation::class(
+                            tcl_ide_names::original_indexed_location::LogicalIndexedDeclarationLocation::class(
                                 &class.uri, context, document.original_source_input.as_ref()?, declaration,
                             )
                         }) { Some(location) => location, None => continue },

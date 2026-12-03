@@ -31,6 +31,7 @@ pub mod original_context;
 pub mod original_invocation;
 pub mod pattern_components;
 pub mod positions;
+pub mod publication;
 pub mod source_command;
 pub mod source_declaration;
 pub mod source_structure;

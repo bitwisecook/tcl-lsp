@@ -35,7 +35,7 @@ This readonly editor integration is a Rust implementation invariant; no native p
 - [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs), `select`: Select authentic original method operands under complete current source and grammar, with terminal unavailable OO ownership.
 - [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs), `candidate`: Join original command occupation and canonical member declarations while preserving URI ownership and distinct advice/temporal purposes.
 - [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs), `member_metadata_candidate`: Delegate exact instance relation order to the shared MRO; class-object own advice does not invent maker/object-mixin dispatch.
-- [rust/tcl-lsp-core/src/workspace_index.rs](../../../../rust/tcl-lsp-core/src/workspace_index.rs), `original_method_reference_rows`: Project readonly authentic selector rows with each independent consumer image/configuration and owning URI.
+- [rust/tcl-ide-workspace/src/workspace_index.rs](../../../../rust/tcl-ide-workspace/src/workspace_index.rs), `original_method_reference_rows`: Project readonly authentic selector rows with each independent consumer image/configuration and owning URI.
 - [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs), `local_candidate`: Select from genuine local analysis inventories through the same candidate kernel as Workspace, without constructing a workspace or using reporting class labels.
 - [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs), `local_reference_spans`: Compare authentic local selector occurrences against the canonical declaration under complete current consumer source and grammar.
 - [rust/tcl-lsp-core/src/definition.rs](../../../../rust/tcl-lsp-core/src/definition.rs), `definition_with`: Project the selected original method declaration and terminate unavailable or stale original method queries before display-based class/member assistance.
@@ -89,4 +89,4 @@ The original retained refusal `readonly_self_selectors_refuse_unowned_wrong_cont
 ## Evidence
 
 - [rust/tcl-lsp-core/src/method_symbol.rs](../../../../rust/tcl-lsp-core/src/method_symbol.rs)
-- [rust/tcl-lsp-core/src/workspace_index.rs](../../../../rust/tcl-lsp-core/src/workspace_index.rs)
+- [rust/tcl-ide-workspace/src/workspace_index.rs](../../../../rust/tcl-ide-workspace/src/workspace_index.rs)

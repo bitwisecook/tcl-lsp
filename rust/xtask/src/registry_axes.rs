@@ -113,7 +113,7 @@ const CLEAN_FILES: &[&str] = &[
     "rust/tcl-lsp-core/src/refactor/datagroup.rs",
     "rust/tcl-lsp-core/src/refactor/if_to_switch.rs",
     "rust/tcl-lsp-core/src/semantic_tokens.rs",
-    "rust/tcl-lsp-core/src/workspace_index.rs",
+    "rust/tcl-ide-workspace/src/workspace_index.rs",
     "rust/tcl-mcp/src/datagroup.rs",
 ];
 

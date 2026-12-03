@@ -23,10 +23,10 @@ use super::{
     WorkspaceCommandDeletion, WorkspaceGlobImport, WorkspaceImportGate, WorkspaceNamespaceExport,
     WorkspaceNamespaceForget,
 };
-use crate::namespace_import::ExportVerdict;
-use crate::source_graph::RunPoint;
 use std::collections::HashSet;
 use std::sync::Arc;
+use tcl_ide_names::namespace_import::ExportVerdict;
+use tcl_ide_names::source_graph::RunPoint;
 use tcl_lexer::Span;
 use tcl_syntax::naming::unroot_rooted_key;
 
@@ -107,7 +107,7 @@ impl WorkspaceIndex {
                     })
                     .min_by_key(|span| span.len())
             });
-        crate::namespace_import::NamespaceExportOracle::exported_at_original(
+        tcl_ide_names::namespace_import::NamespaceExportOracle::exported_at_original(
             self.export_snapshot().as_ref(),
             name.slot(),
             name.policy(),
@@ -181,7 +181,7 @@ impl WorkspaceIndex {
             .collect::<Option<Vec<_>>>()?;
         let wci = WildcardImportIndex::build_for_purpose(
             self,
-            crate::namespace_import::NamespaceStatementPurpose::SourceHorizon,
+            tcl_ide_names::namespace_import::NamespaceStatementPurpose::SourceHorizon,
         );
         let selected =
             self.resolve_wildcard_import_target_indexed(word, resolution_candidates, call, &wci);
@@ -350,7 +350,7 @@ impl WorkspaceIndex {
                 let target = tcl_syntax::naming::qualify(ns, word);
                 row.imp.forced
                     || !((wci.purpose
-                        == crate::namespace_import::NamespaceStatementPurpose::Modeled
+                        == tcl_ide_names::namespace_import::NamespaceStatementPurpose::Modeled
                         && (self.defines_command(&target) || row.declares_builtin_at(&target)))
                         || wci.conflicting_alias_at(ns, &row.imp.source_ns, word, row.site()))
             })
@@ -371,7 +371,7 @@ pub(super) struct ImportChainTarget<'a> {
 #[derive(Debug, Clone)]
 pub struct NamespaceAdviceDocument {
     pub(super) uri: String,
-    context: crate::source_graph::SourceOrderContext,
+    context: tcl_ide_names::source_graph::SourceOrderContext,
     pub(super) revision: u64,
 }
 
@@ -413,7 +413,7 @@ pub struct ConditionalNamespaceImportAdvice {
     pub(super) target: Option<String>,
     subjects: Vec<tcl_compiler::signature_scan::scope::SignatureSourceCommand>,
     documents: Vec<NamespaceAdviceDocument>,
-    order: Arc<crate::source_graph::RunOrder>,
+    order: Arc<tcl_ide_names::source_graph::RunOrder>,
     pub(super) generation: u64,
     patterns: Vec<tcl_compiler::signature_scan::original_name::SourceNamespacePattern>,
     pub(super) exports: Vec<tcl_compiler::signature_scan::original_name::SourceNamespaceExport>,
@@ -540,7 +540,7 @@ pub(super) struct WildcardImportIndex<'a> {
         &'a str,
         &'a tcl_compiler::signature_scan::original_name::SourceNamespacePattern,
     )>,
-    pub(super) purpose: crate::namespace_import::NamespaceStatementPurpose,
+    pub(super) purpose: tcl_ide_names::namespace_import::NamespaceStatementPurpose,
     pub(super) original_subjects:
         Vec<&'a tcl_compiler::signature_scan::scope::SignatureSourceCommand>,
     pub(super) imports_by_ns: std::collections::HashMap<&'a str, NamespaceImports<'a>>,
@@ -562,7 +562,7 @@ pub(super) struct WildcardImportIndex<'a> {
     /// decision below ranks its events with, so a cross-document event is
     /// ordered wherever the graph proves an order and unrankable everywhere
     /// else.
-    pub(super) order: Arc<crate::source_graph::RunOrder>,
+    pub(super) order: Arc<tcl_ide_names::source_graph::RunOrder>,
     /// The `::`-stripped namespaces this workspace can say anything about —
     /// [`WorkspaceIndex::observable_namespaces`]. Only
     /// [`Self::forced_shadow_at`] reads it, and only to abstain the way the
@@ -572,7 +572,7 @@ pub(super) struct WildcardImportIndex<'a> {
     pub(super) observable: HashSet<&'a str>,
 }
 
-/// A namespace's indexed export rows as [`crate::namespace_import::ExportEvent`]s
+/// A namespace's indexed export rows as [`tcl_ide_names::namespace_import::ExportEvent`]s
 /// — the one place `WorkspaceNamespaceExport` is turned into one.
 ///
 /// No enclosing-body span: the index stores none per export row, so every
@@ -581,8 +581,8 @@ pub(super) struct WildcardImportIndex<'a> {
 /// to follow keeps the name exported.
 fn export_events<'e>(
     exports: impl Iterator<Item = &'e WorkspaceNamespaceExport>,
-) -> impl Iterator<Item = crate::namespace_import::ExportEvent<'e>> {
-    exports.map(|e| crate::namespace_import::ExportEvent {
+) -> impl Iterator<Item = tcl_ide_names::namespace_import::ExportEvent<'e>> {
+    exports.map(|e| tcl_ide_names::namespace_import::ExportEvent {
         pattern: e.pattern.as_str(),
         clears: e.clears,
         at: RunPoint {
@@ -593,7 +593,7 @@ fn export_events<'e>(
     })
 }
 
-/// [`crate::namespace_import::exported_at_import_site`] over a namespace's
+/// [`tcl_ide_names::namespace_import::exported_at_import_site`] over a namespace's
 /// indexed export rows.
 ///
 /// Shared by the per-call wildcard walk ([`WildcardImportIndex::exports_name_at`])
@@ -602,11 +602,11 @@ fn export_events<'e>(
 fn exported_at_site<'e>(
     exports: impl Iterator<Item = &'e WorkspaceNamespaceExport>,
     name: &str,
-    order: &crate::source_graph::RunOrder,
+    order: &tcl_ide_names::source_graph::RunOrder,
     site: RunPoint<'_>,
 ) -> bool {
     let mut events = export_events(exports);
-    crate::namespace_import::exported_at_import_site(&mut events, name, order, site)
+    tcl_ide_names::namespace_import::exported_at_import_site(&mut events, name, order, site)
 }
 
 /// The namespace an imported name is installed *into*, read off the link's
@@ -640,7 +640,7 @@ pub(super) struct ImportSite<'a> {
 
 impl<'a> ImportSite<'a> {
     /// This site as the workspace-wide execution-timeline point
-    /// [`crate::source_graph::RunOrder`] ranks events by.
+    /// [`tcl_ide_names::source_graph::RunOrder`] ranks events by.
     pub(super) fn point(self) -> RunPoint<'a> {
         RunPoint {
             uri: self.uri,
@@ -686,7 +686,7 @@ pub struct CallSite<'a> {
 
 impl<'a> CallSite<'a> {
     /// This call as the workspace-wide execution-timeline point
-    /// [`crate::source_graph::RunOrder`] ranks events against.
+    /// [`tcl_ide_names::source_graph::RunOrder`] ranks events against.
     pub(super) fn point(self) -> RunPoint<'a> {
         RunPoint {
             uri: self.uri,

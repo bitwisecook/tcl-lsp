@@ -181,7 +181,7 @@ impl DocumentRecords {
         }
         self.logical_namespace_locations
             .extend(analysis.namespace_refs.iter().filter_map(|row| {
-                crate::original_indexed_location::LogicalIndexedNamespaceLocation::capture(
+                tcl_ide_names::original_indexed_location::LogicalIndexedNamespaceLocation::capture(
                     uri, analysis, row,
                 )
             }));
@@ -191,7 +191,7 @@ impl DocumentRecords {
             && let Ok(source) = std::str::from_utf8(context.image().bytes())
         {
             self.original_vendor_declarations.extend(
-                crate::vendor_declaration::retained_declarations(source, analysis)
+                tcl_ide_names::vendor_declaration::retained_declarations(source, analysis)
                     .unwrap_or_default(),
             );
             self.original_symbols
@@ -201,13 +201,13 @@ impl DocumentRecords {
                     analysis,
                     context,
                     || {
-                        crate::original_declaration::declarations(uri, source, analysis)
+                        tcl_ide_names::declarations::original_declarations(uri, source, analysis)
                             .unwrap_or_default()
                     },
                 ));
         }
         self.original_method_queries
-            .extend(crate::method_symbol::source_queries(analysis));
+            .extend(tcl_ide_names::method_symbol::source_queries(analysis));
         self.original_procs
             .extend(analysis.original_procedure_declarations().cloned());
         self.original_classes
@@ -264,7 +264,7 @@ impl DocumentRecords {
                     .iter()
                     .filter(|occurrence| {
                         occurrence.symbol().is_namespace()
-                            && crate::original_name_edit::original_input_matches_source(
+                            && tcl_ide_names::original_name_edit::original_input_matches_source(
                                 source,
                                 analysis,
                                 occurrence.original_name_input(),
@@ -289,7 +289,7 @@ impl DocumentRecords {
                 original_name: pr.original_name.as_ref().map(|name| name.key().clone()),
                 requirements: pr.requirements.clone(),
                 exact: pr.exact,
-                prefer: crate::package_resolver::package_prefer_at(
+                prefer: crate::package_index::package_prefer_at(
                     analysis,
                     pr.range.start(),
                     crate::package_resolver::PackagePrefer::default(),
@@ -477,7 +477,7 @@ impl DocumentRecords {
         self.alias_source_coverage_complete =
             analysis.original_variable_alias_source_is_complete(context.image(), context.config());
         for occurrence in &analysis.original_variable_symbols {
-            if !crate::original_name_edit::original_input_matches_source(
+            if !tcl_ide_names::original_name_edit::original_input_matches_source(
                 source,
                 analysis,
                 occurrence.original_name_input(),

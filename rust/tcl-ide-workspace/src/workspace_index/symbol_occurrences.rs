@@ -112,7 +112,7 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn original_method_reference_rows(
         &self,
-        target: &crate::method_symbol::OriginalMethodCandidate,
+        target: &tcl_ide_names::method_symbol::OriginalMethodCandidate,
         include_declaration: bool,
     ) -> Vec<(String, Span, tcl_lexer::SourceImage, tcl_lexer::LexerConfig)> {
         let mut spans = Vec::new();
@@ -127,7 +127,7 @@ impl WorkspaceIndex {
         for document in &self.docs {
             for query in &document.original_method_queries {
                 if let std::ops::ControlFlow::Break(Some(candidate)) =
-                    crate::method_symbol::candidate(self, &document.uri, query)
+                    tcl_ide_names::method_symbol::candidate(self, &document.uri, query)
                     && candidate.same_declaration(target)
                 {
                     spans.push((
@@ -188,7 +188,7 @@ impl WorkspaceIndex {
     /// policy. Document ownership and source words remain in each row.
     pub fn original_namespace_occurrences<'a>(
         &'a self,
-        symbol: &'a crate::namespace_symbol::OriginalNamespaceSymbol,
+        symbol: &'a tcl_ide_names::namespace_symbol::OriginalNamespaceSymbol,
         exclude_uri: &'a str,
     ) -> impl Iterator<Item = &'a WorkspaceNamespaceRef> {
         let mut seen = std::collections::HashSet::new();
@@ -209,7 +209,7 @@ impl WorkspaceIndex {
     /// as a strict parent. This grants no substring source edit.
     pub fn original_namespace_descendant_declarations<'a>(
         &'a self,
-        symbol: &'a crate::namespace_symbol::OriginalNamespaceSymbol,
+        symbol: &'a tcl_ide_names::namespace_symbol::OriginalNamespaceSymbol,
         exclude_uri: &'a str,
     ) -> impl Iterator<Item = &'a WorkspaceNamespaceRef> {
         let mut seen = std::collections::HashSet::new();
@@ -233,7 +233,7 @@ impl WorkspaceIndex {
         tcl_names::namespace::SignatureNamespaceScope,
         tcl_syntax::naming::NamePolicyProtocol,
     )> {
-        crate::namespace_symbol::retained_namespace_from_refs(
+        tcl_ide_names::namespace_symbol::retained_namespace_from_refs(
             self.namespace_refs().map(|row| &row.source),
             report,
         )
@@ -282,7 +282,7 @@ impl WorkspaceIndex {
     /// Rows only — the *span* an implicit answer reports is the covering
     /// prefix of the written word, a sub-range that needs the declaring
     /// document's text, so the caller pairs each row with its source through
-    /// [`crate::namespace_symbol::namespace_implicit_parent_span_in`].
+    /// [`tcl_ide_names::namespace_symbol::namespace_implicit_parent_span_in`].
     #[must_use]
     pub fn namespace_declarations_under<'a>(
         &'a self,
@@ -299,7 +299,7 @@ impl WorkspaceIndex {
                     && n.source.source_namespace.as_ref() != Some(&scope)
             })
             .filter(|n| {
-                crate::namespace_symbol::retained_namespace_from_refs(
+                tcl_ide_names::namespace_symbol::retained_namespace_from_refs(
                     std::iter::once(&n.source),
                     qualified_name,
                 )

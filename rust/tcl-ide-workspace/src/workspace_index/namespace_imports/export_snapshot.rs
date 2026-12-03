@@ -21,10 +21,10 @@
 use super::super::WorkspaceIndex;
 use super::super::WorkspaceNamespaceExport;
 use super::{exported_at_site, ns_eq};
-use crate::namespace_import::ExportVerdict;
-use crate::source_graph::RunPoint;
 use std::collections::HashSet;
 use std::sync::Arc;
+use tcl_ide_names::namespace_import::ExportVerdict;
+use tcl_ide_names::source_graph::RunPoint;
 use tcl_syntax::naming::unroot_rooted_key;
 
 impl WorkspaceIndex {
@@ -35,7 +35,7 @@ impl WorkspaceIndex {
     /// One document cannot answer that on its own: the `namespace export` that
     /// decides it may live in another file, and two programs whose single
     /// document is byte-identical then disagree — the transcript is on
-    /// [`crate::namespace_import::NamespaceExportOracle`]. This is the
+    /// [`tcl_ide_names::namespace_import::NamespaceExportOracle`]. This is the
     /// whole-program evidence that closes the gap, and nothing more: it
     /// answers one question and may answer
     /// [`ExportVerdict::Unknown`].
@@ -87,7 +87,7 @@ impl WorkspaceIndex {
 
 /// The workspace's `namespace export` records, plus the run order and the
 /// observable-namespace set needed to read them — an **owned**, self-contained
-/// [`crate::namespace_import::NamespaceExportOracle`] the single-document tier
+/// [`tcl_ide_names::namespace_import::NamespaceExportOracle`] the single-document tier
 /// can borrow.
 ///
 /// Owned rather than a view borrowing [`WorkspaceIndex`] because the server's
@@ -112,10 +112,10 @@ pub struct NamespaceExportSnapshot {
     pub(super) observable: HashSet<String>,
     /// The `source`-graph load order, so an export the graph proves runs
     /// *after* the import is not retroactive.
-    pub(super) order: Arc<crate::source_graph::RunOrder>,
+    pub(super) order: Arc<tcl_ide_names::source_graph::RunOrder>,
 }
 
-impl crate::namespace_import::NamespaceExportOracle for NamespaceExportSnapshot {
+impl tcl_ide_names::namespace_import::NamespaceExportOracle for NamespaceExportSnapshot {
     fn exported_at(&self, source_ns: &str, name: &str, import_site: RunPoint<'_>) -> ExportVerdict {
         let mut subject = None;
         for declaration in &self.original_declarations {
@@ -185,14 +185,14 @@ impl crate::namespace_import::NamespaceExportOracle for NamespaceExportSnapshot 
                             import_site,
                         )
                         .and_then(
-                            crate::source_graph::SourceNavigationOrder::modeled_source_exclusion,
+                            tcl_ide_names::source_graph::SourceNavigationOrder::modeled_source_exclusion,
                         )
                         .unwrap_or(true)
             })
         {
             return ExportVerdict::Unknown;
         }
-        crate::namespace_import::exported_original_at_import_site(
+        tcl_ide_names::namespace_import::exported_original_at_import_site(
             self.original_exports.iter().filter_map(|event| {
                 Some((
                     event.original.as_ref()?,

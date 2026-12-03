@@ -8,7 +8,7 @@ stores or when it is rebuilt.
 
 ## What the index holds
 
-`WorkspaceIndex` (`rust/tcl-lsp-core/src/workspace_index.rs`) lifts a
+`WorkspaceIndex` (`rust/tcl-ide-workspace/src/workspace_index.rs`) lifts a
 *bounded* selection out of each document's `AnalysisResult`, chosen so every
 entry has an identity another document can spell:
 
@@ -493,7 +493,7 @@ change another file's answer retains the necessary whole-workspace cost.
 
 ## File-path anchors
 
-- `rust/tcl-lsp-core/src/workspace_index.rs`
+- `rust/tcl-ide-workspace/src/workspace_index.rs`
 - `rust/tcl-ide-workspace/src/package_resolver.rs`
 - `rust/tcl-lsp-core/src/vfs.rs` (`SourceStore`, `NativeStore`, `MemoryStore`)
 - `rust/tcl-lsp-server/src/lib.rs` (`scan_workspace_folders`,
@@ -516,7 +516,7 @@ change another file's answer retains the necessary whole-workspace cost.
 
 ## Test anchors
 
-- `rust/tcl-lsp-core/src/workspace_index.rs` (`mod tests`)
+- `rust/tcl-ide-workspace/src/workspace_index.rs` (`mod tests`)
 - `rust/tcl-lsp-server/tests/e2e/issue923_crossdoc.rs`
 - `rust/tcl-lsp-server/tests/e2e/issue1088_namespace_symbols.rs` (the
   namespace tier, single-file and cross-file)
@@ -535,7 +535,7 @@ change another file's answer retains the necessary whole-workspace cost.
   `document_auto_path_mutation_feeds_the_package_database`,
   `set_auto_path_puts_every_list_element_on_the_search_path`,
   `a_versioned_require_indexes_the_release_it_asks_for`)
-- `rust/tcl-lsp-core/src/workspace_index.rs`
+- `rust/tcl-ide-workspace/src/workspace_index.rs`
   (`command_names_are_cached_until_the_index_changes`)
 - `rust/tcl-compiler/src/auto_path_eval.rs` (`mod tests`)
 
