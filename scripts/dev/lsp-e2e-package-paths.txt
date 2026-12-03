@@ -27,6 +27,7 @@ rust/tcl-explorer-it
 rust/tcl-expr
 rust/tcl-host-c-abi
 rust/tcl-host-native
+rust/tcl-ir
 rust/tcl-irules
 rust/tcl-irules-it
 rust/tcl-lexer
