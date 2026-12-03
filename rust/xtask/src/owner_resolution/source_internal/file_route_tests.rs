@@ -273,19 +273,26 @@ const DEPENDS: &str = "[package]\nname = \"a\"\n\n[dependencies]\nb = { path = \
 fn foreign_manifest(
     owner_source: &str,
     owner_module: &str,
+    entry: &str,
     visibility: &str,
     route: &str,
 ) -> String {
     format!(
-        "{START}\n| Surface | Owner source | Crate | Owner module | Entry | Visibility | Consumer source | Consumer module | Consumer entry | Route |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| source | `{owner_source}` | `b` | `{owner_module}` | `tool` | {visibility} | `rust/a/src/user.rs` | `crate::user` | `consume` | `{route}` |\n{END}"
+        "{START}\n| Surface | Owner source | Crate | Owner module | Entry | Visibility | Consumer source | Consumer module | Consumer entry | Route |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| source | `{owner_source}` | `b` | `{owner_module}` | `{entry}` | {visibility} | `rust/a/src/user.rs` | `crate::user` | `consume` | `{route}` |\n{END}"
     )
 }
 
 #[test]
 #[allow(clippy::too_many_lines)] // one table of accepted and rejected routes
 fn foreign_static_routes_resolve_through_public_paths_only() {
-    let direct = foreign_manifest("rust/b/src/util.rs", "crate::util", "pub", "static");
-    let reexported = foreign_manifest("rust/b/src/inner.rs", "crate::inner", "pub", "static");
+    let direct = foreign_manifest("rust/b/src/util.rs", "crate::util", "tool", "pub", "static");
+    let reexported = foreign_manifest(
+        "rust/b/src/inner.rs",
+        "crate::inner",
+        "tool",
+        "pub",
+        "static",
+    );
     let accepted = [
         (
             two_crates(
@@ -320,7 +327,13 @@ fn foreign_static_routes_resolve_through_public_paths_only() {
         assert!(problems.is_empty(), "{problems:?}");
         assert_eq!(coverage.len(), 1);
     }
-    let crate_only = foreign_manifest("rust/b/src/util.rs", "crate::util", "pub(crate)", "static");
+    let crate_only = foreign_manifest(
+        "rust/b/src/util.rs",
+        "crate::util",
+        "tool",
+        "pub(crate)",
+        "static",
+    );
     let rejected = [
         (
             two_crates(
@@ -382,7 +395,7 @@ fn foreign_static_routes_resolve_through_public_paths_only() {
         assert!(coverage.is_empty(), "{manifest}");
         assert_ne!(problems.len(), 0);
     }
-    let typed = foreign_manifest("rust/b/src/util.rs", "crate::util", "pub", "type");
+    let typed = foreign_manifest("rust/b/src/util.rs", "crate::util", "tool", "pub", "type");
     let fixture = two_crates(
         "pub mod util;",
         &[("util.rs", "pub fn tool() {}")],
@@ -392,6 +405,187 @@ fn foreign_static_routes_resolve_through_public_paths_only() {
     let (coverage, problems) = validate(&fixture.0, &typed);
     assert!(coverage.is_empty());
     assert_ne!(problems.len(), 0);
+}
+
+const OWNER_EXPORTS: &str =
+    "mod hidden; mod methods; pub use hidden::{issue, Envelope, Ledger as PublicLedger};";
+const OWNER_FILES: &[(&str, &str)] = &[
+    (
+        "hidden.rs",
+        "pub struct Ledger;
+         pub struct Envelope { pub ledger: Ledger, pub(crate) secret: Ledger }
+         pub fn issue() -> Envelope { Envelope { ledger: Ledger, secret: Ledger } }",
+    ),
+    (
+        "methods.rs",
+        "use crate::hidden::Ledger;
+         impl Ledger {
+             pub fn new() -> Option<Self> { Some(Self) }
+             pub fn inspect(&self) {}
+             pub(crate) fn internal(&self) {}
+         }",
+    ),
+];
+
+fn foreign_ledger_fixture(consumer: &str) -> Fixture {
+    two_crates(OWNER_EXPORTS, OWNER_FILES, consumer, DEPENDS)
+}
+
+fn ledger_manifest(entry: &str, route: &str) -> String {
+    let (file, module) = if entry == "Ledger" {
+        ("rust/b/src/hidden.rs", "crate::hidden")
+    } else {
+        ("rust/b/src/methods.rs", "crate::methods")
+    };
+    foreign_manifest(file, module, entry, "pub", route)
+}
+
+#[test]
+fn foreign_type_and_inherent_method_routes_use_public_reexports() {
+    for (entry, route, consumer) in [
+        (
+            "Ledger",
+            "type",
+            "struct consume { ledger: b::PublicLedger }",
+        ),
+        (
+            "Ledger",
+            "signature-type",
+            "use b::PublicLedger as Ledger; fn consume(_: Option<&Ledger>) {}",
+        ),
+        (
+            "Ledger::inspect",
+            "static",
+            "use b::{self as api, PublicLedger as Ledger};
+             fn consume(ledger: &Ledger) { api::PublicLedger::inspect(ledger); }",
+        ),
+        (
+            "Ledger::inspect",
+            "parameter:ledger",
+            "use b::PublicLedger as Ledger;
+             fn consume(ledger: &Ledger) { ledger.inspect(); }",
+        ),
+        (
+            "Ledger::inspect",
+            "producer:b::crate::hidden::Ledger::new",
+            "fn consume() -> Option<()> {
+                 let ledger = b::PublicLedger::new()?;
+                 ledger.inspect(); Some(())
+             }",
+        ),
+        (
+            "Ledger::inspect",
+            "producer-field:b::crate::hidden::issue:ledger",
+            "fn consume() { b::issue().ledger.inspect(); }",
+        ),
+        (
+            "Ledger::inspect",
+            "parameter-field:value:ledger",
+            "fn consume(value: &b::Envelope) { value.ledger.inspect(); }",
+        ),
+    ] {
+        let fixture = foreign_ledger_fixture(consumer);
+        let (coverage, errors) = validate(&fixture.0, &ledger_manifest(entry, route));
+        assert!(errors.is_empty(), "{route}: {errors:?}");
+        assert_eq!(coverage.len(), 1, "{route}");
+    }
+}
+
+#[test]
+fn foreign_method_routes_reject_unproven_producers_and_public_paths() {
+    for (entry, route, consumer) in [
+        (
+            "Ledger::inspect",
+            "static",
+            "fn consume(ledger: &b::PublicLedger) { b::hidden::Ledger::inspect(ledger); }",
+        ),
+        (
+            "Ledger::inspect",
+            "static",
+            "use b::PublicLedger::inspect;
+             fn consume(ledger: &b::PublicLedger) { inspect(ledger); }",
+        ),
+        (
+            "Ledger::inspect",
+            "parameter:ledger",
+            "use b::*; fn consume(ledger: &PublicLedger) { ledger.inspect(); }",
+        ),
+        (
+            "Ledger::inspect",
+            "parameter:ledger",
+            "mod fake { pub mod b {
+                 pub struct PublicLedger; impl PublicLedger { pub fn inspect(&self) {} }
+             } }
+             use fake::b::{self};
+             fn consume(ledger: &b::PublicLedger) { ledger.inspect(); }",
+        ),
+        (
+            "Ledger::internal",
+            "parameter:ledger",
+            "fn consume(ledger: &b::PublicLedger) { ledger.internal(); }",
+        ),
+        (
+            "Ledger::inspect",
+            "parameter-field:value:secret",
+            "fn consume(value: &b::Envelope) { value.secret.inspect(); }",
+        ),
+        (
+            "Ledger::inspect",
+            "producer:b::crate::hidden::Ledger::new",
+            "fn consume() -> Option<()> {
+                 let make = b::PublicLedger::new;
+                 make()?.inspect(); Some(())
+             }",
+        ),
+        (
+            "Ledger::inspect",
+            "producer:b::crate::hidden::Ledger::new",
+            "fn consume() { opaque!(b::PublicLedger::new()).inspect(); }",
+        ),
+        (
+            "Ledger::inspect",
+            "producer:b::crate::hidden::Ledger::new",
+            "fn consume() -> Option<()> {
+                 let mut ledger = b::PublicLedger::new()?;
+                 ledger = unknown()?;
+                 ledger.inspect(); Some(())
+             }",
+        ),
+    ] {
+        let fixture = foreign_ledger_fixture(consumer);
+        let (coverage, errors) = validate(&fixture.0, &ledger_manifest(entry, route));
+        assert!(coverage.is_empty(), "{consumer}");
+        assert_eq!(errors.len(), 1, "{consumer}");
+    }
+}
+
+#[test]
+fn foreign_inherent_route_requires_the_exact_impl_file_and_dependency_path() {
+    let consumer = "fn consume(ledger: &b::PublicLedger) { ledger.inspect(); }";
+    let fixture = foreign_ledger_fixture(consumer);
+    let wrong_file = foreign_manifest(
+        "rust/b/src/hidden.rs",
+        "crate::methods",
+        "Ledger::inspect",
+        "pub",
+        "parameter:ledger",
+    );
+    let (coverage, errors) = validate(&fixture.0, &wrong_file);
+    assert!(coverage.is_empty());
+    assert_eq!(errors.len(), 1);
+
+    let fixture = two_crates(
+        OWNER_EXPORTS,
+        OWNER_FILES,
+        consumer,
+        "[package]\nname = \"a\"\n[dependencies]\nb = { path = \"../other\" }\n",
+    );
+    let (coverage, errors) = validate(
+        &fixture.0,
+        &ledger_manifest("Ledger::inspect", "parameter:ledger"),
+    );
+    assert!(coverage.is_empty());
+    assert_eq!(errors.len(), 1);
 }
 
 /// A crate that aliases another crate's generic IR type at its own receipts

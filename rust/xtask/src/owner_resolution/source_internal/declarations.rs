@@ -59,10 +59,17 @@ pub(super) fn flatten_use_with_local_precedence(
             flatten_use_with_local_precedence(&path.tree, prefix, out, local_declaration)?;
             prefix.pop();
         }
+        syn::UseTree::Name(name) if name.ident == "self" => {
+            out.push((prefix.last()?.clone(), prefix.clone()));
+        }
         syn::UseTree::Name(name) => {
             let mut path = prefix.clone();
             path.push(name.ident.to_string());
             out.push((name.ident.to_string(), path));
+        }
+        syn::UseTree::Rename(name) if name.ident == "self" => {
+            prefix.last()?;
+            out.push((name.rename.to_string(), prefix.clone()));
         }
         syn::UseTree::Rename(name) => {
             let mut path = prefix.clone();
@@ -258,6 +265,7 @@ pub(super) fn declaration_in_mode<'a>(
                     body: Some(&item.block),
                     owner_type: None,
                     impl_generics: None,
+                    trait_impl: false,
                 });
             }
             item if owner.is_none()
@@ -273,6 +281,7 @@ pub(super) fn declaration_in_mode<'a>(
                     body: None,
                     owner_type: None,
                     impl_generics: None,
+                    trait_impl: false,
                 });
             }
             syn::Item::Impl(implementation)
@@ -321,6 +330,7 @@ pub(super) fn declaration_in_mode<'a>(
                             body: Some(&item.block),
                             owner_type: Some(&ty.path),
                             impl_generics: Some(&implementation.generics),
+                            trait_impl: implementation.trait_.is_some(),
                         });
                     }
                 }

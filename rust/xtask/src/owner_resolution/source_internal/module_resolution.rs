@@ -19,11 +19,11 @@
 //! Loading a crate's modules from source and resolving a path, or a field's type, through them.
 
 use super::declarations::{
-    accessible, flatten_use_with_local_precedence, item_name, source_attrs_preserve_routes,
-    source_type_attrs_preserve_routes, supported_generics, supported_path_arguments,
-    visibility_scope,
+    accessible, declaration, flatten_use_with_local_precedence, item_name,
+    source_attrs_preserve_routes, source_type_attrs_preserve_routes, supported_generics,
+    supported_path_arguments, visibility_scope,
 };
-use super::{CrateModules, EXTERN_CALLER, FieldTypeReferences, Row, SourceModule};
+use super::{CrateModules, Declaration, EXTERN_CALLER, FieldTypeReferences, Row, SourceModule};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use syn::visit;
@@ -324,8 +324,21 @@ impl CrateModules {
         }
     }
 
+    /// Split a canonical identity's module into the crate that owns it and its
+    /// local module name. An extern prefix is separate from the Rust path.
+    pub(super) fn module_context<'a>(
+        &'a self,
+        module: &'a str,
+    ) -> Option<(&'a Self, &'a str, Option<&'a str>)> {
+        if module == "crate" || module.starts_with("crate::") {
+            return Some((self, module, None));
+        }
+        let (name, module) = module.split_once("::")?;
+        Some((self.externs.get(name)?, module, Some(name)))
+    }
+
     pub(super) fn resolve(&self, module: &str, path: &syn::Path, depth: usize) -> Option<String> {
-        if depth > 16 || path.leading_colon.is_some() {
+        if path.leading_colon.is_some() {
             return None;
         }
         let parts = path
@@ -333,7 +346,35 @@ impl CrateModules {
             .iter()
             .map(|part| part.ident.to_string())
             .collect::<Vec<_>>();
-        self.resolve_parts(module, &parts, depth, module)
+        self.resolve_written_parts(module, &parts, depth)
+    }
+
+    fn resolve_written_parts(
+        &self,
+        module: &str,
+        parts: &[String],
+        depth: usize,
+    ) -> Option<String> {
+        let [first, tail @ ..] = parts else {
+            return None;
+        };
+        match first.as_str() {
+            "crate" => self.resolve_parts("crate", tail, depth, (module, false)),
+            "self" => self.resolve_parts(module, tail, depth, (module, false)),
+            "super" => {
+                let mut parent = module.rsplit_once("::")?.0;
+                let mut tail = tail;
+                while let [first, rest @ ..] = tail {
+                    if first != "super" {
+                        break;
+                    }
+                    parent = parent.rsplit_once("::")?.0;
+                    tail = rest;
+                }
+                self.resolve_parts(parent, tail, depth, (module, false))
+            }
+            _ => self.resolve_parts(module, parts, depth, (module, true)),
+        }
     }
 
     fn resolve_parts(
@@ -341,61 +382,47 @@ impl CrateModules {
         module: &str,
         parts: &[String],
         depth: usize,
-        caller: &str,
+        (caller, extern_prelude): (&str, bool),
     ) -> Option<String> {
-        let [first, tail @ ..] = parts else {
-            return None;
-        };
         if depth > 16 {
             return None;
         }
-        if let Some(dependency) = self.externs.get(first) {
-            // Another crate's owner: resolved from that crate's root, where
-            // only plain `pub` modules, items and re-exports are reachable.
-            return dependency
-                .resolve_parts("crate", tail, depth + 1, EXTERN_CALLER)
-                .map(|identity| format!("{first}::{identity}"));
-        }
-        if first == "crate" {
-            for index in (1..parts.len()).rev() {
-                let base = parts[..index].join("::");
-                if self.modules.contains_key(&base) && self.module_accessible(&base, caller) {
-                    return self.resolve_parts(&base, &parts[index..], depth + 1, caller);
-                }
-            }
-            return None;
-        }
-        if first == "self" {
-            return self.resolve_parts(module, tail, depth + 1, caller);
-        }
-        if first == "super" {
-            return self.resolve_parts(
-                module.rsplit_once("::")?.0,
-                &std::iter::once("self".into())
-                    .chain(tail.iter().cloned())
-                    .collect::<Vec<_>>(),
-                depth + 1,
-                caller,
-            );
-        }
+        let [first, tail @ ..] = parts else {
+            return Some(module.to_owned());
+        };
         let file = &self.modules.get(module)?.file;
         // A local declaration takes precedence over glob imports in Rust.
-        // Named imports still participate so duplicate bindings cannot pass.
         let local_declaration = file
             .items
             .iter()
             .any(|item| item_name(item).as_deref() == Some(first.as_str()));
         let mut candidates = Vec::new();
         for item in &file.items {
+            if unsupported_binding(item, first) {
+                return None;
+            }
             if item_name(item).as_deref() == Some(first.as_str()) {
+                let identity = format!("{module}::{first}");
                 if matches!(item, syn::Item::Mod(_)) {
-                    let child = format!("{module}::{first}");
-                    if !self.module_accessible(&child, caller) {
+                    let child = self.modules.get(&identity)?;
+                    if caller == EXTERN_CALLER {
+                        if !child.public {
+                            return None;
+                        }
+                    } else if !self.module_accessible(&identity, caller) {
                         return None;
                     }
-                    candidates.push(self.resolve_parts(&child, tail, depth + 1, caller)?);
+                    candidates.push(self.resolve_parts(
+                        &identity,
+                        tail,
+                        depth + 1,
+                        (caller, false),
+                    )?);
                 } else {
-                    candidates.push(format!("{module}::{}", parts.join("::")));
+                    if !item_accessible(item, module, caller) {
+                        return None;
+                    }
+                    candidates.push(append_path(identity, tail));
                 }
             }
             if let syn::Item::Use(import) = item {
@@ -408,27 +435,126 @@ impl CrateModules {
                 )?;
                 for (binding, route) in bindings {
                     if binding == *first {
-                        if !super::super::route_attrs_are_plain(&import.attrs)
+                        if import.leading_colon.is_some()
+                            || !super::super::route_attrs_are_plain(&import.attrs)
                             || !accessible(&import.vis, module, caller)
                         {
                             return None;
                         }
-                        let route = route
-                            .into_iter()
-                            .chain(tail.iter().cloned())
-                            .collect::<Vec<_>>();
-                        candidates.push(self.resolve_parts(module, &route, depth + 1, module)?);
+                        let identity = self.resolve_written_parts(module, &route, depth + 1)?;
+                        candidates.push(self.import_target(identity, tail, depth + 1, caller)?);
                     }
                 }
             }
         }
-        let [target] = candidates.as_slice() else {
-            return None;
-        };
-        Some(target.clone())
+        match candidates.as_slice() {
+            [target] => Some(target.clone()),
+            [] if extern_prelude => {
+                let dependency = self.externs.get(first)?;
+                let identity =
+                    dependency.resolve_parts("crate", tail, depth + 1, (EXTERN_CALLER, false))?;
+                Some(format!("{first}::{identity}"))
+            }
+            _ => None,
+        }
     }
 
-    pub(super) fn field_type_reference(&self, row: &Row, file: &syn::File) -> bool {
+    fn import_target(
+        &self,
+        identity: String,
+        tail: &[String],
+        depth: usize,
+        caller: &str,
+    ) -> Option<String> {
+        if let Some((krate, module, prefix)) = self.module_context(&identity)
+            && let Some(source) = krate.modules.get(module)
+        {
+            if (prefix.is_some() || caller == EXTERN_CALLER) && !source.public {
+                return None;
+            }
+            let caller = if prefix.is_some() {
+                EXTERN_CALLER
+            } else {
+                caller
+            };
+            // A re-export can expose a public module within a private parent.
+            // Following that binding starts at the exported module itself.
+            let target = krate.resolve_parts(module, tail, depth, (caller, false))?;
+            return Some(match prefix {
+                Some(name) => format!("{name}::{target}"),
+                None => target,
+            });
+        }
+        if caller == EXTERN_CALLER || !identity.starts_with("crate::") {
+            let (module, name) = identity.rsplit_once("::")?;
+            let (krate, module, _) = self.module_context(module)?;
+            let item = krate
+                .modules
+                .get(module)?
+                .file
+                .items
+                .iter()
+                .find(|item| item_name(item).as_deref() == Some(name))?;
+            if !item_accessible(item, module, EXTERN_CALLER) {
+                return None;
+            }
+        }
+        Some(append_path(identity, tail))
+    }
+
+    /// Locate a public inherent method by its concrete type's canonical path.
+    /// An impl can be in a sibling or private child of the type's module.
+    pub(super) fn foreign_method(&self, identity: &str) -> Option<(&str, Declaration<'_>)> {
+        let (owner, method) = identity.rsplit_once("::")?;
+        let (module, name) = owner.rsplit_once("::")?;
+        let owner_file = &self.modules.get(module)?.file;
+        if !owner_file.items.iter().any(|item| match item {
+            syn::Item::Struct(item) => item.ident == name,
+            syn::Item::Enum(item) => item.ident == name,
+            _ => false,
+        }) || !accessible(
+            declaration(owner_file, name)?.visibility,
+            module,
+            EXTERN_CALLER,
+        ) {
+            return None;
+        }
+        let mut found = None;
+        for (module, source) in &self.modules {
+            for item in &source.file.items {
+                let syn::Item::Impl(implementation) = item else {
+                    continue;
+                };
+                if implementation.trait_.is_some()
+                    || !implementation.items.iter().any(
+                        |item| matches!(item, syn::ImplItem::Fn(item) if item.sig.ident == method),
+                    )
+                {
+                    continue;
+                }
+                let syn::Type::Path(ty) = implementation.self_ty.as_ref() else {
+                    continue;
+                };
+                if ty.qself.is_some() || self.resolve(module, &ty.path, 0).as_deref() != Some(owner)
+                {
+                    continue;
+                }
+                let entry = format!("{}::{method}", ty.path.segments.last()?.ident);
+                let declaration = declaration(&source.file, &entry)?;
+                if found.is_some()
+                    || declaration.trait_impl
+                    || !std::ptr::eq(declaration.owner_type?, &ty.path)
+                    || !accessible(declaration.visibility, module, EXTERN_CALLER)
+                {
+                    return None;
+                }
+                found = Some((module.as_str(), declaration));
+            }
+        }
+        found
+    }
+
+    pub(super) fn field_type_reference(&self, row: &Row, file: &syn::File, target: String) -> bool {
         let mut candidates = file.items.iter().filter(|item| match item {
             syn::Item::Enum(item) => item.ident == row.consumer_entry.as_str(),
             syn::Item::Struct(item) => item.ident == row.consumer_entry.as_str(),
@@ -443,7 +569,7 @@ impl CrateModules {
         let mut references = FieldTypeReferences {
             modules: self,
             module: &row.consumer_module,
-            target: format!("{}::{}", row.module, row.entry),
+            target,
             matched: false,
             invalid: false,
         };
@@ -486,6 +612,35 @@ impl CrateModules {
         }
         references.matched && !references.invalid
     }
+}
+
+fn append_path(identity: String, tail: &[String]) -> String {
+    if tail.is_empty() {
+        identity
+    } else {
+        format!("{identity}::{}", tail.join("::"))
+    }
+}
+
+pub(super) fn unsupported_binding(item: &syn::Item, name: &str) -> bool {
+    matches!(item, syn::Item::Union(item) if item.ident == name)
+        || matches!(item, syn::Item::Trait(item) if item.ident == name)
+        || matches!(item, syn::Item::TraitAlias(item) if item.ident == name)
+        || matches!(item, syn::Item::ExternCrate(item)
+            if item.rename.as_ref().map_or(&item.ident, |(_, name)| name) == name)
+}
+
+fn item_accessible(item: &syn::Item, module: &str, caller: &str) -> bool {
+    let (visibility, plain) = match item {
+        syn::Item::Struct(item) => (&item.vis, source_type_attrs_preserve_routes(&item.attrs)),
+        syn::Item::Enum(item) => (&item.vis, source_type_attrs_preserve_routes(&item.attrs)),
+        syn::Item::Type(item) => (&item.vis, source_type_attrs_preserve_routes(&item.attrs)),
+        syn::Item::Fn(item) => (&item.vis, source_attrs_preserve_routes(&item.attrs)),
+        syn::Item::Const(item) => (&item.vis, source_attrs_preserve_routes(&item.attrs)),
+        syn::Item::Static(item) => (&item.vis, source_attrs_preserve_routes(&item.attrs)),
+        _ => return false,
+    };
+    plain && accessible(visibility, module, caller)
 }
 
 impl<'ast> Visit<'ast> for FieldTypeReferences<'_> {
