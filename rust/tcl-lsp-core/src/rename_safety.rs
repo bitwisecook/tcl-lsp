@@ -124,12 +124,11 @@ use tcl_lexer::{LineIndex, Span, TokenType};
 use tcl_model::class_members::MemberSide;
 use tcl_source::segment::SegmentedCommand;
 
-use crate::definition::LspRange;
 use crate::definition::span_to_range;
 use crate::references::{collect_member_bodies_scoped, strip_var_decoration};
 
 /// A user-visible refusal with an optional source range.
-pub type RenameRefusal = tcl_core_types::Refusal<LspRange>;
+pub use tcl_ide_edit::RenameRefusal;
 
 /// Attach an editor refusal to a range in the document that produced it.
 #[must_use]

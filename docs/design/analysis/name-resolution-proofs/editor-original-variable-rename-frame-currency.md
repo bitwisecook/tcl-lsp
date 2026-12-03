@@ -32,7 +32,7 @@ No native provider run establishes this Rust source-edit invariant. Native name/
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/variable_symbol/rename.rs](../../../../rust/tcl-lsp-core/src/variable_symbol/rename.rs), `original_variable_rename_edits`: Requires complete source/grammar, typed root/frame/coverage/collision facts and independently editable original geometry before issuing all source replacements.
+- [rust/tcl-ide-edit/src/variable_rename.rs](../../../../rust/tcl-ide-edit/src/variable_rename.rs), `original_variable_rename_edits`: Requires complete source/grammar, typed root/frame/coverage/collision facts and independently editable original geometry before issuing all source replacements.
 - [rust/tcl-compiler/src/signature_scan/variable_symbol.rs](../../../../rust/tcl-compiler/src/signature_scan/variable_symbol.rs), `renamed_input`: Retains each original receiver purpose and root/index geometry when deriving proposed native input bytes.
 - [rust/tcl-compiler/src/analyser/types.rs](../../../../rust/tcl-compiler/src/analyser/types.rs), `original_variable_rename_is_complete`: Withdraws editing when original target/alias/read coverage for the selected source symbol is incomplete.
 - [rust/tcl-ide-names/src/original_name_edit.rs](../../../../rust/tcl-ide-names/src/original_name_edit.rs), `original_variable_root_name_edit`: Checks original written lexical delimiters and root extent before issuing one immutable source edit.
@@ -48,4 +48,4 @@ These source/API bindings carry no executed assertion or Native provider result.
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/variable_symbol/rename.rs](../../../../rust/tcl-lsp-core/src/variable_symbol/rename.rs)
+- [rust/tcl-ide-edit/src/variable_rename.rs](../../../../rust/tcl-ide-edit/src/variable_rename.rs)

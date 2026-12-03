@@ -2084,6 +2084,7 @@ dependencies = [
  "tcl-ide-names",
  "tcl-ide-workspace",
  "tcl-lexer",
+ "tcl-model",
  "tcl-registry",
  "tcl-source",
  "tcl-syntax",

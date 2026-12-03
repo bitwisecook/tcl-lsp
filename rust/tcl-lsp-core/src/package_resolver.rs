@@ -41,6 +41,6 @@ impl tcl_ide_workspace::package_resolver::LoaderIndexAnalysis for CoreLoaderInde
         input: tcl_model::input::ResolvedAnalysisInput,
         structure_only: bool,
     ) -> tcl_compiler::analyser::AnalysisResult {
-        crate::standalone_analysis::analyse_loader_index(source, input, structure_only)
+        crate::standalone_analysis::analyse_with_input(source, input, structure_only)
     }
 }

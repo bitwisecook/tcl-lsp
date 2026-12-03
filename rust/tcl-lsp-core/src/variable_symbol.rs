@@ -30,4 +30,3 @@ pub(crate) use tcl_ide_names::variable_symbol::{
 pub use tcl_ide_names::variable_symbol::{
     declaration_spans, hover_text, navigation_reference_spans, occurrences, reference_spans, select,
 };
-pub(crate) use tcl_ide_names::variable_symbols::VariableSymbolMap;

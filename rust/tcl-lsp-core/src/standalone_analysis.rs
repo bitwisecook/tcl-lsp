@@ -36,9 +36,9 @@ pub(crate) fn analyse_document(
     document_analyser(profile, registry, config).analyse(source, profile.name)
 }
 
-/// Analyse an index under the supplied loader frame and grammar.
+/// Analyse source under the complete supplied input and its optional entry frame.
 #[must_use]
-pub(crate) fn analyse_loader_index(
+pub(crate) fn analyse_with_input(
     source: &str,
     input: ResolvedAnalysisInput,
     structure_only: bool,
