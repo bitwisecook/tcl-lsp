@@ -21,7 +21,7 @@
 use super::NumericCtx;
 use crate::expr_ast::{BinOp, ExprNode, render_expr};
 use crate::expr_parser::parse_expr_for_profile;
-use crate::tcl_expr_eval::{EnvValue, FoldPolicy, TclValue, leading_zero_is_octal};
+use tcl_values::expr::{EnvValue, FoldPolicy, TclValue, leading_zero_is_octal};
 
 /// Whether `proposed` is `original` for every operand value: the same result,
 /// or the same error. Two licences, each from tclsh 8.6.18 and 9.0.4 run over
@@ -307,16 +307,15 @@ fn equivalent_for_integer_operands(
         return false;
     }
     let policy = FoldPolicy::for_profile(leading_zero_is_octal(profile), Some(profile));
-    let value = |tree: &ExprNode, env: &crate::tcl_expr_eval::Env| {
-        crate::tcl_expr_eval::analyse_tcl_expr_with_resolved_math_bindings(
+    let value = |tree: &ExprNode, env: &tcl_values::expr::Env| {
+        tcl_values::expr::analyse_tcl_expr_with_resolved_math_bindings(
             tree,
             env,
             policy,
             &|_, _| None,
-            None,
         )
         .and_then(|evaluation| {
-            crate::tcl_expr_eval::format_tcl_value_with_policy(&evaluation.value, policy)
+            tcl_values::expr::format_tcl_value_with_policy(&evaluation.value, policy)
         })
         .map(|text| {
             if truth_only {
@@ -328,7 +327,7 @@ fn equivalent_for_integer_operands(
     };
     let mut indices = vec![0usize; names.len()];
     loop {
-        let env: crate::tcl_expr_eval::Env = names
+        let env: tcl_values::expr::Env = names
             .iter()
             .zip(&indices)
             .map(|(name, &index)| {

@@ -28,8 +28,8 @@ use tcl_registry::value_transfer::NumericValue;
 
 use crate::expr_ast::ExprNode;
 use crate::ir::{IfClause, Script, Statement, SwitchArm, SwitchMode};
-use crate::tcl_expr_eval::{Env, FoldPolicy, TclValue, const_to_env_value};
 use crate::value_transfer::format_constant_with_policy;
+use tcl_values::expr::{Env, FoldPolicy, TclValue, const_to_env_value};
 
 #[cfg(test)]
 use super::simple_var_ref;
@@ -146,9 +146,9 @@ pub struct StaticExpressionObligation {
     /// Evaluation order across all iterations, including repeated source sites.
     pub evaluation_order: usize,
     /// Reached conversions; these never become fresh-object evidence.
-    pub coercions: Vec<crate::tcl_expr_eval::NativeCoercionObligation>,
+    pub coercions: Vec<tcl_values::expr::NativeCoercionObligation>,
     /// Existing native object or bytes preserved by expression completion.
-    pub result_dependency: Option<crate::tcl_expr_eval::NativeExpressionResultDependency>,
+    pub result_dependency: Option<tcl_values::expr::NativeExpressionResultDependency>,
     /// Exact native expression preparation, when positioned evidence exists.
     pub preparation: Option<crate::command_binding::SourceExpressionPreparation>,
 }
@@ -259,7 +259,7 @@ impl StaticSimulation<'_> {
         consumed: &std::cell::RefCell<Vec<crate::command_binding::SourceMathInvocation>>,
         function: &str,
         start: u32,
-    ) -> Option<crate::tcl_expr_eval::NativeMathFunctionTarget> {
+    ) -> Option<tcl_values::expr::NativeMathFunctionTarget> {
         let call = bindings.resolved_call(function, start)?;
         crate::math_function_binding::native_fold_dependency(call.invocation)?;
         let required = call.invocation.fixed_prerequisite();
@@ -322,14 +322,13 @@ impl StaticSimulation<'_> {
         }
         let expression = preparation.map_or(expression, |preparation| preparation.witness.tree());
         let consumed = std::cell::RefCell::new(Vec::new());
-        let evaluation = crate::tcl_expr_eval::analyse_tcl_expr_with_resolved_math_bindings(
+        let evaluation = tcl_values::expr::analyse_tcl_expr_with_resolved_math_bindings(
             expression,
             &env_as_tcl_env(environment),
             self.policy,
             &|function, start| {
                 self.resolve_math_call(bindings?, preparation, &consumed, function, start)
             },
-            None,
         )?;
         if matches!(self.purpose, SimulationPurpose::Execution)
             && !evaluation.native_value_effects_are_proved()
@@ -417,11 +416,11 @@ fn static_integer(value: &StaticValue, policy: FoldPolicy) -> Option<i64> {
 }
 
 fn static_expression_contents(
-    evaluation: &crate::tcl_expr_eval::FoldEvaluation,
+    evaluation: &tcl_values::expr::FoldEvaluation,
     environment: &StaticEnv,
     config: Option<tcl_lexer::LexerConfig>,
 ) -> Option<StaticValue> {
-    use crate::tcl_expr_eval::NativeExpressionResultDependency as Dependency;
+    use tcl_values::expr::NativeExpressionResultDependency as Dependency;
     match &evaluation.result_dependency {
         Some(Dependency::StringResult { value }) => {
             Some(StaticValue::String(value.bytes.as_str().into()))

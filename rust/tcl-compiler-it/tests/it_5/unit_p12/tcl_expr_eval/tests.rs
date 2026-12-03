@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::tcl_expr_eval::*;
+use tcl_values::expr::*;
 
 #[test]
 fn string_ordering_uses_selected_native_units_and_jim_equality_uses_bytes() {

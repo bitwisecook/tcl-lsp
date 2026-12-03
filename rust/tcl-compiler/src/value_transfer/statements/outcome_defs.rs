@@ -26,7 +26,6 @@ use super::super::{
     DefAnswer, ExistenceStep, LatticeDriver, PathCompletion, completes_normally, element_place,
     fact_to_lattice, place_named, widened,
 };
-use crate::analyses::{LatticeValue, MAX_CONSTSET_SIZE};
 use crate::sccp::{DefValues, RaisedDefs};
 use crate::ssa::ValueKey;
 use tcl_registry::value_transfer::{
@@ -34,6 +33,7 @@ use tcl_registry::value_transfer::{
     FactDomain, InvocationOutcome, LiftedAnswer, OperandId, PlaceRef, StoreOutcome, TargetId,
     TransferAnswer, evaluate_lifted, validate_outcome,
 };
+use tcl_values::lattice::{LatticeValue, MAX_CONSTSET_SIZE};
 
 impl LatticeDriver<'_> {
     /// The lattice values a resolved invocation leaves in `defs`, the

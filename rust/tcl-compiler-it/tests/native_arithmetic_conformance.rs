@@ -19,15 +19,15 @@
 //! Expression folds compared with independent native interpreters.
 
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::tcl_expr_eval::{
-    Env, EnvValue, FoldPolicy, TclValue, analyse_tcl_expr_with_resolved_math_bindings,
-    eval_tcl_expr_with_policy, format_tcl_value,
-};
 use tcl_core_types::DiagCode;
 use tcl_dialect::{DialectProfile, TclVersion};
 use tcl_native_model::InvocationDialect;
 use tcl_test_support::expressions::MEMBERSHIP_PRECEDENCE_CASES;
 use tcl_test_support::{available_tclshs, locate_jimsh, require_jimsh, run_script};
+use tcl_values::expr::{
+    Env, EnvValue, FoldPolicy, TclValue, analyse_tcl_expr_with_resolved_math_bindings,
+    eval_tcl_expr_with_policy, format_tcl_value,
+};
 
 // Boolean boundaries test the numeric result without relying on Tcl 8.4's
 // build-dependent signed-minimum formatter. Successful folds must preserve
@@ -131,14 +131,9 @@ fn membership_precedence_folds_match_c_tcl() {
         for &(expression, want, _) in MEMBERSHIP_PRECEDENCE_CASES {
             let node = tcl_syntax::expr::parser::parse_expr_for_profile(expression, Some(profile));
             // The original variable reads may retain runtime conversion effects.
-            let folded = analyse_tcl_expr_with_resolved_math_bindings(
-                &node,
-                &env,
-                policy,
-                &|_, _| None,
-                None,
-            )
-            .map(|evaluation| format_tcl_value(&evaluation.value));
+            let folded =
+                analyse_tcl_expr_with_resolved_math_bindings(&node, &env, policy, &|_, _| None)
+                    .map(|evaluation| format_tcl_value(&evaluation.value));
             let expected = (version != TclVersion::V8_4).then_some(want);
             assert_eq!(folded.as_deref(), expected, "{version:?}: {expression}");
         }

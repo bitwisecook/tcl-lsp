@@ -40,6 +40,7 @@ tcl-core-types = { path = "../tcl-core-types" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-names = { path = "../tcl-names" }
+tcl-values = { path = "../tcl-values" }
 tcl-native-model = { path = "../tcl-native-model" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }
 tcl-source = { path = "../tcl-source" }

@@ -40,13 +40,13 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 use tcl_registry::TclType;
 
-use crate::analyses::LatticeValue;
 use crate::cfg::{BlockId, Function as CfgFunction};
 use crate::ir::Statement;
 use crate::naming::element_var_name;
 use crate::sccp::cfg_order;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::types::{TypeKind, TypeLattice};
+use tcl_values::lattice::LatticeValue;
 
 use super::hints::{
     ShimmerExpectation, invocation_shimmer_expectation, is_free_first_conversion,

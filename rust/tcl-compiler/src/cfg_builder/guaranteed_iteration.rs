@@ -21,7 +21,7 @@
 use super::CfgBuilder;
 use super::flow_facts::structural_write_roots;
 use crate::ir::{Script, Statement};
-use crate::tcl_expr_eval::{Env, EnvValue, FoldPolicy, TclValue, eval_tcl_expr_with_policy};
+use tcl_values::expr::{Env, EnvValue, FoldPolicy, TclValue, eval_tcl_expr_with_policy};
 
 // Guaranteed-iteration loops
 //
@@ -45,7 +45,7 @@ fn list_literal_nonempty(text: &str, rules: tcl_syntax::word_rules::WordValueRul
     if text.is_empty() || text.contains('$') || text.contains('[') {
         return false;
     }
-    !crate::tcl_expr_eval::split_tcl_list(text, rules).is_empty()
+    !tcl_values::expr::split_tcl_list(text, rules).is_empty()
 }
 
 /// True when a `foreach`/`lmap` provably iterates ≥1 time.
@@ -78,7 +78,7 @@ pub(crate) fn foreach_never_runs(
         && iterators.iter().all(|it| {
             !it.list_arg.contains('$')
                 && !it.list_arg.contains('[')
-                && crate::tcl_expr_eval::split_tcl_list(&it.list_arg, rules).is_empty()
+                && tcl_values::expr::split_tcl_list(&it.list_arg, rules).is_empty()
         })
 }
 

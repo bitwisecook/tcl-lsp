@@ -20,9 +20,8 @@
 
 use crate::expr_ast::ExprNode;
 use crate::math_function_binding::ExpressionMathBindings;
-use crate::tcl_expr_eval::{
-    Env, FoldPolicy, NativeOperandProofs, analyse_tcl_expr_with_resolved_math_bindings,
-};
+use crate::native_numeric::SourceOperandProofs;
+use tcl_values::expr::{Env, FoldPolicy, analyse_tcl_expr_with_retained_operands};
 
 /// Why mathematical simplification cannot establish executable equivalence.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -83,10 +82,10 @@ pub fn expression_result_protocol_equivalence(
 /// recipes keep theirs too.
 pub fn contents_only_result_equivalence(
     original: &tcl_registry::runtime_expr_validation::PreparedExpressionWitness,
-    value: &crate::tcl_expr_eval::TclValue,
+    value: &tcl_values::expr::TclValue,
 ) -> Result<(), ExpressionRewriteDecline> {
-    use crate::tcl_expr_eval::TclValue;
     use tcl_registry::runtime_expr_validation::NativeExpressionResultRecipe as Recipe;
+    use tcl_values::expr::TclValue;
     match expression_result_protocol_equivalence(original, None) {
         Err(ExpressionRewriteDecline::NativeResultAllocation)
             if original.numeric_result_recipe() == Recipe::NumericOperation
@@ -109,12 +108,14 @@ pub fn expression_rewrite_equivalence(
     environment: &Env,
     policy: FoldPolicy,
     bindings: Option<ExpressionMathBindings<'_>>,
-    operands: Option<&NativeOperandProofs>,
+    operands: Option<&SourceOperandProofs>,
 ) -> Result<(), ExpressionRewriteDecline> {
     use ExpressionRewriteDecline as Decline;
     use tcl_registry::runtime_expr_validation::{
         ExpressionPreparationProof, prepare_expression_witness,
     };
+    let no_operands = SourceOperandProofs::new();
+    let operands = operands.unwrap_or(&no_operands);
     let context = policy
         .preparation_context()
         .ok_or(Decline::PreparationUnknown)?;
@@ -123,7 +124,7 @@ pub fn expression_rewrite_equivalence(
         return Err(Decline::PreparationUnknown);
     }
     let original = preparation.map_or(original, |preparation| preparation.witness.tree());
-    let before = analyse_tcl_expr_with_resolved_math_bindings(
+    let before = analyse_tcl_expr_with_retained_operands(
         original,
         environment,
         policy,
@@ -162,7 +163,7 @@ pub fn expression_rewrite_equivalence(
     }
     // Rendered proposed text has no original implicit-call site mapping. It
     // cannot inherit the original tree's function proof by coincident offsets.
-    let after = analyse_tcl_expr_with_resolved_math_bindings(
+    let after = analyse_tcl_expr_with_retained_operands(
         proposed.tree(),
         environment,
         policy,
@@ -345,7 +346,7 @@ fn numeric_result_operation(tree: &ExprNode) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tcl_expr_eval::{EnvValue, TclValue};
+    use tcl_values::expr::{EnvValue, TclValue};
 
     #[test]
     fn original_object_conversions_survive_constant_and_strength_rewrites() {

@@ -27,9 +27,10 @@
 
 use std::collections::BTreeSet;
 
-use super::cells::{CellPlace, CellStorage};
+use super::cells::CellStorage;
 use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use crate::var_escape::ProcEscapeSummary;
+use tcl_values::references::CellPlace;
 
 /// Why a trace barrier was removed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

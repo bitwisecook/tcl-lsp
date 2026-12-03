@@ -483,7 +483,7 @@ fn prepared_length_subtraction(
     let prepared = crate::math_function_binding::ExpressionMathBindings::new(script, None)
         .at_invocation(expression.words().first()?.source().span.start())?;
     let context =
-        crate::tcl_expr_eval::FoldPolicy::for_retained_entry(registry, Some(dialect), &config)
+        tcl_values::expr::FoldPolicy::for_retained_entry(registry, Some(dialect), &config)
             .preparation_context()?;
     let preparation = prepared.preparation_for_context(&context)?;
     if preparation.source.origin != script.executed_source.as_ref()?.origin {

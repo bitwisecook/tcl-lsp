@@ -166,7 +166,7 @@ fn scalar_constant_source_substitution_keeps_exact_literal_names_and_array_refus
                 source,
                 &constants,
                 tcl_dialect::DialectProfile::find(dialect),
-                &crate::tcl_expr_eval::NativeOperandProofs::new(),
+                &crate::native_numeric::SourceOperandProofs::new(),
             );
             assert!(!execution.changed);
             assert_eq!(

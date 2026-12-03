@@ -33,13 +33,13 @@ use super::{
     BranchFold, ExpressionEvaluationPoint, MathDependencies, MathFoldContext, SolverPurpose,
     StatementInputs, StoreInputs, TerminatorInputs,
 };
-use crate::analyses::LatticeValue;
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::ir::Statement;
 use crate::math_function_binding::ExpressionMathBindings;
 use crate::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use std::collections::{HashMap, HashSet};
 use tcl_registry::facts::FactView;
+use tcl_values::lattice::LatticeValue;
 
 fn observed_store_keys(
     ssa: &SsaFunction,

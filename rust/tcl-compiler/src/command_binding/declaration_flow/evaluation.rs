@@ -413,8 +413,8 @@ impl Builder<'_> {
     ) -> Vec<Option<State>> {
         let mut states = vec![None; self.nodes.len()];
         states[entry] = Some(self.initial_state());
-        let policy = crate::tcl_expr_eval::FoldPolicy::from_octal(None)
-            .with_invocation_dialect(self.dialect);
+        let policy =
+            tcl_values::expr::FoldPolicy::from_octal(None).with_invocation_dialect(self.dialect);
         let mut queue = VecDeque::from([entry]);
         while let Some(id) = queue.pop_front() {
             let node = &self.nodes[id];
@@ -445,7 +445,7 @@ impl Builder<'_> {
     fn transfer_declared_state(
         node: &Node,
         state: &mut State,
-        policy: crate::tcl_expr_eval::FoldPolicy,
+        policy: tcl_values::expr::FoldPolicy,
     ) {
         let previous = state.literals.clone();
         state.unknown_writers |= node.availability.unavailable_declared_prefix;
@@ -501,13 +501,13 @@ impl Builder<'_> {
         }
         for (name, amount) in &node.increments {
             let value = previous.get(name).and_then(|value| {
-                let crate::tcl_expr_eval::TclValue::Int(old) =
-                    crate::tcl_expr_eval::parse_integer_operand_with_policy(value, policy)?
+                let tcl_values::expr::TclValue::Int(old) =
+                    tcl_values::expr::parse_integer_operand_with_policy(value, policy)?
                 else {
                     return None;
                 };
-                let crate::tcl_expr_eval::TclValue::Int(amount) =
-                    crate::tcl_expr_eval::parse_integer_operand_with_policy(amount, policy)?
+                let tcl_values::expr::TclValue::Int(amount) =
+                    tcl_values::expr::parse_integer_operand_with_policy(amount, policy)?
                 else {
                     return None;
                 };
@@ -535,7 +535,7 @@ impl Builder<'_> {
     pub(super) fn declared_successors(
         node: &Node,
         state: &State,
-        policy: crate::tcl_expr_eval::FoldPolicy,
+        policy: tcl_values::expr::FoldPolicy,
         assumes_accumulator_iterations: bool,
     ) -> Vec<usize> {
         if let Some(condition) = &node.condition {
@@ -545,16 +545,12 @@ impl Builder<'_> {
                 .map(|(name, value)| {
                     (
                         name.clone(),
-                        crate::tcl_expr_eval::EnvValue::text(value.as_str()),
+                        tcl_values::expr::EnvValue::text(value.as_str()),
                     )
                 })
                 .collect();
-            match crate::tcl_expr_eval::eval_tcl_expr_with_policy(
-                &condition.expression,
-                &env,
-                policy,
-            )
-            .map(|value| value.is_truthy())
+            match tcl_values::expr::eval_tcl_expr_with_policy(&condition.expression, &env, policy)
+                .map(|value| value.is_truthy())
             {
                 Some(true) => vec![condition.yes],
                 Some(false) => vec![condition.no],

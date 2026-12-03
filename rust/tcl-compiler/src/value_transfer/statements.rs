@@ -26,7 +26,6 @@ use super::{
     ArgWord, CatchEndRecord, DefAnswer, ExistenceStep, Lattice, LatticeDriver, LatticeInputs,
     named_defs, widened,
 };
-use crate::analyses::{ConstValue, LatticeValue};
 use crate::codegen_helpers::split_list_values;
 use crate::expr_ast::ExprNode;
 use crate::ir::{CommandTokens, Statement};
@@ -43,6 +42,7 @@ use tcl_registry::value_transfer::{
     LiftedAnswer, PlanAnswer,
 };
 use tcl_registry::{InvocationWord, ResolvedInvocation};
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 mod embedded;
 mod outcome_defs;

@@ -30,7 +30,7 @@ use tcl_registry::value_transfer::NumericValue;
 /// A reached callee write withdraws the old value at later reads without
 /// poisoning the value that existed before the call.
 fn assert_callee_global_write_is_positioned(name: &str) {
-    use tcl_compiler::analyses::{ConstValue, LatticeValue};
+    use tcl_values::lattice::{ConstValue, LatticeValue};
     let src = format!(
         "set {name} 4\nset before ${name}\nproc helper {{}} {{global {name}; set {name} 17}}\nhelper\nset after ${name}\nif {{${name} == 4}} {{set stale BAD}}\n"
     );
@@ -101,9 +101,10 @@ fn top_level_var_untouched_by_any_callee_still_folds() {
         .ssa
         .var_symbol("safe_const")
         .expect("top-level `safe_const` should be interned");
-    let has_const = cu.top_level.sccp.values.iter().any(|((s, _), lv)| {
-        *s == sym && matches!(lv, tcl_compiler::analyses::LatticeValue::Const(_))
-    });
+    let has_const =
+        cu.top_level.sccp.values.iter().any(|((s, _), lv)| {
+            *s == sym && matches!(lv, tcl_values::lattice::LatticeValue::Const(_))
+        });
     assert!(has_const, "expected `safe_const` to still fold to a Const");
 }
 

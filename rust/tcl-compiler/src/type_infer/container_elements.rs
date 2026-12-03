@@ -22,12 +22,12 @@ use tcl_registry::value_transfer::NumericValue;
 
 use super::WordTypingCtx;
 use super::word_types::value_word_type;
-use crate::analyses::{ConstValue, LatticeValue};
 use crate::shimmer::hints::is_pure_intrep;
 use crate::types::{
     Elements, MAX_EXACT_ELEMENTS, TypeLattice, TypeShape, join_elements, shape_join,
 };
 use tcl_registry::{ReturnElements, TclType, VarElementsEffect};
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 /// The shape a builder argument *word* contributes as a container element,
 /// or `None` when no shape claim is defensible for downstream checks.

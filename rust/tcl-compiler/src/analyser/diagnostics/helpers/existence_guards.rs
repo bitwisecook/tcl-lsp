@@ -131,10 +131,10 @@ pub(in super::super) fn original_condition_read_is_guarded(
     };
     let tokens =
         crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, usize::MAX).source_tokens();
-    let reading = crate::tcl_expr_eval::ConditionReading {
+    let reading = crate::condition_facts::ConditionReading {
         registry,
         config: fu.source_lexer_config(),
-        policy: crate::tcl_expr_eval::FoldPolicy::from_registry(registry),
+        policy: tcl_values::expr::FoldPolicy::from_registry(registry),
         trusted: &|_| false,
         existence: crate::existence_query::QueryReading::for_cfg(
             &fu.cfg,
@@ -145,7 +145,7 @@ pub(in super::super) fn original_condition_read_is_guarded(
         )
         .for_diagnostics(),
     };
-    crate::tcl_expr_eval::condition_read_guards(condition, *base, reading)
+    crate::condition_facts::condition_read_guards(condition, *base, reading)
         .iter()
         .any(|(read, guarded)| fu.abs_span(*read) == span && guarded == cell)
 }

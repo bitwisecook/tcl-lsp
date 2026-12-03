@@ -244,7 +244,7 @@ pub fn find_setter_constraint_warnings_for_module_function<S: std::hash::BuildHa
                         .read_occurrence_reference(read_source, spelling)
                         .and_then(|key| values.values().get(&key))
                         .and_then(|value| match value {
-                            crate::analyses::LatticeValue::Const(value) => {
+                            tcl_values::lattice::LatticeValue::Const(value) => {
                                 crate::value_transfer::const_text(value)
                             }
                             _ => None,

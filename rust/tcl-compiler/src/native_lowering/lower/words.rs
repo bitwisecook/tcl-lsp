@@ -19,7 +19,6 @@
 //! Lowering one word to a boxed value: which words are lowerable, variable reads and command substitutions.
 
 use super::super::NativeLoweringDecline;
-use super::super::cells::{CellPlace, VariableWordDecline, variable_word_place};
 use super::super::ir::{NativeOp, NativeType, NativeValueId};
 use super::super::representation::Representation;
 use super::{Lowerer, MAX_WORD_DEPTH};
@@ -33,6 +32,7 @@ use tcl_registry::hooks::LoweringHookId;
 use tcl_source::words::SourceSite;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
+use tcl_values::references::{CellPlace, VariableWordDecline, variable_word_place};
 
 impl Lowerer<'_> {
     // Words.

@@ -22,7 +22,7 @@ use super::*;
 
 fn seeded_parameter_result(source: &str) -> tcl_compiler::sccp::SccpResult {
     use std::collections::{BTreeSet, HashMap};
-    use tcl_compiler::analyses::{ConstValue, LatticeValue};
+    use tcl_values::lattice::{ConstValue, LatticeValue};
     let registry = reg();
     let cu = CompilationUnit::build_for(source, registry.facts(), false);
     let fu = cu.fixture_function("::p").expect("procedure");
@@ -31,7 +31,7 @@ fn seeded_parameter_result(source: &str) -> tcl_compiler::sccp::SccpResult {
         &fu.cfg,
         &fu.ssa,
         Some(&seeds),
-        tcl_compiler::tcl_expr_eval::FoldPolicy::default(),
+        tcl_values::expr::FoldPolicy::default(),
         tcl_compiler::sccp::TraceInputs {
             registry: registry.facts(),
             source_metadata_input: fu.source_metadata_input(),
@@ -95,8 +95,8 @@ fn an_unseen_call_preserves_dead_prior_and_future_definitions() {
             fu.sccp.values.iter().any(|((var, _), value)| {
                 *var == symbol
                     && *value
-                        == tcl_compiler::analyses::LatticeValue::Const(
-                            tcl_compiler::analyses::ConstValue::int(expected),
+                        == tcl_values::lattice::LatticeValue::Const(
+                            tcl_values::lattice::ConstValue::int(expected),
                         )
             }),
             "{name} must retain its constant: {:?}",
@@ -129,13 +129,13 @@ fn registry_handler_widens_array_element_read_by_terminator() {
         for &&(prior, fresh) in &transitions {
             assert_eq!(
                 fu.sccp.values.get(&(symbol, prior)),
-                Some(&tcl_compiler::analyses::LatticeValue::Const(
-                    tcl_compiler::analyses::ConstValue::int(5)
+                Some(&tcl_values::lattice::LatticeValue::Const(
+                    tcl_values::lattice::ConstValue::int(5)
                 ))
             );
             assert_eq!(
                 fu.sccp.values.get(&(symbol, fresh)),
-                Some(&tcl_compiler::analyses::LatticeValue::Overdefined)
+                Some(&tcl_values::lattice::LatticeValue::Overdefined)
             );
         }
         for (id, block) in &fu.cfg.blocks {
@@ -146,7 +146,7 @@ fn registry_handler_widens_array_element_read_by_terminator() {
                 let version = fu.ssa.blocks[id].exit_versions[&symbol];
                 assert_eq!(
                     fu.sccp.values.get(&(symbol, version)),
-                    Some(&tcl_compiler::analyses::LatticeValue::Overdefined)
+                    Some(&tcl_values::lattice::LatticeValue::Overdefined)
                 );
             }
         }
@@ -166,8 +166,8 @@ fn registry_handler_widens_array_element_read_by_terminator() {
         fu.sccp.values.iter().any(|((var, _), value)| {
             *var == symbol
                 && *value
-                    == tcl_compiler::analyses::LatticeValue::Const(
-                        tcl_compiler::analyses::ConstValue::int(5),
+                    == tcl_values::lattice::LatticeValue::Const(
+                        tcl_values::lattice::ConstValue::int(5),
                     )
         }),
         "the safe control must retain element precision"
@@ -233,13 +233,13 @@ fn registry_value_clobber_preserves_branch_before_and_widens_branch_after() {
         let &(prior, fresh) = versions.get(&x).unwrap();
         assert_eq!(
             cu.top_level.sccp.values.get(&(x, prior)),
-            Some(&tcl_compiler::analyses::LatticeValue::Const(
-                tcl_compiler::analyses::ConstValue::int(5)
+            Some(&tcl_values::lattice::LatticeValue::Const(
+                tcl_values::lattice::ConstValue::int(5)
             ))
         );
         assert_eq!(
             cu.top_level.sccp.values.get(&(x, fresh)),
-            Some(&tcl_compiler::analyses::LatticeValue::Overdefined)
+            Some(&tcl_values::lattice::LatticeValue::Overdefined)
         );
     }
 }

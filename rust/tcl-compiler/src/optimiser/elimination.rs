@@ -475,8 +475,8 @@ impl<'a> RaiseProof<'a> {
                     && matches!(
                         self.fu.sccp.values.get(&(sym, def.1)),
                         Some(
-                            crate::analyses::LatticeValue::Const(_)
-                                | crate::analyses::LatticeValue::ConstSet(_)
+                            tcl_values::lattice::LatticeValue::Const(_)
+                                | tcl_values::lattice::LatticeValue::ConstSet(_)
                         )
                     )
             })
@@ -652,7 +652,7 @@ impl<'a> RaiseProof<'a> {
         ver: crate::ssa::Version,
         visiting: &mut HashSet<crate::ssa::ValueKey>,
     ) -> bool {
-        use crate::analyses::{ConstValue, LatticeValue};
+        use tcl_values::lattice::{ConstValue, LatticeValue};
         if !visiting.insert((sym, ver)) {
             return true;
         }

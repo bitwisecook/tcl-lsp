@@ -38,12 +38,12 @@ use tcl_compiler::optimiser::Optimisation; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::analyses::ConstValue;
-use tcl_compiler::analyses::LatticeValue;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_compiler::optimiser::structure_elimination::*;
 use tcl_compiler::ssa::SsaSourceView;
 use tcl_registry::CommandRegistry;
+use tcl_values::lattice::ConstValue;
+use tcl_values::lattice::LatticeValue;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default().project_for_profile(

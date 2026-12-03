@@ -19,7 +19,7 @@
 //! Folding an assigned value word: literals, variable references, reads in value position and pure command substitutions.
 
 use super::*;
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
+use tcl_values::expr::FoldPolicy;
 
 /// `[set x]` in value position reads `x` through the cell-write route;
 /// `[set x 10]` writes storage a value position cannot land

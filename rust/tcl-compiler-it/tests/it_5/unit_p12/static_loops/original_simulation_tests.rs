@@ -31,8 +31,8 @@ fn selected_analysis_policy() -> FoldPolicy {
 }
 use tcl_compiler::Script;
 use tcl_compiler::Statement;
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
 use tcl_lexer::Span;
+use tcl_values::expr::FoldPolicy;
 
 fn sp() -> Span {
     Span::new(0, 0)

@@ -18,12 +18,11 @@
 
 //! What a branch condition proves about places on its true and false edges.
 
-use super::TclValue;
-use super::arithmetic::split_tcl_list;
-use super::fold_ops::{FoldValue, Operand, classify_operand};
-use super::fold_policy::FoldPolicy;
 use crate::expr_ast::{BinOp, ExprNode, UnaryOp};
 use tcl_registry::value_transfer::{DomainFact, ExactValue, Existence, FactDomain, FactView};
+use tcl_values::expr::{
+    ComparisonOperand, FoldPolicy, TclValue, classify_comparison_literal, split_tcl_list,
+};
 
 // Edge refinement: what a branch condition's outcome proves
 
@@ -46,7 +45,7 @@ pub(crate) struct PlaceFact {
 
 impl PlaceFact {
     /// `place` holds exactly `value`.
-    pub(super) fn exact(place: &str, value: &str) -> Self {
+    pub(crate) fn exact(place: &str, value: &str) -> Self {
         Self {
             place: place.to_owned(),
             domain: FactDomain::ExactValue,
@@ -56,7 +55,7 @@ impl PlaceFact {
     }
 
     /// `place` holds `fact` in `domain`.
-    pub(super) fn domain(place: &str, domain: FactDomain, fact: DomainFact) -> Self {
+    pub(crate) fn domain(place: &str, domain: FactDomain, fact: DomainFact) -> Self {
         Self {
             place: place.to_owned(),
             domain,
@@ -66,7 +65,7 @@ impl PlaceFact {
     }
 
     /// `place`'s existence is `fact`.
-    pub(super) fn existence(place: &str, fact: Existence) -> Self {
+    pub(crate) fn existence(place: &str, fact: Existence) -> Self {
         Self::domain(place, FactDomain::Existence, DomainFact::Existence(fact))
     }
 }
@@ -415,15 +414,13 @@ fn turned_round(op: BinOp) -> Option<BinOp> {
 /// comparison reads as a string; a double; a bignum; a leading zero the
 /// target's release leaves open. A bound at the edge of the 64-bit range
 /// saturates, one value wide, rather than wrapping.
-pub(super) fn ordering_facts(
+pub(crate) fn ordering_facts(
     op: BinOp,
     place: &str,
     literal: &str,
     policy: FoldPolicy,
 ) -> EdgeFacts {
-    let numbers = policy.numbers.unwrap_or_default();
-    let Operand::Num(TclValue::Int(bound)) =
-        classify_operand(&FoldValue::text(literal), policy.octal, numbers)
+    let ComparisonOperand::Num(TclValue::Int(bound)) = classify_comparison_literal(literal, policy)
     else {
         return EdgeFacts::default();
     };
@@ -455,11 +452,10 @@ pub(super) fn ordering_facts(
 /// literal whose reading the target's release leaves open proves nothing,
 /// and neither does a NaN, which equals nothing.
 fn equality_facts(place: &str, literal: &str, policy: FoldPolicy) -> Vec<PlaceFact> {
-    let numbers = policy.numbers.unwrap_or_default();
-    match classify_operand(&FoldValue::text(literal), policy.octal, numbers) {
-        Operand::Str => vec![PlaceFact::exact(place, literal)],
-        Operand::Num(TclValue::Float(f)) if f.is_nan() => Vec::new(),
-        Operand::Num(value) => {
+    match classify_comparison_literal(literal, policy) {
+        ComparisonOperand::Str => vec![PlaceFact::exact(place, literal)],
+        ComparisonOperand::Num(TclValue::Float(f)) if f.is_nan() => Vec::new(),
+        ComparisonOperand::Num(value) => {
             let mut facts = vec![PlaceFact::domain(
                 place,
                 FactDomain::Type,
@@ -480,7 +476,7 @@ fn equality_facts(place: &str, literal: &str, policy: FoldPolicy) -> Vec<PlaceFa
             }
             facts
         }
-        Operand::Ambiguous => Vec::new(),
+        ComparisonOperand::Ambiguous => Vec::new(),
     }
 }
 
@@ -498,7 +494,7 @@ fn membership_facts(place: &str, list: &str, policy: FoldPolicy) -> Vec<PlaceFac
     match members.as_slice() {
         [] => Vec::new(),
         [one] => vec![PlaceFact::exact(place, one)],
-        _ if members.len() > crate::analyses::MAX_CONSTSET_SIZE => Vec::new(),
+        _ if members.len() > tcl_values::lattice::MAX_CONSTSET_SIZE => Vec::new(),
         _ => vec![PlaceFact {
             place: place.to_owned(),
             domain: FactDomain::ExactValue,
@@ -623,7 +619,7 @@ fn variable_operand(node: &ExprNode, config: tcl_lexer::LexerConfig) -> Option<S
 }
 
 /// The plain local name a `$x` or `${x}` spelling reads.
-pub(super) fn variable_name(text: &str, config: tcl_lexer::LexerConfig) -> Option<&str> {
+pub(crate) fn variable_name(text: &str, config: tcl_lexer::LexerConfig) -> Option<&str> {
     crate::value_transfer::whole_variable_operand(text, config).filter(|name| {
         !name.is_empty()
             && !tcl_syntax::naming::is_qualified(name.as_bytes())
@@ -645,5 +641,44 @@ fn literal_operand(node: &ExprNode) -> Option<String> {
             (*braced || !text.contains(['$', '[', '\\'])).then(|| text.clone())
         }
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The half-line an ordered comparison with an integer proves, on each
+    /// edge: the false edge reads the operator's inverse (`$x < 5` failing
+    /// puts an integer `x` at 5 or above), and a bound at the 64-bit edge
+    /// saturates, one value wide, rather than wrapping — `$x < MIN` puts `x`
+    /// at `MIN` or below on its true edge, `$x > MAX` at `MAX` or above.
+    #[test]
+    fn an_ordered_comparison_states_the_half_line_on_each_edge() {
+        let range = |facts: &[PlaceFact]| match facts {
+            [
+                PlaceFact {
+                    fact: FactView::Domain(DomainFact::Range { lo, hi }),
+                    ..
+                },
+            ] => Some((*lo, *hi)),
+            _ => None,
+        };
+        let policy = FoldPolicy::default();
+        let five = ordering_facts(BinOp::Lt, "x", "5", policy);
+        assert_eq!(range(&five.on_true), Some((None, Some(4))));
+        assert_eq!(range(&five.on_false), Some((Some(5), None)));
+        let at_most = ordering_facts(BinOp::Le, "x", "5", policy);
+        assert_eq!(range(&at_most.on_false), Some((Some(6), None)));
+        let min = ordering_facts(BinOp::Lt, "x", &i64::MIN.to_string(), policy);
+        assert_eq!(range(&min.on_true), Some((None, Some(i64::MIN))));
+        assert_eq!(range(&min.on_false), Some((Some(i64::MIN), None)));
+        let max = ordering_facts(BinOp::Gt, "x", &i64::MAX.to_string(), policy);
+        assert_eq!(range(&max.on_true), Some((Some(i64::MAX), None)));
+        assert_eq!(range(&max.on_false), Some((None, Some(i64::MAX))));
+        for word in ["true", "false", "2.5", "abc", "18446744073709551616"] {
+            let none = ordering_facts(BinOp::Lt, "x", word, policy);
+            assert_eq!(none, EdgeFacts::default(), "{word}");
+        }
     }
 }

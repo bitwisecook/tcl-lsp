@@ -23,7 +23,6 @@ use super::semantic_calls::{
     SemanticCallArgument, SemanticCallDecision, semantic_operation_binding_is_trusted,
 };
 use super::{CommonAotEnvironment, DirectCallSiteId, ProcedureIdentity, SsaValueIdentity};
-use crate::analyses::LatticeValue;
 use crate::cfg::{Block, BlockId};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ir::Statement;
@@ -31,6 +30,7 @@ use crate::ssa::{SsaBlock, SsaStatement};
 use std::collections::{BTreeMap, HashSet};
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::{SemanticOperationId, Traits};
+use tcl_values::lattice::LatticeValue;
 
 /// Stable identity of one top-level CFG statement.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]

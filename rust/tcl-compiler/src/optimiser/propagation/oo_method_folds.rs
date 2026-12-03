@@ -27,8 +27,8 @@ use super::return_folds::original_return_value_replacement;
 use super::{render_propagation_word, sccp_constants_from};
 use crate::compilation_unit::CompilationUnit;
 use crate::ir::{CommandTokens, Script, Statement};
-use crate::tcl_expr_eval::FoldPolicy;
 use tcl_core_types::DiagCode;
+use tcl_values::expr::FoldPolicy;
 
 /// Original declaring-class report, separate from method display metadata.
 #[derive(Debug, Clone)]

@@ -61,10 +61,10 @@ use crate::body_identity;
 use body_identity::fixture_id;
 
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyses::{ConstValue, LatticeKind, LatticeValue};
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_compiler::types::{TclType, TypeKind};
 use tcl_registry::model::ingress::static_context_for;
+use tcl_values::lattice::{ConstValue, LatticeKind, LatticeValue};
 
 /// Default dialect for reproducers that are not dialect-sensitive.
 const D: &str = "tcl8.6";
@@ -345,7 +345,7 @@ if {$total > 5} {
         // The value formatter `format_tcl_value` must render NaN so it cannot be
         // spliced back as a substitutable numeric literal (42 → "42"; 1 → "1";
         // 0 → "0"; NaN → not a finite numeric literal).
-        use tcl_compiler::{TclValue, format_tcl_value};
+        use tcl_values::expr::{TclValue, format_tcl_value};
         crate::install_surfaces();
         // Non-NaN values format to their Tcl text. (Tcl booleans are Int(0/1).)
         assert_eq!(format_tcl_value(&TclValue::Int(42)), "42");

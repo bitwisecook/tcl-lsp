@@ -30,6 +30,7 @@ authors.workspace = true
 [dependencies]
 tcl-source = { path = "../tcl-source" }
 tcl-names = { path = "../tcl-names" }
+tcl-values = { path = "../tcl-values" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-syntax = { path = "../tcl-syntax" }
 tcl-dialect = { path = "../tcl-dialect" }

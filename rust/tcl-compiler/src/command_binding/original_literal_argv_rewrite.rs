@@ -594,8 +594,7 @@ fn finite_editor_operator_trees(
     else {
         return None;
     };
-    let policy =
-        crate::tcl_expr_eval::FoldPolicy::for_retained_entry(registry, Some(dialect), &config);
+    let policy = tcl_values::expr::FoldPolicy::for_retained_entry(registry, Some(dialect), &config);
     if policy.preparation_context().is_none_or(|context| {
         context.native_syntax != parser.native_syntax
             || context.lexer_grammar != parser.lexer_grammar
@@ -1212,7 +1211,7 @@ fn checked_finite_literal_expression(
         return brace_refusal(tokens, "native-evaluation-dialect");
     }
     let normal_policy =
-        crate::tcl_expr_eval::FoldPolicy::for_retained_entry(registry, Some(actual), &config);
+        tcl_values::expr::FoldPolicy::for_retained_entry(registry, Some(actual), &config);
     if normal_policy.preparation_context().is_none_or(|context| {
         context.native_syntax != parser.native_syntax
             || context.lexer_grammar != parser.lexer_grammar
@@ -1271,7 +1270,7 @@ fn isolated_root_source(
 // fallback value/engine is introduced for unavailable native units.
 fn finite_native_literal_result(
     tree: &ExprNode<Vec<u8>>,
-    policy: crate::tcl_expr_eval::FoldPolicy,
+    policy: tcl_values::expr::FoldPolicy,
 ) -> bool {
     let mut exact = true;
     let text = tree.clone().map_text(|bytes| {
@@ -1285,17 +1284,16 @@ fn finite_native_literal_result(
     if !exact || policy.invocation_dialect.is_none() {
         return false;
     }
-    let Some(evaluation) = crate::tcl_expr_eval::analyse_tcl_expr_with_resolved_math_bindings(
+    let Some(evaluation) = tcl_values::expr::analyse_tcl_expr_with_resolved_math_bindings(
         &text,
-        &crate::tcl_expr_eval::Env::new(),
+        &tcl_values::expr::Env::new(),
         policy,
         &|_, _| None,
-        None,
     ) else {
         return false;
     };
     evaluation.native_value_effects_are_proved()
-        && !matches!(evaluation.value,crate::tcl_expr_eval::TclValue::Float(value) if !value.is_finite())
+        && !matches!(evaluation.value,tcl_values::expr::TclValue::Float(value) if !value.is_finite())
 }
 
 fn brace_refusal<T>(tokens: &CommandTokens, stage: &str) -> Option<T> {

@@ -198,13 +198,13 @@ impl<'a> FunctionLattice<'a> {
         if !unit.sccp.materialises(key) {
             return None;
         }
-        let crate::analyses::LatticeValue::Const(value) = unit.sccp.values.get(&key)? else {
+        let tcl_values::lattice::LatticeValue::Const(value) = unit.sccp.values.get(&key)? else {
             return None;
         };
         super::helpers::literals::format_constant_with_policy(
             value,
-            crate::tcl_expr_eval::FoldPolicy::for_profile(
-                crate::tcl_expr_eval::leading_zero_is_octal(
+            tcl_values::expr::FoldPolicy::for_profile(
+                tcl_values::expr::leading_zero_is_octal(
                     unit.source_metadata_input()?.unit_profile(),
                 ),
                 Some(unit.source_metadata_input()?.unit_profile()),

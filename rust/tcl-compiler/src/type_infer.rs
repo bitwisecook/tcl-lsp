@@ -46,7 +46,6 @@ use std::collections::HashSet;
 use tcl_dialect::NumberSyntax;
 use tcl_registry::TclType;
 
-use crate::analyses::LatticeValue;
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::expr_ast::ExprNode;
 use crate::ir::Statement;
@@ -56,6 +55,7 @@ use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::types::TypeShape;
 use crate::types::{TypeKind, TypeLattice, type_join};
 use tcl_names::variable::VariableCellKey;
+use tcl_values::lattice::LatticeValue;
 
 mod caller_safe_factories;
 mod container_elements;

@@ -296,9 +296,9 @@ impl Analyser {
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
     ) {
-        use crate::analyses::{ConstValue, LatticeValue};
         use std::net::Ipv6Addr;
         use std::str::FromStr;
+        use tcl_values::lattice::{ConstValue, LatticeValue};
 
         let mut seen_offsets: FxHashSet<u32> = FxHashSet::default();
         for (key, lv) in fu.diagnostic_value_facts().values() {

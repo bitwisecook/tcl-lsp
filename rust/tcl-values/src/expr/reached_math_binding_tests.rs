@@ -29,15 +29,12 @@ fn analysis_preserves_jim_selected_operand_result_bytes_and_sharing() {
     let mut value = ExactValue::utf8("003");
     value.representation = RepresentationEvidence::Constructed(tcl_registry::TclType::String);
     let env = Env::from([("x".into(), EnvValue::Str(value.clone()))]);
-    let original = crate::expr_parser::parse_expr("1?$x:0", None);
+    let original = tcl_expr::expr::parser::parse_expr("1?$x:0", None);
     let result =
-        analyse_tcl_expr_with_resolved_math_bindings(&original, &env, policy, &|_, _| None, None)
+        analyse_tcl_expr_with_resolved_math_bindings(&original, &env, policy, &|_, _| None)
             .unwrap();
     assert_eq!(result.value, TclValue::Int(3));
-    assert_eq!(
-        result.coercions,
-        [] as [crate::tcl_expr_eval::NativeCoercionObligation; 0]
-    );
+    assert_eq!(result.coercions, [] as [super::NativeCoercionObligation; 0]);
     assert_eq!(
         result.result_dependency,
         Some(NativeExpressionResultDependency::SelectedOperand {
@@ -72,10 +69,9 @@ fn analysis_retains_values_and_only_reached_coercion_obligations() {
         ("abs($x)", NativeCoercionKind::Number, 4),
         ("$x", NativeCoercionKind::ResultNormalization, 0),
     ] {
-        let original = crate::expr_parser::parse_expr(source, None);
+        let original = tcl_expr::expr::parser::parse_expr(source, None);
         let result =
-            analyse_tcl_expr_with_resolved_math_bindings(&original, &env, policy, &calls, None)
-                .unwrap();
+            analyse_tcl_expr_with_resolved_math_bindings(&original, &env, policy, &calls).unwrap();
         assert_eq!(
             result.coercions,
             vec![NativeCoercionObligation {
@@ -87,16 +83,16 @@ fn analysis_retains_values_and_only_reached_coercion_obligations() {
         );
         assert!(!result.coercions_are_proved());
     }
-    let original = crate::expr_parser::parse_expr("$x+1", None);
+    let original = tcl_expr::expr::parser::parse_expr("$x+1", None);
     assert_eq!(
-        analyse_tcl_expr_with_resolved_math_bindings(&original, &env, policy, &calls, None,)
+        analyse_tcl_expr_with_resolved_math_bindings(&original, &env, policy, &calls,)
             .unwrap()
             .value,
         TclValue::Int(4)
     );
-    let skipped = crate::expr_parser::parse_expr("1?abs(-3):$x+1", None);
+    let skipped = tcl_expr::expr::parser::parse_expr("1?abs(-3):$x+1", None);
     let result =
-        analyse_tcl_expr_with_resolved_math_bindings(&skipped, &env, policy, &calls, None).unwrap();
+        analyse_tcl_expr_with_resolved_math_bindings(&skipped, &env, policy, &calls).unwrap();
     assert_eq!(result.value, TclValue::Int(3));
     assert!(result.coercions_are_proved());
     // Mathematical constants cannot turn the original retained read into a
@@ -112,16 +108,11 @@ fn known_string_bytes_do_not_erase_an_unproved_operand_materialisation() {
     let policy = FoldPolicy::default().with_invocation_dialect(
         tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6),
     );
-    let original = crate::expr_parser::parse_expr("$x eq \"hello\"", None);
+    let original = tcl_expr::expr::parser::parse_expr("$x eq \"hello\"", None);
     let environment = Env::from([("x".into(), EnvValue::text("hello"))]);
-    let analysis = analyse_tcl_expr_with_resolved_math_bindings(
-        &original,
-        &environment,
-        policy,
-        &|_, _| None,
-        None,
-    )
-    .unwrap();
+    let analysis =
+        analyse_tcl_expr_with_resolved_math_bindings(&original, &environment, policy, &|_, _| None)
+            .unwrap();
     assert_eq!(analysis.value, TclValue::Int(1));
     assert_eq!(
         analysis.coercions,
@@ -147,7 +138,7 @@ fn retained_value_constants_do_not_prove_required_native_coercions() {
     );
     let env = Env::from([("x".into(), EnvValue::Number(TclValue::Int(3)))]);
     for source in ["$x", "$x+0", "!!$x", "$x==3", "abs($x)"] {
-        let expression = crate::expr_parser::parse_expr(source, None);
+        let expression = tcl_expr::expr::parser::parse_expr(source, None);
         assert_eq!(
             eval_tcl_expr_with_resolved_math_bindings(&expression, &env, policy, &|function, _| {
                 Some(NativeMathFunctionTarget {
@@ -159,7 +150,7 @@ fn retained_value_constants_do_not_prove_required_native_coercions() {
             "a value constant cannot erase a retained-object conversion: {source}",
         );
     }
-    let lazy = crate::expr_parser::parse_expr("1?abs(-3):$x+0", None);
+    let lazy = tcl_expr::expr::parser::parse_expr("1?abs(-3):$x+0", None);
     assert_eq!(
         eval_tcl_expr_with_resolved_math_bindings(&lazy, &env, policy, &|function, _| {
             Some(NativeMathFunctionTarget {
@@ -173,12 +164,13 @@ fn retained_value_constants_do_not_prove_required_native_coercions() {
 
 #[test]
 fn already_native_object_proof_licenses_only_matching_numeric_reads() {
-    let expression = crate::expr_parser::parse_expr("abs($x)", None);
+    let expression = tcl_expr::expr::parser::parse_expr("abs($x)", None);
     let policy = FoldPolicy::default().with_invocation_dialect(
         tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6),
     );
     let env = Env::from([("x".into(), EnvValue::Number(TclValue::Int(-3)))]);
-    let mut operands = NativeOperandProofs::from([(
+    // A runtime identity carries no source producer evidence.
+    let mut operands = NativeOperandProofs::<()>::from([(
         "x".into(),
         RetainedNativeOperandProof {
             dialect: tcl_native_model::InvocationDialect::for_version(
@@ -215,7 +207,7 @@ fn already_native_object_proof_licenses_only_matching_numeric_reads() {
 
 #[test]
 fn resolved_native_alias_uses_its_terminal_handler_and_frozen_prefix() {
-    let expression = crate::expr_parser::parse_expr("chosen()", None);
+    let expression = tcl_expr::expr::parser::parse_expr("chosen()", None);
     let policy = FoldPolicy::default().with_invocation_dialect(
         tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6),
     );
@@ -241,7 +233,7 @@ fn resolved_native_alias_uses_its_terminal_handler_and_frozen_prefix() {
 
 #[test]
 fn execution_folding_requires_the_reached_native_implementation() {
-    let expression = crate::expr_parser::parse_expr("abs(-3)", None);
+    let expression = tcl_expr::expr::parser::parse_expr("abs(-3)", None);
     let policy = FoldPolicy::default().with_invocation_dialect(
         tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6),
     );
@@ -263,7 +255,7 @@ fn execution_folding_requires_the_reached_native_implementation() {
 
 #[test]
 fn unproved_unreached_function_does_not_suppress_a_valid_lazy_fold() {
-    let expression = crate::expr_parser::parse_expr("1 ? abs(-3) : abs(-7)", None);
+    let expression = tcl_expr::expr::parser::parse_expr("1 ? abs(-3) : abs(-7)", None);
     let reached = std::cell::RefCell::new(Vec::new());
     let folded = eval_tcl_expr_with_math_bindings(
         &expression,

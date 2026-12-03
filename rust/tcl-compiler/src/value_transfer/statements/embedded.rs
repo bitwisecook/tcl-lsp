@@ -25,7 +25,6 @@ use super::super::{
     DefAnswer, ExistenceStep, ExpressionEvaluation, Lattice, LatticeDriver, Ordered, binding_of,
     lattice_of_outcomes, named_defs, place_named, result_of,
 };
-use crate::analyses::LatticeValue;
 use crate::expr_ast::ExprNode;
 use crate::ir::{CommandTokens, Statement};
 use crate::sccp::{DefValues, RaisedDefs};
@@ -35,6 +34,7 @@ use tcl_registry::value_transfer::{
     AnalysisInputs, CommandSemantics, CompletionOutcome, EvalRoute, LiftedAnswer, NestedPolicy,
     OperandId, PlaceRef, StoreOutcome, TargetId,
 };
+use tcl_values::lattice::LatticeValue;
 
 impl LatticeDriver<'_> {
     /// A statement's word effects and the statement whose words they are,

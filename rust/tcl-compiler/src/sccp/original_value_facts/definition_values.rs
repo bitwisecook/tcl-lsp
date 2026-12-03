@@ -27,12 +27,12 @@ use super::super::{
 use super::assignment_folds::{fold_assign_value, lattice_const_text, try_fold_cmd_subst};
 use super::math_expressions::{env_from_uses, fold_math_expression};
 use super::{MathFoldContext, RetainedExpressionFoldInputs, SolverPurpose};
-use crate::analyses::{ConstValue, LatticeValue};
 use crate::codegen_helpers::split_list_values;
 use crate::ir::Statement;
 use crate::ssa::{SsaSourceView, SsaStatement, Symbol, ValueKey};
-use crate::tcl_expr_eval::{Env, FoldPolicy};
 use std::collections::HashMap;
+use tcl_values::expr::{Env, FoldPolicy};
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 #[cfg(test)]
 pub(in super::super) fn evaluate_fixture_def<'a, S: std::hash::BuildHasher>(

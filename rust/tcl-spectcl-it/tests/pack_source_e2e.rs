@@ -40,7 +40,6 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::analyses::LatticeValue;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::optimiser::manager::optimise_raw;
 use tcl_registry::CommandRegistry;
@@ -55,6 +54,7 @@ use tcl_spectcl::discovery::{Origin, PackFile, Tier};
 use tcl_spectcl::hooks;
 use tcl_spectcl::loader::{self, HookSource};
 use tcl_spectcl::pack::PackSet;
+use tcl_values::lattice::LatticeValue;
 
 /// The body shared by the legacy and 2.0 spellings of the live-hook pack.
 /// Keeping one body makes the DSL release the only axis in the end-to-end

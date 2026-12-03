@@ -46,7 +46,7 @@ fn adversarial_fold_regressions() {
 }
 
 use super::*;
-use crate::expr_parser::parse_expr;
+use tcl_expr::expr::parser::parse_expr;
 
 /// tclsh 8.4.20–9.1.0: `ParseBoolean` matches a word untrimmed
 /// (`if {"yes "} {}` is `expected boolean value but got "yes "`); a
@@ -60,77 +60,47 @@ fn an_integer_operand_reads_a_boolean_word_untrimmed() {
     assert_eq!(read(" 7 "), Some(TclValue::Int(7)));
 }
 
+/// An analysis may read a retained object's truth as advice, recording the
+/// boolean conversion it owes; executable folding may not, because the truth
+/// stage belongs to the native object, not to its mathematical value.
 #[test]
 fn original_boolean_value_advice_cannot_attest_a_retained_native_truth_stage() {
     // naming.numeric.original-primitive-boolean-vs-expression-truth
     // docs/design/analysis/name-resolution-proofs/numeric-original-primitive-boolean-vs-expression-truth.md
-    use tcl_syntax::expr::ExprOps;
-    use tcl_syntax::native_boolean_truth::NativeBooleanTruthPurpose as Purpose;
-    let env = Env::new();
-    let mut executable = make_fold_ops(
-        &env,
-        FoldPolicy::default(),
-        None,
-        None,
-        FoldNativeInputs::objects(None),
-        false,
+    let policy = FoldPolicy::default().with_invocation_dialect(
+        tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6),
     );
-    let mut advice = make_fold_ops(
-        &env,
-        FoldPolicy::default(),
-        None,
-        None,
-        FoldNativeInputs::objects(None),
-        true,
-    );
-    let retained = FoldValue::RetainedNativeObject {
-        value: Box::new(FoldValue::int(4_294_967_296)),
-        proof: None,
-        integer_contents: None,
-        reference: "$original".into(),
-        start: Some(0),
-    };
-    assert!(
-        advice
-            .to_bool_for_purpose(&retained, Purpose::LogicalAnd)
-            .unwrap()
-    );
-    assert!(
-        advice
-            .logical_right_truth(&retained, &FoldValue::int(1), true)
-            .unwrap()
-    );
-    assert!(
-        advice
-            .coercions
-            .borrow()
-            .iter()
-            .any(|obligation| obligation.kind == NativeCoercionKind::Boolean)
-    );
-    assert!(
-        executable
-            .to_bool_for_purpose(&retained, Purpose::LogicalAnd)
-            .is_err()
-    );
-    assert!(
-        executable
-            .logical_right_truth(&retained, &FoldValue::int(1), true)
-            .is_err()
-    );
-    assert!(
-        executable
-            .logical_right_truth(&FoldValue::int(1), &retained, true)
-            .is_err()
-    );
-    assert!(
-        executable
-            .to_bool_for_purpose(&FoldValue::int(1), Purpose::ConditionalJump)
-            .unwrap()
-    );
-    assert!(
-        executable
-            .to_bool_for_purpose(&FoldValue::int(1), Purpose::ExpressionApiResult)
-            .is_err()
+    let env = Env::from([(
+        "original".into(),
+        EnvValue::Number(TclValue::Int(4_294_967_296)),
+    )]);
+    let no_calls = |_: &str, _: u32| None;
+    for source in ["$original && 1", "1 && $original", "$original || 0"] {
+        let tree = parse_expr(source, None);
+        let advice =
+            analyse_tcl_expr_with_resolved_math_bindings(&tree, &env, policy, &no_calls).unwrap();
+        assert_eq!(advice.value, TclValue::Int(1), "{source}");
+        assert!(
+            advice
+                .coercions
+                .iter()
+                .any(|obligation| obligation.kind == NativeCoercionKind::Boolean),
+            "{source}"
+        );
+        assert_eq!(
+            eval_tcl_expr_with_resolved_math_bindings(&tree, &env, policy, &no_calls),
+            None,
+            "{source}"
+        );
+    }
+    assert_eq!(
+        eval_tcl_expr_with_resolved_math_bindings(
+            &parse_expr("1 && 1", None),
+            &env,
+            policy,
+            &no_calls
+        ),
+        Some(TclValue::Int(1))
     );
 }
 
@@ -175,52 +145,24 @@ fn evaluate_expr_decodes_a_string_binding() {
     assert_eq!(value("$n + 1"), Some(TclValue::Int(43)));
 }
 
+/// An integral double result converts exactly, `-0.0` reads as 0
+/// (tclsh `int(-0.0)` is 0), and a magnitude past the `i64` range
+/// saturates by sign.
 #[test]
-fn saturating_f64_to_i64_in_range_and_saturates() {
-    // In-range integral floats convert exactly.
-    assert_eq!(saturating_f64_to_i64(0.0), 0);
-    assert_eq!(saturating_f64_to_i64(42.0), 42);
-    assert_eq!(saturating_f64_to_i64(-42.0), -42);
-    // `-0.0` normalises to 0 (tclsh `int(-0.0)` == 0), not "-0".
-    assert_eq!(saturating_f64_to_i64(-0.0), 0);
-    // Out-of-range magnitudes saturate by sign, as an `as i64` cast
-    // does.
-    assert_eq!(saturating_f64_to_i64(1e30), i64::MAX);
-    assert_eq!(saturating_f64_to_i64(-1e30), i64::MIN);
-}
-
-/// The half-line an ordered comparison with an integer proves, on each
-/// edge: the false edge reads the operator's inverse (`$x < 5` failing
-/// puts an integer `x` at 5 or above), and a bound at the 64-bit edge
-/// saturates, one value wide, rather than wrapping — `$x < MIN` puts `x`
-/// at `MIN` or below on its true edge, `$x > MAX` at `MAX` or above.
-#[test]
-fn an_ordered_comparison_states_the_half_line_on_each_edge() {
-    let range = |facts: &[PlaceFact]| match facts {
-        [
-            PlaceFact {
-                fact: FactView::Domain(DomainFact::Range { lo, hi }),
-                ..
-            },
-        ] => Some((*lo, *hi)),
-        _ => None,
+fn an_integral_double_result_converts_exactly_and_saturates() {
+    let integer = |source: &str| {
+        evaluate_expr_with_constants(
+            &parse_expr(source, None),
+            &Env::new(),
+            FoldPolicy::default(),
+        )
     };
-    let policy = FoldPolicy::default();
-    let five = ordering_facts(BinOp::Lt, "x", "5", policy);
-    assert_eq!(range(&five.on_true), Some((None, Some(4))));
-    assert_eq!(range(&five.on_false), Some((Some(5), None)));
-    let at_most = ordering_facts(BinOp::Le, "x", "5", policy);
-    assert_eq!(range(&at_most.on_false), Some((Some(6), None)));
-    let min = ordering_facts(BinOp::Lt, "x", &i64::MIN.to_string(), policy);
-    assert_eq!(range(&min.on_true), Some((None, Some(i64::MIN))));
-    assert_eq!(range(&min.on_false), Some((Some(i64::MIN), None)));
-    let max = ordering_facts(BinOp::Gt, "x", &i64::MAX.to_string(), policy);
-    assert_eq!(range(&max.on_true), Some((Some(i64::MAX), None)));
-    assert_eq!(range(&max.on_false), Some((None, Some(i64::MAX))));
-    for word in ["true", "false", "2.5", "abc", "18446744073709551616"] {
-        let none = ordering_facts(BinOp::Lt, "x", word, policy);
-        assert_eq!(none, EdgeFacts::default(), "{word}");
-    }
+    assert_eq!(integer("0.0"), Some(0));
+    assert_eq!(integer("42.0"), Some(42));
+    assert_eq!(integer("-42.0"), Some(-42));
+    assert_eq!(integer("-0.0"), Some(0));
+    assert_eq!(integer("1e30"), Some(i64::MAX));
+    assert_eq!(integer("-1e30"), Some(i64::MIN));
 }
 
 fn eval_str(expr: &str) -> Option<TclValue> {
@@ -250,7 +192,7 @@ fn eval_release(expr: &str, release: &str) -> Option<TclValue> {
 /// replaces the expression is refused while a variable read leaves a
 /// conversion behind; the value is what these tests are about.
 fn value_over(expr: &ExprNode, env: &Env, policy: FoldPolicy) -> Option<TclValue> {
-    analyse_tcl_expr_with_resolved_math_bindings(expr, env, policy, &|_, _| None, None)
+    analyse_tcl_expr_with_resolved_math_bindings(expr, env, policy, &|_, _| None)
         .map(|evaluation| evaluation.value)
 }
 

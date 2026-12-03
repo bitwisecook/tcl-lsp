@@ -23,17 +23,17 @@ use super::existence::linked_elsewhere;
 use super::frame_clobbers::place_base;
 use super::statements::held_value;
 use super::{ExistenceRun, is_externally_mutable};
-use crate::analyses::{ConstValue, LatticeValue};
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::expr_ast::ExprNode;
 use crate::ir::Statement;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
-use crate::tcl_expr_eval::FoldPolicy;
 use crate::value_transfer::LatticeDriver;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use tcl_registry::value_transfer::{
     BindingKind, DependencyEvidence, DomainFact, ExactValue, Existence, FactDomain, FactView,
 };
+use tcl_values::expr::FoldPolicy;
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 /// The fact a refinement to `fact` leaves at a place that holds `current`:
 /// `fact` where it narrows the place — a may-bound place to anything, a
@@ -51,12 +51,12 @@ pub(in super::super) const fn narrowed(current: Existence, fact: Existence) -> E
 }
 
 /// One branch edge's fact about one place, from its condition's
-/// `Selection` transfer ([`crate::tcl_expr_eval::condition_edge_facts`]).
+/// `Selection` transfer ([`crate::condition_facts::condition_edge_facts`]).
 pub(in super::super) struct BranchFact {
     /// The branch block and the block the edge enters.
     pub(in super::super) edge: (BlockId, BlockId),
     /// What the edge proves.
-    pub(in super::super) fact: crate::tcl_expr_eval::PlaceFact,
+    pub(in super::super) fact: crate::condition_facts::PlaceFact,
 }
 
 /// What every branch edge of the function proves: the true and the false
@@ -98,8 +98,8 @@ pub(super) fn branch_facts(
             .then(|| stored_existence_predicate(condition, block_id, &block.statements, readings))
             .flatten();
         let facts = match stored {
-            Some((expr, reading)) => crate::tcl_expr_eval::condition_edge_facts(expr, reading),
-            None => crate::tcl_expr_eval::condition_edge_facts(
+            Some((expr, reading)) => crate::condition_facts::condition_edge_facts(expr, reading),
+            None => crate::condition_facts::condition_edge_facts(
                 condition,
                 readings.at(block_id, usize::MAX, *condition_base),
             ),
@@ -142,8 +142,8 @@ impl<'a> Readings<'a> {
         block: BlockId,
         statement: usize,
         base: Option<u32>,
-    ) -> crate::tcl_expr_eval::ConditionReading<'a> {
-        crate::tcl_expr_eval::ConditionReading {
+    ) -> crate::condition_facts::ConditionReading<'a> {
+        crate::condition_facts::ConditionReading {
             registry: self.registry,
             config: self.config,
             policy: self.policy,
@@ -161,7 +161,7 @@ impl<'a> Readings<'a> {
 
 fn local_existence_test(
     node: &ExprNode,
-    reading: crate::tcl_expr_eval::ConditionReading<'_>,
+    reading: crate::condition_facts::ConditionReading<'_>,
 ) -> Option<String> {
     if !matches!(node, ExprNode::Command { .. }) {
         return None;
@@ -185,7 +185,7 @@ fn stored_existence_predicate<'s, 'a>(
     block: BlockId,
     statements: &'s [Statement],
     readings: Readings<'a>,
-) -> Option<(&'s ExprNode, crate::tcl_expr_eval::ConditionReading<'a>)> {
+) -> Option<(&'s ExprNode, crate::condition_facts::ConditionReading<'a>)> {
     let ExprNode::Var { name, .. } = condition else {
         return None;
     };
@@ -236,7 +236,7 @@ fn last_remaining_existence_test(
     predecessors: &HashMap<BlockId, HashSet<BlockId>>,
     block_id: BlockId,
     readings: Readings<'_>,
-) -> Option<(BlockId, crate::tcl_expr_eval::PlaceFact)> {
+) -> Option<(BlockId, crate::condition_facts::PlaceFact)> {
     let branch = |id: BlockId| {
         let block = cfg.blocks.get(&id)?;
         if !block.statements.iter().all(|stmt| {
@@ -304,7 +304,7 @@ fn last_remaining_existence_test(
                     }
                 }
             }
-            return crate::tcl_expr_eval::condition_edge_facts(test, test_reading)
+            return crate::condition_facts::condition_edge_facts(test, test_reading)
                 .on_true
                 .into_iter()
                 .next()

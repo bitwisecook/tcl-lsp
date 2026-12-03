@@ -20,10 +20,10 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use super::support::*;
-use tcl_compiler::analyses::LatticeValue;
 use tcl_compiler::compilation_unit::*;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_registry::CommandRegistry;
+use tcl_values::lattice::LatticeValue;
 
 /// FN regression: a call from inside a `TclOO` method body to an
 /// ordinary user proc is a real caller with a differing argument,
@@ -670,8 +670,8 @@ fn caller_contents_do_not_license_erasing_retained_parameter_coercions() {
     let symbol = function.ssa.var_symbol("n").expect("retained formal slot");
     assert_eq!(
         function.semantic_values().unwrap().contents((symbol, 0)),
-        Some(&tcl_compiler::analyses::LatticeValue::Const(
-            tcl_compiler::analyses::ConstValue::String("007".into())
+        Some(&tcl_values::lattice::LatticeValue::Const(
+            tcl_values::lattice::ConstValue::String("007".into())
         ))
     );
 }

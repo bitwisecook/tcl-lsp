@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/interprocedural/transfer/source_context/native.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyses::ConstValue;
-use tcl_compiler::analyses::LatticeValue;
 use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_values::lattice::ConstValue;
+use tcl_values::lattice::LatticeValue;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use

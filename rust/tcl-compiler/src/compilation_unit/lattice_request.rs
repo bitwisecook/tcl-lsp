@@ -223,8 +223,8 @@ pub type ProcLatticeCache<'a> = dyn FnMut(&LatticeRequest<'_>) -> FunctionUnit +
 #[must_use]
 pub fn decode_param_constants(
     encoded: &[(String, u32, String)],
-) -> Option<HashMap<(String, crate::ssa::Version), crate::analyses::LatticeValue>> {
-    use crate::analyses::{ConstValue, LatticeValue};
+) -> Option<HashMap<(String, crate::ssa::Version), tcl_values::lattice::LatticeValue>> {
+    use tcl_values::lattice::{ConstValue, LatticeValue};
     if encoded.is_empty() {
         return None;
     }

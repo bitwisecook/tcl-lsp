@@ -92,8 +92,8 @@ fn classify_return_expr(
     }
     if let ExprNode::Var { text, .. } = node
         && let Some(config) = config
-        && let Ok(crate::native_lowering::cells::CellPlace::Named { name }) =
-            crate::native_lowering::cells::variable_reference_place(text, config)
+        && let Ok(tcl_values::references::CellPlace::Named { name }) =
+            tcl_values::references::variable_reference_place(text, config)
         && params.contains(&name)
     {
         return ReturnKind::Passthrough(name);

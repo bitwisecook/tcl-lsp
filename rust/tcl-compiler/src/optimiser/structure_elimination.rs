@@ -56,17 +56,17 @@
 use std::collections::HashMap;
 use tcl_core_types::DiagCode;
 
-use crate::analyses::{ConstValue, LatticeValue};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::expr_ast::ExprNode;
 use crate::ir::{Script, Statement, SwitchArm};
 use crate::sccp::BranchFactKind;
 use crate::ssa::SsaSourceView;
-use crate::tcl_expr_eval::{
+use tcl_registry::value_transfer::ExactValue;
+use tcl_values::expr::{
     Env, EnvValue, FoldPolicy, TclValue, const_to_env_value, eval_tcl_expr_with_math_bindings,
     leading_zero_is_octal,
 };
-use tcl_registry::value_transfer::ExactValue;
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 use super::helpers::spans::original_statement_rewrite_span;
 use super::helpers::tokens::extract_body_text;
@@ -626,7 +626,7 @@ use crate::naming::normalise_var_name;
 fn resolve_subject(
     subject_raw: &str,
     env: &Env,
-    policy: crate::tcl_expr_eval::FoldPolicy,
+    policy: tcl_values::expr::FoldPolicy,
 ) -> Option<String> {
     if is_plain_literal(subject_raw) {
         return Some(subject_raw.to_owned());
@@ -645,9 +645,7 @@ fn resolve_subject(
     let normalised = normalise_var_name(&var_ref).to_owned();
     let value = env.get(&name).or_else(|| env.get(&normalised))?;
     match value {
-        EnvValue::Number(number) => {
-            crate::tcl_expr_eval::format_tcl_value_with_policy(number, policy)
-        }
+        EnvValue::Number(number) => tcl_values::expr::format_tcl_value_with_policy(number, policy),
         EnvValue::Str(value) => Some(value.bytes.clone()),
     }
 }
@@ -661,7 +659,7 @@ mod tests {
     fn resolve_subject_plain_literal_passes_through() {
         let env = Env::new();
         assert_eq!(
-            resolve_subject("abc", &env, crate::tcl_expr_eval::FoldPolicy::default()).as_deref(),
+            resolve_subject("abc", &env, tcl_values::expr::FoldPolicy::default()).as_deref(),
             Some("abc")
         );
     }
@@ -671,21 +669,16 @@ mod tests {
         let mut env = Env::new();
         env.insert("x".into(), EnvValue::text("hi"));
         assert_eq!(
-            resolve_subject("$x", &env, crate::tcl_expr_eval::FoldPolicy::default()).as_deref(),
+            resolve_subject("$x", &env, tcl_values::expr::FoldPolicy::default()).as_deref(),
             Some("hi")
         );
         assert_eq!(
-            resolve_subject("${x}", &env, crate::tcl_expr_eval::FoldPolicy::default()).as_deref(),
+            resolve_subject("${x}", &env, tcl_values::expr::FoldPolicy::default()).as_deref(),
             Some("hi")
         );
         // Missing binding → None.
         assert!(
-            resolve_subject(
-                "$missing",
-                &env,
-                crate::tcl_expr_eval::FoldPolicy::default()
-            )
-            .is_none()
+            resolve_subject("$missing", &env, tcl_values::expr::FoldPolicy::default()).is_none()
         );
     }
 }

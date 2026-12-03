@@ -30,7 +30,7 @@ use tcl_compiler::common_aot_plan::{
 };
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_compiler::ir::{Module, Procedure, Statement};
-use tcl_compiler::native_lowering::cells::{CellPlace, name_data_place};
+use tcl_compiler::native_lowering::cells::name_data_place;
 use tcl_compiler::registry_invocation::{
     InvocationMetadataContext, RegistryInvocationResolution,
     resolve_command_tokens_with_metadata_context,
@@ -41,6 +41,7 @@ use tcl_registry::facts::FactView;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::{SemanticOperationId, TclType};
 use tcl_syntax::expr::{BinOp, ExprNode};
+use tcl_values::references::CellPlace;
 
 pub(super) fn span_key(span: Span) -> (u32, u32) {
     (span.start(), span.end())
@@ -54,8 +55,8 @@ pub(super) fn direct_expr_supported(
     match expr {
         ExprNode::Var { text, name, .. } => {
             matches!(
-                tcl_compiler::native_lowering::cells::variable_reference_place(text, config),
-                Ok(tcl_compiler::native_lowering::cells::CellPlace::Named { name: actual })
+                tcl_values::references::variable_reference_place(text, config),
+                Ok(tcl_values::references::CellPlace::Named { name: actual })
                     if actual == *name && params.contains(actual.as_str())
             )
         }

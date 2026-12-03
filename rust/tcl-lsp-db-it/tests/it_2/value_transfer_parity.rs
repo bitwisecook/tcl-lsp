@@ -27,13 +27,13 @@
 use std::sync::{Arc, Mutex};
 
 use tcl_compiler::analyser::NonAsciiMode;
-use tcl_compiler::analyses::{ConstValue, LatticeValue};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_lsp_db::{
     AnalyserConfig, SourceFile, TclDatabase, document_compilation_unit_for,
     file_analysis_incremental, set_evaluator_epoch,
 };
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 fn fixture_function<'a>(
     unit: &'a CompilationUnit,

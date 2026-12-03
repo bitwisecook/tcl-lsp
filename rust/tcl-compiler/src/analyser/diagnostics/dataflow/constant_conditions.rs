@@ -160,7 +160,7 @@ fn loop_start_integer(
     blocks: &HashSet<crate::cfg::BlockId>,
     var: &str,
 ) -> Option<i64> {
-    use crate::analyses::{ConstValue, LatticeValue};
+    use tcl_values::lattice::{ConstValue, LatticeValue};
     if !fu.sccp.executable_blocks.contains(&node.start) {
         return None;
     }

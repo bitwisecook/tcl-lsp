@@ -26,7 +26,7 @@ use std::sync::Arc;
 use tcl_registry::value_transfer::ExactValue;
 
 use crate::command_binding::SourceExpressionPreparation;
-use crate::tcl_expr_eval::TclValue;
+use tcl_values::expr::TclValue;
 
 /// Exact numeric contents, with bit-preserving double equality.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -997,7 +997,7 @@ impl crate::var_resolve::ResolveContext {
 pub(crate) fn source_read_operand(
     access: &crate::command_binding::SourceVariableAccess,
     registry: tcl_registry::facts::FactView<'_>,
-) -> Option<crate::tcl_expr_eval::RetainedNativeOperandProof> {
+) -> Option<SourceOperandProof> {
     use crate::command_binding::SourceVariableReadResidual;
     if access.context_residual() != SourceVariableReadResidual::Closed {
         return None;
@@ -1020,11 +1020,11 @@ pub(crate) fn source_read_operand(
         }
     }
     let producer = producer?;
-    Some(crate::tcl_expr_eval::RetainedNativeOperandProof {
+    Some(SourceOperandProof {
         dialect: producer.dialect,
         value: producer.number.value()?,
         existing_string: None,
-        identity: crate::tcl_expr_eval::NativeOperandObjectIdentity::Source {
+        identity: tcl_values::expr::NativeOperandObjectIdentity::Source {
             producer,
             read: access.source.clone(),
             cells,
@@ -1045,19 +1045,22 @@ pub(crate) struct SourceIntegerContentsRead {
 }
 
 impl SourceIntegerContentsRead {
-    pub(crate) fn contents(&self) -> &str {
-        &self.contents.bytes
-    }
-    pub(crate) fn number(&self) -> &TclValue {
-        &self.number
-    }
     pub(crate) fn agrees_with(&self, other: &Self) -> bool {
         self.dialect == other.dialect
             && self.recipe == other.recipe
             && self.contents == other.contents
             && self.cells == other.cells
     }
-    pub(crate) fn accepts_number(
+}
+
+impl tcl_values::expr::IntegerContentsReceipt for SourceIntegerContentsRead {
+    fn contents(&self) -> &str {
+        &self.contents.bytes
+    }
+    fn number(&self) -> &TclValue {
+        &self.number
+    }
+    fn accepts_number(
         &self,
         dialect: Option<tcl_native_model::InvocationDialect>,
         contents: &str,
@@ -1071,7 +1074,17 @@ impl SourceIntegerContentsRead {
 }
 
 pub(crate) type SourceIntegerContentsReads =
-    std::collections::HashMap<String, SourceIntegerContentsRead>;
+    tcl_values::expr::IntegerContentsReads<SourceIntegerContentsRead>;
+
+/// The source producer evidence the compiler hands the value kernel with a
+/// retained operand proof; the kernel carries it and never inspects it.
+pub(crate) type SourceProducer = Arc<SourceNativeNumericObject>;
+
+/// A retained operand proof whose source identity is the compiler's producer.
+pub(crate) type SourceOperandProof = tcl_values::expr::RetainedNativeOperandProof<SourceProducer>;
+
+/// Reached operands' retained proofs, by variable name.
+pub(crate) type SourceOperandProofs = tcl_values::expr::NativeOperandProofs<SourceProducer>;
 
 /// Value and conversion are independent premises. Every original live read
 /// must supply the same closed integer contents and physical alternatives.
@@ -1151,13 +1164,8 @@ pub(crate) fn source_read_integer_contents(
 /// and every physical alternative, never merely the same mathematical value.
 pub(crate) fn expression_operands(
     tree: &crate::expr_ast::ExprNode,
-    read: impl FnMut(
-        &crate::expr_ast::ExprNode,
-    ) -> Option<crate::tcl_expr_eval::RetainedNativeOperandProof>,
-) -> Option<(
-    crate::tcl_expr_eval::Env,
-    crate::tcl_expr_eval::NativeOperandProofs,
-)> {
+    read: impl FnMut(&crate::expr_ast::ExprNode) -> Option<SourceOperandProof>,
+) -> Option<(tcl_values::expr::Env, SourceOperandProofs)> {
     expression_operands_with_calls(tree, read, |_| false)
 }
 
@@ -1166,14 +1174,9 @@ pub(crate) fn expression_operands(
 /// implementation or completion authority from a function spelling.
 pub(crate) fn expression_operands_with_calls(
     tree: &crate::expr_ast::ExprNode,
-    read: impl FnMut(
-        &crate::expr_ast::ExprNode,
-    ) -> Option<crate::tcl_expr_eval::RetainedNativeOperandProof>,
+    read: impl FnMut(&crate::expr_ast::ExprNode) -> Option<SourceOperandProof>,
     call: impl FnMut(&crate::expr_ast::ExprNode) -> bool,
-) -> Option<(
-    crate::tcl_expr_eval::Env,
-    crate::tcl_expr_eval::NativeOperandProofs,
-)> {
+) -> Option<(tcl_values::expr::Env, SourceOperandProofs)> {
     expression_operands_with_integer_contents(tree, read, |_| None, call)
         .map(|(environment, operands, _)| (environment, operands))
 }
@@ -1182,19 +1185,17 @@ pub(crate) fn expression_operands_with_calls(
 /// independent source receipts. The latter never enter the numeric-object map.
 pub(crate) fn expression_operands_with_integer_contents(
     tree: &crate::expr_ast::ExprNode,
-    mut read: impl FnMut(
-        &crate::expr_ast::ExprNode,
-    ) -> Option<crate::tcl_expr_eval::RetainedNativeOperandProof>,
+    mut read: impl FnMut(&crate::expr_ast::ExprNode) -> Option<SourceOperandProof>,
     mut integer_read: impl FnMut(&crate::expr_ast::ExprNode) -> Option<SourceIntegerContentsRead>,
     mut call: impl FnMut(&crate::expr_ast::ExprNode) -> bool,
 ) -> Option<(
-    crate::tcl_expr_eval::Env,
-    crate::tcl_expr_eval::NativeOperandProofs,
+    tcl_values::expr::Env,
+    SourceOperandProofs,
     SourceIntegerContentsReads,
 )> {
-    use crate::tcl_expr_eval::{Env, EnvValue, NativeOperandObjectIdentity, NativeOperandProofs};
+    use tcl_values::expr::{Env, EnvValue, NativeOperandObjectIdentity};
     let mut environment = Env::new();
-    let mut operands = NativeOperandProofs::new();
+    let mut operands = SourceOperandProofs::new();
     let mut integer_contents = SourceIntegerContentsReads::new();
     let closed = retained_operand_tree_with_calls(
         tree,
@@ -1203,7 +1204,7 @@ pub(crate) fn expression_operands_with_integer_contents(
                 return false;
             };
             if let Some(proof) = read(node) {
-                let Ok(place) = crate::native_lowering::cells::variable_reference_place(
+                let Ok(place) = tcl_values::references::variable_reference_place(
                     text,
                     tcl_lexer::LexerConfig::from_grammar(proof.dialect.lexer_grammar),
                 ) else {
@@ -1245,7 +1246,7 @@ pub(crate) fn expression_operands_with_integer_contents(
                 let Some(proof) = integer_read(node) else {
                     return false;
                 };
-                let Ok(place) = crate::native_lowering::cells::variable_reference_place(
+                let Ok(place) = tcl_values::references::variable_reference_place(
                     text,
                     tcl_lexer::LexerConfig::from_grammar(proof.dialect.lexer_grammar),
                 ) else {

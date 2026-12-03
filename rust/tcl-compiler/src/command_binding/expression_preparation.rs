@@ -135,7 +135,7 @@ fn expression_coercion_values(
     tree: &crate::expr_ast::ExprNode,
     variables: &crate::var_resolve::ResolveContext,
     registry: tcl_registry::facts::FactView<'_>,
-    policy: crate::tcl_expr_eval::FoldPolicy,
+    policy: tcl_values::expr::FoldPolicy,
     phase: ExpressionCoercionPhase,
 ) -> Option<Vec<String>> {
     use crate::expr_ast::ExprNode;
@@ -151,12 +151,12 @@ fn expression_coercion_values(
         if phase == ExpressionCoercionPhase::RuntimeOperands {
             continue;
         }
-        let number = crate::tcl_expr_eval::eval_tcl_expr_with_policy(
+        let number = tcl_values::expr::eval_tcl_expr_with_policy(
             subtree,
-            &crate::tcl_expr_eval::Env::new(),
+            &tcl_values::expr::Env::new(),
             policy,
         )?;
-        values.push(crate::tcl_expr_eval::format_tcl_value_with_policy(
+        values.push(tcl_values::expr::format_tcl_value_with_policy(
             &number, policy,
         )?);
     }
@@ -166,8 +166,8 @@ fn expression_coercion_values(
                 values.push(text.clone());
                 // Compiler literal pools may store canonical numeric bytes
                 // rather than the original boolean/hexadecimal spelling.
-                let number = crate::tcl_expr_eval::parse_literal_in(text, policy.numbers?)?;
-                values.push(crate::tcl_expr_eval::format_tcl_value_with_policy(
+                let number = tcl_values::expr::parse_literal_in(text, policy.numbers?)?;
+                values.push(tcl_values::expr::format_tcl_value_with_policy(
                     &number, policy,
                 )?);
             }
@@ -243,7 +243,7 @@ fn expression_reads_already_numeric(
 
 fn expression_has_only_numeric_conversions(
     tree: &crate::expr_ast::ExprNode,
-    policy: crate::tcl_expr_eval::FoldPolicy,
+    policy: tcl_values::expr::FoldPolicy,
 ) -> bool {
     let Some(numbers) = policy.numbers else {
         return false;
@@ -263,7 +263,7 @@ fn expression_has_only_numeric_conversions(
         use crate::expr_ast::ExprNode;
         match node {
             ExprNode::Literal { text, .. } => {
-                if crate::tcl_expr_eval::parse_literal_in(text, numbers).is_none() {
+                if tcl_values::expr::parse_literal_in(text, numbers).is_none() {
                     return false;
                 }
             }
@@ -358,7 +358,7 @@ fn capture_expression_coercion(
     if expression_reads_already_numeric(tree, &state.source_variables, context.registry) {
         return None;
     }
-    let policy = crate::tcl_expr_eval::FoldPolicy::for_retained_entry(
+    let policy = tcl_values::expr::FoldPolicy::for_retained_entry(
         context.registry,
         state.baseline.dialect,
         &context.config,
@@ -509,7 +509,7 @@ fn integer_expression_completes_normally(
     let Some(dialect) = state.baseline.dialect else {
         return false;
     };
-    let policy = crate::tcl_expr_eval::FoldPolicy::for_retained_entry(
+    let policy = tcl_values::expr::FoldPolicy::for_retained_entry(
         context.registry,
         Some(dialect),
         &context.config,
@@ -557,7 +557,7 @@ fn original_expression_read<'a>(
 }
 
 fn expression_evaluation_completes_normally(
-    evaluation: &crate::tcl_expr_eval::FoldEvaluation,
+    evaluation: &tcl_values::expr::FoldEvaluation,
     outcomes: &SourceOutcomes,
     preparation: &SourceExpressionPreparation,
     state: &ModuleCommandBindings,
@@ -595,7 +595,7 @@ fn native_numeric_result(
     reads: &[super::SourceVariableAccess],
     math: &crate::math_function_binding::ExpressionMathBindings<'_>,
 ) {
-    use crate::tcl_expr_eval::{FoldPolicy, analyse_tcl_expr_with_integer_contents};
+    use tcl_values::expr::{FoldPolicy, analyse_tcl_expr_with_integer_contents};
     let Some(normal) = &outcomes.normal else {
         return;
     };
@@ -676,9 +676,9 @@ fn native_numeric_result(
 }
 
 fn evaluated_numeric_source_value(
-    evaluation: &crate::tcl_expr_eval::FoldEvaluation,
+    evaluation: &tcl_values::expr::FoldEvaluation,
     preparation: &SourceExpressionPreparation,
-    policy: crate::tcl_expr_eval::FoldPolicy,
+    policy: tcl_values::expr::FoldPolicy,
     epoch: Option<u64>,
 ) -> Option<super::native_result::EvaluatedSourceValue> {
     let dialect = policy.invocation_dialect?;
@@ -686,14 +686,14 @@ fn evaluated_numeric_source_value(
     // representation of a reused pool object. Retain native selected bytes
     // rather than formatting their mathematical interpretation.
     let text = match &evaluation.result_dependency {
-        Some(crate::tcl_expr_eval::NativeExpressionResultDependency::StringResult { value }) => {
+        Some(tcl_values::expr::NativeExpressionResultDependency::StringResult { value }) => {
             Some(value.bytes.clone())
         }
-        Some(crate::tcl_expr_eval::NativeExpressionResultDependency::SelectedOperand {
+        Some(tcl_values::expr::NativeExpressionResultDependency::SelectedOperand {
             existing_value,
             ..
         }) => existing_value.as_ref().map(|value| value.bytes.clone()),
-        None => crate::tcl_expr_eval::format_tcl_value_with_policy(&evaluation.value, policy),
+        None => tcl_values::expr::format_tcl_value_with_policy(&evaluation.value, policy),
     }?;
     let numeric = epoch.filter(|_| {
         evaluation.native_value_effects_are_proved()

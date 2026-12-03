@@ -336,8 +336,7 @@ impl Analyser {
         &mut self,
         expr_tok: tcl_lexer::Token,
     ) {
-        let Some(ceiling) = crate::tcl_expr_eval::math_func_ceiling_for_dialect(self.profile)
-        else {
+        let Some(ceiling) = tcl_values::expr::math_func_ceiling_for_dialect(self.profile) else {
             return;
         };
         for (name, span, _argc) in self.expr_function_calls(expr_tok) {

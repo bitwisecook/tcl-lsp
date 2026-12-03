@@ -42,11 +42,11 @@ use tcl_native_model::native_boolean_truth::{
 };
 use tcl_syntax::expr::{BinOp, UnaryOp};
 
-use super::cells::CellPlace;
 use super::elide::{BarrierDecision, IncrGuard};
 use super::representation::Representation;
 use crate::executable_ir::CompletionId;
 use tcl_source::words::NodeId;
+use tcl_values::references::CellPlace;
 
 /// Identity of one NLIR value inside its function.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

@@ -54,7 +54,7 @@ pub fn find_setter_constraint_warnings<
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     taints: &HashMap<ValueKey, TaintLattice, S>,
-    values: Option<&HashMap<ValueKey, crate::analyses::LatticeValue, V>>,
+    values: Option<&HashMap<ValueKey, tcl_values::lattice::LatticeValue, V>>,
     executable_blocks: &HashSet<BlockId, E>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<TaintWarning> {
@@ -143,7 +143,7 @@ pub fn find_setter_constraint_warnings<
                     let proven = represented
                         .and_then(|key| values?.get(&key))
                         .and_then(|value| match value {
-                            crate::analyses::LatticeValue::Const(c) => {
+                            tcl_values::lattice::LatticeValue::Const(c) => {
                                 crate::value_transfer::const_text(c)
                             }
                             _ => None,

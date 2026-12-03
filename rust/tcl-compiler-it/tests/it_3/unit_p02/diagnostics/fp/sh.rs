@@ -1650,7 +1650,7 @@ fn fp_sh_23_bignum_folds_are_exact() {
             // registry-axis-ok: irreducible — a fixture variable named next, not the next command; until never
             fu.ssa.var_name(*sym) == "next"
                 && *ver > 0
-                && *value == tcl_compiler::analyses::LatticeValue::Overdefined
+                && *value == tcl_values::lattice::LatticeValue::Overdefined
         }),
         "known numeric contents must not erase the retained bignum conversion"
     );

@@ -30,8 +30,8 @@ use crate::compilation_unit::CompilationUnit;
 use crate::expr_ast::{BinOp, ExprNode};
 use crate::ir::CommandTokens;
 use crate::ir::Statement;
-use crate::tcl_expr_eval::{Env, EnvValue, FoldPolicy, TclValue};
 use tcl_source::words::WordExpr;
+use tcl_values::expr::{Env, EnvValue, FoldPolicy, TclValue};
 
 mod application;
 pub use application::{
@@ -175,7 +175,7 @@ pub fn prepare_closed_source(
         return Err(ClosedSourceRefusal::Source);
     }
     let policy = FoldPolicy::for_profile(
-        crate::tcl_expr_eval::leading_zero_is_octal(profile),
+        tcl_values::expr::leading_zero_is_octal(profile),
         Some(profile),
     )
     .with_invocation_dialect(dialect);
@@ -235,7 +235,7 @@ fn source_preparation_domain(
     let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
     let dialect = tcl_native_model::InvocationDialect::of_profile(profile);
     let policy = FoldPolicy::for_profile(
-        crate::tcl_expr_eval::leading_zero_is_octal(profile),
+        tcl_values::expr::leading_zero_is_octal(profile),
         Some(profile),
     )
     .with_invocation_dialect(dialect);
@@ -682,12 +682,11 @@ fn bounded_arithmetic(
     }
     // Analysis records conversion obligations; it is deliberately not an
     // executable fold. Only the consuming private scope can hide those effects.
-    let evaluation = crate::tcl_expr_eval::analyse_tcl_expr_with_resolved_math_bindings(
+    let evaluation = tcl_values::expr::analyse_tcl_expr_with_resolved_math_bindings(
         tree,
         env,
         policy,
         &|_, _| None,
-        None,
     )
     .ok_or(ClosedSourceRefusal::Source)?;
     let TclValue::Int(value) = evaluation.value else {
@@ -700,7 +699,7 @@ fn bounded_arithmetic(
 }
 
 fn render_number(value: i64, policy: FoldPolicy) -> Result<String, ClosedSourceRefusal> {
-    let text = crate::tcl_expr_eval::format_tcl_value_with_policy(&TclValue::Int(value), policy)
+    let text = tcl_values::expr::format_tcl_value_with_policy(&TclValue::Int(value), policy)
         .ok_or(ClosedSourceRefusal::Source)?;
     if canonical_integer(&text, policy)? != value {
         return Err(ClosedSourceRefusal::Source);

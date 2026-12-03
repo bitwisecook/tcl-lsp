@@ -521,7 +521,7 @@ pub struct FunctionLatticeInputs<'a> {
     pub dialect: UnitDialect<'a>,
     /// Independently established caller-uniform parameter constants.
     pub param_constants:
-        Option<&'a HashMap<(String, crate::ssa::Version), crate::analyses::LatticeValue>>,
+        Option<&'a HashMap<(String, crate::ssa::Version), tcl_values::lattice::LatticeValue>>,
     /// Known class names from the complete compilation unit.
     pub known_classes: &'a HashSet<String>,
     /// Whole-module variable trace inventory.
@@ -540,7 +540,7 @@ pub struct FunctionLatticeInputs<'a> {
 /// A procedure's interprocedural parameter seeds, keyed by parameter and
 /// version.
 type ParamSeeds<'a> = Option<
-    &'a std::collections::HashMap<(String, crate::ssa::Version), crate::analyses::LatticeValue>,
+    &'a std::collections::HashMap<(String, crate::ssa::Version), tcl_values::lattice::LatticeValue>,
 >;
 
 /// The analysis inputs threaded into a [`FunctionUnit`] build beyond the
@@ -567,7 +567,10 @@ struct FunctionBuildInputs<'a> {
     registry: FactView<'a>,
     /// Known per-parameter constant folds, when the caller has them.
     param_constants: Option<
-        &'a std::collections::HashMap<(String, crate::ssa::Version), crate::analyses::LatticeValue>,
+        &'a std::collections::HashMap<
+            (String, crate::ssa::Version),
+            tcl_values::lattice::LatticeValue,
+        >,
     >,
     /// Classes in scope, for `OBJECT` typing of `new` / `create` calls.
     known_classes: &'a HashSet<String>,
@@ -604,7 +607,7 @@ struct FunctionBuildInputs<'a> {
 impl<'a> FunctionBuildInputs<'a> {
     fn value_fact_inputs(
         self,
-        policy: crate::tcl_expr_eval::FoldPolicy,
+        policy: tcl_values::expr::FoldPolicy,
     ) -> crate::sccp::ValueFactInputs<'a> {
         crate::sccp::ValueFactInputs {
             param_constants: self.param_constants,

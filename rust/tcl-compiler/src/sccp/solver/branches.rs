@@ -25,7 +25,6 @@ use super::super::{
 };
 use super::TerminatorInputs;
 use super::refinements::{Narrowing, restore_values};
-use crate::analyses::LatticeValue;
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::expr_ast::ExprNode;
 use crate::ir::Statement;
@@ -33,6 +32,7 @@ use crate::ssa::{SsaFunction, SsaSourceView, ValueKey};
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
 use tcl_registry::value_transfer::Existence;
+use tcl_values::lattice::LatticeValue;
 
 /// Defer using the optimiser's compatibility-wide SSA read view.
 pub(in super::super) fn branch_deferrable(

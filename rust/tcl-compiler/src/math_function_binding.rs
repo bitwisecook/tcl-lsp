@@ -54,8 +54,8 @@ impl ResolvedMathFunctionCall<'_> {
     /// Materialise the proved mathematical call shape, without resolving names
     /// again or converting any unmaterialised runtime value objects.
     #[must_use]
-    pub fn target(&self) -> crate::tcl_expr_eval::NativeMathFunctionTarget {
-        crate::tcl_expr_eval::NativeMathFunctionTarget {
+    pub fn target(&self) -> tcl_values::expr::NativeMathFunctionTarget {
+        tcl_values::expr::NativeMathFunctionTarget {
             function: self.function.to_owned(),
             prepended: self
                 .prepended
@@ -178,8 +178,8 @@ impl<'a> ExpressionMathBindings<'a> {
         context: &tcl_syntax::expr::parser::ExprParseContext,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(
-        crate::tcl_expr_eval::Env,
-        crate::tcl_expr_eval::NativeOperandProofs,
+        tcl_values::expr::Env,
+        crate::native_numeric::SourceOperandProofs,
     )> {
         let preparation = self.preparation_for_context(context)?;
         crate::native_numeric::expression_operands(preparation.witness.tree(), |node| {
@@ -207,8 +207,8 @@ impl<'a> ExpressionMathBindings<'a> {
         context: &tcl_syntax::expr::parser::ExprParseContext,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(
-        crate::tcl_expr_eval::Env,
-        crate::tcl_expr_eval::NativeOperandProofs,
+        tcl_values::expr::Env,
+        crate::native_numeric::SourceOperandProofs,
         crate::native_numeric::SourceIntegerContentsReads,
     )> {
         let preparation = self.preparation_for_context(context)?;
@@ -244,7 +244,7 @@ impl<'a> ExpressionMathBindings<'a> {
         &self,
         node: &crate::expr_ast::ExprNode,
         context: &tcl_syntax::expr::parser::ExprParseContext,
-        policy: crate::tcl_expr_eval::FoldPolicy,
+        policy: tcl_values::expr::FoldPolicy,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         let Some(preparation) = self.preparation_for_context(context) else {
@@ -258,8 +258,8 @@ impl<'a> ExpressionMathBindings<'a> {
             return false;
         };
         if !matches!(
-            crate::native_lowering::cells::variable_reference_place(text, config),
-            Ok(crate::native_lowering::cells::CellPlace::Named { .. })
+            tcl_values::references::variable_reference_place(text, config),
+            Ok(tcl_values::references::CellPlace::Named { .. })
         ) {
             return false;
         }

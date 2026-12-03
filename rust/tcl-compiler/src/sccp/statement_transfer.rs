@@ -19,9 +19,9 @@
 //! Lattice-only statement transfers shared by the SCCP consumers.
 
 use super::set_value;
-use crate::analyses::LatticeValue;
 use crate::ssa::{Symbol, ValueKey, Version};
 use std::collections::HashMap;
+use tcl_values::lattice::LatticeValue;
 
 #[derive(Clone, Copy)]
 pub(super) enum BarrierHistory {
@@ -121,7 +121,7 @@ pub(super) fn held_value<S: std::hash::BuildHasher>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::analyses::ConstValue;
+    use tcl_values::lattice::ConstValue;
 
     #[test]
     fn barrier_history_keeps_positioned_reads_and_widens_unpositioned_reads() {

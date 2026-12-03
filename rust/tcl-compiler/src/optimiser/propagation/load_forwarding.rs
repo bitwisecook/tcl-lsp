@@ -22,9 +22,9 @@ use super::super::{Optimisation, PassContext};
 use super::{is_value_safe_bare_word, sccp_value_literal};
 use crate::compilation_unit::FunctionUnit;
 use crate::ir::Statement;
-use crate::tcl_expr_eval::FoldPolicy;
 use tcl_core_types::DiagCode;
 use tcl_syntax::naming::whole_scalar_variable_reference_name;
+use tcl_values::expr::FoldPolicy;
 
 fn synthetic_forwarding_use(
     fu: &FunctionUnit,

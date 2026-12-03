@@ -28,7 +28,6 @@ use super::{
     ArgWord, ExpressionEvaluation, Lattice, LatticeDriver, LatticeInputs, ScriptRun, binding_of,
     lattice_const_text, lattice_of_outcomes, result_of, split_head,
 };
-use crate::analyses::{LatticeValue, MAX_CONSTSET_SIZE};
 use crate::interprocedural::NativeValueRefusal;
 use crate::ir::{CommandTokens, Statement};
 use crate::ssa::{SsaFunction, Symbol, ValueKey, Version};
@@ -42,6 +41,7 @@ use tcl_registry::value_transfer::{
     LiftedAnswer, NestedPolicy, PlaceRef, StoreOutcome, evaluate_lifted, validate_outcome,
 };
 use tcl_registry::{InvocationWordKind, ResolvedInvocation};
+use tcl_values::lattice::{LatticeValue, MAX_CONSTSET_SIZE};
 
 impl LatticeDriver<'_> {
     /// Fold a `[cmd args…]` command substitution through the resolved

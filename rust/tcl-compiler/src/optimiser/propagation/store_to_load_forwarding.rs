@@ -21,11 +21,11 @@
 use super::super::helpers::spans::{line_delete_span, original_statement_rewrite_span};
 use super::super::{Optimisation, PassContext};
 use super::load_forwarding::cell_is_linked_outside_frame;
-use crate::analyses::LatticeValue;
 use crate::compilation_unit::FunctionUnit;
 use crate::ir::{CommandTokens, Statement};
 use tcl_core_types::DiagCode;
 use tcl_syntax::naming::whole_scalar_variable_reference_name;
+use tcl_values::lattice::LatticeValue;
 
 /// Whether `stmt`, if it appears between a `O127` store-to-load
 /// forwarding candidate's definition and use, must block the forward:

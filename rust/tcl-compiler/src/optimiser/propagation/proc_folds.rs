@@ -20,12 +20,12 @@
 
 use super::super::{Optimisation, PassContext};
 use super::{is_value_safe_bare_word, render_propagation_word};
-use crate::analyses::{ConstValue, LatticeValue};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::interprocedural::ConstantReturn;
 use crate::ir::CommandTokens;
-use crate::tcl_expr_eval::FoldPolicy;
 use tcl_core_types::DiagCode;
+use tcl_values::expr::FoldPolicy;
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 /// Evaluate a pure procedure with its parameters bound to the call's
 /// constant arguments, returning the constant return value when every
@@ -325,13 +325,13 @@ pub(super) fn try_o101_expr_arg_fold(
         .map(|(name, value)| {
             (
                 name.clone(),
-                crate::tcl_expr_eval::EnvValue::text(value.as_str()),
+                tcl_values::expr::EnvValue::text(value.as_str()),
             )
         })
         .collect();
     let value = context.eval_expression_at(&expression.expression, &env, call.span)?;
 
-    crate::tcl_expr_eval::format_tcl_value_with_policy(&value, context.fold_policy())
+    tcl_values::expr::format_tcl_value_with_policy(&value, context.fold_policy())
         .and_then(|value| render_propagation_word(&value, input.lexer_config()))
 }
 
@@ -459,8 +459,8 @@ fn exact_proc_return_text<'a>(
     let exact = constant.exact();
     let text = exact.bytes.as_str();
     if let Some(tcl_registry::value_transfer::NumericValue::Float(value)) = exact.numeric
-        && crate::tcl_expr_eval::format_tcl_value_with_policy(
-            &crate::tcl_expr_eval::TclValue::Float(value),
+        && tcl_values::expr::format_tcl_value_with_policy(
+            &tcl_values::expr::TclValue::Float(value),
             ctx.fold_policy(),
         )
         .as_deref()

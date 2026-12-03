@@ -1406,7 +1406,7 @@ fn infer_list_length_from_recent_set(
     }
     let length_of = |value: &str| {
         i64::try_from(
-            crate::tcl_expr_eval::split_tcl_list(
+            tcl_values::expr::split_tcl_list(
                 value,
                 tcl_syntax::word_rules::WordValueRules::from_config(&lexer_config),
             )
@@ -1471,7 +1471,7 @@ fn infer_list_length_from_recent_set(
     }
     best.map(|value| {
         i64::try_from(
-            crate::tcl_expr_eval::split_tcl_list(
+            tcl_values::expr::split_tcl_list(
                 &value,
                 tcl_syntax::word_rules::WordValueRules::from_config(&lexer_config),
             )

@@ -25,7 +25,6 @@
 
 use serde_json::{Value, json};
 
-use tcl_compiler::analyses::{ConstValue, LatticeValue};
 use tcl_compiler::interprocedural::{ConstantReturn, ProcSummary};
 use tcl_compiler::ir::Statement;
 use tcl_compiler::optimiser::helpers::literals::format_constant;
@@ -35,6 +34,7 @@ use tcl_compiler::types::{TypeKind, TypeLattice};
 use tcl_lexer::{ByteCol, LineIndex, SourcePosition, Span};
 use tcl_registry::value_transfer::NumericValue;
 use tcl_syntax::expr::ast::render_expr;
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 /// Escape and truncate text for display.
 ///

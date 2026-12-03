@@ -257,7 +257,7 @@ impl<'a> SsaSourceView<'a> {
         node: &crate::expr_ast::ExprNode,
         expr_base: Option<u32>,
         registry: FactView<'_>,
-    ) -> Option<crate::tcl_expr_eval::RetainedNativeOperandProof> {
+    ) -> Option<crate::native_numeric::SourceOperandProof> {
         crate::native_numeric::source_read_operand(
             self.expression_variable_access(node, expr_base)?,
             registry,

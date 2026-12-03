@@ -24,12 +24,12 @@ use super::definition_values::{
     fold_original_substitution_value, resolve_simple_var_ref, source_read_key,
 };
 use super::math_expressions::{env_from_uses, env_from_uses_numeric, tcl_value_to_const};
-use crate::analyses::{ConstValue, LatticeValue};
 use crate::ssa::{SsaSourceView, Symbol, ValueKey};
-use crate::tcl_expr_eval::{FoldPolicy, eval_tcl_expr_with_policy};
 use crate::value_transfer::format_constant_with_policy;
 use std::collections::HashMap;
 use tcl_dialect::StringCharacterModel;
+use tcl_values::expr::{FoldPolicy, eval_tcl_expr_with_policy};
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 // AssignValue folding
 

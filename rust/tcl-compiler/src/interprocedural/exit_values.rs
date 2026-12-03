@@ -69,8 +69,8 @@ pub(super) fn seedless_returns(
                         .then_some(dialect)
                         .flatten()
                 });
-            let policy = crate::tcl_expr_eval::FoldPolicy::for_profile(
-                dialect.and_then(crate::tcl_expr_eval::leading_zero_is_octal),
+            let policy = tcl_values::expr::FoldPolicy::for_profile(
+                dialect.and_then(tcl_values::expr::leading_zero_is_octal),
                 dialect,
             );
             let reading = ExitReading {
@@ -127,7 +127,7 @@ pub(super) fn seedless_returns(
 #[derive(Clone, Copy)]
 pub(crate) struct ExitReading<'a> {
     /// The value semantics.
-    pub(crate) policy: crate::tcl_expr_eval::FoldPolicy,
+    pub(crate) policy: tcl_values::expr::FoldPolicy,
     /// The document's grammar.
     pub(crate) grammar: tcl_dialect::LexerGrammar,
     /// The registry, mutation facts and trust stance an expression is
@@ -365,7 +365,7 @@ fn var_value(
         .and_then(|b| b.exit_versions.get(&sym).copied())
         .unwrap_or(0);
     match result.value_at(bn, (sym, ver)) {
-        Some(crate::analyses::LatticeValue::Const(c)) if result.materialises((sym, ver)) => {
+        Some(tcl_values::lattice::LatticeValue::Const(c)) if result.materialises((sym, ver)) => {
             Some(crate::value_transfer::const_to_exact(c))
         }
         _ => None,
@@ -407,7 +407,9 @@ fn expr_value(
                 continue;
             };
             let ver = ssa_block.exit_versions.get(&sym).copied().unwrap_or(0);
-            if let Some(crate::analyses::LatticeValue::Const(c)) = result.value_at(bn, (sym, ver)) {
+            if let Some(tcl_values::lattice::LatticeValue::Const(c)) =
+                result.value_at(bn, (sym, ver))
+            {
                 constants.insert(
                     fu.ssa.var_name(sym).to_owned(),
                     crate::value_transfer::const_to_exact(c),

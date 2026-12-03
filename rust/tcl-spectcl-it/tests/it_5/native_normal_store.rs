@@ -19,13 +19,13 @@
 //! Pack implementation results enter only their owned original parent store.
 
 use std::rc::Rc;
-use tcl_compiler::analyses::{ConstValue, LatticeValue};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::pack_hooks;
 use tcl_registry::value_transfer::EvalRoute;
 use tcl_registry::value_transfer::NumericValue;
 use tcl_spec_hooks::tclvm_host;
 use tcl_spectcl::discovery::{Origin, PackFile, Tier};
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 struct HostReset;
 impl Drop for HostReset {

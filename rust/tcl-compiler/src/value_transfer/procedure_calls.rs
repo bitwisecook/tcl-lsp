@@ -24,7 +24,6 @@ use super::{
     ArgWord, DefAnswer, ExistenceStep, Lattice, LatticeDriver, LatticeInputs, ScriptRun,
     binding_of, bound_to, literal_words, named_defs, place_named, record_binding, waiting,
 };
-use crate::analyses::LatticeValue;
 use crate::ir::{CommandTokens, Statement};
 use crate::sccp::{DefValues, FoldTrust, RaisedDefs};
 use crate::ssa::{SsaFunction, ValueKey};
@@ -39,6 +38,7 @@ use tcl_registry::value_transfer::{
     FactView, InvocationLayout, InvocationOutcome, LiftedAnswer, NestedPolicy, OperandId,
     OperandView, PlaceRef, ResolvedInvocationView, StoreOutcome, TargetId, TypeFacts, WrittenPlace,
 };
+use tcl_values::lattice::LatticeValue;
 
 /// Each place a call names, with the step its callee's summary takes it by.
 type PlaceSteps = [(String, ExistenceStep)];

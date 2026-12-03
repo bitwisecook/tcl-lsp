@@ -25,11 +25,11 @@ use super::statements::{clobber_at_unseen_call, sccp_process_statements};
 use super::{
     BlockExit, CatchBodies, StatementInputs, SweepContext, SweepLifecycle, TerminatorInputs,
 };
-use crate::analyses::LatticeValue;
 use crate::cfg::BlockId;
 use crate::ssa::ValueKey;
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
+use tcl_values::lattice::LatticeValue;
 
 impl SweepContext<'_> {
     /// Settle the optimiser's block transfers over the shared reachability sweep.

@@ -22,7 +22,6 @@ use super::closed_program_coverage::{
     ClosedProgramCoverageDecision, ClosedProgramStatementEvidence,
 };
 use super::{CommonAotEnvironment, SsaValueIdentity};
-use crate::analyses::LatticeValue;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::intervals::{Interval, compute_intervals_with};
 use crate::ir::Procedure;
@@ -32,6 +31,7 @@ use crate::ssa::ValueKey;
 use crate::types::{TypeLattice, TypeShape, type_join};
 use crate::var_escape::{EscapeTag, ProcEscapeSummary};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use tcl_values::lattice::LatticeValue;
 
 /// One materialisable SSA slot authorised by common analysis.
 #[derive(Debug, Clone, PartialEq)]

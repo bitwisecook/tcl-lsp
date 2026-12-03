@@ -23,7 +23,7 @@ use super::*;
 #[test]
 fn retained_substitution_formal_seeds_share_defaults_and_jim_rest_names() {
     use tcl_dialect::ParameterGrammar::{Jim, Tcl};
-    let policy = crate::tcl_expr_eval::FoldPolicy::default();
+    let policy = tcl_values::expr::FoldPolicy::default();
     let parameters =
         tcl_syntax::formal_params::parse_formal_parameters_in("{value DEFAULT} args", Tcl).unwrap();
     let seed = seed_params_from_args(&parameters, &[], Tcl, policy).unwrap();

@@ -19,7 +19,7 @@
 //! Binary operators over folded numbers: exact comparison, division, modulo, power, bitwise and the iRules string operators.
 
 use super::TclValue;
-use crate::expr_ast::BinOp;
+use tcl_expr::ast::BinOp;
 
 // Binary operators
 
@@ -421,10 +421,7 @@ fn tcl_pow(a: &TclValue, b: &TclValue) -> Option<TclValue> {
 ///
 /// `rules` are the document dialect's word-value rules, so a `JimTcl`
 /// document's list divides the way its own runtime divides it.
-pub(crate) fn split_tcl_list(
-    text: &str,
-    rules: tcl_syntax::word_rules::WordValueRules,
-) -> Vec<String> {
+pub fn split_tcl_list(text: &str, rules: tcl_syntax::word_rules::WordValueRules) -> Vec<String> {
     rules
         .split_list_tolerant(text)
         .into_iter()

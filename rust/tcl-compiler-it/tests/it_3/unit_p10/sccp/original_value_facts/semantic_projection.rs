@@ -22,7 +22,7 @@ use tcl_registry::value_transfer::NumericValue;
 
 use super::*;
 use tcl_compiler::Statement;
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
+use tcl_values::expr::FoldPolicy;
 
 #[test]
 fn analysis_value_keeps_native_conversion_obligations_out_of_execution_constants() {
@@ -63,7 +63,7 @@ fn analysis_value_keeps_native_conversion_obligations_out_of_execution_constants
     assert_eq!(analysis.evaluation.value, TclValue::Int(4));
     assert_ne!(
         analysis.evaluation.coercions,
-        [] as [tcl_compiler::tcl_expr_eval::NativeCoercionObligation; 0]
+        [] as [tcl_values::expr::NativeCoercionObligation; 0]
     );
     assert!(!analysis.evaluation.native_value_effects_are_proved());
     assert_eq!(analysis.required_expression_preparations.len(), 1);
@@ -537,15 +537,13 @@ fn semantic_solver_keeps_selected_native_result_bytes_separate_from_number() {
         .find(|analysis| {
             matches!(
                 analysis.evaluation.result_dependency,
-                Some(
-                    tcl_compiler::tcl_expr_eval::NativeExpressionResultDependency::SelectedOperand { .. }
-                )
+                Some(tcl_values::expr::NativeExpressionResultDependency::SelectedOperand { .. })
             )
         })
         .expect("retained selected-object producer");
     assert_eq!(selected.evaluation.value, TclValue::Int(3));
     assert!(matches!(&selected.evaluation.result_dependency,
-            Some(tcl_compiler::tcl_expr_eval::NativeExpressionResultDependency::SelectedOperand {
+            Some(tcl_values::expr::NativeExpressionResultDependency::SelectedOperand {
                 existing_value: Some(value), ..
             }) if value.bytes == "003"));
     assert!(

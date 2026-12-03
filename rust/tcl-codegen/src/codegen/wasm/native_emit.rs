@@ -619,7 +619,7 @@ impl Emitter<'_, '_> {
 
     fn try_cached_increment(
         &mut self,
-        place: &tcl_compiler::native_lowering::cells::CellPlace,
+        place: &tcl_values::references::CellPlace,
         delta: NativeValueId,
         candidate: &tcl_compiler::native_lowering::ir::CachedIntegerIncrement,
     ) {

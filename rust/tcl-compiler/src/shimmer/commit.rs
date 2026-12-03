@@ -49,7 +49,6 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 use tcl_registry::TclType;
 
-use crate::analyses::LatticeValue;
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::expr_ast::{BinOp, ExprNode};
 use crate::ir::Statement;
@@ -57,6 +56,7 @@ use crate::sccp::cfg_order;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::types::{TypeKind, TypeLattice};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
+use tcl_values::lattice::LatticeValue;
 
 use super::hints::is_pure_value;
 use super::hints::{inert_effective_args, is_numeric_compatible};

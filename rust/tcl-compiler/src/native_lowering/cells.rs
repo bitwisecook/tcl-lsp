@@ -32,8 +32,8 @@
 //! join or a back edge never sees a shadow from just one of its paths.
 //!
 //! This module is also the **single owner** of "which cell does this statically
-//! spelled name or variable word denote" for every backend — [`cell_place`] for
-//! a name word, [`variable_word_place`] for a `$…` / `${…}` word. Both are
+//! spelled name denote" for every backend ([`cell_place`]); a `$…` / `${…}`
+//! word's cell is `tcl_values::references::variable_word_place`. Both are
 //! built on the `tcl_syntax::naming` split rules, so no backend re-parses an
 //! argument's compatibility text for itself.
 
@@ -41,79 +41,7 @@ use std::collections::BTreeMap;
 
 use super::ir::NativeValueId;
 use crate::executable_ir::CellReference;
-use tcl_source::words::Provenance;
-use tcl_source::words::SourceSite;
-
-/// One Tcl variable cell addressed by name.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum CellPlace {
-    /// A whole variable name, resolved by the selected native lookup policy.
-    Named {
-        /// The exact variable name.
-        name: String,
-    },
-    /// One element of an array with a literal key.
-    Element {
-        /// The array name.
-        name: String,
-        /// The literal element key.
-        key: String,
-    },
-}
-
-impl CellPlace {
-    /// The base variable name the place belongs to.
-    #[must_use]
-    pub fn base(&self) -> &str {
-        match self {
-            Self::Named { name } | Self::Element { name, .. } => name,
-        }
-    }
-
-    /// The name as Tcl spells it (`a` or `a(k)`).
-    #[must_use]
-    pub fn spelling(&self) -> String {
-        match self {
-            Self::Named { name } => name.clone(),
-            Self::Element { name, key } => format!("{name}({key})"),
-        }
-    }
-}
-
-/// Why a variable word could not be resolved to a cell statically.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[doc(hidden)]
-pub enum VariableWordDecline {
-    /// The word is not one whole static reference, or its element key
-    /// substitutes.
-    Dynamic,
-    /// Original spelling, source extent or provenance does not attest the read.
-    Ambiguous,
-}
-
-/// True when `text` carries a substitution a static reading cannot resolve.
-pub(crate) fn has_substitution(text: &str) -> bool {
-    text.bytes().any(|byte| matches!(byte, b'$' | b'[' | b'\\'))
-}
-
-/// Validate the whole original reference with the selected native word grammar.
-/// A compatibility spelling or trailing word component cannot supply its syntax.
-fn variable_reference(
-    spelling: &str,
-    config: tcl_lexer::LexerConfig,
-) -> Option<tcl_lexer::word_parts::RawVarRef<'_>> {
-    tcl_lexer::word_parts::whole_var_ref(spelling.as_bytes(), config).ok()?
-}
-
-/// The exact name input of one whole reference, before physical native lookup.
-pub(crate) fn whole_reference(spelling: &str, config: tcl_lexer::LexerConfig) -> Option<&str> {
-    let reference = variable_reference(spelling, config)?;
-    if reference.index.is_some() {
-        spelling.get(1..)
-    } else {
-        std::str::from_utf8(reference.name).ok()
-    }
-}
+use tcl_values::references::{CellPlace, has_substitution};
 
 /// Symbolic cell selected by a completed variable-name datum. It supplies no
 /// current frame, physical cell, successful store or observer closure.
@@ -160,57 +88,6 @@ pub(crate) fn cell_place(name: &str, braced: bool) -> Option<CellPlace> {
         }
         CellReference::Computed => None,
     }
-}
-
-/// The cell a `$…` / `${…}` variable **word** reads.
-///
-/// Bare indices retain their substitution grammar; braced names use literal
-/// element keys. Both literal spellings select the same symbolic element, so
-/// native shadows cannot keep two incompatible aliases for that lookup.
-/// This is a syntax projection, not a physical-cell or successful-read proof.
-#[doc(hidden)]
-pub fn variable_word_place(
-    spelling: &str,
-    source: &SourceSite,
-    config: tcl_lexer::LexerConfig,
-) -> Result<CellPlace, VariableWordDecline> {
-    let reference = variable_reference(spelling, config).ok_or(VariableWordDecline::Dynamic)?;
-    if source.provenance != Provenance::Source
-        || reference.source_span(spelling.as_bytes(), 0, source.span.start()) != Some(source.span)
-    {
-        return Err(VariableWordDecline::Ambiguous);
-    }
-    variable_reference_place(spelling, config)
-}
-
-/// Symbolic lookup syntax shared by original word and expression operands.
-/// This accepts no physical identity, successful-read or execution proof.
-#[doc(hidden)]
-pub fn variable_reference_place(
-    spelling: &str,
-    config: tcl_lexer::LexerConfig,
-) -> Result<CellPlace, VariableWordDecline> {
-    let reference = variable_reference(spelling, config).ok_or(VariableWordDecline::Dynamic)?;
-    let name = std::str::from_utf8(reference.name).map_err(|_| VariableWordDecline::Dynamic)?;
-    if let Some(index) = reference.index {
-        let key = std::str::from_utf8(index).map_err(|_| VariableWordDecline::Dynamic)?;
-        if has_substitution(key) {
-            return Err(VariableWordDecline::Dynamic);
-        }
-        return Ok(CellPlace::Element {
-            name: name.to_owned(),
-            key: key.to_owned(),
-        });
-    }
-    Ok(tcl_syntax::naming::split_element_ref(name).map_or_else(
-        || CellPlace::Named {
-            name: name.to_owned(),
-        },
-        |(base, key)| CellPlace::Element {
-            name: base.to_owned(),
-            key: key.to_owned(),
-        },
-    ))
 }
 
 /// Where a cell lives — the cell-storage lattice element decided for a

@@ -178,7 +178,7 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
             inner,
             &constants,
             ctx.dialect,
-            &crate::tcl_expr_eval::NativeOperandProofs::new(),
+            &crate::native_numeric::SourceOperandProofs::new(),
         );
         let working = if sub.changed {
             sub.text.clone()
@@ -312,7 +312,7 @@ fn branch_execution_equivalent(
         .map(|(name, value)| {
             (
                 name.clone(),
-                crate::tcl_expr_eval::EnvValue::text(value.as_str()),
+                tcl_values::expr::EnvValue::text(value.as_str()),
             )
         })
         .collect();
@@ -581,13 +581,13 @@ mod tests {
 
     use tcl_lexer::Span;
 
-    use crate::analyses::{ConstValue, LatticeValue};
     use crate::cfg::{Block, BlockId, Function as CfgFunction, Terminator};
     use crate::compilation_unit::{CompilationUnit, FunctionUnit};
     use crate::expr_ast::{BinOp, ExprNode};
     use crate::interprocedural::InterproceduralAnalysis;
     use crate::sccp::{ConstantBranch, SccpResult};
     use crate::ssa::{SsaBlock, SsaFunction, Symbol};
+    use tcl_values::lattice::{ConstValue, LatticeValue};
 
     use super::super::PassContext;
     use super::run;

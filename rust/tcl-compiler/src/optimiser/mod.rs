@@ -391,10 +391,10 @@ impl<'a> PassContext<'a> {
     /// Execution policy for value folding and string materialisation. Exact
     /// source-entry engine knowledge takes precedence over catalogue profiles.
     #[must_use]
-    pub fn fold_policy(&self) -> crate::tcl_expr_eval::FoldPolicy {
-        let policy = crate::tcl_expr_eval::FoldPolicy::for_profile(
+    pub fn fold_policy(&self) -> tcl_values::expr::FoldPolicy {
+        let policy = tcl_values::expr::FoldPolicy::for_profile(
             self.dialect
-                .and_then(crate::tcl_expr_eval::leading_zero_is_octal),
+                .and_then(tcl_values::expr::leading_zero_is_octal),
             self.dialect,
         );
         self.ir_module
@@ -411,15 +411,15 @@ impl<'a> PassContext<'a> {
     fn eval_f5_expression(
         &self,
         expression: &crate::expr_ast::ExprNode,
-        env: &crate::tcl_expr_eval::Env,
-        policy: crate::tcl_expr_eval::FoldPolicy,
-    ) -> Option<crate::tcl_expr_eval::TclValue> {
+        env: &tcl_values::expr::Env,
+        policy: tcl_values::expr::FoldPolicy,
+    ) -> Option<tcl_values::expr::TclValue> {
         let family = tcl_native_model::InvocationDialect::of_profile(self.dialect?).family()?;
         matches!(
             family,
             tcl_dialect::model::Family::F5Tcl | tcl_dialect::model::Family::F5Irules
         )
-        .then(|| crate::tcl_expr_eval::eval_tcl_expr_with_policy(expression, env, policy))
+        .then(|| tcl_values::expr::eval_tcl_expr_with_policy(expression, env, policy))
         .flatten()
     }
 
@@ -429,9 +429,9 @@ impl<'a> PassContext<'a> {
     pub fn eval_expression_at(
         &self,
         expression: &crate::expr_ast::ExprNode,
-        env: &crate::tcl_expr_eval::Env,
+        env: &tcl_values::expr::Env,
         span: tcl_lexer::Span,
-    ) -> Option<crate::tcl_expr_eval::TclValue> {
+    ) -> Option<tcl_values::expr::TclValue> {
         let bindings = self.ir_module.and_then(|module| {
             crate::math_function_binding::ExpressionMathBindings::for_module_statement(module, span)
         });
@@ -477,8 +477,8 @@ impl<'a> PassContext<'a> {
         if let Some((native, _)) = &numeric {
             environment.extend(native.clone());
         }
-        let empty = crate::tcl_expr_eval::NativeOperandProofs::new();
-        let value = crate::tcl_expr_eval::eval_tcl_expr_with_proved_operands(
+        let empty = crate::native_numeric::SourceOperandProofs::new();
+        let value = tcl_values::expr::eval_tcl_expr_with_proved_operands(
             preparation.witness.tree(),
             &environment,
             policy,
@@ -496,7 +496,7 @@ impl<'a> PassContext<'a> {
             let bindings = bindings?;
             let (environment, operands, integer_contents) =
                 bindings.source_operands_with_integer_contents(&context, self.registry?)?;
-            let evaluation = crate::tcl_expr_eval::analyse_tcl_expr_with_integer_contents(
+            let evaluation = tcl_values::expr::analyse_tcl_expr_with_integer_contents(
                 preparation.witness.tree(),
                 &environment,
                 policy,
@@ -524,7 +524,7 @@ impl<'a> PassContext<'a> {
         &self,
         original: &crate::expr_ast::ExprNode,
         proposed: &str,
-        environment: &crate::tcl_expr_eval::Env,
+        environment: &tcl_values::expr::Env,
         span: tcl_lexer::Span,
     ) -> Result<(), crate::expression_rewrite::ExpressionRewriteDecline> {
         let bindings = self.ir_module.and_then(|module| {

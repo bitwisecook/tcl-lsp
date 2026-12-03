@@ -18,9 +18,9 @@
 
 //! Literal parsing and Tcl-source rendering for the optimiser.
 
-use crate::analyses::ConstValue;
-use crate::tcl_expr_eval::FoldPolicy;
 pub use crate::value_transfer::format_constant_with_policy;
+use tcl_values::expr::FoldPolicy;
+use tcl_values::lattice::ConstValue;
 
 /// Grammar of a word that can be emitted into Tcl source without
 /// needing brace quoting:

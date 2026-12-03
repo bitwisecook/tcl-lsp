@@ -18,8 +18,8 @@
 use std::collections::BTreeSet; // p10-parent-use
 use std::collections::HashMap; // p10-parent-use
 use std::collections::HashSet; // p10-parent-use
-use tcl_compiler::analyses::ConstValue; // p10-parent-use
-use tcl_compiler::analyses::LatticeValue; // p10-parent-use
+use tcl_values::lattice::ConstValue; // p10-parent-use
+use tcl_values::lattice::LatticeValue; // p10-parent-use
 // p10-parent-use
 use tcl_compiler::cfg::BlockId; // p10-parent-use
 use tcl_compiler::cfg::Function as CfgFunction; // p10-parent-use
@@ -141,8 +141,8 @@ fn puts_reads(f: &tcl_compiler::compilation_unit::FunctionUnit, name: &str) -> V
 }
 use tcl_compiler::Statement;
 use tcl_compiler::ssa::SsaStatement;
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
 use tcl_lexer::Span;
+use tcl_values::expr::FoldPolicy;
 
 /// A block-less SSA function used purely as a variable-name interner for
 /// the hand-built statement / lattice tests.

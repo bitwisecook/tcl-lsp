@@ -30,6 +30,7 @@ authors.workspace = true
 [dependencies]
 
 [dev-dependencies]
+tcl-values = { path = "../tcl-values" }
 tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
 # Installs the shipped command surfaces before the first registry read.
 tcl-catalogue = { path = "../tcl-catalogue" }

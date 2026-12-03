@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use tcl_compiler::Statement;
-use tcl_compiler::analyses::ConstValue;
-use tcl_compiler::analyses::LatticeValue;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_compiler::value_transfer::*;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::Span;
+use tcl_values::lattice::ConstValue;
+use tcl_values::lattice::LatticeValue;
 
 /// A whole-array writer's evaluated element writes reach the lattice:
 /// `array set arr {k1 v1 k2 v2}` names `arr(k1)` and `arr(k2)`, which the

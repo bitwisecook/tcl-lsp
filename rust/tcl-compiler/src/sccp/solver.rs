@@ -23,13 +23,13 @@ use super::{
     BranchFold, BuiltinFoldInputs, EdgeRefinement, EnumeratedLoop, ModuleRun, SccpResult,
     TraceInputs, cfg_order, compute_predecessors,
 };
-use crate::analyses::LatticeValue;
 use crate::cfg::{BlockId, Function as CfgFunction};
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
-use crate::tcl_expr_eval::FoldPolicy;
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
 use tcl_registry::value_transfer::Existence;
+use tcl_values::expr::FoldPolicy;
+use tcl_values::lattice::LatticeValue;
 
 mod branches;
 mod existence;

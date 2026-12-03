@@ -19,7 +19,7 @@
 //! Folding an assigned value word: literals, variable references, pure command substitutions and quoted or braced `expr`.
 
 use super::*;
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
+use tcl_values::expr::FoldPolicy;
 
 #[test]
 fn evaluate_def_assign_value_folds_list_cmd() {
@@ -179,7 +179,7 @@ fn braced_expr_with_string_var_retains_numeric_comparison_obligations() {
         .expect("the actual prepared string comparison computes false");
     assert_ne!(
         analysis.evaluation.coercions,
-        [] as [tcl_compiler::tcl_expr_eval::NativeCoercionObligation; 0]
+        [] as [tcl_values::expr::NativeCoercionObligation; 0]
     );
     assert!(
         !unit

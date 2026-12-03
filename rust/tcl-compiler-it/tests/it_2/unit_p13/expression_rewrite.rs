@@ -21,8 +21,8 @@
 
 use tcl_compiler::expression_rewrite::*;
 use tcl_compiler::math_function_binding::ExpressionMathBindings;
-use tcl_compiler::tcl_expr_eval::TclValue;
-use tcl_compiler::tcl_expr_eval::{Env, FoldPolicy};
+use tcl_values::expr::TclValue;
+use tcl_values::expr::{Env, FoldPolicy};
 
 fn witness(
     version: &str,

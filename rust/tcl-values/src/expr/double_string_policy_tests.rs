@@ -52,8 +52,8 @@ fn floating_string_folds_require_proved_native_precision() {
 #[test]
 fn mutable_precision_blocks_string_comparison_but_keeps_numeric_comparison() {
     let policy = selected(tcl_dialect::TclVersion::V8_6);
-    let string = crate::expr_parser::parse_expr(r#"(1.0/3) eq "0.3333333333333333""#, None);
-    let numeric = crate::expr_parser::parse_expr("(1.0/3) < 1", None);
+    let string = tcl_expr::expr::parser::parse_expr(r#"(1.0/3) eq "0.3333333333333333""#, None);
+    let numeric = tcl_expr::expr::parser::parse_expr("(1.0/3) < 1", None);
     assert_eq!(
         eval_tcl_expr_with_policy(&string, &Env::new(), policy),
         None

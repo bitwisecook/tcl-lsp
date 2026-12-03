@@ -20,14 +20,14 @@
 
 use super::math_expressions::{FoldedExpressionContents, env_from_uses, fold_math_expression};
 use super::{BranchFold, ExpressionEvaluationPoint, MathFoldContext, SolverPurpose};
-use crate::analyses::LatticeValue;
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::expr_ast::ExprNode;
 use crate::ir::Statement;
 use crate::math_function_binding::ExpressionMathBindings;
 use crate::ssa::{SsaFunction, SsaSourceView, ValueKey};
-use crate::tcl_expr_eval::{FoldPolicy, TclValue, const_to_env_value};
 use std::collections::HashMap;
+use tcl_values::expr::{FoldPolicy, TclValue, const_to_env_value};
+use tcl_values::lattice::LatticeValue;
 
 pub(super) fn branch_decision(
     cfg: &CfgFunction,
@@ -322,7 +322,7 @@ fn evaluate_branch_with_math<S: std::hash::BuildHasher>(
     // A NaN condition is C's "floating point value is Not a Number" runtime
     // error, not a truth value — folding either way would delete a branch
     // that must raise. Decline.
-    if matches!(&v, crate::tcl_expr_eval::TclValue::Float(f) if f.is_nan()) {
+    if matches!(&v, tcl_values::expr::TclValue::Float(f) if f.is_nan()) {
         return None;
     }
     Some(v.is_truthy())

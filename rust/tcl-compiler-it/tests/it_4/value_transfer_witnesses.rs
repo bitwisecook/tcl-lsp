@@ -33,7 +33,6 @@ use std::io::Write as _;
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use tcl_compiler::analyses::{ConstValue, LatticeValue};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::interprocedural::{ConstantReturn, ProcSummary};
 use tcl_compiler::intervals::{Interval, compute_intervals_with, numbers_for_dialect};
@@ -46,10 +45,11 @@ use tcl_compiler::optimiser::manager::{
 use tcl_compiler::static_loops::{
     DEFAULT_MAX_STATIC_LOOP_ITERS, LoopSemantics, StaticEnv, StaticValue, summarise_for_statement,
 };
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
 use tcl_core_types::DiagCode;
 use tcl_registry::model::ingress::{resolve_environment, static_context_for};
 use tcl_registry::value_transfer::{BindingKind, Existence, NumericValue};
+use tcl_values::expr::FoldPolicy;
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 mod branch_selection;
 mod catch;
