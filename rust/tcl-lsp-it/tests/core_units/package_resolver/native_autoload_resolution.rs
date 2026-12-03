@@ -22,12 +22,12 @@ use std::path::Path;
 #[test]
 fn original_index_filename_candidates_preserve_oracle_literal_data_and_join_components() {
     const ORACLES: [&str; 6] = [
-        include_str!("../../../../tcl-lsp-core/tests/data/original_index_filenames/8.4.20.stdout"),
-        include_str!("../../../../tcl-lsp-core/tests/data/original_index_filenames/8.5.19.stdout"),
-        include_str!("../../../../tcl-lsp-core/tests/data/original_index_filenames/8.6.18.stdout"),
-        include_str!("../../../../tcl-lsp-core/tests/data/original_index_filenames/9.0.4.stdout"),
-        include_str!("../../../../tcl-lsp-core/tests/data/original_index_filenames/9.1.0.stdout"),
-        include_str!("../../../../tcl-lsp-core/tests/data/original_index_filenames/jim.stdout"),
+        include_str!("../../data/original_index_filenames/8.4.20.stdout"),
+        include_str!("../../data/original_index_filenames/8.5.19.stdout"),
+        include_str!("../../data/original_index_filenames/8.6.18.stdout"),
+        include_str!("../../data/original_index_filenames/9.0.4.stdout"),
+        include_str!("../../data/original_index_filenames/9.1.0.stdout"),
+        include_str!("../../data/original_index_filenames/jim.stdout"),
     ];
     crate::install_surfaces();
     for output in ORACLES {

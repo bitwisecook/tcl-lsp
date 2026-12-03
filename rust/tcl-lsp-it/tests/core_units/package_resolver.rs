@@ -68,12 +68,12 @@ mod standalone_filename_data {
             assert_eq!(packages[0].source_files, vec![expected], "{source}");
         }
         for observed in [
-            include_str!("../../../tcl-lsp-core/tests/data/standalone_index_keys/8.4.20.stdout"),
-            include_str!("../../../tcl-lsp-core/tests/data/standalone_index_keys/8.5.19.stdout"),
-            include_str!("../../../tcl-lsp-core/tests/data/standalone_index_keys/8.6.18.stdout"),
-            include_str!("../../../tcl-lsp-core/tests/data/standalone_index_keys/9.0.4.stdout"),
-            include_str!("../../../tcl-lsp-core/tests/data/standalone_index_keys/9.1.0.stdout"),
-            include_str!("../../../tcl-lsp-core/tests/data/standalone_index_keys/jim.stdout"),
+            include_str!("../data/standalone_index_keys/8.4.20.stdout"),
+            include_str!("../data/standalone_index_keys/8.5.19.stdout"),
+            include_str!("../data/standalone_index_keys/8.6.18.stdout"),
+            include_str!("../data/standalone_index_keys/9.0.4.stdout"),
+            include_str!("../data/standalone_index_keys/9.1.0.stdout"),
+            include_str!("../data/standalone_index_keys/jim.stdout"),
         ] {
             assert_eq!(
                 observed.lines().collect::<Vec<_>>(),
