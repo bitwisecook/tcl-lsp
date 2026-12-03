@@ -24,7 +24,7 @@ use tcl_lsp_core::package_resolver::{
     AutoIndexEntry, PackageInfo, PackagePrefer, PackageResolver, auto_qualify, package_requires_in,
     parse_pkg_index, parse_tcl_index, render_tcl_index_entry,
 };
-use tcl_lsp_core::vfs::NativeStore;
+use tcl_source_store::NativeStore;
 
 // Test scaffolding.
 

@@ -28,6 +28,8 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+tcl-cmd-core = { path = "../tcl-cmd-core" }
+tcl-source-store = { path = "../tcl-source-store" }
 tcl-model = { path = "../tcl-model" }
 tcl-host-native = { path = "../tcl-host-native" }
 tcl-lexer = { path = "../tcl-lexer" }

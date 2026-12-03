@@ -59,7 +59,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use crate::vfs::{NativeStore, SourceStore};
+use tcl_source_store::{NativeStore, SourceStore};
 
 use tcl_lexer::Token;
 
@@ -800,7 +800,7 @@ impl PackageResolver {
 
     /// [`Self::scan_path`] against `store` rather than `std::fs`, so a host
     /// that has the bytes but no filesystem (the browser worker) builds the
-    /// same package database from them. See [`crate::vfs`].
+    /// same package database from them. See [`tcl_source_store`].
     pub fn scan_path_in(&mut self, store: &dyn SourceStore, dir: &Path) {
         self.scan_index_path_in(store, dir, &tcl_dialect::TclVersion::ALL, &[]);
     }

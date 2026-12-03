@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use tcl_dialect::model::WorkspaceTrust;
-use tcl_lsp_core::vfs::{MemoryStore, SourceStore};
+use tcl_source_store::{MemoryStore, SourceStore};
 use tcl_spectcl::bundled::{
     load_discovered_configuration_with_studio_sources_and_inputs_in,
     load_discovered_with_studio_sources_and_inputs_in,

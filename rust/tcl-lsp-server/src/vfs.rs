@@ -16,19 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Where the server's *closed* files come from — see [`tcl_lsp_core::vfs`],
-//! which owns the seam and documents it.
-//!
-//! [`Backend`] holds one [`SourceStore`]: [`NativeStore`] natively, a
-//! host-filled [`MemoryStore`] in a browser worker. The trait lives one crate
-//! down because two of the paths routed through it do too — the package
-//! database in [`tcl_lsp_core::package_resolver`] and `.tclspec` discovery in
-//! [`tcl_spectcl::discovery`] — and this module keeps `crate::vfs::…` working
-//! as the server's own spelling of it.
-//!
-//! [`Backend`]: crate::Backend
+//! Closed-file source access for LSP sessions.
 
-pub use tcl_lsp_core::vfs::{
+pub use tcl_source_store::{
     DirEntry, MemoryStore, Metadata, NativeStore, SourcePathOrigin, SourceStore, SourceUriPath,
     SourceUriPathKind, SourceUriPathUnavailable, WorkspaceSourceInventoryCompleteness,
     WorkspaceSourceInventoryObservation, WorkspaceSourceInventoryProvider,

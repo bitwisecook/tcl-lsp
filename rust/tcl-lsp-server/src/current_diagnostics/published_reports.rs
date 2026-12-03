@@ -325,7 +325,8 @@ impl Backend {
         // An abstaining (non-text) source has no analysis report. The F5
         // model report applies that abstention itself, so it stays the
         // document's answer.
-        if !pass.f5_model && tcl_lsp_core::source_decode::should_abstain(doc.decode_report.as_ref())
+        if !pass.f5_model
+            && tcl_source_store::source_decode::should_abstain(doc.decode_report.as_ref())
         {
             return Err(DiagnosticUnavailable::Context);
         }

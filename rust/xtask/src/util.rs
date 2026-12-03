@@ -310,6 +310,7 @@ pub fn is_safe_command_name(name: &str) -> bool {
 /// that drift.
 pub const ANALYSIS_TIER_ROOTS: &[&str] = &[
     "rust/tcl-source/src",
+    "rust/tcl-source-store/src",
     "rust/tcl-compiler/src",
     "rust/tcl-codegen/src",
     "rust/tcl-lsp-core/src",

@@ -27,6 +27,7 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 | `tcl-bytecode`, `tcl-runtime-api`, `tcl-cmd-core`, `tcl-vm`, `tcl-vm-cli` | Bytecode model, runtime API, per-command runtime, the bytecode VM, and its `tclvm` CLI. |
 | `tcl-engine-api`, `tcl-engine-tclvm`, `tcl-engine-wasm`, `tcl-cshim` | The engine-neutral Tcl extension interface, the `tcl-vm` engine behind it, the runtime compiled to `wasm32` as an engine under wasmtime (with the C extensions built for it), and the C Tcl extension shim over it. |
 | `tcl-host-c-abi` | Safe native thread numeric-environment access and explicitly loaded, digest-checked Tcl 8.4 integer updater over the host C ABI. Depends on `tcl-platform`, libc and SHA-256; contains the reviewed errno/conversion/dynamic-library unsafe boundary. |
+| `tcl-source-store` | Closed-file access, file URI projection and script decoding for loaders and tools. |
 | `tcl-spectcl`, `tcl-spec-hooks`, `tcl-spec-studio` | SpecTcl runtime pack support (`.tclspec` loader, pack discovery, compiled-pack cache, registry insertion), the sandboxed hook host, and the spec-studio field schema / draft model / renderers behind the web UI. |
 | `tcl-regex` | Tcl regex engine port. |
 | `tcl-bigip`, `tcl-bigip-io`, `tcl-bigip-query`, `tcl-f5mku`, `bigip-report-gen` | F5 BIG-IP object model + config parser, config I/O, the `f5 query` DSL engine, the `f5mku` SecureVault envelope, and the standalone HTML estate report generator. |
@@ -101,31 +102,16 @@ dependency graph (a crate can only use what it declares in
    re-exports what moved at its old paths. A selector that reads specs or
    the registry's word view stays in the registry, under the same module
    name. Neither reaches into a compiler or analysis crate.
-5. **LSP feature logic lives in `tcl-lsp-core`; transport lives in
+4. **LSP feature logic lives in `tcl-lsp-core`; transport lives in
    `tcl-lsp-server`.**  Feature providers are pure and reusable; the
    server crate owns the `tower-lsp-server` wiring and the `ServerCapabilities`
    advertised during `initialize`.
 
-   *Being retired (26 November 2026):* plan item 288 removes this upward
-   edge, which the [tidy plan](../../work/name-handling/architecture-tidy-plan.md#crates)'s
-   dependency rules forbid. It also found the edge is wider than described:
-   `tcl-spectcl` names `vfs` (`SourceStore`, `MemoryStore`, `NativeStore`,
-   `SourcePathOrigin`), `code_actions` and `definition::LspRange`. Until the
-   item is done:
+   `tcl-source-store` supplies closed-file access, URI projection and script
+   decoding to the LSP stack and the SpecTcl loader. The loader retains pack
+   notice geometry from `tcl-source`. LSP core selects code actions from
+   that geometry and its current document analysis.
 
-   One crate reaches *up* into `tcl-lsp-core` deliberately: `tcl-spectcl`,
-   for `tcl_lsp_core::vfs::SourceStore` alone.  That trait is the single
-   seam every closed file the server reads comes through, and `.tclspec`
-   discovery is one of those readers, so a browser host that supplies bytes
-   instead of a filesystem loads packs from them.  `tcl-lsp-core` is the
-   lowest crate that can hold the trait *and* both implementations
-   undivided — `tcl-core-types` is `#![no_std]`, and `tcl-platform` bans
-   syscalls by charter and already owns the host-filesystem trait.  See
-   [lsp-source-store.md](lsp-source-store.md), "Where the trait lives, and
-   why".  The edge introduces no normal-dependency cycle (`tcl-lsp-core`'s
-   tests reach back only through a dev-dependency to seed the shipped core
-   surfaces), and it is the only reason `tcl-spectcl` may name anything in
-   the LSP layer.
 5. **Developer tools sit above the compiler, beside the server.**
    `tcl-cli`, `f5-cli`, `tcl-explorer`, `tcl-pkg`, `tcl-debugger`,
    `tcl-fuzz`, and the F5 query/XC crates consume the compiler /

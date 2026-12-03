@@ -242,7 +242,7 @@ when cached registration data is read.
    directory and its immediate subdirectories, bounded by `max_dirs`) and
    `scan_path(dir)` scans one directory, mirroring C Tcl's `tclPkgUnknown`.
    Both read through the server's closed-file store rather than `std::fs`:
-   `scan_tree_in` / `scan_path_in` take a `tcl_lsp_core::vfs::SourceStore`,
+   `scan_tree_in` / `scan_path_in` take a `tcl_source_store::SourceStore`,
    and the two-argument forms are `NativeStore` wrappers over them, so a
    browser host that supplies `pkgIndex.tcl` / `tclIndex` bytes builds the
    same database. See [lsp-source-store.md](lsp-source-store.md).

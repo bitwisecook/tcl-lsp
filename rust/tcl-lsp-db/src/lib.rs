@@ -823,7 +823,7 @@ pub struct AnalyserConfig {
     /// driver decoded the document with.
     #[default]
     #[returns(copy)]
-    pub script_encoding: tcl_registry::value_transfer::ScriptEncoding,
+    pub script_encoding: tcl_cmd_core::encoding::ScriptEncoding,
 }
 
 /// Immutable values of the actual selected diagnostic configuration.
@@ -839,7 +839,7 @@ pub struct DiagnosticConfigurationSnapshot {
     spec_pack_key: u64,
     targets: Vec<(String, String)>,
     package_provides: Vec<(String, Vec<String>)>,
-    script_encoding: tcl_registry::value_transfer::ScriptEncoding,
+    script_encoding: tcl_cmd_core::encoding::ScriptEncoding,
 }
 
 impl AnalyserConfig {

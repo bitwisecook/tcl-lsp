@@ -16,7 +16,7 @@ paths	rust/tcl-cmd-core/src/path.rs#split	rust/tcl-cmd-core/src/path.rs#join
 pipelines	rust/tcl-syntax/src/pipeline.rs#open_pipeline_script	rust/tcl-syntax/src/pipeline.rs#open_pipeline_filename
 positions	rust/tcl-lexer/src/line_index.rs#offset_at_utf16	rust/tcl-lexer/src/line_index.rs#position_at_utf16
 regex	rust/tcl-regex/src/lib.rs#compile	rust/tcl-syntax/src/glob.rs#glob_to_re
-script-files	rust/tcl-cmd-core/src/encoding/original_names.rs#decode_source_script	rust/tcl-lsp-core/src/source_decode.rs#encode_source_as
+script-files	rust/tcl-cmd-core/src/encoding/original_names.rs#decode_source_script	rust/tcl-source-store/src/source_decode.rs#encode_source_as
 scripts	rust/tcl-lexer/src/native_script_words.rs#native_script_words_in	rust/tcl-syntax/src/backslash.rs#quote_literal_source_word
 subcommands	rust/tcl-registry/src/abbrev.rs#resolve_bytes	rust/tcl-registry/src/abbrev.rs#minimal_unique_prefix
 tclindex	rust/tcl-lsp-core/src/package_resolver.rs#parse_tcl_index	rust/tcl-lsp-core/src/package_resolver.rs#render_tcl_index_entry

@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The `module-layers` gate: the module-to-crate map for splitting
-//! `tcl-compiler`, the back-edges that block each target crate, upward
-//! dev-dependencies, and test bodies behind `test-support`.
+//! `tcl-compiler`, the back-edges that block each target crate, dependency
+//! cycles through dev edges, and test bodies behind `test-support`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -709,7 +709,6 @@ struct Graph<'a> {
     packages: BTreeMap<&'a str, &'a Package>,
     /// Workspace crates each crate reaches through normal and build edges.
     cones: BTreeMap<&'a str, BTreeSet<&'a str>>,
-    depended_on: BTreeSet<&'a str>,
 }
 
 impl<'a> Graph<'a> {
@@ -722,7 +721,6 @@ impl<'a> Graph<'a> {
                 .filter(|dep| dep.kind.as_deref() != Some("dev") && dep.name != package.name)
                 .filter_map(|dep| packages.get_key_value(dep.name.as_str()).map(|(k, _)| *k))
         };
-        let depended_on = packages.values().flat_map(|p| normal(p)).collect();
         let mut cones = BTreeMap::new();
         for name in packages.keys() {
             let mut cone = BTreeSet::new();
@@ -734,20 +732,16 @@ impl<'a> Graph<'a> {
             }
             cones.insert(*name, cone);
         }
-        Self {
-            packages,
-            cones,
-            depended_on,
-        }
+        Self { packages, cones }
     }
 
     fn reaches(&self, from: &str, to: &str) -> bool {
         from == to || self.cones[from].contains(to)
     }
 
-    /// Dev-dependencies that name a crate above the crate they test: one
-    /// that depends on it, or one above a layer of `deny.toml` it is below.
-    fn upward_dev_edges(&self, layers: &BTreeSet<String>) -> BTreeSet<(String, String)> {
+    /// Dev-dependencies that lead back to the crate through production edges.
+    /// The crate-layer gate checks the ranks of all other dev edges.
+    fn cyclic_dev_edges(&self) -> BTreeSet<(String, String)> {
         let mut edges = BTreeSet::new();
         for (name, package) in &self.packages {
             if TOOLING.contains(name) {
@@ -759,11 +753,7 @@ impl<'a> Graph<'a> {
                 {
                     continue;
                 }
-                let above_layer = self.depended_on.contains(name)
-                    && layers
-                        .iter()
-                        .any(|layer| self.reaches(to, layer) && !self.reaches(name, layer));
-                if self.cones[to].contains(name) || above_layer {
+                if self.cones[to].contains(name) {
                     edges.insert(((*name).to_owned(), to.to_owned()));
                 }
             }
@@ -819,28 +809,6 @@ fn metadata(root: &Path) -> Result<Metadata> {
         String::from_utf8_lossy(&output.stderr)
     );
     Ok(serde_json::from_slice(&output.stdout)?)
-}
-
-fn deny_layers(root: &Path) -> Result<BTreeSet<String>> {
-    let config: toml::Value = toml::from_str(&fs::read_to_string(root.join("deny.toml"))?)?;
-    let bans = config
-        .get("bans")
-        .and_then(|bans| bans.get("deny"))
-        .and_then(toml::Value::as_array)
-        .context("deny.toml has no [bans] deny list")?;
-    Ok(bans
-        .iter()
-        .filter(|ban| {
-            ban.get("wrappers")
-                .and_then(toml::Value::as_array)
-                .is_some_and(|w| !w.is_empty())
-        })
-        .filter_map(|ban| {
-            ban.get("name")
-                .and_then(toml::Value::as_str)
-                .map(str::to_owned)
-        })
-        .collect())
 }
 
 /// Test bodies in a module behind `test-support`: `#[test]` functions, and
@@ -1178,7 +1146,7 @@ pub(super) fn run(root: &Path, write: bool) -> Result<ExitCode> {
     let metadata = metadata(root)?;
     let graph = Graph::new(&metadata.packages);
     let dev_edges: BTreeMap<String, usize> = graph
-        .upward_dev_edges(&deny_layers(root)?)
+        .cyclic_dev_edges()
         .into_iter()
         .map(|(from, to)| (format!("{from}\t{to}"), 1))
         .collect();
@@ -1204,7 +1172,7 @@ pub(super) fn run(root: &Path, write: bool) -> Result<ExitCode> {
         for (name, header, actual) in [
             (
                 DEV_EDGES,
-                "# crate\tdev-dependency above it\tcount\n",
+                "# crate\tdev-dependency that reaches it\tcount\n",
                 &dev_edges,
             ),
             (
@@ -1376,7 +1344,7 @@ mod tests {
     }
 
     #[test]
-    fn a_new_upward_dev_dependency_fails() {
+    fn a_new_dependency_cycle_through_a_dev_edge_fails() {
         let packages = [
             package("tcl-registry", &[("tcl-spectcl", Some("dev"))]),
             package("tcl-compiler", &[("tcl-registry", None)]),
@@ -1392,24 +1360,16 @@ mod tests {
             package("tcl-cli", &[("tcl-vm", None)]),
         ];
         let graph = Graph::new(&packages);
-        let edges = graph.upward_dev_edges(&BTreeSet::from(["tcl-compiler".to_owned()]));
+        let edges = graph.cyclic_dev_edges();
         assert_eq!(
             edges,
-            BTreeSet::from([
-                ("tcl-registry".to_owned(), "tcl-spectcl".to_owned()),
-                ("tcl-vm".to_owned(), "tcl-compiler".to_owned()),
-            ])
+            BTreeSet::from([("tcl-registry".to_owned(), "tcl-spectcl".to_owned())])
         );
         let actual: BTreeMap<String, usize> = edges
             .into_iter()
             .map(|(a, b)| (format!("{a}\t{b}"), 1))
             .collect();
-        assert_eq!(
-            ratchet(DEV_EDGES, &actual, "tcl-registry\ttcl-spectcl\t1\n")
-                .unwrap()
-                .len(),
-            1
-        );
+        assert_eq!(ratchet(DEV_EDGES, &actual, "").unwrap().len(), 1);
     }
 
     #[test]

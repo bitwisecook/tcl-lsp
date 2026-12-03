@@ -23,7 +23,7 @@
 use std::borrow::Cow;
 use std::path::Path;
 
-pub(crate) use tcl_platform::file_uri::escaped_path;
+use tcl_platform::file_uri::escaped_path;
 use tcl_platform::file_uri::from_rooted_spelling;
 pub use tcl_platform::file_uri::{FileUriEscaping, file_uri_path_byte_projection, from_path};
 
@@ -33,7 +33,7 @@ pub use tcl_platform::file_uri::{FileUriEscaping, file_uri_path_byte_projection,
 /// cwd, a user database, the filesystem or an incoming URI. Host Path joining
 /// supplies the spelling; encoding uses the same rooted host-path owner.
 #[must_use]
-pub(crate) fn document_link_target(
+pub fn document_link_target(
     literal: &str,
     workspace_root: Option<&Path>,
     home: Option<&Path>,
@@ -417,11 +417,6 @@ pub fn from_virtual_uri_path(path: &Path) -> Option<String> {
 }
 
 #[cfg(test)]
-pub(crate) fn standalone_windows_path(path: &str, escaping: FileUriEscaping) -> Option<String> {
-    from_rooted_spelling(path, true, escaping)
-}
-
-#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -454,11 +449,13 @@ mod tests {
             (r"\\?\UNC\server\share\a.tcl", "file://server/share/a.tcl"),
         ] {
             assert_eq!(
-                standalone_windows_path(path, FileUriEscaping::PathCharacters).as_deref(),
+                from_rooted_spelling(path, true, FileUriEscaping::PathCharacters).as_deref(),
                 Some(expected)
             );
         }
-        assert!(standalone_windows_path(r"C:relative.tcl", FileUriEscaping::Unreserved).is_none());
+        assert!(
+            from_rooted_spelling(r"C:relative.tcl", true, FileUriEscaping::Unreserved).is_none()
+        );
     }
 
     #[test]
@@ -469,7 +466,10 @@ mod tests {
             r"\\?\C:relative.tcl",
         ] {
             for escaping in [FileUriEscaping::PathCharacters, FileUriEscaping::Unreserved] {
-                assert!(standalone_windows_path(path, escaping).is_none(), "{path}");
+                assert!(
+                    from_rooted_spelling(path, true, escaping).is_none(),
+                    "{path}"
+                );
             }
         }
     }

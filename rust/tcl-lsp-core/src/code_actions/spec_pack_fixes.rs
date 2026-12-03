@@ -20,10 +20,10 @@
 
 use super::context_diagnostics::ContextDiagnostic;
 use super::diagnostic_context::ContextDiagnosticData;
-use super::spec_notice::SpecPackNoticeKind;
 use super::{ActionKind, CodeAction};
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::LineIndex;
+use tcl_source::spectcl::SpecPackNoticeKind;
 
 /// The diagnostic code every `SpecTcl` pack-load notice carries.
 ///

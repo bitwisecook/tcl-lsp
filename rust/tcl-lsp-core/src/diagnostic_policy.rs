@@ -51,8 +51,8 @@ use tcl_dialect::DialectProfile;
 use tcl_lexer::{LineIndex, Span, Utf16Col};
 
 use crate::config_ini::{DEFAULT_OFF_CODES, parse_severity_value};
-use crate::source_decode::{DecodeReport, should_abstain};
 use crate::source_style::{StyleDiagnostic, StyleFix, StyleSeverity};
+use tcl_source_store::source_decode::{DecodeReport, should_abstain};
 
 use tcl_compiler::issued::Issued;
 pub use tcl_model::diagnostic::FixSafety;

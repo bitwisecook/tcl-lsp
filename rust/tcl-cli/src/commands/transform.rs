@@ -126,8 +126,8 @@ fn write_source_output(
     let encoding = input.script_encoding();
     let declared_bytes = matches!(
         encoding,
-        tcl_registry::value_transfer::ScriptEncoding::Declared(declared)
-            if declared != tcl_lsp_core::source_decode::SCRIPT_UTF8
+        tcl_cmd_core::encoding::ScriptEncoding::Declared(declared)
+            if declared != tcl_source_store::source_decode::SCRIPT_UTF8
     );
     if use_colour || !declared_bytes {
         write_highlighted_output(target, text, use_colour, DEFAULT_TAB_WIDTH, dialect)?;

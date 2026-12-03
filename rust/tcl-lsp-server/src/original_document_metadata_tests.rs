@@ -86,7 +86,7 @@ async fn project_token_config_publication_drops_partial_locks_and_preserves_snap
 
 #[test]
 fn pack_notice_range_uses_retained_source_utf16_and_whole_file_unavailability() {
-    use core_code_actions::{SpecPackNoticeKind, SpecPackNoticeSubject};
+    use tcl_source::spectcl::{SpecPackNoticeKind, SpecPackNoticeSubject};
     let source = "# heading\r\narty 😀\r\n";
     let subject = SpecPackNoticeSubject::from_loader(
         source,
@@ -117,7 +117,7 @@ fn pack_notice_range_uses_retained_source_utf16_and_whole_file_unavailability() 
 
 #[test]
 fn pack_notice_range_projects_original_byte_anchor_across_lone_cr() {
-    use core_code_actions::{SpecPackNoticeKind, SpecPackNoticeSubject};
+    use tcl_source::spectcl::{SpecPackNoticeKind, SpecPackNoticeSubject};
     let source = "command demo {\n summary ok\r; arty 😀\n}\n";
     let subject = SpecPackNoticeSubject::from_loader(
         source,

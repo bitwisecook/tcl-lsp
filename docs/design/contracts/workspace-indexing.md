@@ -440,7 +440,7 @@ change another file's answer retains the necessary whole-workspace cost.
    external edit.
 7. **Nothing in the scan or the package database reads `std::fs` directly.**
    Both walk the server's closed-file store
-   (`tcl_lsp_core::vfs::SourceStore` — `NativeStore` is a literal `std::fs`
+   (`tcl_source_store::SourceStore` — `NativeStore` is a literal `std::fs`
    delegation, a browser worker supplies a host-filled `MemoryStore`), so a
    host that hands the server bytes gets the same index and the same package
    database it would get from a real tree. `scan_path` / `scan_tree` remain as

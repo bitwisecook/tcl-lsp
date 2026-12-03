@@ -41,7 +41,7 @@ use super::{LiftInputs, RefinementInputs};
 /// (`run_diagnostics_master_off`, `run_diagnostics_excluded`).
 pub(in super::super) fn document_policy(
     layers: &PolicyLayers,
-    decode_report: Option<&tcl_lsp_core::source_decode::DecodeReport>,
+    decode_report: Option<&tcl_source_store::source_decode::DecodeReport>,
     dialect: &'static tcl_dialect::DialectProfile,
     directives: core_policy::Directives,
 ) -> core_policy::Policy {

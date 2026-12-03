@@ -222,8 +222,9 @@ resembles lossy decoding.
   decided once for every surface
 - `rust/tcl-core-types/src/diag_code.rs` — the code table, `DiagTag`,
   `DiagCode::lsp_tag`
-- `rust/tcl-lsp-core/src/source_decode.rs` — the byte → text decoding
-  contract and the W107 / W109 producers
+- `rust/tcl-source-store/src/source_decode.rs` holds the byte-to-text
+  decoder. `rust/tcl-lsp-core/src/source_style/encoding_integrity.rs`
+  renders its report as W107 and W109.
 - `rust/tcl-compiler/src/analyser/source_integrity.rs` — the canonical W305
   producer, which filters nothing
 - `rust/tcl-lsp-core/src/source_style.rs` — the source-text orchestrator
@@ -242,8 +243,9 @@ resembles lossy decoding.
   raw `publishDiagnostics` payload
 - `rust/tcl-lsp-server/tests/e2e/issue1326_encoding.rs` — the encoding codes
   and the abstention, over the wire
-- `rust/tcl-lsp-core/src/source_decode/tests.rs` — the decoder's TP/FP/TN
-  matrix
+- `rust/tcl-lsp-core/src/source_style/encoding_integrity/tests.rs` covers
+  diagnostic reporting. `rust/tcl-source-store/src/source_decode/tests.rs`
+  covers the byte-decoder contract.
 - `editors/vscode/src/test/diagnosticTags.test.ts` — the rendered outcome
 
 ## Discoverability
