@@ -76,4 +76,3 @@ After: `cargo test -p tcl-compiler --lib` passes 1,484 and fails none. `cargo te
 - `tcl-codegen`, `bpf-tcl-ir` and `tcl-compiler-it` depend on `tcl-ir` directly for `tcl_ir::rebase`.
 - Test files touched: 317 under `tests/` or an `-it` crate (258 in `tcl-compiler-it`, 29 in `tcl-codegen-it`). All are path rewrites (`tcl_compiler::{ir, cfg}` to `command_binding::{ir, cfg}`, a trait import, `.facts.` on a moved field, or a struct literal's five invocation fields folded into `facts`); none changes an assertion. The three inline test modules of `ir/` and `cfg.rs` moved unchanged to `command_binding/{ir_tests, cfg_tests, procedure_identity_tests}.rs` (P3).
 - `cargo clippy --workspace --all-targets -D warnings` is clean; `cargo test -p tcl-compiler --lib` passes 1,484, as before.
-
