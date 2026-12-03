@@ -59,6 +59,36 @@ async fn workspace_bigip_configs_promote_only_current_data_group_keys() {
     fs::remove_dir_all(root).ok();
 }
 
+/// Poll the public current-diagnostics command until the W156 row shows
+/// the wanted severity (2 warning, 4 hint) and message.
+async fn expect_w156(session: &mut Session, uri: &str, text: &str, severity: u64, step: &str) {
+    let warning = severity == 2;
+    tokio::time::timeout(std::time::Duration::from_secs(15), async {
+        loop {
+            let reply = session
+                .request(
+                    "workspace/executeCommand",
+                    json!({"command":"tcl-lsp.currentDiagnostics","arguments":[{"uri":uri,"version":1,"source":text}]}),
+                )
+                .await;
+            let row = reply["result"]["diagnostics"]
+                .as_array()
+                .and_then(|rows| rows.iter().find(|row| row["code"] == "W156"));
+            if let Some(row) = row
+                && row["severity"] == severity
+                && row["message"]
+                    .as_str()
+                    .is_some_and(|message| message.contains("Configured key 129") == warning)
+            {
+                break;
+            }
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("W156 never reached severity {severity}: {step}"));
+}
+
 /// Item 142: the W156 finding for a signed byte scan compared with an
 /// integer data group follows the workspace's declarations. Opening,
 /// editing, closing and conflicting declarations of the group move the
@@ -94,36 +124,6 @@ async fn a_workspace_data_group_promotes_a_standalone_irule_signed_scan_hint() {
         )
         .await;
     session.open(&rule, rule_text, "f5-irules").await;
-
-    // Poll the public current-diagnostics command until the W156 row shows
-    // the wanted severity (2 warning, 4 hint) and message.
-    async fn expect_w156(session: &mut Session, uri: &str, text: &str, severity: u64, step: &str) {
-        let warning = severity == 2;
-        tokio::time::timeout(std::time::Duration::from_secs(15), async {
-            loop {
-                let reply = session
-                    .request(
-                        "workspace/executeCommand",
-                        json!({"command":"tcl-lsp.currentDiagnostics","arguments":[{"uri":uri,"version":1,"source":text}]}),
-                    )
-                    .await;
-                let row = reply["result"]["diagnostics"]
-                    .as_array()
-                    .and_then(|rows| rows.iter().find(|row| row["code"] == "W156"));
-                if let Some(row) = row
-                    && row["severity"] == severity
-                    && row["message"]
-                        .as_str()
-                        .is_some_and(|message| message.contains("Configured key 129") == warning)
-                {
-                    break;
-                }
-                tokio::task::yield_now().await;
-            }
-        })
-        .await
-        .unwrap_or_else(|_| panic!("W156 never reached severity {severity}: {step}"));
-    }
 
     expect_w156(&mut session, &rule, rule_text, 4, "no declaration").await;
     session.open(&config, &configuration(129), "f5-bigip").await;

@@ -323,7 +323,7 @@ async fn coarse_semantic_tokens_are_returned_for_current_source() {
         .pointer("/result/data")
         .and_then(serde_json::Value::as_array)
         .expect("semantic token data");
-    assert!(!tokens.is_empty());
+    assert_ne!(tokens.len(), 0);
     session.stop().await;
 }
 
@@ -364,6 +364,6 @@ async fn actual_code_action_endpoint_preserves_the_open_document_version() {
         document.pointer("/textDocument/version"),
         Some(&serde_json::json!(23))
     );
-    assert!(!document["edits"].as_array().unwrap().is_empty());
+    assert_ne!(document["edits"].as_array().unwrap().len(), 0);
     session.stop().await;
 }

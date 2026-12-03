@@ -81,8 +81,8 @@ fn a_call_that_is_not_interp_alias_shaped_states_no_alias() {
     }
     // And a genuinely unknown head states nothing at all.
     let result = analyse("myTree {}\n");
-    assert!(renames(&result).is_empty());
-    assert!(alias_names(&result).is_empty());
+    assert_eq!(renames(&result), Vec::<(String, String)>::new());
+    assert_eq!(alias_names(&result), Vec::<String>::new());
 }
 
 #[test]
