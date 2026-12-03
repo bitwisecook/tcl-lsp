@@ -53,8 +53,7 @@ pub(crate) fn source_frame_extent(analysis: &AnalysisResult, offset: u32) -> Opt
             {
                 let is_frame = matches!(
                     child.kind,
-                    tcl_compiler::analyser::ScopeKind::Proc
-                        | tcl_compiler::analyser::ScopeKind::Method
+                    tcl_model::scope::ScopeKind::Proc | tcl_model::scope::ScopeKind::Method
                 );
                 if is_frame {
                     let width = span.end() - span.start();
@@ -77,7 +76,7 @@ pub(crate) fn lookup_var_in_scope_chain<'a>(
     source: &str,
     byte_offset: u32,
     name: &str,
-) -> Option<&'a tcl_compiler::analyser::VarDef> {
+) -> Option<&'a tcl_model::scope::VarDef> {
     let config = analysis.body_lexer_config?;
     let advice = analysis.logical_variable_scope_advice(
         &tcl_lexer::SourceImage::document(source),
@@ -90,7 +89,7 @@ pub(crate) fn lookup_var_in_scope_chain<'a>(
 pub(crate) fn lookup_var_in_logical_scope<'a>(
     advice: &tcl_compiler::analyser::scope::LogicalVariableScopeAdvice<'a>,
     name: &str,
-) -> Option<&'a tcl_compiler::analyser::VarDef> {
+) -> Option<&'a tcl_model::scope::VarDef> {
     advice.variable_definition(name)
 }
 
@@ -102,7 +101,7 @@ pub(crate) fn lookup_var_in_logical_scope<'a>(
 pub(crate) fn linked_var_reference_spans(
     source: &str,
     analysis: &AnalysisResult,
-    var_def: &tcl_compiler::analyser::VarDef,
+    var_def: &tcl_model::scope::VarDef,
     cursor: u32,
 ) -> Option<Vec<tcl_lexer::Span>> {
     let declaration =
@@ -254,7 +253,7 @@ pub fn original_variable_occurrence_at<'a>(
     )
 }
 
-/// Resolve the [`VarDef`](tcl_compiler::analyser::VarDef) whose declaration
+/// Resolve the [`VarDef`](tcl_model::scope::VarDef) whose declaration
 /// or a later same-cell bareword occupies `byte_offset` — i.e. the cursor
 /// sits on a plain name token (a `set` / `variable` / `global` / proc- or
 /// method-parameter declaration, or a later bareword write to that same
@@ -277,7 +276,7 @@ pub fn original_variable_occurrence_at<'a>(
 pub(crate) fn var_def_at_declaration_offset(
     scope: &tcl_compiler::analyser::Scope,
     byte_offset: u32,
-) -> Option<&tcl_compiler::analyser::VarDef> {
+) -> Option<&tcl_model::scope::VarDef> {
     let contains = |span: tcl_lexer::Span| span.start() <= byte_offset && byte_offset < span.end();
     for v in scope.variables.values() {
         if contains(v.definition_span) || v.references.iter().any(|&r| contains(r)) {
@@ -298,7 +297,7 @@ pub(crate) fn lookup_var_read_at<'a>(
     source: &str,
     cursor_off: u32,
     name: &str,
-) -> Option<&'a tcl_compiler::analyser::VarDef> {
+) -> Option<&'a tcl_model::scope::VarDef> {
     if !analysis.allows_lexical_declaration_advice() {
         return None;
     }
@@ -564,7 +563,7 @@ pub(crate) enum SourceScopeBodySpans {
 pub(crate) fn scope_body_spans_at(
     position: &CurrentSourcePosition<'_>,
 ) -> Option<SourceScopeBodySpans> {
-    use tcl_compiler::analyser::ScopeKind;
+    use tcl_model::scope::ScopeKind;
     let source = position.source();
     let analysis = position.analysis();
     let offset = position.offset();

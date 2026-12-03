@@ -22,6 +22,7 @@
 use tcl_compiler::analyser::types::*;
 use tcl_compiler::signature_scan::types::SignatureCommandInvocation;
 use tcl_lexer::Span;
+use tcl_model::scope::ScopeKind;
 
 #[test]
 fn original_procedure_byte_slots_survive_display_collision_and_ui_removal() {

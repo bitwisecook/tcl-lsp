@@ -19,9 +19,9 @@
 //! The original source occurrence kept for a variable write, receiver, formal or qualified name.
 
 use super::super::state::Analyser;
-use super::super::types::ScopeKind;
 use super::scope_at;
 use tcl_lexer::Span;
+use tcl_model::scope::ScopeKind;
 
 impl Analyser {
     pub(in super::super) fn record_original_variable_write_advice(

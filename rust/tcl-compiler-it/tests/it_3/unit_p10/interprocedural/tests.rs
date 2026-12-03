@@ -21,7 +21,7 @@ use tcl_compiler::interprocedural::test_body_identity::edge_labels;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_compiler::interprocedural::test_body_identity::fixture_proc;
-use tcl_compiler::side_effects::EffectRegion; // p10-parent-use
+use tcl_model::side_effects::EffectRegion; // p10-parent-use
 // p10-parent-use
 use tcl_registry::Arity; // p10-parent-use
 // p10-parent-use

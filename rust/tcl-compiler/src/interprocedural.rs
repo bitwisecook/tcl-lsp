@@ -29,7 +29,7 @@ pub use tcl_registry::Arity;
 use tcl_registry::value_transfer::{ExactValue, NumericValue};
 
 use crate::ir::ProcedureId;
-use crate::side_effects::EffectRegion;
+use tcl_model::side_effects::EffectRegion;
 
 mod completion;
 mod eager;

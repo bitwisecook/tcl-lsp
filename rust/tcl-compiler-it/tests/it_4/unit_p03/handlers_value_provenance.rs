@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::ScopeKind;
+use tcl_model::scope::ScopeKind;
 fn procs_of(source: &str) -> Vec<String> {
     let mut names: Vec<String> = Analyser::new()
         .analyse(source, "tcl")

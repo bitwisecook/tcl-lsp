@@ -36,6 +36,8 @@ pub trait Receipts: 'static + Clone + Debug + PartialEq + Eq {
     type FormalCount: FormalCountReceipt + Clone + Debug + PartialEq + Eq;
     /// An original command lookup with its caller geometry.
     type Lookup: Clone + Debug + PartialEq + Eq;
+    /// An independently produced original name with its naming units.
+    type NameInput: Clone + Debug + PartialEq + Eq + Hash;
 }
 
 /// The original-source ledgers a [`ClassDef`](crate::class_def::ClassDef)

@@ -44,7 +44,6 @@
 use tcl_registry::facts::FactView;
 
 use crate::analyser::state::Analyser;
-use crate::analyses::DeadStore;
 use crate::compilation_unit::FunctionUnit;
 use crate::def_use::DefKind;
 use crate::ir::Statement;
@@ -52,6 +51,7 @@ use crate::ir_helpers::expr_has_command;
 use crate::place_bridge::{
     build_point_resolve_contexts, def_places, element_writes_observed_with_contexts,
 };
+use tcl_model::analyses::DeadStore;
 use tcl_names::place::{LOCAL_NS, Place, PlaceKind};
 
 /// A def *place* a dead-store check may report: a plain proc-local scalar or

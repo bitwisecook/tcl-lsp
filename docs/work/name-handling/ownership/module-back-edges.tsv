@@ -11,7 +11,7 @@ analyser::types	irules_checks	3
 analyser::types	object_types	1
 analyser::types	realm	4
 analyser::types	registry_invocation	37
-analyser::types	signature_scan	101
+analyser::types	signature_scan	96
 analyser::types	source_graph::current_analysis	3
 analyser::types	unit_scope	2
 body_analysis_capsule	optimiser	4
@@ -72,7 +72,7 @@ registry_invocation	compilation_unit	2
 registry_invocation	lowering	1
 registry_invocation	lowering_hooks	1
 registry_invocation	object_types	4
-registry_invocation	side_effects	3
+registry_invocation	side_effects	1
 registry_invocation	source_graph::current_analysis	4
 registry_invocation	ssa	1
 registry_invocation	ssa::source_view	4

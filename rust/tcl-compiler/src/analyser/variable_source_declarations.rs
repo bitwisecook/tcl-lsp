@@ -18,12 +18,13 @@
 
 //! Checked source-symbol joins for actual analyser variable declarations.
 
-use super::{AnalysisResult, Scope, VarDef};
+use super::{AnalysisResult, Scope};
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use crate::signature_scan::variable_symbol::{
     OriginalVariableAliasTemplate, SignatureSourceVariableOccurrence, SignatureSourceVariableSymbol,
 };
 use tcl_lexer::{LexerConfig, SourceImage, Span};
+use tcl_model::scope::VarDef;
 
 enum DeclarationSource<'a> {
     Occurrence(&'a SignatureSourceVariableOccurrence),

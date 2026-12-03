@@ -136,7 +136,7 @@ fn original_registry_symbol_cards_retain_the_actual_namespace_geometry() {
         .global_scope
         .children
         .iter()
-        .find(|scope| scope.kind == tcl_compiler::analyser::types::ScopeKind::Namespace)
+        .find(|scope| scope.kind == tcl_model::scope::ScopeKind::Namespace)
         .unwrap();
     assert!(cards[0].original_namespace().is_some());
     assert_eq!(cards[0].original_namespace(), scope.naming_scope.as_ref());

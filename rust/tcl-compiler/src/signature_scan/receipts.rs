@@ -24,7 +24,7 @@ use tcl_model::procedure::{ParamDef, SourceFormalCountProjection};
 use tcl_model::receipts::{ClassReceipts, FormalCountReceipt, Receipts, SourceCommandReceipt};
 
 use super::formal_count::SourceFormalCount;
-use super::scope::{SignatureSourceCommand, SignatureSourceLookup};
+use super::scope::{SignatureSourceCommand, SignatureSourceLookup, SignatureSourceNameInput};
 use crate::analyser::types::{
     OriginalSourceClassRelationLedger, OriginalSourceMemberLedger, OriginalSourcePropertyLedger,
     OriginalSourceSpecialMemberLedger,
@@ -38,6 +38,7 @@ impl Receipts for BindingReceipts {
     type Command = SignatureSourceCommand;
     type FormalCount = SourceFormalCount;
     type Lookup = SignatureSourceLookup;
+    type NameInput = SignatureSourceNameInput;
 }
 
 /// The class ledgers are the analyser's source records, which binding reads.

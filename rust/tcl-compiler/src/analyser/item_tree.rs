@@ -56,7 +56,8 @@ use crate::signature_scan::formal_count::SourceFormalCount;
 use tcl_model::procedure::ParamDef;
 use tcl_model::procedure::SourceFormalCountProjection;
 
-use super::types::{AnalysisResult, Scope, ScopeKind};
+use super::types::{AnalysisResult, Scope};
+use tcl_model::scope::ScopeKind;
 
 /// What kind of declaration an [`Item`] is.
 ///

@@ -477,7 +477,7 @@ impl Analyser {
             &mut self.result.global_scope,
             &body_ns,
             &scope_name,
-            super::super::types::ScopeKind::Proc,
+            tcl_model::scope::ScopeKind::Proc,
         );
         if let Some(scope) =
             super::super::scope::scope_at_mut(&mut self.result.global_scope, &child_path)

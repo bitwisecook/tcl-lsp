@@ -20,7 +20,7 @@
 //! resolves a namespace name through.
 //!
 //! A namespace is also a *container*: a
-//! [`ScopeKind::Namespace`](tcl_compiler::analyser::ScopeKind) node holding
+//! [`ScopeKind::Namespace`](tcl_model::scope::ScopeKind) node holding
 //! variables and procs, and a `Namespace` entry in the document outline.
 //! Namespace-name operands resolve through retained analyser occurrences.
 //! Original inputs keep selected component geometry and name policy separate

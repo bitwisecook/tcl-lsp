@@ -55,7 +55,8 @@ fn resolve_proc_call_relative_dotted_name_prefers_current_namespace() {
     // starting with it) must resolve against the current namespace
     // first, not be rooted straight at global (confirmed against tclsh
     // 9.0.4 — see `bareword_resolution_candidates`).
-    use crate::analyser::types::{Scope, ScopeKind};
+    use crate::analyser::types::Scope;
+    use tcl_model::scope::ScopeKind;
     let mut a = Analyser::new();
     for qname in ["::ns2::inner", "::ns::ns2::inner"] {
         a.result.all_procs.insert(

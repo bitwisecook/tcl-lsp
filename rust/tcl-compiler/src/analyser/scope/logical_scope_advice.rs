@@ -19,11 +19,12 @@
 //! `LogicalVariableScopeAdvice`: the declaration tables Logical source advice may read at an offset, and the read-only dictionary keys it infers.
 
 use super::super::state::Analyser;
-use super::super::types::{Scope, ScopeKind, VarDef};
+use super::super::types::Scope;
 use super::command_namespaces::innermost_containing_child;
 use super::{scope_at, scope_at_mut};
 use std::collections::HashMap;
 use tcl_lexer::Span;
+use tcl_model::scope::{ScopeKind, VarDef};
 
 fn original_dictionary_key_spans(
     value: &str,

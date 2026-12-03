@@ -88,7 +88,7 @@ fn handle_namespace_forget_skips_dynamic_patterns() {
     );
     assert_eq!(
         result.namespace_forgets,
-        [] as [tcl_compiler::signature_scan::types::SignatureNamespaceForget; 0]
+        [] as [tcl_model::declaration_records::SignatureNamespaceForget; 0]
     );
 }
 

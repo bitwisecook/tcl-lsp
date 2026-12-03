@@ -135,7 +135,8 @@ fn handle_proc_records_proc_at_global() {
 
 #[test]
 fn handle_proc_qualifies_under_namespace() {
-    use tcl_compiler::analyser::types::{Scope, ScopeKind};
+    use tcl_compiler::analyser::types::Scope;
+    use tcl_model::scope::ScopeKind;
     crate::install_surfaces();
     let mut a = Analyser::new();
     a.result
@@ -163,7 +164,8 @@ fn handle_proc_keys_scope_procs_by_simple_name() {
     // lookups and shadowing rules work locally. The
     // qualified name lives on ``ProcDef.qualified_name`` and
     // is the key for ``result.all_procs``.
-    use tcl_compiler::analyser::types::{Scope, ScopeKind};
+    use tcl_compiler::analyser::types::Scope;
+    use tcl_model::scope::ScopeKind;
     crate::install_surfaces();
     let mut a = Analyser::new();
     a.result
@@ -200,7 +202,8 @@ fn handle_proc_keys_scope_procs_by_simple_name() {
 
 #[test]
 fn handle_proc_absolute_name_rebases() {
-    use tcl_compiler::analyser::types::{Scope, ScopeKind};
+    use tcl_compiler::analyser::types::Scope;
+    use tcl_model::scope::ScopeKind;
     crate::install_surfaces();
     let mut a = Analyser::new();
     a.result
@@ -267,10 +270,7 @@ fn handle_proc_creates_proc_scope_for_braced_body() {
     );
     assert_eq!(a.result.global_scope.children.len(), 1);
     let proc_scope = &a.result.global_scope.children[0];
-    assert_eq!(
-        proc_scope.kind,
-        tcl_compiler::analyser::types::ScopeKind::Proc
-    );
+    assert_eq!(proc_scope.kind, tcl_model::scope::ScopeKind::Proc);
     assert_eq!(proc_scope.name, "foo");
     assert_eq!(proc_scope.body_span, Some(span(12, 14)));
 }
@@ -871,7 +871,7 @@ fn handle_proc_nested_proc_creates_nested_scopes() {
     );
     assert_eq!(
         outer_scope.children[0].kind,
-        tcl_compiler::analyser::types::ScopeKind::Proc,
+        tcl_model::scope::ScopeKind::Proc,
     );
     assert_eq!(outer_scope.children[0].name, "inner");
 }

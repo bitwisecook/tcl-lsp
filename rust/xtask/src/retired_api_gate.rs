@@ -30,7 +30,9 @@
 //! the root expression re-exports and the variable-reference cells), and the
 //! analysis vocabulary now in `tcl-model` (`bounded_set` and the completion
 //! lattice with its root re-exports, the analysis inputs, the class
-//! factories, the procedure records and the class records).
+//! factories, the procedure and class records, the side-effect and
+//! analysis-result records, the namespace declaration records and the
+//! scope records).
 //!
 //! It also holds the `one-loader` retirements: the CST pack-loader front
 //! end (`load_pack`, `load_pack_cached`, `expand_includes`,
@@ -546,6 +548,94 @@ const RETIRED: &[RetiredPattern] = &[
     },
     RetiredPattern {
         needle: "tcl_compiler::analyser::types::class_destructor_key",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyses::ConstantBranch",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyses::DeadStore",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyses::ReadBeforeSet",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyses::UnusedVariable",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::side_effects::StorageType",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::side_effects::StorageScope",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::side_effects::ConnectionSide",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::side_effects::EffectRegion",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::side_effects::SideEffect",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::side_effects::SideEffectTarget",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::side_effects::CommandSideEffects",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::side_effects::CalleeSummary",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::side_effects::target_to_region",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::signature_scan::types::SignatureNamespaceImport",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::signature_scan::types::SignatureNamespaceImportSource",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::signature_scan::types::SignatureNamespaceForget",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::signature_scan::types::SignatureNamespaceExport",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::signature_scan::types::SignaturePackagePrefer",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::ScopeKind",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::VarDef",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::types::ScopeKind",
+        outside_registry_only: false,
+    },
+    RetiredPattern {
+        needle: "tcl_compiler::analyser::types::VarDef",
         outside_registry_only: false,
     },
     // Literal algorithms are owned by tcl-cmd-core; registry adapters project policy.
@@ -1275,7 +1365,7 @@ mod tests {
         }
         for line in [
             "use tcl_values::expr::{Env, FoldPolicy};",
-            "use tcl_compiler::analyses::DeadStore;",
+            "use tcl_model::analyses::DeadStore;",
             "use tcl_compiler::native_lowering::cells::ShadowState;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
@@ -1293,6 +1383,8 @@ mod tests {
             "use tcl_compiler::signature_scan::types::ParamDef;",
             "use tcl_compiler::analyser::MemberSide;",
             "use tcl_compiler::analyser::types::class_member_key;",
+            "use tcl_compiler::side_effects::SideEffectTarget;",
+            "use tcl_compiler::analyses::DeadStore;",
         ] {
             assert_eq!(super::scan(line, false).len(), 1, "{line}");
         }
@@ -1302,6 +1394,8 @@ mod tests {
             "use tcl_compiler::analyser::ProcDef;",
             "use tcl_compiler::analyser::ClassDef;",
             "use tcl_model::class_members::MemberSide;",
+            "use tcl_compiler::side_effects::classify_side_effects;",
+            "use tcl_compiler::analyser::DefinedSymbol;",
             "use crate::completion::CompletionItem;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");

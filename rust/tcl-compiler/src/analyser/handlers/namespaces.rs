@@ -207,10 +207,8 @@ impl Analyser {
             });
         let path = scope_path.to_vec();
         let child_scope_idx = {
-            let mut child = super::super::types::Scope::new(
-                super::super::types::ScopeKind::Namespace,
-                scope_name,
-            );
+            let mut child =
+                super::super::types::Scope::new(tcl_model::scope::ScopeKind::Namespace, scope_name);
             child.body_span = body_span;
             child.naming_scope = naming_scope;
             child.original_interpreter_source_domain =
@@ -641,7 +639,7 @@ impl Analyser {
                 continue;
             };
             let source =
-                crate::signature_scan::types::SignatureNamespaceImportSource::from_native_pattern(
+                tcl_model::declaration_records::SignatureNamespaceImportSource::from_native_pattern(
                     original.parts(),
                 );
             self.result.original_namespace_patterns.push(original);
@@ -651,7 +649,7 @@ impl Analyser {
             };
             let pat = source.constructed_pattern();
             self.result.namespace_imports.push(
-                crate::signature_scan::types::SignatureNamespaceImport {
+                tcl_model::declaration_records::SignatureNamespaceImport {
                     ns: importing_ns.clone(),
                     pattern: pat,
                     source: Some(source),
@@ -670,7 +668,7 @@ impl Analyser {
     /// A `namespace import` is not a permanent name: `namespace forget`
     /// removes the alias and a later bare call raises `invalid command name`
     /// (oracle in
-    /// [`crate::signature_scan::types::SignatureNamespaceForget`], tclsh
+    /// [`tcl_model::declaration_records::SignatureNamespaceForget`], tclsh
     /// 8.6.14 / 9.0.4 byte-identical). Recorded as an ordered event beside
     /// the `namespace export` tombstones so the resolvers in `tcl-lsp-core`
     /// can ask "does this namespace still hold an alias for NAME *here*?"
@@ -726,7 +724,7 @@ impl Analyser {
             let parts = original.parts().clone();
             self.result.original_namespace_patterns.push(original);
             let source_ns =
-                crate::signature_scan::types::SignatureNamespaceImportSource::from_native_pattern(
+                tcl_model::declaration_records::SignatureNamespaceImportSource::from_native_pattern(
                     &parts,
                 )
                 .map(|source| source.namespace);
@@ -735,7 +733,7 @@ impl Analyser {
                 continue;
             };
             self.result.namespace_forgets.push(
-                crate::signature_scan::types::SignatureNamespaceForget {
+                tcl_model::declaration_records::SignatureNamespaceForget {
                     ns: forgetting_ns.clone(),
                     source_ns,
                     pattern: pattern.to_owned(),
@@ -763,7 +761,7 @@ impl Analyser {
     /// snapshots the export list as it stood when the import ran, so a
     /// `-clear` written *after* an import must not revoke what that import
     /// already bound (oracle in
-    /// [`crate::signature_scan::types::SignatureNamespaceExport`]).
+    /// [`tcl_model::declaration_records::SignatureNamespaceExport`]).
     /// Collapsing it eagerly destroys exactly the ordering the snapshot needs. Consumers reconstruct the
     /// export set as of an offset with
     /// `tcl_lsp_core::namespace_import::exported_at_import_site`.
@@ -812,7 +810,7 @@ impl Analyser {
                 break;
             }
             self.result.namespace_exports.push(
-                crate::signature_scan::types::SignatureNamespaceExport {
+                tcl_model::declaration_records::SignatureNamespaceExport {
                     ns: exporting_ns.clone(),
                     pattern: String::new(),
                     range: arg_tokens[idx].span,
@@ -860,7 +858,7 @@ impl Analyser {
                 break;
             }
             self.result.namespace_exports.push(
-                crate::signature_scan::types::SignatureNamespaceExport {
+                tcl_model::declaration_records::SignatureNamespaceExport {
                     ns: exporting_ns.clone(),
                     pattern,
                     range: arg_tokens[idx].span,
@@ -904,7 +902,7 @@ impl Analyser {
         let mut scope = &self.result.global_scope;
         for &index in scope_path {
             scope = scope.children.get(index)?;
-            if scope.kind != super::super::types::ScopeKind::Namespace {
+            if scope.kind != tcl_model::scope::ScopeKind::Namespace {
                 return None;
             }
             let name = self.original_static_source_name_at_span(scope.name_span?)?;
@@ -1084,11 +1082,11 @@ impl Analyser {
             return;
         };
         self.result.namespace_imports.push(
-            crate::signature_scan::types::SignatureNamespaceImport {
+            tcl_model::declaration_records::SignatureNamespaceImport {
                 ns: hint.alias_namespace,
                 pattern: hint.pattern,
                 source: Some(
-                    crate::signature_scan::types::SignatureNamespaceImportSource {
+                    tcl_model::declaration_records::SignatureNamespaceImportSource {
                         native_source: None,
                         namespace: hint.source_namespace,
                         tail_pattern: "*".to_owned(),

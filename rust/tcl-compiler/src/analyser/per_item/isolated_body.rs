@@ -121,9 +121,9 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     // recording fires) under the class's defining namespace, with the class
     // instance variables pre-bound; a proc body in a `Proc` scope.
     let kind = if db.is_method {
-        super::super::types::ScopeKind::Method
+        tcl_model::scope::ScopeKind::Method
     } else {
-        super::super::types::ScopeKind::Proc
+        tcl_model::scope::ScopeKind::Proc
     };
     let proc_path = reconstruct_proc_scope(
         &mut a.result.global_scope,
@@ -183,10 +183,10 @@ pub(crate) fn reconstruct_proc_scope(
     root: &mut super::super::types::Scope,
     namespace: &str,
     scope_name: &str,
-    kind: super::super::types::ScopeKind,
+    kind: tcl_model::scope::ScopeKind,
 ) -> Vec<usize> {
     use super::super::types::Scope;
-    use super::super::types::ScopeKind;
+    use tcl_model::scope::ScopeKind;
     // `namespace` is a constructed key: split it by the construction-inverse
     // rule so a legitimately colon-named segment survives — a
     // char-pattern trim + `split("::")` would collapse it.

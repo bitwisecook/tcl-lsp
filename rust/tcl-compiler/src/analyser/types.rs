@@ -24,6 +24,7 @@
 
 use crate::signature_scan::receipts::BindingReceipts;
 use std::collections::HashMap;
+use tcl_model::scope::VarDef;
 
 mod original_configurations;
 mod original_constructor_call;
@@ -70,9 +71,11 @@ pub use original_special_members::{
 use tcl_lexer::Span;
 
 use crate::signature_scan::types::{
-    SignatureCommandAlias, SignatureCommandInvocation, SignatureNamespaceExport,
-    SignatureNamespaceForget, SignatureNamespaceImport, SignaturePackagePrefer,
-    SignaturePackageRequire, SignatureSource,
+    SignatureCommandAlias, SignatureCommandInvocation, SignaturePackageRequire, SignatureSource,
+};
+use tcl_model::declaration_records::{
+    SignatureNamespaceExport, SignatureNamespaceForget, SignatureNamespaceImport,
+    SignaturePackagePrefer,
 };
 
 pub use tcl_core_types::DiagCode;
@@ -818,6 +821,9 @@ pub type ClassDef = tcl_model::class_def::ClassDef<BindingReceipts>;
 /// A class member method with binding's receipts.
 pub type MethodDef = tcl_model::class_members::MethodDef<BindingReceipts>;
 
+/// A registry-defined symbol with binding's receipts.
+pub type DefinedSymbol = tcl_model::scope::DefinedSymbol<BindingReceipts>;
+
 /// A per-object method with binding's receipts.
 pub type ObjectMethodDef = tcl_model::class_members::ObjectMethodDef<BindingReceipts>;
 pub use diagnostic::{Diagnostic, SignedDataGroupComparison};
@@ -826,12 +832,12 @@ pub use occurrence_records::{
     PackageIfneeded, PackageProvide, QualifiedVarRef, RegexPattern,
 };
 pub use procedures::{
-    DefinedSymbol, EnsembleSubcommandTarget, PendingCtorArity, PendingNextArity,
-    PendingUserCallArity, UnknownProcInfo,
+    EnsembleSubcommandTarget, PendingCtorArity, PendingNextArity, PendingUserCallArity,
+    UnknownProcInfo,
 };
 pub use result_caches::{HierarchyCache, SourceWordsMemo};
 pub(super) use scopes::InterpreterSourceBody;
-pub use scopes::{Scope, ScopeKind, VarDef};
+pub use scopes::Scope;
 pub use stubs::{StubArgDef, StubCommandDef, StubExprDef, build_declared_surface};
 
 #[cfg(test)]

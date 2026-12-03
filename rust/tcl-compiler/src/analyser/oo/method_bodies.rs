@@ -20,11 +20,12 @@
 
 use super::super::scope::scope_at_mut;
 use super::super::state::Analyser;
-use super::super::types::{ClassDef, MethodDef, Scope, ScopeKind};
+use super::super::types::{ClassDef, MethodDef, Scope};
 use super::super::utils::{param_name_spans_for_token, parse_param_list};
 use super::{ClassBodyCtx, CollectedMethodBody, MemberForm, MethodBodyClass, record_method};
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_model::procedure::ParamDef;
+use tcl_model::scope::ScopeKind;
 use tcl_registry::Traits;
 use tcl_registry::arg_role::ArgRole;
 

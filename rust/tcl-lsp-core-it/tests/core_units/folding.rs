@@ -160,7 +160,8 @@ mod tests {
 
     #[test]
     fn logical_folding_does_not_promote_reporting_scope_spans_into_body_roles() {
-        use tcl_compiler::analyser::{Scope, ScopeKind};
+        use tcl_compiler::analyser::Scope;
+        use tcl_model::scope::ScopeKind;
         crate::install_surfaces();
         let source = "set data {\n inert first\n inert second\n}\n";
         let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");

@@ -56,7 +56,7 @@ impl Analyser {
     /// fact binds nothing. The link unifies every alias of one cell for
     /// Find-References and Rename; `target_span` is the word that names the
     /// cell — the declaration word itself for `global v`, one word earlier
-    /// for `upvar #0 v local` — see [`super::super::types::VarDef::link_target_span`].
+    /// for `upvar #0 v local` — see [`tcl_model::scope::VarDef::link_target_span`].
     fn apply_variable_alias(
         &mut self,
         alias: &tcl_registry::VariableCellAliasTransition,

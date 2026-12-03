@@ -24,8 +24,9 @@ use super::{
     nest_by_containment, span_to_range,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
-use tcl_compiler::analyser::{AnalysisResult, ScopeKind};
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, SourceImage};
+use tcl_model::scope::ScopeKind;
 use tcl_names::namespace::SignatureNamespaceScope;
 use tcl_syntax::naming::{NamePolicyProtocol, NativeNameProtocol};
 

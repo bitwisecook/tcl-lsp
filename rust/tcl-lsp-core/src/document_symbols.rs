@@ -37,12 +37,11 @@
 //!
 //! [`AnalysisResult`]: tcl_compiler::analyser::AnalysisResult
 
-use tcl_compiler::analyser::{
-    Analyser, AnalysisResult, ClassDef, MethodDef, ProcDef, Scope, ScopeKind, VarDef,
-};
+use tcl_compiler::analyser::{Analyser, AnalysisResult, ClassDef, MethodDef, ProcDef, Scope};
 use tcl_lexer::{LineIndex, Span};
 use tcl_model::class_members::PropertyDef;
 use tcl_model::procedure::ParamDef;
+use tcl_model::scope::{ScopeKind, VarDef};
 
 mod original;
 

@@ -20,11 +20,11 @@
 
 use super::AnalysisResult;
 use super::ClassDef;
+use super::DefinedSymbol;
 use super::ProcDef;
 use super::original_configurations::{
     OriginalSourceClassConfiguration, OriginalSourceObjectConfiguration,
 };
-use super::procedures::DefinedSymbol;
 use tcl_lexer::Span;
 
 impl AnalysisResult {

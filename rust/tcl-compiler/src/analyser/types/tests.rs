@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use tcl_model::scope::ScopeKind;
 
 #[test]
 fn scope_default_is_global() {
@@ -52,7 +53,7 @@ fn analysis_result_default_is_empty() {
     assert_eq!(r.command_aliases.len(), 0);
     assert_eq!(
         r.namespace_imports,
-        [] as [crate::signature_scan::types::SignatureNamespaceImport; 0]
+        [] as [tcl_model::declaration_records::SignatureNamespaceImport; 0]
     );
     assert!(r.unknown_proc_info.is_none());
 }

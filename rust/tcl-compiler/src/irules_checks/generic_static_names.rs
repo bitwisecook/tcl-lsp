@@ -151,7 +151,7 @@ pub fn find_generic_static_name_warnings(
                     if crate::side_effects::namespace_storage_scope_for_place(
                         &place,
                         registry.profile(),
-                    ) != crate::side_effects::StorageScope::Static
+                    ) != tcl_model::side_effects::StorageScope::Static
                     {
                         continue;
                     }

@@ -392,7 +392,7 @@ pub(super) fn fragment_needs_original_source_owner(fragment: &BodyFragment) -> b
     }
     let mut scopes = vec![&fragment.proc_scope];
     while let Some(scope) = scopes.pop() {
-        if scope.kind == super::super::types::ScopeKind::Namespace
+        if scope.kind == tcl_model::scope::ScopeKind::Namespace
             || scope.original_member_context.is_some()
         {
             return true;

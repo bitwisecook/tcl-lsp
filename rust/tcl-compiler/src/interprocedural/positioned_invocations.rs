@@ -24,8 +24,8 @@ use super::call_targets::command_prefix_head;
 use super::parameter_observations::note_original_command_params;
 use super::substitution_calls::scan_value_substitutions;
 use super::{LocalFacts, ProcArgTrait, ScanCtx};
-use crate::side_effects::EffectRegion;
 use std::collections::{BTreeSet, HashSet};
+use tcl_model::side_effects::EffectRegion;
 
 /// Project alias identities from the same resolved transition facts as the
 /// point-binding solver. The registry owns optional-level and pair grammar;

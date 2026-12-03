@@ -61,6 +61,7 @@ impl Receipts for Plain {
     type Command = Unpublished;
     type FormalCount = Uncounted;
     type Lookup = Unpublished;
+    type NameInput = Unpublished;
 }
 
 impl ClassReceipts for Plain {

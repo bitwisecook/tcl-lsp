@@ -15,10 +15,11 @@ it: the IR's module records name `ResolvedAnalysisInput` and `ClassDef`
 (`ir/definition_script.rs`, `ir/module.rs`). Step 7's item 250 defines its
 body-report trait over these types.
 
-**State, 3 December 2026: in progress.** 249 and 275 are built:
-`rust/tcl-model` holds the result lattices, the analysis inputs and the
-generic `ProcDef<R>` and `ClassDef<R>` with their records. 276 and 277 are
-not started. See *As built* below.
+**State, 3 December 2026: in progress.** 249, 275 and 276 are built:
+`rust/tcl-model` holds the result lattices, the analysis inputs, the
+generic `ProcDef<R>` and `ClassDef<R>` with their records, the side-effect
+and analysis-result records and the plain scope and namespace records.
+277 is not started. See *As built* below.
 
 ## Problem
 
@@ -506,3 +507,27 @@ sub-trait that `ProcDef` and `MethodDef` do not need. The marker's
 supertraits let the generic records derive `Clone`, `Debug` and equality.
 `module-layers.tsv` still maps `signature_scan::scope::SignatureSourceCommand`
 to `tcl-model`; that row goes with step 8's binding rows.
+
+### 276 (3 December 2026)
+
+`tcl_model::side_effects` holds `StorageType`, `StorageScope`,
+`ConnectionSide`, `EffectRegion` with `target_to_region`, `SideEffect`,
+`CommandSideEffects` and `CalleeSummary`, over the registry core's
+`SideEffectTarget`; the compiler's copy is deleted, and the classifier
+reads `Process` as `Unknown` and `ChannelIo` as `FileIo`, as before. The
+classification algorithms stay in `side_effects.rs` for step 10.
+`tcl_model::analyses` is `analyses.rs`, moved whole.
+`tcl_model::declaration_records` holds the namespace import, forget and
+export records and `SignaturePackagePrefer`; `tcl_model::scope` holds
+`ScopeKind`, `VarDef` and `DefinedSymbol<R>`, for which `Receipts` gained
+`NameInput`.
+
+Two departures. `Scope` stays in the analyser: besides `ProcDef` and
+`ClassDef` it holds the analyser's lexical and interpreter-source receipts
+and crate-private walk state, which item 250's body report separates. The
+package require, provide and ifneeded records stay too: they hold
+`SourcePackageName` and `SignatureSourceNameInput` receipts, and
+`SignaturePackageRequire` has an inherent `impl` over binding, so they wait
+for a package-name receipt. The registry's `Knowledge` and
+`tcl-core-types`' `Knowledge` still share a name until item 261.
+

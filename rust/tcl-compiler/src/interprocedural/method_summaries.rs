@@ -25,8 +25,8 @@ use super::{
     ProcSummary, ReturnKind, ScanCtx, arity_from_names,
 };
 use crate::ir::ProcedureId;
-use crate::side_effects::EffectRegion;
 use std::collections::{HashMap, HashSet};
+use tcl_model::side_effects::EffectRegion;
 
 /// Summarise `TclOO` method bodies into [`MethodSummary`] entries.
 /// The purity rule is intentionally conservative — a method is

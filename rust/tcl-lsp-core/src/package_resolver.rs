@@ -73,7 +73,7 @@ pub use tcl_dialect::PackagePrefer;
 /// `package prefer latest` raises it, and
 /// nothing lowers it again (`package prefer stable` afterwards is silently
 /// ineffective — transcript on
-/// [`tcl_compiler::signature_scan::types::SignaturePackagePrefer`]). So the
+/// [`tcl_model::declaration_records::SignaturePackagePrefer`]). So the
 /// whole state is "has a raise already run at this point", and the answer
 /// needs no fold over an ordered log — just one existence test.
 ///

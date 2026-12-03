@@ -408,7 +408,7 @@ fn uplevel_nonzero_isolates_body_vars_from_proc() {
     let up = f_scope
         .children
         .iter()
-        .find(|c| c.kind == tcl_compiler::analyser::ScopeKind::Uplevel)
+        .find(|c| c.kind == tcl_model::scope::ScopeKind::Uplevel)
         .expect("isolated uplevel scope");
     assert_eq!(up.name, "1", "the level word tags the frame");
     assert!(up.variables.contains_key("x"));
@@ -431,7 +431,7 @@ fn uplevel_zero_still_resets_to_global_frame() {
     let up = g_scope
         .children
         .iter()
-        .find(|c| c.kind == tcl_compiler::analyser::ScopeKind::Uplevel)
+        .find(|c| c.kind == tcl_model::scope::ScopeKind::Uplevel)
         .expect("uplevel scope");
     assert_eq!(up.name, "#0");
     assert!(up.variables.contains_key("z"));

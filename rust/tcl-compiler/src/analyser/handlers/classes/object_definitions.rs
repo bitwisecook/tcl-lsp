@@ -550,8 +550,7 @@ impl Analyser {
             };
             if matches!(
                 child.kind,
-                super::super::super::types::ScopeKind::Proc
-                    | super::super::super::types::ScopeKind::Method
+                tcl_model::scope::ScopeKind::Proc | tcl_model::scope::ScopeKind::Method
             ) && let Some(span) = child.body_span
             {
                 extent = Some((span.start(), span.end()));

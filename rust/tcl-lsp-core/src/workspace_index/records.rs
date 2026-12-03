@@ -530,7 +530,7 @@ pub struct WorkspaceGlobImport {
     /// already exists` and installs **nothing**, so a bare call still reaches
     /// the local definition; with `-force` it silently replaces it and the
     /// call reaches the source (`namespace origin` → `::src::p`). See
-    /// [`tcl_compiler::signature_scan::types::SignatureNamespaceImport::forced`]
+    /// [`tcl_model::declaration_records::SignatureNamespaceImport::forced`]
     /// for why this is registry data rather than a `-force` name match.
     pub forced: bool,
 }
@@ -553,7 +553,7 @@ pub struct WorkspaceNamespaceForget {
     /// `namespace forget ::src::p`), `None` for a simple pattern — which
     /// matches this namespace's own imported command names whatever their
     /// origin. See
-    /// [`tcl_compiler::signature_scan::types::SignatureNamespaceForget`].
+    /// [`tcl_model::declaration_records::SignatureNamespaceForget`].
     pub source_ns: Option<String>,
     /// The pattern's final `::`-segment, exactly as written, matched against
     /// a command's bare name with Tcl glob semantics.

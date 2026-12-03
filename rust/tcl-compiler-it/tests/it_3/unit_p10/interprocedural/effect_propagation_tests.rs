@@ -19,7 +19,7 @@
 // p10-parent-use
 use tcl_compiler::interprocedural::test_body_identity::fixture_proc;
 use tcl_compiler::interprocedural::*;
-use tcl_compiler::side_effects::EffectRegion; // p10-parent-use
+use tcl_model::side_effects::EffectRegion; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 use tcl_registry::CommandRegistry;

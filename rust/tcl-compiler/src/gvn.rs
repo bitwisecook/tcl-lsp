@@ -35,8 +35,9 @@ use tcl_registry::{ResultStability, StateTransitionKnowledge, Traits};
 
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::ir::Statement;
-use crate::side_effects::{EffectRegion, classify_side_effects};
+use crate::side_effects::classify_side_effects;
 use crate::ssa::{SsaFunction, SsaStatement};
+use tcl_model::side_effects::EffectRegion;
 use tcl_source::words::NodeId;
 use tcl_source::words::Provenance;
 use tcl_source::words::SourceSite;

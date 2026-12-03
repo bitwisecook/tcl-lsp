@@ -395,12 +395,12 @@ impl Analyser {
         {
             let kind = match point.frame().layout() {
                 tcl_names::variable::VariableExecutionFrame::Procedure { .. } => {
-                    super::super::types::ScopeKind::Proc
+                    tcl_model::scope::ScopeKind::Proc
                 }
                 tcl_names::variable::VariableExecutionFrame::Global => {
-                    super::super::types::ScopeKind::Global
+                    tcl_model::scope::ScopeKind::Global
                 }
-                _ => super::super::types::ScopeKind::Namespace,
+                _ => tcl_model::scope::ScopeKind::Namespace,
             };
             let mut scope = super::super::types::Scope::new(
                 kind,
@@ -426,7 +426,7 @@ impl Analyser {
             for segment in crate::naming::key_segments(&seed) {
                 naming_scope = naming_scope.and_then(|scope| scope.child(&segment, policy));
                 let mut child = super::super::types::Scope::new(
-                    super::super::types::ScopeKind::Namespace,
+                    tcl_model::scope::ScopeKind::Namespace,
                     &segment,
                 );
                 child.body_span = Some(tcl_lexer::Span::new(0, end));

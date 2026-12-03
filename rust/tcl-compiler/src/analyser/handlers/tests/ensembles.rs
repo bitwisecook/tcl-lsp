@@ -24,7 +24,8 @@ use super::*;
 
 #[test]
 fn handle_namespace_ensemble_records_in_set() {
-    use crate::analyser::types::{Scope, ScopeKind};
+    use crate::analyser::types::Scope;
+    use tcl_model::scope::ScopeKind;
     let mut a = Analyser::new();
     a.result
         .global_scope
@@ -41,7 +42,8 @@ fn handle_namespace_ensemble_records_in_set() {
 
 #[test]
 fn handle_namespace_ensemble_command_option_dynamic_value_not_recorded() {
-    use crate::analyser::types::{Scope, ScopeKind};
+    use crate::analyser::types::Scope;
+    use tcl_model::scope::ScopeKind;
     let mut a = Analyser::new();
     a.result
         .global_scope
@@ -114,7 +116,8 @@ fn handle_namespace_ensemble_global_scope_no_op() {
 
 #[test]
 fn handle_namespace_ensemble_wrong_subcommand_no_op() {
-    use crate::analyser::types::{Scope, ScopeKind};
+    use crate::analyser::types::Scope;
+    use tcl_model::scope::ScopeKind;
     let mut a = Analyser::new();
     a.result
         .global_scope

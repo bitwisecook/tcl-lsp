@@ -27,8 +27,8 @@ mod scope_diagnostics;
 mod scope_tree;
 
 use tcl_compiler::analyser::scope::*;
-use tcl_compiler::analyser::types::ScopeKind;
 use tcl_lexer::Span;
+use tcl_model::scope::ScopeKind;
 
 use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::analyser::types::Scope;

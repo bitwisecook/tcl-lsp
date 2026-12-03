@@ -40,8 +40,8 @@ pub(crate) fn possible_normal_handler_effect_regions_with_metadata_context(
     context: Option<InvocationMetadataContext<'_>>,
     tokens: &CommandTokens,
 ) -> Option<(
-    crate::side_effects::EffectRegion,
-    crate::side_effects::EffectRegion,
+    tcl_model::side_effects::EffectRegion,
+    tcl_model::side_effects::EffectRegion,
 )> {
     let invocation = resolved_handler_invocation_with_metadata_context(registry, context, tokens)?;
     Some(crate::side_effects::normal_handler_effect_regions(

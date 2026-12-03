@@ -540,7 +540,7 @@ impl Analyser {
         scope_path: &[usize],
     ) -> Option<Arc<crate::command_binding::SourceDeclaredReceiverBodyEntry>> {
         let scope = super::super::scope::scope_at(&self.result.global_scope, scope_path)?;
-        if scope.kind != super::super::types::ScopeKind::Method || scope.naming_scope.is_some() {
+        if scope.kind != tcl_model::scope::ScopeKind::Method || scope.naming_scope.is_some() {
             return None;
         }
         let input = self.resolved_analysis_input();
@@ -576,7 +576,7 @@ impl Analyser {
         scope_path: &[usize],
     ) -> Option<Arc<super::super::types::OriginalSourceReceiverBodyDeclaration>> {
         let scope = super::super::scope::scope_at(&self.result.global_scope, scope_path)?;
-        if scope.kind != super::super::types::ScopeKind::Method || scope.naming_scope.is_some() {
+        if scope.kind != tcl_model::scope::ScopeKind::Method || scope.naming_scope.is_some() {
             return None;
         }
         let body = scope.original_receiver_body_declaration.as_ref()?;

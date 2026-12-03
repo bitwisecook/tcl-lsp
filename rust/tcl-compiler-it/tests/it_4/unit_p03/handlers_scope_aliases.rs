@@ -328,7 +328,7 @@ fn proc_alias_link(src: &str, local: &str) -> Option<String> {
     a.global_scope
         .children
         .iter()
-        .find(|scope| scope.kind == tcl_compiler::analyser::types::ScopeKind::Proc)
+        .find(|scope| scope.kind == tcl_model::scope::ScopeKind::Proc)
         .and_then(|scope| scope.variables.get(local))
         .and_then(|v| v.link_target.clone())
 }

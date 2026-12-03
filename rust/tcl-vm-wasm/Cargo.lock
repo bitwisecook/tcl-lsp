@@ -2560,6 +2560,7 @@ dependencies = [
 name = "tcl-model"
 version = "0.1.0"
 dependencies = [
+ "bitflags",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",

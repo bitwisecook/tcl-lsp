@@ -400,10 +400,11 @@ fn logical_scope_selector_preserves_root_current_and_unknown_caller_source_table
                     .any(|range| matches!(range.start_line, 0 | 4))
             );
         }
-        assert!(scope.eligible_scopes().all(|candidate| !matches!(
-            candidate.kind,
-            tcl_compiler::analyser::ScopeKind::Namespace
-        )));
+        assert!(
+            scope
+                .eligible_scopes()
+                .all(|candidate| !matches!(candidate.kind, tcl_model::scope::ScopeKind::Namespace))
+        );
     }
 }
 

@@ -16,114 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The scope tree: `ScopeKind`, `Scope` and the `VarDef` records it holds.
+//! The scope tree: `Scope`, over `tcl_model::scope`'s `ScopeKind` and
+//! `VarDef` records.
 
 use super::ClassDef;
+use super::DefinedSymbol;
 use super::ProcDef;
 use super::original_member_context::OriginalLexicalMemberContext;
 use super::original_receiver_body::OriginalSourceReceiverBodyDeclaration;
-use super::procedures::DefinedSymbol;
 use std::collections::HashMap;
 use tcl_lexer::Span;
-
-/// Lexical scope kind — the scope kinds the analyser ever creates.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ScopeKind {
-    /// The top-level ``::`` global scope.
-    Global,
-    /// A ``namespace eval`` scope.
-    Namespace,
-    /// A ``proc`` body scope.
-    Proc,
-    /// An ``uplevel #0 { … }`` body scope.  The script runs in the
-    /// global frame, so this scope's locals belong to a global-rooted
-    /// frame rather than the enclosing proc — completion / definition
-    /// see globals + this scope's locals, not the proc's locals.
-    Uplevel,
-    /// A `TclOO` `method` / `constructor` / `destructor` body scope.
-    /// Like [`Self::Proc`] but the body runs as an object method: its
-    /// formal parameters and the class's instance ``variable``s are
-    /// pre-bound, and ``$self`` / ``my`` self-dispatch is recognised.
-    Method,
-}
-
-impl ScopeKind {
-    /// Stable lower-case wire form (`"global"`, `"namespace"`,
-    /// `"proc"`).
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Global => "global",
-            Self::Namespace => "namespace",
-            Self::Proc => "proc",
-            Self::Uplevel => "uplevel",
-            Self::Method => "method",
-        }
-    }
-}
-
-/// Variable definition record.
-///
-/// Populated by [`Analyser`](super::super::Analyser) every time it
-/// processes a ``set`` / ``variable`` / ``upvar`` / loop binding.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct VarDef {
-    /// Variable name (no leading ``$``).
-    pub name: String,
-    /// Source span of the defining occurrence.
-    pub definition_span: Span,
-    /// Spans of every read site that resolves to this definition.
-    pub references: Vec<Span>,
-    /// True when an unused-var warning should still fire even if
-    /// the var is exported via a known mechanism (e.g. ``upvar``).
-    pub warn_if_unused: bool,
-    /// Array element indices observed for this variable (`set arr(name) …`
-    /// / `$arr(name)`).  Used by completion to offer `$arr(name)`.
-    pub array_indices: std::collections::BTreeSet<String>,
-    /// For a local that aliases a namespace/global cell (`global v`,
-    /// `variable v`, `namespace upvar ns v local`), the qualified name of that
-    /// cell (`::v`, `::ns::v`, …).  Every alias of the same cell — across
-    /// procs, and the namespace-level declaration itself — carries the same
-    /// target, so Find-References / Rename can unify them into one variable
-    /// (the analyser analogue of Tcl's `VAR_LINK`).  `None` for an ordinary
-    /// local or a directly-defined variable.
-    pub link_target: Option<String>,
-    /// Span of the source word that **names** [`Self::link_target`] — the
-    /// word a rename of that cell must rewrite.
-    ///
-    /// For `variable v` and `global ::ns::v` this is the declaration word
-    /// itself, so it equals [`Self::definition_span`]: the local alias name
-    /// *is* the cell's (tail) name, and renaming the cell renames the local
-    /// spelling with it.
-    ///
-    /// For `namespace upvar ::ns v local` and `upvar #0 ::ns::v local` it is
-    /// a **different** word from the declaration: the cell is named by
-    /// `otherVar` (`v` / `::ns::v`), while `local` is an independent local
-    /// spelling that the cell's name does not determine.  Renaming the cell
-    /// must rewrite `otherVar` and leave `local` alone — rewriting `local`
-    /// instead re-points the alias at a cell that no longer exists (tclsh
-    /// 9.0.4 / 8.6.16 alike: `can't read "total": no such variable`).
-    ///
-    /// `None` whenever [`Self::link_target`] is `None`.
-    pub link_target_span: Option<Span>,
-}
-
-impl VarDef {
-    /// Record `span` as a read site, ignoring a span already present.
-    ///
-    /// A byte span is one source location, so the same location can never be
-    /// two reads of the same cell: a repeat means two recorders saw the same
-    /// word.  That is expected now that the registry `VarRead` role records
-    /// name words generically *and* a handful of commands still
-    /// record their own read through a dedicated handler (`set`'s one-argument
-    /// form).  Deduping at the sink keeps both recorders honest instead of
-    /// making one of them conditional on the other.
-    pub fn push_reference(&mut self, span: Span) {
-        if !self.references.contains(&span) {
-            self.references.push(span);
-        }
-    }
-}
+use tcl_model::scope::{ScopeKind, VarDef};
 
 /// Whether this body belongs to the surrounding interpreter's source walk.
 /// This is independent of lambda context and `TclOO` lookup/callability axes.
