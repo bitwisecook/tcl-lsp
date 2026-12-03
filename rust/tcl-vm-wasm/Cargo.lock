@@ -765,6 +765,7 @@ dependencies = [
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ir",
  "tcl-lexer",
  "tcl-model",
  "tcl-names",
@@ -792,6 +793,7 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "tcl-expr",
+ "tcl-ir",
  "tcl-lexer",
  "tcl-model",
  "tcl-names",
@@ -872,6 +874,24 @@ dependencies = [
  "tcl-dialect",
  "tcl-host-c-abi",
  "tcl-platform",
+]
+
+[[package]]
+name = "tcl-ir"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-lexer",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
 ]
 
 [[package]]
