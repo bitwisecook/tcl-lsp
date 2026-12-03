@@ -14,11 +14,16 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-lexer = { path = "../tcl-lexer" }
+tcl-model = { path = "../tcl-model" }
+tcl-names = { path = "../tcl-names" }
+tcl-native-model = { path = "../tcl-native-model" }
 tcl-registry = { path = "../tcl-registry" }
+tcl-source = { path = "../tcl-source" }
 tcl-syntax = { path = "../tcl-syntax" }
 
 [lints]

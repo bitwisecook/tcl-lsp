@@ -18,6 +18,10 @@
 
 //! Tcl editor assistance and completion results.
 
+#![recursion_limit = "256"]
+
 pub mod completion;
+pub mod inlay_hints;
 pub mod irules_context;
+pub mod signature_help;
 pub mod snippets;
