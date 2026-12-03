@@ -228,7 +228,7 @@ tclsh_group!(
     VARIABLES_DIVERGENCES
 );
 tclsh_group!(interp_scripts_match_tclsh, "interp", &[]);
-tclsh_group!(oo_scripts_match_tclsh, "oo", OO_DIVERGENCES);
+tclsh_group!(oo_scripts_match_tclsh, "oo", &[]);
 tclsh_group!(
     list_and_string_scripts_match_tclsh,
     "lists_strings",
@@ -275,55 +275,6 @@ const LISTS_STRINGS_DIVERGENCES: &[Divergence] = &[
         case: "prefix_numeric_key_and_table",
         shell: "tclsh-8.5.19",
         plan_item: 520,
-    },
-];
-
-/// Known divergences of the `oo` group.
-const OO_DIVERGENCES: &[Divergence] = &[
-    Divergence {
-        case: "object_eval_concatenates_its_arguments",
-        shell: "tclsh-8.6.18",
-        plan_item: 525,
-    },
-    Divergence {
-        case: "object_eval_concatenates_its_arguments",
-        shell: "tclsh-9.0.4",
-        plan_item: 525,
-    },
-    Divergence {
-        case: "object_eval_concatenates_its_arguments",
-        shell: "tclsh-9.1.0",
-        plan_item: 525,
-    },
-    Divergence {
-        case: "object_eval_returns_its_script_result",
-        shell: "tclsh-8.6.18",
-        plan_item: 525,
-    },
-    Divergence {
-        case: "object_eval_returns_its_script_result",
-        shell: "tclsh-9.0.4",
-        plan_item: 525,
-    },
-    Divergence {
-        case: "object_eval_returns_its_script_result",
-        shell: "tclsh-9.1.0",
-        plan_item: 525,
-    },
-    Divergence {
-        case: "original_abstract_metaclass_methods",
-        shell: "tclsh-9.0.4",
-        plan_item: 525,
-    },
-    Divergence {
-        case: "original_abstract_metaclass_methods",
-        shell: "tclsh-9.1.0",
-        plan_item: 525,
-    },
-    Divergence {
-        case: "variable_info_private_option",
-        shell: "tclsh-8.6.18",
-        plan_item: 525,
     },
 ];
 

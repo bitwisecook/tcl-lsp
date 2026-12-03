@@ -747,13 +747,18 @@ fn info_class_methods(vm: &mut Vm, cls: OoId, extra: &[Value]) -> Completion<Val
     };
     let mut names = BTreeSet::new();
     if selected.recurse() {
-        for step in vm.oo.class_linear_of(cls) {
+        let precedence = vm.oo.class_linear_of(cls);
+        for step in &precedence {
             if let Some(class) = vm.oo.classes.get(&step.provider) {
                 for (name, method) in class.methods.iter() {
                     let method = method.borrow();
                     if !method.visibility_only
                         && !method.private
-                        && (selected.includes_unexported() || vm.oo.step_exported(&step, name))
+                        && (selected.includes_unexported()
+                            || precedence
+                                .iter()
+                                .find(|step| vm.oo.step_declares_visibility(step, name))
+                                .is_some_and(|step| vm.oo.step_exported(step, name)))
                     {
                         names.insert(name.clone());
                     }
