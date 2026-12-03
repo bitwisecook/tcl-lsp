@@ -60,7 +60,7 @@ mod if_to_switch;
 mod inline_proc;
 mod inline_variable;
 mod source_command;
-use tcl_ide_edit::refactor::source_rewrite::{self, MAX_COMMAND_SEARCH_DEPTH};
+use tcl_ide_edit::refactor::source_rewrite::MAX_COMMAND_SEARCH_DEPTH;
 mod switch_to_dict;
 
 pub use datagroup::{

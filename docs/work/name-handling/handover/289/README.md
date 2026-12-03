@@ -56,8 +56,8 @@ remains. Existing analysis types still supply the document-floor input.
 
 The F5 adapter owns ILX navigation, BIG-IP configuration outlines, folds
 and actions, model diagnostic conversion, and BIG-IP and APL token routing.
-The adapter uses the current core for shared action, symbol and token
-projection APIs. The core's normal manifest no longer names `tcl-bigip`.
+Shared action, symbol and token projections come from the corresponding IDE
+crates. Neither adapter has a normal dependency on `tcl-lsp-core`.
 The ssl::tcl adapter supplies declaration findings and overlap rules to
 the hosts that register it. Diagnostic payloads and subjects are in
 `tcl-ide-diagnostics`. The shared source walk is separated from
@@ -79,3 +79,23 @@ cover the moved files; the Rust compilation and suite comparisons are
 pending. The core still owns standalone analysis and several feature groups.
 The token legend, delta, action payload, SpecTcl notice action, source
 ordering, retained document links and snippets have separate owners.
+
+### Integrated draft
+
+The formatter and minifier receive analysis from their hosts. Fresh formatting
+checks its source budget before invoking the host for the normalised document
+and retains the supplied registry snapshot and lexer configuration. The server
+continues to pass its retained analysis. Document links, signature help, inlay
+hints, event context, method navigation, expression refactorings, and file rename
+proposals now have protocol-neutral entry points. Package surveys and preference
+rules belong to the workspace crate. Class, invocation, and package advice
+records and their source checks belong to the names crate.
+
+The feature dependencies resolve without a normal BIG-IP, iRules, or ssl::tcl
+edge below the adapters. The fully built core, server, fixtures, and three
+integration targets passed a local check before the subsequent provider moves.
+The post-merge host lockfiles resolve, and the source-route manifest has been
+repointed to the new owners. Cross-crate method and type routes need the
+validator extension. Workspace indexing, loader resolution, and substantial
+completion, hover, navigation, and edit code still belong to the core. The
+workspace clippy, gate and named suite comparisons remain open.

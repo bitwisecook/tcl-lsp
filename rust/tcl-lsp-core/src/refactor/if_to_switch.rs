@@ -29,12 +29,12 @@ use tcl_registry::spec::{CaseMatchMode, PatternWords};
 use super::datagroup::ScalarVariableSourceSyntax;
 use super::equality_source::scalar_string_equality as parse_eq_test;
 
-use super::source_rewrite::{
+use super::{RefactorEdit, Refactoring};
+use crate::code_actions::ActionKind;
+use tcl_ide_edit::refactor::source_rewrite::{
     RewriteObligation, generated_script_words, reindent_script, script_word_spellings, select,
     selected_proposed_spec,
 };
-use super::{RefactorEdit, Refactoring};
-use crate::code_actions::ActionKind;
 
 /// Render literal pattern data through the shared list and source-word owners.
 fn render_switch_pattern(value: &str, config: LexerConfig) -> Option<String> {

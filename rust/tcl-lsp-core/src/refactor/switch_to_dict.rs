@@ -23,9 +23,9 @@ use tcl_lexer::{LexerConfig, LineIndex};
 #[cfg(test)]
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
-use super::source_rewrite::{RewriteObligation, select};
 use super::{RefactorEdit, Refactoring};
 use crate::code_actions::ActionKind;
+use tcl_ide_edit::refactor::source_rewrite::{RewriteObligation, select};
 
 /// A parsed single-command arm body.
 enum BranchBody {
@@ -95,7 +95,7 @@ pub fn switch_to_dict(
     }
     let subject = original.subject().try_text().ok()?;
     let walk = super::FrameWalk::new(source, analysis)?;
-    let selected = super::source_rewrite::mapping_arms(&walk, source, &cmd)?;
+    let selected = tcl_ide_edit::refactor::source_rewrite::mapping_arms(&walk, source, &cmd)?;
     if selected.len() != original.pairs().len() {
         return None;
     }
@@ -157,7 +157,7 @@ pub fn switch_to_dict(
 }
 
 fn check_dict_replacement(source: &str, final_head: &str, config: LexerConfig) -> Option<()> {
-    use super::source_rewrite::script_word_spellings;
+    use tcl_ide_edit::refactor::source_rewrite::script_word_spellings;
     let words = script_word_spellings(source, config)?;
     let [initialiser, branch] = words.as_slice() else {
         return None;

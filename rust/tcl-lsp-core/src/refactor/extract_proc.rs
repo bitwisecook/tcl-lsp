@@ -91,9 +91,9 @@ use tcl_source::segment::segment_commands_with_offset_and_config;
 use tcl_dialect::BracedVarStyle;
 use tcl_lexer::LexerConfig;
 
-use super::source_rewrite::script_word_spellings;
 use super::{RefactorEdit, Refactoring};
 use crate::code_actions::{ActionCommand, ActionKind};
+use tcl_ide_edit::refactor::source_rewrite::script_word_spellings;
 
 /// The base name the generated proc gets before collision-avoidance.
 const BASE_NAME: &str = "extracted_proc";

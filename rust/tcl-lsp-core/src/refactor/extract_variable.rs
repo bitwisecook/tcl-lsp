@@ -193,7 +193,8 @@ fn check_variable_extraction(
     let added = assignment.new_text.len();
     let start = assignment.start as usize;
     let inserted = after.get(start..start.checked_add(added)?)?;
-    let words = super::source_rewrite::script_word_spellings(inserted, config.nested())?;
+    let words =
+        tcl_ide_edit::refactor::source_rewrite::script_word_spellings(inserted, config.nested())?;
     let [command] = words.as_slice() else {
         return None;
     };

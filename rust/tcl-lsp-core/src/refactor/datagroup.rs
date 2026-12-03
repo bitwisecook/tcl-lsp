@@ -30,11 +30,13 @@ use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
 use super::equality_source::scalar_string_disjunction as try_or_chain;
-use super::source_rewrite::{generated_script_words, reindent_script, selected_proposed_spec};
 use super::{
     RefactorEdit, Refactoring, configured_command_span_offsets, find_command_at, line_indent,
 };
 use crate::code_actions::ActionKind;
+use tcl_ide_edit::refactor::source_rewrite::{
+    generated_script_words, reindent_script, selected_proposed_spec,
+};
 
 mod source_subject;
 pub use source_subject::{
@@ -957,7 +959,7 @@ fn original_mapping_arms(
     source: &str,
     command: &SegmentedCommand,
 ) -> Option<()> {
-    super::source_rewrite::mapping_arms(walk, source, command).map(|_| ())
+    tcl_ide_edit::refactor::source_rewrite::mapping_arms(walk, source, command).map(|_| ())
 }
 
 #[cfg(test)]

@@ -195,7 +195,9 @@ pub fn inline_proc_in_program(
 }
 
 fn check_inline_script(replacement: &str, config: LexerConfig) -> Option<()> {
-    (super::source_rewrite::script_word_spellings(replacement, config.nested())?.len() == 1)
+    (tcl_ide_edit::refactor::source_rewrite::script_word_spellings(replacement, config.nested())?
+        .len()
+        == 1)
         .then_some(())
 }
 
