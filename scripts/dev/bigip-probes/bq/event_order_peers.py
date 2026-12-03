@@ -28,7 +28,15 @@ Clients:
   diameter-cer HOST PORT    one Capabilities-Exchange-Request, print the answer's command code
 """
 
-import os, socket, ssl, struct, sys, threading, base64, hashlib
+import base64
+import hashlib
+import logging
+import os
+import socket
+import ssl
+import struct
+import sys
+import threading
 
 HTML = (
     b"<html><head><title>bnc4</title></head><body><!-- bnc4 comment -->"
@@ -49,13 +57,15 @@ def serve_tcp(port, handle, wrap=None):
                 if wrap:
                     c = wrap(c)
                 handle(c)
-            except Exception:
-                pass
+            except OSError:
+                logging.getLogger(__name__).debug("Network probe failed", exc_info=True)
             finally:
                 try:
                     c.close()
-                except Exception:
-                    pass
+                except OSError:
+                    logging.getLogger(__name__).debug(
+                        "Network probe failed", exc_info=True
+                    )
 
         threading.Thread(target=run, daemon=True).start()
 
@@ -187,8 +197,8 @@ def ws_client(host, port):
     key = base64.b64encode(os.urandom(16)).decode()
     c.sendall(
         (
-            "GET /ws HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: %s\r\n"
-            "Sec-WebSocket-Version: 13\r\n\r\n" % (host, key)
+            f"GET /ws HTTP/1.1\r\nHost: {host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {key}\r\n"
+            "Sec-WebSocket-Version: 13\r\n\r\n"
         ).encode()
     )
     head, _ = read_head(c)
@@ -269,10 +279,9 @@ def sip_tcp_handle(c):
 
 def sip_msg(host, port, transport):
     return (
-        "OPTIONS sip:bnc4@%s:%s SIP/2.0\r\nVia: SIP/2.0/%s 192.168.9.80:5060;branch=z9hG4bKbnc4%s\r\nMax-Forwards: 70\r\n"
-        "From: <sip:a@192.168.9.80>;tag=bnc4\r\nTo: <sip:bnc4@%s>\r\nCall-ID: bnc4-%s\r\nCSeq: 1 OPTIONS\r\n"
+        f"OPTIONS sip:bnc4@{host}:{port} SIP/2.0\r\nVia: SIP/2.0/{transport} 192.168.9.80:5060;branch=z9hG4bKbnc4{os.urandom(3).hex()}\r\nMax-Forwards: 70\r\n"
+        f"From: <sip:a@192.168.9.80>;tag=bnc4\r\nTo: <sip:bnc4@{host}>\r\nCall-ID: bnc4-{os.urandom(4).hex()}\r\nCSeq: 1 OPTIONS\r\n"
         "Content-Length: 0\r\n\r\n"
-        % (host, port, transport, os.urandom(3).hex(), host, os.urandom(4).hex())
     ).encode()
 
 

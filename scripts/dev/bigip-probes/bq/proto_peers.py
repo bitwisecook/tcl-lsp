@@ -9,7 +9,10 @@ proto_peers.py raw-server PORT LOG         log every byte received (hex) per con
 proto_peers.py diameter-send HOST PORT HEX send one Diameter request whose single AVP 1 (User-Name) holds the bytes
 """
 
-import socket, struct, sys, threading
+import socket
+import struct
+import sys
+import threading
 
 
 def rl(n):
@@ -55,8 +58,7 @@ def mqtt_broker(port, log):
                     tl = struct.unpack(">H", body[:2])[0]
                     with open(log, "a") as f:
                         f.write(
-                            "PUBLISH topic=%s payload=%s\n"
-                            % (body[2 : 2 + tl].decode(), body[2 + tl :].hex())
+                            f"PUBLISH topic={body[2 : 2 + tl].decode()} payload={body[2 + tl :].hex()}\n"
                         )
                 elif t == 14:
                     c.close()
@@ -98,7 +100,7 @@ def raw_server(port, log):
         except OSError:
             pass
         with open(log, "a") as f:
-            f.write("RECV %s\n" % data.hex())
+            f.write(f"RECV {data.hex()}\n")
         c.close()
 
 

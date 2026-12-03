@@ -74,12 +74,12 @@ def iapp_rerun_error_after_create(
     ) + ('\nif {$::main__mode eq "fail"} { error bnq21-abort-after-create }')
     svc = "/Common/bnc_aq_svc.app/bnc_aq_svc"
     insp = [
-        f"tmsh -q list ltm pool /Common/bnc_aq_svc.app/bnc_q21_ok one-line",
+        "tmsh -q list ltm pool /Common/bnc_aq_svc.app/bnc_q21_ok one-line",
         f"tmsh -q modify sys application service {svc} variables replace-all-with {{ main__mode {{ value fail }} }}",
-        f"tmsh -q list ltm pool /Common/bnc_aq_svc.app/bnc_q21_fail one-line",
+        "tmsh -q list ltm pool /Common/bnc_aq_svc.app/bnc_q21_fail one-line",
         f"tmsh -q modify sys application service {svc} execute-action definition",
-        f"tmsh -q list ltm pool /Common/bnc_aq_svc.app/bnc_q21_fail one-line",
-        f"tmsh -q list ltm pool /Common/bnc_aq_svc.app/bnc_q21_ok one-line",
+        "tmsh -q list ltm pool /Common/bnc_aq_svc.app/bnc_q21_fail one-line",
+        "tmsh -q list ltm pool /Common/bnc_aq_svc.app/bnc_q21_ok one-line",
         f"tmsh -q list sys application service {svc} variables",
     ]
     r = lab.run_iapp(
@@ -500,8 +500,10 @@ def mv_pool_datagroup_policy(
     setup = [
         "tmsh -q create ltm pool /Common/bnc_q24 members add { 192.0.2.13:80 }",
         "tmsh -q create ltm data-group internal /Common/bnc_q24dg type string records add { k { data /Common/bnc_q24 } }",
-        "tmsh -q create ltm policy /Common/Drafts/bnc_q24pol strategy first-match requires add { http } controls add { forwarding } "
-        "rules add { r1 { actions add { 0 { forward select pool /Common/bnc_q24 } } } }",
+        (
+            "tmsh -q create ltm policy /Common/Drafts/bnc_q24pol strategy first-match requires add { http } controls add { forwarding } "
+            "rules add { r1 { actions add { 0 { forward select pool /Common/bnc_q24 } } } }"
+        ),
         "tmsh -q publish ltm policy /Common/Drafts/bnc_q24pol",
     ]
     out = []

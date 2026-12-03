@@ -111,7 +111,7 @@ def main():
             loads.append({"rc": rc2, "out": o2, "what": "virtual /TenantA/sub/bnc_vs"})
             if rc2 == 0:
                 break
-            m = re.search(r"Unable to find [\w -]*?\((.*?)\)", o2, re.I)
+            m = re.search(r"Unable to find [\w -]*?\((.*?)\)", o2, re.IGNORECASE)
             gone = [u for u, a in live.items() if m and m.group(1) in a]
             if not gone:
                 break

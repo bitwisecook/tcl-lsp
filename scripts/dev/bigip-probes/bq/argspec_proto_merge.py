@@ -8,7 +8,10 @@ outcomes the later file wins.
 Usage: argspec_proto_merge.py [FAMILY ...]   (default: every file in RUNS/proto)
 """
 
-import glob, json, os, sys
+import glob
+import json
+import os
+import sys
 
 RUNS = "/tmp/claude-501/bq/runs"
 MERGED = f"{RUNS}/argspec-merged.json"
@@ -18,12 +21,15 @@ def rank(r):
     return {0: 2, 1: 1}.get(r.get("rc"), 0)
 
 
-b = json.load(open(MERGED))
+with open(MERGED) as _json_stream:
+    b = json.load(_json_stream)
 files = [f"{RUNS}/proto/{f}.json" for f in sys.argv[1:]] or sorted(
     glob.glob(f"{RUNS}/proto/*.json")
 )
 for path in files:
-    res, n = json.load(open(path)), 0
+    with open(path) as source:
+        res = json.load(source)
+    n = 0
     for i, rec in res.items():
         c = b["cases"][int(i)]
         old = c.get("runtime_module")
@@ -32,4 +38,5 @@ for path in files:
         c["runtime_module"] = rec
         n += 1
     print(f"{os.path.basename(path)}: {n}/{len(res)} merged")
-json.dump(b, open(MERGED, "w"))
+with open(MERGED, "w") as _json_stream:
+    json.dump(b, _json_stream)

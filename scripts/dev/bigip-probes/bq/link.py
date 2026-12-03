@@ -5,7 +5,8 @@
 """Write the `Filed under` back-link of every evidence/tcl/bigip-bq-*.md from the question files that cite it.
 Run after emit.py; reports evidence that no question cites."""
 
-import collections, re
+import collections
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]

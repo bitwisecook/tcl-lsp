@@ -37,7 +37,8 @@ CHAIN_FOR = {
 
 
 def registry_model():
-    s = open(os.path.join(EV, "event_order.rs")).read()
+    with open(os.path.join(EV, "event_order.rs")) as _file_stream:
+        s = _file_stream.read()
     master = [
         e
         for e, _ in re.findall(
@@ -52,18 +53,21 @@ def registry_model():
     }
 
     def fnset(name):
-        m = re.search(r"fn " + name + r"\(\).*?\[(.*?)\]\s*\.into_iter", s, re.S)
+        m = re.search(r"fn " + name + r"\(\).*?\[(.*?)\]\s*\.into_iter", s, re.DOTALL)
         return set(re.findall(r'"([A-Z0-9_]+)"', m.group(1))) if m else set()
 
     once, per_req = fnset("once_per_connection"), fnset("per_request")
-    f = open(os.path.join(ROOT, "rust/tcl-lib-irules/src/flow_chains.rs")).read()
+    with open(
+        os.path.join(ROOT, "rust/tcl-lib-irules/src/flow_chains.rs")
+    ) as _file_stream:
+        f = _file_stream.read()
     chains = {}
     for cid, fn in re.findall(
-        r'chain_id: "([a-z_0-9]+)".*?steps: ([a-z_0-9]+)\(\)', f, re.S
+        r'chain_id: "([a-z_0-9]+)".*?steps: ([a-z_0-9]+)\(\)', f, re.DOTALL
     ):
         body = ""
         for m in re.finditer(
-            r"fn (" + fn + r"(?:_\d+)?)\(\) -> Vec<FlowStep> \{(.*?)\n\}", f, re.S
+            r"fn (" + fn + r"(?:_\d+)?)\(\) -> Vec<FlowStep> \{(.*?)\n\}", f, re.DOTALL
         ):
             body += m.group(2)
         steps = re.findall(
@@ -127,10 +131,13 @@ def order_violations(seq, master):
 
 def main():
     runs_dir, reg_events, out_path = sys.argv[1:4]
-    master, gates, once, per_req, chains = registry_model()
-    props = {
-        json.loads(l)["name"]: json.loads(l) for l in open(reg_events) if l.strip()
-    }
+    master, _gates, once, per_req, chains = registry_model()
+    with open(reg_events) as source:
+        props = {
+            json.loads(line)["name"]: json.loads(line)
+            for line in source
+            if line.strip()
+        }
     out = {
         "registry": {
             "master_order": master,
@@ -144,7 +151,8 @@ def main():
     for f in sorted(os.listdir(runs_dir)):
         if not f.endswith(".json"):
             continue
-        rec = json.load(open(os.path.join(runs_dir, f)))
+        with open(os.path.join(runs_dir, f)) as _json_stream:
+            rec = json.load(_json_stream)
         name = rec["stack"]
         st = {
             k: rec.get(k)
@@ -287,15 +295,17 @@ def main():
         st["registry_diffs"] = diffs
         out["stacks"][name] = st
     out["fired_anywhere"] = {e: sorted(v) for e, v in sorted(fired_any.items())}
-    json.dump(out, open(out_path, "w"), indent=1)
+    with open(out_path, "w") as _json_stream:
+        json.dump(out, _json_stream, indent=1)
     for name, st in out["stacks"].items():
         print(
             f"== {name}: {st['profiles']}  identical={st['repeats_identical']} ({st['distinct_sequences']})"
         )
         for i, r in enumerate(st["runs"][:3]):
             for c in r["connections"]:
+                frame_count = "" if c["frames"] == 1 else f"(frames={c['frames']:d}) "
                 print(
-                    f"  run{i} {c['cid'][-6:]} tmm{c['tmm']} {'' if c['frames'] == 1 else '(frames=%d) ' % c['frames']}"
+                    f"  run{i} {c['cid'][-6:]} tmm{c['tmm']} {frame_count}"
                     + " ".join(f"{e}[{s[0]}]" for e, s in zip(c["events"], c["sides"]))
                 )
             if r["tcl_errors"]:

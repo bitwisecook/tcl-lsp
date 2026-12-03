@@ -4,12 +4,17 @@
 call text inlined in the ASM_REQUEST_DONE handler (ASM enabled via the owner's compiled policy, read-only). A call that
 is load-valid executes; a bad-argument variant is rejected at load and that verdict is recorded."""
 
-import json, sys, time, lab
+import json
+import sys
+import time
+
+import lab
 
 P = "/Common/__tcl_lsp_evtflow_egh_asm_blocking"
 MERGED = "/tmp/claude-501/bq/runs/argspec-merged.json"
 NS = ("ASM", "BOTDEFENSE", "ANTIFRAUD", "DOSL7", "PSM")
-b = json.load(open(MERGED))
+with open(MERGED) as _json_stream:
+    b = json.load(_json_stream)
 cases = b["cases"]
 
 
@@ -77,7 +82,8 @@ try:
             lab.delete(("ltm virtual", "/Common/bnc_vs"))
         lab.delete(("ltm rule", "/Common/bnc_asmr"))
         if n % 20 == 0:
-            json.dump(b, open(MERGED, "w"))
+            with open(MERGED, "w") as _json_stream:
+                json.dump(b, _json_stream)
             print(f"{n}/{len(idx)}", file=sys.stderr, flush=True)
 finally:
     lab.delete(
@@ -85,5 +91,6 @@ finally:
         ("ltm rule", "/Common/bnc_asmr"),
         ("ltm pool", "/Common/bnc_pool"),
     )
-    json.dump(b, open(MERGED, "w"))
+    with open(MERGED, "w") as _json_stream:
+        json.dump(b, _json_stream)
 print("done", file=sys.stderr)

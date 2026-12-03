@@ -3,12 +3,16 @@
 """Run each ASM-family case one per rule in ASM_REQUEST_DONE (ASM enabled via the owner's already-compiled policy,
 referenced read-only with ASM::enable), so a suspending command in one case cannot corrupt another. Checkpoints."""
 
-import json, sys, time, lab
+import json
+import sys
+
+import lab
 
 P = "/Common/__tcl_lsp_evtflow_egh_asm_blocking"
 MERGED = "/tmp/claude-501/bq/runs/argspec-merged.json"
 NS = ("ASM", "BOTDEFENSE", "ANTIFRAUD", "DOSL7", "PSM")
-b = json.load(open(MERGED))
+with open(MERGED) as _json_stream:
+    b = json.load(_json_stream)
 cases = b["cases"]
 idx = [
     i
@@ -73,7 +77,8 @@ try:
             "module": "asm-single",
         }
         if n % 20 == 0:
-            json.dump(b, open(MERGED, "w"))
+            with open(MERGED, "w") as _json_stream:
+                json.dump(b, _json_stream)
             print(f"{n}/{len(idx)}", file=sys.stderr, flush=True)
 finally:
     lab.delete(
@@ -81,5 +86,6 @@ finally:
         ("ltm rule", "/Common/bnc_asmr"),
         ("ltm pool", "/Common/bnc_pool"),
     )
-    json.dump(b, open(MERGED, "w"))
+    with open(MERGED, "w") as _json_stream:
+        json.dump(b, _json_stream)
 print("done", file=sys.stderr)

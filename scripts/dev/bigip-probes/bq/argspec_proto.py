@@ -38,7 +38,13 @@ Family keys:
 Usage: argspec_proto.py FAMILY --slot N [--fams module_name]
 """
 
-import argparse, importlib, json, os, sys, time
+import argparse
+import importlib
+import json
+import os
+import sys
+import time
+
 import lab
 
 RUNS = "/tmp/claude-501/bq/runs"
@@ -50,38 +56,38 @@ def http_traffic(path="/a?q=1", extra="", scheme="http"):
 
 
 FAMS = {
-    "BOTDEFENSE": dict(
-        ns=["BOTDEFENSE"],
-        event="BOTDEFENSE_REQUEST",
-        profiles="tcp {} http {} /Common/@P@bd {}",
-        setup=["security bot-defense profile /Common/@P@bd { }\n"],
-        objects=[("security bot-defense profile", "/Common/@P@bd")],
-        traffic=http_traffic(extra="-A 'Mozilla/5.0'"),
-    ),
-    "HTTP2": dict(
-        ns=["HTTP2"],
-        event="HTTP_REQUEST",
-        profiles="tcp {} /Common/@P@cssl2 { context clientside } http {} http2 {}",
-        setup=[
+    "BOTDEFENSE": {
+        "ns": ["BOTDEFENSE"],
+        "event": "BOTDEFENSE_REQUEST",
+        "profiles": "tcp {} http {} /Common/@P@bd {}",
+        "setup": ["security bot-defense profile /Common/@P@bd { }\n"],
+        "objects": [("security bot-defense profile", "/Common/@P@bd")],
+        "traffic": http_traffic(extra="-A 'Mozilla/5.0'"),
+    },
+    "HTTP2": {
+        "ns": ["HTTP2"],
+        "event": "HTTP_REQUEST",
+        "profiles": "tcp {} /Common/@P@cssl2 { context clientside } http {} http2 {}",
+        "setup": [
             "ltm profile client-ssl /Common/@P@cssl2 { defaults-from /Common/clientssl renegotiation disabled }\n"
         ],
-        objects=[("ltm profile client-ssl", "/Common/@P@cssl2")],
-        traffic="curl -sk -m8 --http2 -o /dev/null 'https://@VIP@:@PORT@/a?q=1'",
-    ),
-    "SIP": dict(
-        ns=["SIP"],
-        event="SIP_REQUEST",
-        profiles="tcp {} sip {}",
-        traffic="printf 'INVITE sip:bq@ex SIP/2.0\\r\\nVia: SIP/2.0/TCP @CLIENT@\\r\\nFrom: <sip:a@x>\\r\\nTo: <sip:bq@ex>\\r\\n"
+        "objects": [("ltm profile client-ssl", "/Common/@P@cssl2")],
+        "traffic": "curl -sk -m8 --http2 -o /dev/null 'https://@VIP@:@PORT@/a?q=1'",
+    },
+    "SIP": {
+        "ns": ["SIP"],
+        "event": "SIP_REQUEST",
+        "profiles": "tcp {} sip {}",
+        "traffic": "printf 'INVITE sip:bq@ex SIP/2.0\\r\\nVia: SIP/2.0/TCP @CLIENT@\\r\\nFrom: <sip:a@x>\\r\\nTo: <sip:bq@ex>\\r\\n"
         "Call-ID: bnc1\\r\\nCSeq: 1 INVITE\\r\\nContent-Length: 0\\r\\n\\r\\n' | nc -w3 @VIP@ @PORT@ >/dev/null 2>&1 || true",
-    ),
-    "MQTT": dict(
-        ns=["MQTT"],
-        event="MQTT_CLIENT_INGRESS",
-        profiles="tcp {} mqtt {}",
-        ship_peers=True,
-        traffic="python3 /var/tmp/@P@proto_peers.py mqtt-publish @VIP@ @PORT@ 61fffec3a97a >/dev/null 2>&1 || true",
-    ),
+    },
+    "MQTT": {
+        "ns": ["MQTT"],
+        "event": "MQTT_CLIENT_INGRESS",
+        "profiles": "tcp {} mqtt {}",
+        "ship_peers": True,
+        "traffic": "python3 /var/tmp/@P@proto_peers.py mqtt-publish @VIP@ @PORT@ 61fffec3a97a >/dev/null 2>&1 || true",
+    },
 }
 
 
@@ -105,7 +111,8 @@ def main():
             .replace("@CLIENT@", lab.CLIENT_ADDR)
         )
 
-    cases = json.load(open(MERGED))["cases"]
+    with open(MERGED) as _json_stream:
+        cases = json.load(_json_stream)["cases"]
     only = set(f.get("only") or ())
     idx = [
         i
@@ -128,7 +135,10 @@ def main():
     )
     out_path = f"{RUNS}/proto/{a.family}.json"
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    results = json.load(open(out_path)) if os.path.exists(out_path) else {}
+    results = {}
+    if os.path.exists(out_path):
+        with open(out_path) as source:
+            results = json.load(source)
     tag = (
         "BNCq" + str(a.slot) + "".join(ch for ch in a.family if ch.isalnum())
     )  # full family name: no cross-family matches
@@ -142,10 +152,10 @@ def main():
             rc, out = lab.load(sub(conf))
             assert rc == 0, out
         if f.get("ship_peers"):
+            with open("proto_peers.py") as source:
+                peer_source = source.read()
             lab.client(
-                f"cat > /var/tmp/{P}proto_peers.py <<'PY'\n"
-                + open("proto_peers.py").read()
-                + "\nPY"
+                f"cat > /var/tmp/{P}proto_peers.py <<'PY'\n" + peer_source + "\nPY"
             )
         if f.get("client_setup"):
             lab.client(sub(f["client_setup"]))
@@ -220,7 +230,8 @@ def main():
             results[str(i)] = rec
             lab.delete(("ltm virtual", vs), *post_objs, ("ltm rule", rp))
             if (n + 1) % 10 == 0:
-                json.dump(results, open(out_path, "w"))
+                with open(out_path, "w") as _json_stream:
+                    json.dump(results, _json_stream)
                 print(f"{n + 1}/{len(idx)}", file=sys.stderr, flush=True)
     finally:
         left = lab.delete(
@@ -230,7 +241,8 @@ def main():
             lab.client(sub(f["client_teardown"]))
         if f.get("ship_peers"):
             lab.client(f"rm -f /var/tmp/{P}proto_peers.py")
-        json.dump(results, open(out_path, "w"))
+        with open(out_path, "w") as _json_stream:
+            json.dump(results, _json_stream)
         if left:
             print("CLEANUP PROBLEM:", left, file=sys.stderr)
     ok = sum(1 for i in idx if results.get(str(i), {}).get("rc") == 0)

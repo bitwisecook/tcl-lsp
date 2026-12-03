@@ -10,6 +10,7 @@ Waits for mcpd `phase running`, the failover prompt `Active` and TMM up for 60 s
 
 from __future__ import annotations
 
+import subprocess
 import sys
 import time
 
@@ -29,7 +30,7 @@ def wait_ready(timeout: int = 1200) -> bool:
         time.sleep(15)
         try:
             s = state()
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             stable = 0
             continue
         ok = "phase running" in s and "Active" in s and " run (pid" in s

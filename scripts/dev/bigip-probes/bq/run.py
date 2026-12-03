@@ -4,7 +4,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Run the cases of a case module (filtered by slug substring) and keep the raw run JSON locally."""
 
-import importlib, json, os, sys
+import importlib
+import json
+import os
+import sys
 from pathlib import Path
 
 import lab

@@ -3,7 +3,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Multi-step probes: TS-01 per-TMM state across a rule re-save; TS-08 partition reachability."""
 
-import json, os, sys, time
+import json
+import os
+import sys
+import time
 from pathlib import Path
 
 import lab

@@ -4,7 +4,10 @@
 cannot block another), in the event and profile its command needs. Any case that still logs nothing is recorded
 explicitly as {rc:null, result:"no result: <reason>"} so the dataset has a per-case outcome for all 6,629 calls."""
 
-import json, sys, time, lab
+import json
+import sys
+
+import lab
 
 MERGED = "/tmp/claude-501/bq/runs/argspec-merged.json"
 # command -> (profiles, event, vs_extra, traffic); default HTTP_REQUEST
@@ -15,11 +18,7 @@ HTTP = (
 
 
 def ctx(cmd):
-    if (
-        cmd.startswith("SSL::forward_proxy")
-        or cmd == "SSL::alpn"
-        or cmd.startswith("SSL::")
-    ):
+    if cmd.startswith(("SSL::forward_proxy", "SSL::")) or cmd == "SSL::alpn":
         return (
             "tcp {} clientssl { context clientside } http {}",
             "CLIENTSSL_CLIENTHELLO",
@@ -67,7 +66,8 @@ def ctx(cmd):
 
 
 def main():
-    d = json.load(open(MERGED))
+    with open(MERGED) as _json_stream:
+        d = json.load(_json_stream)
     cases = d["cases"]
     gaps = [
         i
@@ -102,7 +102,7 @@ def main():
                     wait=3,
                     vs_extra=vx,
                 )
-            except SystemExit as e:
+            except SystemExit:
                 lab.delete(
                     ("ltm virtual", "/Common/bnc_vs"),
                     ("ltm rule", "/Common/bnc_rg"),
@@ -137,7 +137,8 @@ def main():
                     "event": ev,
                     "module": "gapfill",
                 }
-    json.dump(d, open(MERGED, "w"))
+    with open(MERGED, "w") as _json_stream:
+        json.dump(d, _json_stream)
     print(
         f"filled with a real outcome: {filled}; remaining recorded as no-result: {len(gaps) - filled}",
         file=sys.stderr,

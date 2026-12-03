@@ -98,8 +98,10 @@ def main() -> int:
     ap.add_argument("--keep", action="store_true")
     ap.add_argument("--chunk", type=int, default=10)
     a = ap.parse_args()
-    grammar = json.load(open(a.grammar))["commands"]
-    d = json.load(open(a.loader_json))
+    with open(a.grammar) as _json_stream:
+        grammar = json.load(_json_stream)["commands"]
+    with open(a.loader_json) as _json_stream:
+        d = json.load(_json_stream)
     cases = d["cases"]
     mine = [
         i
@@ -126,7 +128,7 @@ def main() -> int:
                         f'  log local0. "BNCam|{i}|$rc|[string range $r 0 160]|end"'
                     )
                 lines.append("}")
-                lab.load(f"ltm rule /Common/bnc_asmr {{\n" + "\n".join(lines) + "\n}\n")
+                lab.load("ltm rule /Common/bnc_asmr {\n" + "\n".join(lines) + "\n}\n")
                 time.sleep(1)
                 lab.client(TRAFFIC)
                 time.sleep(3)

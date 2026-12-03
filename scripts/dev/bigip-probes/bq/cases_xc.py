@@ -162,7 +162,7 @@ case(
         'when CLIENT_ACCEPTED { log local0. "BNCxc|proc-nohttp|[call bnq_get]"; TCP::respond "done\\n"; TCP::close }'
     },
     traffic=[
-        f"printf 'GET /probe/Path HTTP/1.1\\r\\nHost: h\\r\\n\\r\\n' | nc -w3 192.168.9.24 19912"
+        "printf 'GET /probe/Path HTTP/1.1\\r\\nHost: h\\r\\n\\r\\n' | nc -w3 192.168.9.24 19912"
     ],
     tag="BNCxc",
     pool=False,

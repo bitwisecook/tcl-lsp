@@ -211,7 +211,10 @@ mod tests {
             .filter(|c| c.diag_section() == Some(tcl_core_types::DiagSection::Xc))
             .collect();
         assert_eq!(section, EMITTED, "the `xc` section is the translator's set");
-        let translator = include_str!("translator.rs");
+        let translator = concat!(
+            include_str!("translator.rs"),
+            include_str!("translator/ir_walk.rs")
+        );
         for code in EMITTED {
             assert!(
                 translator.contains(&format!("DiagCode::{code:?}")),

@@ -43,8 +43,10 @@ def main():
     ):
         ap.add_argument("--" + a, required=True)
     a = ap.parse_args()
-    model = json.load(open(a.model))
-    grammar = json.load(open(a.grammar))["commands"]
+    with open(a.model) as _json_stream:
+        model = json.load(_json_stream)
+    with open(a.grammar) as _json_stream:
+        grammar = json.load(_json_stream)["commands"]
     reg = {r["name"]: r for r in jl(a.registry)}
     reg_events = {r["name"]: r for r in jl(a.registry_events)}
     reg_specs = {r["name"]: r for r in jl(a.registry_specs)}
@@ -200,7 +202,8 @@ def main():
             also.append([n, bad])
     report["also_in_contradicted"] = also
 
-    json.dump(report, open(a.out, "w"), indent=1)
+    with open(a.out, "w") as _json_stream:
+        json.dump(report, _json_stream, indent=1)
 
     # text summary
     print("== coverage")

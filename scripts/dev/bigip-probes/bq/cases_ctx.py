@@ -19,17 +19,17 @@ import lab
 
 SETS: dict[str, dict] = {}
 
-SETS["identity"] = dict(
-    title="Interpreter identity",
-    question=(
+SETS["identity"] = {
+    "title": "Interpreter identity",
+    "question": (
         "plan Q11: is the interpreter that runs tmsh `cli script` objects the `scriptd` build of f5-tcl (the iApp "
         "and iCall interpreter), or a third build? Item 301 models it. Known differences on record are in "
         "`tcl_platform` and `info vartype`. Each context runs the same probe body: patch level, `tcl_platform`, "
         "whether `info vartype` exists, the command count and list, the current namespace and level, "
         "`info library`, `info loaded` and the executable."
     ),
-    contexts=["tmm", "cli", "iapp", "icall", "tclsh8.4", "tclsh8.5"],
-    obs=[
+    "contexts": ["tmm", "cli", "iapp", "icall", "tclsh8.4", "tclsh8.5"],
+    "obs": [
         ("patchlevel", "info patchlevel"),
         ("tclversion", "info tclversion"),
         (
@@ -53,46 +53,52 @@ SETS["identity"] = dict(
         ("hostname", "info hostname"),
         ("pid", "string is integer [pid]"),
     ],
-)
+}
 
-SETS["packages"] = dict(
-    title="Bundled packages",
-    question=(
+SETS["packages"] = {
+    "title": "Bundled packages",
+    "question": (
         "plan Q12 (and Q22's package half): which versions of `http`, `uri`, `uuencode`, `sha256` and the other "
         "packages that `package names` lists ship with this release, and are they F5's copies or tcllib's? "
         "For each name: `package require`, `package present`, the `package ifneeded` script, and `info loaded`."
     ),
-    contexts=["cli", "iapp", "icall", "tclsh8.4"],
-    obs=[
+    "contexts": ["cli", "iapp", "icall", "tclsh8.4"],
+    "obs": [
         ("names", "lsort [package names]"),
         (
             "each",
-            "set out {}; foreach p [lsort [package names]] { set c [catch {package require $p} v]; "
-            "set pr [catch {package present $p} pv]; lappend out [list $p $c $v $pv] }; set out",
+            (
+                "set out {}; foreach p [lsort [package names]] { set c [catch {package require $p} v]; "
+                "set pr [catch {package present $p} pv]; lappend out [list $p $c $v $pv] }; set out"
+            ),
         ),
         (
             "ifneeded",
-            "set out {}; foreach p [lsort [package names]] { foreach v [package versions $p] { "
-            "lappend out [list $p $v [string range [package ifneeded $p $v] 0 160]] } }; set out",
+            (
+                "set out {}; foreach p [lsort [package names]] { foreach v [package versions $p] { "
+                "lappend out [list $p $v [string range [package ifneeded $p $v] 0 160]] } }; set out"
+            ),
         ),
         ("loaded-after", "info loaded"),
         ("auto_path", "set ::auto_path"),
         (
             "tcllib-markers",
-            "set out {}; foreach p {uri http sha256 uuencode base64 md5 json} { if {![catch {package present $p} v]} "
-            "{ lappend out [list $p $v [info exists ::${p}::version] [llength [info commands ::${p}::*]]] } }; set out",
+            (
+                "set out {}; foreach p {uri http sha256 uuencode base64 md5 json} { if {![catch {package present $p} v]} "
+                "{ lappend out [list $p $v [info exists ::${p}::version] [llength [info commands ::${p}::*]]] } }; set out"
+            ),
         ),
     ],
-)
+}
 
-SETS["inventory"] = dict(
-    title="`tmsh::`, `iapp::` and `script::` command inventory",
-    question=(
+SETS["inventory"] = {
+    "title": "`tmsh::`, `iapp::` and `script::` command inventory",
+    "question": (
         "plan Q20 and bigip-name-checks BIGIP-NAME-061/066: which `tmsh::`, `iapp::` and `script::` commands exist in "
         "an iApp implementation, a `cli script` and iCall, and does `tmsh::run` exist?"
     ),
-    contexts=["cli", "iapp", "icall"],
-    obs=[
+    "contexts": ["cli", "iapp", "icall"],
+    "obs": [
         ("tmsh", "lsort [info commands ::tmsh::*]"),
         ("tmsh-procs", "lsort [info procs ::tmsh::*]"),
         ("iapp", "lsort [info commands ::iapp::*]"),
@@ -107,19 +113,19 @@ SETS["inventory"] = dict(
         ("vars-iapp", "lsort [info vars ::iapp::*]"),
         ("vars-global", "lsort [info globals]"),
     ],
-)
+}
 
-SETS["format-clock-expr"] = dict(
-    title="`format`, `clock` and constant `expr` forms",
-    question=(
+SETS["format-clock-expr"] = {
+    "title": "`format`, `clock` and constant `expr` forms",
+    "question": (
         "plan Q27 (`format %c` of negative values), Q28 (character model under `scriptd`), Q29 (`format %#x 0`, "
         "`%#o 8`), Q30 (`clock add`, `%Ez`, `clock scan -format`), and bigip-name-checks section 6 items 10 "
         "(`1 << 70`), 11 (string character model), 13 (octal constants), 14 (double overflow) and 15 (word "
         "comparison operators outside iRules). The constant folder and the `Family::F5Tcl` character model "
         "need the answer for each host."
     ),
-    contexts=["tmm", "cli", "iapp", "icall", "tclsh8.4", "tclsh8.5"],
-    obs=[
+    "contexts": ["tmm", "cli", "iapp", "icall", "tclsh8.4", "tclsh8.5"],
+    "obs": [
         (
             "format-c",
             "set out {}; foreach v {65 -1 -127 -383 255 256 65535 65536} { set r [format %c $v]; binary scan $r H* h; lappend out $v [string length $r] $h }; set out",
@@ -162,39 +168,40 @@ SETS["format-clock-expr"] = dict(
             "list [expr {wide(1) << 40}] [expr {2147483647 + 1}] [expr {int(2147483648.0)}]",
         ),
     ],
-)
+}
 
 
 def _parity_obs():
     out = []
-    for line in open(
+    with open(
         Path(__file__).resolve().parents[1] / "suites/10-context-parity.cases"
-    ):
-        if not line.strip() or line.startswith("#"):
-            continue
-        cid, _cat, src = line.rstrip("\n").split("\t", 2)
-        src = (
-            src.replace("\\n", "\n")
-            .replace("\\{", "{")
-            .replace("\\}", "}")
-            .replace('\\"', '"')
-        )
-        out.append((cid, src))
+    ) as _file_stream:
+        for line in _file_stream:
+            if not line.strip() or line.startswith("#"):
+                continue
+            cid, _cat, src = line.rstrip("\n").split("\t", 2)
+            src = (
+                src.replace("\\n", "\n")
+                .replace("\\{", "{")
+                .replace("\\}", "}")
+                .replace('\\"', '"')
+            )
+            out.append((cid, src))
     return out
 
 
-SETS["context-parity"] = dict(
-    title="Four-context parse parity",
-    question=(
+SETS["context-parity"] = {
+    "title": "Four-context parse parity",
+    "question": (
         "plan Q11 (parse-parity half): do the 34 grammar, newline, expression and numeral cases of "
         "`scripts/dev/bigip-probes/suites/10-context-parity.cases` parse and evaluate the same in TMM, a `cli script`, an "
         "iApp implementation, iCall and on-box tclsh? The 2026-08-26 run of this case list is only a raw transcript "
         "(`results/10-context-parity.txt`); this is the recorded rerun on 21.1. Each case is evaluated under `catch` "
         "from a variable, so a parse error is an observation."
     ),
-    contexts=["tmm", "cli", "iapp", "icall", "tclsh8.4", "tclsh8.5"],
-    obs=_parity_obs(),
-)
+    "contexts": ["tmm", "cli", "iapp", "icall", "tclsh8.4", "tclsh8.5"],
+    "obs": _parity_obs(),
+}
 
 RUNNERS = {
     "tmm": lambda b: lab.run_tmm_ri(b),

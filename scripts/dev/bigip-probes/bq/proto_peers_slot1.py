@@ -4,7 +4,12 @@ server PORT          HTTP backend: /html -> text/html with comment+link; Upgrade
 wsclient HOST PORT   send an Upgrade handshake, one masked text frame, then a close frame; print replies
 """
 
-import base64, hashlib, socket, socketserver, struct, sys, os
+import base64
+import hashlib
+import socket
+import socketserver
+import struct
+import sys
 
 GUID = b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 HTML = (
@@ -80,9 +85,8 @@ def wsclient(host, port):
     s = socket.create_connection((host, port), timeout=5)
     s.sendall(
         (
-            "GET /ws HTTP/1.1\r\nHost: %s:%s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+            f"GET /ws HTTP/1.1\r\nHost: {host}:{port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
             "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
-            % (host, port)
         ).encode()
     )
     import time
@@ -100,7 +104,7 @@ def wsclient(host, port):
     time.sleep(1)
     try:
         print(s.recv(4096))
-    except Exception as e:
+    except OSError as e:
         print("recv", e)
     s.sendall(b"\x88\x80" + mk)
     time.sleep(0.5)

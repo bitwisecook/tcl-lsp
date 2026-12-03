@@ -29,6 +29,7 @@ use super::{
 };
 #[cfg(any(test, debug_assertions))]
 use super::{original_command_table, root_owner_work};
+#[cfg(any(test, debug_assertions))]
 use crate::command_binding::SourceOriginProjection;
 #[cfg(any(test, debug_assertions))]
 use std::collections::HashSet;

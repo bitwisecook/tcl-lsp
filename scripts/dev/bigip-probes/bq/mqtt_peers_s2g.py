@@ -3,7 +3,11 @@ broker PORT LOG        CONNECT->CONNACK, SUBSCRIBE->SUBACK(granted qos list), PU
 client HOST PORT MODE  MODE sub | sub2 (two topics) | pub0 | pub1 | pub2 : connect, do it, read replies, disconnect
 """
 
-import socket, struct, sys, threading, time
+import socket
+import struct
+import sys
+import threading
+import time
 
 
 def rl(n):
@@ -59,7 +63,7 @@ def broker(port, log):
             for first, body in msgs:
                 t = first >> 4
                 with open(log, "a") as f:
-                    f.write("RECV type=%d %s\n" % (t, body.hex()))
+                    f.write(f"RECV type={t:d} {body.hex()}\n")
                 if t == 1:
                     c.sendall(b"\x20\x02\x00\x00")
                 elif t == 8:

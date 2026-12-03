@@ -21,26 +21,26 @@ from collections import Counter, defaultdict
 ARITY = re.compile(
     r"wrong # args|Invalid number of arguments|incorrect number of arguments|Insufficient parameters|"
     r"Incorrect number of parameters|wrong # of arguments|wrong number of arguments",
-    re.I,
+    re.IGNORECASE,
 )
 TYPE = re.compile(
     r"expected (integer|boolean|floating|double)|bad IP address|bad option|must be|invalid destination|"
     r"Type mismatch|Unrecognized message type|is invalid integer|bad subscriber|invalid [a-z ]*format",
-    re.I,
+    re.IGNORECASE,
 )
 STATE = re.compile(
     r"Operation not supported|from this context|No pcb found|hudfilter not reached|not in chain|"
     r"Unable to find|No HTTP header is cached|Multiple redirect|after responding|Unsupported event|"
     r"not enabled|Invalid context|Failed on current side|ERR_NOT_SUPPORTED|not available",
-    re.I,
+    re.IGNORECASE,
 )
 OBJECT = re.compile(
     r"no such (pool|node|virtual|class|data|profile)|Could not find|failed to find|not found",
-    re.I,
+    re.IGNORECASE,
 )
 VALUE = re.compile(
     r"Could not parse|Invalid ASN1|Error in getting|ERR_ARG|ERR_VAL|ERR_VERSION|Illegal argument|Not found",
-    re.I,
+    re.IGNORECASE,
 )
 
 
@@ -75,7 +75,8 @@ def best_runtime(c: dict) -> dict | None:
 
 
 def main() -> int:
-    d = json.load(open(sys.argv[1]))
+    with open(sys.argv[1]) as _json_stream:
+        d = json.load(_json_stream)
     cases = d["cases"]
     per = defaultdict(lambda: {"forms": defaultdict(list)})
     usage = defaultdict(set)
@@ -99,7 +100,8 @@ def main() -> int:
         if m:
             usage[c["command"]].add(m.group(1))
     if len(sys.argv) > 2:
-        g = json.load(open(sys.argv[2]))
+        with open(sys.argv[2]) as _json_stream:
+            g = json.load(_json_stream)
         for c in g["cases"]:
             rt = c.get("runtime")
             cls = classify(rt)

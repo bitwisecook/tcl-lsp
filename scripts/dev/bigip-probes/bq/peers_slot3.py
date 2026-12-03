@@ -7,7 +7,13 @@ tds-prelogin HOST PORT  send a TDS 7.x PRELOGIN packet (type 0x12) and print the
 ntlm-negotiate HOST PORT  HTTP GET carrying a dummy NTLM Type-1 (negotiate) Authorization header
 """
 
-import socket, struct, sys, threading, base64, os
+import base64
+import logging
+import os
+import socket
+import struct
+import sys
+import threading
 
 
 def icap_server(port, mode200=False):
@@ -62,8 +68,10 @@ def icap_server(port, mode200=False):
                             if not d:
                                 break
                             buf += d
-                    except Exception:
-                        pass
+                    except OSError:
+                        logging.getLogger(__name__).debug(
+                            "Network probe failed", exc_info=True
+                        )
                     c.settimeout(None)
                     blob = (
                         buf[offs.get(hk, 0) : offs.get(hk, 0) + n]
@@ -88,8 +96,8 @@ def icap_server(port, mode200=False):
                         r = b'ICAP/1.0 204 No Content\r\nISTag: "bnc3"\r\nEncapsulated: null-body=0\r\n\r\n'
                     buf = b""
                 c.sendall(r)
-        except Exception:
-            pass
+        except OSError:
+            logging.getLogger(__name__).debug("Network probe failed", exc_info=True)
         finally:
             c.close()
 
@@ -118,7 +126,7 @@ def tds_prelogin(host, port):
     c.sendall(pkt)
     try:
         print("REPLY", c.recv(4096).hex())
-    except Exception as e:
+    except OSError as e:
         print("NOREPLY", e)
     c.close()
 
@@ -131,14 +139,13 @@ def ntlm_negotiate(host, port):
         + b"\x00" * 16
     )
     req = (
-        "GET /a HTTP/1.1\r\nHost: bnc3.test\r\nAuthorization: NTLM %s\r\nConnection: close\r\n\r\n"
-        % base64.b64encode(t1).decode()
+        f"GET /a HTTP/1.1\r\nHost: bnc3.test\r\nAuthorization: NTLM {base64.b64encode(t1).decode()}\r\nConnection: close\r\n\r\n"
     ).encode()
     c = socket.create_connection((host, int(port)), timeout=5)
     c.sendall(req)
     try:
         print("REPLY", c.recv(2048)[:200])
-    except Exception as e:
+    except OSError as e:
         print("NOREPLY", e)
 
 

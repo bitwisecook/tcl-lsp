@@ -18,12 +18,11 @@ Usage: event_validity_spot.py OUT.json
 """
 
 import json
-import re
 import sys
 import time
 
-import lab
 import event_order as eo
+import lab
 
 P, TAG = eo.P, "BNCv4"
 
@@ -371,7 +370,7 @@ def main() -> int:
     out["loader"] = {label: verdict(v) for label, v in out["loader_load"].items()}
     out["runtime"] = runtime(out["loader"])
     per = {}
-    for stack, rec in out["runtime"].items():
+    for rec in out["runtime"].values():
         for l in rec.get("log", []):
             p = l.split("|")
             if len(p) >= 7:
@@ -379,10 +378,9 @@ def main() -> int:
                     {"mode": p[3], "rc": int(p[4]), "result": "|".join(p[5:-1])}
                 )
     out["runtime_by_label"] = per
-    json.dump(out, open(sys.argv[1], "w"), indent=1)
+    with open(sys.argv[1], "w") as _json_stream:
+        json.dump(out, _json_stream, indent=1)
     for label, ev, call, stack, why in CELLS:
-        lv = out["loader_verify"][label]
-        ll = out["loader_load"][label]
         rt = per.get(label)
         print(
             f"{label:24} {ev:24} {call[:32]:32} loader={out['loader'][label]:13} "

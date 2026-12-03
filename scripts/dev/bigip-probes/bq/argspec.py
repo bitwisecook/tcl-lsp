@@ -267,7 +267,7 @@ def variants(n, cmd, macros, path=""):
         m = minimal(n[1], cmd, macros)
         yield f"{path} repeat", m + m
     elif k == "ph":
-        good, bad, typ = value_for(n[1], cmd, macros)
+        _good, bad, typ = value_for(n[1], cmd, macros)
         if bad is not None:
             yield f"{path} {n[1]}=bad({typ})", [bad]
 
@@ -329,7 +329,7 @@ def loader(event: str, calls: list[str]) -> list[dict]:
         "cd /var/tmp/bnc_ras && tmsh -q < batch.tmsh 2>&1; rm -rf /var/tmp/bnc_ras",
         timeout=3600,
     ).stdout
-    parts = re.split(r"^===J (\d+)$", r, flags=re.M)
+    parts = re.split(r"^===J (\d+)$", r, flags=re.MULTILINE)
     out = [None] * len(calls)
     for k in range(1, len(parts) - 1, 2):
         m = parts[k + 1]
@@ -381,15 +381,17 @@ def main() -> int:
     )
     ap.add_argument("commands", nargs="+")
     a = ap.parse_args()
-    grammar = json.load(open(a.grammar))["commands"]
+    with open(a.grammar) as _json_stream:
+        grammar = json.load(_json_stream)["commands"]
     macros = {}
-    for line in open(a.macros):
-        f = line.rstrip("\n").split("\t")
-        macros[f[0]] = {
-            "base": f[1] if len(f) > 1 else "",
-            "check": f[2] if len(f) > 2 else "",
-            "obj": f[3] if len(f) > 3 else "",
-        }
+    with open(a.macros) as _file_stream:
+        for line in _file_stream:
+            f = line.rstrip("\n").split("\t")
+            macros[f[0]] = {
+                "base": f[1] if len(f) > 1 else "",
+                "check": f[2] if len(f) > 2 else "",
+                "obj": f[3] if len(f) > 3 else "",
+            }
     plan = []
     for cmd in a.commands:
         for fi, form in enumerate(grammar[cmd]["forms"]):
@@ -467,14 +469,16 @@ def main_force() -> int:
     prof = a.profiles or prof
     traf = a.traffic or traf
     vsx = a.vs_extra or vsx
-    d = json.load(open(a.in_json))
+    with open(a.in_json) as _json_stream:
+        d = json.load(_json_stream)
     cases = d["cases"]
     idx = [i for i, c in enumerate(cases) if c["command"] in set(a.commands)]
     extra = [tuple(x) for x in a.extra_obj]
     lab.require_absent(*extra)
     lab.ensure_backend()
     if a.setup_conf:
-        rc, out = lab.load(open(a.setup_conf).read())
+        with open(a.setup_conf) as _file_stream:
+            rc, out = lab.load(_file_stream.read())
         assert rc == 0, out
     done = 0
     try:
@@ -563,17 +567,21 @@ def main_all() -> int:
     )
     a = ap.parse_args()
     OBJECTS.update(json.loads(a.objects))
-    grammar = json.load(open(a.grammar))["commands"]
+    with open(a.grammar) as _json_stream:
+        grammar = json.load(_json_stream)["commands"]
     macros = {}
-    for line in open(a.macros):
-        f = line.rstrip("\n").split("\t")
-        macros[f[0]] = {
-            "base": f[1] if len(f) > 1 else "",
-            "check": f[2] if len(f) > 2 else "",
-            "obj": f[3] if len(f) > 3 else "",
-        }
-    evm = json.load(open(f"{a.matrix_dir}/21.1-event-matrix.json"))
-    subm = json.load(open(f"{a.matrix_dir}/21.1-subcommand-event-matrix.json"))
+    with open(a.macros) as _file_stream:
+        for line in _file_stream:
+            f = line.rstrip("\n").split("\t")
+            macros[f[0]] = {
+                "base": f[1] if len(f) > 1 else "",
+                "check": f[2] if len(f) > 2 else "",
+                "obj": f[3] if len(f) > 3 else "",
+            }
+    with open(f"{a.matrix_dir}/21.1-event-matrix.json") as _json_stream:
+        evm = json.load(_json_stream)
+    with open(f"{a.matrix_dir}/21.1-subcommand-event-matrix.json") as _json_stream:
+        subm = json.load(_json_stream)
     plan = []
     for cmd in sorted(a.only or grammar):
         for fi, form in enumerate(grammar[cmd]["forms"]):
@@ -670,8 +678,10 @@ MODULES = {
         # APM session cookies are `secure`, so the client must use HTTPS and keep them across the /my.policy redirect
         "tcp {} clientssl { context clientside } http {} /Common/bnc_ap {}",
         "",
-        "rm -f /tmp/bnc_jar; curl -sSk -m8 -L -c /tmp/bnc_jar -b /tmp/bnc_jar -o /dev/null -H 'X-Bq: v1' "
-        "'https://192.168.9.24:19912/a/b.html?x=1&y=2'; rm -f /tmp/bnc_jar",
+        (
+            "rm -f /tmp/bnc_jar; curl -sSk -m8 -L -c /tmp/bnc_jar -b /tmp/bnc_jar -o /dev/null -H 'X-Bq: v1' "
+            "'https://192.168.9.24:19912/a/b.html?x=1&y=2'; rm -f /tmp/bnc_jar"
+        ),
     ),
     "asm": (
         ("ASM", "BOTDEFENSE", "ANTIFRAUD", "DOSL7"),
@@ -808,7 +818,8 @@ def main_runtime() -> int:
         "rerun one call per rule and each crashing call is recorded as such",
     )
     a = ap.parse_args()
-    d = json.load(open(a.loader_json))
+    with open(a.loader_json) as _json_stream:
+        d = json.load(_json_stream)
     cases = d["cases"]
     old_batches = d.get("batches", [])
     setup = (
@@ -956,16 +967,19 @@ def main_refine() -> int:
     ap.add_argument("--objects", default="{}")
     a = ap.parse_args()
     OBJECTS.update(json.loads(a.objects))
-    grammar = json.load(open(a.grammar))["commands"]
+    with open(a.grammar) as _json_stream:
+        grammar = json.load(_json_stream)["commands"]
     macros = {}
-    for line in open(a.macros):
-        f = line.rstrip("\n").split("\t")
-        macros[f[0]] = {
-            "base": f[1] if len(f) > 1 else "",
-            "check": f[2] if len(f) > 2 else "",
-            "obj": f[3] if len(f) > 3 else "",
-        }
-    d = json.load(open(a.loader_json))
+    with open(a.macros) as _file_stream:
+        for line in _file_stream:
+            f = line.rstrip("\n").split("\t")
+            macros[f[0]] = {
+                "base": f[1] if len(f) > 1 else "",
+                "check": f[2] if len(f) > 2 else "",
+                "obj": f[3] if len(f) > 3 else "",
+            }
+    with open(a.loader_json) as _json_stream:
+        d = json.load(_json_stream)
     cases = d["cases"]
     todo = [
         i
@@ -1043,7 +1057,8 @@ if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "refine":
 
 def class_attributes(flat_schema: str) -> dict[str, list[str]]:
     """MCP class -> attribute names, from the decoded tmsh schema (bigip-extract sources/flatten_clischema.py)."""
-    f = json.load(open(flat_schema))
+    with open(flat_schema) as _json_stream:
+        f = json.load(_json_stream)
     out = {}
     for r in f.values():
         cls = r["props"].get("schemaComponent")
@@ -1066,10 +1081,12 @@ def main_refine2() -> int:
     ap.add_argument("--objects", default="{}")
     a = ap.parse_args()
     objs = json.loads(a.objects)
-    ev_doc = open(a.events_doc).read()
+    with open(a.events_doc) as _file_stream:
+        ev_doc = _file_stream.read()
     events = ev_doc.split("Accepted:")[1].split("```text")[1].split("```")[0].split()
     attrs = class_attributes(a.flat_schema)
-    d = json.load(open(a.loader_json))
+    with open(a.loader_json) as _json_stream:
+        d = json.load(_json_stream)
     cases = d["cases"]
     bad = [
         i
@@ -1148,7 +1165,7 @@ def main_refine2() -> int:
                 "cd /var/tmp/bnc_ras && tmsh -q < batch.tmsh 2>&1; rm -rf /var/tmp/bnc_ras",
                 timeout=3600,
             ).stdout
-            parts = re.split(r"^===J (\d+)$", r, flags=re.M)
+            parts = re.split(r"^===J (\d+)$", r, flags=re.MULTILINE)
             for k in range(1, len(parts) - 1, 2):
                 job = jobs[int(parts[k])]
                 m = parts[k + 1]
@@ -1214,8 +1231,10 @@ def main_module() -> int:
     ap.add_argument("--chunk", type=int, default=6)
     a = ap.parse_args()
     namespaces, events, profiles, vs_extra, traffic = MODULES[a.name]
-    grammar = json.load(open(a.grammar))["commands"]
-    d = json.load(open(a.in_json))
+    with open(a.grammar) as _json_stream:
+        grammar = json.load(_json_stream)["commands"]
+    with open(a.in_json) as _json_stream:
+        d = json.load(_json_stream)
     cases = d["cases"]
     mine = [i for i, c in enumerate(cases) if module_of(c["command"], namespaces)]
     plan = {}

@@ -49,7 +49,21 @@ LOCAL_WRITERS: dict[str, tuple[int, ...] | str] = {
 # Control commands whose braced script and expression words the analysis
 # enters itself.
 CONTROL = frozenset(
-    "if while for foreach lmap catch try switch expr return error break continue".split()
+    [
+        "if",
+        "while",
+        "for",
+        "foreach",
+        "lmap",
+        "catch",
+        "try",
+        "switch",
+        "expr",
+        "return",
+        "error",
+        "break",
+        "continue",
+    ]
 )
 
 COMPLETIONS = frozenset({"ok", "error", "0", "1"})

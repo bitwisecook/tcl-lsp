@@ -6,7 +6,10 @@ generic-client HOST PORT   send one line 'bnq-generic-msg\\n' and print any echo
 echo PORT LOG              TCP: echo every received chunk back (generic message protocol)
 """
 
-import socket, struct, sys, threading
+import socket
+import struct
+import sys
+import threading
 
 
 def serve(port, log, handler):
@@ -25,7 +28,7 @@ def serve(port, log, handler):
             if not d:
                 return
             with open(log, "a") as f:
-                f.write("RECV %s\n" % d.hex())
+                f.write(f"RECV {d.hex()}\n")
             buf = handler(c, buf + d)
 
     while True:

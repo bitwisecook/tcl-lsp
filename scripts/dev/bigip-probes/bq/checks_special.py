@@ -9,7 +9,6 @@ block is wrapped in `ltm rule /Common/bnc_rNNN` (suffix a, b, … for several). 
 from __future__ import annotations
 
 import json
-import os
 import re
 import sys
 import time
@@ -69,12 +68,12 @@ CFG = {
 
 
 def blocks_of(sec: str) -> list[str]:
-    return re.findall(r"```tcl\n(.*?)```", sec, re.S)
+    return re.findall(r"```tcl\n(.*?)```", sec, re.DOTALL)
 
 
 def as_conf(cid: str, block: str, suffix: str = "") -> tuple[str, list[str]]:
     if re.match(r"\s*ltm rule ", block):
-        names = re.findall(r"^ltm rule (\S+) \{", block, re.M)
+        names = re.findall(r"^ltm rule (\S+) \{", block, re.MULTILINE)
         return block if block.endswith("\n") else block + "\n", names
     name = f"/Common/bnc_r{cid[-3:].lstrip('0')}{suffix}"
     return f"ltm rule {name} {{\n{block.rstrip()}\n}}\n", [name]

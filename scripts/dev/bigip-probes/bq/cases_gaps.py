@@ -252,13 +252,6 @@ def object_path_runtime():
         ("auth partition", "TenantB"),
     ]
     lab.require_absent(*[o for o in objs if o[0] != "ltm node"])
-    body = (
-        "when HTTP_REQUEST {\n  switch -- [HTTP::uri] {\n    /c { set c [catch {pool web_c} r] }\n    /b { set c [catch {pool web_b} r] }\n"
-        "    /oc { set c [catch {pool web_only_common} r] }\n    /cc { set c [catch {pool /Common/web_c} r] }\n"
-        "    /x { set c [catch {pool bnq_no_such_pool} r] }\n    default { set c - ; set r default }\n  }\n"
-        '  log local0. "BNCop|RULE|[HTTP::uri]|$c|$r"\n}\n'
-        'when HTTP_REQUEST_SEND { log local0. "BNCop|RULE|send|[clientside {HTTP::uri}]|[LB::server pool]|[LB::server addr]:[LB::server port]" }'
-    )
     res = {"extra": [], "traffic": [], "load": [], "log": []}
     setup = [
         "tmsh -q create auth partition TenantA",
@@ -412,15 +405,15 @@ def n01_literal_acceptance():
     }
 
 
-FLOWS = dict(
-    ts06=ts06_snatpool,
-    n11=n11_cross_rule_call,
-    n13=n13_storage,
-    q17=q17_persist,
-    op=object_path_runtime,
-    q13=q13_server_closed_oneconnect,
-    n01=n01_literal_acceptance,
-)
+FLOWS = {
+    "ts06": ts06_snatpool,
+    "n11": n11_cross_rule_call,
+    "n13": n13_storage,
+    "q17": q17_persist,
+    "op": object_path_runtime,
+    "q13": q13_server_closed_oneconnect,
+    "n01": n01_literal_acceptance,
+}
 
 if __name__ == "__main__":
     for n in sys.argv[1:] or list(FLOWS):

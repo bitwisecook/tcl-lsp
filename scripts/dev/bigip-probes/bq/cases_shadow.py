@@ -46,14 +46,14 @@ STEPS: list[dict] = []
 
 def step(slug, title, note, rules=None, traffic=None, baseline=True):
     STEPS.append(
-        dict(
-            slug=slug,
-            title=title,
-            note=note,
-            rules=rules or {},
-            traffic=traffic or [],
-            baseline=baseline,
-        )
+        {
+            "slug": slug,
+            "title": title,
+            "note": note,
+            "rules": rules or {},
+            "traffic": traffic or [],
+            "baseline": baseline,
+        }
     )
 
 
@@ -179,7 +179,7 @@ def wait_tmm():
 
 
 def run_step(i, s):
-    tag = f"BNCsh"
+    tag = "BNCsh"
     results = []
     if s["rules"]:
         traffic = s["traffic"]

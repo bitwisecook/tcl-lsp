@@ -23,7 +23,7 @@ ARGS = {"BIGIP-NAME-063": 'one "two words"'}
 
 
 def run_cli_stanza(cid, block):
-    name = re.search(r"^cli script (\S+) \{", block, re.M).group(1)
+    name = re.search(r"^cli script (\S+) \{", block, re.MULTILINE).group(1)
     lab.require_absent(("cli script", name))
     res = {"context": "cli", "script": block}
     try:
@@ -52,8 +52,12 @@ def run_iapp_stanza(cid, block):
         ),
         block,
     )
-    tname = re.search(r"^sys application template (\S+) \{", block, re.M).group(1)
-    sname = re.search(r"^sys application service (\S+) \{", block, re.M).group(1)
+    tname = re.search(r"^sys application template (\S+) \{", block, re.MULTILINE).group(
+        1
+    )
+    sname = re.search(r"^sys application service (\S+) \{", block, re.MULTILINE).group(
+        1
+    )
     lab.require_absent(
         ("sys application service", sname), ("sys application template", tname)
     )
@@ -85,7 +89,7 @@ def main() -> int:
     for cid in ids:
         sec = secs[cid]
         env = re.search(r"\*\*Environments\.\*\*\s*(.*)", sec).group(1)
-        block = re.findall(r"```tcl\n(.*?)```", sec, re.S)[0]
+        block = re.findall(r"```tcl\n(.*?)```", sec, re.DOTALL)[0]
         out = {"id": cid, "env": env}
         if block.startswith("cli script"):
             out["cli"] = run_cli_stanza(cid, block)

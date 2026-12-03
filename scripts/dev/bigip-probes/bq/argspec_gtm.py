@@ -196,7 +196,7 @@ def loader(items):
         "cd /var/tmp/bnc_gr && tmsh -q < batch.tmsh 2>&1; rm -rf /var/tmp/bnc_gr",
         timeout=3600,
     ).stdout
-    parts = re.split(r"^===J (\d+)$", r, flags=re.M)
+    parts = re.split(r"^===J (\d+)$", r, flags=re.MULTILINE)
     out = {}
     for k in range(1, len(parts) - 1, 2):
         m = parts[k + 1]

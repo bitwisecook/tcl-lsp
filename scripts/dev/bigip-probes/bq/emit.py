@@ -4,7 +4,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Write evidence/tcl/bigip-<slug>.md for every raw run in $BQ_RUNS (or the named runs)."""
 
-import json, os, sys
+import json
+import os
+import sys
 from pathlib import Path
 
 import record
@@ -71,7 +73,7 @@ def main() -> int:
                     "Here the adapted source is carried as hexadecimal and evaluated at the global level with `uplevel #0`, "
                     "because the unchanged source was refused by this context's load-time checks (see the matching file "
                     "without `-hex`)."
-                    if r.get("variant") == "hex" or ctx == "tmm" and False
+                    if r.get("variant") == "hex"
                     else ""
                 )
             )

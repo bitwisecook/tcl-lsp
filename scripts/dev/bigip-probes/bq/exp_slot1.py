@@ -1,9 +1,15 @@
 """Ad-hoc slot-1 experiment: exp_slot1.py EVENT 'call' 'profiles' 'traffic' [setup-file]"""
 
-import sys, time, lab
+import sys
+import time
+
+import lab
 
 ev, call, profiles, traffic = sys.argv[1:5]
-setup = open(sys.argv[5]).read() if len(sys.argv) > 5 else ""
+setup = ""
+if len(sys.argv) > 5:
+    with open(sys.argv[5]) as source:
+        setup = source.read()
 P, PORT = "bnc1_x", 19931
 pool = f"/Common/{P}pool"
 objs = []

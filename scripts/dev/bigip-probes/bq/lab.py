@@ -23,7 +23,6 @@ import json
 import os
 import shlex
 import subprocess
-import sys
 import time
 import uuid
 
@@ -41,6 +40,7 @@ def sh(
 ) -> subprocess.CompletedProcess:
     return subprocess.run(
         [*SSH, target, command],
+        check=False,
         input=stdin,
         capture_output=True,
         text=True,
@@ -331,7 +331,8 @@ def main() -> int:
         help="JSON file: {rules:{name:body}, traffic:[cmd], tag, profiles?, pool?}",
     )
     a = ap.parse_args()
-    spec = json.load(open(a.case))
+    with open(a.case) as _json_stream:
+        spec = json.load(_json_stream)
     print(json.dumps(run_case(**spec), indent=1))
     return 0
 
@@ -461,7 +462,7 @@ def run_icall(body: str, name: str = "/Common/bnc_iq") -> dict:
     )
     res: dict = {"context": "icall", "script": conf}
     try:
-        mark = log_mark()
+        log_mark()
         rc, out = load(conf)
         res["load"] = [{"rc": rc, "out": out}]
         if rc == 0:

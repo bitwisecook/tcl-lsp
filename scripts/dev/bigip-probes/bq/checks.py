@@ -217,7 +217,7 @@ def run_tclsh(cid, body, mode):
 
 
 def standard(cid: str, sec: str) -> dict | None:
-    blocks = re.findall(r"```tcl\n(.*?)```", sec, re.S)
+    blocks = re.findall(r"```tcl\n(.*?)```", sec, re.DOTALL)
     blk = next(
         (b for b in blocks if "set bnc_obs" in b and re.match(r"\s*when RULE_INIT", b)),
         None,

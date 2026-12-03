@@ -38,7 +38,6 @@ import io
 import json
 import os
 import re
-import sys
 import tarfile
 import time
 
@@ -56,7 +55,10 @@ PEERS = f"/var/tmp/{P}eo_peers.py"
 
 
 def accepted_events() -> list[str]:
-    txt = open(os.path.join(ROOT, "evidence/bigip/irule-event-set-21.1.md")).read()
+    with open(
+        os.path.join(ROOT, "evidence/bigip/irule-event-set-21.1.md")
+    ) as _file_stream:
+        txt = _file_stream.read()
     return [
         e
         for e in txt.split("Accepted:")[1].split("```text")[1].split("```")[0].split()
@@ -86,17 +88,23 @@ SETUP = [
     pool("p_empty", 0, members=False),
     f"ltm profile client-ssl /Common/{P}cssl2 {{\n defaults-from /Common/clientssl\n renegotiation disabled\n}}\n",
     f"ltm profile stream /Common/{P}stream {{\n defaults-from /Common/stream\n source backend\n target BACKEND\n}}\n",
-    f"ltm html-rule tag-raise-event /Common/{P}hr_tag {{\n match {{ tag-name a }}\n}}\n"
-    f"ltm html-rule comment-raise-event /Common/{P}hr_cmt {{ }}\n"
-    f"ltm profile html /Common/{P}html {{\n defaults-from /Common/html\n content-detection enabled\n"
-    f" content-selection {{ text/html }}\n rules {{ /Common/{P}hr_tag /Common/{P}hr_cmt }}\n}}\n",
-    f"ltm profile rewrite /Common/{P}rw {{\n defaults-from /Common/rewrite-uri-translation\n"
-    f" uri-rules {{ {P}u1 {{ type both client {{ host {VIP} path /front/ scheme http }}"
-    f" server {{ host {C} path /back/ scheme http }} }} }}\n}}\n",
-    f"ltm profile request-log /Common/{P}reqlog {{\n defaults-from /Common/request-log\n request-logging enabled\n"
-    f' request-log-pool /Common/{P}p_udp\n request-log-protocol mds-udp\n request-log-template "bnc4 req $CLIENT_IP"\n'
-    f" response-logging enabled\n response-log-pool /Common/{P}p_udp\n response-log-protocol mds-udp\n"
-    f' response-log-template "bnc4 resp $HTTP_STATCODE"\n}}\n',
+    (
+        f"ltm html-rule tag-raise-event /Common/{P}hr_tag {{\n match {{ tag-name a }}\n}}\n"
+        f"ltm html-rule comment-raise-event /Common/{P}hr_cmt {{ }}\n"
+        f"ltm profile html /Common/{P}html {{\n defaults-from /Common/html\n content-detection enabled\n"
+        f" content-selection {{ text/html }}\n rules {{ /Common/{P}hr_tag /Common/{P}hr_cmt }}\n}}\n"
+    ),
+    (
+        f"ltm profile rewrite /Common/{P}rw {{\n defaults-from /Common/rewrite-uri-translation\n"
+        f" uri-rules {{ {P}u1 {{ type both client {{ host {VIP} path /front/ scheme http }}"
+        f" server {{ host {C} path /back/ scheme http }} }} }}\n}}\n"
+    ),
+    (
+        f"ltm profile request-log /Common/{P}reqlog {{\n defaults-from /Common/request-log\n request-logging enabled\n"
+        f' request-log-pool /Common/{P}p_udp\n request-log-protocol mds-udp\n request-log-template "bnc4 req $CLIENT_IP"\n'
+        f" response-logging enabled\n response-log-pool /Common/{P}p_udp\n response-log-protocol mds-udp\n"
+        f' response-log-template "bnc4 resp $HTTP_STATCODE"\n}}\n'
+    ),
     f"ltm profile dns /Common/{P}dns {{\n defaults-from /Common/dns\n enable-gtm no\n}}\n",
     f"security bot-defense profile /Common/{P}bd {{ }}\n",
 ]
@@ -187,19 +195,19 @@ def S(
         else t
         for t in traffic
     ]
-    return dict(
-        profiles=profiles,
-        traffic=traffic,
-        pool=pool,
-        proto=proto,
-        extra=extra or {},
-        wait=wait,
-        note=note,
-        vs_extra=vs_extra,
-        setup=list(setup),
-        objects=list(objects),
-        rules=rules,
-    )
+    return {
+        "profiles": profiles,
+        "traffic": traffic,
+        "pool": pool,
+        "proto": proto,
+        "extra": extra or {},
+        "wait": wait,
+        "note": note,
+        "vs_extra": vs_extra,
+        "setup": list(setup),
+        "objects": list(objects),
+        "rules": rules,
+    }
 
 
 PY = f"python3 {PEERS}"
@@ -364,10 +372,14 @@ STACKS = {
     "apm-http": S(
         f"tcp {{}} http {{}} /Common/{P}ap {{}}",
         [
-            f"curl -sS -m10 -L -c /var/tmp/{P}jar -b /var/tmp/{P}jar -o /dev/null -w '%{{http_code}} %{{num_redirects}}\\n' http://{V}/one"
-            f" --next -m8 -L -c /var/tmp/{P}jar -b /var/tmp/{P}jar -o /dev/null -w '%{{http_code}} %{{num_redirects}}\\n' http://{V}/two",
-            f"curl -sS -m10 -c /var/tmp/{P}jar -b /var/tmp/{P}jar -o /dev/null -w '%{{http_code}}\\n' http://{V}/vdesk/hangup.php3;"
-            f" rm -f /var/tmp/{P}jar",
+            (
+                f"curl -sS -m10 -L -c /var/tmp/{P}jar -b /var/tmp/{P}jar -o /dev/null -w '%{{http_code}} %{{num_redirects}}\\n' http://{V}/one"
+                f" --next -m8 -L -c /var/tmp/{P}jar -b /var/tmp/{P}jar -o /dev/null -w '%{{http_code}} %{{num_redirects}}\\n' http://{V}/two"
+            ),
+            (
+                f"curl -sS -m10 -c /var/tmp/{P}jar -b /var/tmp/{P}jar -o /dev/null -w '%{{http_code}}\\n' http://{V}/vdesk/hangup.php3;"
+                f" rm -f /var/tmp/{P}jar"
+            ),
         ],
         wait=5,
         note="APM over plain HTTP (APM's secure session cookie is not returned by the client, so every request "
@@ -399,8 +411,10 @@ HTTPS2_POST = (
 COMP = "tcp {} clientssl { context clientside } serverssl { context serverside } http {} oneconnect {} httpcompression {}"
 JAR = f"/var/tmp/{P}jar"
 APM_TRAFFIC = [
-    f"curl -ksS -m10 -L -c {JAR} -b {JAR} -o /dev/null -w '%{{http_code}} %{{num_redirects}}\\n' https://{V}/one"
-    f" --next -m8 -L -c {JAR} -b {JAR} -o /dev/null -w '%{{http_code}} %{{num_redirects}}\\n' https://{V}/two",
+    (
+        f"curl -ksS -m10 -L -c {JAR} -b {JAR} -o /dev/null -w '%{{http_code}} %{{num_redirects}}\\n' https://{V}/one"
+        f" --next -m8 -L -c {JAR} -b {JAR} -o /dev/null -w '%{{http_code}} %{{num_redirects}}\\n' https://{V}/two"
+    ),
     f"curl -ksS -m10 -c {JAR} -b {JAR} -o /dev/null -w '%{{http_code}}\\n' https://{V}/vdesk/hangup.php3; rm -f {JAR}",
 ]
 ASM_ENABLE = {"HTTP_REQUEST": "ASM::enable /Common/__tcl_lsp_evtflow_egh_asm_blocking"}
@@ -528,14 +542,14 @@ STACKS.update(
             "tcp {} http {}",
             TWO,
             rules=[
-                dict(label="r1", events=MULTI_EVS),
-                dict(label="r2", events=MULTI_EVS),
-                dict(label="r3", events=MULTI_EVS, priority=100),
-                dict(
-                    label="r4",
-                    events=MULTI_EVS,
-                    handler_priority={"HTTP_REQUEST": 900, "CLIENT_ACCEPTED": 1},
-                ),
+                {"label": "r1", "events": MULTI_EVS},
+                {"label": "r2", "events": MULTI_EVS},
+                {"label": "r3", "events": MULTI_EVS, "priority": 100},
+                {
+                    "label": "r4",
+                    "events": MULTI_EVS,
+                    "handler_priority": {"HTTP_REQUEST": 900, "CLIENT_ACCEPTED": 1},
+                },
             ],
             note="four rules attached r1 r2 r3 r4 with the same handlers; r3 has rule-level `priority 100`; "
             "r4 has `when HTTP_REQUEST priority 900` and `when CLIENT_ACCEPTED priority 1`",
@@ -545,18 +559,21 @@ STACKS.update(
             TWO,
             vs_extra=f" policies {{ /Common/{P}ltmpol_log {{ }} }}\n",
             setup=[
-                f"ltm policy /Common/{P}ltmpol_log {{\n requires {{ http }}\n controls {{ forwarding }}\n"
-                f' rules {{ {P}lr {{ actions {{ 0 {{ log write message "tcl:{TAG}|multi-rules-policy|POLICY_REQUEST@pol|[clock clicks]|-|0|-|-|0" }}'
-                f" 1 {{ forward select pool /Common/{P}p_http }}"
-                f' 2 {{ log write response message "tcl:{TAG}|multi-rules-policy|POLICY_RESPONSE@pol|[clock clicks]|-|0|-|-|0" }} }} }} }}\n'
-                f" strategy /Common/first-match\n}}\n"
+                (
+                    f"ltm policy /Common/{P}ltmpol_log {{\n requires {{ http }}\n controls {{ forwarding }}\n"
+                    f' rules {{ {P}lr {{ actions {{ 0 {{ log write message "tcl:{TAG}|multi-rules-policy|POLICY_REQUEST@pol|[clock clicks]|-|0|-|-|0" }}'
+                    f" 1 {{ forward select pool /Common/{P}p_http }}"
+                    f' 2 {{ log write response message "tcl:{TAG}|multi-rules-policy|POLICY_RESPONSE@pol|[clock clicks]|-|0|-|-|0" }} }} }} }}\n'
+                    f" strategy /Common/first-match\n}}\n"
+                )
             ],
             objects=[("ltm policy", f"/Common/{P}ltmpol_log")],
             rules=[
-                dict(
-                    label="r1",
-                    events=MULTI_EVS + ["HTTP_REQUEST_SEND", "HTTP_RESPONSE_RELEASE"],
-                )
+                {
+                    "label": "r1",
+                    "events": MULTI_EVS
+                    + ["HTTP_REQUEST_SEND", "HTTP_RESPONSE_RELEASE"],
+                }
             ],
             note="one rule plus an LTM policy with a request log action, a forward action and a response log action",
         ),
@@ -678,7 +695,7 @@ def verify_batch(confs: list[str]) -> list[tuple[int, str]]:
     out = lab.bigip(
         f"cd {d} && tmsh -q < batch.tmsh 2>&1; rm -rf {d}", timeout=1800
     ).stdout
-    parts = re.split(r"^===J (\S+)$", out, flags=re.M)
+    parts = re.split(r"^===J (\S+)$", out, flags=re.MULTILINE)
     msgs = {parts[i]: parts[i + 1] for i in range(1, len(parts) - 1, 2)}
     res = []
     for n in range(len(confs)):
@@ -737,15 +754,15 @@ def parse(lines: list[str], stack: str) -> list[dict]:
         m = LINE.search(l)
         if m and m.group(1) == stack:
             rows.append(
-                dict(
-                    event=m.group(2),
-                    t=int(m.group(3)),
-                    cid=m.group(4),
-                    seq=int(m.group(5)),
-                    lport=m.group(6),
-                    cport=m.group(7),
-                    tmm=int(m.group(8)),
-                )
+                {
+                    "event": m.group(2),
+                    "t": int(m.group(3)),
+                    "cid": m.group(4),
+                    "seq": int(m.group(5)),
+                    "lport": m.group(6),
+                    "cport": m.group(7),
+                    "tmm": int(m.group(8)),
+                }
             )
     rows.sort(key=lambda r: (r["t"], r["seq"]))
     return rows
@@ -911,9 +928,11 @@ def setup() -> None:
     lab.require_absent(*SETUP_OBJECTS)
     import subprocess
 
+    with open(os.path.join(HERE, "event_order_peers.py")) as source:
+        peer_source = source.read()
     subprocess.run(
         [*lab.SSH, lab.CLIENT, f"cat > {PEERS}"],
-        input=open(os.path.join(HERE, "event_order_peers.py")).read(),
+        input=peer_source,
         text=True,
         check=True,
     )
@@ -985,12 +1004,15 @@ def main() -> int:
         out = {}
         for f in sorted(os.listdir(RUNS)):
             if f.endswith(".json"):
-                out[f[:-5]] = json.load(open(os.path.join(RUNS, f)))
-        json.dump(out, open(a.args[0], "w"), indent=1)
+                with open(os.path.join(RUNS, f)) as _json_stream:
+                    out[f[:-5]] = json.load(_json_stream)
+        with open(a.args[0], "w") as _json_stream:
+            json.dump(out, _json_stream, indent=1)
     else:
         for name in a.args:
             rec = run_stack(name, STACKS[name], a.repeats, not a.no_attach_check)
-            json.dump(rec, open(f"{RUNS}/{name}.json", "w"), indent=1)
+            with open(f"{RUNS}/{name}.json", "w") as _json_stream:
+                json.dump(rec, _json_stream, indent=1)
             print(summarize(rec), flush=True)
     return 0
 

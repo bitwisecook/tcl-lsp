@@ -22,7 +22,6 @@ import re
 import sys
 from pathlib import Path
 
-import formmatrix
 import lab
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -31,8 +30,10 @@ ARGS = (1, 2, 3)
 
 
 def plan(out: str) -> None:
-    mx = json.load(open(RES / "21.1-event-matrix.json"))
-    sm = json.load(open(RES / "21.1-subcommand-event-matrix.json"))
+    with open(RES / "21.1-event-matrix.json") as source:
+        mx = json.load(source)
+    with open(RES / "21.1-subcommand-event-matrix.json") as source:
+        sm = json.load(source)
     events = sm["events"]
     cmds = mx["commands"]
     bare_bad = {e: {cmds[i]: "invalid" for i in v} for e, v in mx["invalid"].items()}
@@ -65,12 +66,14 @@ def plan(out: str) -> None:
         for e in bad + pref[:6]:
             for n in ARGS:
                 cells.append((e, f, n, per[e]))
-    json.dump({"cells": cells}, open(out, "w"))
+    with open(out, "w") as destination:
+        json.dump({"cells": cells}, destination)
     print(len(zero), "forms;", len(cells), "cells")
 
 
 def run(planf: str, out: str, chunk: int = 12) -> None:
-    cells = json.load(open(planf))["cells"]
+    with open(planf) as source:
+        cells = json.load(source)["cells"]
     by_ev: dict[str, list[tuple[str, int, str]]] = {}
     for e, f, n, z in cells:
         by_ev.setdefault(e, []).append((f, n, z))
@@ -117,7 +120,7 @@ def run(planf: str, out: str, chunk: int = 12) -> None:
             "cd /var/tmp/bnc_q15a && tmsh -q < batch.tmsh 2>&1; rm -rf /var/tmp/bnc_q15a",
             timeout=3600,
         ).stdout
-        parts = re.split(r"^===J (\d+)$", r, flags=re.M)
+        parts = re.split(r"^===J (\d+)$", r, flags=re.MULTILINE)
         msgs = {int(parts[i]): parts[i + 1] for i in range(1, len(parts) - 1, 2)}
         retry = []
         for n, (e, xs) in enumerate(js):
@@ -172,8 +175,10 @@ def run(planf: str, out: str, chunk: int = 12) -> None:
         while retry:
             retry = batch(retry[:400]) + retry[400:]
         print(min(i + 400, len(jobs)), "/", len(jobs), flush=True)
-        json.dump(results, open(out, "w"))
-    json.dump(results, open(out, "w"))
+        with open(out, "w") as destination:
+            json.dump(results, destination)
+    with open(out, "w") as destination:
+        json.dump(results, destination)
     print("rule absent afterwards:", not lab.exists("ltm rule", "/Common/bnc_rq15a"))
 
 

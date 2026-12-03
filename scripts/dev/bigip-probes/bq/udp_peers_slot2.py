@@ -2,7 +2,10 @@
 udp_peers_slot2.py dhcpv6-solicit HOST PORT | dhcpv6-relay HOST PORT | radius-auth HOST PORT | radius-acct HOST PORT
 """
 
-import socket, struct, sys, os
+import os
+import socket
+import struct
+import sys
 
 
 def opt(code, data):

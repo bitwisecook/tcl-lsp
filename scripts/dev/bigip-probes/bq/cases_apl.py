@@ -26,7 +26,13 @@ CASES = {}
 
 
 def case(name, row, pres, variables, obs, note=""):
-    CASES[name] = dict(row=row, pres=pres, variables=variables, obs=obs, note=note)
+    CASES[name] = {
+        "row": row,
+        "pres": pres,
+        "variables": variables,
+        "obs": obs,
+        "note": note,
+    }
 
 
 case(

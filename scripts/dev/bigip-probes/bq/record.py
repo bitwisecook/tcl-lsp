@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "scripts/dev"))
-from tcl_evidence_format import markdown_block, validate_document  # noqa: E402
+from tcl_evidence_format import markdown_block, validate_document
 
 ENV = "BIG-IP 21.1.0.1 build 0.0.26, VE on `tank`, single NIC, 4 TMMs, LTM/APM/ASM provisioned"
 
@@ -59,8 +59,7 @@ def result_text(run: dict) -> str:
         out.append("TCLERR " + line[i:])
     for line in run.get("rst", []):
         out.append("RST " + line)
-    for extra in run.get("extra", []):
-        out.append(extra)
+    out.extend(run.get("extra", []))
     if run.get("cleanup"):
         out.extend(run["cleanup"])
     return "\n".join(out) + "\n"
@@ -176,8 +175,7 @@ def ctx_result_text(res: dict) -> str:
         out.append("LOG " + l)
     for l in res.get("scriptd_err") or []:
         out.append("SCRIPTD " + l)
-    for e in res.get("extra", []):
-        out.append(e)
+    out.extend(res.get("extra", []))
     out.extend(res.get("cleanup") or [])
     return "\n".join(out) + "\n"
 

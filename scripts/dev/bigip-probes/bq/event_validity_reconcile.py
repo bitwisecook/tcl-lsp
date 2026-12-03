@@ -37,12 +37,14 @@ def main() -> int:
     a = ap.parse_args()
 
     oracle, oprof = {}, {}
-    for line in open(a.oracle):
-        f = line.rstrip("\n").split("\t")
-        if len(f) >= 3:
-            oracle[(f[0], f[1])] = f[2]
-            oprof[(f[0], f[1])] = f[3].strip() if len(f) > 3 else ""
-    mx = json.load(open(a.matrix))
+    with open(a.oracle) as _file_stream:
+        for line in _file_stream:
+            f = line.rstrip("\n").split("\t")
+            if len(f) >= 3:
+                oracle[(f[0], f[1])] = f[2]
+                oprof[(f[0], f[1])] = f[3].strip() if len(f) > 3 else ""
+    with open(a.matrix) as _json_stream:
+        mx = json.load(_json_stream)
     cmds = mx["commands"]
     loader = {}
     for e in mx["events"]:
@@ -53,10 +55,11 @@ def main() -> int:
                 "invalid" if i in inv else "invalid-warn" if i in warn else "valid"
             )
     reg = {}
-    for line in open(a.registry):
-        r = json.loads(line)
-        if r.get("in_registry"):
-            reg[r["name"]] = set(r.get("legal_events") or [])
+    with open(a.registry) as _file_stream:
+        for line in _file_stream:
+            r = json.loads(line)
+            if r.get("in_registry"):
+                reg[r["name"]] = set(r.get("legal_events") or [])
 
     events = sorted(mx["events"])
     o_cmds = {c for _, c in oracle}
@@ -148,7 +151,8 @@ def main() -> int:
         },
     }
     rep["registry_vs_oracle"] = dict(ro_dis)
-    json.dump(rep, open(a.out, "w"), separators=(",", ":"))
+    with open(a.out, "w") as _json_stream:
+        json.dump(rep, _json_stream, separators=(",", ":"))
     print("cells", rep["cells"], "common commands", len(common), "events", len(events))
     print("oracle vs loader disagreements", len(ol_dis))
     print("registry legal / loader invalid", len(rl_perm))
