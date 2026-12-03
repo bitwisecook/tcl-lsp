@@ -38,6 +38,7 @@
 //! rendering is not done — the summary is surfaced verbatim.
 
 use tcl_compiler::analyser::{AnalysisResult, ProcDef};
+use tcl_registry::facts::FactView;
 
 /// One element in a signature's parameter list.
 #[derive(Debug, Clone, PartialEq, Eq)]
