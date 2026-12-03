@@ -489,6 +489,7 @@
 5	tcl-vm-it::oo_unknown_dispatch_e2e	test	tcl-vm-it	oo_unknown_dispatch_e2e
 4	tcl-source	lib	tcl-source	tcl_source
 4	tcl-source::it_4	test	tcl-source	it_4
+4	tcl-source-store	lib	tcl-source-store	tcl_source_store
 2	tcl-bigip-it	lib	tcl-bigip-it	tcl_bigip_it
 2	tcl-bigip-it::integration	test	tcl-bigip-it	integration
 5	tcl-bigip-query-it	lib	tcl-bigip-query-it	tcl_bigip_query_it

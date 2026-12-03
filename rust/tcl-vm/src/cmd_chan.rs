@@ -33,7 +33,7 @@ use std::io::{Read as _, Seek as _, SeekFrom, Write as _};
 
 use tcl_cmd_core::CmdError;
 use tcl_cmd_core::channel::{
-    ChannelConfig, channel_output_error, config_list, config_value, encode_output,
+    ChannelConfig, ConfigOption, channel_output_error, config_list, config_value, encode_output,
     is_standard_channel, resolve_open_access_mode, set_config_value,
 };
 use tcl_runtime_api::Completion;
@@ -1061,7 +1061,24 @@ fn cmd_fconfigure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     Ok(option) => option,
                     Err(error) => return vm.cmd_error(error),
                 };
-                let configured = set_config_value(version, &mut config, option, &pair[1].to_str());
+                let value = pair[1].to_str();
+                if option == ConfigOption::Blocking
+                    && tcl_syntax::boolean::parse_boolean_strict(&value).is_none()
+                {
+                    let description = match version {
+                        tcl_dialect::TclVersion::V8_4 => format!("\"{value}\""),
+                        tcl_dialect::TclVersion::V8_5 | tcl_dialect::TclVersion::V8_6 => {
+                            let end = value.floor_char_boundary(50);
+                            format!("\"{}\"", &value[..end])
+                        }
+                        _ => tcl_syntax::list::describe_bad_value(&value),
+                    };
+                    return vm.cmd_error(CmdError::with_error_code(
+                        format!("expected boolean value but got {description}"),
+                        "TCL VALUE BOOLEAN",
+                    ));
+                }
+                let configured = set_config_value(version, &mut config, option, &value);
                 // Tcl preserves any direction changed before a later
                 // direction of the same translation value reports an error.
                 set_channel_config(vm, &id, config);

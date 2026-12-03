@@ -33,6 +33,13 @@ set before [p]
 proc ::tcl::mathfunc::abs {x} {return COMMAND_SHADOW}
 list $before [p]
 
+## fixed_math_dispatch_is_independent_of_the_command_namespace
+set before [namespace exists ::tcl::mathfunc]
+namespace eval ::tcl::mathfunc {}
+proc ::tcl::mathfunc::abs {x} {return 99}
+set expression {abs(-4)}
+list $before [expr {abs(-4)}] [expr $expression] [::tcl::mathfunc::abs -4]
+
 ## fixed_math_preserves_the_numeric_failure
 list [catch {expr {abs("not-a-number")}} m] $m $::errorCode
 
@@ -82,3 +89,14 @@ list [expr {17 == "17"}] [expr {"17" < "9"}] [expr {"a" < "b"}] [expr {"0x11" ==
 ## cached_double_normalises_its_string
 set d 1.0
 list [expr {$d + 0}] [expr {double(1)}] [expr {1e300*1e10}] [catch {expr {1/0.0}} m] $m [catch {expr {sqrt(-1)}} m] $m $::errorCode
+
+## double_range_errors_follow_the_expression_release
+set large 1e300
+set expression {$large * 1e10}
+set bracedStatus [catch {expr {$large * 1e10}} bracedResult]
+set bracedCode {}
+if {$bracedStatus} {set bracedCode $::errorCode}
+set dynamicStatus [catch {expr $expression} dynamicResult]
+set dynamicCode {}
+if {$dynamicStatus} {set dynamicCode $::errorCode}
+list $bracedStatus $bracedResult $bracedCode $dynamicStatus $dynamicResult $dynamicCode

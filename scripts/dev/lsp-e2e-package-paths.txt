@@ -42,6 +42,7 @@ rust/tcl-regex
 rust/tcl-registry
 rust/tcl-runtime-api
 rust/tcl-source
+rust/tcl-source-store
 rust/tcl-spec-hooks
 rust/tcl-spectcl
 rust/tcl-sslictcl
