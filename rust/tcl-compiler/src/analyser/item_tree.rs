@@ -52,8 +52,9 @@ use std::collections::{BTreeSet, HashSet};
 
 use tcl_lexer::Span;
 
-use crate::signature_scan::formal_count::{SourceFormalCount, SourceFormalCountProjection};
-use crate::signature_scan::types::ParamDef;
+use crate::signature_scan::formal_count::SourceFormalCount;
+use tcl_model::procedure::ParamDef;
+use tcl_model::procedure::SourceFormalCountProjection;
 
 use super::types::{AnalysisResult, Scope, ScopeKind};
 

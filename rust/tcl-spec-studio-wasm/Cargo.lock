@@ -3515,6 +3515,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-lexer",
  "tcl-lsp-core",
+ "tcl-model",
  "tcl-native-model",
  "tcl-registry",
  "tcl-source",

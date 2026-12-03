@@ -144,7 +144,7 @@ fn file_decls_match_analysis_decl_sets() {
 fn formal_count_headers_retain_c_and_jim_grammar_without_body_bytes() {
     // naming.database.original-formal-count-header
     // docs/design/analysis/name-resolution-proofs/database-original-formal-count-header.md
-    use tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin;
+    use tcl_model::procedure::SourceFormalCountOrigin;
     crate::install_surfaces();
     for (dialect, minimum, grammar) in [
         ("tcl8.4", 3, tcl_dialect::ParameterGrammar::Tcl),
@@ -189,7 +189,7 @@ fn formal_count_headers_retain_c_and_jim_grammar_without_body_bytes() {
 
 #[test]
 fn logical_header_counts_keep_original_formals_without_selecting_an_engine() {
-    use tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin;
+    use tcl_model::procedure::SourceFormalCountOrigin;
     crate::install_surfaces();
     let analyse = |source: &str| {
         let mut analyser = Analyser::new();
@@ -279,7 +279,7 @@ fn original_formal_count_header_ignores_reported_parameter_labels() {
     let unknown = SourceFormalCount::Unknown.projection(&[], false);
     assert_eq!(
         unknown.origin(),
-        tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin::Unknown
+        tcl_model::procedure::SourceFormalCountOrigin::Unknown
     );
     assert_eq!(unknown.arity(), tcl_registry::Arity::any());
     assert_eq!(unknown.parameter_grammar(), None);

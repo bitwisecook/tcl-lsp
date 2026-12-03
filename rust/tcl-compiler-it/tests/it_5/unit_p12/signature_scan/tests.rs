@@ -373,6 +373,6 @@ fn tcllib_factory_wrapper_emits_synthetic_proc() {
     // not statically known).
     assert_eq!(
         r.procs["::ChildA"].params,
-        [] as [tcl_compiler::signature_scan::types::ParamDef; 0]
+        [] as [tcl_model::procedure::ParamDef; 0]
     );
 }

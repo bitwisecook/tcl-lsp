@@ -131,9 +131,9 @@ impl LogicalSourceProcedureDeclaration {
     #[must_use]
     pub fn formal_count_projection(
         &self,
-    ) -> Option<crate::signature_scan::formal_count::SourceFormalCountProjection> {
+    ) -> Option<tcl_model::procedure::SourceFormalCountProjection> {
         self.matches_source(&self.image, &self.input).then(|| {
-            crate::signature_scan::formal_count::SourceFormalCountProjection::from_logical_formals(
+            crate::signature_scan::formal_count::logical_formals_projection(
                 self.body.parameters_text(),
                 self.body.parameters(),
             )

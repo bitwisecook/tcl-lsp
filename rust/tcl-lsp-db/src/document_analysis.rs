@@ -24,7 +24,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use tcl_compiler::analyser::per_item::{BodyFragment, DeferredBody, analyse_proc_body_isolated};
 use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
-use tcl_compiler::signature_scan::types::ParamDef;
+use tcl_model::procedure::ParamDef;
 use tcl_registry::model::{DeclaredSurface, OverlayMiss};
 
 pub(super) fn document_analyser_without_factory_oracle(

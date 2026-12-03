@@ -21,7 +21,7 @@
 use super::super::state::Analyser;
 use super::super::types::UnknownProcInfo;
 use crate::ir::Statement;
-use crate::signature_scan::types::ParamDef;
+use tcl_model::procedure::ParamDef;
 use tcl_registry::Traits;
 use tcl_registry::side_effects::SideEffectTarget;
 

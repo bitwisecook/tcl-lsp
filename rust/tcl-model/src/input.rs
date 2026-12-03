@@ -112,6 +112,7 @@ impl ResolvedAnalysisInput {
     /// Project a genuinely extracted body into local source coordinates.
     /// Availability, profiles and hosted naming policy stay identical; only
     /// the nested-source BOM rule and positional bookkeeping are adjusted.
+    #[must_use]
     pub fn for_nested_source(&self) -> Self {
         Self {
             config: self.config.nested().normalized(),
@@ -239,6 +240,7 @@ impl std::fmt::Debug for ResolvedAnalysisInput {
 /// value: an equal resolved context assembled over a command store with an
 /// equal semantic key. Assembly is a function of those two, so independently
 /// assembled equal generations answer every query alike.
+#[must_use]
 pub fn same_context_generation(
     left: &Arc<tcl_registry::model::ContextRegistry>,
     right: &Arc<tcl_registry::model::ContextRegistry>,
@@ -254,6 +256,7 @@ impl ResolvedAnalysisInput {
     /// Equality with the registry generation compared by value rather than
     /// by allocation, for a memo whose entries must recur when an equal
     /// generation is assembled again.
+    #[must_use]
     pub fn same_by_generation(&self, other: &Self) -> bool {
         self.profile.cache_key() == other.profile.cache_key()
             && self.unit_profile.cache_key() == other.unit_profile.cache_key()

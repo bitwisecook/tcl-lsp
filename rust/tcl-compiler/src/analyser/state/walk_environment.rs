@@ -76,7 +76,7 @@ impl Analyser {
     pub(in super::super) fn lexer_config(&self) -> tcl_lexer::LexerConfig {
         self.resolved_input.as_ref().map_or_else(
             || tcl_lexer::LexerConfig::from_grammar(self.grammar()),
-            |input| input.lexer_config(),
+            tcl_model::input::ResolvedAnalysisInput::lexer_config,
         )
     }
 
@@ -122,7 +122,7 @@ impl Analyser {
                 leading_bom: tcl_lexer::LexerConfig::for_file_grammar(self.grammar()).leading_bom,
                 ..self.lexer_config()
             },
-            |input| input.lexer_config(),
+            tcl_model::input::ResolvedAnalysisInput::lexer_config,
         )
     }
 

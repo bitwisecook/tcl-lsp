@@ -297,7 +297,7 @@ pub(super) fn handle_opt_proc(
     };
     let name_range = argv[1].span;
     let body_range = argv[3].span;
-    let params = vec![super::types::ParamDef {
+    let params = vec![tcl_model::procedure::ParamDef {
         name: "args".to_string(),
         has_default: false,
         default_value: None,

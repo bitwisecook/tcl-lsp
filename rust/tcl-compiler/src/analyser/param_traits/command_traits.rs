@@ -18,9 +18,9 @@
 
 //! The traits one command gives the parameters it uses: evaluation and argument roles, selected aliases and definite writes.
 
-use super::super::types::{ProcArgTrait, ScriptParameter};
 use super::{Aliases, ArgumentValues, ScanCtx};
 use std::collections::{HashMap, HashSet};
+use tcl_model::procedure::{ProcArgTrait, ScriptParameter};
 use tcl_registry::arg_role::ArgRole;
 
 /// Local scalar geometry under this invocation's retained lookup policy.

@@ -21,8 +21,8 @@
 use super::super::state::Analyser;
 use super::super::utils::{param_name_spans_for_token, parse_param_list};
 use super::qualify;
-use crate::signature_scan::types::ParamDef;
 use tcl_lexer::{Span, Token, TokenType};
+use tcl_model::procedure::ParamDef;
 
 struct ApplyLambdaSourceFacts {
     body_ns: String,

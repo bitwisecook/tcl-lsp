@@ -91,7 +91,7 @@ impl Analyser {
         let input = match self
             .resolved_input
             .as_ref()
-            .and_then(|supplied| supplied.shared_entry_procedure_frame())
+            .and_then(tcl_model::input::ResolvedAnalysisInput::shared_entry_procedure_frame)
         {
             Some(frame) => input.with_entry_procedure_frame(frame),
             None => input,

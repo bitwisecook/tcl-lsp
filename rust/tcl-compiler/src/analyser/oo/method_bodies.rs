@@ -23,8 +23,8 @@ use super::super::state::Analyser;
 use super::super::types::{ClassDef, MethodDef, Scope, ScopeKind};
 use super::super::utils::{param_name_spans_for_token, parse_param_list};
 use super::{ClassBodyCtx, CollectedMethodBody, MemberForm, MethodBodyClass, record_method};
-use crate::signature_scan::types::ParamDef;
 use tcl_lexer::{Span, Token, TokenType};
+use tcl_model::procedure::ParamDef;
 use tcl_registry::Traits;
 use tcl_registry::arg_role::ArgRole;
 

@@ -27,6 +27,28 @@ The design treats `ProcDef` and `ClassDef` as records with two receipt fields (`
 |---|---|---|
 | P0 | This survey | done |
 | P1 | The inputs: `ResolvedAnalysisInput`, `EntryProcedureFrame`, `TrustedSourceModuleLoader` and `OriginalAnalyserSourceSettings` (with `class_factories`) to `tcl_model::input`; `capture`/`apply` and the `source_graph` call stay in the compiler; rewrite every path, no re-exports | done |
-| P2 | `Receipts` and `ProcDef<R>` with the receipt-free records | |
-| P3 | `ClassDef<R>` | |
-| P4 | Ledgers and gates; close-out | |
+| P2 | `Receipts` and `ProcDef<R>` with the receipt-free records | done |
+| P3 | `ClassDef<R>` | not started |
+| P4 | Ledgers and gates; close-out | P1 and P2's ledgers done; close-out waits for P3 |
+
+## As built so far (P1, P2)
+
+- `tcl_model::input`: `ResolvedAnalysisInput` (fields private; the analyser reads its accessors, plus a new `shared_entry_procedure_frame`; `for_nested_source`, `same_by_generation`, `hash_by_generation` and `same_context_generation` are public, as the compiler calls them), `EntryProcedureFrame`, `TrustedSourceModuleLoader`, `OriginalAnalyserSourceSettings` and `AnalysisDepth`. The settings' fields are public: `capture` and `apply` read the analyser's private state, so they stay in the compiler as functions (`analyser::source_settings::{capture, apply}`), with the `source_graph::current_analysis` check.
+- `tcl_model::class_factories`: the whole `analyser/types/class_factories.rs` (the settings name `ClassFactoryIndex` and `SubclassProvidedMethods`).
+- `tcl_model::procedure`: `ParamDef`, `SourceFormalCountOrigin`, `SourceFormalCountProjection` (with `new` and `unknown`), `ProcArgTrait`, `ScriptParameter{,Frame,Timing}` and `ProcDef<R: Receipts>`.
+- `tcl_model::receipts`: `Receipts` with associated types `Command` (`SignatureSourceCommand`) and `FormalCount` (`SourceFormalCount`), and the two read traits `SourceCommandReceipt` (`source_spelling`) and `FormalCountReceipt` (`projection`). Binding's `signature_scan::receipts::BindingReceipts` implements it; `analyser::ProcDef` is the alias `tcl_model::procedure::ProcDef<BindingReceipts>`, so its path and every struct literal are unchanged. `SourceFormalCountProjection::from_logical_formals` became the compiler function `signature_scan::formal_count::logical_formals_projection`.
+- No re-exports. `retired_api_gate` rejects the old `tcl_compiler::` paths of every moved name; `module-layers.tsv` lost the `analyser::input` row and `module-back-edges.tsv` its `analyser::input → command_binding` edge; `deny.toml`'s `tcl-model` layer lists its 25 dependants and `tcl-names` gained `tcl-model`; the owner-resolution manifest and the `DeclaredSurface` one-oracle owners name the new files.
+
+### Departures from the design
+
+- The receipt trait carries `Command` and `FormalCount`, not `NameInput` and `Lookup`: at base `ProcDef` holds no `SignatureSourceNameInput`, and `SignatureSourceCommand` and `SourceFormalCount` (which the design lists as receipt-free) have inherent methods over binding types (`command_binding::formal_topology`, `registry_invocation`), so they stay in binding as receipts. `NameInput` and `Lookup` arrive with the records that hold them (`ClassDef`'s `metaclass_lookup`, 276's `DefinedSymbol`).
+- `OriginalAnalyserSourceSettings` has public fields in place of an opaque type with `capture`/`apply`.
+
+## Where P3 stands (`ClassDef<R>`)
+
+Not started. What it needs, from the survey:
+
+- `ClassDef`'s binding-tied fields: `source_name` (`R::Command`), `metaclass_lookup` and `relation_lookups` (`SignatureSourceLookup`, a new `R::Lookup`), and the four ledgers `original_members`, `original_special_members`, `original_properties`, `original_relations` (1,915 lines, naming `command_binding`, `registry_invocation`, `AnalysisResult` and `ResolvedAnalysisInput`). `ClassDef`'s own methods (`class_def.rs:458-759`) touch the ledgers only through `absorb(&other, other_ran_second)`, so each ledger can be an associated type bounded by one `Absorb` trait plus `Default + Clone + Debug + PartialEq + Eq`.
+- The member records in `class_members.rs`: `PropertyDef`, `MemberSide`, `MemberRetractionRecord`, `RenamedMember`, `DefinitionAbort{,Kind}` look plain and can move; `MethodDef` holds `SourceFormalCount` (so `MethodDef<R>`) and its `impl` (`class_members.rs:86-180`) names `class_hierarchy`, `item_tree` and `ir::MethodKind`, which must become compiler functions or a trait; `ObjectMemberState` names `LogicalSourceObjectMemberState` and stays.
+- `MetaclassProvenance`, `SourceNameAmbiguity`, `ClassCommandFallback`, `OriginalCountedBodyMethod`, `OriginalCountedClass` (`class_def.rs:39-155`) need checking for binding edges.
+- Then the alias `analyser::ClassDef = tcl_model::class_def::ClassDef<BindingReceipts>`, the retired paths, the module-layers rows (`analyser::types` split) and the item's close-out (done-when: no back-edge row into the moved types).

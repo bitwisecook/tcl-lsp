@@ -36,7 +36,7 @@
 
 use tcl_registry::Arity;
 
-use super::types::ParamDef;
+use tcl_model::procedure::ParamDef;
 
 /// Whether a parameter list ends in the formal literally named `args`,
 /// which collects every argument past the others into one list.

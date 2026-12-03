@@ -602,11 +602,11 @@ fn param_list_empty() {
     crate::install_surfaces();
     assert_eq!(
         parse_param_list("", tcl_syntax::word_rules::WordValueRules::TCL),
-        [] as [tcl_compiler::signature_scan::types::ParamDef; 0]
+        [] as [tcl_model::procedure::ParamDef; 0]
     );
     assert_eq!(
         parse_param_list("   \t\n ", tcl_syntax::word_rules::WordValueRules::TCL),
-        [] as [tcl_compiler::signature_scan::types::ParamDef; 0]
+        [] as [tcl_model::procedure::ParamDef; 0]
     );
 }
 

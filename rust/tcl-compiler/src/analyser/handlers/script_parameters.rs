@@ -27,17 +27,17 @@
 //! calling frame, a fresh frame, or the global one.
 
 use super::super::state::Analyser;
-use super::super::types::{ScriptParameter, ScriptParameterFrame, ScriptParameterTiming};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tcl_lexer::{Span, Token, TokenType};
+use tcl_model::procedure::{ScriptParameter, ScriptParameterFrame, ScriptParameterTiming};
 
 impl Analyser {
     /// Keep a proc body so a later call can ask for its formals' script
     /// contracts. Inference runs only when a call passes a script literal.
     pub(super) fn retain_script_parameter_body(
         &mut self,
-        params: &[crate::signature_scan::types::ParamDef],
+        params: &[tcl_model::procedure::ParamDef],
         body_text: &str,
         body_span: Span,
     ) {
@@ -98,7 +98,7 @@ impl Analyser {
     /// of a document holding nothing else.
     fn declared_script_parameters(
         &self,
-        params: &[crate::signature_scan::types::ParamDef],
+        params: &[tcl_model::procedure::ParamDef],
         body: &str,
     ) -> Option<HashMap<String, ScriptParameter>> {
         let registry = self.registry.as_deref()?;

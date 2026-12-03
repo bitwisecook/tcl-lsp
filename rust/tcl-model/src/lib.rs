@@ -27,6 +27,9 @@
 //! - [`input`]: what a driver supplies to an analysis: the resolved profile,
 //!   availability and lexer configuration, the entry frame, the workspace
 //!   source modules and the analyser's naming and recovery settings.
+//! - [`procedure`]: procedure declaration records and [`procedure::ProcDef`].
+//! - [`receipts`]: the receipt parameter binding implements for the records
+//!   that carry its proofs.
 //! - [`class_factories`]: the manufacturer layouts metaclasses publish and the
 //!   workspace indices built from them.
 
@@ -34,3 +37,5 @@ pub mod bounded_set;
 pub mod class_factories;
 pub mod completion;
 pub mod input;
+pub mod procedure;
+pub mod receipts;
