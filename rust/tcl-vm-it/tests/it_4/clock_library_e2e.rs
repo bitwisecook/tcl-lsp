@@ -65,6 +65,36 @@ proc probe {} {
 }
 ";
 
+#[test]
+fn private_clock_worker_arity_uses_invoked_name() {
+    crate::install_surfaces();
+    for profile_name in ["tcl8.5", "tcl8.6"] {
+        let profile = tcl_dialect::DialectProfile::find(profile_name).unwrap();
+        let mut vm =
+            tcl_vm::test_support::native_vm_for_profile(profile, Box::new(std::io::sink()));
+        vm.set_compiler(Box::new(BytecodeCompileService::default()));
+        for (member, usage) in [
+            ("getenv", "name"),
+            ("Oldscan", "stringToParse baseYear baseMonth baseDay"),
+            ("ConvertLocalToUTC", "dict tzdata changeover"),
+            ("GetDateFields", "seconds tzdata changeover"),
+            ("GetJulianDayFromEraYearMonthDay", "dict changeover"),
+            ("GetJulianDayFromEraYearWeekDay", "dict changeover"),
+        ] {
+            for prefix in ["tcl::clock::", "::tcl::clock::"] {
+                let name = format!("{prefix}{member}");
+                let result = vm.try_eval_source(&name).unwrap();
+                assert!(!result.code.is_ok(), "{profile_name} {name}");
+                assert_eq!(
+                    result.result.to_str().as_ref(),
+                    format!("wrong # args: should be \"{name} {usage}\""),
+                    "{profile_name} {name}"
+                );
+            }
+        }
+    }
+}
+
 fn vm_for(release: TclVersion) -> tcl_vm::Vm {
     let mut vm = tcl_vm::test_support::native_vm_for_release(release, Box::new(std::io::sink()));
     let profile =

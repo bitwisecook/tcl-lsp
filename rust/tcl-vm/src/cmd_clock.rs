@@ -146,10 +146,24 @@ fn cmd_clock(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 
 const LIBRARY_WORKERS: &[(&str, crate::command::BuiltinFn)] = &[
     ("::tcl::clock::getenv", getenv),
-    ("::tcl::clock::Oldscan", |vm, _| {
+    ("::tcl::clock::Oldscan", |vm, args| {
+        if args.len() != 4 {
+            return worker_wrong_args(
+                vm,
+                "tcl::clock::Oldscan",
+                "stringToParse baseYear baseMonth baseDay",
+            );
+        }
         vm.cmd_error(library_workers::oldscan())
     }),
     ("::tcl::clock::ConvertLocalToUTC", |vm, args| {
+        if args.len() != 3 {
+            return worker_wrong_args(
+                vm,
+                "tcl::clock::ConvertLocalToUTC",
+                "dict tzdata changeover",
+            );
+        }
         let host = vm.host_rc();
         let result = library_workers::convert_local_to_utc(vm, args, host.clock());
         worker_result(vm, result)
@@ -158,6 +172,13 @@ const LIBRARY_WORKERS: &[(&str, crate::command::BuiltinFn)] = &[
     (
         "::tcl::clock::GetJulianDayFromEraYearMonthDay",
         |vm, args| {
+            if args.len() != 2 {
+                return worker_wrong_args(
+                    vm,
+                    "tcl::clock::GetJulianDayFromEraYearMonthDay",
+                    "dict changeover",
+                );
+            }
             let result = library_workers::julian_day_from_era_year_month_day(vm, args);
             worker_result(vm, result)
         },
@@ -165,12 +186,29 @@ const LIBRARY_WORKERS: &[(&str, crate::command::BuiltinFn)] = &[
     (
         "::tcl::clock::GetJulianDayFromEraYearWeekDay",
         |vm, args| {
+            if args.len() != 2 {
+                return worker_wrong_args(
+                    vm,
+                    "tcl::clock::GetJulianDayFromEraYearWeekDay",
+                    "dict changeover",
+                );
+            }
             let result = library_workers::julian_day_from_era_year_week_day(vm, args);
             worker_result(vm, result)
         },
     ),
     ("::tcl::clock::ParseFormatArgs", parse_format_args),
 ];
+
+fn worker_wrong_args(vm: &mut Vm, fallback: &str, arguments: &str) -> Completion<Value> {
+    let mut usage = vm.invoked_name_value().map_or_else(
+        || fallback.as_bytes().to_vec(),
+        |name| name.string_bytes().to_vec(),
+    );
+    usage.push(b' ');
+    usage.extend_from_slice(arguments.as_bytes());
+    crate::command::native_wrong_args_bytes(vm, &usage)
+}
 
 fn worker_result(vm: &mut Vm, result: Result<Value, tcl_cmd_core::CmdError>) -> Completion<Value> {
     match result {
@@ -180,6 +218,9 @@ fn worker_result(vm: &mut Vm, result: Result<Value, tcl_cmd_core::CmdError>) -> 
 }
 
 fn getenv(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    if args.len() != 1 {
+        return worker_wrong_args(vm, "tcl::clock::getenv", "name");
+    }
     let host = vm.host_rc();
     let result = library_workers::getenv(vm, args, &|name| host.env().get(name));
     worker_result(vm, result)
@@ -279,6 +320,9 @@ impl core_clock::NativeClockDateOps for DateOps<'_> {
 }
 
 fn get_date_fields(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    if args.len() != 3 {
+        return worker_wrong_args(vm, "tcl::clock::GetDateFields", "seconds tzdata changeover");
+    }
     let result = core_clock::get_date_fields(&mut DateOps { vm }, args);
     match result {
         Ok(value) => ok(value),

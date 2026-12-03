@@ -142,6 +142,13 @@ unsafe extern "C" fn get_date_fields(
         return 1;
     };
     let words = unsafe { std::slice::from_raw_parts(words, count) };
+    if words.len() != 4 {
+        let code = interp.wrong_args_for_invocation(words, b"seconds tzdata changeover");
+        if !interp.host_refusal_pending() {
+            interp.note_c_api_error();
+        }
+        return if code == Code::Ok { 0 } else { 1 };
+    }
     let mut operations =
         match crate::value_ops::RuntimeClockDateOps::new(interp, pool.date_literals()) {
             Ok(operations) => operations,
@@ -150,16 +157,6 @@ unsafe extern "C" fn get_date_fields(
                 return 1;
             }
         };
-    if words.len() != 4 {
-        let code = interp.wrong_args_for_invocation(words, b"seconds tzdata changeover");
-        if !interp.host_refusal_pending() {
-            interp.note_c_api_error();
-        }
-        if let Err(error) = operations.check_value() {
-            interp.report_obj_cmd_error(error.into());
-        }
-        return if code == Code::Ok { 0 } else { 1 };
-    }
     match core_clock::get_date_fields(&mut operations, &words[1..]) {
         Ok(result) => {
             let result = crate::obj::Owned::fresh(result);
@@ -420,6 +417,27 @@ mod bootstrap_tests {
             tcl_registry::special_vars::NativeBootstrapInputs::default(),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn get_date_fields_checks_arity_before_selecting_value_protocol() {
+        for dialect in ["tcl8.5", "tcl8.6"] {
+            let mut interp = Interp::with_native_core(
+                crate::interp::default_host(),
+                crate::environment::profile_for_dialect(dialect),
+                tcl_registry::special_vars::NativeBootstrapInputs::default(),
+            )
+            .unwrap();
+            for name in ["tcl::clock::GetDateFields", "::tcl::clock::GetDateFields"] {
+                assert_eq!(interp.eval_str(name.as_bytes()), Code::Error);
+                assert_eq!(
+                    interp.result_bytes(),
+                    format!("wrong # args: should be \"{name} seconds tzdata changeover\"")
+                        .as_bytes(),
+                    "{dialect} {name}"
+                );
+            }
+        }
     }
 
     #[test]
