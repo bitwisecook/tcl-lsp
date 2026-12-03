@@ -73,7 +73,7 @@
 //!
 //! The primitive "had this event already run when the import executed?" is no
 //! longer tier-specific either: both tiers hand these functions the workspace's
-//! [`tcl_ide_names::source_graph::RunOrder`] and the point being asked about, and the
+//! [`crate::source_graph::RunOrder`] and the point being asked about, and the
 //! relation answers all three cases from the same rule:
 //!
 //! - Same document: `analyser::indirection::in_effect_within`, so a declaration
@@ -89,7 +89,7 @@
 //!   by `namespace eval ::mymod {namespace export helper}`, then
 //!   `::app::setup; ::app::run` → `HELP`.
 //! - **Different file from the import: ordered only where the `source` graph
-//!   proves an order** ([`tcl_ide_names::source_graph::RunOrder`]). Sourcing a file
+//!   proves an order** ([`crate::source_graph::RunOrder`]). Sourcing a file
 //!   inlines its whole body at the `source` statement's
 //!   position, so the DFS of the `source` forest *is* the run order and two
 //!   events in one tree are genuinely comparable. Everywhere else — different
@@ -147,19 +147,22 @@
 // except between straight-line positions of one document, whose own sequence
 // orders them; explicitly constructed compatibility
 // inputs retain their original model.
-pub use tcl_ide_names::source_graph::load_order;
-use tcl_ide_names::source_graph::{RunOrder, RunPoint};
+pub use crate::source_graph::load_order;
+use crate::source_graph::{RunOrder, RunPoint};
 use tcl_syntax::glob::string_match;
 
-/// Temporal interpretation private to the namespace source-report owner.
-/// A `SourceHorizon` result is conditional advice, never an alias liveness fact.
+/// Temporal interpretation for namespace statement queries.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum NamespaceStatementPurpose {
+pub enum NamespaceStatementPurpose {
+    /// Use modeled execution order and same-document exclusions.
     Modeled,
+    /// Read conditional source-order advice without asserting alias liveness.
     SourceHorizon,
 }
 impl NamespaceStatementPurpose {
-    pub(crate) fn precedence(
+    /// Whether the event precedes the query under this interpretation.
+    #[must_use]
+    pub fn precedence(
         self,
         order: &RunOrder,
         event: RunPoint<'_>,
@@ -175,7 +178,9 @@ impl NamespaceStatementPurpose {
             Self::SourceHorizon => order.source_advice_statement_precedence(event, query),
         }
     }
-    pub(crate) fn comparison(
+    /// Compare two statement positions under this interpretation.
+    #[must_use]
+    pub fn comparison(
         self,
         order: &RunOrder,
         a: RunPoint<'_>,
@@ -289,7 +294,7 @@ pub enum ExportVerdict {
 /// none and keeps the document-only rule, which is this trait's whole reason
 /// for returning a verdict rather than a `bool`.
 ///
-/// Implemented by `crate::workspace_index::NamespaceExportSnapshot`.
+/// A workspace export snapshot can supply this oracle.
 pub trait NamespaceExportOracle {
     /// Had `source_ns` exported `name` by the time the `namespace import` at
     /// `import_site` ran, as the whole program sees it?
@@ -357,7 +362,7 @@ pub struct ExportEvent<'a, P = &'a str> {
 fn ran_after(order: &RunOrder, later: RunPoint<'_>, earlier: RunPoint<'_>) -> bool {
     order
         .navigation_precedence(later, earlier)
-        .and_then(tcl_ide_names::source_graph::SourceNavigationOrder::modeled_source_exclusion)
+        .and_then(crate::source_graph::SourceNavigationOrder::modeled_source_exclusion)
         == Some(false)
 }
 
@@ -368,7 +373,7 @@ fn in_effect_at(order: &RunOrder, event: RunPoint<'_>, query: Option<RunPoint<'_
     query.is_none_or(|q| {
         order
             .navigation_precedence(event, q)
-            .and_then(tcl_ide_names::source_graph::SourceNavigationOrder::modeled_source_exclusion)
+            .and_then(crate::source_graph::SourceNavigationOrder::modeled_source_exclusion)
             .unwrap_or(true)
     })
 }
@@ -469,7 +474,9 @@ pub fn export_patterns_in_effect<'e, P>(
     )
 }
 
-pub(crate) fn export_patterns_for_purpose<'e, P>(
+/// The export patterns surviving at the import site under the chosen interpretation.
+#[must_use]
+pub fn export_patterns_for_purpose<'e, P>(
     events: impl Iterator<Item = ExportEvent<'e, P>>,
     order: &RunOrder,
     import_site: RunPoint<'_>,
@@ -524,7 +531,9 @@ pub fn exported_original_at_import_site<'e>(
     )
 }
 
-pub(crate) fn exported_original_for_purpose<'e>(
+/// The counted export verdict at the import site under the chosen interpretation.
+#[must_use]
+pub fn exported_original_for_purpose<'e>(
     events: impl Iterator<
         Item = (
             &'e tcl_compiler::signature_scan::original_name::SourceNamespaceExport,
@@ -696,7 +705,9 @@ pub fn alias_live_at(
     alias_for_purpose(events, order, query, NamespaceStatementPurpose::Modeled)
 }
 
-pub(crate) fn alias_for_purpose(
+/// Fold the alias lifecycle under the chosen interpretation.
+#[must_use]
+pub fn alias_for_purpose(
     events: &mut dyn Iterator<Item = AliasEvent<'_>>,
     order: &RunOrder,
     query: Option<RunPoint<'_>>,
@@ -732,7 +743,8 @@ pub(crate) fn alias_for_purpose(
 /// conditional branch therefore leaves the alias possibly dead, and no
 /// install Tcl would perform is dropped. Constructed models and `SourceHorizon`
 /// keep [`alias_for_purpose`].
-pub(crate) fn alias_certainly_live(
+#[must_use]
+pub fn alias_certainly_live(
     events: &mut dyn Iterator<Item = AliasEvent<'_>>,
     order: &RunOrder,
     query: RunPoint<'_>,
@@ -763,8 +775,11 @@ pub(crate) fn alias_certainly_live(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use tcl_ide_names::source_graph::RunEdge;
+    use crate::namespace_import::{
+        AliasEvent, AliasEventKind, ExportEvent, alias_live_at, exported_at_import_site,
+        exports_in_effect, load_order,
+    };
+    use crate::source_graph::{RunEdge, RunEdgeKind, RunOrder, RunPoint};
 
     /// The document every ordered event in these tests lives in — the
     /// single-document case both tiers spend almost all their time in.
@@ -1063,14 +1078,14 @@ mod tests {
                 child: "file:///exp.tcl".to_owned(),
                 at: 10,
                 enclosing_body: None,
-                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
+                kind: RunEdgeKind::Source,
             },
             RunEdge {
                 parent: "file:///app.tcl".to_owned(),
                 child: DOC.to_owned(),
                 at: 20,
                 enclosing_body: None,
-                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
+                kind: RunEdgeKind::Source,
             },
         ])
     }
@@ -1106,14 +1121,14 @@ mod tests {
                 child: DOC.to_owned(),
                 at: 10,
                 enclosing_body: None,
-                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
+                kind: RunEdgeKind::Source,
             },
             RunEdge {
                 parent: "file:///app.tcl".to_owned(),
                 child: "file:///exp.tcl".to_owned(),
                 at: 20,
                 enclosing_body: None,
-                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
+                kind: RunEdgeKind::Source,
             },
         ]);
         let mut evs = [ExportEvent {
@@ -1135,21 +1150,21 @@ mod tests {
                 child: "file:///exp.tcl".to_owned(),
                 at: 10,
                 enclosing_body: None,
-                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
+                kind: RunEdgeKind::Source,
             },
             RunEdge {
                 parent: "file:///app.tcl".to_owned(),
                 child: "file:///clr.tcl".to_owned(),
                 at: 20,
                 enclosing_body: None,
-                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
+                kind: RunEdgeKind::Source,
             },
             RunEdge {
                 parent: "file:///app.tcl".to_owned(),
                 child: DOC.to_owned(),
                 at: 30,
                 enclosing_body: None,
-                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
+                kind: RunEdgeKind::Source,
             },
         ]);
         let evs = [
@@ -1178,21 +1193,21 @@ mod tests {
                 child: "file:///exp.tcl".to_owned(),
                 at: 10,
                 enclosing_body: None,
-                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
+                kind: RunEdgeKind::Source,
             },
             RunEdge {
                 parent: "file:///app.tcl".to_owned(),
                 child: DOC.to_owned(),
                 at: 20,
                 enclosing_body: None,
-                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
+                kind: RunEdgeKind::Source,
             },
             RunEdge {
                 parent: "file:///app.tcl".to_owned(),
                 child: "file:///clr.tcl".to_owned(),
                 at: 30,
                 enclosing_body: None,
-                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
+                kind: RunEdgeKind::Source,
             },
         ]);
         assert!(exported_at_import_site(
@@ -1223,9 +1238,11 @@ mod tests {
         // lenient `in_effect_within` differs, and why the conflict rule
         // cannot use it: it would invent a conflict and drop a real alias.
         assert!(!ran_before((10, BODY), (900, LOAD)));
-        assert!(tcl_compiler::analyser::indirection::in_effect_within(
-            10, 900, None
-        ));
+        let body_event = RunPoint {
+            enclosing_body: Some(tcl_lexer::Span::new(5, 15)),
+            ..at(DOC, 10)
+        };
+        assert_eq!(unlinked().has_run(body_event, at(DOC, 900)), Some(true));
         // Inside one body the offsets are genuine execution order again.
         assert!(ran_before((10, BODY), (20, BODY)));
         assert!(!ran_before((20, BODY), (10, BODY)));
@@ -1381,7 +1398,7 @@ mod tests {
             child: "file:///lib.tcl".to_owned(),
             at: 10,
             enclosing_body: None,
-            kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
+            kind: RunEdgeKind::Source,
         }]);
         let install_in_lib = AliasEvent {
             kind: AliasEventKind::Install,
@@ -1403,52 +1420,36 @@ mod tests {
         ));
     }
 
-    // `exported_at_import_site` is stated over
-    // `exports_in_effect`, which is the whole rule minus the name.  The
-    // workspace tier decides that half once per recorded import rather than
-    // once per (invocation x import x export row).  These pin that the split
-    // is exact: whatever `exports_in_effect` keeps must glob-match to the
-    // same verdict the one-shot function gives, over every shape the
-    // timeline can produce.
-
-    /// The two must agree for every (event set, name) pair, including the
-    /// cases where the *timeline* is what decides — a `-clear` that provably
-    /// follows, one that does not, and a foreign event that cannot be ranked
-    /// at all.  A disagreement here would change what a `namespace import`
-    /// covers, silently.
     #[test]
     fn exports_in_effect_is_exported_at_import_site_without_the_name() {
         let order = unlinked();
         let site = at(DOC, 100);
-        let cases: Vec<Vec<ExportEvent<'_>>> = vec![
-            vec![],
-            vec![ev("p", 10)],
-            vec![ev("*", 10)],
-            vec![ev("get*", 10)],
-            vec![ev("p[ab]", 10)],
-            // A tombstone that provably follows the pattern revokes it.
-            vec![ev("p", 10), clear(20)],
-            // …one written before it does not.
-            vec![clear(10), ev("p", 20)],
-            // An event after the import site is not visible at all.
-            vec![ev("p", 200)],
-            vec![ev("p", 10), ev("q", 20)],
-            // A foreign event cannot be ranked, so it revokes nothing.
-            vec![ev("p", 10), foreign("q")],
-            vec![foreign("p"), clear(20)],
-            vec![ev("p", 10), clear(20), ev("p", 30)],
+        let names = ["p", "q", "pa", "pc", "getX", "setX", ""];
+        let cases: [(_, &[_], &[_]); 12] = [
+            (vec![], &[], &[]),
+            (vec![ev("p", 10)], &["p"], &["p"]),
+            (vec![ev("*", 10)], &["*"], &names),
+            (vec![ev("get*", 10)], &["get*"], &["getX"]),
+            (vec![ev("p[ab]", 10)], &["p[ab]"], &["pa"]),
+            (vec![ev("p", 10), clear(20)], &[], &[]),
+            (vec![clear(10), ev("p", 20)], &["p"], &["p"]),
+            (vec![ev("p", 200)], &[], &[]),
+            (vec![ev("p", 10), ev("q", 20)], &["p", "q"], &["p", "q"]),
+            (vec![ev("p", 10), foreign("q")], &["p", "q"], &["p", "q"]),
+            (vec![foreign("p"), clear(20)], &["p"], &["p"]),
+            (vec![ev("p", 10), clear(20), ev("p", 30)], &["p"], &["p"]),
         ];
-        for events in cases {
-            for name in ["p", "q", "pa", "pc", "getX", "setX", ""] {
-                let mut for_one = events.clone().into_iter();
-                let one_shot = exported_at_import_site(&mut for_one, name, &order, site);
-                let mut for_split = events.clone().into_iter();
-                let split = exports_in_effect(&mut for_split, &order, site)
-                    .iter()
-                    .any(|pattern| string_match(pattern, name));
+        for (events, patterns, exported_names) in cases {
+            assert_eq!(
+                exports_in_effect(&mut events.iter().copied(), &order, site),
+                patterns,
+                "surviving patterns for {events:?}",
+            );
+            for name in names {
                 assert_eq!(
-                    one_shot, split,
-                    "split disagreed for name={name:?} over {events:?}",
+                    exported_at_import_site(&mut events.iter().copied(), name, &order, site),
+                    exported_names.contains(&name),
+                    "export verdict for {name:?} over {events:?}",
                 );
             }
         }

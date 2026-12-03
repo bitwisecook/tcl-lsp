@@ -40,6 +40,7 @@ const _: fn() = || {
 };
 
 pub mod call_hierarchy;
+pub use tcl_ide_names::call_resolution;
 mod caller_frame;
 pub mod code_actions;
 pub mod code_lens;
@@ -66,7 +67,7 @@ pub mod linked_editing_range;
 pub use tcl_ide_names::math_function_symbol;
 pub mod method_symbol;
 pub mod minify;
-pub mod namespace_import;
+pub use tcl_ide_names::namespace_import;
 pub mod namespace_rename;
 pub use tcl_ide_names::namespace_symbol;
 pub mod oo_body;

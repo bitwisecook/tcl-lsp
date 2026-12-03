@@ -244,27 +244,6 @@ pub(super) fn live_import_at(
     .then(|| source_ns.to_owned())
 }
 
-/// The document key every in-document import event carries **when no
-/// workspace view is attached**.
-///
-/// This tier holds exactly one document, so the *identity* of the key is
-/// irrelevant — what matters is that every point shares it, which is what makes
-/// [`tcl_ide_names::source_graph::RunOrder`] fall through to the single-document rule
-/// ([`tcl_compiler::analyser::indirection::in_effect_within`]) without
-/// consulting any graph. The cross-document tier passes real URIs to the same
-/// functions, so the two cannot drift.
-///
-/// The order passed with those points is **empty**: one document needs no
-/// `source` graph — every point shares this key, so
-/// [`tcl_ide_names::source_graph::RunOrder`] answers from the single-document rule
-/// alone and never looks at an edge. Building it allocates nothing.
-///
-/// With a [`ProgramExports`] view attached the points carry the document's
-/// **real** URI instead, so the workspace's own order can rank a foreign
-/// export against them — and, just as importantly, can rank *this* document's
-/// exports against them by offset rather than shrugging.
-pub(super) const IN_DOCUMENT_URI: &str = "";
-
 /// An offset in the document being analysed, as a
 /// [`tcl_ide_names::source_graph::RunPoint`] — with the enclosing definition body the
 /// load-order rule needs, which is the only thing
