@@ -149,7 +149,7 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-diagram/src/attach.rs` | 2 |
 | `rust/tcl-expr/src/expr/mathfunc.rs` | 4 |
 | `rust/tcl-expr/src/expr/parser.rs` | 15 |
-| `rust/tcl-ir/src/lib.rs` | 2 |
+| `rust/tcl-ir/src/statement.rs` | 2 |
 | `rust/tcl-irules/src/ilx.rs` | 2 |
 | `rust/tcl-irules/src/lib.rs` | 26 |
 | `rust/tcl-lsp-core/src/call_hierarchy.rs` | 4 |
