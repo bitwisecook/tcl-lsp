@@ -4,8 +4,8 @@
 
 The starting server has 120 files with inherent `Backend` methods. Its
 fields already cluster in `BackendState`, with separate ownership for
-documents, the database, diagnostics and configuration. HTTP and stdio
-transport, native and browser request scheduling, and client calls
+documents, the database, diagnostics and configuration. JSON-RPC service
+and stdio transport, native and browser request scheduling, and client calls
 currently sit beside feature handlers. Twenty-one source files spell
 `salsa::`. Workspace publication currently schedules diagnostics and
 reference refresh directly.
