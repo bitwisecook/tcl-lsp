@@ -278,20 +278,30 @@ impl Vm {
         let saved_handler = self.take_native_handler_metadata();
         let usage_scope = self.enter_native_usage_scope(usage);
         self.set_invoked_name_value(original, selected_key.as_deref().unwrap_or(""));
-        let result = self.dispatch_selected_words(
-            f,
-            words,
-            command,
-            NativeWordDispatch {
-                selected_key: &selected_key,
-                sidecar_handle,
-                entered,
-                context,
-                usage,
-            },
-        );
+        let caller_alias = jim_lease
+            .as_ref()
+            .filter(|_| matches!(command, Some(Command::CallerAlias(_))))
+            .map(|lease| (lease.token(), context.clone()));
+        let result = self.with_jim_caller_alias(caller_alias, |vm| {
+            vm.dispatch_selected_words(
+                f,
+                words,
+                command,
+                NativeWordDispatch {
+                    selected_key: &selected_key,
+                    sidecar_handle,
+                    entered,
+                    context,
+                    usage,
+                },
+            )
+        });
         self.leave_native_usage_scope(usage_scope);
         self.restore_native_handler_metadata(saved_handler);
+        let result = match result {
+            Ok(reached) => reached,
+            Err(error) => self.settle_native_dispatch(f, error),
+        };
         if matches!(
             &result,
             Ok(Some(
@@ -460,6 +470,7 @@ impl Vm {
                         &argv,
                         tcl_registry::AliasTargetLookup::Global,
                         &usage,
+                        None,
                     );
                     self.settle_native_dispatch(f, res)
                 }
