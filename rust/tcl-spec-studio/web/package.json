@@ -21,10 +21,10 @@
     "playwright": "1.65.1",
     "prettier": "^3.10.1",
     "typescript": "~7.0.2",
-    "vscode-jsonrpc": "^10.0.1",
-    "vscode-languageserver-protocol": "^3.18.6",
+    "vscode-jsonrpc": "^10.0.2",
+    "vscode-languageserver-protocol": "^3.18.7",
     "vscode-oniguruma": "^2.0.1",
-    "vscode-textmate": "^9.3.2"
+    "vscode-textmate": "^9.4.0"
   },
   "overrides": {
     "dompurify": "^3.4.16"
