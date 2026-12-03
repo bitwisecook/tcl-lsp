@@ -16,10 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Semantic token wire types, legend and stream comparison.
+//! Semantic token classification, wire types, legend and stream comparison.
+
+#![recursion_limit = "256"]
 
 mod delta;
 pub mod legend;
+pub mod semantic_tokens;
 
 pub use delta::{TokenDeltaError, TokenEdit, diff};
 pub use legend::{legend_custom_token_types, legend_token_modifiers, legend_token_types};

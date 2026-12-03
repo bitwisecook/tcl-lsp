@@ -100,7 +100,7 @@ fn insert_unrecorded_command_roles(
 pub(super) fn command_role_overrides(
     ctx: ScriptCtx<'_>,
     seg: &tcl_source::segment::SegmentedCommand,
-    original: Option<&crate::original_invocation::OriginalRegistryWords>,
+    original: Option<&tcl_ide_model::original_invocation::OriginalRegistryWords>,
     member_bodies: Option<
         &[tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberScriptBody],
     >,
@@ -517,7 +517,7 @@ fn insert_original_procedure_argument_role_geometry(
 pub(super) fn merge_list_quoted_command_overrides(
     seg: &tcl_source::segment::SegmentedCommand,
     ctx: ScriptCtx<'_>,
-    produced: &crate::original_invocation::OriginalRegistryWords,
+    produced: &tcl_ide_model::original_invocation::OriginalRegistryWords,
     overrides: &mut FxHashMap<u32, ArgOverride>,
 ) {
     // naming.source.original-produced-command-prefix
@@ -544,7 +544,7 @@ pub(super) fn merge_list_quoted_command_overrides(
 /// genuinely deferred invocation (`package ifneeded … [list apply {…}
 /// $dir]`), never for inert data (`set x [list apply {…} value]`).
 pub(super) fn deferred_role_arg_starts(
-    words: Option<&crate::original_invocation::OriginalRegistryWords>,
+    words: Option<&tcl_ide_model::original_invocation::OriginalRegistryWords>,
 ) -> FxHashSet<u32> {
     words
         .into_iter()

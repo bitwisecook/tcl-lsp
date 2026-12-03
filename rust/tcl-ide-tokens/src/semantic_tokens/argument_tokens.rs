@@ -30,8 +30,8 @@ use super::script_walk::{
     ScriptCtx, collect_case_list, collect_lambda_literal, collect_loop_var_list,
     collect_param_list, collect_script,
 };
-use crate::definition::utf16_len;
 use tcl_dialect::NumberSyntax;
+use tcl_ide_model::positions::utf16_len;
 use tcl_lexer::{Token, TokenType};
 
 /// The fixed `(kind, modifier)` for overrides that emit their token verbatim,
@@ -297,7 +297,7 @@ fn collect_expr(ctx: ScriptCtx<'_>, tok: Token, entries: &mut Vec<Entry>, depth:
                 } else {
                     ctx.analysis
                         .and_then(|analysis| {
-                            crate::math_function_symbol::at(
+                            tcl_ide_names::math_function_symbol::at(
                                 full_source,
                                 analysis,
                                 u32::try_from(abs_start).ok()?,

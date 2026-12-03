@@ -28,7 +28,7 @@ use tcl_source::segment::SegmentedCommand;
 pub(in crate::semantic_tokens) fn insert_format_overrides(
     ctx: ScriptCtx<'_>,
     command: &SegmentedCommand,
-    words: &crate::original_invocation::OriginalRegistryWords,
+    words: &tcl_ide_model::original_invocation::OriginalRegistryWords,
     overrides: &mut FxHashMap<u32, ArgOverride>,
 ) {
     // naming.core.original-inlay-retained-context
@@ -64,12 +64,14 @@ pub(in crate::semantic_tokens) fn insert_format_overrides(
 
 fn template_subtoken_spans(
     ctx: ScriptCtx<'_>,
-    words: &crate::original_invocation::OriginalRegistryWords,
+    words: &tcl_ide_model::original_invocation::OriginalRegistryWords,
     format: tcl_registry::FormatStringArg,
 ) -> Option<Vec<(std::ops::Range<usize>, TokenKind)>> {
     let input = ctx.analysis?.resolved_input.as_ref()?;
-    let operand = crate::format_template::FormatOperand::capture(words, input, format.index)?;
-    let template = crate::format_template::FormatTemplate::from_operand(ctx.full_source, &operand)?;
+    let operand =
+        tcl_ide_model::format_template::FormatOperand::capture(words, input, format.index)?;
+    let template =
+        tcl_ide_model::format_template::FormatTemplate::from_operand(ctx.full_source, &operand)?;
     let mut parts = Vec::new();
     let mut push = |span: std::ops::Range<usize>, kind| {
         if !span.is_empty() {
@@ -120,7 +122,7 @@ fn template_subtoken_spans(
 pub(in crate::semantic_tokens) fn insert_pattern_overrides(
     ctx: ScriptCtx<'_>,
     command: &SegmentedCommand,
-    words: &crate::original_invocation::OriginalRegistryWords,
+    words: &tcl_ide_model::original_invocation::OriginalRegistryWords,
     overrides: &mut FxHashMap<u32, ArgOverride>,
 ) {
     // naming.core.original-pattern-retained-context
@@ -139,13 +141,14 @@ pub(in crate::semantic_tokens) fn insert_pattern_overrides(
                     .analysis
                     .and_then(|analysis| analysis.resolved_input.as_ref())
                     .and_then(|input| {
-                        crate::format_template::FormatOperand::capture(words, input, index)
+                        tcl_ide_model::format_template::FormatOperand::capture(words, input, index)
                     })
                     .and_then(|operand| {
-                        let template = crate::format_template::FormatTemplate::from_operand(
-                            ctx.full_source,
-                            &operand,
-                        )?;
+                        let template =
+                            tcl_ide_model::format_template::FormatTemplate::from_operand(
+                                ctx.full_source,
+                                &operand,
+                            )?;
                         let roles = tcl_ide_model::pattern_components::components(
                             &template.content,
                             ctx.dialect,

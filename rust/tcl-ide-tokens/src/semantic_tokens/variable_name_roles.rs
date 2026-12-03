@@ -264,7 +264,8 @@ impl VarNameArgRoles {
         if !analysis.matches_original_source_image(&image, config) {
             return None;
         }
-        let invocation = crate::definition::invocation_reference_at(analysis, offset)?;
+        let invocation =
+            tcl_ide_names::command_invocation::invocation_reference_at(analysis, offset)?;
         if invocation.range.start() != offset {
             return None;
         }

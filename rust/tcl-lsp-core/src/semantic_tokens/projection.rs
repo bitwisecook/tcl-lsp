@@ -16,29 +16,28 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Editor token projection for a document with independently classified regions.
+//! Host token projection for a document with embedded Tcl regions.
 
 use std::ops::Range;
 
 use tcl_dialect::DialectProfile;
 use tcl_ide_model::positions::LspRange;
-use tcl_lexer::{LineIndex, Span};
+use tcl_ide_tokens::semantic_tokens::projection as walker;
+use tcl_lexer::Span;
 use tcl_registry::facts::FactView;
 
-use super::emission::{Entry, encode_entries, push_object_token, push_span_entries};
-use super::{SemanticTokens, TokenHighlighter, WorkspaceTokenFacts, collect_entries};
+use super::{SemanticTokens, TokenHighlighter, standalone_token_analysis};
 
-pub use super::legend::TokenKind;
+pub use walker::TokenKind;
 
 /// Project source classifications and embedded Tcl onto one editor document.
 pub struct SemanticTokenProjection<'a> {
     source: &'a str,
-    lines: LineIndex,
-    entries: Vec<Entry>,
-    highlighter: TokenHighlighter<'a>,
+    projection: walker::SemanticTokenProjection<'a>,
 }
 
 impl<'a> SemanticTokenProjection<'a> {
+    /// Start a projection for a document.
     #[must_use]
     pub fn new(source: &'a str) -> Self {
         Self::with_highlighter(source, TokenHighlighter::default())
@@ -49,26 +48,14 @@ impl<'a> SemanticTokenProjection<'a> {
     pub fn with_highlighter(source: &'a str, highlighter: TokenHighlighter<'a>) -> Self {
         Self {
             source,
-            lines: LineIndex::new(source),
-            entries: Vec::new(),
-            highlighter,
+            projection: walker::SemanticTokenProjection::with_highlighter(source, highlighter.0),
         }
     }
 
     /// Append a token over an extent in the document's original UTF-8 text.
     /// Returns `None` when the extent is outside that source or splits a character.
     pub fn push_span(&mut self, span: Range<usize>, kind: TokenKind) -> Option<()> {
-        let text = self.source.get(span.clone())?;
-        push_span_entries(
-            self.source,
-            &self.lines,
-            span.start,
-            text,
-            kind,
-            0,
-            &mut self.entries,
-        );
-        Some(())
+        self.projection.push_span(span, kind)
     }
 
     /// Append an independently identified Tcl region using its caller-supplied dialect.
@@ -80,50 +67,20 @@ impl<'a> SemanticTokenProjection<'a> {
         registry: FactView<'_>,
     ) -> Option<()> {
         let body = self.source.get(span.clone())?;
-        let origin = self
-            .lines
-            .position_at_utf16(u32::try_from(span.start).ok()?, self.source);
-        self.entries.extend(
-            collect_entries(
-                body,
-                dialect,
-                registry,
-                None,
-                WorkspaceTokenFacts::default(),
-                self.highlighter,
-            )
-            .into_iter()
-            .map(|(line, col, len, kind, modifiers)| {
-                let (line, col) = if line == 0 {
-                    (origin.line, origin.character.get() + col)
-                } else {
-                    (origin.line + line, col)
-                };
-                (line, col, len, kind, modifiers)
-            }),
-        );
-        Some(())
+        u32::try_from(span.start).ok()?;
+        let analysis = standalone_token_analysis(body, dialect, registry);
+        self.projection.push_script(span, &analysis)
     }
 
     /// Overlay an object reference on a generic string token.
     /// Returns `None` when the reference does not select an extent in this document.
     pub fn push_object(&mut self, span: Span) -> Option<()> {
-        self.source.get(span.as_range())?;
-        push_object_token(self.source, &self.lines, span, &mut self.entries);
-        Some(())
+        self.projection.push_object(span)
     }
 
     /// Encode the requested viewport, or the whole document.
     #[must_use]
-    pub fn finish(mut self, range: Option<LspRange>) -> SemanticTokens {
-        if let Some(range) = range {
-            let start = (range.start_line, range.start_character);
-            let end = (range.end_line, range.end_character);
-            self.entries
-                .retain(|(line, col, _, _, _)| (start..end).contains(&(*line, *col)));
-        }
-        self.entries
-            .sort_by_key(|(line, col, _, _, _)| (*line, *col));
-        encode_entries(&self.entries)
+    pub fn finish(self, range: Option<LspRange>) -> SemanticTokens {
+        self.projection.finish(range)
     }
 }

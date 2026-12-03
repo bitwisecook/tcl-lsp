@@ -4,7 +4,7 @@
 
 [package]
 name = "tcl-ide-tokens"
-description = "Semantic token contracts for Tcl editors"
+description = "Semantic token classification for Tcl editors"
 publish.workspace = true
 version.workspace = true
 edition.workspace = true
@@ -12,6 +12,23 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
+
+[dependencies]
+rustc-hash = { workspace = true }
+tcl-cmd-core = { path = "../tcl-cmd-core" }
+tcl-compiler = { path = "../tcl-compiler" }
+tcl-core-types = { path = "../tcl-core-types" }
+tcl-dialect = { path = "../tcl-dialect" }
+tcl-ide-model = { path = "../tcl-ide-model" }
+tcl-ide-names = { path = "../tcl-ide-names" }
+tcl-lexer = { path = "../tcl-lexer" }
+tcl-model = { path = "../tcl-model" }
+tcl-names = { path = "../tcl-names" }
+tcl-native-model = { path = "../tcl-native-model" }
+tcl-regex = { path = "../tcl-regex" }
+tcl-registry = { path = "../tcl-registry" }
+tcl-source = { path = "../tcl-source" }
+tcl-syntax = { path = "../tcl-syntax" }
 
 [dev-dependencies]
 serde_json = "1"

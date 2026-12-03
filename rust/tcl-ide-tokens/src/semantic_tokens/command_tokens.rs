@@ -32,14 +32,15 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::{Span, Token, TokenType};
 
 pub(super) struct CommandTokenSources<'a> {
-    pub(super) original: &'a Option<crate::original_invocation::OriginalRegistryWords>,
-    pub(super) produced: &'a Option<crate::original_invocation::OriginalRegistryWords>,
+    pub(super) original: &'a Option<tcl_ide_model::original_invocation::OriginalRegistryWords>,
+    pub(super) produced: &'a Option<tcl_ide_model::original_invocation::OriginalRegistryWords>,
     pub(super) declared: &'a Option<tcl_compiler::command_binding::OriginalDeclaredCommandWords>,
     pub(super) member_bodies: &'a Option<
         Vec<tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberScriptBody>,
     >,
     pub(super) original_bodies: &'a [tcl_compiler::registry_invocation::OriginalSourceScriptBody],
-    pub(super) member_parameter_operands: &'a [crate::original_invocation::OriginalOperandSource],
+    pub(super) member_parameter_operands:
+        &'a [tcl_ide_model::original_invocation::OriginalOperandSource],
     pub(super) overrides: &'a FxHashMap<u32, ArgOverride>,
     pub(super) deferred_role_starts: &'a FxHashSet<u32>,
     pub(super) expanded_roles: &'a [(Span, TokenKind, u32)],
@@ -50,7 +51,7 @@ pub(super) struct CommandTokenSources<'a> {
 pub(super) fn emit_selected_command_head(
     ctx: ScriptCtx<'_>,
     seg: &tcl_source::segment::SegmentedCommand,
-    original: Option<&crate::original_invocation::OriginalRegistryWords>,
+    original: Option<&tcl_ide_model::original_invocation::OriginalRegistryWords>,
     member_head: Option<(&tcl_lexer::NativeWord, Span)>,
     entries: &mut Vec<Entry>,
 ) {
@@ -174,12 +175,12 @@ pub(super) fn deferred_produced_command_words(
     ctx: ScriptCtx<'_>,
     seg: &tcl_source::segment::SegmentedCommand,
     deferred_role: bool,
-) -> Option<crate::original_invocation::OriginalRegistryWords> {
+) -> Option<tcl_ide_model::original_invocation::OriginalRegistryWords> {
     let full_source = ctx.full_source;
     deferred_role
         .then(|| {
             let analysis = ctx.analysis?;
-            crate::original_invocation::source_produced_command_prefix_words(
+            tcl_ide_model::original_invocation::source_produced_command_prefix_words(
                 full_source,
                 analysis,
                 seg,
@@ -191,7 +192,7 @@ pub(super) fn deferred_produced_command_words(
 pub(super) fn command_body_context<'a>(
     ctx: ScriptCtx<'a>,
     seg: &tcl_source::segment::SegmentedCommand,
-    original: Option<&crate::original_invocation::OriginalRegistryWords>,
+    original: Option<&tcl_ide_model::original_invocation::OriginalRegistryWords>,
     head_text: &str,
     arg_texts: &[&str],
 ) -> ScriptCtx<'a> {
@@ -270,7 +271,7 @@ pub(super) fn command_body_context<'a>(
 }
 
 pub(super) fn command_deferred_role_starts(
-    original: Option<&crate::original_invocation::OriginalRegistryWords>,
+    original: Option<&tcl_ide_model::original_invocation::OriginalRegistryWords>,
     declared: Option<&tcl_compiler::command_binding::OriginalDeclaredCommandWords>,
 ) -> FxHashSet<u32> {
     let mut deferred_role_starts = deferred_role_arg_starts(original);
