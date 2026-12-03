@@ -31,6 +31,8 @@ impl<'ast> Visit<'ast> for ConsumerReferences<'_> {
             && super::super::route_attrs_are_plain(&call.attrs)
             && let syn::Expr::Path(path) = call.func.as_ref()
             && path.qself.is_none()
+            && super::super::route_attrs_are_plain(&path.attrs)
+            && (!self.foreign || supported_path_arguments(&path.path))
             && self
                 .modules
                 .resolve(&self.row.consumer_module, &path.path, 0)
@@ -51,7 +53,8 @@ impl<'ast> Visit<'ast> for ConsumerReferences<'_> {
             && call.method == member
             && super::super::route_attrs_are_plain(&call.attrs)
             && let Some(value) = self.expression_identity(&call.receiver)
-            && Self::unwrapped_pointer(&value.identity).unwrap_or(&value.identity) == target_type
+            && (!self.foreign || call.turbofish.is_none())
+            && self.receiver_matches(&value.identity, target_type)
             && value.origin == self.row.route
         {
             self.matched = true;
@@ -76,6 +79,7 @@ impl<'ast> Visit<'ast> for ConsumerReferences<'_> {
             && let Some(syn::Pat::Ident(parameter)) = closure.inputs.first()
             && super::super::route_attrs_are_plain(&parameter.attrs)
             && parameter.by_ref.is_none()
+            && self.tracks_binding(parameter)
             && parameter.subpat.is_none()
         {
             value.identity = inner.into();
@@ -89,7 +93,8 @@ impl<'ast> Visit<'ast> for ConsumerReferences<'_> {
             self.visit_expr(&call.receiver);
             return;
         }
-        if ["any", "map"].iter().any(|name| call.method == *name)
+        if !self.foreign
+            && ["any", "map"].iter().any(|name| call.method == *name)
             && call.args.len() == 1
             && let Some(mut value) = self.expression_identity(&call.receiver)
             && let Some(syn::Expr::Closure(closure)) = call.args.first()
@@ -138,6 +143,7 @@ impl<'ast> Visit<'ast> for ConsumerReferences<'_> {
     fn visit_type_path(&mut self, ty: &'ast syn::TypePath) {
         if self.row.route == "type"
             && ty.qself.is_none()
+            && (!self.foreign || supported_path_arguments(&ty.path))
             && ty
                 .path
                 .segments
@@ -182,9 +188,9 @@ impl<'ast> Visit<'ast> for ConsumerReferences<'_> {
             self.visit_type(&typed.ty);
         }
         let name = match &local.pat {
-            syn::Pat::Ident(name) => Some(name.ident.to_string()),
+            syn::Pat::Ident(name) if self.tracks_binding(name) => Some(name.ident.to_string()),
             syn::Pat::Type(ty) => match ty.pat.as_ref() {
-                syn::Pat::Ident(name) => Some(name.ident.to_string()),
+                syn::Pat::Ident(name) if self.tracks_binding(name) => Some(name.ident.to_string()),
                 _ => None,
             },
             _ => None,
@@ -200,16 +206,18 @@ impl<'ast> Visit<'ast> for ConsumerReferences<'_> {
             .as_ref()
             .and_then(|init| self.expression_identity(&init.expr));
         self.clear_pattern(&local.pat);
-        if let Some(value) = initialized.clone() {
-            self.bind_option_pattern(&local.pat, value);
-        }
-        if let Some(name) = name
-            && let Some(value) = local
-                .init
-                .as_ref()
-                .and_then(|init| self.expression_identity(&init.expr))
-        {
-            self.locals.insert(name, value);
+        if let Some(value) = initialized {
+            if self.foreign
+                && let syn::Pat::Type(typed) = &local.pat
+                && self.type_identity(&typed.ty).as_deref() != Some(value.identity.as_str())
+            {
+                return;
+            }
+            if let Some(name) = name {
+                self.locals.insert(name, value);
+            } else {
+                self.bind_option_pattern(&local.pat, value);
+            }
         }
     }
     fn visit_expr_closure(&mut self, closure: &'ast syn::ExprClosure) {
@@ -250,6 +258,7 @@ impl<'ast> Visit<'ast> for ConsumerReferences<'_> {
         self.clear_pattern(&expression.pat);
         if let (syn::Pat::Ident(binding), Some(value)) = (expression.pat.as_ref(), item)
             && binding.subpat.is_none()
+            && self.tracks_binding(binding)
             && super::super::route_attrs_are_plain(&binding.attrs)
         {
             self.locals.insert(binding.ident.to_string(), value);
