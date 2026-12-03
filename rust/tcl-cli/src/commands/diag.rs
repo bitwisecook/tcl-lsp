@@ -32,7 +32,7 @@ use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_lexer::LineIndex;
 use tcl_lsp_core::diagnostic_policy::{Directives, Policy, PolicyBuilder, Reason, Report};
 use tcl_lsp_core::diagnostic_report::{
-    DocumentSource, SourcePass, StandaloneDocument, document_report, document_report_with_analysis,
+    DocumentSource, SourcePass, StandaloneDocument, document_report_with_sources,
     standalone_findings,
 };
 use tcl_lsp_core::source_style::DEFAULT_LINE_LENGTH;
@@ -307,7 +307,7 @@ fn collect_rows(
     let base = layers
         .builder_for(document.path.as_deref())
         .decode(Some(&document.decode))
-        .dialect(dialect);
+        .dialect(dialect, tcl_ide_sslictcl::FINDING_SOURCES);
 
     // A document whose bytes are not UTF-8 text: everything derived from the
     // decoded text would be about decoding artefacts rather than about the
@@ -327,7 +327,13 @@ fn collect_rows(
             dialect,
             pass: SourcePass::IntegrityOnly,
         };
-        let mut report = document_report(&doc, Vec::new(), &policy);
+        let mut report = document_report_with_sources(
+            &doc,
+            Vec::new(),
+            &policy,
+            None,
+            tcl_ide_sslictcl::FINDING_SOURCES,
+        );
         report.declare_analyser_skip(&policy);
         report.declare_optimiser_skip(&policy);
         return document_rows_of(&report, source, &line_index);
@@ -378,11 +384,12 @@ fn collect_rows(
             line_length: DEFAULT_LINE_LENGTH,
         },
     };
-    let mut report = document_report_with_analysis(
+    let mut report = document_report_with_sources(
         &doc,
         standalone.produced,
         &policy,
         Some(&standalone.analysis),
+        tcl_ide_sslictcl::FINDING_SOURCES,
     );
     report.declare_analyser_skip(&policy);
     // Nor did this verb run the optimiser (`diag_policy`): it is declared
@@ -758,8 +765,8 @@ mod original_document_signature_tests {
 #[cfg(test)]
 mod check_payload_wire_tests {
     use super::*;
+    use tcl_ide_diagnostics::check_payload::CheckPayloadData;
     use tcl_ide_diagnostics_fixtures::check_payload::family_fixtures;
-    use tcl_lsp_core::check_payload::CheckPayloadData;
     use tcl_lsp_core::diagnostic_policy::{Finding, Outcome};
 
     /// Implementation contract: every compiler-check family's payload

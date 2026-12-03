@@ -47,6 +47,7 @@ tcl-bytecode = { path = "../tcl-bytecode" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
+tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-lsp-core = { path = "../tcl-lsp-core" }
 tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }

@@ -16,15 +16,27 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use tcl_ide_sslictcl::SslicTcl;
+use tcl_lsp_core::diagnostic_report::{DocumentSource, FindingSource, SourcePass};
 use tcl_lsp_core::profile_for_dialect;
-use tcl_lsp_core::sslictcl_diagnostics::applies_to;
 
 #[test]
 fn the_sslictcl_environment_is_the_one_that_applies() {
     crate::install_surfaces();
-    assert!(applies_to(profile_for_dialect("sslictcl")));
-    assert!(applies_to(profile_for_dialect("sslic-tcl")));
-    for other in ["tcl9.0", "tcl8.6", "spectcl", "f5-irules", "f5-bigip"] {
-        assert!(!applies_to(profile_for_dialect(other)), "{other}");
+    let text = "sslictcl 1\nunknown-declaration {a b}\n";
+    let findings_for = |dialect| {
+        SslicTcl.findings(&DocumentSource {
+            text,
+            analysis_text: text,
+            decode: None,
+            dialect: profile_for_dialect(dialect),
+            pass: SourcePass::IntegrityOnly,
+        })
+    };
+    for dialect in ["sslictcl", "sslic-tcl"] {
+        assert!(!findings_for(dialect).is_empty(), "{dialect}");
+    }
+    for dialect in ["tcl9.0", "tcl8.6", "spectcl", "f5-irules", "f5-bigip"] {
+        assert!(findings_for(dialect).is_empty(), "{dialect}");
     }
 }

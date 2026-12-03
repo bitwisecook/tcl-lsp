@@ -29,10 +29,8 @@ procedure_symbol	tcl-ide-names	2
 math_function_symbol	tcl-ide-names	2
 vendor_declaration	tcl-ide-names	2
 namespace_import	tcl-ide-names	2
-check_payload	tcl-ide-diagnostics	3
 diagnostic_policy	tcl-ide-diagnostics	3
 diagnostic_report	tcl-ide-diagnostics	3
-diagnostic_subject	tcl-ide-diagnostics	3
 source_style	tcl-ide-diagnostics	3
 config_ini	tcl-ide-workspace	3
 package_resolver	tcl-ide-workspace	3
@@ -75,7 +73,6 @@ rename	tcl-ide-edit	6
 rename_safety	tcl-ide-edit	6
 irules_object_refs	tcl-ide-f5	7
 semantic_tokens::irules_document	tcl-ide-f5	7
-sslictcl_diagnostics	tcl-ide-sslictcl	7
 definition::CallResolution	tcl-ide-names	2
 definition::ProgramExports	tcl-ide-names	2
 definition::innermost_namespace_at	tcl-ide-names	2

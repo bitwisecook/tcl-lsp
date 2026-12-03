@@ -55,7 +55,6 @@ pub(crate) const MAX_SCOPE_WALK_DEPTH: tcl_core_types::RecursionLimit =
 
 pub mod call_hierarchy;
 mod caller_frame;
-pub mod check_payload;
 pub mod code_actions;
 pub mod code_lens;
 pub mod completion;
@@ -65,7 +64,6 @@ pub mod declaration_outline;
 pub mod definition;
 pub mod diagnostic_policy;
 pub mod diagnostic_report;
-pub mod diagnostic_subject;
 pub use tcl_ide_model::document_floor;
 mod dispatch_regions;
 pub mod document_links;
@@ -121,7 +119,6 @@ pub use source_structure::{
     SourceSyntaxStructure,
 };
 pub mod source_style;
-pub mod sslictcl_diagnostics;
 pub mod tcl_install;
 pub mod tk_preview;
 pub mod type_definition;

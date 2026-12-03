@@ -196,7 +196,7 @@ pub fn run_opt(
             .builder_for(document.path.as_deref())
             .requested_profile(requested)
             .default_profile(OptimisationProfile::Full)
-            .dialect(dialect)
+            .dialect(dialect, tcl_ide_sslictcl::FINDING_SOURCES)
             .build();
 
         // Profile spec (`profile_spec`): only `aggressive` is multi-pass (max 5

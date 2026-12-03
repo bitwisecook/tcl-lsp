@@ -1,0 +1,28 @@
+# tcl-lsp — a language server and toolchain for Tcl
+# Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+[package]
+name = "tcl-ide-sslictcl"
+description = "ssl::tcl declaration diagnostics for Tcl IDE hosts"
+publish.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+tcl-core-types = { path = "../tcl-core-types" }
+tcl-dialect = { path = "../tcl-dialect" }
+tcl-lsp-core = { path = "../tcl-lsp-core" }
+tcl-model = { path = "../tcl-model" }
+tcl-registry = { path = "../tcl-registry" }
+tcl-sslictcl = { path = "../tcl-sslictcl" }
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true

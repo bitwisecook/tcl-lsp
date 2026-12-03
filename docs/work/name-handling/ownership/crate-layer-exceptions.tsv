@@ -15,7 +15,6 @@ dev-feature	tcl-spectcl-it	tcl-vm	dev	test-support	296
 dev-feature	tcl-vm	tcl-vm	dev	test-support	296
 dev-feature	tcl-vm-it	tcl-vm	dev	test-support	296
 feature-domain	tcl-lsp-core	tcl-irules	normal	tcl-irules	289
-feature-domain	tcl-lsp-core	tcl-sslictcl	normal	tcl-sslictcl	289
 loader-backend	tcl-spectcl	tcl-spec-hooks	normal	-	318
 rank	tcl-expr	tcl-test-support	dev	-	314
 rank	tcl-lexer	tcl-test-support	dev	-	314

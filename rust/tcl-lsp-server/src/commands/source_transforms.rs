@@ -195,7 +195,10 @@ impl Backend {
                 .builder()
                 .reporting(true)
                 .requested_profile(requested)
-                .dialect(tcl_lsp_core::profile_for_dialect(&dialect))
+                .dialect(
+                    tcl_lsp_core::profile_for_dialect(&dialect),
+                    tcl_ide_sslictcl::FINDING_SOURCES,
+                )
                 .build();
             let passes = policy.optimiser.profile.max_iterations();
             let optimised = registry.as_ref().map_or_else(

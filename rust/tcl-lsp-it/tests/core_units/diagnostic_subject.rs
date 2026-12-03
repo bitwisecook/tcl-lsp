@@ -19,7 +19,7 @@
 use serde_json::Value;
 use tcl_compiler::analyser::DiagnosticSubject;
 use tcl_core_types::DiagCode;
-use tcl_lsp_core::diagnostic_subject::{DiagnosticSubjectData, diagnostic_subject_data};
+use tcl_ide_diagnostics::diagnostic_subject::{DiagnosticSubjectData, diagnostic_subject_data};
 
 #[test]
 fn callback_alias_transport_keeps_capture_baked_and_suffix_premises() {

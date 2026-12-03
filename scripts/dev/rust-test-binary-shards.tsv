@@ -272,6 +272,15 @@
 2	tcl-engine-tclvm-it	lib	tcl-engine-tclvm-it	tcl_engine_tclvm_it
 2	tcl-engine-tclvm-it::it_2	test	tcl-engine-tclvm-it	it_2
 2	tcl-lexer::it_2	test	tcl-lexer	it_2
+2	tcl-ide-diagnostics	lib	tcl-ide-diagnostics	tcl_ide_diagnostics
+2	tcl-ide-diagnostics::diagnostic_subject	test	tcl-ide-diagnostics	diagnostic_subject
+2	tcl-ide-f5	lib	tcl-ide-f5	tcl_ide_f5
+2	tcl-ide-f5::bigip	test	tcl-ide-f5	bigip
+2	tcl-ide-f5::config_diagnostics	test	tcl-ide-f5	config_diagnostics
+2	tcl-ide-model	lib	tcl-ide-model	tcl_ide_model
+2	tcl-ide-model::positions	test	tcl-ide-model	positions
+2	tcl-ide-sslictcl	lib	tcl-ide-sslictcl	tcl_ide_sslictcl
+2	tcl-ide-sslictcl::diagnostics	test	tcl-ide-sslictcl	diagnostics
 2	tcl-ide-diagnostics-fixtures	lib	tcl-ide-diagnostics-fixtures	tcl_ide_diagnostics_fixtures
 2	tcl-lsp-core	lib	tcl-lsp-core	tcl_lsp_core
 2	tcl-lsp-db-it	lib	tcl-lsp-db-it	tcl_lsp_db_it

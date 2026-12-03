@@ -27,7 +27,8 @@ fn source_recipe_reporting_preserves_obligations_and_cannot_recreate_issuer() {
         .iter()
         .find(|diagnostic| diagnostic.user_source_arity().is_some())
         .unwrap();
-    let value = tcl_lsp_core::diagnostic_subject::diagnostic_subject_data(diagnostic).unwrap();
+    let value =
+        tcl_ide_diagnostics::diagnostic_subject::diagnostic_subject_data(diagnostic).unwrap();
     assert_eq!(value["subject"]["kind"], "userSourceArity");
     assert_eq!(value["subject"]["declaredMinimum"], 3);
     assert_eq!(value["subject"]["capturedArgumentCount"], 2);
@@ -39,17 +40,17 @@ fn source_recipe_reporting_preserves_obligations_and_cannot_recreate_issuer() {
         [] as [serde_json::Value; 0]
     );
     let decoded =
-        tcl_lsp_core::diagnostic_subject::DiagnosticSubjectData::from_value(&value, "E002")
+        tcl_ide_diagnostics::diagnostic_subject::DiagnosticSubjectData::from_value(&value, "E002")
             .unwrap();
     assert_eq!(decoded.to_value().unwrap(), value);
     assert!(
-        tcl_lsp_core::diagnostic_subject::DiagnosticSubjectData::from_value(&value, "W001")
+        tcl_ide_diagnostics::diagnostic_subject::DiagnosticSubjectData::from_value(&value, "W001")
             .is_none()
     );
     let mut presentation = diagnostic.clone();
     presentation.message = "different display label".to_owned();
     assert_eq!(
-        tcl_lsp_core::diagnostic_subject::diagnostic_subject_data(&presentation),
+        tcl_ide_diagnostics::diagnostic_subject::diagnostic_subject_data(&presentation),
         Some(value)
     );
 }

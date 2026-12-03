@@ -21,7 +21,7 @@
 //! `tcl_sslictcl::dsl::load_with_diagnostics` is the authoring-grade entry
 //! point to the `.sslictcl` vocabulary: it recovers past a bad declaration
 //! and reports every problem it finds as a [`DslDiagnostic`] carrying a
-//! published `SSLIC1xxx` code and a byte [`Span`] into the document. Those
+//! published `SSLIC1xxx` code and a byte `Span` into the document. Those
 //! are exactly the facts an editor squiggle needs, so this module is a
 //! projection and nothing more — it maps one loader diagnostic to one
 //! [`Finding`], the shape every producer hands the policy step, and lets
@@ -35,13 +35,13 @@
 //! moment the loader reports on it.
 //!
 //! [`DslDiagnostic`]: tcl_sslictcl::dsl::DslDiagnostic
-//! [`Span`]: tcl_lexer::Span
 
 use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::DialectProfile;
 use tcl_sslictcl::dsl::{DslSeverity, load_with_diagnostics};
 
-use crate::diagnostic_policy::Finding;
+use tcl_lsp_core::diagnostic_policy::{Finding, Overlap, OverlapOwner, OverlapScope};
+use tcl_lsp_core::diagnostic_report::{DocumentSource, FindingSource};
 use tcl_model::diagnostic::{Diagnostic, Producer};
 
 /// The authoring surface package the `sslictcl` environment carries.
@@ -59,8 +59,8 @@ const SURFACE_PACKAGE: &str = "sslictcl";
 /// language id, an alias, or the `sslictcl VERSION` content signature, and all
 /// four answer the same authoring surface.
 #[must_use]
-pub fn applies_to(dialect: &DialectProfile) -> bool {
-    crate::document_context_for_profile(dialect)
+fn applies_to(dialect: &DialectProfile) -> bool {
+    tcl_registry::model::static_document_context_for_profile(dialect)
         .authoring_query()
         .carries(SURFACE_PACKAGE)
 }
@@ -117,88 +117,36 @@ pub fn diagnostics(source: &str) -> Vec<Finding> {
 /// This is a **dialect** policy — it names no declaration, and it holds for
 /// every word in the document rather than a list of them. The policy step
 /// reads it as the dialect's overlap entry
-/// ([`crate::diagnostic_policy::dialect_overlaps`]): the loader owns each
+/// ([`tcl_lsp_core::diagnostic_policy::dialect_overlaps`]): the loader owns each
 /// code document-wide, whether or not it emitted a finding of its own.
 pub const SUPERSEDED_ANALYSER_CODES: &[DiagCode] = &[DiagCode::W123];
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// Editor contributions for the declaration authoring surface.
+pub struct SslicTcl;
 
-    const THREE_ERRORS: &str = "sslictcl 1\n\
-                                endpoint /Common/a {\n\
-                                    hostname a.example.test\n\
-                                    hsts {\n\
-                                        enabled maybe\n\
-                                        nonsense 1\n\
-                                    }\n\
-                                    chain missing-chain\n\
-                                }\n";
-
-    fn codes(source: &str) -> Vec<String> {
-        diagnostics(source)
-            .into_iter()
-            .map(|d| d.code.as_str().to_owned())
-            .collect()
-    }
-
-    #[test]
-    fn independent_errors_are_all_reported() {
-        let codes = codes(THREE_ERRORS);
-        for expected in ["SSLIC1007", "SSLIC1009", "SSLIC1011"] {
-            assert!(
-                codes.contains(&expected.to_owned()),
-                "{expected}: {codes:?}"
-            );
+impl FindingSource for SslicTcl {
+    fn findings(&self, document: &DocumentSource<'_>) -> Vec<Finding> {
+        if applies_to(document.dialect) {
+            diagnostics(document.analysis_text)
+        } else {
+            Vec::new()
         }
     }
 
-    #[test]
-    fn every_finding_carries_the_loader_span_and_the_sslictcl_producer() {
-        use crate::diagnostic_policy::{PolicyBuilder, PolicyLayer, Reason, apply};
-        let findings = diagnostics(THREE_ERRORS);
-        assert!(findings.iter().all(|f| f.producer == Producer::SslicTcl));
-        assert!(
-            findings
-                .iter()
-                .all(|f| f.fixes.is_empty() && f.data.is_none())
-        );
-        let span = findings
+    fn overlaps(&self, dialect: &DialectProfile) -> Vec<Overlap> {
+        if !applies_to(dialect) {
+            return Vec::new();
+        }
+        SUPERSEDED_ANALYSER_CODES
             .iter()
-            .find(|f| f.code == DiagCode::Sslic1009)
-            .expect("the out-of-domain value is reported")
-            .span;
-        assert_eq!(
-            &THREE_ERRORS[span.start() as usize..span.end() as usize],
-            "maybe"
-        );
-        // Nothing is filtered here; the policy step does that.
-        let policy = PolicyBuilder::new()
-            .layer(
-                PolicyLayer::Editor,
-                &serde_json::json!({ "diagnostics": { "SSLIC1009": false } }),
-            )
-            .build();
-        let report = apply(findings, &policy);
-        assert_eq!(
-            report.reason_for(DiagCode::Sslic1009, span),
-            Some(Reason::Disabled(PolicyLayer::Editor))
-        );
-        assert!(
-            report
-                .shown()
-                .any(|s| s.finding.code == DiagCode::Sslic1007)
-        );
-    }
-
-    #[test]
-    fn severities_follow_the_loader() {
-        let notice = "sslictcl 1\nunknown-declaration {a b}\n";
-        let lifted = diagnostics(notice);
-        let hint = lifted
-            .iter()
-            .find(|d| d.code.as_str() == "SSLIC1101")
-            .expect("the unknown top-level declaration is a notice");
-        assert_eq!(hint.severity, Severity::Hint);
+            .map(|&superseded| Overlap {
+                owner: OverlapOwner::Producer(Producer::SslicTcl),
+                superseded,
+                scope: OverlapScope::Document,
+            })
+            .collect()
     }
 }
+
+/// Sources registered by hosts that include the ssl::tcl declaration surface.
+pub const FINDING_SOURCES: &[&dyn FindingSource] = &[&SslicTcl];

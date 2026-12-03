@@ -837,8 +837,20 @@ fn the_sslictcl_projection_runs_for_its_dialect_only() {
         dialect: tcl_lsp_core::profile_for_dialect("sslictcl"),
         ..tcl_doc(text)
     };
-    let with = document_report(&sslic, Vec::new(), &PolicyBuilder::new().build());
-    let without = document_report(&tcl_doc(text), Vec::new(), &PolicyBuilder::new().build());
+    let with = document_report_with_sources(
+        &sslic,
+        Vec::new(),
+        &PolicyBuilder::new().build(),
+        None,
+        tcl_ide_sslictcl::FINDING_SOURCES,
+    );
+    let without = document_report_with_sources(
+        &tcl_doc(text),
+        Vec::new(),
+        &PolicyBuilder::new().build(),
+        None,
+        tcl_ide_sslictcl::FINDING_SOURCES,
+    );
     assert!(
         with.iter().any(|(f, _)| f.producer == Producer::SslicTcl),
         "{with:?}"

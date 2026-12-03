@@ -26,7 +26,8 @@ fn unknown_helper_reports_unknown_lookup_without_reconstructing_selection() {
         .iter()
         .find(|diagnostic| diagnostic.private_tcl_namespace().is_some())
         .unwrap();
-    let value = tcl_lsp_core::diagnostic_subject::diagnostic_subject_data(diagnostic).unwrap();
+    let value =
+        tcl_ide_diagnostics::diagnostic_subject::diagnostic_subject_data(diagnostic).unwrap();
     assert_eq!(value["subject"]["kind"], "privateTclNamespace");
     assert_eq!(value["subject"]["selectedSourceDescriptor"], false);
     assert!(
@@ -36,11 +37,11 @@ fn unknown_helper_reports_unknown_lookup_without_reconstructing_selection() {
             .contains(&serde_json::json!("unavailableActualLookup"))
     );
     assert!(
-        tcl_lsp_core::diagnostic_subject::DiagnosticSubjectData::from_value(&value, "W143")
+        tcl_ide_diagnostics::diagnostic_subject::DiagnosticSubjectData::from_value(&value, "W143")
             .is_some()
     );
     assert!(
-        tcl_lsp_core::diagnostic_subject::DiagnosticSubjectData::from_value(&value, "E002")
+        tcl_ide_diagnostics::diagnostic_subject::DiagnosticSubjectData::from_value(&value, "E002")
             .is_none()
     );
 }

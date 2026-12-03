@@ -55,9 +55,8 @@ use tcl_lexer::{LexerConfig, LineIndex};
 use tcl_model::diagnostic::{Diagnostic, Producer};
 use tcl_source_store::source_decode::DecodeReport;
 
-use crate::diagnostic_policy::{Directives, Finding, Policy, Report, apply};
+use crate::diagnostic_policy::{Directives, Finding, Overlap, Policy, Report, apply};
 use crate::source_style::{DEFAULT_LINE_ENDING, encoding_integrity_diagnostics, style_diagnostics};
-use crate::sslictcl_diagnostics;
 
 /// Which source-text producers run for a document.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,7 +83,7 @@ pub struct DocumentSource<'a> {
     /// lifted against.
     pub text: &'a str,
     /// The analysis form (a lone `\r` rewritten to `\n`), the same length as
-    /// `text` — what the `SslicTcl` loader reads.
+    /// `text`. Source contributors read this form.
     pub analysis_text: &'a str,
     /// The byte decoder's report, when the surface has bytes.
     pub decode: Option<&'a DecodeReport>,
@@ -94,9 +93,18 @@ pub struct DocumentSource<'a> {
     pub pass: SourcePass,
 }
 
+/// A host-registered producer of document findings and diagnostic overlap claims.
+pub trait FindingSource: Send + Sync {
+    fn findings(&self, document: &DocumentSource<'_>) -> Vec<Finding>;
+
+    fn overlaps(&self, _dialect: &DialectProfile) -> Vec<Overlap> {
+        Vec::new()
+    }
+}
+
 /// The report for one document: `produced` — the findings the surface's own
 /// producers emitted, in the order it wants them rendered — plus the
-/// source-text and `SslicTcl` producers this crate owns, under `policy`.
+/// source-text producers, under `policy`.
 ///
 /// Every step that hides or relabels a finding happens inside
 /// [`apply`]; nothing here filters.
@@ -118,6 +126,18 @@ pub fn document_report_with_analysis(
     produced: Vec<Finding>,
     policy: &Policy,
     analysis: Option<&AnalysisResult>,
+) -> Report {
+    document_report_with_sources(doc, produced, policy, analysis, &[])
+}
+
+/// Report with document-specific producers registered by the host.
+#[must_use]
+pub fn document_report_with_sources(
+    doc: &DocumentSource<'_>,
+    produced: Vec<Finding>,
+    policy: &Policy,
+    analysis: Option<&AnalysisResult>,
+    sources: &[&dyn FindingSource],
 ) -> Report {
     let mut findings = produced;
     let line_index = LineIndex::new_lsp(doc.text);
@@ -157,9 +177,7 @@ pub fn document_report_with_analysis(
             );
         }
     }
-    if sslictcl_diagnostics::applies_to(doc.dialect) {
-        findings.extend(sslictcl_diagnostics::diagnostics(doc.analysis_text));
-    }
+    findings.extend(sources.iter().flat_map(|source| source.findings(doc)));
     let mut report = apply(findings, policy);
     if let Some(analysis) = analysis {
         report.retain_analysis_context(analysis);

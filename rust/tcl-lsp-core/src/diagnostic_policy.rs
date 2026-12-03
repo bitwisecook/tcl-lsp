@@ -49,6 +49,7 @@ use tcl_core_types::{DiagCode, DiagSection, DiagTag, Severity};
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LineIndex, Span, Utf16Col};
 
+use crate::diagnostic_report::FindingSource;
 use crate::source_style::{StyleDiagnostic, StyleFix, StyleSeverity};
 use tcl_source_store::source_decode::{DecodeReport, should_abstain};
 
@@ -216,10 +217,10 @@ impl Finding {
     #[must_use]
     pub fn structured_data(&self) -> Option<serde_json::Value> {
         if let Some(original) = self.original_analyser_diagnostic() {
-            return crate::diagnostic_subject::diagnostic_subject_data(original);
+            return tcl_ide_diagnostics::diagnostic_subject::diagnostic_subject_data(original);
         }
         let original = self.original_compiler_diagnostic()?;
-        let data = crate::check_payload::CheckPayloadData::from_diagnostic(original);
+        let data = tcl_ide_diagnostics::check_payload::CheckPayloadData::from_diagnostic(original);
         let data =
             match crate::code_actions::ContextDiagnosticData::from_compiler_diagnostic(original) {
                 Some(advice) => data.with_source_advice(advice.to_value()),
@@ -928,24 +929,11 @@ fn base_overlaps() -> Vec<Overlap> {
     }]
 }
 
-/// The overlap table for a document of `dialect`: W110 owns an O120 whose
-/// span holds it everywhere, and in a `.sslictcl` document the loader owns
-/// the analyser codes [`crate::sslictcl_diagnostics::SUPERSEDED_ANALYSER_CODES`]
-/// names, document-wide, whether or not it emitted a finding of its own.
+/// Base overlaps plus the active contributions for this dialect.
 #[must_use]
-pub fn dialect_overlaps(dialect: &DialectProfile) -> Vec<Overlap> {
+pub fn dialect_overlaps(dialect: &DialectProfile, sources: &[&dyn FindingSource]) -> Vec<Overlap> {
     let mut overlaps = base_overlaps();
-    if crate::sslictcl_diagnostics::applies_to(dialect) {
-        overlaps.extend(
-            crate::sslictcl_diagnostics::SUPERSEDED_ANALYSER_CODES
-                .iter()
-                .map(|&superseded| Overlap {
-                    owner: OverlapOwner::Producer(Producer::SslicTcl),
-                    superseded,
-                    scope: OverlapScope::Document,
-                }),
-        );
-    }
+    overlaps.extend(sources.iter().flat_map(|source| source.overlaps(dialect)));
     overlaps
 }
 
@@ -1368,8 +1356,8 @@ impl PolicyBuilder {
 
     /// Resolve the overlap table for the document's dialect.
     #[must_use]
-    pub fn dialect(mut self, dialect: &DialectProfile) -> Self {
-        self.overlaps = dialect_overlaps(dialect);
+    pub fn dialect(mut self, dialect: &DialectProfile, sources: &[&dyn FindingSource]) -> Self {
+        self.overlaps = dialect_overlaps(dialect, sources);
         self
     }
 

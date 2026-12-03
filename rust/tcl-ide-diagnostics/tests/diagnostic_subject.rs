@@ -16,9 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::*;
+use serde_json::Value;
 use tcl_compiler::analyser::Severity;
+use tcl_compiler::analyser::{Diagnostic, DiagnosticSubject};
 use tcl_core_types::DiagCode;
+use tcl_ide_diagnostics::diagnostic_subject::{DiagnosticSubjectData, diagnostic_subject_data};
+use tcl_syntax::naming::NamePolicyProtocol;
 
 fn package(bytes: &[u8]) -> Diagnostic {
     Diagnostic::new(

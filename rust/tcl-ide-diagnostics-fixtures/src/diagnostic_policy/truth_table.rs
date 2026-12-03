@@ -52,7 +52,8 @@ use tcl_lsp_core::diagnostic_policy::{
     Reason, Report,
 };
 use tcl_lsp_core::diagnostic_report::{
-    DocumentSource, SourcePass, StandaloneDocument, document_report, standalone_findings,
+    DocumentSource, SourcePass, StandaloneDocument, document_report_with_sources,
+    standalone_findings,
 };
 use tcl_lsp_core::source_style::DEFAULT_LINE_LENGTH;
 use tcl_model::diagnostic::Producer;
@@ -671,7 +672,7 @@ fn satisfies(expect: Expect, observed: &Observed) -> bool {
 /// The server's producer set, run the way a surface without the database
 /// runs it: the analyser under the policy's production skip, the O111 hints
 /// and the compiler checks ([`standalone_findings`]), then the optimiser's
-/// rewrites; [`document_report`] adds the style pass, the integrity pass and
+/// rewrites; [`document_report_with_sources`] adds the style pass, the integrity pass and
 /// the `SslicTcl` loader, under the three layers (the slot as the editor
 /// layer), the decode report, the dialect's overlaps and the analysis's
 /// directives; the analyser's skip is declared. `diagnostics.exclude` in any
@@ -689,7 +690,7 @@ pub fn core_report(row: &Row) -> (String, Report) {
         .layer(PolicyLayer::Editor, &slot)
         .layer(PolicyLayer::Project, &project)
         .decode(decode.as_ref())
-        .dialect(dialect)
+        .dialect(dialect, tcl_ide_sslictcl::FINDING_SOURCES)
         .excluded([&global, &slot, &project].into_iter().any(carries_exclude));
     let skip = builder.clone().build().production_skip();
     let standalone = standalone_findings(
@@ -725,7 +726,13 @@ pub fn core_report(row: &Row) -> (String, Report) {
             line_length: DEFAULT_LINE_LENGTH,
         },
     };
-    let mut report = document_report(&doc, produced, &policy);
+    let mut report = document_report_with_sources(
+        &doc,
+        produced,
+        &policy,
+        None,
+        tcl_ide_sslictcl::FINDING_SOURCES,
+    );
     report.declare_analyser_skip(&policy);
     (text, report)
 }

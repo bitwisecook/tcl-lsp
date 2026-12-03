@@ -36,6 +36,8 @@ tcl-model = { path = "../tcl-model" }
 tcl-ide-diagnostics-fixtures = { path = "../tcl-ide-diagnostics-fixtures" }
 tcl-ide-f5 = { path = "../tcl-ide-f5" }
 tcl-ide-model = { path = "../tcl-ide-model" }
+tcl-ide-sslictcl = { path = "../tcl-ide-sslictcl" }
+tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-lsp-core = { path = "../tcl-lsp-core" }
 tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
 tcl-catalogue = { path = "../tcl-catalogue" }

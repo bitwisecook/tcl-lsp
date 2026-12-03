@@ -138,8 +138,8 @@ async fn a_disabled_fact_code_is_reported_disabled_but_computed() {
 #[cfg(test)]
 mod check_payload_wire_tests {
     use super::*;
+    use tcl_ide_diagnostics::check_payload::CheckPayloadData;
     use tcl_ide_diagnostics_fixtures::check_payload::family_fixtures;
-    use tcl_lsp_core::check_payload::CheckPayloadData;
 
     /// Implementation contract: every compiler-check family's payload
     /// survives the LSP `Diagnostic.data` field, as JSON text, without the message.

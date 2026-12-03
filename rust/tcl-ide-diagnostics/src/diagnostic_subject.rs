@@ -1434,6 +1434,3 @@ impl DiagnosticSubjectData {
 pub fn diagnostic_subject_data(diagnostic: &Diagnostic) -> Option<Value> {
     DiagnosticSubjectData::from_diagnostic(diagnostic)?.to_value()
 }
-
-#[cfg(test)]
-mod tests;

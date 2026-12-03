@@ -80,7 +80,7 @@ fn optimize_under(args: &Value, inputs: &PolicyInputs) -> ToolResult {
         .builder()
         .requested_profile(requested)
         .default_profile(OptimisationProfile::Full)
-        .dialect(dialect_profile)
+        .dialect(dialect_profile, tcl_ide_sslictcl::FINDING_SOURCES)
         .build();
     let profile = policy.optimiser.profile;
     let registry = registry(&dialect);

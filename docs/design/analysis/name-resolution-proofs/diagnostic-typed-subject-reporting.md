@@ -34,10 +34,10 @@ This reporting/provenance invariant is a Rust implementation contract. No C Tcl,
 
 - [rust/tcl-compiler/src/analyser/diagnostic_subject.rs](../../../../rust/tcl-compiler/src/analyser/diagnostic_subject.rs), `SourceUnresolvedCommandSubject`: Retains the genuine emitting source invocation and original lexical name input independently of presentation.
 - [rust/tcl-compiler/src/analyser/diagnostic_subject.rs](../../../../rust/tcl-compiler/src/analyser/diagnostic_subject.rs), `DiagnosticSubject`: Carries a typed required-package key or original unresolved command subject.
-- [rust/tcl-lsp-core/src/diagnostic_subject.rs](../../../../rust/tcl-lsp-core/src/diagnostic_subject.rs), `DiagnosticSubjectData`: Readonly versioned reporting description; decoding supplies no naming issuer or edit grant.
-- [rust/tcl-lsp-core/src/diagnostic_subject.rs](../../../../rust/tcl-lsp-core/src/diagnostic_subject.rs), `diagnostic_subject_data`: Shared protocol projection preserves the emitting typed subject.
-- [rust/tcl-lsp-core/src/diagnostic_subject.rs](../../../../rust/tcl-lsp-core/src/diagnostic_subject.rs), `tests::package_transport_ignores_message_and_fixes_but_retains_opaque_bytes` (linked): Changing message/fix presentation preserves the serialized counted package bytes; distinct opaque keys remain distinct.
-- [rust/tcl-lsp-core/src/diagnostic_subject.rs](../../../../rust/tcl-lsp-core/src/diagnostic_subject.rs), `tests::absent_malformed_future_or_wrong_code_payload_never_recreates_subject` (linked): Absent, malformed, future-version or wrong-code reporting payloads cannot recreate a typed subject.
+- [rust/tcl-ide-diagnostics/src/diagnostic_subject.rs](../../../../rust/tcl-ide-diagnostics/src/diagnostic_subject.rs), `DiagnosticSubjectData`: Readonly versioned reporting description; decoding supplies no naming issuer or edit grant.
+- [rust/tcl-ide-diagnostics/src/diagnostic_subject.rs](../../../../rust/tcl-ide-diagnostics/src/diagnostic_subject.rs), `diagnostic_subject_data`: Shared protocol projection preserves the emitting typed subject.
+- [rust/tcl-ide-diagnostics/src/diagnostic_subject.rs](../../../../rust/tcl-ide-diagnostics/src/diagnostic_subject.rs), `tests::package_transport_ignores_message_and_fixes_but_retains_opaque_bytes` (linked): Changing message/fix presentation preserves the serialized counted package bytes; distinct opaque keys remain distinct.
+- [rust/tcl-ide-diagnostics/src/diagnostic_subject.rs](../../../../rust/tcl-ide-diagnostics/src/diagnostic_subject.rs), `tests::absent_malformed_future_or_wrong_code_payload_never_recreates_subject` (linked): Absent, malformed, future-version or wrong-code reporting payloads cannot recreate a typed subject.
 - W123 transports original source units/channel and emitting geometry despite a changed diagnostic message. [`unresolved_transport_uses_the_emitting_original_source_owner`](../../../../rust/tcl-lsp-it/tests/core_units/diagnostic_subject.rs#L961)
 
 - [rust/tcl-lsp-core/src/diagnostic_report.rs](../../../../rust/tcl-lsp-core/src/diagnostic_report.rs), `standalone_findings`: Resolve one complete explicit standalone input before the source walk and retain typed unavailable-generation refusal rather than empty-clean findings.
@@ -54,4 +54,4 @@ No assertion outcome is attached to these source bindings; software outcomes ret
 ## Evidence
 
 - [rust/tcl-compiler/src/analyser/diagnostic_subject.rs](../../../../rust/tcl-compiler/src/analyser/diagnostic_subject.rs)
-- [rust/tcl-lsp-core/src/diagnostic_subject.rs](../../../../rust/tcl-lsp-core/src/diagnostic_subject.rs)
+- [rust/tcl-ide-diagnostics/src/diagnostic_subject.rs](../../../../rust/tcl-ide-diagnostics/src/diagnostic_subject.rs)

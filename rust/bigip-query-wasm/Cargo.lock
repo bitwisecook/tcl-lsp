@@ -1533,6 +1533,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-ide-diagnostics"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-registry",
+ "tcl-syntax",
+]
+
+[[package]]
 name = "tcl-ide-model"
 version = "0.1.0"
 dependencies = [
@@ -3260,6 +3274,7 @@ dependencies = [
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-ide-diagnostics",
  "tcl-ide-model",
  "tcl-irules",
  "tcl-lexer",
@@ -3270,7 +3285,6 @@ dependencies = [
  "tcl-registry",
  "tcl-source",
  "tcl-source-store",
- "tcl-sslictcl",
  "tcl-syntax",
  "tcl-values",
 ]

@@ -237,7 +237,10 @@ fn a_producer_not_run_is_one_row_per_reason() {
 fn a_producer_owns_the_document_without_a_finding_of_its_own() {
     crate::install_surfaces();
     let policy = Policy {
-        overlaps: dialect_overlaps(tcl_lsp_core::profile_for_dialect("sslictcl")),
+        overlaps: dialect_overlaps(
+            tcl_lsp_core::profile_for_dialect("sslictcl"),
+            tcl_ide_sslictcl::FINDING_SOURCES,
+        ),
         ..Policy::default()
     };
     let findings = vec![
@@ -617,7 +620,10 @@ fn directives_scan_reads_both_directive_spellings() {
 #[test]
 fn the_overlap_table_follows_the_dialect() {
     crate::install_surfaces();
-    let plain = dialect_overlaps(tcl_lsp_core::profile_for_dialect("tcl9.0"));
+    let plain = dialect_overlaps(
+        tcl_lsp_core::profile_for_dialect("tcl9.0"),
+        tcl_ide_sslictcl::FINDING_SOURCES,
+    );
     assert_eq!(plain, Policy::default().overlaps);
     assert_eq!(
         plain[0],
@@ -627,14 +633,20 @@ fn the_overlap_table_follows_the_dialect() {
             scope: OverlapScope::WithinSpan,
         }
     );
-    let sslic = dialect_overlaps(tcl_lsp_core::profile_for_dialect("sslictcl"));
+    let sslic = dialect_overlaps(
+        tcl_lsp_core::profile_for_dialect("sslictcl"),
+        tcl_ide_sslictcl::FINDING_SOURCES,
+    );
     assert!(sslic.contains(&Overlap {
         owner: OverlapOwner::Producer(Producer::SslicTcl),
         superseded: DiagCode::W123,
         scope: OverlapScope::Document,
     }));
     let built = PolicyBuilder::new()
-        .dialect(tcl_lsp_core::profile_for_dialect("sslictcl"))
+        .dialect(
+            tcl_lsp_core::profile_for_dialect("sslictcl"),
+            tcl_ide_sslictcl::FINDING_SOURCES,
+        )
         .build();
     assert_eq!(built.overlaps, sslic);
 }

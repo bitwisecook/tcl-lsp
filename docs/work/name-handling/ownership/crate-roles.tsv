@@ -321,8 +321,10 @@ tcl-host-c-abi	generic
 tcl-host-native	generic
 tcl-irule-test	generic
 tcl-irules	generic
+tcl-ide-diagnostics	generic
 tcl-ide-f5	generic
 tcl-ide-model	generic
+tcl-ide-sslictcl	generic
 tcl-lsp-core	generic
 tcl-lsp-db	generic
 tcl-lsp-zed	generic

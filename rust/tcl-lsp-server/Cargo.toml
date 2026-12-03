@@ -56,6 +56,7 @@ tcl-bigip-query = { path = "../tcl-bigip-query", default-features = false }
 f5-xc = { path = "../f5-xc" }
 tcl-ide-f5 = { path = "../tcl-ide-f5" }
 tcl-ide-model = { path = "../tcl-ide-model" }
+tcl-ide-sslictcl = { path = "../tcl-ide-sslictcl" }
 tcl-lsp-core = { path = "../tcl-lsp-core" }
 tcl-lsp-db = { path = "../tcl-lsp-db" }
 # Powers the `tcl-lsp.compilerExplorer` workspace command (same pipeline +
@@ -153,6 +154,7 @@ tokio = { version = "1", default-features = false, features = ["sync", "macros",
 # Validated C Tcl release selection and byte-preserving execution for oracle tests.
 tcl-test-support = { path = "../tcl-test-support" }
 temp-env = "0.3"
+tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-ide-diagnostics-fixtures = { path = "../tcl-ide-diagnostics-fixtures" }
 tokio = { version = "1", features = ["io-util", "macros", "rt-multi-thread", "time", "sync", "test-util"] }
 

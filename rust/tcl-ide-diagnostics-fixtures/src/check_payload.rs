@@ -25,7 +25,7 @@ use tcl_registry::types::TclType;
 
 /// One compiler-check diagnostic per payload family, with quoted, spaced,
 /// qualified, control-character and non-ASCII names. Adapter crates use it to
-/// test their wire output against [`tcl_lsp_core::check_payload::CheckPayloadData`].
+/// test their wire output against [`tcl_ide_diagnostics::check_payload::CheckPayloadData`].
 #[must_use]
 pub fn family_fixtures() -> Vec<Diagnostic> {
     use tcl_compiler::compiler_checks::{Severity, TaintDiagnosticSubject};
@@ -193,7 +193,7 @@ fn irules_fixture_payloads() -> Vec<(DiagCode, CheckPayload)> {
 mod tests {
     use super::family_fixtures;
     use tcl_compiler::compiler_checks::{CheckPayload, CheckPayloadKind};
-    use tcl_lsp_core::check_payload::CheckPayloadData;
+    use tcl_ide_diagnostics::check_payload::CheckPayloadData;
 
     /// Implementation contract: every family's payload survives an encode,
     /// a JSON text round trip and a decode, byte for byte.

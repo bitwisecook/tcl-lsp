@@ -133,7 +133,9 @@ impl ContextDiagnosticData {
     /// Select an existing issuer subject; arbitrary JSON cannot construct one.
     #[must_use]
     pub fn from_value(value: &serde_json::Value, code: &str) -> Option<Self> {
-        if let Some(check) = crate::check_payload::CheckPayloadData::from_value(value, code) {
+        if let Some(check) =
+            tcl_ide_diagnostics::check_payload::CheckPayloadData::from_value(value, code)
+        {
             return Self::from_value(check.source_advice()?, code);
         }
         if value.get("kind")?.as_str()? == "spectcl-source-notice" {

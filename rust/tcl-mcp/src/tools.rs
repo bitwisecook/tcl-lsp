@@ -34,7 +34,7 @@ use tcl_lsp_core::diagnostic_policy::{
 };
 use tcl_lsp_core::diagnostic_report::{
     DocumentSource, SourcePass, StandaloneDocument, StandaloneFindings,
-    document_report_with_analysis, standalone_findings,
+    document_report_with_sources, standalone_findings,
 };
 use tcl_lsp_core::source_style::DEFAULT_LINE_LENGTH;
 use tcl_registry::CommandRegistry;
@@ -284,7 +284,7 @@ impl Analysed {
     /// `produced` with the report's own producers under `policy`, the
     /// analyser's skip declared.
     fn report_under(&self, produced: Vec<Finding>, policy: &Policy) -> Report {
-        let mut report = document_report_with_analysis(
+        let mut report = document_report_with_sources(
             &DocumentSource {
                 text: &self.source,
                 analysis_text: &self.analysis_text,
@@ -297,6 +297,7 @@ impl Analysed {
             produced,
             policy,
             Some(&self.findings.analysis),
+            tcl_ide_sslictcl::FINDING_SOURCES,
         );
         report.declare_analyser_skip(policy);
         report
@@ -329,7 +330,11 @@ pub(crate) fn analyse(source: &str, dialect: &str) -> AnalysisResult {
 fn analyse_under(source: &str, dialect: &str, inputs: &PolicyInputs) -> Analysed {
     let registry = registry(dialect);
     let profile = crate::environment::profile_for_dialect(dialect);
-    let skip = inputs.builder().dialect(profile).build().production_skip();
+    let skip = inputs
+        .builder()
+        .dialect(profile, tcl_ide_sslictcl::FINDING_SOURCES)
+        .build()
+        .production_skip();
     let analysis_text = tcl_lexer::normalise_lone_cr(source).into_owned();
     let standalone = standalone_findings(
         &StandaloneDocument {
@@ -345,7 +350,7 @@ fn analyse_under(source: &str, dialect: &str, inputs: &PolicyInputs) -> Analysed
     );
     let policy = inputs
         .builder()
-        .dialect(profile)
+        .dialect(profile, tcl_ide_sslictcl::FINDING_SOURCES)
         .directives(Directives::from_analysis(&standalone.analysis, source))
         .build();
     Analysed {
