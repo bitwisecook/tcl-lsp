@@ -350,7 +350,7 @@ flowchart TD
 | [Command bindings](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-compiler/src/command_binding.rs) | Point-specific targets and retained context |
 | [Retained dialect inputs](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-compiler/src/analyser/input.rs) | Full source configuration and actual availability context |
 | [SSA source reads](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-compiler/src/ssa.rs) | Symbols, versions and exact source-read joins |
-| [SCCP constant domain](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-compiler/src/analyses.rs) | Unknown, constants, bounded alternatives and widening |
+| [SCCP constant domain](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-values/src/lattice.rs) | Unknown, constants, bounded alternatives and widening |
 | [Type shapes](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-compiler/src/types.rs) | Value types and represented element information |
 | [Abstract storage places](https://github.com/bitwisecook/tcl-lsp/blob/work/rust/tcl-registry/src/value_transfer/inputs.rs) | Scalar, array element and whole-array planning targets |
 

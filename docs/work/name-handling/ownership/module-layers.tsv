@@ -70,6 +70,7 @@ ssa	tcl-lowering	7
 state_ssa	tcl-lowering	7
 subst_nocommands	tcl-lowering	7
 var_observability	tcl-lowering	7
+condition_facts	tcl-analysis	8
 dataflow_graph	tcl-analysis	8
 dispatch_proof	tcl-analysis	8
 executable_ir	tcl-analysis	8

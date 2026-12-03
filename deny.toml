@@ -115,6 +115,7 @@ external-default-features = "allow"
 deny = [
     { name = "tcl-source", wrappers = ["bpf-tcl-ir", "tcl-cli", "tcl-codegen", "tcl-codegen-it", "tcl-compiler", "tcl-compiler-it", "tcl-diagram", "tcl-explorer", "tcl-irule-test", "tcl-irules", "tcl-lsp-core", "tcl-lsp-core-it", "tcl-lsp-db-it", "tcl-lsp-server", "tcl-mcp", "tcl-spec-studio", "tcl-spectcl", "tcl-sslictcl", "tcl-values", "tcl-vm-it", "xtask"] },
     { name = "tcl-names", wrappers = ["tcl-codegen", "tcl-codegen-it", "tcl-compiler", "tcl-compiler-it", "tcl-explorer", "tcl-lsp-core", "tcl-lsp-core-it", "tcl-lsp-server", "tcl-spectcl", "tcl-values"] },
+    { name = "tcl-values", wrappers = ["tcl-codegen", "tcl-codegen-it", "tcl-compiler", "tcl-compiler-it", "tcl-explorer", "tcl-irules", "tcl-lsp-core", "tcl-lsp-db-it", "tcl-spectcl-it"] },
     { name = "tcl-bigip-schema", wrappers = ["tcl-bigip", "tcl-bigip-query", "tcl-bigip-query-it", "xtask"] },
     { name = "tcl-lsp-db", wrappers = ["tcl-lsp-db-it", "tcl-lsp-server"] },
     { name = "tcl-lsp-core", wrappers = [

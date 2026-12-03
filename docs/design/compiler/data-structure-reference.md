@@ -14,7 +14,7 @@ Source: `rust/tcl-lexer/src/tokens.rs`,
 `rust/tcl-compiler/src/ir.rs`,
 `rust/tcl-compiler/src/cfg.rs`,
 `rust/tcl-compiler/src/ssa.rs`,
-`rust/tcl-compiler/src/analyses.rs` / `rust/tcl-compiler/src/sccp.rs`,
+`rust/tcl-values/src/lattice.rs`, `rust/tcl-compiler/src/analyses.rs` / `rust/tcl-compiler/src/sccp.rs`,
 `rust/tcl-codegen/src/codegen/mod.rs`, `rust/tcl-bytecode/src/lib.rs`,
 `rust/tcl-compiler/src/compilation_unit.rs`
 

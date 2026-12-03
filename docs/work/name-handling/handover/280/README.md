@@ -51,11 +51,15 @@ The kernel never inspects the evidence. It reads, from a proof, only the dialect
 | Package | What | State |
 |---|---|---|
 | P0 | This survey | done |
-| P1 | Create `rust/tcl-values`; move the lattice, the kernel, the two lexical helpers; evidence as type parameters; `condition_facts` to its own compiler module; rewrite every consumer; delete the `lib.rs` re-exports; tests moved, the internal one rewritten or recorded under 499 | |
-| P2 | Ledgers and gates: crate roles, `deny.toml`, `crate-layer`, module-layers and back-edge ledgers, owner-resolution, retired-api-gate entries for the old paths, registry-axes paths, grammar-bypass and test-cleanup ledgers, contracts and project layout | |
+| P1 | Create `rust/tcl-values`; move the lattice, the kernel, the two lexical helpers; evidence as type parameters; `condition_facts` to its own compiler module; rewrite every consumer; delete the `lib.rs` re-exports; tests moved, the internal one rewritten or recorded under 499 | done (`d016af9b70`) |
+| P2 | Ledgers and gates: crate roles, `deny.toml`, `crate-layer`, module-layers and back-edge ledgers, owner-resolution, retired-api-gate entries for the old paths, registry-axes paths, grammar-bypass and test-cleanup ledgers, contracts and project layout | done |
 | P3 | Close-out: workspace clippy, `make xtask-gates`, the `-it` comparisons (`tcl-compiler-it`, `tcl-codegen-it`, `tcl-vm-it`) against base, the constants conformance rows, design and plan state | |
 
 ## Not in this item
 
 - `AbstractValue` over byte-exact `ExactValue`, `ValueEnv`, `Evaluation<E>` and `evaluate` (design decision 3: after Now 5, with SCCP conformance rows), and binding's `formal_value.rs` / `evaluated_word.rs` as clients of it. They need `AbstractValue`.
 - The release-build latency, VM-benchmark and binary-size measurements.
+
+## Item 499 record
+
+The moved tests, the two rewritten ones (`original_boolean_value_advice_cannot_attest_a_retained_native_truth_stage` through the public analysis and evaluation entry points; `saturating_f64_to_i64_in_range_and_saturates` as `an_integral_double_result_converts_exactly_and_saturates`), the dropped `ExpressionApiResult` assertion, the ordering test kept beside `condition_facts`, and the two deleted field-readback tests in `analyses.rs` are recorded under item 499 in the plan.

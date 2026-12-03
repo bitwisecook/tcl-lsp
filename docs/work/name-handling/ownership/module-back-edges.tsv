@@ -22,7 +22,6 @@ cfg	dynamic_names	6
 cfg	native_compilation_admission	1
 cfg	registry_invocation	2
 cfg_builder	optimiser	8
-cfg_builder	tcl_expr_eval	7
 cfg_builder	value_transfer	1
 command_binding	analyser	18
 command_binding	analyser::types::AnalysisResult	76
@@ -33,12 +32,12 @@ command_binding	optimiser	3
 command_binding	shimmer	1
 command_binding	ssa	17
 command_binding	ssa::source_view	6
-command_binding	tcl_expr_eval	38
 command_binding	value_transfer	1
 command_binding	value_transfer::queries	2
 command_binding	var_escape	2
 compilation_unit	analyser	6
 compiler_checks	irules_checks	13
+condition_facts	value_transfer::queries	1
 const_subst	value_transfer	1
 contents_source	var_resolve	3
 declared_frame_effects	ir	1
@@ -62,10 +61,8 @@ lowering	analyser	2
 lowering	value_transfer	4
 lowering	value_transfer::queries	2
 math_function_binding	optimiser	1
-math_function_binding	tcl_expr_eval	7
 mixed_region_plan	backend_registry	7
 mixed_region_plan	representation_plan	4
-native_numeric	tcl_expr_eval	17
 object_types	analyser	2
 object_types	analyser::types::AnalysisResult	13
 optimiser	analyser	2
@@ -97,7 +94,6 @@ ssa	taint	2
 ssa::uses	lowering_hooks	1
 taint	compiler_checks	1
 taint	irules_checks	2
-tcl_expr_eval	value_transfer::queries	1
 type_infer	compilation_unit	3
 type_infer	ssa::source_view	5
 value_transfer	compilation_unit	1

@@ -953,7 +953,8 @@ tables.
 | `rust/tcl-compiler/src/cfg.rs`, `cfg_builder/` | Control-flow graph construction |
 | `rust/tcl-compiler/src/ssa.rs`, `memory_ssa.rs`, `state_ssa.rs` | SSA form construction |
 | `rust/tcl-compiler/src/sccp.rs`, `type_infer.rs`, `dead_stores.rs` | SCCP, type inference, dead-store detection |
-| `rust/tcl-compiler/src/analyses.rs` | Core analysis fact and lattice types (`LatticeValue`, `DeadStore`, …) |
+| `rust/tcl-values/src/lattice.rs` | The SCCP constant lattice (`LatticeValue`, `ConstValue`) |
+| `rust/tcl-compiler/src/analyses.rs` | Analysis result records (`DeadStore`, `ConstantBranch`, …) |
 | `rust/tcl-compiler/src/compilation_unit.rs` | Pipeline orchestration and caching |
 | `rust/tcl-compiler/src/interprocedural.rs` | Call graph and procedure summaries |
 | `rust/tcl-compiler/src/optimiser/` | Optimisation passes (O100–O130) and the pass manager |
