@@ -24,6 +24,8 @@ use std::process::{Command, ExitCode};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 
+mod roles;
+
 const PROTECTED: &[&str] = &[
     "tcl-compiler",
     "tcl-codegen",
@@ -119,8 +121,55 @@ fn violations(packages: &[Package], policy: &BTreeMap<&str, &BTreeSet<String>>) 
     violations
 }
 
-pub(super) fn run(root: &Path) -> Result<ExitCode> {
-    let config: Config = toml::from_str(&fs::read_to_string(root.join("deny.toml"))?)?;
+/// Every workspace `make rust-deny` audits: one per tracked `Cargo.lock`.
+fn workspaces(root: &Path) -> Result<Vec<String>> {
+    let output = Command::new("git")
+        .current_dir(root)
+        .args([
+            "ls-files",
+            "-z",
+            "--",
+            ":(glob)**/Cargo.lock",
+            ":(exclude)docs/work/name-handling/scratchpad-mirror/**",
+        ])
+        .output()
+        .context("list tracked Cargo.lock files")?;
+    ensure!(output.status.success(), "git ls-files failed");
+    let manifests: Vec<String> = String::from_utf8(output.stdout)?
+        .split('\0')
+        .filter_map(|lock| lock.strip_suffix("Cargo.lock"))
+        .map(|directory| format!("{directory}Cargo.toml"))
+        .collect();
+    ensure!(!manifests.is_empty(), "no tracked Cargo.lock files");
+    Ok(manifests)
+}
+
+fn packages(root: &Path, manifest: &str) -> Result<Vec<Package>> {
+    let output = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
+        .current_dir(root)
+        .args([
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--locked",
+            "--manifest-path",
+            manifest,
+        ])
+        .output()
+        .with_context(|| format!("read Cargo dependency graph for {manifest}"))?;
+    ensure!(
+        output.status.success(),
+        "{manifest}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    Ok(serde_json::from_slice::<Metadata>(&output.stdout)?.packages)
+}
+
+pub(super) fn run(root: &Path, write: bool) -> Result<ExitCode> {
+    let deny_path = root.join("deny.toml");
+    let mut deny = fs::read_to_string(&deny_path)?;
+    let config: Config = toml::from_str(&deny)?;
     let mut policy = BTreeMap::new();
     for ban in &config.bans.deny {
         if PROTECTED.contains(&ban.name.as_str()) {
@@ -141,34 +190,40 @@ pub(super) fn run(root: &Path) -> Result<ExitCode> {
         "deny.toml is missing protected crate layers"
     );
 
-    let mut errors = Vec::new();
-    for manifest in ["Cargo.toml", "runtime/rust/Cargo.toml"] {
-        let output = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
-            .current_dir(root)
-            .args([
-                "metadata",
-                "--no-deps",
-                "--format-version",
-                "1",
-                "--locked",
-                "--manifest-path",
-                manifest,
-            ])
-            .output()
-            .with_context(|| format!("read Cargo dependency graph for {manifest}"))?;
-        ensure!(
-            output.status.success(),
-            "{manifest}: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        let graph: Metadata = serde_json::from_slice(&output.stdout)?;
-        errors.extend(violations(&graph.packages, &policy));
+    let mut graph = Vec::new();
+    for manifest in workspaces(root)? {
+        graph.extend(packages(root, &manifest)?);
     }
+    let mut errors = violations(&graph, &policy);
+
+    let roles_text = fs::read_to_string(root.join(roles::ROLES))?;
+    let known_text = fs::read_to_string(root.join(roles::KNOWN))?;
+    let report = roles::check(
+        &graph,
+        &roles::parse_roles(&roles_text)?,
+        &roles::parse_known(&known_text)?,
+    );
+    errors.extend(report.problems);
+    if write {
+        let rewritten = roles::rewrite(&deny, &report.wrappers)?;
+        if rewritten != deny {
+            fs::write(&deny_path, &rewritten)?;
+            println!("crate-layer: wrote deny.toml's generated block");
+            deny = rewritten;
+        }
+    }
+    errors.extend(roles::stale_block(&deny, &report.wrappers)?);
+
     for error in &errors {
         eprintln!("crate-layer: {error}");
     }
     if errors.is_empty() {
-        println!("crate-layer: OK ({} protected crates)", policy.len());
+        println!(
+            "crate-layer: OK ({} hand-kept and {} generated protected crates, {} crates with roles)",
+            policy.len(),
+            report.wrappers.len(),
+            graph.len()
+        );
         Ok(ExitCode::SUCCESS)
     } else {
         Ok(ExitCode::FAILURE)

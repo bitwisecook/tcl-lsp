@@ -341,8 +341,13 @@ pub(crate) enum Command {
         #[arg(long)]
         report: bool,
     },
-    /// Enforce the workspace layering in deny.toml.
-    CrateLayer,
+    /// Enforce the workspace layering in deny.toml and the crate roles of
+    /// `ownership/crate-roles.tsv`.
+    CrateLayer {
+        /// Regenerate deny.toml's crate-layer block from the crate roles.
+        #[arg(long)]
+        write: bool,
+    },
     /// Report the module-to-crate map's back-edges for the compiler split,
     /// and check upward dev-dependencies and test bodies behind
     /// `test-support`.
@@ -380,7 +385,7 @@ impl Command {
                 &GATES.iter().map(ToString::to_string).collect::<Vec<_>>(),
             )),
             Self::WalkerOwnership { report } => run(Gate::Walker, report),
-            Self::CrateLayer => layering::run(&repo_root()),
+            Self::CrateLayer { write } => layering::run(&repo_root(), write),
             Self::ModuleLayers { write } => module_layers::run(&repo_root(), write),
             Self::MemoType { report } => run(Gate::Memo, report),
             Self::ReleaseTable { report } => run(Gate::Release, report),

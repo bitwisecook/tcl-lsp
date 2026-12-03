@@ -38,9 +38,9 @@ Does not exist. The two surface crates' own tests build a static surface list by
 | Package | What | State |
 |---|---|---|
 | P0 | This survey | done |
-| P1 | Ledgers: `ownership/crate-roles.tsv` (every crate of every tracked `Cargo.lock` workspace, one role) and `ownership/surface-dev-edges.tsv` (header only) | |
-| P2 | The gate: role rules by edge kind, ledger completeness, the known list as a ratchet, `crate-layer --write` generating the `[bans] deny` entries of the core, surface and catalogue crates into a fenced block of `deny.toml`, `PROTECTED` covering them; unit tests per the design's verification list | |
-| P3 | `tcl_registry::testing::install!`, used by the surface crates' own tests in place of their hand-built lists | |
+| P1 | Ledgers: `ownership/crate-roles.tsv` (every crate of every tracked `Cargo.lock` workspace, one role) and `ownership/surface-dev-edges.tsv` (header only) | done: 333 crates in 12 workspaces; 237 surface, 39 generic, 22 test, 20 entry, 11 foundation, one each of core, data, schema and catalogue |
+| P2 | The gate: role rules by edge kind, ledger completeness, the known list as a ratchet, `crate-layer --write` generating the `[bans] deny` entries of the core, surface and catalogue crates into a fenced block of `deny.toml`, `PROTECTED` covering them; unit tests per the design's verification list | done: 12 tests; the gate passes on the tree, and fails on a trial `tcl-lib-irules` edge in `tcl-compiler`, as does `cargo deny check bans` |
+| P3 | `tcl_registry::testing::install!`, used by the surface crates' own tests in place of their hand-built lists | done |
 | P4 | Close-out: workspace clippy, `make xtask-gates`, `-it` failure sets of any crate whose dependencies changed, design and plan state | |
 
 ## Risks

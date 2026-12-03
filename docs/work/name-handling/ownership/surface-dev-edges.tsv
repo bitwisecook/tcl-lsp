@@ -1,0 +1,8 @@
+# Dev-dependency edges from a generic crate to tcl-catalogue that
+# `cargo xtask crate-layer` accepts (plan item 265;
+# docs/design/registry/registry-split/04-dependency-hygiene.md, rule 4).
+# The list may only shrink: an unlisted edge fails the gate, and so does a
+# row whose edge is gone. Owner decision, 3 December 2026: no generic crate
+# keeps an edge of any kind on tcl-catalogue, so the list is empty, and a
+# split crate inherits no row.
+# crate	surface	reason
