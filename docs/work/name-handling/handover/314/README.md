@@ -1,0 +1,37 @@
+# 314 · Workspace crate ranks
+
+## Survey
+
+`rust/xtask/src/semantic_ownership/layering.rs` already scans the root
+workspace and workspaces with tracked lockfiles using Cargo metadata. Its
+registry-role rules and generated deny section came from item 265. Other
+protected crates still use hand-maintained wrappers. The module-layer
+gate also reads those wrappers for its dev-edge check.
+
+The target rank order is in the [workspace overview](../../../../design/workspace/overview.md#the-gate).
+The ledger must cover the actual packages, including the runtime and
+excluded hosts. Item 288 changes the graph before the initial violations
+are recorded.
+
+## Work packages
+
+1. Record each package's layer, rank and role. Keep the named sibling groups
+   distinct. Include `tcl-source-store` and the formatter/loader test host.
+2. Check direct normal, build and dev edges, missing rows, binary
+   dependencies, generic-to-surface dependencies, the feature cone's
+   domain dependencies, and features that are enabled only for tests.
+   Preserve the existing registry-role and surface-cone checks. Check
+   Salsa ownership with the source token rule in the design.
+3. Record each current violation with its owning item. Reject new and stale
+   rows so the list can only shrink. The deleted SpecTcl edge has no row.
+4. Generate the representable deny rules with
+   `cargo xtask crate-layer --write` and verify a repeat write is a no-op.
+   Check the module-layer wrapper reader and keep dependency-kind and
+   feature checks in xtask.
+5. Verify the ledger on the integrated item 288 tree. Exercise an upward
+   dev edge, an equal-rank edge, a missing crate row and a stale exception.
+   Run the workspace gates and check host lockfiles.
+
+## Verification
+
+Pending at base `2e1941cd5480`. This handover precedes the gate changes.
