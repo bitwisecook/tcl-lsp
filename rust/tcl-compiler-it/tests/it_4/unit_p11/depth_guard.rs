@@ -63,7 +63,7 @@ fn proved_structured_bodies_fit_the_shared_stack_budget() {
             // structured body, not only return a shallow opaque barrier.
             let mut script = &module.top_level;
             let mut count = 0;
-            while let Some(tcl_compiler::ir::Statement::Foreach { body, .. }) =
+            while let Some(tcl_compiler::command_binding::ir::Statement::Foreach { body, .. }) =
                 script.statements.first()
             {
                 count += 1;
@@ -331,7 +331,7 @@ fn the_source_walk_cap_fits_its_stack_budget() {
 fn lower_on_budget_thread<T: Send + 'static>(
     stack: u32,
     source: String,
-    inspect: impl FnOnce(&tcl_compiler::ir::Module) -> T + Send + 'static,
+    inspect: impl FnOnce(&tcl_compiler::command_binding::ir::Module) -> T + Send + 'static,
 ) -> T {
     std::thread::Builder::new()
         .stack_size(usize::try_from(stack).expect("stack budget fits usize"))
@@ -371,7 +371,8 @@ fn cap_deep_structured_if_ir_clones_and_compares_within_the_budget() {
     let (depth, equal) = lower_on_budget_thread(MIN_SOURCE_WALK_STACK, source, |module| {
         let mut depth = 0;
         let mut script = &module.top_level;
-        while let Some(tcl_compiler::ir::Statement::If { clauses, .. }) = script.statements.first()
+        while let Some(tcl_compiler::command_binding::ir::Statement::If { clauses, .. }) =
+            script.statements.first()
         {
             depth += 1;
             script = &clauses[0].body;
@@ -437,13 +438,13 @@ fn unrelated_command_observer_keeps_structured_bodies_within_stack_budget() {
             );
             let mut script = &module.top_level;
             let mut count = 0;
-            if let Some(tcl_compiler::ir::Statement::Foreach { body, .. }) =
+            if let Some(tcl_compiler::command_binding::ir::Statement::Foreach { body, .. }) =
                 script.statements.last()
             {
                 count += 1;
                 script = body;
             }
-            while let Some(tcl_compiler::ir::Statement::Foreach { body, .. }) =
+            while let Some(tcl_compiler::command_binding::ir::Statement::Foreach { body, .. }) =
                 script.statements.first()
             {
                 count += 1;

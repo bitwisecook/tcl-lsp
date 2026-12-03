@@ -16,6 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use tcl_compiler::command_binding::compiler_inventory::SourceRuntimeReachability;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::command_binding::*;
 use tcl_model::input::ResolvedAnalysisInput;
 //
@@ -85,7 +86,7 @@ fn logical_original_statement(
     input: &ResolvedAnalysisInput,
     source: &str,
     offset: u32,
-) -> tcl_compiler::ir::CommandTokens {
+) -> tcl_compiler::command_binding::ir::CommandTokens {
     let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
         input.borrowed_context_registry().commands().facts(),
         input.lexer_config(),
@@ -96,7 +97,7 @@ fn logical_original_statement(
     assert_eq!(module.source_metadata_input.as_ref(), Some(input));
     assert_eq!(module.lexer_config, input.lexer_config());
     let mut found = Vec::new();
-    let mut collect = |statement: &tcl_compiler::ir::Statement| {
+    let mut collect = |statement: &tcl_compiler::command_binding::ir::Statement| {
         if statement.span().start() == offset {
             found.push(
                 statement
@@ -106,9 +107,9 @@ fn logical_original_statement(
             );
         }
     };
-    tcl_compiler::ir::for_each_statement(&module.top_level, &mut collect);
+    tcl_compiler::command_binding::ir::for_each_statement(&module.top_level, &mut collect);
     for procedure in module.procedures.values() {
-        tcl_compiler::ir::for_each_statement(&procedure.body, &mut collect);
+        tcl_compiler::command_binding::ir::for_each_statement(&procedure.body, &mut collect);
     }
     assert_eq!(found.len(), 1);
     found.pop().unwrap()
@@ -155,8 +156,7 @@ fn original_logical_root_and_nested_dispatch_keep_conditional_targets_and_origin
         let tokens = nested.then(|| logical_original_statement(&input, source, offset));
         let binding = tokens.as_ref().map_or(&original, |tokens| {
             tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .expect("original declaration binding")
         });
         assert!(binding.execution_is_unknown());

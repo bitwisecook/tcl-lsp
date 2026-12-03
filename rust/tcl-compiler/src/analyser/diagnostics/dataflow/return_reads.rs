@@ -109,14 +109,15 @@ impl Analyser {
         let mut reported: FxHashSet<String> = ctx.already_reported.iter().cloned().collect();
         // Deterministic block order for stable diagnostics (by BlockId =
         // creation order; the analyser re-sorts diagnostics by span/code).
-        let mut block_ids: Vec<crate::cfg::BlockId> = considered.iter().copied().collect();
+        let mut block_ids: Vec<crate::command_binding::cfg::BlockId> =
+            considered.iter().copied().collect();
         block_ids.sort_unstable();
 
         for bn in block_ids {
             let Some(cfg_block) = fu.cfg.blocks.get(&bn) else {
                 continue;
             };
-            let Some(crate::cfg::Terminator::Return {
+            let Some(crate::command_binding::cfg::Terminator::Return {
                 value,
                 expr,
                 braced,
@@ -128,7 +129,7 @@ impl Analyser {
             let Some(span) = cfg_block
                 .terminator
                 .as_ref()
-                .and_then(crate::cfg::Terminator::span)
+                .and_then(crate::command_binding::cfg::Terminator::span)
                 .map(|s| fu.abs_span(s))
             else {
                 continue;
@@ -203,7 +204,7 @@ impl Analyser {
         fu: &crate::compilation_unit::FunctionUnit,
         name: &str,
         ver: crate::ssa::Version,
-        bn: crate::cfg::BlockId,
+        bn: crate::command_binding::cfg::BlockId,
         phi_idx: &PhiUndefIndex<'_>,
         ctx: &ReturnUndefCtx<'_>,
         memo: &mut PhiUndefMemo,

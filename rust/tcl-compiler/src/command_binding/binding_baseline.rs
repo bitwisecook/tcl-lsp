@@ -120,7 +120,7 @@ impl BindingBaseline {
             source_point_entry: None,
             metadata_context:
                 crate::registry_invocation::OwnedInvocationMetadataContext::Standalone,
-            declared: Arc::new(crate::ir::DeclaredFrameEffects::default()),
+            declared: Arc::new(crate::command_binding::ir::DeclaredFrameEffects::default()),
             logical_source_input: None,
             source_read_config: crate::var_resolve::SourceReadConfiguration::Standalone,
             vendor_source_input: None,

@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p10-parent-use
-use tcl_compiler::Script;
+use tcl_compiler::command_binding::ir::Script;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_compiler::lowering::lower_to_ir;

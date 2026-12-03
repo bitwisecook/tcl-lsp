@@ -29,8 +29,8 @@ use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult, Diagnostic};
+use tcl_compiler::command_binding::ir::{Module, SourceIrulesEventBody};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::ir::{Module, SourceIrulesEventBody};
 use tcl_compiler::registry_invocation::source_structure::{
     OriginalRegistryWords, source_registry_words,
 };

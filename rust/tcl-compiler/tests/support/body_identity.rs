@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::ir::ProcedureId;
+use tcl_compiler::command_binding::ir::ProcedureId;
 
 #[path = "body_identity_lookup.rs"]
 mod lookup;

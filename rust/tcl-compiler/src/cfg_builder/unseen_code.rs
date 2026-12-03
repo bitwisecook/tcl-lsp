@@ -20,7 +20,7 @@
 
 use super::{CODE_RUNNING_TRAITS, CfgBuilder, statement_has_literal_head};
 use crate::command_binding::ModuleCommandBindings;
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
 use tcl_lexer::Span;
 use tcl_registry::Traits;
 

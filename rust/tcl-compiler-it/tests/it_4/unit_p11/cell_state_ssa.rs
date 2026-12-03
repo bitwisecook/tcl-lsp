@@ -19,11 +19,11 @@
 //! Moved from `tcl-compiler/src/cell_state_ssa.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::Statement;
 use tcl_compiler::cell_state_ssa::*;
-use tcl_compiler::cfg::Block;
-use tcl_compiler::cfg::Function;
-use tcl_compiler::cfg::Terminator;
+use tcl_compiler::command_binding::cfg::Block;
+use tcl_compiler::command_binding::cfg::Function;
+use tcl_compiler::command_binding::cfg::Terminator;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::state_ssa::CfgStatePosition;
 use tcl_compiler::state_ssa::StateClobber;
 use tcl_compiler::state_ssa::StateOp;
@@ -409,7 +409,9 @@ fn opaque_native_invocation_reads_then_clobbers_untracked_cells() {
         entry,
         Block {
             name: "entry".into(),
-            statements: vec![tcl_compiler::ir::native_call_for_test(b"opaque \xff")],
+            statements: vec![tcl_compiler::command_binding::ir::native_call_for_test(
+                b"opaque \xff",
+            )],
             terminator: None,
         },
     );

@@ -24,6 +24,7 @@ use super::dead_stores::{
 use super::find_case_mismatch;
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use rustc_hash::FxHashMap;
 use std::collections::HashSet;
 use tcl_core_types::DiagCode;
@@ -42,13 +43,13 @@ struct OriginalDispatchPeer {
 }
 
 fn original_dispatch_site(
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     site: &super::super::super::state::VarCommandSite,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let mut retained = false;
     for (script, _) in module.executable_script_roots() {
-        crate::ir::for_each_statement(script, &mut |statement| {
+        crate::command_binding::ir::for_each_statement(script, &mut |statement| {
             let Some(tokens) = statement.tokens() else {
                 return;
             };
@@ -76,7 +77,7 @@ fn original_dispatch_site(
             {
                 return;
             }
-            retained |= tokens.source_binding.as_ref().is_some_and(|binding| {
+            retained |= tokens.source_binding().is_some_and(|binding| {
                 binding
                     .original_argument_metadata_for_module(tokens, module, registry)
                     .is_some()
@@ -105,7 +106,8 @@ fn unused_variable_definition_span(
     // is no `_` placeholder — so flagging it would punish the idiom.
     if matches!(
         stmt,
-        crate::ir::Statement::Call { .. } | crate::ir::Statement::Barrier { .. }
+        crate::command_binding::ir::Statement::Call { .. }
+            | crate::command_binding::ir::Statement::Barrier { .. }
     ) {
         return None;
     }
@@ -304,8 +306,8 @@ impl Analyser {
     fn param_name_sources_for(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        ir_proc: &crate::ir::Procedure,
-        module: Option<&crate::ir::Module>,
+        ir_proc: &crate::command_binding::ir::Procedure,
+        module: Option<&crate::command_binding::ir::Module>,
     ) -> Vec<crate::signature_scan::formal_parameters::OriginalSourceFormalName> {
         let select = || {
             crate::source_graph::current_analysis(&self.source, &self.result)?;
@@ -346,8 +348,8 @@ impl Analyser {
     fn param_reference_candidates_for(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        procedure: &crate::ir::Procedure,
-        module: Option<&crate::ir::Module>,
+        procedure: &crate::command_binding::ir::Procedure,
+        module: Option<&crate::command_binding::ir::Module>,
     ) -> Option<std::collections::BTreeSet<String>> {
         crate::source_graph::current_analysis(&self.source, &self.result)?;
         if fu.source_metadata_input() != self.result.resolved_input.as_ref() {
@@ -406,8 +408,8 @@ impl Analyser {
     pub(in super::super) fn emit_unused_param_diagnostics(
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
-        ir_proc: &crate::ir::Procedure,
-        module: Option<&crate::ir::Module>,
+        ir_proc: &crate::command_binding::ir::Procedure,
+        module: Option<&crate::command_binding::ir::Module>,
     ) {
         // Empty-body procs (``proc foo {a b} {}``) are signature
         // placeholders — stubs declaring an API whose implementation
@@ -504,8 +506,8 @@ impl Analyser {
 
     fn original_dispatch_peers(
         &self,
-        module: &crate::ir::Module,
-    ) -> FxHashMap<crate::ir::ProcedureId, OriginalDispatchPeer> {
+        module: &crate::command_binding::ir::Module,
+    ) -> FxHashMap<crate::command_binding::ir::ProcedureId, OriginalDispatchPeer> {
         let mut peers = FxHashMap::default();
         if crate::source_graph::current_analysis(&self.source, &self.result).is_none() {
             return peers;
@@ -554,8 +556,8 @@ impl Analyser {
     /// with an authentic, arity-compatible dispatcher in the same source scope.
     fn dispatch_protocol_signatures(
         &self,
-        module: &crate::ir::Module,
-        peers: &FxHashMap<crate::ir::ProcedureId, OriginalDispatchPeer>,
+        module: &crate::command_binding::ir::Module,
+        peers: &FxHashMap<crate::command_binding::ir::ProcedureId, OriginalDispatchPeer>,
     ) -> HashSet<OriginalDispatchProtocol> {
         let Some(registry) = self.result.resolved_registry() else {
             return HashSet::new();
@@ -596,7 +598,7 @@ impl Analyser {
     fn original_dispatch_namespace<'a>(
         &'a self,
         site: &super::super::super::state::VarCommandSite,
-        peers: &'a FxHashMap<crate::ir::ProcedureId, OriginalDispatchPeer>,
+        peers: &'a FxHashMap<crate::command_binding::ir::ProcedureId, OriginalDispatchPeer>,
     ) -> Option<&'a tcl_names::namespace::SignatureNamespaceScope> {
         let mut containing = peers
             .values()

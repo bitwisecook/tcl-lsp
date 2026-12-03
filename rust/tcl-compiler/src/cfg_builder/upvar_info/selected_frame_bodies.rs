@@ -23,8 +23,9 @@ use super::body_walk::walk_script;
 use super::frame_commands::{upframe_body_is_braced, widen_beyond_caller};
 use super::logical_frame_invocations::record_logical_frame_statement;
 use super::{UpvarBindings, UpvarInfo};
+use crate::command_binding::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::command_binding::{ResolvedBindingInvocation, ResolvedFrameBody};
-use crate::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
 use std::collections::BTreeSet;
 use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::FrameLevel;
@@ -292,8 +293,7 @@ fn compose_selected_statement_aliases(
     if bindings.input.has_logical_source_name_context() {
         if let Some((_, aliases)) = tokens.and_then(|tokens| {
             let metadata = tokens
-                .source_binding
-                .as_ref()?
+                .source_binding()?
                 .original_invocation_metadata_for_module(tokens, bindings.module, registry)?;
             crate::registry_invocation::original_logical_variable_footprint_with_metadata_context(
                 registry, metadata, tokens,

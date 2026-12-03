@@ -18,7 +18,8 @@
 
 //! Original argv source geometry, separate from physical invocation reads.
 
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::{InvocationMetadataContext, OwnedInvocationMetadataContext};
 use crate::word_subst::LiftedCall;
 use tcl_registry::facts::FactView;
@@ -76,8 +77,7 @@ pub(crate) fn argument_calls(
     match input {
         ArgumentReadInput::Standalone => {
             let config = tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(|binding| binding.original_argument_lexer_config(tokens))
                 .unwrap_or_else(|| super::invocation_read_grammar(tokens, registry));
             crate::word_subst::checked_argument_lifted_calls(tokens, config)

@@ -107,7 +107,7 @@ impl InvocationResultBasis {
     fn matches(
         &self,
         binding: &SourceInvocationBinding,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> bool {
         let original = &self.binding;
         tokens.synthetic.is_none()
@@ -172,7 +172,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn scoped_procedure_evaluation(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<SourceScopedProcedureEvaluation<'_>> {
         let target = self.scoped_unobserved_target(tokens)?;
         if target.registry_backed
@@ -202,7 +202,7 @@ impl SourceInvocationBinding {
 
     pub(super) fn scoped_unobserved_target(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<&SourceCommandTarget> {
         if self.runtime_reachability != super::SourceRuntimeReachability::Conditional {
             return None;
@@ -243,7 +243,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn original_normal_result(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<&SourceNormalResult> {
         if self.runtime_reachability == super::SourceRuntimeReachability::Conditional {
             return None;
@@ -268,7 +268,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn original_invocation_completes_normally(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> bool {
         if self.runtime_reachability == super::SourceRuntimeReachability::Conditional {
             return false;

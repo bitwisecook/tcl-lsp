@@ -19,6 +19,8 @@
 //! Source correspondence for analysis data without an execution licence.
 
 use super::{Arc, BodyProofScope, ModuleCommandBindings, Script, SourceInvocationBinding};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::registry_invocation::{OwnedInvocationMetadataContext, RegistryInvocationShape};
 use tcl_names::origin::SourceOriginId;
 use tcl_registry::facts::FactView;
@@ -90,8 +92,8 @@ enum ReadonlySourceBodyKind {
 
 #[derive(Clone, Copy)]
 struct ReadonlySourceBody<'a> {
-    module: &'a crate::ir::Module,
-    id: crate::ir::ProcedureId,
+    module: &'a crate::command_binding::ir::Module,
+    id: crate::command_binding::ir::ProcedureId,
     kind: ReadonlySourceBodyKind,
 }
 
@@ -116,11 +118,8 @@ impl AnalyticalBodyCorrespondence {
         target.relocation.inverse()?;
         let mut original = self.original_body.clone();
         let mut target_body = target.original_body.clone();
-        crate::lattice_rebase::rebase_script(&mut original, i64::from(self.original_body_offset));
-        crate::lattice_rebase::rebase_script(
-            &mut target_body,
-            i64::from(target.original_body_offset),
-        );
+        tcl_ir::rebase::rebase_script(&mut original, i64::from(self.original_body_offset));
+        tcl_ir::rebase::rebase_script(&mut target_body, i64::from(target.original_body_offset));
         Some((
             original,
             target_body,
@@ -214,7 +213,7 @@ impl ModuleCommandBindings {
             Arc::new(SourceOriginId::authored(&Arc::from(scope.source))),
             Arc::clone(&origin),
         );
-        crate::ir::for_each_script_mut(&mut projection, &mut |script| {
+        crate::command_binding::ir::for_each_script_mut(&mut projection, &mut |script| {
             valid &=
                 super::body_template::normalize_script_source(script, scope, &origin).is_some();
             for site in script.command_binding_sites.iter_mut() {
@@ -249,12 +248,15 @@ impl ModuleCommandBindings {
         &self,
         body: &Script,
         scope: BodyProofScope<'_>,
-        module: &crate::ir::Module,
-        id: crate::ir::ProcedureId,
+        module: &crate::command_binding::ir::Module,
+        id: crate::command_binding::ir::ProcedureId,
         registry: FactView<'_>,
     ) -> Option<AnalyticalBodyCorrespondence> {
         let input = module.source_metadata_input.as_ref()?;
-        let card = module.original_native_declaration_body_units.get(&id)?;
+        let card = module
+            .facts
+            .original_native_declaration_body_units
+            .get(&id)?;
         let procedure = module.body_units.get(&id)?;
         let request = scope.metadata.retain();
         let OwnedInvocationMetadataContext::SuppliedSource(request) = request else {
@@ -274,12 +276,12 @@ impl ModuleCommandBindings {
             || self.baseline.registry_snapshot.as_ref() != Some(&registry.snapshot().semantic_key())
             || scope.config.nested().normalized() != request.lexer_config().nested().normalized()
             || body.executed_source.is_some()
-            || body.native_compilation_admission.is_some()
+            || body.facts.native_compilation_admission.is_some()
         {
             return None;
         }
         let mut current = procedure.body.clone();
-        crate::lattice_rebase::rebase_script(&mut current, -i64::from(scope.original_body_offset));
+        tcl_ir::rebase::rebase_script(&mut current, -i64::from(scope.original_body_offset));
         if &current != body {
             return None;
         }
@@ -294,7 +296,7 @@ impl ModuleCommandBindings {
             registry,
             CorrespondencePurpose::NativeSource {
                 input: input.clone(),
-                entry: module.source_entry.clone(),
+                entry: module.source_entry().clone(),
             },
         )
     }
@@ -303,20 +305,23 @@ impl ModuleCommandBindings {
         &self,
         body: &Script,
         scope: BodyProofScope<'_>,
-        module: &crate::ir::Module,
-        id: crate::ir::ProcedureId,
+        module: &crate::command_binding::ir::Module,
+        id: crate::command_binding::ir::ProcedureId,
         registry: FactView<'_>,
     ) -> Option<AnalyticalBodyCorrespondence> {
-        let card = module.original_authored_declaration_body_units.get(&id)?;
+        let card = module
+            .facts
+            .original_authored_declaration_body_units
+            .get(&id)?;
         let procedure = module.body_units.get(&id)?;
-        let retained = module.retained_source_bindings.as_ref()?;
+        let retained = module.facts.retained_source_bindings.as_ref()?;
         retained.positioned_for_module(module, registry)?;
         if !module.procedure_ids.owns(id)
             || !card.matches_procedure(module, procedure)
             || !retained.matches_original_procedure_summary(id, procedure)
             || !self.baseline.metadata_context.is_standalone()
             || !scope.metadata.retain().is_standalone()
-            || !module.source_entry.metadata_context.is_standalone()
+            || !module.source_entry().metadata_context.is_standalone()
             || module.source_metadata_input.is_some()
             || self.baseline.native_entry.is_some()
             || self.baseline.logical_source_input.is_some()
@@ -331,12 +336,12 @@ impl ModuleCommandBindings {
             || scope.executable_body_offset != procedure.body_offset
             || scope.config != module.native_lexer_config().nested().normalized()
             || body.executed_source.is_some()
-            || body.native_compilation_admission.is_some()
+            || body.facts.native_compilation_admission.is_some()
         {
             return None;
         }
         let mut current = procedure.body.clone();
-        crate::lattice_rebase::rebase_script(&mut current, -i64::from(scope.original_body_offset));
+        tcl_ir::rebase::rebase_script(&mut current, -i64::from(scope.original_body_offset));
         if &current != body {
             return None;
         }
@@ -350,7 +355,7 @@ impl ModuleCommandBindings {
             },
             registry,
             CorrespondencePurpose::AuthoredSource {
-                entry: module.source_entry.clone(),
+                entry: module.source_entry().clone(),
                 config: scope.config,
             },
         )
@@ -392,9 +397,9 @@ impl ModuleCommandBindings {
             Arc::new(SourceOriginId::authored(&Arc::from(scope.source))),
             Arc::clone(&origin),
         );
-        crate::ir::for_each_script_mut(&mut projection, &mut |script| {
-            valid &=
-                script.executed_source.is_none() && script.native_compilation_admission.is_none();
+        crate::command_binding::ir::for_each_script_mut(&mut projection, &mut |script| {
+            valid &= script.executed_source.is_none()
+                && script.facts.native_compilation_admission.is_none();
             for site in script.command_binding_sites.iter_mut() {
                 site.variable_frame = site
                     .variable_frame
@@ -438,7 +443,7 @@ impl ModuleCommandBindings {
 }
 
 fn collect_registry_dependencies(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     scope: BodyProofScope<'_>,
     bindings: &ModuleCommandBindings,
     registry: FactView<'_>,
@@ -446,10 +451,7 @@ fn collect_registry_dependencies(
     relocation: &mut crate::var_resolve::VariableProofRelocation,
 ) -> Option<()> {
     let mut original = tokens.clone();
-    crate::lattice_rebase::rebase_command_tokens(
-        &mut original,
-        i64::from(scope.original_body_offset),
-    );
+    tcl_ir::rebase::rebase_command_tokens(&mut original, i64::from(scope.original_body_offset));
     let mut calls = vec![original.clone()];
     let children = crate::word_subst::checked_original_lifted_calls_with_metadata_context(
         &original,
@@ -464,9 +466,9 @@ fn collect_registry_dependencies(
     for child in children {
         calls.push(child.tokens?);
     }
-    for (_, proof) in original.nested_bindings.iter() {
+    for (_, proof) in original.nested_bindings() {
         let (_, mut recorded) = proof.original_recorded_command()?;
-        recorded.source_binding = Some(proof.clone());
+        recorded.facts.source_binding = Some(proof.clone());
         calls.push(recorded);
     }
     for call in calls {
@@ -496,10 +498,10 @@ fn collect_analytical_projection_dependencies(
     relocation: &mut crate::var_resolve::VariableProofRelocation,
 ) -> bool {
     let mut valid = true;
-    crate::ir::for_each_script_mut(projection, &mut |script| {
-        valid &= script.implicit_math_invocations.is_empty()
-            && script.expression_preparations.is_empty()
-            && script.native_compilation_failure.is_none();
+    crate::command_binding::ir::for_each_script_mut(projection, &mut |script| {
+        valid &= script.facts.implicit_math_invocations.is_empty()
+            && script.facts.expression_preparations.is_empty()
+            && script.facts.native_compilation_failure.is_none();
         for statement in &script.statements {
             let tokens = statement.tokens().or_else(|| {
                 script
@@ -555,10 +557,10 @@ fn collect_readonly_projection_dependencies(
     relocation: &mut crate::var_resolve::VariableProofRelocation,
 ) -> bool {
     let mut valid = true;
-    crate::ir::for_each_script_mut(projection, &mut |script| {
-        valid &= script.implicit_math_invocations.is_empty()
-            && script.expression_preparations.is_empty()
-            && script.native_compilation_failure.is_none();
+    crate::command_binding::ir::for_each_script_mut(projection, &mut |script| {
+        valid &= script.facts.implicit_math_invocations.is_empty()
+            && script.facts.expression_preparations.is_empty()
+            && script.facts.native_compilation_failure.is_none();
         for statement in &script.statements {
             let tokens = statement.tokens().or_else(|| {
                 script
@@ -622,12 +624,12 @@ fn supported_dependency_world_domain(domain: WorldStateDomain) -> bool {
 }
 
 fn original_registry_dependency(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     scope: BodyProofScope<'_>,
     bindings: &ModuleCommandBindings,
     registry: FactView<'_>,
 ) -> Option<OriginalRegistryDependency> {
-    let proof = tokens.source_binding.as_ref()?;
+    let proof = tokens.source_binding()?;
     let site = proof.invocation_site()?;
     let end =
         u64::from(scope.executable_body_offset) + u64::try_from(scope.body_source.len()).ok()?;
@@ -638,7 +640,7 @@ fn original_registry_dependency(
         return None;
     }
     if !analysis_carriers_supported(proof)
-        || tokens.evaluated_body.is_some()
+        || tokens.facts.evaluated_body.is_some()
         || tokens.synthetic.is_some()
     {
         return None;
@@ -698,7 +700,7 @@ fn original_registry_dependency(
         })?;
         let mut effective = tokens.clone();
         effective.word_exprs.clone_from(&shape.effective.words);
-        crate::lattice_rebase::rebase_command_tokens(
+        tcl_ir::rebase::rebase_command_tokens(
             &mut effective,
             -i64::from(scope.original_body_offset),
         );
@@ -738,14 +740,14 @@ fn analysis_carriers_supported(proof: &SourceInvocationBinding) -> bool {
 }
 
 fn normalize_analysis_tokens(
-    tokens: &mut crate::ir::CommandTokens,
+    tokens: &mut crate::command_binding::ir::CommandTokens,
     scope: BodyProofScope<'_>,
     origin: &Arc<SourceOriginId>,
     relocation: &crate::var_resolve::VariableProofRelocation,
 ) {
     super::body_template::normalize_native_tokens(tokens, scope, origin, relocation);
-    for proof in tokens.source_binding.iter_mut().chain(
-        std::sync::Arc::make_mut(&mut tokens.nested_bindings)
+    for proof in tokens.facts.source_binding.iter_mut().chain(
+        std::sync::Arc::make_mut(&mut tokens.facts.nested_bindings)
             .iter_mut()
             .map(|(_, proof)| proof),
     ) {
@@ -761,7 +763,7 @@ fn normalize_analysis_tokens(
 }
 
 fn normalize_readonly_source_tokens(
-    tokens: &mut crate::ir::CommandTokens,
+    tokens: &mut crate::command_binding::ir::CommandTokens,
     scope: BodyProofScope<'_>,
     origin: &Arc<SourceOriginId>,
     relocation: &crate::var_resolve::VariableProofRelocation,
@@ -769,8 +771,8 @@ fn normalize_readonly_source_tokens(
 ) {
     normalize_analysis_tokens(tokens, scope, origin, relocation);
     if matches!(kind, ReadonlySourceBodyKind::Authored) {
-        for proof in tokens.source_binding.iter_mut().chain(
-            std::sync::Arc::make_mut(&mut tokens.nested_bindings)
+        for proof in tokens.facts.source_binding.iter_mut().chain(
+            std::sync::Arc::make_mut(&mut tokens.facts.nested_bindings)
                 .iter_mut()
                 .map(|(_, proof)| proof),
         ) {
@@ -780,7 +782,7 @@ fn normalize_readonly_source_tokens(
 }
 
 fn collect_readonly_source_registry_dependencies(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     scope: BodyProofScope<'_>,
     bindings: &ModuleCommandBindings,
     owner: ReadonlySourceBody<'_>,
@@ -789,13 +791,10 @@ fn collect_readonly_source_registry_dependencies(
     relocation: &mut crate::var_resolve::VariableProofRelocation,
 ) -> Option<()> {
     let mut original = tokens.clone();
-    crate::lattice_rebase::rebase_command_tokens(
-        &mut original,
-        i64::from(scope.original_body_offset),
-    );
+    tcl_ir::rebase::rebase_command_tokens(&mut original, i64::from(scope.original_body_offset));
     let mut calls = vec![original.clone()];
     let children = if matches!(owner.kind, ReadonlySourceBodyKind::Authored) {
-        let proof = original.source_binding.as_ref()?;
+        let proof = original.source_binding()?;
         let authored_scope = proof.original_authored_scalar_body_scope(&original, registry)?;
         if authored_scope
             .original_words(&original, registry)?
@@ -824,9 +823,9 @@ fn collect_readonly_source_registry_dependencies(
     for child in children {
         calls.push(child.tokens?);
     }
-    for (_, proof) in original.nested_bindings.iter() {
+    for (_, proof) in original.nested_bindings() {
         let (_, mut recorded) = proof.original_recorded_command()?;
-        recorded.source_binding = Some(proof.clone());
+        recorded.facts.source_binding = Some(proof.clone());
         calls.push(recorded);
     }
     for call in calls {
@@ -839,11 +838,7 @@ fn collect_readonly_source_registry_dependencies(
                 owner.id,
                 registry,
             )?)
-        } else if call
-            .source_binding
-            .as_ref()?
-            .has_original_native_source_command()
-        {
+        } else if call.source_binding()?.has_original_native_source_command() {
             AnalyticalCommandDependency::NativeSchema(original_native_source_schema_dependency(
                 &call,
                 scope,
@@ -872,12 +867,12 @@ fn collect_readonly_source_registry_dependencies(
 }
 
 fn original_native_source_registry_dependency(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     scope: BodyProofScope<'_>,
     bindings: &ModuleCommandBindings,
     registry: FactView<'_>,
 ) -> Option<OriginalRegistryDependency> {
-    let proof = tokens.source_binding.as_ref()?;
+    let proof = tokens.source_binding()?;
     let site = proof.invocation_site()?;
     let end =
         u64::from(scope.executable_body_offset) + u64::try_from(scope.body_source.len()).ok()?;
@@ -888,7 +883,7 @@ fn original_native_source_registry_dependency(
         return None;
     }
     if !analysis_carriers_supported(proof)
-        || tokens.evaluated_body.is_some()
+        || tokens.facts.evaluated_body.is_some()
         || tokens.synthetic.is_some()
     {
         return None;
@@ -946,7 +941,7 @@ fn original_native_source_registry_dependency(
         })?;
         let mut effective = tokens.clone();
         effective.word_exprs.clone_from(&shape.effective.words);
-        crate::lattice_rebase::rebase_command_tokens(
+        tcl_ir::rebase::rebase_command_tokens(
             &mut effective,
             -i64::from(scope.original_body_offset),
         );
@@ -973,17 +968,17 @@ fn original_native_source_registry_dependency(
 }
 
 fn original_native_source_schema_dependency(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     scope: BodyProofScope<'_>,
     bindings: &ModuleCommandBindings,
-    module: &crate::ir::Module,
-    body: crate::ir::ProcedureId,
+    module: &crate::command_binding::ir::Module,
+    body: crate::command_binding::ir::ProcedureId,
     registry: FactView<'_>,
 ) -> Option<NativeSourceSchemaDependency> {
-    let proof = tokens.source_binding.as_ref()?;
+    let proof = tokens.source_binding()?;
     if !proof.original_native_source_owner_for_body(tokens, module, body, registry)
         || !analysis_carriers_supported(proof)
-        || tokens.evaluated_body.is_some()
+        || tokens.facts.evaluated_body.is_some()
         || tokens.synthetic.is_some()
     {
         return None;
@@ -1075,21 +1070,24 @@ fn original_native_source_schema_dependency(
 }
 
 fn original_authored_source_schema_dependency(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     scope: BodyProofScope<'_>,
     bindings: &ModuleCommandBindings,
-    module: &crate::ir::Module,
-    body: crate::ir::ProcedureId,
+    module: &crate::command_binding::ir::Module,
+    body: crate::command_binding::ir::ProcedureId,
     registry: FactView<'_>,
 ) -> Option<AuthoredSourceSchemaDependency> {
-    let proof = tokens.source_binding.as_ref()?;
-    let card = module.original_authored_declaration_body_units.get(&body)?;
+    let proof = tokens.source_binding()?;
+    let card = module
+        .facts
+        .original_authored_declaration_body_units
+        .get(&body)?;
     let procedure = module.body_units.get(&body)?;
-    let retained = module.retained_source_bindings.as_ref()?;
+    let retained = module.facts.retained_source_bindings.as_ref()?;
     if !card.matches_procedure(module, procedure)
         || !analysis_carriers_supported(proof)
         || !retained.owns_original_analysis_attachment(tokens)
-        || tokens.evaluated_body.is_some()
+        || tokens.facts.evaluated_body.is_some()
         || tokens.synthetic.is_some()
     {
         return None;

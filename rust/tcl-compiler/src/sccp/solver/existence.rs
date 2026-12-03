@@ -22,11 +22,12 @@ use super::super::{ExistenceEntry, ExistenceInitialState};
 use super::frame_clobbers::{place_base, statement_clobber, terminator_clobber};
 use super::refinements::{BranchFact, existence_guards, existence_refinements, narrowed};
 use super::{Clobber, ExistenceAt, ExistenceRun, RungResults};
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::ir::Statement;
 use crate::expr_ast::ExprNode;
-use crate::ir::Statement;
 use crate::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey};
 use crate::value_transfer::LatticeDriver;
+use crate::variable_bindings::FunctionSourceTokens;
 use std::collections::{HashMap, HashSet};
 use tcl_registry::value_transfer::{BindingKind, DomainFact, Existence, FactView};
 
@@ -521,7 +522,7 @@ fn query_only_places(
                     let reading = crate::existence_query::QueryReading::for_cfg(
                         cfg, registry, config, parent, None,
                     );
-                    if cfg.metadata_context.is_standalone() {
+                    if cfg.facts.metadata_context.is_standalone() {
                         names.extend(reading.in_text(value).map(|query| query.var));
                     } else if let Some(calls) = parent
                         .and_then(|parent| crate::word_subst::checked_lifted_calls(parent, config))
@@ -743,7 +744,7 @@ pub(in super::super) fn handler_regions(
             let forward = reach(&starts, &|block| {
                 cfg.blocks
                     .get(&block)
-                    .map_or_default(crate::cfg::Block::successors)
+                    .map_or_default(crate::command_binding::cfg::Block::successors)
             });
             let backward = reach(&starts, &|block| {
                 predecessors.get(&block).cloned().unwrap_or_default()

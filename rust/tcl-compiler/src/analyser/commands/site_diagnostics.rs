@@ -21,6 +21,7 @@
 use super::super::state::Analyser;
 use super::super::types::Severity;
 use super::DispatchSite;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_model::diagnostic::CodeFix;
@@ -439,7 +440,7 @@ impl Analyser {
         }
         let missing_read = || {
             let tokens = self.retained_invocation_tokens(head.span.start(), arguments)?;
-            let binding = tokens.source_binding.as_ref()?;
+            let binding = tokens.source_binding()?;
             let input = self.result.resolved_input.as_ref()?;
             let registry = self.registry.as_deref()?;
             let metadata =
@@ -491,7 +492,7 @@ impl Analyser {
         }
         let constant_write = || {
             let tokens = self.retained_invocation_tokens(head.span.start(), arguments)?;
-            let binding = tokens.source_binding.as_ref()?;
+            let binding = tokens.source_binding()?;
             if binding.runtime_reachability()
                 != crate::command_binding::SourceRuntimeReachability::Reached
                 || !binding.unobserved_native_dispatch()

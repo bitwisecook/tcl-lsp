@@ -522,7 +522,7 @@ fn nested_words(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tcl_compiler::ir::CommandTokens;
+    use tcl_compiler::command_binding::ir::CommandTokens;
     use tcl_source::segment::segment_commands;
 
     /// The structured words of the first command in `source`.

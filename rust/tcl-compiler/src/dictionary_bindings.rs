@@ -18,6 +18,7 @@
 
 //! Dictionary scope entry and completion-sensitive physical-cell writeback.
 
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::var_resolve::{
     ContentsPresence, ResolveContext, VariableProofRelocation, resolve_literal_access,
 };
@@ -56,14 +57,14 @@ impl DictionaryScopeId {
 /// Recover a scope identity from the original wrapper's actual source provenance.
 #[must_use]
 pub fn scope_id(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     state: &ResolveContext,
 ) -> Option<DictionaryScopeId> {
     let region = tokens.evaluated_body()?;
     let original = &region.scope.as_ref()?.invocation;
     Some(DictionaryScopeId {
         site: tcl_names::command::CommandAllocationSite {
-            source: std::sync::Arc::clone(original.source_binding.as_ref()?.source_origin()?),
+            source: std::sync::Arc::clone(original.source_binding()?.source_origin()?),
             offset: region.source.span.start(),
         },
         activation: state.activation.clone(),
@@ -585,7 +586,7 @@ fn read_mapped_contents(
 /// body mutations and is intersected on physical-context joins.
 pub fn transfer_scope_marker(
     state: &mut ResolveContext,
-    statement: &crate::ir::Statement,
+    statement: &crate::command_binding::ir::Statement,
     registry: FactView<'_>,
 ) -> bool {
     let Some(tokens) = statement.tokens() else {
@@ -596,8 +597,8 @@ pub fn transfer_scope_marker(
     };
     if !matches!(
         marker,
-        crate::ir::SyntheticMarker::DictionaryScopeEntry
-            | crate::ir::SyntheticMarker::DictionaryScopeWriteback(_)
+        crate::command_binding::ir::SyntheticMarker::DictionaryScopeEntry
+            | crate::command_binding::ir::SyntheticMarker::DictionaryScopeWriteback(_)
     ) {
         return false;
     }
@@ -614,7 +615,7 @@ pub fn transfer_scope_marker(
         return true;
     };
     match marker {
-        crate::ir::SyntheticMarker::DictionaryScopeEntry => {
+        crate::command_binding::ir::SyntheticMarker::DictionaryScopeEntry => {
             let words: Vec<_> = region
                 .arguments
                 .iter()
@@ -639,7 +640,7 @@ pub fn transfer_scope_marker(
                 }
             }
         }
-        crate::ir::SyntheticMarker::DictionaryScopeWriteback(route) => {
+        crate::command_binding::ir::SyntheticMarker::DictionaryScopeWriteback(route) => {
             if let Some(activation) = state.dictionary_scopes.remove(&id) {
                 finish_dictionary_scope(state, &activation, route, registry, source);
             } else {
@@ -656,7 +657,7 @@ pub fn transfer_scope_marker(
 /// a may clobber rather than claiming native dispatch or a contents definition.
 #[must_use]
 pub fn scope_marker_effects(
-    statement: &crate::ir::Statement,
+    statement: &crate::command_binding::ir::Statement,
     state: &ResolveContext,
     registry: FactView<'_>,
 ) -> Option<DictionaryScopeEffects> {
@@ -664,8 +665,8 @@ pub fn scope_marker_effects(
     let marker = tokens.synthetic?;
     if !matches!(
         marker,
-        crate::ir::SyntheticMarker::DictionaryScopeEntry
-            | crate::ir::SyntheticMarker::DictionaryScopeWriteback(_)
+        crate::command_binding::ir::SyntheticMarker::DictionaryScopeEntry
+            | crate::command_binding::ir::SyntheticMarker::DictionaryScopeWriteback(_)
     ) {
         return None;
     }
@@ -673,7 +674,7 @@ pub fn scope_marker_effects(
     let scope = region.scope.as_deref()?;
     let source = region.source.span.start();
     let mut state = state.clone();
-    if marker == crate::ir::SyntheticMarker::DictionaryScopeEntry {
+    if marker == crate::command_binding::ir::SyntheticMarker::DictionaryScopeEntry {
         let words: Vec<_> = scope
             .arguments
             .iter()
@@ -710,7 +711,8 @@ pub fn scope_marker_effects(
             ..DictionaryScopeEffects::default()
         });
     };
-    let crate::ir::SyntheticMarker::DictionaryScopeWriteback(route) = marker else {
+    let crate::command_binding::ir::SyntheticMarker::DictionaryScopeWriteback(route) = marker
+    else {
         return None;
     };
     if !activation.plan.writeback_routes(route).captured {

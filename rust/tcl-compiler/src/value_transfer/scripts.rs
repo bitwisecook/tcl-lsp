@@ -28,8 +28,8 @@ use super::{
     ArgWord, ExpressionEvaluation, Lattice, LatticeDriver, LatticeInputs, ScriptRun, binding_of,
     lattice_const_text, lattice_of_outcomes, result_of, split_head,
 };
+use crate::command_binding::ir::{CommandTokens, Statement};
 use crate::interprocedural::NativeValueRefusal;
-use crate::ir::{CommandTokens, Statement};
 use crate::ssa::{SsaFunction, Symbol, ValueKey, Version};
 use std::cell::RefCell;
 use std::collections::HashMap;

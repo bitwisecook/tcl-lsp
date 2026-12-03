@@ -19,10 +19,10 @@
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::Statement;
-use tcl_compiler::cfg; // p10-parent-use
-use tcl_compiler::cfg::BlockId; // p10-parent-use
-use tcl_compiler::cfg::Terminator;
+use tcl_compiler::command_binding::cfg; // p10-parent-use
+use tcl_compiler::command_binding::cfg::BlockId; // p10-parent-use
+use tcl_compiler::command_binding::cfg::Terminator;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_compiler::ssa::*;
 // p10-parent-use
@@ -36,6 +36,9 @@ use tcl_registry::CommandRegistry; // p10-parent-use
 use tcl_source::words::SourceSite; // p10-parent-use
 use tcl_source::words::WordExpr; // p10-parent-use
 // p10-parent-use
+
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_compiler::variable_bindings::FunctionSourceTokens;
 
 #[test]
 fn invocation_read_projection_keeps_physical_inventory_and_root_alias_reads() {
@@ -113,6 +116,7 @@ fn expression_read_requires_original_spelling_as_well_as_extent() {
                 continue;
             };
             for access in tokens
+                .facts
                 .variable_accesses
                 .iter()
                 .filter(|read| read.original_spelling == "$x")
@@ -185,6 +189,7 @@ fn potential_missing_read_retains_closed_presence_alternatives() {
                 continue;
             };
             for access in tokens
+                .facts
                 .variable_accesses
                 .iter()
                 .filter(|read| read.original_spelling == "$x")
@@ -266,7 +271,7 @@ fn missing_read_completion_does_not_require_a_value_version() {
             let Some(tokens) = view.source_tokens() else {
                 continue;
             };
-            for access in &tokens.variable_accesses {
+            for access in &tokens.facts.variable_accesses {
                 let completion = view.read_completion_at(
                     &access.source,
                     &access.original_spelling,
@@ -374,6 +379,7 @@ fn scalar_read_of_an_array_is_not_a_missing_contents_proof() {
                 continue;
             };
             for access in tokens
+                .facts
                 .variable_accesses
                 .iter()
                 .filter(|read| read.original_spelling == "$a")
@@ -602,6 +608,7 @@ fn terminator_read_consensus_declines_retargeted_source_spelling() {
             continue;
         };
         let reads: Vec<_> = tokens
+            .facts
             .variable_accesses
             .iter()
             .filter(|access| access.original_spelling == "$a")
@@ -795,7 +802,7 @@ fn computed_value_store_keeps_its_exact_following_read_origin() {
             let Some(tokens) = view.source_tokens() else {
                 continue;
             };
-            for access in &tokens.variable_accesses {
+            for access in &tokens.facts.variable_accesses {
                 if access.original_spelling != "$b" && access.original_spelling != "${b}" {
                     continue;
                 }
@@ -892,6 +899,7 @@ fn exact_reads_keep_alias_retargeting_within_one_word_separate() {
                 continue;
             };
             let reads: Vec<_> = tokens
+                .facts
                 .variable_accesses
                 .iter()
                 .filter(|access| access.original_spelling == "$a")
@@ -962,6 +970,7 @@ fn iteration_read_summary(
                 continue;
             };
             for access in tokens
+                .facts
                 .variable_accesses
                 .iter()
                 .filter(|access| access.original_spelling == "$l")
@@ -1012,7 +1021,7 @@ fn entered_iteration_store_provides_the_body_read_version() {
                 block,
                 index,
                 tokens.argv_texts.first().cloned(),
-                tokens.source_binding.as_ref().map(|binding| {
+                tokens.source_binding().map(|binding| {
                     (
                         binding.unknown,
                         binding.may_be_absent,
@@ -1024,7 +1033,7 @@ fn entered_iteration_store_provides_the_body_read_version() {
                     )
                 }),
                 tokens
-                    .nested_bindings
+                    .nested_bindings()
                     .iter()
                     .map(|(site, binding)| {
                         (
@@ -1041,12 +1050,14 @@ fn entered_iteration_store_provides_the_body_read_version() {
                     })
                     .collect::<Vec<_>>(),
                 tokens
+                    .facts
                     .variable_accesses
                     .iter()
                     .map(|access| (&access.source, &access.original_spelling))
                     .collect::<Vec<_>>(),
             ));
             for access in tokens
+                .facts
                 .variable_accesses
                 .iter()
                 .filter(|access| matches!(access.original_spelling.as_str(), "$x" | "${x}"))
@@ -1087,7 +1098,7 @@ fn iteration_input_reference_keeps_preloop_version_when_body_mutates_list() {
             if statement.statement.tokens().is_none_or(|tokens| {
                 !matches!(
                     tokens.synthetic,
-                    Some(tcl_compiler::ir::SyntheticMarker::IterationBindings(_))
+                    Some(tcl_compiler::command_binding::ir::SyntheticMarker::IterationBindings(_))
                 )
             }) {
                 continue;
@@ -1098,7 +1109,7 @@ fn iteration_input_reference_keeps_preloop_version_when_body_mutates_list() {
             let view = SsaSourceView::at_statement(&function.ssa, block, index);
             cached.push(view.read_word(&input.words()[1]).unwrap_or_else(|| {
                     let accesses: Vec<_> = input
-                        .variable_accesses
+                        .facts.variable_accesses
                         .iter()
                         .map(|access| {
                             (
@@ -1179,6 +1190,7 @@ fn nested_contents_store_does_not_borrow_an_earlier_ssa_version() {
                 continue;
             };
             let reads: Vec<_> = tokens
+                .facts
                 .variable_accesses
                 .iter()
                 .filter(|access| access.original_spelling == "$x")
@@ -1217,12 +1229,14 @@ fn computed_command_head_keeps_its_captured_read_inside_dictionary_iteration() {
             inventory.push((
                 tokens.words().first().map(WordExpr::legacy_text),
                 tokens
+                    .facts
                     .variable_accesses
                     .iter()
                     .map(|access| access.original_spelling.clone())
                     .collect::<Vec<_>>(),
             ));
             for access in tokens
+                .facts
                 .variable_accesses
                 .iter()
                 .filter(|access| matches!(access.original_spelling.as_str(), "$x" | "${x}"))

@@ -46,9 +46,10 @@ use tcl_registry::facts::FactView;
 
 use rustc_hash::FxHashMap;
 
-use crate::cfg::{self, BlockId};
-use crate::ir::CommandTokens;
-use crate::ir::Statement;
+use crate::command_binding::cfg::{self, BlockId};
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::var_refs::VarReferenceScanner;
 use crate::var_resolve::{ResolveContext, canonical_variable_key};
 use crate::variable_bindings::PointResolveContexts;
@@ -141,7 +142,7 @@ impl<'a> SsaInvocationContext<'a> {
         if self.standalone {
             return self.metadata;
         }
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         if let Some(metadata) = self.metadata
             && let Some(input) = metadata.source_analysis_input()
             && metadata.matches_registry(self.registry)
@@ -176,11 +177,11 @@ impl<'a> SsaInvocationContext<'a> {
     ) -> Option<crate::registry_invocation::LogicalStructuredInvocation> {
         let metadata = self.token_metadata(tokens)?;
         metadata.source_analysis_input()?;
-        (tokens
-            .source_binding
-            .as_ref()?
-            .original_source_advice_purpose(tokens, metadata, self.registry)?
-            == crate::command_binding::OriginalInvocationSourcePurpose::Logical)
+        (tokens.source_binding()?.original_source_advice_purpose(
+            tokens,
+            metadata,
+            self.registry,
+        )? == crate::command_binding::OriginalInvocationSourcePurpose::Logical)
             .then_some(())?;
         crate::registry_invocation::logical_structured_invocation_with_metadata_context(
             self.registry,
@@ -431,7 +432,7 @@ pub struct SsaFunction {
     /// SSA blocks keyed by block id.
     pub blocks: HashMap<BlockId, SsaBlock>,
     /// Fresh scalar versions where a call to code the module cannot see sits
-    /// ([`crate::ir::SyntheticMarker::UnseenCall`]), for the names live past
+    /// ([`crate::command_binding::ir::SyntheticMarker::UnseenCall`]), for the names live past
     /// it. These are value effects, separate from executable writes and
     /// statement use/def evidence: the binding behind a fresh version is the
     /// one before the marker ([`Self::binding_version`]).
@@ -524,10 +525,14 @@ pub use tcl_syntax::naming::unattributed_dynamic_written_variable_target as is_d
 /// and use.
 #[must_use]
 pub fn build_ssa(func: &cfg::Function, registry: FactView<'_>) -> SsaFunction {
-    let config = func.metadata_context.source_analysis_input().map_or_else(
-        || tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        tcl_model::input::ResolvedAnalysisInput::lexer_config,
-    );
+    let config = func
+        .facts
+        .metadata_context
+        .source_analysis_input()
+        .map_or_else(
+            || tcl_lexer::LexerConfig::for_profile(registry.profile()),
+            tcl_model::input::ResolvedAnalysisInput::lexer_config,
+        );
     build_ssa_with_config(func, registry, config)
 }
 
@@ -569,8 +574,9 @@ pub(crate) fn build_ssa_with_context_for_entry(
     entry: ResolveContext,
     entry_bindings: Option<&[String]>,
 ) -> SsaFunction {
-    let standalone_owner = func.metadata_context.is_standalone();
+    let standalone_owner = func.facts.metadata_context.is_standalone();
     let metadata = func
+        .facts
         .metadata_context
         .metadata_context(registry)
         .and_then(crate::registry_invocation::InvocationMetadataSelection::context);
@@ -809,7 +815,7 @@ fn retain_summary_store_refreshes(
     }
 }
 
-/// The statement the [`crate::ir::SyntheticMarker::ArmWrites`] marker at
+/// The statement the [`crate::command_binding::ir::SyntheticMarker::ArmWrites`] marker at
 /// `marker` states the writes of when it stands ahead of it — an opaque
 /// `catch` or a deferred `try`: the first statement after it that is no
 /// marker, when it shares the marker's span, as the CFG builder puts them.
@@ -825,39 +831,39 @@ pub(crate) fn arm_writes_host(infos: &[SsaStatement], marker: usize) -> Option<u
 }
 
 /// The statement whose words the definition point at `index` states the
-/// effects of ([`crate::ir::SyntheticMarker::WordEffects`]): the statement
+/// effects of ([`crate::command_binding::ir::SyntheticMarker::WordEffects`]): the statement
 /// right after it, which the CFG builder pairs with it
-/// ([`crate::ir::WordEffectsHost::Statement`]). `None` for any other
+/// ([`crate::command_binding::ir::WordEffectsHost::Statement`]). `None` for any other
 /// statement, and for a control statement's words, which no statement holds.
 pub(crate) fn word_effects_host(infos: &[SsaStatement], index: usize) -> Option<usize> {
     match infos.get(index)?.statement.word_effects_host()? {
-        crate::ir::WordEffectsHost::Statement => {
+        crate::command_binding::ir::WordEffectsHost::Statement => {
             let host = index + 1;
             (host < infos.len()).then_some(host)
         }
-        crate::ir::WordEffectsHost::Dispatch => None,
+        crate::command_binding::ir::WordEffectsHost::Dispatch => None,
     }
 }
 
 /// Whether `stmt` is the marker the CFG builder puts where a call to a
-/// command the module cannot see runs ([`crate::ir::SyntheticMarker::
+/// command the module cannot see runs ([`crate::command_binding::ir::SyntheticMarker::
 /// UnseenCall`]).
 pub(crate) fn is_unseen_call_marker(stmt: &Statement) -> bool {
     matches!(
         stmt,
         Statement::Call { tokens: Some(tokens), .. }
-            if tokens.synthetic == Some(crate::ir::SyntheticMarker::UnseenCall)
+            if tokens.synthetic == Some(crate::command_binding::ir::SyntheticMarker::UnseenCall)
     )
 }
 
 /// Whether `stmt` is the marker the CFG builder puts beside an opaque
 /// `switch`, `catch` or `try` for the names its scripts write
-/// ([`crate::ir::SyntheticMarker::ArmWrites`]).
+/// ([`crate::command_binding::ir::SyntheticMarker::ArmWrites`]).
 pub(crate) fn is_arm_writes_marker(stmt: &Statement) -> bool {
     matches!(
         stmt,
         Statement::Call { tokens: Some(tokens), .. }
-            if tokens.synthetic == Some(crate::ir::SyntheticMarker::ArmWrites)
+            if tokens.synthetic == Some(crate::command_binding::ir::SyntheticMarker::ArmWrites)
     )
 }
 
@@ -881,7 +887,7 @@ pub(crate) fn has_arm_may_defs(stmt: &Statement) -> bool {
 }
 
 /// Whether `stmt` is a statement the CFG builder synthesised to carry an
-/// effect ([`crate::ir::SyntheticMarker`]).
+/// effect ([`crate::command_binding::ir::SyntheticMarker`]).
 fn is_synthetic_statement(stmt: &Statement) -> bool {
     match stmt {
         Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. } => tokens

@@ -19,7 +19,7 @@
 use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
 use tcl_compiler::expr_ast::ExprNode;
 
-use tcl_compiler::cfg::{Function as CfgFunction, Terminator};
+use tcl_compiler::command_binding::cfg::{Function as CfgFunction, Terminator};
 use tcl_registry::CommandRegistry;
 
 fn lit(text: &str) -> ExprNode {
@@ -33,7 +33,7 @@ fn lit(text: &str) -> ExprNode {
 /// A CFG whose interner maps `names` (in order) to ids, so terminator
 /// targets can reference them. The first name is the entry.
 fn cfg_with_blocks(names: &[&str]) -> CfgFunction {
-    use tcl_compiler::cfg::Block;
+    use tcl_compiler::command_binding::cfg::Block;
     let mut cfg = CfgFunction::new("::top", names[0]);
     for name in &names[1..] {
         let id = cfg.intern_block(*name);
@@ -42,7 +42,7 @@ fn cfg_with_blocks(names: &[&str]) -> CfgFunction {
     cfg
 }
 
-fn tgt(cfg: &CfgFunction, name: &str) -> tcl_compiler::cfg::BlockId {
+fn tgt(cfg: &CfgFunction, name: &str) -> tcl_compiler::command_binding::cfg::BlockId {
     cfg.block_id(name).expect("interned")
 }
 
@@ -188,7 +188,7 @@ fn emit_return_toplevel_emits_return_imm() {
 
 #[test]
 fn jump_table_not_for_plain_branch() {
-    use tcl_compiler::cfg::Block;
+    use tcl_compiler::command_binding::cfg::Block;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut ctx = CodegenCtx::new(false, &[], registry.facts());
@@ -200,7 +200,7 @@ fn jump_table_not_for_plain_branch() {
 
 #[test]
 fn jump_table_emitted_for_str_eq_chain() {
-    use tcl_compiler::cfg::{Block, BlockId, Function as CfgFunction};
+    use tcl_compiler::command_binding::cfg::{Block, BlockId, Function as CfgFunction};
     use tcl_compiler::expr_ast::{BinOp, ExprNode};
     fn str_eq_branch(
         subj_name: &str,

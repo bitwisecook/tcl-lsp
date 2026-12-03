@@ -20,7 +20,7 @@
 
 use super::argument_words::call_arguments;
 use super::{ExistenceStep, LatticeDriver};
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
 use crate::ssa::{SsaFunction, Symbol};
 use std::cell::RefCell;
 use std::collections::HashMap;

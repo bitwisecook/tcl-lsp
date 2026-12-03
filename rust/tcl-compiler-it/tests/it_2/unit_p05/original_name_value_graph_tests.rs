@@ -47,13 +47,13 @@ fn tokens(
     source: &str,
     config: tcl_lexer::LexerConfig,
     offset: u32,
-) -> tcl_compiler::ir::CommandTokens {
+) -> tcl_compiler::command_binding::ir::CommandTokens {
     let segments = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
     let segment = segments
         .iter()
         .find(|segment| segment.span.start() == offset)
         .unwrap();
-    tcl_compiler::ir::CommandTokens::from_segmented(
+    tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         segment,
@@ -436,7 +436,7 @@ fn logical_recorded_name_operands_use_the_checked_source_purpose() {
     let realm = analysis.retained_command_realm().unwrap();
     let binding = realm.invocation_at_source("", 0);
     let mut tokens = tokens(source, analysis.body_lexer_config.unwrap(), 0);
-    tokens.source_binding = Some(binding.clone());
+    tokens.facts.source_binding = Some(binding.clone());
     let input = binding.original_written_name_input(&tokens, 1).unwrap();
     assert_eq!(input.bytes(), b"f");
     assert_eq!(

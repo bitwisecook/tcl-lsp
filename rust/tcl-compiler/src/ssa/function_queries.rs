@@ -20,9 +20,9 @@
 
 use super::dominators::DominatorIntervals;
 use super::{SsaFunction, SsaReadReference, Symbol, Version};
-use crate::cfg;
-use crate::cfg::BlockId;
-use crate::ir::CommandTokens;
+use crate::command_binding::cfg;
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir::CommandTokens;
 use rustc_hash::FxHashMap;
 use std::collections::{HashMap, HashSet};
 use tcl_names::variable::{VariableCellKey, VariableCellKeyQuery};
@@ -68,7 +68,7 @@ impl SsaFunction {
         self.point_contexts
             .as_ref()
             .is_some_and(|points| points.has_unknown_source_arguments_in(admit))
-            || crate::ir::statements_have_opaque_native_accesses(
+            || crate::command_binding::ir::statements_have_opaque_native_accesses(
                 self.blocks
                     .iter()
                     .filter(|(id, _)| admit(**id))

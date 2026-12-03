@@ -168,7 +168,7 @@ impl OriginalSourceProjectionMemo {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::CommandTokens;
+    use crate::command_binding::ir::CommandTokens;
     use tcl_names::origin::SourceOriginId;
     use tcl_source::words::Provenance;
 

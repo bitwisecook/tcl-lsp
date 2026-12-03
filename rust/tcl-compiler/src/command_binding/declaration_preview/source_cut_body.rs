@@ -24,7 +24,8 @@ use super::super::{
 };
 use super::{SourceCommandBindings, original_declaration_layouts};
 use crate::command_binding::SourceOriginLexical;
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::OriginalSourceScriptBody;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -45,7 +46,7 @@ impl OriginalSourceCutBodyRows {
         input: &ResolvedAnalysisInput,
     ) -> Option<Self> {
         let owner = bindings.original_analysis_owner.as_ref()?;
-        let site = header.source_binding.as_ref()?.invocation_site()?;
+        let site = header.source_binding()?.invocation_site()?;
         let registry = input.borrowed_context_registry().commands();
         if !projection.matches_analysis_owner(owner)
             || !bindings.owns_original_analysis_attachment(header)
@@ -191,7 +192,7 @@ impl OriginalSourceCutBodyRows {
         }
         let offset = tokens.words().first()?.source().span.start();
         let (words, template) = self.commands.get(&offset)?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let mut expected = template.clone();
         expected
             .original_argument_syntax
@@ -269,7 +270,7 @@ impl OriginalSourceCutBodyRows {
             return None;
         }
         let template = self.current_template(tokens)?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let site = template.dispatch_site.as_ref()?;
         let mut expected = template.clone();
         expected
@@ -363,7 +364,7 @@ impl OriginalSourceCutBodyRows {
         }
         let offset = tokens.words().first()?.source().span.start();
         let (words, template) = self.commands.get(&offset)?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         (words.as_ref() == tokens.words()
             && binding
                 .original_analysis_owner
@@ -386,8 +387,7 @@ impl OriginalSourceCutBodyRows {
             input.lexer_config(),
         )?;
         let policy = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_head_name_input(tokens)?
             .policy();
         let captured = tcl_registry::native_compiler_words::NativeCompilerWords::capture(
@@ -418,7 +418,7 @@ impl OriginalSourceCutBodyRows {
         }
         let offset = tokens.words().first()?.source().span.start();
         let (words, template) = self.commands.get(&offset)?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         if words.as_ref() != tokens.words()
             || binding
                 .original_analysis_owner
@@ -438,7 +438,7 @@ impl OriginalSourceCutBodyRows {
         if binding != &minimal {
             return Some(());
         }
-        let binding = tokens.source_binding.as_mut()?;
+        let binding = tokens.facts.source_binding.as_mut()?;
         binding.dispatch_site.clone_from(&template.dispatch_site);
         binding
             .declaration_layout_observations

@@ -25,6 +25,7 @@
 //! Variable lists use the retained lexical policy's Tcl list grammar.
 //! A depth limit returns no ownership advice; it never invents a binding.
 
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::ArgRole;
 use tcl_registry::facts::FactView;
 
@@ -75,14 +76,14 @@ pub(crate) enum Ownership {
 pub(crate) fn original_literal_body_ownership(
     registry: FactView<'_>,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
-    parent_tokens: &crate::ir::CommandTokens,
+    parent_tokens: &crate::command_binding::ir::CommandTokens,
     written_argument: usize,
     purpose: Ownership,
 ) -> Option<crate::ir_helpers::VariableWriteEffects> {
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let metadata = metadata.filter(|metadata| metadata.matches_registry(registry))?;
-    let binding = parent_tokens.source_binding.as_ref()?;
+    let binding = parent_tokens.source_binding()?;
     let site = binding.invocation_site()?;
     let source = site.source.source_image().try_text().ok()?;
     let footprint =
@@ -253,7 +254,11 @@ fn decoded_binding_root(
     word: usize,
     config: tcl_lexer::LexerConfig,
 ) -> Option<String> {
-    let tokens = crate::ir::CommandTokens::from_segmented(&image.source_map(), config, segment);
+    let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
+        &image.source_map(),
+        config,
+        segment,
+    );
     match crate::registry_invocation::effective_invocation_word(
         tokens.words().get(word)?,
         config.escapes,
@@ -280,7 +285,11 @@ fn literal_body_image(
     word: usize,
     config: tcl_lexer::LexerConfig,
 ) -> Option<tcl_lexer::SourceImage> {
-    let tokens = crate::ir::CommandTokens::from_segmented(&image.source_map(), config, segment);
+    let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
+        &image.source_map(),
+        config,
+        segment,
+    );
     let value = crate::registry_invocation::effective_invocation_word(
         tokens.words().get(word)?,
         config.escapes,
@@ -310,7 +319,7 @@ impl AuthoredProcedureReadAdvice {
 /// Only mapped original occurrences contribute diagnostic advice.
 pub(crate) fn authored_procedure_read_advice(
     image: &tcl_lexer::SourceImage,
-    procedure: &crate::ir::Procedure,
+    procedure: &crate::command_binding::ir::Procedure,
     analysis: &crate::analyser::AnalysisResult,
     context: &tcl_registry::model::ContextRegistry,
 ) -> Option<AuthoredProcedureReadAdvice> {
@@ -328,7 +337,7 @@ pub(crate) fn authored_procedure_read_advice(
         "recipe.recorded_command",
         binding.original_recorded_command(),
     )?;
-    tokens.source_binding = Some(binding);
+    tokens.facts.source_binding = Some(binding);
     let recipe = rbs_read_option(
         "recipe.declaration",
         realm

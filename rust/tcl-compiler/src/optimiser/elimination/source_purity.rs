@@ -19,7 +19,8 @@
 //! Original substitution purity, separate from evaluation and edit permission.
 
 use super::{EffectCtx, PurityCtx};
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 
 pub(super) fn substitutions_are_pure(effect: EffectCtx<'_>) -> bool {
     let purity = effect.purity;
@@ -31,7 +32,7 @@ pub(super) fn substitutions_are_pure(effect: EffectCtx<'_>) -> bool {
     if !metadata.matches_registry(registry) {
         return false;
     }
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return false;
     };
     let Some(config) = binding.original_lexer_config_for_tokens(tokens) else {
@@ -68,8 +69,7 @@ fn logical_procedure_is_pure(tokens: &CommandTokens, purity: PurityCtx<'_>) -> b
         return false;
     };
     if tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.original_invocation_source_purpose(tokens, metadata, registry))
         != Some(crate::command_binding::OriginalInvocationSourcePurpose::Logical)
     {

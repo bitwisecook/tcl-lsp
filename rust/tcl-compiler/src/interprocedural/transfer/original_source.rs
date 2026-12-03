@@ -20,8 +20,9 @@
 
 use super::ModuleProcedures;
 use super::source_context::{OriginalSummaryExpression, OriginalSummaryScript, ProcedureCall};
-use crate::cfg::Function as CfgFunction;
-use crate::ir::{CommandTokens, Statement};
+use crate::command_binding::cfg::Function as CfgFunction;
+use crate::command_binding::ir::{CommandTokens, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::sccp::FoldTrust;
 use tcl_registry::facts::FactView;
 
@@ -31,7 +32,7 @@ impl<'a> ModuleProcedures<'a> {
         tokens: &CommandTokens,
         word: &str,
         trust: FoldTrust,
-    ) -> Option<crate::ir::ProcedureId> {
+    ) -> Option<crate::command_binding::ir::ProcedureId> {
         let ids = crate::registry_invocation::original_source_procedure_ids_for_word_for_module(
             tokens,
             word,
@@ -88,7 +89,7 @@ impl<'a> ModuleProcedures<'a> {
 
     pub(crate) fn original_statement_tokens(
         &self,
-        body_id: Option<crate::ir::ProcedureId>,
+        body_id: Option<crate::command_binding::ir::ProcedureId>,
         statement: &Statement,
     ) -> Option<CommandTokens> {
         if let Some(source) = &self.source {
@@ -193,7 +194,7 @@ impl<'a> ModuleProcedures<'a> {
 
     pub(crate) fn with_original_native_store<T>(
         &self,
-        body: Option<crate::ir::ProcedureId>,
+        body: Option<crate::command_binding::ir::ProcedureId>,
         tokens: &CommandTokens,
         defs: &[(String, crate::ssa::ValueKey)],
         ssa: &crate::ssa::SsaFunction,
@@ -234,7 +235,7 @@ impl<'a> ModuleProcedures<'a> {
     }
 
     /// Retained source Module; callers still own their declaration/input joins.
-    pub(crate) const fn original_source_module(&self) -> &'a crate::ir::Module {
+    pub(crate) const fn original_source_module(&self) -> &'a crate::command_binding::ir::Module {
         self.ir
     }
 
@@ -253,13 +254,12 @@ impl<'a> ModuleProcedures<'a> {
     pub(crate) fn original_invocation_metadata_for_function<'f>(
         &self,
         function: &crate::compilation_unit::FunctionUnit,
-        tokens: &'f crate::ir::CommandTokens,
+        tokens: &'f crate::command_binding::ir::CommandTokens,
         registry: FactView<'_>,
     ) -> Option<crate::registry_invocation::InvocationMetadataContext<'f>> {
         self.invocation_metadata_context_for_function(function, registry)?;
         tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_metadata_for_module(tokens, self.ir, registry)
     }
 
@@ -267,7 +267,7 @@ impl<'a> ModuleProcedures<'a> {
     /// repaired from a sibling module record; fresh CFGs use the actual module.
     pub(super) fn source_metadata_input_for(
         &self,
-        callee: &crate::ir::ProcedureId,
+        callee: &crate::command_binding::ir::ProcedureId,
     ) -> Option<&'a tcl_model::input::ResolvedAnalysisInput> {
         match self.units {
             Some(units) => units

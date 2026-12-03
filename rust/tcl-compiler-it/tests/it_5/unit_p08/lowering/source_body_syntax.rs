@@ -45,7 +45,7 @@ mod tests {
         source: &str,
         input: &tcl_model::input::ResolvedAnalysisInput,
         cache: &SourceBodySyntaxCache<'_>,
-    ) -> tcl_compiler::ir::Module {
+    ) -> tcl_compiler::command_binding::ir::Module {
         // The cache serves unentered declarations, which need explicit unknown
         // history; no entry means a fresh interpreter that defines them.
         let entry =
@@ -62,13 +62,13 @@ mod tests {
 
     /// Each of the three declarations keeps its own body unit: one generic
     /// `puts` call with no executed source or native admission.
-    fn current_receipts(module: &tcl_compiler::ir::Module) {
-        assert_eq!(module.original_native_declaration_body_units.len(), 3);
-        for id in module.original_native_declaration_body_units.keys() {
+    fn current_receipts(module: &tcl_compiler::command_binding::ir::Module) {
+        assert_eq!(module.facts.original_native_declaration_body_units.len(), 3);
+        for id in module.facts.original_native_declaration_body_units.keys() {
             assert!(module.procedure_ids.owns(*id));
             let procedure = module.body_units.get(id).unwrap();
             assert!(procedure.body.executed_source.is_none());
-            assert!(procedure.body.native_compilation_admission.is_none());
+            assert!(procedure.body.facts.native_compilation_admission.is_none());
             let [
                 Statement::Call {
                     command,
@@ -175,7 +175,10 @@ mod tests {
                     .with_source_body_syntax_cache(&cache),
                 source,
             );
-            assert_eq!(module.original_authored_declaration_body_units.len(), 1);
+            assert_eq!(
+                module.facts.original_authored_declaration_body_units.len(),
+                1
+            );
             assert_eq!(
                 requests.replace(0),
                 0,
@@ -202,7 +205,7 @@ mod tests {
         ] {
             let module = build(source, &input, &cache);
             assert_eq!(
-                module.original_native_declaration_body_units.len(),
+                module.facts.original_native_declaration_body_units.len(),
                 1,
                 "{source}"
             );

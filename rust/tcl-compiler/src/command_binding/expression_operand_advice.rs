@@ -22,7 +22,8 @@
 //! represented read, physical address, successful evaluation or executable edit.
 
 use super::{SourceInvocationBinding, SourceVariableEvaluationOwner};
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_names::command::CommandAllocationSite;
 use tcl_source::words::Provenance;
 use tcl_source::words::WordExpr;
@@ -44,12 +45,12 @@ impl DeclarationExpressionReadAdvice {
     pub(crate) fn diagnostic_version(
         &self,
         ssa: &crate::ssa::SsaFunction,
-        block: crate::cfg::BlockId,
+        block: crate::command_binding::cfg::BlockId,
         index: usize,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<(crate::ssa::Symbol, crate::ssa::Version)> {
         let tokens = crate::ssa::SsaSourceView::at_statement(ssa, block, index).source_tokens()?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         if binding.invocation_site()? != &self.parent
             || !binding
                 .declaration_expression_reads(registry, tokens)?
@@ -96,7 +97,7 @@ impl SourceInvocationBinding {
             return None;
         }
         let child_tokens = calls.pop()?.tokens?;
-        let child_binding = child_tokens.source_binding.as_ref()?;
+        let child_binding = child_tokens.source_binding()?;
         let child = child_binding.invocation_site()?;
         if parent.source != child.source || self.variable_frame != child_binding.variable_frame {
             return None;
@@ -124,6 +125,7 @@ impl SourceInvocationBinding {
                 return None;
             }
             let accesses = child_tokens
+                .facts
                 .variable_accesses
                 .iter()
                 .filter(|access| access.source.span == span && access.original_spelling == *text)

@@ -50,8 +50,8 @@ use tcl_core_types::DiagCode;
 
 use tcl_lexer::Span;
 
-use crate::cfg::{BlockId, Function as CfgFunction};
-use crate::ir::Statement;
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::ir::Statement;
 use crate::rendered_properties::{RenderedProperties, RenderedValueProps};
 use crate::sccp::cfg_order;
 use crate::ssa::{SsaFunction, ValueKey};
@@ -312,7 +312,7 @@ where
 }
 
 fn following_assignment_normalises<S: std::hash::BuildHasher>(
-    block: &crate::cfg::Block,
+    block: &crate::command_binding::cfg::Block,
     ssa_block: &crate::ssa::SsaBlock,
     idx: usize,
     name: &str,

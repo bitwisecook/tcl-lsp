@@ -23,6 +23,7 @@
 use std::sync::Arc;
 
 use tcl_compiler::body_analysis_capsule::{BodyLatticeCommandBindings, BodyLatticeInputs};
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::FunctionUnit;
 use tcl_lsp_db::{
     CfgContext, CompilerMemoSnapshot, FnLatticeEntry, FnLatticeKey, FnLatticeModuleFacts,
@@ -31,7 +32,7 @@ use tcl_lsp_db::{
 
 fn supplied_cfg_lattice_key<'db>(
     db: &'db dyn TclDb,
-    module: &tcl_compiler::ir::Module,
+    module: &tcl_compiler::command_binding::ir::Module,
     input: Option<tcl_model::input::ResolvedAnalysisInput>,
 ) -> FnLatticeKey<'db> {
     let registry = module.resolved_registry();
@@ -91,11 +92,14 @@ fn supplied_cfg_lattice_key<'db>(
 
 fn assert_supplied_function_lattice_currency<'db>(
     db: &'db dyn TclDb,
-    module: &tcl_compiler::ir::Module,
+    module: &tcl_compiler::command_binding::ir::Module,
     generation: &Arc<tcl_registry::model::assembly::ContextRegistry>,
     entry: &tcl_compiler::command_binding::SourceAnalysisEntry,
     unknown: FnLatticeKey<'db>,
-) -> (Arc<FunctionUnit>, Option<tcl_compiler::cfg::Terminator>) {
+) -> (
+    Arc<FunctionUnit>,
+    Option<tcl_compiler::command_binding::cfg::Terminator>,
+) {
     let input = module.source_metadata_input.as_ref().unwrap();
     assert!(Arc::ptr_eq(&input.context_registry(), generation));
     let selected = supplied_cfg_lattice_key(db, module, Some(input.clone()));
@@ -127,7 +131,7 @@ fn assert_supplied_function_lattice_currency<'db>(
         )),
     );
     let missing = supplied_cfg_lattice_key(db, module, None);
-    let expected = Some(tcl_compiler::cfg::Terminator::Complete {
+    let expected = Some(tcl_compiler::command_binding::cfg::Terminator::Complete {
         route: tcl_registry::completion_route::InvocationCompletionRoute::Tcl(
             tcl_registry::CompletionCode::Error,
         ),
@@ -228,8 +232,8 @@ fn function_lattice_retains_supplied_availability_and_refuses_missing_or_foreign
     );
     let source = "throw ERROR payload; set reached 1";
     let unknown_module = lowerer.lower(source).clone();
-    assert!(unknown_module.source_entry.unknown_entry);
-    assert!(unknown_module.source_entry.native_entry.is_none());
+    assert!(unknown_module.source_entry().unknown_entry);
+    assert!(unknown_module.source_entry().native_entry.is_none());
     let input = unknown_module.source_metadata_input.as_ref().unwrap();
     let unknown = supplied_cfg_lattice_key(&db, &unknown_module, Some(input.clone()));
 
@@ -279,8 +283,8 @@ fn function_lattice_retains_supplied_availability_and_refuses_missing_or_foreign
             .with_resolved_analysis_input(input.clone());
     lowerer.set_source_analysis_options(entry.options());
     let module = lowerer.lower(source).clone();
-    assert!(!module.source_entry.unknown_entry);
-    assert!(module.source_entry.native_entry.is_some());
+    assert!(!module.source_entry().unknown_entry);
+    assert!(module.source_entry().native_entry.is_some());
     assert_eq!(module.source_metadata_input.as_ref(), Some(input));
     let _retained_currency =
         assert_supplied_function_lattice_currency(&db, &module, &generation, &entry, unknown);

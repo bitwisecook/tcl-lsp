@@ -26,7 +26,8 @@ pub(super) mod representation;
 
 use super::SourceInvocationBinding;
 use super::declaration_layout::DeclarationLayouts;
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -275,7 +276,7 @@ impl super::SourceCommandBindings {
     /// retained module. No executable or physical-value fact is returned.
     pub(crate) fn conditional_representation_observations(
         &self,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Vec<super::SourceConversionObservation> {
         let Some(input) = module.source_metadata_input.as_ref() else {
@@ -310,7 +311,7 @@ impl super::SourceCommandBindings {
                 continue;
             };
             self.stamp_original_tokens(&mut tokens);
-            let Some(report) = tokens.source_binding.as_ref().and_then(|binding| {
+            let Some(report) = tokens.source_binding().and_then(|binding| {
                 binding.declaration_representation_flow_report(
                     &tokens,
                     input,
@@ -437,7 +438,7 @@ impl SourceInvocationBinding {
         &self,
         tokens: &CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
         image: &tcl_lexer::SourceImage,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalDeclaredProcedureReadOccurrences> {
@@ -565,7 +566,7 @@ impl SourceInvocationBinding {
     ) -> Option<Arc<DeclarationFlowReport>> {
         if tokens.synthetic.is_some()
             || !tokens.original_words_match_argv_text()
-            || tokens.source_binding.as_ref() != Some(self)
+            || tokens.source_binding() != Some(self)
         {
             return None;
         }
@@ -613,7 +614,7 @@ impl SourceInvocationBinding {
 impl super::SourceCommandBindings {
     pub(crate) fn original_procedure_read_flow(
         &self,
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
         image: &tcl_lexer::SourceImage,
         registry: tcl_registry::facts::FactView<'_>,
         input: &tcl_model::input::ResolvedAnalysisInput,
@@ -623,7 +624,7 @@ impl super::SourceCommandBindings {
         }
         let binding = self.invocation_at_source("", procedure.span.start());
         let (_, mut tokens) = binding.original_recorded_command()?;
-        tokens.source_binding = Some(binding);
+        tokens.facts.source_binding = Some(binding);
         let read = Arc::new(self.original_procedure_read_flow_entry(&tokens, registry, input)?);
         if !read.owns_original_procedure(procedure, image) {
             return None;
@@ -683,7 +684,7 @@ impl super::SourceCommandBindings {
     /// image, body and native formals; it supplies only conditional advice.
     pub(crate) fn original_procedure_declaration_flow(
         &self,
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
         image: &tcl_lexer::SourceImage,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Arc<DeclarationFlowReport>> {

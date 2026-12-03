@@ -19,15 +19,16 @@
 //! The proof that a straight-line body only calls empty source-class factories, which keeps caller types unclobbered.
 
 use super::TypePropagationMetadata;
-use crate::cfg::{Function as CfgFunction, Terminator};
-use crate::ir::Statement;
+use crate::command_binding::cfg::{Function as CfgFunction, Terminator};
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::HashSet;
 
 /// Account for an empty declaration through its actual original source schema.
 /// The descriptive roster checks inclusion only; it cannot select a factory.
 pub(super) fn empty_source_class(
     metadata: TypePropagationMetadata<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
 ) -> Option<String> {
     let context = metadata.context?;
     let selected =
@@ -63,7 +64,7 @@ pub(super) fn empty_source_class(
 
 pub(super) fn caller_safe_factory_invocation(
     metadata: TypePropagationMetadata<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     _head: &str,
     _args: &[&str],
 ) -> bool {
@@ -74,7 +75,7 @@ pub(super) fn caller_safe_factory_invocation(
     else {
         return false;
     };
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return false;
     };
     let Some(original_config) = binding.original_lexer_config_for_tokens(tokens) else {
@@ -151,8 +152,8 @@ pub(super) fn has_only_caller_safe_factories<S: std::hash::BuildHasher>(
         if let Some(marker) = stmt.synthetic_marker() {
             if !matches!(
                 marker,
-                crate::ir::SyntheticMarker::UnseenCall
-                    | crate::ir::SyntheticMarker::GlobalFrameScript
+                crate::command_binding::ir::SyntheticMarker::UnseenCall
+                    | crate::command_binding::ir::SyntheticMarker::GlobalFrameScript
             ) || !cfg.blocks[&cfg.entry]
                 .statements
                 .iter()

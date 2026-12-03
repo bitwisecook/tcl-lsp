@@ -20,6 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::analyser::state::Analyser;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
 use tcl_compiler::registry_invocation::source_structure::source_registry_words;
 
@@ -56,13 +57,13 @@ fn native_baseline_source_roles_keep_unknown_actual_lookup_independent() {
         .pop()
         .unwrap();
     let realm = analysis.retained_command_realm().unwrap();
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segment,
     );
     realm.stamp_original_tokens(&mut tokens);
-    let before = tokens.source_binding.as_ref().unwrap().clone();
+    let before = tokens.source_binding().unwrap().clone();
     assert!(before.execution_is_unknown());
     assert!(before.proved_execution_target().is_none());
     let words = source_registry_words(source, &analysis, &segment).unwrap();
@@ -89,7 +90,7 @@ fn native_baseline_source_roles_keep_unknown_actual_lookup_independent() {
         ),
         [] as [(usize, tcl_registry::ArgRole); 0]
     );
-    assert_eq!(tokens.source_binding.as_ref(), Some(&before));
+    assert_eq!(tokens.source_binding(), Some(&before));
     assert!(source_registry_words(&format!("#{source}"), &analysis, &segment).is_none());
 }
 

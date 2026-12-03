@@ -23,6 +23,7 @@ use super::SsaSourceView;
 use super::word_reads::{
     SsaReadContents, SsaReadRepresentationAdvice, source_read_place, source_read_representations,
 };
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 use tcl_source::words::SourceSite;
 
@@ -50,11 +51,11 @@ impl<'a> SsaSourceView<'a> {
         };
         let tokens = self.source_tokens()?;
         let config = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_argument_lexer_config(tokens)?;
         let span = node.variable_source_span(expr_base?, config)?;
         let mut accesses = tokens
+            .facts
             .variable_accesses
             .iter()
             .filter(|access| access.source.span == span && access.original_spelling == *text);
@@ -73,7 +74,7 @@ impl<'a> SsaSourceView<'a> {
         };
         let (origin, source) = expression.variable_source(node)?;
         let tokens = self.source_tokens()?;
-        if tokens.source_binding.as_ref()?.source_origin()? != origin {
+        if tokens.source_binding()?.source_origin()? != origin {
             return None;
         }
         let crate::expr_ast::ExprNode::Var { text, .. } = node else {
@@ -148,13 +149,7 @@ impl<'a> SsaSourceView<'a> {
         expression: &crate::command_binding::ExecutedExpressionSource,
     ) -> Option<SsaReadReference> {
         let (origin, source) = expression.variable_source(node)?;
-        if self
-            .source_tokens()?
-            .source_binding
-            .as_ref()?
-            .source_origin()?
-            != origin
-        {
+        if self.source_tokens()?.source_binding()?.source_origin()? != origin {
             return None;
         }
         let crate::expr_ast::ExprNode::Var { text, .. } = node else {

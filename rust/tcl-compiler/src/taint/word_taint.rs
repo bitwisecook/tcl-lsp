@@ -22,6 +22,7 @@ use super::definition_taint::var_taint;
 use super::sink_warnings::static_word_expr_value;
 use super::substitution_taint::{retained_taint_substitution, substitution_word_taint};
 use super::{TaintColour, TaintCtx, TaintLattice, TaintProvenance};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::ssa::{Symbol, ValueKey};
 use crate::value_shapes::parse_command_substitution_with_config;
 use std::collections::HashMap;
@@ -320,7 +321,7 @@ pub(super) fn retained_word_source(
         module.source.clone()
     } else {
         let tokens = ctx.source_tokens?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         binding.original_argument_source_image(tokens)?.clone()
     };
     let span = if let Some(source_word) = ctx.source_word {
@@ -358,7 +359,7 @@ pub(super) fn original_component_read_taint<S: std::hash::BuildHasher>(
     };
     // A braced reference's access ends on its last inner character and the
     // component on its closer, so the two agree on the start and spelling.
-    let Some(access) = tokens.variable_accesses.iter().find(|access| {
+    let Some(access) = tokens.facts.variable_accesses.iter().find(|access| {
         access.source.span.start() == span.start() && access.original_spelling == spelling
     }) else {
         return TaintLattice::tainted();

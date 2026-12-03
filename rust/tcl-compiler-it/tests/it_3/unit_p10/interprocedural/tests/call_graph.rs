@@ -19,6 +19,7 @@
 //! Direct call edges: alias prefixes, `apply` lambda bodies, logical source calls, cycles, namespaces and rebinding of a body command.
 
 use super::*;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn document_alias_prefix_preserves_the_call_graph_target() {

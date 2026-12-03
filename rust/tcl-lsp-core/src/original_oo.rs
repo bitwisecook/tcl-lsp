@@ -127,13 +127,13 @@ pub(crate) fn positioned_class_at<'a>(
     (!conflict).then_some(())?;
     let segment = selected?;
     let realm = analysis.retained_command_realm()?;
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         current.config(),
         &segment,
     );
     realm.stamp_original_tokens(&mut tokens);
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let site = binding.invocation_site()?;
     (site.offset == invocation.range.start()
         && site.source.source_image() == &tcl_lexer::SourceImage::document(source)
@@ -202,13 +202,13 @@ pub(crate) fn command_head_names_class(
     let Some(realm) = analysis.retained_command_realm() else {
         return false;
     };
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         segment,
     );
     realm.stamp_original_tokens(&mut tokens);
-    let Some(binding) = tokens.source_binding.as_ref() else {
+    let Some(binding) = tokens.source_binding() else {
         return false;
     };
     let Some(site) = binding.invocation_site() else {
@@ -525,6 +525,7 @@ pub(crate) mod instance_completion;
 pub(crate) use instance_completion::{
     instance_completion_source, instance_method_completion_record,
 };
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 /// Current own-table route, with canonical source metadata retained separately.
 pub(crate) struct OwnObjectMethodCandidate<'a> {

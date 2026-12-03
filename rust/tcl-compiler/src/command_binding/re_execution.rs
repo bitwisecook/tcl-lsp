@@ -21,7 +21,8 @@
 //! invoking the procedure instead.
 
 use super::{Script, SourceInvocationBinding, Statement};
-use crate::ir::{CommandTokens, Module};
+use crate::command_binding::ir::{CommandTokens, Module};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::math_function_binding::{ExpressionMathBindings, OpenExpression};
 use tcl_registry::facts::FactView;
 use tcl_registry::world_effect::{CallbackKinds, Reentrancy, WorldStateDomain};
@@ -142,8 +143,7 @@ fn expression_verdict(
         _ => return None,
     };
     let Some(context) = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .map(|binding| &binding.variable_context)
     else {
         return Some(Err(OpenExpression::Unprepared));
@@ -198,15 +198,14 @@ fn invocation_re_executable(
     expression: Option<&Result<(), OpenExpression>>,
 ) -> Result<(), ReExecutionDecline> {
     let binding = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .ok_or(ReExecutionDecline::UnprovedTarget)?;
     binding_re_executable(module, tokens, binding, registry, expression)?;
-    for (_, nested) in tokens.nested_bindings.iter() {
+    for (_, nested) in tokens.nested_bindings() {
         let Some((_, mut nested_tokens)) = nested.original_recorded_command() else {
             return Err(ReExecutionDecline::NoInvocation);
         };
-        nested_tokens.source_binding = Some(nested.clone());
+        nested_tokens.facts.source_binding = Some(nested.clone());
         invocation_re_executable(module, &nested_tokens, registry, expression)?;
     }
     Ok(())
@@ -347,7 +346,7 @@ fn variables_local(
         }
     }
     let config = module.native_lexer_config();
-    for access in &tokens.variable_accesses {
+    for access in &tokens.facts.variable_accesses {
         let root = tcl_syntax::naming::variable_reference_root_bytes(
             access.original_spelling.as_bytes(),
             config,

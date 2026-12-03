@@ -30,9 +30,11 @@ use body_identity::fixture_id;
 use std::collections::HashMap;
 
 use tcl_codegen::codegen::{Op, codegen_function, codegen_module};
-use tcl_compiler::cfg::{Block, BlockId, CfgModule, Function as CfgFunction, Terminator};
+use tcl_compiler::command_binding::cfg::{
+    Block, BlockId, CfgModule, Function as CfgFunction, Terminator,
+};
+use tcl_compiler::command_binding::ir::{Module as IrModule, Script, Statement};
 use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ir::{Module as IrModule, Script, Statement};
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 
@@ -604,7 +606,7 @@ fn foreach_synthetic_ops_carry_no_source_span() {
 #[test]
 fn switch_glob_emits_generic_invoke_not_jump_table() {
     use tcl_compiler::cfg_builder::build_cfg_function;
-    use tcl_compiler::ir::{SwitchArm, SwitchMode};
+    use tcl_compiler::command_binding::ir::{SwitchArm, SwitchMode};
     crate::install_surfaces();
 
     let arm = |pat: &str| SwitchArm {
@@ -970,10 +972,10 @@ fn missing_expression_preparation_cannot_license_an_execution_fold() {
         config,
     );
     assert_ne!(
-        cfg.top_level.expression_preparations,
+        cfg.top_level.facts.expression_preparations,
         [] as [tcl_compiler::command_binding::SourceExpressionPreparation; 0]
     );
-    cfg.top_level.expression_preparations.clear();
+    cfg.top_level.facts.expression_preparations.clear();
     let module = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
     assert_eq!(
         module.top_level.native_compilation_preflight,

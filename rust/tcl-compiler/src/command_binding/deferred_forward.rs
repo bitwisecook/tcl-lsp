@@ -55,7 +55,7 @@ impl OriginalForwardMethod {
 pub(super) fn original_forward_method(
     grammar: &tcl_registry::definer::DefinitionBodyGrammar,
     definition: &ExecutedScriptSource,
-    words: &crate::ir::CommandTokens,
+    words: &crate::command_binding::ir::CommandTokens,
     offset: u32,
     dialect: tcl_native_model::InvocationDialect,
     policy: tcl_syntax::naming::NamePolicyProtocol,
@@ -101,7 +101,8 @@ pub(super) fn retained_forward_methods(
 ) -> Arc<OriginalForwardEntries> {
     let mut forwards = OriginalForwardEntries::new();
     for segment in segments {
-        let words = crate::ir::CommandTokens::from_segmented(map, context.config, segment);
+        let words =
+            crate::command_binding::ir::CommandTokens::from_segmented(map, context.config, segment);
         let Some(dialect) = dialect else {
             continue;
         };

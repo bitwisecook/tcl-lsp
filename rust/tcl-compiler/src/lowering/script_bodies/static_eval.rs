@@ -19,7 +19,7 @@
 //! `eval` and `uplevel` whose script is statically known: level parsing, list-literal bodies and the dynamic barriers that stop inlining.
 
 use super::super::{Lowerer, SUBST_NOCOMMANDS_KINDS};
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
 use tcl_lexer::{SourceSegmentationPurpose, TokenType};
 use tcl_registry::ArgRole;
 use tcl_registry::facts::FactView;

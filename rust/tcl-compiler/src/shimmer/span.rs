@@ -88,8 +88,8 @@ pub(crate) fn phi_span(phi: &Phi, ssa: &SsaFunction, def_map: &HashMap<ValueKey,
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cfg::BlockId;
-    use crate::ir::Statement;
+    use crate::command_binding::cfg::BlockId;
+    use crate::command_binding::ir::Statement;
     use crate::ssa::{Phi, SsaBlock, SsaFunction, SsaStatement};
     use std::collections::HashMap;
     use tcl_lexer::Span;

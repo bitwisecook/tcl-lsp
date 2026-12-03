@@ -30,6 +30,7 @@ use super::{
     DefinitionReferenceScope, MethodParameterSource, SourceMethodReceiver,
     SourceReceiverMethodEntries, SourceReceiverMethodEntry,
 };
+use crate::command_binding::ir;
 use tcl_core_types::NameBytes;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::origin::ExecutedScriptSource;
@@ -154,7 +155,7 @@ pub(super) fn capture_standalone_definition_references(
         )?;
         let mut references = Vec::new();
         for segment in segments {
-            let words = crate::ir::CommandTokens::from_segmented(&map, context.config, &segment);
+            let words = ir::CommandTokens::from_segmented(&map, context.config, &segment);
             let values = source_effective_words(words.words(), state.baseline.dialect, None);
             let member = grammar.member(values.first()?.as_registry_word().literal()?)?;
             // Only visibility rows preserve this at-phase method inventory.
@@ -263,7 +264,7 @@ pub(super) fn capture_definition_method_references(
             )?);
             continue;
         }
-        let words = crate::ir::CommandTokens::from_segmented(map, context.config, segment);
+        let words = ir::CommandTokens::from_segmented(map, context.config, segment);
         let values = source_effective_words(words.words(), state.baseline.dialect, None);
         let head = values.first()?.as_registry_word().literal()?;
         let member = grammar.member(head)?;
@@ -358,7 +359,7 @@ fn retain_inherited_reference_entries(
 fn original_forward_member_name(
     grammar: &tcl_registry::definer::DefinitionBodyGrammar,
     definition: &ExecutedScriptSource,
-    words: &crate::ir::CommandTokens,
+    words: &ir::CommandTokens,
     offset: u32,
     state: &ModuleCommandBindings,
     context: SourceExecutionContext<'_>,
@@ -373,7 +374,7 @@ fn original_forward_member_name(
 
 fn capture_method_declaration_reference(
     grammar: &tcl_registry::definer::DefinitionBodyGrammar,
-    words: &crate::ir::CommandTokens,
+    words: &ir::CommandTokens,
     values: &[crate::registry_invocation::EffectiveInvocationWord],
     state: &ModuleCommandBindings,
     entry: &SourceReceiverMethodEntry,
@@ -461,7 +462,7 @@ struct DefinitionReferenceInvocation {
 
 fn capture_reference_operands(
     phase: &DefinitionReferenceInvocation,
-    words: &crate::ir::CommandTokens,
+    words: &ir::CommandTokens,
     values: &[crate::registry_invocation::EffectiveInvocationWord],
     entries: &SourceReceiverMethodEntries,
 ) -> Option<Vec<super::super::definition_method_references::SourceDefinitionMethodReferencePhase>> {

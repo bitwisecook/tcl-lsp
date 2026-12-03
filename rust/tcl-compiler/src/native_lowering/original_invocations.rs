@@ -18,9 +18,11 @@
 
 //! Original source carriers for `NativeLowering` descriptor queries.
 
-use crate::ir::CommandTokens;
-use crate::ir::Module;
-use crate::ir::Script;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir::Module;
+use crate::command_binding::ir::Script;
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::registry_invocation::InvocationMetadataContext;
 use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
@@ -39,7 +41,7 @@ impl OriginalInvocations {
         source: &str,
     ) -> Option<Self> {
         (module.source.bytes() == source.as_bytes()).then_some(())?;
-        let retained = module.retained_source_bindings.as_deref()?;
+        let retained = module.facts.retained_source_bindings.as_deref()?;
         retained.positioned_for_module(module, registry)?;
         let metadata = InvocationMetadataContext::for_module(registry, module)?;
         metadata.source_analysis_input()?;
@@ -59,7 +61,7 @@ impl OriginalInvocations {
                 if !retained.owns_original_analysis_attachment(tokens) {
                     continue;
                 }
-                let Some(binding) = tokens.source_binding.as_ref() else {
+                let Some(binding) = tokens.source_binding() else {
                     continue;
                 };
                 let Some((command, original)) = binding.original_recorded_command() else {
@@ -87,10 +89,9 @@ impl OriginalInvocations {
     ) -> Option<&CommandTokens> {
         unanimous(self.commands.iter().filter(|tokens| {
             tokens.words() == invoke.original_words
-                && tokens.source_binding == invoke.source_binding
+                && tokens.facts.source_binding == invoke.source_binding
                 && tokens
-                    .source_binding
-                    .as_ref()
+                    .source_binding()
                     .and_then(super::super::command_binding::SourceInvocationBinding::original_recorded_command)
                     .is_some_and(|(command, _)| command.span == invoke.source.span)
         }))

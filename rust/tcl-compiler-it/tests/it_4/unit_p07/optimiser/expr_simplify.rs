@@ -25,7 +25,8 @@ use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
 use tcl_core_types::DiagCode; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_compiler::optimiser::Optimisation; // p07-parent-use
 use tcl_compiler::optimiser::PassContext; // p07-parent-use
@@ -103,7 +104,7 @@ fn original_expression_candidates_follow_consumed_source_without_native_edits() 
             .retained_source_tokens_for_statement(statement)
             .is_some()
     );
-    assert!(unit.ir_module.source_entry.native_entry.is_none());
+    assert!(unit.ir_module.source_entry().native_entry.is_none());
     let collect = |unit: &CompilationUnit| {
         let mut ctx = PassContext::with_dialect(
             &unit.source,

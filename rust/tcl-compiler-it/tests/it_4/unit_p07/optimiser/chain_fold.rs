@@ -30,6 +30,8 @@ use tcl_registry::CommandRegistry; // p07-parent-use // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
+use tcl_compiler::command_binding::ModuleInvocationSource;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_compiler::optimiser::Optimisation; // p07-parent-use
 use tcl_compiler::optimiser::PassContext; // p07-parent-use
@@ -293,7 +295,7 @@ fn chain_requires_original_statement_tape_after_structured_lowering() {
     );
     let mut missing = original;
     missing.ir_module.top_level.command_binding_sites =
-        tcl_compiler::ir::CommandBindingSites::default();
+        tcl_compiler::command_binding::ir::CommandBindingSites::default();
     assert_eq!(run_unit(&missing, &registry).len(), 0);
 }
 
@@ -724,7 +726,7 @@ fn retained_authored_simulation_chain_layout_stays_hint_only() {
     );
     let metadata =
         InvocationMetadataContext::for_module(registry.facts(), &unit.ir_module).unwrap();
-    assert!(unit.ir_module.source_entry.native_entry.is_none());
+    assert!(unit.ir_module.source_entry().native_entry.is_none());
     assert_eq!(
         unit.ir_module
             .original_invocation_source_purpose(registry.facts(), metadata),

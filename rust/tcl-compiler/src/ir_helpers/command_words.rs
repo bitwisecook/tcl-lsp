@@ -18,7 +18,7 @@
 
 //! One tokenised command as words: reconstructed text, written geometry and whether the value comes from run-time data.
 
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 use tcl_lexer::{LexerConfig, SourceMap, TokenType};
 use tcl_registry::InvocationWord;
 use tcl_source::segment::SegmentedCommand;
@@ -42,7 +42,7 @@ pub(super) enum WrittenWordGeometry {
 #[derive(Debug, Clone)]
 pub(crate) struct CommandWord {
     /// The segmenter's reconstructed word text — `$x` → `${x}`, `{s}` → `s`.
-    /// The same spelling [`crate::ir::Statement`] arguments carry, so a
+    /// The same spelling [`crate::command_binding::ir::Statement`] arguments carry, so a
     /// consumer reads one text convention whichever side it arrives from.
     pub text: String,
     /// The word's **verbatim** source spelling, its whole written span — `$x`

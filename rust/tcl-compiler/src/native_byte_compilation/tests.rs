@@ -116,7 +116,10 @@ fn install_original_target_fixture(entry: &mut NativeCompilationEntry) {
         }).collect());
 }
 
-fn source_module(source: &[u8], entry: &NativeCompilationEntry) -> crate::ir::Module {
+fn source_module(
+    source: &[u8],
+    entry: &NativeCompilationEntry,
+) -> crate::command_binding::ir::Module {
     let image = SourceImage::native(source);
     let config = LexerConfig::from_grammar(entry.lexer_grammar.unwrap());
     let tokens = Lexer::with_source_image(&image, config)
@@ -124,7 +127,7 @@ fn source_module(source: &[u8], entry: &NativeCompilationEntry) -> crate::ir::Mo
         .unwrap();
     let statements = group_commands_bytes(&tokens, image.bytes(), config)
         .into_iter()
-        .map(|group| crate::ir::Statement::NativeCall {
+        .map(|group| crate::command_binding::ir::Statement::NativeCall {
             span: group.span,
             words: group
                 .words
@@ -133,7 +136,7 @@ fn source_module(source: &[u8], entry: &NativeCompilationEntry) -> crate::ir::Mo
                 .collect(),
         })
         .collect();
-    let mut module = crate::ir::Module {
+    let mut module = crate::command_binding::ir::Module {
         source: image,
         native_namespace: Some(
             entry
@@ -144,7 +147,7 @@ fn source_module(source: &[u8], entry: &NativeCompilationEntry) -> crate::ir::Mo
                 .path
                 .clone(),
         ),
-        ..crate::ir::Module::default()
+        ..crate::command_binding::ir::Module::default()
     };
     module.top_level.statements = statements;
     module

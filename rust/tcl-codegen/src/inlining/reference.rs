@@ -36,13 +36,16 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::{LexerConfig, Span};
 use tcl_runtime_api::BackingKind;
 
-use tcl_compiler::ir::{CommandTokens, Module, Procedure, ReferenceImport, Statement};
+use tcl_compiler::command_binding::ir::{
+    CommandTokens, Module, Procedure, ReferenceImport, Statement,
+};
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 /// Where a call stands in the module's own text: the span of its command word.
 pub(super) type SiteKey = (u32, u32);
 
 /// The imported definition each call site of the module answers to.
-pub(super) type Sites = HashMap<SiteKey, tcl_compiler::ir::ProcedureId>;
+pub(super) type Sites = HashMap<SiteKey, tcl_compiler::command_binding::ir::ProcedureId>;
 
 /// The key of the call `tokens` spells, `None` for one with no written word.
 pub(super) fn site_key(tokens: &CommandTokens) -> Option<SiteKey> {
@@ -54,9 +57,10 @@ pub(super) fn site_key(tokens: &CommandTokens) -> Option<SiteKey> {
 #[derive(Default)]
 pub(super) struct Imported {
     /// The procedures added to [`Module::procedures`].
-    pub(super) ids: BTreeSet<tcl_compiler::ir::ProcedureId>,
+    pub(super) ids: BTreeSet<tcl_compiler::command_binding::ir::ProcedureId>,
     /// What each splices in, proved in the module it was lowered in.
-    pub(super) inlinable: HashMap<tcl_compiler::ir::ProcedureId, super::InlineSpec>,
+    pub(super) inlinable:
+        HashMap<tcl_compiler::command_binding::ir::ProcedureId, super::InlineSpec>,
     /// The calls of the module each answers.
     pub(super) sites: Sites,
 }
@@ -142,7 +146,7 @@ fn called_descriptors(module: &Module, registry: FactView<'_>) -> HashMap<String
         let Some(tokens) = statement.tokens() else {
             return;
         };
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             return;
         };
         let Some(metadata) =
@@ -169,9 +173,9 @@ fn called_descriptors(module: &Module, registry: FactView<'_>) -> HashMap<String
             }
         }
     };
-    tcl_compiler::ir::for_each_statement(&module.top_level, &mut note);
+    tcl_compiler::command_binding::ir::for_each_statement(&module.top_level, &mut note);
     for proc in module.procedures.values() {
-        tcl_compiler::ir::for_each_statement(&proc.body, &mut note);
+        tcl_compiler::command_binding::ir::for_each_statement(&proc.body, &mut note);
     }
     labels
 }
@@ -242,7 +246,7 @@ pub(super) fn lower_definition(
 /// Append `text` to the module's source and shift `proc` to where it now stands.
 fn append(module: &mut Module, text: &str, mut proc: Procedure) -> Option<Procedure> {
     let (start, image) = appended(module, text)?;
-    tcl_compiler::lattice_rebase::rebase_script(&mut proc.body, i64::from(start));
+    tcl_ir::rebase::rebase_script(&mut proc.body, i64::from(start));
     shift_definition(&mut proc, start);
     commit(module, image);
     Some(proc)

@@ -25,7 +25,8 @@ use std::sync::{Arc, Mutex};
 use tcl_lexer::{LexerConfig, SourceImage, SourceMap, Token};
 
 use super::CommandBindingRealm;
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 
 const MAX_RETAINED_COMMANDS: usize = 65_536;
 
@@ -159,7 +160,7 @@ impl CommandBindingRealm {
                     "ANALYSER_TOKEN_PREPARE bytes={} site={offset} ms={} nested={}",
                     image.bytes().len(),
                     started.elapsed().as_millis(),
-                    tokens.nested_bindings.len()
+                    tokens.nested_bindings().len()
                 );
             }
             Some(Arc::new(tokens))

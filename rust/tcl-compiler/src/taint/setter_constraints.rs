@@ -21,8 +21,9 @@
 use super::sink_warnings::{original_scalar_reference_name, static_word_expr_value};
 use super::source_context::TaintSourceContext;
 use super::{TaintColour, TaintLattice, TaintWarning, is_irules_dialect};
-use crate::cfg::{BlockId, Function as CfgFunction};
-use crate::ir::Statement;
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::sccp::cfg_order;
 use crate::ssa::{SsaFunction, ValueKey};
 use std::collections::{HashMap, HashSet};
@@ -91,12 +92,11 @@ pub fn find_setter_constraint_warnings<
                     .statement
                     .tokens()
                     .and_then(|tokens| tokens.word_exprs.get(constraint.arg_index as usize + 1));
-                let config = match ssa_stmt.statement.tokens().and_then(|tokens| {
-                    tokens
-                        .source_binding
-                        .as_ref()
-                        .map(|binding| (tokens, binding))
-                }) {
+                let config = match ssa_stmt
+                    .statement
+                    .tokens()
+                    .and_then(|tokens| tokens.source_binding().map(|binding| (tokens, binding)))
+                {
                     Some((tokens, binding)) => binding.original_lexer_config_for_tokens(tokens),
                     None => Some(standalone_config),
                 };

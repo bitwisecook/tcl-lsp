@@ -39,6 +39,7 @@ use super::option_injection::emit_option_injection;
 use super::pattern_operands::emit_regexp_pattern_warnings;
 use super::sink_emission::emit_sink_warnings;
 use super::source_reads::SourceWarningMetadata;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 /// Classify every command substitution in the statement's written argument
@@ -199,7 +200,7 @@ pub(in super::super) fn emit_statement_warnings<
     );
 
     if let Some(tokens) = tokens
-        && tokens.source_binding.is_some()
+        && tokens.facts.source_binding.is_some()
     {
         emit_bound_invocation_warnings(tokens, ssa_stmt, taints, warnings, source, context);
         return;
@@ -393,7 +394,7 @@ fn ordinary_retained_sink_candidates<H: std::hash::BuildHasher>(
                 .map(|shape| (shape.command, shape.effective, None)),
         );
     }
-    let native_source = tokens.source_binding.as_ref().is_some_and(
+    let native_source = tokens.source_binding().is_some_and(
         super::super::super::command_binding::SourceInvocationBinding::has_original_native_source_command,
     );
     // Present Native source ownership is terminal, independently of reached argv.
@@ -473,10 +474,7 @@ fn withdrawn_world_sink_candidate<H: std::hash::BuildHasher>(
     tokens: &CommandTokens,
     context: &SinkWarningContext<'_, H>,
 ) -> Option<RetainedSinkCandidate> {
-    let binding = tokens
-        .source_binding
-        .as_ref()
-        .filter(|binding| binding.unknown)?;
+    let binding = tokens.source_binding().filter(|binding| binding.unknown)?;
     let bare = tcl_syntax::naming::without_leading_colons(binding.withdrawn_world_head.as_deref()?);
     if context.shadowed_builtins.contains(bare) || context.registry.get(bare).is_none() {
         return None;
@@ -513,7 +511,7 @@ fn withdrawn_world_writes<S: std::hash::BuildHasher>(
 }
 
 fn names_withdrawn_world_head(tokens: &CommandTokens, command: &str) -> bool {
-    tokens.source_binding.as_ref().is_some_and(|binding| {
+    tokens.source_binding().is_some_and(|binding| {
         binding.unknown
             && binding
                 .withdrawn_world_head
@@ -713,9 +711,7 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
     // safe) proc as the builtin sink/source. Whatever the shadowing proc
     // itself does is covered separately by interprocedural taint analysis.
     if shadowed_builtins.contains(command)
-        && tokens
-            .and_then(|tokens| tokens.source_binding.as_ref())
-            .is_none()
+        && tokens.and_then(|tokens| tokens.source_binding()).is_none()
     {
         return;
     }

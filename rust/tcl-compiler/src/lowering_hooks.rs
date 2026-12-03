@@ -33,8 +33,9 @@ use tcl_registry::hooks::LoweringHookId;
 use tcl_runtime_api::CommandBindingIdentity;
 
 use crate::alias::{CommandAliasMap, resolve_alias};
+use crate::command_binding::ir::{CommandTokens, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_parser::parse_expr_for_profile_with_lexer_config;
-use crate::ir::{CommandTokens, Statement};
 
 /// Parsed command context passed to lowering hooks.
 pub struct LoweringCommand<'a> {
@@ -96,7 +97,7 @@ impl LoweringCommand<'_> {
     /// The de-braced `args` text cannot show that; the word's own token kind
     /// can — `arg_kinds` is arg-indexed, `single_token_word` word-indexed
     /// (index 0 is the command word).  Mirrors
-    /// [`crate::ir::CommandTokens::arg_is_braced_literal`] for the hook view.
+    /// [`crate::command_binding::ir::CommandTokens::arg_is_braced_literal`] for the hook view.
     #[must_use]
     pub fn arg_is_braced_literal(&self, idx: usize) -> bool {
         self.arg_kinds.get(idx) == Some(&ArgTokenKind::Str)
@@ -289,8 +290,7 @@ fn attach_conditional_expression_topology(
     } = &mut statement
     {
         if let Some(evaluation) = tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| binding.conditional_expression_evaluation(registry, tokens))
         {
             *expr = evaluation.tree().clone();
@@ -343,7 +343,7 @@ fn attach_conditional_expression_topology(
 /// The retained nested source binding owns dispatch grammar and original frame.
 fn original_nested_expression_topology(
     registry: FactView<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     index: usize,
     config: LexerConfig,
 ) -> Option<crate::command_binding::SourceConditionalExpressionEvaluation> {
@@ -358,11 +358,11 @@ fn original_nested_expression_topology(
         crate::word_subst::nested_command_words(&word.legacy_text(), word.source(), config).ok()?;
     let offset = nested.argv.first()?.start();
     let binding = &tokens
-        .nested_bindings
+        .nested_bindings()
         .iter()
         .find(|(site, _)| *site == offset)?
         .1;
-    nested.source_binding = Some(binding.clone());
+    nested.facts.source_binding = Some(binding.clone());
     let expression = binding.conditional_expression_evaluation(registry, &nested)?;
     expression.semantic_lookup_closed().then_some(expression)
 }
@@ -989,7 +989,7 @@ fn lower_upvar(cmd: &LoweringCommand<'_>) -> Option<Statement> {
     let dialect = cmd
         .tokens
         .as_ref()
-        .and_then(|tokens| tokens.source_binding.as_ref())
+        .and_then(|tokens| tokens.source_binding())
         .and_then(|binding| binding.variable_context.invocation_dialect)
         .or_else(|| cmd.dialect.map(InvocationDialect::of_profile));
     let mut arguments = InvocationArguments::Structured(&words);
@@ -1040,7 +1040,7 @@ pub(crate) fn make_call(cmd: &LoweringCommand<'_>) -> Statement {
 #[doc(hidden)]
 #[must_use]
 pub fn extract_proved_expr_arg(
-    source_word: (Option<&crate::ir::CommandTokens>, usize),
+    source_word: (Option<&crate::command_binding::ir::CommandTokens>, usize),
     text: &str,
     aliases: &CommandAliasMap,
     resolution_namespace: &str,
@@ -1049,14 +1049,15 @@ pub fn extract_proved_expr_arg(
     config: LexerConfig,
 ) -> Option<(String, String, String, Option<u32>)> {
     let (tokens, word_index) = source_word;
-    let proved = if let Some(tokens) = tokens.filter(|tokens| tokens.source_binding.is_some()) {
+    let proved = if let Some(tokens) = tokens.filter(|tokens| tokens.facts.source_binding.is_some())
+    {
         let word = tokens.words().get(word_index)?;
         let nested =
             crate::word_subst::nested_command_words(&word.legacy_text(), word.source(), config)
                 .ok()?;
         let offset = nested.argv.first()?.start();
         let binding = tokens
-            .nested_bindings
+            .nested_bindings()
             .iter()
             .find(|(site, _)| *site == offset)?
             .1

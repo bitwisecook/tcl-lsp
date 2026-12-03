@@ -35,10 +35,10 @@ use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::value_transfer::AnalysisTier;
 
-use crate::cfg::{CfgModule, Function as CfgFunction};
+use crate::command_binding::cfg::{CfgModule, Function as CfgFunction};
+use crate::command_binding::ir::Module as IrModule;
 use crate::def_use::DefUseFacts;
 use crate::interprocedural::InterproceduralAnalysis;
-use crate::ir::Module as IrModule;
 use crate::memory_ssa::MemorySsaFunction;
 use crate::rendered_properties::RenderedValueProps;
 use crate::sccp::SccpResult;
@@ -59,7 +59,7 @@ type CfgContext = crate::cfg_builder::CfgContext;
 /// `(qualified name, body source) -> lowered body`.  Named so the build entry
 /// points that thread it stay readable (and clippy's `type_complexity` has
 /// nothing to complain about).
-pub type BodyLoweringCache<'a> = dyn Fn(&str, &str) -> crate::ir::Script + 'a;
+pub type BodyLoweringCache<'a> = dyn Fn(&str, &str) -> crate::command_binding::ir::Script + 'a;
 
 /// The non-callback inputs to a [`CompilationUnit`] build.
 ///
@@ -109,9 +109,9 @@ pub struct UnitBuildOptions<'a> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExistencePoint {
     /// Just before the statement at this index of the block runs.
-    Before(crate::cfg::BlockId, usize),
+    Before(crate::command_binding::cfg::BlockId, usize),
     /// At the block's exit, where its terminator reads.
-    Exit(crate::cfg::BlockId),
+    Exit(crate::command_binding::cfg::BlockId),
     /// Where this version of the place is established.
     Version(crate::ssa::Version),
 }
@@ -122,7 +122,7 @@ pub enum ExistencePoint {
 /// [`InterproceduralAnalysis`], returns its (memoised) interprocedural taints,
 /// or `None` to fall back to a fresh [`FunctionUnit::interproc_taints`] re-run.
 pub type TaintCascadeCallback<'a> = dyn FnMut(
-        crate::ir::ProcedureId,
+        crate::command_binding::ir::ProcedureId,
         &str,
         &InterproceduralAnalysis,
     ) -> Option<Arc<HashMap<ValueKey, TaintLattice>>>
@@ -132,7 +132,7 @@ pub type TaintCascadeCallback<'a> = dyn FnMut(
 /// the actual internally computed summary and current source body roster.
 pub type OriginalTaintCascadeCallback<'a> = dyn FnMut(
         &OriginalInterproceduralTaintRequest,
-        crate::ir::ProcedureId,
+        crate::command_binding::ir::ProcedureId,
         &str,
     ) -> Option<crate::body_analysis_capsule::OriginalInterproceduralTaintReport>
     + 'a;
@@ -145,7 +145,7 @@ enum OriginalTaintCallback<'borrow, 'data> {
 // Per-function analysis bundle
 
 /// The single method-body view of `TclOO` instance state, built **once** per
-/// method unit from its typed [`crate::ir::MethodDef`] and read by every
+/// method unit from its typed [`crate::command_binding::ir::MethodDef`] and read by every
 /// consumer that needs "which names are auto-bound in this method's frame"
 /// bound in this method's frame".
 ///
@@ -180,13 +180,13 @@ impl MethodBodyFacts {
     /// site (called by [`FunctionUnit::build_for_method`] and the guarded
     /// path in `build_method_units`).
     #[must_use]
-    pub fn from_method(method: &crate::ir::MethodDef) -> Self {
+    pub fn from_method(method: &crate::command_binding::ir::MethodDef) -> Self {
         Self {
             params: method.params.clone(),
             instance_vars: method.instance_vars.clone(),
             original_source: method.body.executed_source.is_some(),
-            original_parameters: method.original_parameters.clone(),
-            original_receiver_context: method.original_receiver_context.clone(),
+            original_parameters: method.facts.original_parameters.clone(),
+            original_receiver_context: method.facts.original_receiver_context.clone(),
         }
     }
 
@@ -241,7 +241,7 @@ pub struct FunctionUnit {
     /// Qualified function name (e.g. `::top`, `::foo::bar`).
     pub name: String,
     /// Retained module body identity; the top-level script leaves this absent.
-    pub body_id: Option<crate::ir::ProcedureId>,
+    pub body_id: Option<crate::command_binding::ir::ProcedureId>,
     /// Control-flow graph.
     pub cfg: CfgFunction,
     /// SSA form.
@@ -324,7 +324,7 @@ pub struct FunctionUnit {
     /// `ValueKey`) are unaffected.
     pub base_offset: i64,
     /// The method-body instance-state view, for a unit built from a
-    /// [`crate::ir::MethodDef`] — `None` for procs, lambdas,
+    /// [`crate::command_binding::ir::MethodDef`] — `None` for procs, lambdas,
     /// `namespace eval` bodies, and the top level, none of which have any.
     ///
     /// Span-free (names only), so offset rebasing never touches it.  Behind
@@ -333,7 +333,7 @@ pub struct FunctionUnit {
     pub method_facts: Option<Arc<MethodBodyFacts>>,
     /// Actual selected event body, independent of the function's report name.
     /// This conditional source frame owns no executing worker or current value.
-    pub irules_event_body: Option<Arc<crate::ir::SourceIrulesEventBody>>,
+    pub irules_event_body: Option<Arc<crate::command_binding::ir::SourceIrulesEventBody>>,
     /// Original hosted procedure source card, without an entered worker or ABI.
     pub original_hosted_procedure_body:
         Option<Arc<crate::command_binding::OriginalHostedProcedureBody>>,
@@ -457,23 +457,23 @@ pub(crate) mod durable_field_inventory {
 }
 
 /// Whole-module variable-trace fact that [`crate::sccp::sccp`] needs —
-/// [`crate::ir::Module::traced_variables`] /
-/// [`crate::ir::Module::has_dynamic_variable_trace`], threaded through
+/// [`crate::command_binding::ir::Module::traced_variables`] /
+/// [`crate::command_binding::ir::Module::has_dynamic_variable_trace`], threaded through
 /// unchanged from `Module`. Bundled into one parameter (mirroring
 /// `known_classes`'s "whole-unit fact, identical for every procedure"
 /// shape) so [`FunctionUnit::build_with_param_constants_and_classes`]
 /// stays under the clippy `too_many_arguments` ceiling.
 #[derive(Debug, Clone, Copy)]
 pub struct ModuleTraceFacts<'a> {
-    /// [`crate::ir::Module::traced_variables`].
+    /// [`crate::command_binding::ir::Module::traced_variables`].
     pub traced_variables: &'a BTreeSet<String>,
-    /// [`crate::ir::Module::has_dynamic_variable_trace`].
+    /// [`crate::command_binding::ir::Module::has_dynamic_variable_trace`].
     pub has_dynamic_variable_trace: bool,
-    /// [`crate::ir::Module::deferred_writes`]: the names the module's
+    /// [`crate::command_binding::ir::Module::deferred_writes`]: the names the module's
     /// callback scripts write. The value lattices read it beside the traced
     /// names; the taint lattice does not, since a callback's write is no
     /// trace's read of tainted data.
-    pub deferred_writes: &'a crate::ir::DeferredWrites,
+    pub deferred_writes: &'a crate::command_binding::ir::DeferredWrites,
 }
 
 /// The whole-module facts a per-procedure build runs under: the variable
@@ -532,8 +532,8 @@ pub struct FunctionLatticeInputs<'a> {
     pub command_trust: &'a crate::command_binding::ModuleCommandMutations,
     /// Sealed original event and the actual normalized body used for this build.
     pub event_body: Option<(
-        &'a Arc<crate::ir::SourceIrulesEventBody>,
-        &'a crate::ir::Script,
+        &'a Arc<crate::command_binding::ir::SourceIrulesEventBody>,
+        &'a crate::command_binding::ir::Script,
     )>,
 }
 
@@ -591,7 +591,7 @@ struct FunctionBuildInputs<'a> {
     /// proc-call fold (#2164).
     command_trust: &'a crate::command_binding::ModuleCommandMutations,
     /// Names auto-bound to out-of-frame *object* storage on entry — a
-    /// `TclOO` method body's [`crate::ir::MethodDef::instance_vars`].  `None`
+    /// `TclOO` method body's [`crate::command_binding::ir::MethodDef::instance_vars`].  `None`
     /// for procs, lambdas, and the top level, none of which have any.  The
     /// `[info exists]` fold must abstain on these.
     object_state: Option<&'a HashSet<String>>,
@@ -689,7 +689,7 @@ impl<'a> ModuleTraceFacts<'a> {
         Self {
             traced_variables: EMPTY.get_or_init(BTreeSet::new),
             has_dynamic_variable_trace: false,
-            deferred_writes: &crate::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &crate::command_binding::ir::NO_DEFERRED_WRITES,
         }
     }
 }
@@ -893,19 +893,19 @@ pub struct CompilationUnit {
     /// Top-level script analysis.
     pub top_level: FunctionUnit,
     /// Per-procedure analyses joined to their retained module body ID.
-    pub procedures: HashMap<crate::ir::ProcedureId, FunctionUnit>,
+    pub procedures: HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit>,
     /// Method analyses keyed by their actual Module-issued body ID.
     /// Member kind, declaring source owner and display labels remain separate.
-    pub methods: HashMap<crate::ir::ProcedureId, FunctionUnit>,
+    pub methods: HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit>,
     /// Anonymous and selected-namespace body analyses keyed by retained body ID.
     /// [`Self::body_function_units`] exposes them with their actual source owners.
-    pub body_units: HashMap<crate::ir::ProcedureId, FunctionUnit>,
+    pub body_units: HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit>,
     /// Analyses of the Installed lowerings that readonly authored body units
     /// carry, keyed by each lowering's own body ID. [`Self::body_units`]
     /// holds the analysis units; [`Self::body_lowering_functions`] reaches both.
-    pub carried_installed_lowerings: HashMap<crate::ir::ProcedureId, FunctionUnit>,
+    pub carried_installed_lowerings: HashMap<crate::command_binding::ir::ProcedureId, FunctionUnit>,
     /// Genuine prepared child CFGs, retained before any function analysis.
-    source_body_cfgs: HashMap<crate::ir::ProcedureId, CfgFunction>,
+    source_body_cfgs: HashMap<crate::command_binding::ir::ProcedureId, CfgFunction>,
     /// Interprocedural summary (optional — populated when the
     /// interprocedural pass has been run).
     pub interproc: Option<InterproceduralAnalysis>,
@@ -994,7 +994,7 @@ struct ModuleWideFacts {
     known_classes: Vec<String>,
     /// Every name any procedure/method declares via `global NAME`.
     top_level_extra_escaping: HashSet<String>,
-    /// [`crate::ir::Module::traced_variables`] as a sorted `Vec` (a `BTreeSet`
+    /// [`crate::command_binding::ir::Module::traced_variables`] as a sorted `Vec` (a `BTreeSet`
     /// iterates in order), mirroring `known_classes`.
     traced_variable_names: Vec<String>,
 }
@@ -1073,7 +1073,7 @@ struct ProcedureBuildContext<'a> {
     command_trust: &'a crate::command_binding::ModuleCommandMutations,
     /// Procedures whose CFG has module-derived instance-option writes. Their
     /// annotated CFG cannot be reconstructed from the body-only lattice memo.
-    tainted_global_writes: &'a HashMap<crate::ir::ProcedureId, HashSet<String>>,
+    tainted_global_writes: &'a HashMap<crate::command_binding::ir::ProcedureId, HashSet<String>>,
     /// The module's procedures, which a lattice reading another procedure —
     /// a parameter default, a callee's transfer summary — reads. The memo
     /// keys on one procedure's body, so a lattice that read them is built

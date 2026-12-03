@@ -20,6 +20,7 @@
 
 use super::super::{DiagCode, DiagFamily, SinkCall, is_irules_dialect};
 use super::source_reads::SourceWarningMetadata;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 // Sink detection
@@ -156,7 +157,7 @@ pub(in super::super) fn selected_sink_schema<'a>(
         return None;
     }
     let tokens = call.tokens?;
-    if let Some(binding) = tokens.source_binding.as_ref()
+    if let Some(binding) = tokens.source_binding()
         && binding.unknown
         && binding
             .withdrawn_world_head

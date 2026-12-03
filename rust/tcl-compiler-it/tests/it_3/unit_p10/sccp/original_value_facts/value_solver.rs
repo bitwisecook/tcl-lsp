@@ -19,7 +19,7 @@
 //! The solver end to end: φ joins, barriers, executable edges, constant branches, loop summaries and widening across opaque effects.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_values::expr::FoldPolicy;
 
 #[test]

@@ -20,7 +20,7 @@
 
 use super::CodegenCtx;
 use tcl_bytecode::{Op, Operand, SpliceRange};
-use tcl_compiler::ir::SpliceSite;
+use tcl_compiler::command_binding::ir::SpliceSite;
 use tcl_lexer::Span;
 
 /// The splices a function's statements stand in, and the ranges emitted.

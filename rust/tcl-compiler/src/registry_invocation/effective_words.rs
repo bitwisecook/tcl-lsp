@@ -20,7 +20,8 @@
 
 use super::word_resolution::{EffectiveInvocationWord, effective_invocation_word, invocation_word};
 use super::{EffectiveCommandWords, InvocationWordOrigin};
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::InvocationWord;
 use tcl_source::words::WordExpr;
 
@@ -29,7 +30,7 @@ use tcl_source::words::WordExpr;
 /// An explicitly uncertain binding never falls back to source spelling.
 #[must_use]
 pub fn effective_command_words(tokens: &CommandTokens) -> Option<EffectiveCommandWords> {
-    let Some(binding) = &tokens.source_binding else {
+    let Some(binding) = &tokens.facts.source_binding else {
         return Some(written_command_words(tokens));
     };
     effective_words_for_target(tokens, binding.proved_execution_target()?)
@@ -52,7 +53,7 @@ pub(super) fn original_logical_prefix_for_tokens<'a>(
     target: &'a crate::command_binding::SourceCommandTarget,
     input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<&'a [crate::signature_scan::scope::SignatureSourceNameInput]> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     target.original_logical_prepended_name_inputs(
         input,
         binding.invocation_site()?.source.source_image(),
@@ -67,16 +68,14 @@ pub(crate) fn effective_words_for_target(
 ) -> Option<EffectiveCommandWords> {
     if !target.prepended.is_empty()
         && let Some(input) = tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| binding.original_logical_prefix_source_input())
     {
         original_logical_prefix_for_tokens(tokens, target, input)?;
     }
     let mut effective = compose_effective_words(tokens, &target.command, &target.prepended)?;
     if let Some(named) = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.named_invocation())
     {
         discard_named_selection_operands(&mut effective, named.arguments_from);
@@ -90,8 +89,7 @@ pub(super) fn source_effective_words_for_target(
 ) -> Option<EffectiveCommandWords> {
     if !target.prepended.is_empty()
         && let Some(input) = tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| binding.original_logical_prefix_source_input())
     {
         original_logical_prefix_for_tokens(tokens, target, input)?;
@@ -120,8 +118,7 @@ pub(super) fn compose_effective_words(
 ) -> Option<EffectiveCommandWords> {
     let original = compose_original_effective_words(tokens, command, prepended)?;
     let Some(frozen) = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.frozen_written_words())
     else {
         return Some(original);
@@ -242,8 +239,7 @@ pub(super) fn frozen_argument_values(
         .map(|(word, origin)| {
             if let InvocationWordOrigin::ExpandedElement { written, element } = origin {
                 let values = tokens
-                    .source_binding
-                    .as_ref()?
+                    .source_binding()?
                     .frozen_written_words()?
                     .get(*written)?;
                 return values
@@ -260,8 +256,7 @@ pub(super) fn frozen_argument_values(
                     _ => None,
                 },
                 InvocationWordOrigin::Written(index) => tokens
-                    .source_binding
-                    .as_ref()?
+                    .source_binding()?
                     .evaluated_argument_values
                     .get(index.checked_sub(1)?)
                     .cloned()
@@ -289,14 +284,12 @@ pub fn frozen_argument_words(
         .skip(1)
         .map(|(word, origin)| match origin {
             InvocationWordOrigin::Written(index) => tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(|binding| binding.evaluated_argument_words.get(index - 1))
                 .cloned()
                 .unwrap_or_else(|| {
                     if let Some(dialect) = tokens
-                        .source_binding
-                        .as_ref()
+                        .source_binding()
                         .and_then(|binding| binding.variable_context.invocation_dialect)
                     {
                         let value = effective_invocation_word(
@@ -306,8 +299,7 @@ pub fn frozen_argument_words(
                         );
                         return if value == EffectiveInvocationWord::Dynamic {
                             tokens
-                                .source_binding
-                                .as_ref()
+                                .source_binding()
                                 .and_then(|binding| {
                                     binding.original_compound_array_argument(
                                         tokens,
@@ -334,8 +326,7 @@ pub fn frozen_argument_words(
                     }
                 }),
             InvocationWordOrigin::ExpandedElement { written, element } => tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(|binding| binding.frozen_written_words())
                 .and_then(|words| words.get(*written))
                 .and_then(|word| word.expansion_element(*element))

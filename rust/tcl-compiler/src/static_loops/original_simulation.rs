@@ -26,8 +26,9 @@
 
 use tcl_registry::value_transfer::NumericValue;
 
+use crate::command_binding::ir::{IfClause, Script, Statement, SwitchArm, SwitchMode};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::expr_ast::ExprNode;
-use crate::ir::{IfClause, Script, Statement, SwitchArm, SwitchMode};
 use crate::value_transfer::format_constant_with_policy;
 use tcl_values::expr::{Env, FoldPolicy, TclValue, const_to_env_value};
 
@@ -205,7 +206,7 @@ impl<'a> StaticLoopSource<'a> {
     ) -> Option<crate::registry_invocation::source_structure::OriginalSourceCase> {
         let metadata = self.metadata.metadata_context(self.registry)?.context()?;
         let tokens = script.retained_source_tokens_for_statement(statement)?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let metadata = binding.original_invocation_metadata_for_input(
             tokens,
             metadata.source_analysis_input()?,

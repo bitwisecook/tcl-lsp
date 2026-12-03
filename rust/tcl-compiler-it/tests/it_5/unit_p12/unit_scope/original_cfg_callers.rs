@@ -19,7 +19,9 @@
 //! The caller inventory of original CFG statements and nested bodies under their retained owners.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
+use tcl_compiler::variable_bindings::FunctionSourceTokens;
 
 fn original_caller_fixture(source: &str, config: tcl_lexer::LexerConfig) -> IrModule {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
@@ -72,5 +74,5 @@ fn original_cfg_caller_inventory_keeps_consumed_expression_source_and_configurat
     );
     assert_eq!(uniform(&current, "::helper", 0), None);
     assert_eq!(module.lexer_config, config);
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
 }

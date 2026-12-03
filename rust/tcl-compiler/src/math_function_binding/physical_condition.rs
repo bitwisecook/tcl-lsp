@@ -20,6 +20,7 @@
 //! This is not a complete condition effect footprint or motion licence.
 
 use super::ExpressionMathBindings;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::command_binding::{
     SourceVariableAccess, SourceVariableEvaluationOwner, SourceVariableReadResidual,
 };
@@ -49,12 +50,12 @@ impl<'a> ExpressionMathBindings<'a> {
     /// it. Unsupported or unobserved correspondence remains unavailable.
     pub(crate) fn physical_condition_reads(
         &self,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: tcl_registry::facts::FactView<'_>,
         expected: &crate::expr_ast::ExprNode,
     ) -> Option<OriginalPhysicalConditionReads<'a>> {
         let tokens = self.tokens?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let metadata = binding.original_invocation_metadata_for_module(tokens, module, registry)?;
         (binding.original_invocation_source_purpose(tokens, metadata, registry)?
             == crate::command_binding::OriginalInvocationSourcePurpose::Execution)

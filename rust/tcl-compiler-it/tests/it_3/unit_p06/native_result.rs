@@ -153,7 +153,7 @@ fn original_set_read_completion_requires_a_current_defined_quiet_receiver() {
         )
         .pop()
         .unwrap();
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             &segment,
@@ -178,7 +178,7 @@ fn original_set_read_completion_requires_a_current_defined_quiet_receiver() {
             )
             .pop()
             .unwrap();
-            let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+            let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceMap::new(source),
                 tcl_lexer::LexerConfig::from_grammar(profile.grammar),
                 &segment,

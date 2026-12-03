@@ -21,7 +21,8 @@
 use super::{
     OriginalSourceAnalysisOwner, SourceCommandBindings, SourceInvocationBinding, compiler_inventory,
 };
-use crate::ir::Script;
+use crate::command_binding::ir::Script;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use tcl_names::command::CommandAllocationSite;
@@ -33,7 +34,7 @@ impl SourceCommandBindings {
     /// contract and are declined here instead of retaining stale provenance.
     pub fn restore_script_bindings(&self, script: &mut Script) -> bool {
         let mut valid = true;
-        crate::ir::for_each_script_mut(script, &mut |script| {
+        crate::command_binding::ir::for_each_script_mut(script, &mut |script| {
             let Some(source) = self.restored_script_source(script) else {
                 valid = false;
                 return;
@@ -58,7 +59,7 @@ impl SourceCommandBindings {
             let failure = bindings.native_compilation_failure_at(source.base());
             let provider_required = bindings.native_compilation_provider_required_at(source.base())
                 || failure.is_some();
-            let original_obligation = match script.native_compilation_admission.as_deref() {
+            let original_obligation = match script.facts.native_compilation_admission.as_deref() {
                 Some(admission) => {
                     admission.provider_required == provider_required
                         && admission.failure.as_deref() == failure
@@ -67,15 +68,16 @@ impl SourceCommandBindings {
                 }
                 None => !provider_required,
             };
-            if script.native_compilation_failure.as_deref() != failure || !original_obligation {
+            if script.facts.native_compilation_failure.as_deref() != failure || !original_obligation
+            {
                 valid = false;
                 return;
             }
             script.namespace_context = Some(Box::new(namespace));
             {
-                script.implicit_math_invocations =
+                script.facts.implicit_math_invocations =
                     bindings.implicit_math_invocations_for_script(&source);
-                script.expression_preparations =
+                script.facts.expression_preparations =
                     bindings.expression_preparations_for_script(&source);
                 script.executed_source = Some(Arc::new(source));
             }
@@ -95,10 +97,10 @@ impl SourceCommandBindings {
                 site.variable_context = Some(proof.variable_context);
                 site.existing_namespace_cells = Some(proof.existing_namespace_cells);
                 if let Some(tokens) = &mut site.source_tokens {
-                    tokens.source_binding =
+                    tokens.facts.source_binding =
                         Some(bindings.invocation_at_source("", site.span.start()));
                     bindings.stamp_original_logical_declaration_targets(tokens);
-                    tokens.variable_accesses =
+                    tokens.facts.variable_accesses =
                         bindings.variable_accesses_during_expression_invocation(site.span.start());
                     bindings.restore_original_nested_bindings(tokens);
                 }
@@ -109,12 +111,12 @@ impl SourceCommandBindings {
                 let Some(tokens) = statement.tokens_mut() else {
                     continue;
                 };
-                if tokens.evaluated_body.is_some() {
+                if tokens.facts.evaluated_body.is_some() {
                     valid = false;
                 }
-                tokens.source_binding = Some(bindings.invocation_at_source("", offset));
+                tokens.facts.source_binding = Some(bindings.invocation_at_source("", offset));
                 bindings.stamp_original_logical_declaration_targets(tokens);
-                tokens.variable_accesses =
+                tokens.facts.variable_accesses =
                     bindings.variable_accesses_during_expression_invocation(offset);
                 bindings.restore_original_nested_bindings(tokens);
             }
@@ -219,7 +221,10 @@ impl SourceCommandBindings {
     /// Refresh only the retained child inventory, then re-seal an original
     /// Logical declaration through its existing full source/vector issuer.
     /// Unmatched children keep the ordinary raw query; no offset is added.
-    pub(super) fn restore_original_nested_bindings(&self, tokens: &mut crate::ir::CommandTokens) {
+    pub(super) fn restore_original_nested_bindings(
+        &self,
+        tokens: &mut crate::command_binding::ir::CommandTokens,
+    ) {
         // naming.compiler.original-positioned-callee-body-availability
         // docs/design/analysis/name-resolution-proofs/original-positioned-callee-body-availability.md
         for (offset, binding) in tokens.nested_bindings_mut() {
@@ -228,7 +233,7 @@ impl SourceCommandBindings {
         let Some(config) = self.lexer_config else {
             return;
         };
-        let Some(parent) = tokens.source_binding.as_ref() else {
+        let Some(parent) = tokens.source_binding() else {
             return;
         };
         let Some(site) = parent.invocation_site() else {
@@ -245,10 +250,10 @@ impl SourceCommandBindings {
         let Some(calls) = crate::word_subst::checked_lifted_calls(tokens, config) else {
             return;
         };
-        for index in 0..tokens.nested_bindings.len() {
-            let offset = tokens.nested_bindings[index].0;
+        for index in 0..tokens.nested_bindings().len() {
+            let offset = tokens.facts.nested_bindings[index].0;
             if tokens
-                .nested_bindings
+                .nested_bindings()
                 .iter()
                 .filter(|(site, _)| *site == offset)
                 .count()
@@ -259,8 +264,8 @@ impl SourceCommandBindings {
             if tokens.words().iter().any(|word| {
                 word.source().span.start() <= offset && offset <= word.source().span.end()
             }) {
-                let owner =
-                    self.restored_child_analysis_owner(offset, &tokens.nested_bindings[index].1);
+                let owner = self
+                    .restored_child_analysis_owner(offset, &tokens.facts.nested_bindings[index].1);
                 tokens.nested_bindings_mut()[index]
                     .1
                     .original_analysis_owner = owner;
@@ -280,9 +285,9 @@ impl SourceCommandBindings {
                 continue;
             }
             let mut child = original.clone();
-            child.source_binding = Some(tokens.nested_bindings[index].1.clone());
+            child.facts.source_binding = Some(tokens.facts.nested_bindings[index].1.clone());
             self.stamp_original_logical_declaration_targets(&mut child);
-            if let Some(binding) = child.source_binding {
+            if let Some(binding) = child.facts.source_binding {
                 tokens.nested_bindings_mut()[index].1 = binding;
             }
         }
@@ -329,7 +334,7 @@ impl SourceCommandBindings {
 
     /// Attach exact retained source proofs to original command words. Missing
     /// reached sites stay explicitly unknown; this never constructs entry facts.
-    pub fn stamp_original_tokens(&self, tokens: &mut crate::ir::CommandTokens) {
+    pub fn stamp_original_tokens(&self, tokens: &mut crate::command_binding::ir::CommandTokens) {
         self.stamp_original_tokens_with_bindings(tokens, |offset| {
             self.invocation_at_source("", offset)
         });
@@ -340,7 +345,7 @@ impl SourceCommandBindings {
     /// Mutable builders use the ordinary query and retain no projection memo.
     pub(crate) fn stamp_original_tokens_with_bindings(
         &self,
-        tokens: &mut crate::ir::CommandTokens,
+        tokens: &mut crate::command_binding::ir::CommandTokens,
         mut binding_at: impl FnMut(u32) -> SourceInvocationBinding,
     ) {
         // Implementation contract: naming.source.original-invocation-projection-memo
@@ -349,8 +354,9 @@ impl SourceCommandBindings {
             return;
         };
         let offset = head.source().span.start();
-        tokens.variable_accesses = self.variable_accesses_during_expression_invocation(offset);
-        tokens.nested_bindings = Arc::default();
+        tokens.facts.variable_accesses =
+            self.variable_accesses_during_expression_invocation(offset);
+        tokens.facts.nested_bindings = Arc::default();
         let config = self.lexer_config.unwrap_or_default();
         let argument_syntax = self.original_argument_syntax_for_tokens(tokens, config);
         for lifted in crate::word_subst::lifted_calls(Some(tokens), config) {
@@ -358,21 +364,21 @@ impl SourceCommandBindings {
                 && let Some(head) = nested.words().first()
             {
                 let offset = head.source().span.start();
-                nested.source_binding = Some(binding_at(offset));
+                nested.facts.source_binding = Some(binding_at(offset));
                 self.stamp_original_logical_declaration_targets(&mut nested);
                 let syntax = argument_syntax
                     .as_ref()
                     .and_then(|syntax| syntax.child(&nested));
-                if let Some(binding) = &mut nested.source_binding {
+                if let Some(binding) = &mut nested.facts.source_binding {
                     binding.original_argument_syntax = syntax.map(Arc::new);
                 }
-                if let Some(binding) = nested.source_binding {
+                if let Some(binding) = nested.facts.source_binding {
                     tokens.nested_bindings_mut().push((offset, binding));
                 }
             }
         }
         let mut retained = tokens
-            .nested_bindings
+            .nested_bindings()
             .iter()
             .map(|(offset, _)| *offset)
             .collect::<BTreeSet<_>>();
@@ -395,10 +401,10 @@ impl SourceCommandBindings {
                     .push((nested, binding_at(nested)));
             }
         }
-        tokens.source_binding = Some(binding_at(offset));
+        tokens.facts.source_binding = Some(binding_at(offset));
         self.stamp_original_logical_declaration_targets(tokens);
-        for binding in tokens.source_binding.iter_mut().chain(
-            Arc::make_mut(&mut tokens.nested_bindings)
+        for binding in tokens.facts.source_binding.iter_mut().chain(
+            Arc::make_mut(&mut tokens.facts.nested_bindings)
                 .iter_mut()
                 .map(|(_, binding)| binding),
         ) {
@@ -407,13 +413,13 @@ impl SourceCommandBindings {
                 .clone_from(&self.original_analysis_owner);
             binding.original_source_operand_attachment = None;
         }
-        if let Some(binding) = &mut tokens.source_binding {
+        if let Some(binding) = &mut tokens.facts.source_binding {
             binding.original_argument_syntax = argument_syntax.map(Arc::new);
         }
         // This attachment authenticates the actual current declaration inventory;
         // a cloned analysis with withdrawn rows cannot reuse a derived cache.
         let attachment = self.original_declaration_source_operand_attachment(tokens);
-        if let Some(binding) = &mut tokens.source_binding {
+        if let Some(binding) = &mut tokens.facts.source_binding {
             binding.original_source_operand_attachment = attachment;
         }
     }

@@ -16,6 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::command_binding::*;
 use tcl_names::command::BindingKind;
 use tcl_registry::native_compilation::NativeCompilationContext;
@@ -71,14 +72,14 @@ fn nested_generic_pid_keeps_the_original_list_length_admission() {
         );
     }
     let segments = tcl_source::segment::segment_commands(source);
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         tcl_lexer::LexerConfig::default(),
         &segments[0],
     );
     analysis.stamp_original_tokens(&mut tokens);
     let nested = tokens
-        .nested_bindings
+        .nested_bindings()
         .iter()
         .find(|(offset, _)| *offset == 12)
         .expect("exact original llength carrier");

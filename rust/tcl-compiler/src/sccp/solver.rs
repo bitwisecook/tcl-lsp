@@ -23,7 +23,8 @@ use super::{
     BranchFold, BuiltinFoldInputs, EdgeRefinement, EnumeratedLoop, ModuleRun, SccpResult,
     TraceInputs, cfg_order, compute_predecessors,
 };
-use crate::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
@@ -84,7 +85,7 @@ impl RunHazards {
             computed_writes: names.writes
                 || names.destroys
                 || callback_writes_any(inputs.cfg, trace.deferred_writes, executable),
-            caller_frame: inputs.cfg.caller_frame_barrier_in(executable),
+            caller_frame: inputs.cfg.facts.caller_frame_barrier_in(executable),
         }
     }
 
@@ -107,7 +108,7 @@ impl RunHazards {
 /// does not hold is another function's, which may run.
 pub(super) fn callback_writes_any(
     cfg: &CfgFunction,
-    deferred: &crate::ir::DeferredWrites,
+    deferred: &crate::command_binding::ir::DeferredWrites,
     executable: &dyn Fn(&BlockId) -> bool,
 ) -> bool {
     if !deferred.any || deferred.any_sites.is_empty() {
@@ -118,13 +119,7 @@ pub(super) fn callback_writes_any(
         .iter()
         .filter(|(id, _)| !executable(id))
         .flat_map(|(_, block)| &block.statements)
-        .filter_map(|statement| {
-            statement
-                .tokens()?
-                .source_binding
-                .as_ref()?
-                .invocation_site()
-        })
+        .filter_map(|statement| statement.tokens()?.source_binding()?.invocation_site())
         .collect();
     deferred.any_beyond(|site| skipped.contains(site))
 }
@@ -213,7 +208,7 @@ impl<'a> SolveInputs<'a> {
         escaping: &HashSet<String>,
     ) -> LatticeDriver<'a> {
         LatticeDriver::new(trace, self.folds, self.policy, escaping)
-            .with_cfg_metadata(&self.cfg.metadata_context)
+            .with_cfg_metadata(&self.cfg.facts.metadata_context)
             .in_module(self.cfg, self.module)
     }
 }
@@ -505,7 +500,7 @@ struct RegionShape {
     /// exception edge that is no region entry.
     throwing: HashSet<BlockId>,
     /// The region entries, by the block that holds the body's first command.
-    pub(super) entries: HashMap<BlockId, Vec<crate::cfg::RegionEntry>>,
+    pub(super) entries: HashMap<BlockId, Vec<crate::command_binding::cfg::RegionEntry>>,
     /// The region entries' edges.
     entry_edges: HashSet<(BlockId, BlockId)>,
 }
@@ -523,7 +518,8 @@ impl RegionShape {
             .filter(|edge| !entry_edges.contains(edge))
             .map(|&(from, _)| from)
             .collect();
-        let mut entries: HashMap<BlockId, Vec<crate::cfg::RegionEntry>> = HashMap::new();
+        let mut entries: HashMap<BlockId, Vec<crate::command_binding::cfg::RegionEntry>> =
+            HashMap::new();
         for entry in &cfg.region_entries {
             entries.entry(entry.first).or_default().push(*entry);
         }
@@ -739,7 +735,7 @@ pub(super) struct StatementInputs<'a> {
 /// none of.
 #[derive(Clone, Copy)]
 pub(super) struct CatchBodies<'a> {
-    bodies: &'a HashMap<tcl_lexer::Span, crate::ir::Script>,
+    bodies: &'a HashMap<tcl_lexer::Span, crate::command_binding::ir::Script>,
     external: &'a dyn Fn(&str) -> bool,
 }
 

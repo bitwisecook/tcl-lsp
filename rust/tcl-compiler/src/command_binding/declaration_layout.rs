@@ -103,7 +103,7 @@ impl OriginalBodyParameterSourceScope {
     }
     pub(crate) fn original_words(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         config: tcl_lexer::LexerConfig,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<Vec<tcl_lexer::NativeWord>> {

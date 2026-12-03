@@ -30,6 +30,7 @@ use super::{
     SourceCommandTarget, SourceConstructorEntry, SourceInvocationBinding, SourceLookupSnapshot,
     compiled_invocation,
 };
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::hash::Hash;
 use std::sync::Arc;
 use tcl_names::command::BindingKind;
@@ -237,7 +238,7 @@ impl SourceInvocationBinding {
     pub(crate) fn retain_original_authored_source_body_scope(
         &mut self,
         scope: Arc<crate::registry_invocation::OriginalAuthoredSourceBodyScope>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<()> {
         if self.has_original_source_layout_owner()
             || self.original_logical_source_advice.is_some()
@@ -254,7 +255,7 @@ impl SourceInvocationBinding {
     pub(crate) fn retain_original_authored_scalar_body_scope(
         &mut self,
         scope: Arc<crate::registry_invocation::OriginalAuthoredSourceBodyScope>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<()> {
         let advice = self.original_authored_declaration_scalar_layout(tokens, scope.registry())?;
         if advice.has_unclosed_source_coverage() || scope.has_unclosed_declaration_source_coverage()
@@ -279,10 +280,10 @@ impl SourceInvocationBinding {
     /// Other source layouts retain their terminal role/control readers.
     pub(crate) fn original_authored_scalar_body_scope(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&crate::registry_invocation::OriginalAuthoredSourceBodyScope> {
-        if tokens.source_binding.as_ref() != Some(self) {
+        if tokens.source_binding() != Some(self) {
             return None;
         }
         let scope = self.original_authored_source_body_scope.as_deref()?;
@@ -307,13 +308,13 @@ impl SourceInvocationBinding {
 
     pub(crate) fn original_authored_source_body_scope_for_name_roles(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&crate::registry_invocation::OriginalAuthoredSourceBodyScope> {
         if self.has_original_source_layout_owner()
             || self.original_logical_source_advice.is_some()
             || self.original_native_source_command.is_some()
-            || tokens.source_binding.as_ref() != Some(self)
+            || tokens.source_binding() != Some(self)
         {
             return None;
         }
@@ -330,7 +331,7 @@ impl SourceInvocationBinding {
     /// A stronger retained source layout keeps its terminal owner route.
     pub(crate) fn original_logical_source_input_for_name_roles(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
         if self.has_original_source_layout_owner() {
@@ -346,7 +347,7 @@ impl SourceInvocationBinding {
 
     pub(crate) fn original_logical_source_site_for_name_roles(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<&CommandAllocationSite> {
         self.original_logical_source_input_for_name_roles(tokens, registry)?;
@@ -355,12 +356,12 @@ impl SourceInvocationBinding {
 
     pub(crate) fn original_logical_source_words(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         input: &tcl_model::input::ResolvedAnalysisInput,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<crate::registry_invocation::source_structure::OriginalRegistryWords> {
         if self.has_original_source_layout_owner()
-            || tokens.source_binding.as_ref() != Some(self)
+            || tokens.source_binding() != Some(self)
             || tokens.synthetic.is_some()
             || !tokens.original_words_match_argv_text()
             || !input.has_logical_source_name_context()
@@ -725,7 +726,7 @@ impl SourceInvocationBinding {
     /// This reborrow supplies metadata only, without lookup or execution authority.
     pub(crate) fn retained_registry_for_tokens(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<tcl_registry::facts::FactView<'_>> {
         if !self.has_original_source_layout_owner()
             && let Some(scope) = self.original_authored_source_body_scope.as_deref()
@@ -745,7 +746,7 @@ impl SourceInvocationBinding {
 
     pub(crate) fn retained_registry_snapshot_for_tokens(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<&tcl_registry::RegistrySnapshot> {
         let owner = self
             .lookup_state

@@ -25,6 +25,7 @@ use tcl_registry::{SemanticOperationId, hooks::LoweringHookId};
 
 use super::{RefactorEdit, Refactoring};
 use crate::code_actions::ActionKind;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 /// Extract `[selection.0, selection.1)` using the retained full source grammar
 /// and Registry. Native naming proposals supply only name availability and
@@ -464,7 +465,7 @@ fn original_assignment_candidate(
                 let Some(tokens) = view.source_tokens() else {
                     continue;
                 };
-                let Some(binding) = tokens.source_binding.as_ref() else {
+                let Some(binding) = tokens.source_binding() else {
                     continue;
                 };
                 for written in 1..tokens.words().len() {

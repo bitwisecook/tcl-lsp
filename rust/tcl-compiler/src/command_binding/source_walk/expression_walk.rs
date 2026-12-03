@@ -340,7 +340,7 @@ impl SourceCommandBindings {
             context.config.nested(),
         );
         if let Some(segment) = segments.first() {
-            let tokens = crate::ir::CommandTokens::from_segmented(
+            let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceMap::new(text).with_base(offset, 0, 0),
                 context.config,
                 segment,

@@ -19,7 +19,8 @@
 //! Lowering one command: its tokens and metadata, the selection between structured hooks, registered hooks and the default call.
 
 use super::Lowerer;
-use crate::ir::{CommandBindingSite, CommandTokens, Statement};
+use crate::command_binding::ir::{CommandBindingSite, CommandTokens, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::lowering_hooks::{LoweringCommand, ResolvedLowering};
 use tcl_registry::events::IrulesExecutionContext;
 use tcl_registry::facts::FactView;
@@ -73,12 +74,10 @@ impl Lowerer<'_> {
         };
         let Some(footprint) = footprint else { return };
         let namespace = tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .map_or(namespace, |binding| binding.lookup_namespace.as_str());
         if let Some(site) = tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(crate::command_binding::SourceInvocationBinding::invocation_site)
             && !self
                 .namespace_directive_sites
@@ -247,8 +246,7 @@ impl Lowerer<'_> {
         }
         let resolved_name = if self.target.is_bytecode() {
             let target = tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(|binding| {
                     binding
                         .admitted_inline_invocation()
@@ -284,7 +282,7 @@ impl Lowerer<'_> {
         let resolved_name = resolved_name.as_str();
 
         if self.irules_execution_context == IrulesExecutionContext::TopLevel
-            && let Some(value) = tokens.source_binding.as_ref().and_then(|binding| {
+            && let Some(value) = tokens.source_binding().and_then(|binding| {
                 resolved_top_level_priority(
                     self.registry,
                     resolved_name,

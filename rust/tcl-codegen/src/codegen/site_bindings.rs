@@ -22,6 +22,7 @@ use super::{
     CodegenCtx, EmissionNamespace, NativeOperationOrigin, SiteBinding,
     expression_script_dependency, namespace_path_for_binding, namespace_path_from_constructed_key,
 };
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 impl<'r> CodegenCtx<'r> {
     /// Set the rooted constructed command-resolution namespace for direct
@@ -89,8 +90,7 @@ impl<'r> CodegenCtx<'r> {
         .with_namespace_context(namespace_context);
         if let Some(tokens) = self.invocation_tokens.as_deref()
             && tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(|proof| proof.admitted_inline_invocation())
                 .is_some_and(|proof| {
                     tcl_registry::command_descriptor_labels_match(
@@ -136,7 +136,7 @@ impl<'r> CodegenCtx<'r> {
     /// Scope exact source proof to one emitter call; nested emitters restore it.
     pub(super) fn with_invocation_tokens<T>(
         &mut self,
-        tokens: Option<&tcl_compiler::ir::CommandTokens>,
+        tokens: Option<&tcl_compiler::command_binding::ir::CommandTokens>,
         emit: impl FnOnce(&mut Self) -> T,
     ) -> T {
         let previous =
@@ -177,7 +177,7 @@ impl<'r> CodegenCtx<'r> {
                         && binding.runtime_reachability()
                             == tcl_compiler::command_binding::SourceRuntimeReachability::NotEntered
                 };
-            let refused = tokens.source_binding.as_ref().is_some_and(|binding| {
+            let refused = tokens.source_binding().is_some_and(|binding| {
                 matches!(
                     binding.native_compilation_admission_selection(),
                     tcl_registry::native_compilation::NativeCompilationSelection::Unknown
@@ -196,10 +196,9 @@ impl<'r> CodegenCtx<'r> {
                         "NATIVE_CODEGEN_ADMISSION argv={:?} selection={:?} original_named={}",
                         tokens.argv_texts,
                         tokens
-                            .source_binding
-                            .as_ref()
+                            .source_binding()
                             .map(tcl_compiler::command_binding::SourceInvocationBinding::native_compilation_admission_selection),
-                        tokens.source_binding.as_ref().is_some_and(|binding| binding
+                        tokens.source_binding().is_some_and(|binding| binding
                             .original_named_compiler_admission(tokens)
                             .is_some()),
                     );
@@ -306,7 +305,7 @@ impl<'r> CodegenCtx<'r> {
         if let Some(binding) = self
             .invocation_tokens
             .as_deref()
-            .and_then(|tokens| tokens.source_binding.as_ref())
+            .and_then(|tokens| tokens.source_binding())
         {
             return binding.native_compiler_dialect();
         }
@@ -339,7 +338,7 @@ impl<'r> CodegenCtx<'r> {
                 .and_then(tcl_compiler::registry_invocation::compiled_namespace_context)
                 .is_some())
             && self.invocation_tokens.as_deref().is_none_or(|tokens| {
-                tokens.source_binding.as_ref().is_none_or(|binding| {
+                tokens.source_binding().is_none_or(|binding| {
                     tcl_compiler::registry_invocation::proved_native_admitted_inline_operation(
                         tokens,
                     )
@@ -522,7 +521,10 @@ impl<'r> CodegenCtx<'r> {
 
     /// [`Self::require_command_binding`] for the command whose head `site`
     /// says typed lowering consumed, wherever emission stands.
-    pub(crate) fn require_command_site(&mut self, site: &tcl_compiler::ir::CommandBindingSite) {
+    pub(crate) fn require_command_site(
+        &mut self,
+        site: &tcl_compiler::command_binding::ir::CommandBindingSite,
+    ) {
         self.hold_release_binding_at(site.span, &site.binding.name, &site.shape);
         if let Some(binding) =
             tcl_compiler::registry_invocation::native_site_binding_requirement(site)
@@ -592,7 +594,7 @@ impl<'r> CodegenCtx<'r> {
             return None;
         }
         if let Some(tokens) = self.invocation_tokens.as_deref()
-            && tokens.source_binding.is_some()
+            && tokens.facts.source_binding.is_some()
         {
             if !tokens.words_align_with_argv_text()
                 || tokens.argv_texts.first().is_none_or(|head| head != command)

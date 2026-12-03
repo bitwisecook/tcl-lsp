@@ -274,6 +274,7 @@ pub fn original_quoted_word_rewrite_span(
         return None;
     }
     let bindings = module
+        .facts
         .retained_source_bindings
         .as_ref()?
         .positioned_for_module(module, registry)?;
@@ -305,6 +306,7 @@ pub fn original_quoted_word_contents(
         return None;
     }
     let bindings = module
+        .facts
         .retained_source_bindings
         .as_ref()?
         .positioned_for_module(module, registry)?;
@@ -341,7 +343,7 @@ pub fn original_statement_rewrite_span(
 #[must_use]
 pub fn original_statement_rewrite_span_in(
     source: &str,
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     span: Span,
@@ -350,6 +352,7 @@ pub fn original_statement_rewrite_span_in(
         return None;
     }
     let bindings = module
+        .facts
         .retained_source_bindings
         .as_ref()?
         .positioned_for_module(module, registry)?;

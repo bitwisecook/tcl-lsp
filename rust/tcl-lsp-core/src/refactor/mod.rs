@@ -81,6 +81,7 @@ pub use source_command::find_original_command_at;
 pub use switch_to_dict::switch_to_dict;
 
 use crate::original_invocation::schema_argument_roles;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::{LexerConfig, LineIndex};
 #[cfg(test)]
 use tcl_lexer::{Token, TokenType};
@@ -354,8 +355,8 @@ impl<'a> FrameWalk<'a> {
         &self,
         source: &str,
         command: &SegmentedCommand,
-    ) -> tcl_compiler::ir::CommandTokens {
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    ) -> tcl_compiler::command_binding::ir::CommandTokens {
+        let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             self.config,
             command,
@@ -375,7 +376,7 @@ impl<'a> FrameWalk<'a> {
     /// Structure of tokens already stamped for this walk's actual owner.
     pub(crate) fn structure_of_tokens(
         &self,
-        tokens: &tcl_compiler::ir::CommandTokens,
+        tokens: &tcl_compiler::command_binding::ir::CommandTokens,
     ) -> Option<tcl_compiler::registry_invocation::ResolvedStatementInvocation> {
         tcl_compiler::registry_invocation::original_structured_invocation_with_metadata_context(
             self.nesting,
@@ -708,8 +709,7 @@ impl<'a> FrameWalk<'a> {
             let word = words.get(*written)?;
             if let Some(element) = element {
                 let parent = tokens
-                    .source_binding
-                    .as_ref()?
+                    .source_binding()?
                     .original_written_name_input(&tokens, *written)?;
                 let children = parent.original_list_elements_with_source_spans()?;
                 let (child, span) = children.get(element)?;
@@ -993,7 +993,7 @@ pub(crate) fn configured_command_words(
             .get(token.span.as_range())?
             .get(usize::from(token.content_offset)..)?;
     }
-    let tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         command,
@@ -1284,7 +1284,7 @@ fn body_words_with_registry_schema(
     registry: FactView<'_>,
     config: LexerConfig,
 ) -> Vec<BodyWord> {
-    let tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         cmd,

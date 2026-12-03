@@ -28,7 +28,8 @@ use super::word_resolution::{
     resolve_registry_words_in_realm_with_metadata_context,
 };
 use super::{PossibleVariableAliasTransitions, ResolvedStatementInvocation, VariableNameOperands};
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::{InvocationFacts, InvocationWord};
@@ -154,7 +155,7 @@ pub(crate) fn possible_variable_alias_transitions_with_metadata_context(
     if tokens.synthetic.is_some() {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let dialect = binding.variable_context.invocation_dialect;
     let mut footprint = PossibleVariableAliasTransitions {
         aliases: Vec::new(),
@@ -275,7 +276,7 @@ pub(crate) fn possible_variable_trace_transitions_with_metadata_context(
     if tokens.synthetic.is_some() {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let mut footprint = PossibleVariableTraceTransitions {
         traces: Vec::new(),
         unknown_residual: binding.execution_is_unknown() || binding.execution_may_be_absent(),
@@ -462,13 +463,13 @@ pub(crate) fn possible_variable_name_operands_with_metadata_context(
     if !matches!(
         tokens.synthetic,
         None | Some(
-            crate::ir::SyntheticMarker::EvaluatedWrapper
-                | crate::ir::SyntheticMarker::CapturedCatchOutputs
+            crate::command_binding::ir::SyntheticMarker::EvaluatedWrapper
+                | crate::command_binding::ir::SyntheticMarker::CapturedCatchOutputs
         )
     ) {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let dialect = binding.variable_context.invocation_dialect;
     let mut footprint = PossibleVariableNameOperands {
         candidates: Vec::new(),

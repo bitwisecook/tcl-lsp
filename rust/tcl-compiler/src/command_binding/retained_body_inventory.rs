@@ -147,7 +147,10 @@ impl Deref for RetainedSourceBodyInventory {
 impl RetainedSourceBodyInventory {
     /// Reuse the inventory's complete Logical owner for conditional word advice.
     /// Other purposes retain their original point-only stamping and refusals.
-    pub(crate) fn stamp_original_tokens(&self, tokens: &mut crate::ir::CommandTokens) {
+    pub(crate) fn stamp_original_tokens(
+        &self,
+        tokens: &mut crate::command_binding::ir::CommandTokens,
+    ) {
         match self.logical_realm.get_or_init(|| {
             crate::realm::original_logical_realm_from_source_bindings(&self.bindings)
         }) {

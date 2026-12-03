@@ -151,6 +151,7 @@ fn native_admission_reason(
     let retained = unit
         .ir_module
         .top_level
+        .facts
         .native_compilation_admission
         .as_ref();
     let provider = retained.is_some_and(|entry| entry.provider_required);
@@ -159,13 +160,14 @@ fn native_admission_reason(
         || unit
             .ir_module
             .top_level
+            .facts
             .native_compilation_failure
             .is_some();
-    let entry = &unit.ir_module.source_entry;
+    let entry = &unit.ir_module.facts.source_entry;
     format!(
         "WASM structured-control subject requires native admission: {kind}; provider_required={provider}; source={source}; failure={failure}; native_entry={}; retained_source={}; source_metadata={}; mode={:?}; frame={:?}",
         entry.native_entry.is_some(),
-        unit.ir_module.retained_source_bindings.is_some(),
+        unit.ir_module.facts.retained_source_bindings.is_some(),
         unit.ir_module.source_metadata_input.is_some(),
         entry.native_compilation.mode,
         entry.native_compilation.frame,

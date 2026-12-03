@@ -18,6 +18,7 @@
 
 //! Shared Tcl value-shape helpers used across compiler passes.
 
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::{Lexer, Span, TokenType};
 
 /// Parse one authored Tcl word through the canonical word model. Multiple
@@ -38,7 +39,7 @@ pub fn value_word_with_config(
         return None;
     }
     let command = commands.pop()?;
-    let tokens = crate::ir::CommandTokens::from_segmented(
+    let tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(text),
         config,
         &command,
@@ -51,9 +52,9 @@ pub fn value_word_with_config(
 #[must_use]
 pub fn command_substitution_tokens(
     word: &tcl_source::words::WordExpr,
-    parent: Option<&crate::ir::CommandTokens>,
+    parent: Option<&crate::command_binding::ir::CommandTokens>,
     config: tcl_lexer::LexerConfig,
-) -> Option<Vec<crate::ir::CommandTokens>> {
+) -> Option<Vec<crate::command_binding::ir::CommandTokens>> {
     let (spelling, site) = word.sole_command_substitution()?;
     let inner = spelling.strip_prefix('[')?.strip_suffix(']')?;
     let base = site.span.start().checked_add(1)?;
@@ -62,8 +63,11 @@ pub fn command_substitution_tokens(
         tcl_source::segment::segment_commands_with_offset_and_config(inner, base, config.nested())
             .iter()
             .map(|command| {
-                let mut tokens =
-                    crate::ir::CommandTokens::from_segmented(&map, config.nested(), command);
+                let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
+                    &map,
+                    config.nested(),
+                    command,
+                );
                 if let Some(parent) = parent {
                     tokens.inherit_nested_bindings(parent);
                 }

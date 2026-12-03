@@ -199,7 +199,7 @@ impl SourceCommandBindings {
 pub(in super::super) fn declaration_tokens(
     site: &CommandAllocationSite,
     observation: &DeclarationLayoutObservation,
-) -> Option<crate::ir::CommandTokens> {
+) -> Option<crate::command_binding::ir::CommandTokens> {
     let text = site.source.try_text().ok()?;
     let first = observation.words.first()?.original_written_span(text)?;
     let last = observation.words.last()?.original_written_span(text)?;
@@ -232,7 +232,7 @@ pub(in super::super) fn declaration_tokens(
 /// not acquire installation, entered-frame or Normal authority here.
 pub(super) fn original_declaration_operand_input(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     observation: &DeclarationLayoutObservation,
     candidate: &super::super::SourceCommandTarget,
     effective: &crate::registry_invocation::EffectiveCommandWords,
@@ -285,7 +285,7 @@ pub(super) fn original_declaration_operand_input(
 
 pub(super) fn procedure_declaration_header(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     observation: &DeclarationLayoutObservation,
     facts: &tcl_registry::InvocationFacts,
     candidate: &super::super::SourceCommandTarget,
@@ -382,7 +382,7 @@ pub(super) fn procedure_declaration_header(
 /// Project the actual Registry-selected Native parameter operand for one target.
 fn conditional_native_formal_for_target(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     row: &DeclarationLayoutObservation,
     advice: &super::super::OriginalCompilationLookupAdvice,
     target: &super::super::SourceCommandTarget,
@@ -455,7 +455,7 @@ fn conditional_native_formal_for_target(
 
 fn original_procedure_parameter_topology(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     observation: &DeclarationLayoutObservation,
     facts: &tcl_registry::InvocationFacts,
     effective: &crate::registry_invocation::EffectiveCommandWords,

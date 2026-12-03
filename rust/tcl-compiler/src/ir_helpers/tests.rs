@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use crate::ir::{ForeachIterator, IfClause, Script};
+use crate::command_binding::ir::{ForeachIterator, IfClause, Script};
 use tcl_lexer::Span;
 
 #[test]

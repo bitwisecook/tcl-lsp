@@ -19,6 +19,7 @@
 //! Conditional project class display from original factories and source slots.
 
 use crate::analyser::{AnalysisResult, ClassDef};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::command_binding::{
     OriginalSourceClassDeclaration, OriginalSourceClassInstance, SourceAdviceNameInput,
 };
@@ -697,8 +698,7 @@ fn selected_row<'a>(
         let (_, mut tokens) = binding.original_recorded_command()?;
         realm.stamp_original_tokens(&mut tokens);
         let lookup = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_static_head_lookup_for_tokens(&tokens)?;
         let publications = rows
             .iter()

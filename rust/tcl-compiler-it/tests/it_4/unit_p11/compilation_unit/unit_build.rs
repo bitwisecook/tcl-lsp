@@ -51,9 +51,10 @@ fn authored_fixture_lookup_keeps_actual_body_owner_without_publication() {
     ));
     let procedure = unit.original_procedure_for_body(id).expect("original card");
     assert!(procedure.publication.is_none());
-    assert!(procedure.body.native_compilation_admission.is_none());
+    assert!(procedure.body.facts.native_compilation_admission.is_none());
     assert!(
         unit.ir_module
+            .facts
             .original_native_declaration_body_units
             .is_empty()
     );
@@ -71,6 +72,7 @@ fn authored_fixture_lookup_refuses_duplicate_reporting_labels() {
     );
     assert_eq!(
         unit.ir_module
+            .facts
             .original_authored_declaration_body_units
             .len(),
         2

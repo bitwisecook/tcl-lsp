@@ -19,7 +19,8 @@
 //! Reads in the words of a nested substitution: evaluated roles, data roles and body words.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 /// The classified uses of every `Call` in a one-statement proc, lowered
 /// from source so the statement carries the real word snapshot.
@@ -166,7 +167,7 @@ fn conditional_nested_expression_reads_keep_original_tokens_without_entry() {
         .find(|call| call.command == "expr")
         .and_then(|call| call.tokens)
         .expect("original nested expression");
-    let binding = child.source_binding.as_ref().unwrap();
+    let binding = child.source_binding().unwrap();
     assert_eq!(
         binding.runtime_reachability(),
         tcl_compiler::command_binding::SourceRuntimeReachability::Conditional,

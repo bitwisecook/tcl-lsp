@@ -48,7 +48,7 @@ impl Analyser {
         )
         .into_iter()
         .next()?;
-        let mut tokens = crate::ir::CommandTokens::from_segmented(
+        let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &source_map,
             self.file_lexer_config(),
             &segmented,
@@ -80,7 +80,7 @@ impl Analyser {
             };
             return written.checked_sub(1);
         }
-        if tokens.source_binding.is_some() {
+        if tokens.facts.source_binding.is_some() {
             return crate::registry_invocation::normal_representation_invocation_in_context(
                 &context, &tokens,
             )?

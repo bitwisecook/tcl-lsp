@@ -19,6 +19,7 @@
 //! Moved from `tcl-compiler/src/command_binding/source_analysis_entry.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::command_binding::*;
 
 #[test]
@@ -83,7 +84,7 @@ fn original_source_config_survives_independent_handler_policy_without_native_ent
             let module = lowerer.finish_module(source);
             assert_eq!(module.lexer_config, config);
             assert_eq!(module.native_lexer_config(), config);
-            assert!(module.source_entry.native_entry.is_none());
+            assert!(module.source_entry().native_entry.is_none());
             assert_eq!(options.logical_invocation_dialect(), policy);
         }
         assert_eq!(native_entry_config(config, None), config,);
@@ -155,5 +156,5 @@ fn original_source_config_and_retained_native_grammar_keep_separate_issuers() {
     let module = lowerer.finish_module(source);
     assert_eq!(module.lexer_config, selected);
     assert_eq!(module.native_lexer_config(), selected);
-    assert_eq!(module.source_entry.native_entry.as_deref(), Some(&entry));
+    assert_eq!(module.source_entry().native_entry.as_deref(), Some(&entry));
 }

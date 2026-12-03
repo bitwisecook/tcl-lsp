@@ -18,8 +18,9 @@
 
 //! Explicit byte compilation target geometry, independently of native admission.
 
-use super::{Module, TopLevelKind};
+use super::ir::{Module, TopLevelKind};
 use crate::command_binding::SourceAnalysisEntry;
+use crate::command_binding::ir_facts::ModuleBinding;
 use tcl_core_types::{ByteNamespacePath, ProcedureModuleId};
 use tcl_lexer::{LexerConfig, SourceImage};
 use tcl_model::input::ResolvedAnalysisInput;
@@ -43,20 +44,37 @@ pub struct OriginalByteSourceNamespace {
     kind: TopLevelKind,
 }
 
-impl Module {
-    pub(crate) fn retain_original_byte_source_namespace(
+/// The original byte-source namespace binding retains on a module.
+pub trait ModuleByteSourceNamespace {
+    /// Retain the byte-source namespace an original body compiles in, when its
+    /// top level selects one.
+    fn retain_original_byte_source_namespace(
+        &mut self,
+        namespace: &ByteNamespacePath,
+        registry: FactView<'_>,
+    );
+
+    #[doc(hidden)]
+    fn original_byte_source_namespace_for_codegen(
+        &self,
+        registry: FactView<'_>,
+    ) -> Option<&ByteNamespacePath>;
+}
+
+impl ModuleByteSourceNamespace for Module {
+    fn retain_original_byte_source_namespace(
         &mut self,
         namespace: &ByteNamespacePath,
         registry: FactView<'_>,
     ) {
-        self.original_byte_source_namespace = None;
+        self.facts.original_byte_source_namespace = None;
         if self.native_namespace.as_ref() != Some(namespace)
             || self
                 .registry_snapshot
                 .as_ref()
                 .is_none_or(|held| held.semantic_key() != registry.snapshot().semantic_key())
             || self
-                .source_entry
+                .source_entry()
                 .native_entry
                 .as_deref()
                 .is_some_and(|entry| {
@@ -69,13 +87,13 @@ impl Module {
         {
             return;
         }
-        self.original_byte_source_namespace =
+        self.facts.original_byte_source_namespace =
             Some(std::sync::Arc::new(OriginalByteSourceNamespace {
                 module: self.procedure_ids.module_id(),
                 image: self.source.clone(),
                 namespace: namespace.clone(),
                 context: self.top_level_namespace_context.clone(),
-                entry: self.source_entry.clone(),
+                entry: self.source_entry().clone(),
                 input: self.source_metadata_input.clone(),
                 config: self.native_lexer_config(),
                 registry: registry.snapshot().semantic_key(),
@@ -87,16 +105,16 @@ impl Module {
     }
 
     #[doc(hidden)]
-    pub fn original_byte_source_namespace_for_codegen(
+    fn original_byte_source_namespace_for_codegen(
         &self,
         registry: FactView<'_>,
     ) -> Option<&ByteNamespacePath> {
-        let owner = self.original_byte_source_namespace.as_ref()?;
+        let owner = self.facts.original_byte_source_namespace.as_ref()?;
         (owner.module == self.procedure_ids.module_id()
             && owner.image == self.own_source()
             && self.native_namespace.as_ref() == Some(&owner.namespace)
             && owner.context == self.top_level_namespace_context
-            && owner.entry == self.source_entry
+            && owner.entry == self.facts.source_entry
             && owner.input == self.source_metadata_input
             && owner.config == self.native_lexer_config()
             && owner.registry == registry.snapshot().semantic_key()

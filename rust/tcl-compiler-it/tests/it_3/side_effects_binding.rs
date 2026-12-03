@@ -62,11 +62,11 @@
 use crate::function_identity;
 use function_identity::OriginalFixtureFunctions;
 
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::command_binding::{
     Binding, analyse_command_binding, scan_module_command_mutations,
 };
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::ir::Statement;
 use tcl_compiler::side_effects::classify_side_effects;
 use tcl_dialect::model::{Family, SurfaceLayer};
 use tcl_model::side_effects::{
@@ -957,7 +957,9 @@ fn build_top(src: &str) -> CompilationUnit {
 /// The lexically-last `(block, idx_past_last_stmt)`. RPO order is the lexical
 /// order for these straight-line scripts, so the last non-empty block in RPO
 /// with its full statement count is the "end" point.
-fn end_point(cfg: &tcl_compiler::cfg::Function) -> (tcl_compiler::cfg::BlockId, usize) {
+fn end_point(
+    cfg: &tcl_compiler::command_binding::cfg::Function,
+) -> (tcl_compiler::command_binding::cfg::BlockId, usize) {
     let mut last = None;
     for bid in cfg.reverse_postorder() {
         if let Some(blk) = cfg.blocks.get(&bid)
@@ -1000,7 +1002,7 @@ fn stmt_source_command(stmt: &Statement) -> &str {
 /// equals `canonical`.
 fn binding_at_command(
     cb: &tcl_compiler::command_binding::CommandBinding<'_>,
-    cfg: &tcl_compiler::cfg::Function,
+    cfg: &tcl_compiler::command_binding::cfg::Function,
     canonical: &str,
     query: &str,
 ) -> Binding {
@@ -1019,7 +1021,7 @@ fn binding_at_command(
 /// Index of the first statement in the entry block whose *source-surface*
 /// command equals `name` (not the alias/rename-resolved canonical name —
 /// see [`stmt_source_command`]).
-fn stmt_idx_in_entry(cfg: &tcl_compiler::cfg::Function, name: &str) -> usize {
+fn stmt_idx_in_entry(cfg: &tcl_compiler::command_binding::cfg::Function, name: &str) -> usize {
     let blk = cfg.blocks.get(&cfg.entry).expect("entry block");
     blk.statements
         .iter()

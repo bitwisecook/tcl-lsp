@@ -19,6 +19,8 @@
 //! Exact point inventories for evaluated script source instances.
 
 use super::{Arc, SourceBindingPoint, SourceCommandBindings, SourceInvocationBinding};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::origin::{ExecutedScriptSource, SourceOriginId};
 
@@ -72,11 +74,11 @@ impl SourceInvocationBinding {
     /// protocol. Missing retained purposes decline without profile inference.
     pub(crate) fn original_invocation_source_purpose(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalInvocationSourcePurpose> {
-        if !metadata.matches_registry(registry) || tokens.source_binding.as_ref() != Some(self) {
+        if !metadata.matches_registry(registry) || tokens.source_binding() != Some(self) {
             return None;
         }
         let original_input = if let Some(input) = metadata.source_analysis_input() {
@@ -129,7 +131,7 @@ impl SourceInvocationBinding {
     /// evaluation is retained. This supplies no handler or dispatch authority.
     pub(crate) fn original_completed_static_declaration_name(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> bool {
         use crate::signature_scan::scope::SignatureSourceNameInput;
         use tcl_source::words::WordExpr;
@@ -223,10 +225,10 @@ impl SourceInvocationBinding {
     /// must agree before reborrowing the actual Native entry token ledger.
     pub(crate) fn original_unobserved_native_dispatch_for_tokens(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         target: &super::SourceCommandTarget,
     ) -> bool {
-        if tokens.source_binding.as_ref() != Some(self)
+        if tokens.source_binding() != Some(self)
             || self.original_lexer_config_for_tokens(tokens).is_none()
         {
             return false;
@@ -257,10 +259,10 @@ impl SourceInvocationBinding {
     /// This does not borrow or manufacture a physical Native token ledger row.
     pub(crate) fn original_fresh_procedure_unobserved_for_tokens(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         target: &super::SourceCommandTarget,
     ) -> bool {
-        if tokens.source_binding.as_ref() != Some(self)
+        if tokens.source_binding() != Some(self)
             || self.original_lexer_config_for_tokens(tokens).is_none()
             || self.entered_execution_observer.observed()
             || self.proved_execution_target() != Some(target)
@@ -586,12 +588,12 @@ impl SourceCommandBindings {
         };
         let surface = tcl_registry::model::DocumentCommandSurface::new(registry, None);
         for segment in segments {
-            let mut tokens = crate::ir::CommandTokens::from_segmented(
+            let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
                 &script.text.source_map(),
                 config,
                 &segment,
             );
-            crate::lattice_rebase::rebase_command_tokens(&mut tokens, i64::from(script.base()));
+            tcl_ir::rebase::rebase_command_tokens(&mut tokens, i64::from(script.base()));
             self.stamp_original_tokens(&mut tokens);
             let mut originals = vec![tokens.clone()];
             originals.extend(
@@ -600,7 +602,7 @@ impl SourceCommandBindings {
                     .filter_map(|call| call.tokens),
             );
             for tokens in originals {
-                let Some(expression) = tokens.source_binding.as_ref().and_then(|binding| {
+                let Some(expression) = tokens.source_binding().and_then(|binding| {
                     binding.conditional_expression_evaluation(registry, &tokens)
                 }) else {
                     continue;
@@ -1351,14 +1353,24 @@ impl super::ModuleCommandBindings {
     }
 }
 
-impl crate::ir::Module {
+/// The source purpose binding proved for a module's invocations.
+pub trait ModuleInvocationSource {
     /// Purpose of this module's retained entry for an implicit operation lacking
     /// an actual invocation receiver. Availability and raw Logical eligibility
     /// cannot select its purpose; Native entries still need a separate token
     /// owner before any trace absence is usable.
     #[doc(hidden)]
     #[must_use]
-    pub fn original_invocation_source_purpose(
+    fn original_invocation_source_purpose(
+        &self,
+        registry: tcl_registry::facts::FactView<'_>,
+        metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
+    ) -> Option<OriginalInvocationSourcePurpose>;
+}
+
+impl ModuleInvocationSource for crate::command_binding::ir::Module {
+    #[doc(hidden)]
+    fn original_invocation_source_purpose(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
@@ -1371,29 +1383,32 @@ impl crate::ir::Module {
         {
             return None;
         }
-        if self.source_entry.source_point_entry.is_some() {
+        if self.source_entry().source_point_entry.is_some() {
             return None;
         }
-        if self.source_entry.native_entry.is_some() {
+        if self.source_entry().native_entry.is_some() {
             return Some(OriginalInvocationSourcePurpose::Execution);
         }
-        if self.source_entry.unknown_entry {
+        if self.source_entry().unknown_entry {
             return None;
         }
-        let options = self.source_entry.options();
+        let options = self.source_entry().options();
         if let Some(input) = metadata.source_analysis_input() {
-            if self.source_entry.logical_source_input.is_some() {
+            if self.source_entry().logical_source_input.is_some() {
                 let logical =
                     options.retained_logical_source_input(registry, Some(self.lexer_config))?;
                 return (logical == *input || logical.for_nested_source() == *input)
                     .then_some(OriginalInvocationSourcePurpose::Logical);
             }
-            let retained_input = self.source_entry.metadata_context.source_analysis_input()?;
+            let retained_input = self
+                .source_entry()
+                .metadata_context
+                .source_analysis_input()?;
             if retained_input != input && retained_input != &input.for_nested_source() {
                 return None;
             }
             return OriginalInvocationSourcePurpose::from_authored_simulation_policy(
-                self.source_entry.execution_name_policy,
+                self.source_entry().execution_name_policy,
             );
         }
         (metadata.is_standalone() && options.retained_metadata_context().is_standalone())

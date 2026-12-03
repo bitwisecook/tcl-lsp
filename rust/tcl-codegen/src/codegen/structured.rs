@@ -40,7 +40,7 @@ pub(crate) use tcl_compiler::codegen_helpers::command_text;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 
 use crate::codegen::emit::Emit;
-use tcl_compiler::ir::{IfClause, Script, Statement};
+use tcl_compiler::command_binding::ir::{IfClause, Script, Statement};
 
 /// Depth cap for this walk's recursion over nested `if`/`while`/`for`.
 /// This counts every structurally-recursive level so purely `if`-nested input is
@@ -344,7 +344,7 @@ fn emit_loop<E: Emit>(
 /// did, because its start half skipped only `{` / `"` while its end half
 /// resolved those closers too — the two halves disagreed.
 ///
-/// `base` is the lowerer's [`tcl_compiler::ir::IfClause::condition_base`], from
+/// `base` is the lowerer's [`tcl_compiler::command_binding::ir::IfClause::condition_base`], from
 /// [`tcl_compiler::lowering_hooks::word_content_base`]. It is consulted only for the
 /// classes whose value *excludes* the opener (braced and bare), and only when
 /// it lands inside the word — for every other class it is `None` by

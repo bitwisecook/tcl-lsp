@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::word_subst::*;
 use tcl_registry::model::DocumentCommandSurface;
@@ -149,7 +149,15 @@ fn original_extracted_surface_keeps_bom_before_comment_and_no_point_receipt() {
         whole.get(calls[0].span.as_range()),
         Some("[dict size DATA]")
     );
-    assert!(calls[0].tokens.as_ref().unwrap().source_binding.is_none());
+    assert!(
+        calls[0]
+            .tokens
+            .as_ref()
+            .unwrap()
+            .facts
+            .source_binding
+            .is_none()
+    );
 }
 
 #[test]

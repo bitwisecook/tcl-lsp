@@ -25,11 +25,13 @@ use super::procedure_results::returning_methods;
 use super::{
     FactMode, FactSink, ObjectFlowEdge, ObjectHandleFacts, OwnerIndex, ScanContext, frame_for_unit,
 };
+use crate::command_binding::ir::MethodCoordinate;
+use crate::command_binding::ir::MethodKind;
+use crate::command_binding::ir::ProcedureId;
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::CompilationUnit;
-use crate::ir::MethodCoordinate;
-use crate::ir::MethodKind;
-use crate::ir::ProcedureId;
-use crate::ir::Statement;
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::BodyFrameId;
 use tcl_registry::facts::FactView;
@@ -54,9 +56,11 @@ pub(super) fn propagate_object_flow(
         .iter()
         .map(|(id, procedure)| (*id, procedure.params.as_slice()))
         .collect();
-    let ctor_params: HashMap<&str, Vec<(ProcedureId, &crate::ir::MethodDef)>> = {
-        let mut constructors: HashMap<&str, Vec<(ProcedureId, &crate::ir::MethodDef)>> =
-            HashMap::new();
+    let ctor_params: HashMap<&str, Vec<(ProcedureId, &crate::command_binding::ir::MethodDef)>> = {
+        let mut constructors: HashMap<
+            &str,
+            Vec<(ProcedureId, &crate::command_binding::ir::MethodDef)>,
+        > = HashMap::new();
         for (id, method) in &cu.ir_module.methods {
             if method.kind == MethodKind::Constructor {
                 constructors
@@ -155,11 +159,11 @@ struct FlowIndex<'a> {
     /// class, for the `set b [$a make]` method-return edge.
     method_returns: HashMap<ProcedureId, &'a str>,
     method_coordinates: HashMap<MethodCoordinate, Vec<ProcedureId>>,
-    pub(super) module: &'a crate::ir::Module,
+    pub(super) module: &'a crate::command_binding::ir::Module,
     /// Proc qualified name → parameter names.
     proc_params: HashMap<ProcedureId, &'a [String]>,
     /// Class qualified name → (constructor unit key, constructor parameters).
-    ctor_params: HashMap<&'a str, Vec<(ProcedureId, &'a crate::ir::MethodDef)>>,
+    ctor_params: HashMap<&'a str, Vec<(ProcedureId, &'a crate::command_binding::ir::MethodDef)>>,
 }
 
 /// One type-propagation edge's product: the classes `name` gains, and the unit
@@ -362,7 +366,7 @@ fn scan_flow_statement(
             // the *callee*, which is where the name lives.
             if let Some(target) = ctx
                 .tokens
-                .and_then(|tokens| tokens.source_binding.as_ref())
+                .and_then(|tokens| tokens.source_binding())
                 .and_then(crate::command_binding::SourceInvocationBinding::proved_execution_target)
                 .filter(|target| target.kind == tcl_names::command::BindingKind::Proc)
                 && let Some((id, _)) = index.module.source_procedure_for_target(target)
@@ -399,7 +403,7 @@ fn scan_substitution_constructor_edges(
                 continue;
             };
             for child in children {
-                if child.source_binding.as_ref().is_none_or(|binding| {
+                if child.source_binding().is_none_or(|binding| {
                     binding.runtime_reachability()
                         == crate::command_binding::SourceRuntimeReachability::NotEntered
                 }) {
@@ -435,7 +439,7 @@ struct ReturnEdges<'a, 'b> {
     procs: &'b HashMap<ProcedureId, String>,
     pub(super) methods: &'b HashMap<ProcedureId, &'a str>,
     coordinates: &'b HashMap<MethodCoordinate, Vec<ProcedureId>>,
-    pub(super) module: &'a crate::ir::Module,
+    pub(super) module: &'a crate::command_binding::ir::Module,
 }
 
 /// The edges an assignment can carry — aliasing (`set A $B`), proc return
@@ -466,8 +470,7 @@ fn scan_assign_edges(
         return;
     };
     let target = nested
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(crate::command_binding::SourceInvocationBinding::proved_execution_target);
     // Return flow follows the retained implementation token, independently
     // of its written spelling or present command slot.
@@ -601,8 +604,7 @@ pub(super) fn emit_ctor_param_bindings(
         return;
     };
     let Some((target, entry, payload_from)) = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.constructor_entry(ctx.registry))
     else {
         return;
@@ -702,7 +704,7 @@ pub(super) fn arg_classes(arg: &WordExpr, ctx: ScanContext) -> Option<EdgeClasse
 }
 
 fn unique_original_value_word<'a>(
-    tokens: &'a crate::ir::CommandTokens,
+    tokens: &'a crate::command_binding::ir::CommandTokens,
     compatibility: &str,
 ) -> Option<&'a WordExpr> {
     let mut matching = tokens
@@ -730,7 +732,7 @@ pub(super) fn deref_arg_var<'a>(word: &'a WordExpr, ctx: ScanContext<'_>) -> Opt
 
 fn literal_source_word(
     word: &WordExpr,
-    parent: &crate::ir::CommandTokens,
+    parent: &crate::command_binding::ir::CommandTokens,
     registry: FactView<'_>,
 ) -> Option<String> {
     let config =

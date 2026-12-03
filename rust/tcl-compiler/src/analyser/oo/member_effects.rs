@@ -24,7 +24,7 @@ use super::super::utils::parse_param_list;
 use super::{
     CollectedMethodBody, MemberDialect, MemberLanding, MemberStatement, member_side, record_method,
 };
-use crate::ir::MethodKind;
+use crate::command_binding::ir::MethodKind;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_model::class_members::{

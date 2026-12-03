@@ -24,7 +24,7 @@ use super::{
     ConditionalRepresentationLoopPlan, ConditionalRepresentationPlan, DeclarationFlowFrame,
     DeclarationFlowPurpose, DeclaredOverwrite, Exits, Job, Node, representation,
 };
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 use std::sync::Arc;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::origin::ExecutedScriptMapping;

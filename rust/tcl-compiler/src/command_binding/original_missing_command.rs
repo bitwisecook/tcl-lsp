@@ -19,7 +19,8 @@
 //! Original table absence and independently retained source mutation history.
 
 use super::{MayBinding, ModuleCommandBindings, SourceInvocationBinding};
-use crate::ir::{CommandTokens, Module};
+use crate::command_binding::ir::{CommandTokens, Module};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_registry::facts::FactView;
 
@@ -33,7 +34,7 @@ pub(crate) struct OriginalMissingCommandContext<'a> {
 
 impl<'a> OriginalMissingCommandContext<'a> {
     pub(crate) fn for_module(module: &'a Module, registry: FactView<'a>) -> Option<Self> {
-        let retained = module.retained_source_bindings.as_deref()?;
+        let retained = module.facts.retained_source_bindings.as_deref()?;
         let positioned = retained.positioned_for_module(module, registry)?;
         module.source_metadata_input.as_ref()?;
         let history = positioned.module_projection(module);
@@ -46,8 +47,7 @@ impl<'a> OriginalMissingCommandContext<'a> {
 
     pub(crate) fn missing_rebound_command(&self, tokens: &CommandTokens) -> bool {
         tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .and_then(|binding| binding.original_missing_rebound_command(tokens, self))
             .unwrap_or(false)
     }
@@ -64,11 +64,11 @@ impl SourceInvocationBinding {
         let history = &context.history;
         if tokens.synthetic.is_some()
             || !tokens.original_words_match_argv_text()
-            || tokens.source_binding.as_ref() != Some(self)
+            || tokens.source_binding() != Some(self)
         {
             return None;
         }
-        let retained = module.retained_source_bindings.as_deref()?;
+        let retained = module.facts.retained_source_bindings.as_deref()?;
         let input = module.source_metadata_input.as_ref()?;
         if !input.has_logical_source_name_context()
             && self.native_compilation_selection()

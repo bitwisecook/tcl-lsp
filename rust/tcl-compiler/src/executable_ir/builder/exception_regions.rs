@@ -27,8 +27,8 @@ use super::{
     ControlContext, FunctionBuilder, LOOP_BODY_SLOT, StatementTail, TRY_FINALLY_SLOT,
     TRY_HANDLER_SLOT, child_path,
 };
-use crate::ir::Script;
-use crate::ir::Statement;
+use crate::command_binding::ir::Script;
+use crate::command_binding::ir::Statement;
 use crate::registry_invocation::InvocationMetadataContext;
 use std::collections::{BTreeMap, BTreeSet};
 use tcl_core_types::Code as CompletionCode;
@@ -106,7 +106,7 @@ impl FunctionBuilder {
         context: Option<InvocationMetadataContext<'_>>,
         statement: &Statement,
         body: &Script,
-        handlers: &[crate::ir::TryHandler],
+        handlers: &[crate::command_binding::ir::TryHandler],
         finally_body: Option<&Script>,
         node: &NodeId,
         block: ExecutableBlockId,
@@ -192,7 +192,7 @@ impl FunctionBuilder {
         &mut self,
         registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
-        handlers: &[crate::ir::TryHandler],
+        handlers: &[crate::command_binding::ir::TryHandler],
         caught: CompletionId,
         node: &NodeId,
         source: &SourceSite,
@@ -308,7 +308,10 @@ impl FunctionBuilder {
 
 /// The body a `try` handler runs, following `-` fallthrough to the next
 /// handler that has one.
-fn resolve_try_fallthrough(handlers: &[crate::ir::TryHandler], index: usize) -> &Script {
+fn resolve_try_fallthrough(
+    handlers: &[crate::command_binding::ir::TryHandler],
+    index: usize,
+) -> &Script {
     for handler in &handlers[index..] {
         if !handler.fallthrough {
             return &handler.body;

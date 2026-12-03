@@ -19,7 +19,7 @@
 //! Moved from `rust/tcl-compiler/src/cfg_builder/upvar_info/tests.rs` (item 264a, package P08).
 
 use super::*;
-use tcl_compiler::ir::Script;
+use tcl_compiler::command_binding::ir::Script;
 use tcl_registry::CommandRegistry;
 
 /// The body source of a summarised procedure (the in-crate original lowered

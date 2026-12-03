@@ -20,7 +20,8 @@
 
 use super::super::{SsaReadReference, Symbol, ValueKey, Version};
 use super::SsaSourceView;
-use crate::cfg::BlockId;
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::var_resolve::ContentsOrigin;
 use tcl_registry::facts::FactView;
 use tcl_source::words::SourceSite;
@@ -150,7 +151,7 @@ impl<'a> SsaSourceView<'a> {
     ) -> Option<SsaReadPresenceAlternatives> {
         use crate::var_resolve::ContentsPresence;
         let access = crate::command_binding::SourceVariableAccess::find_at_source(
-            &self.source_tokens()?.variable_accesses,
+            &self.source_tokens()?.facts.variable_accesses,
             source,
             spelling,
         )?;
@@ -195,7 +196,7 @@ impl<'a> SsaSourceView<'a> {
         use crate::var_resolve::{ContentsPresence, VariableReadCompletion};
 
         let access = crate::command_binding::SourceVariableAccess::find_at_source(
-            &self.source_tokens()?.variable_accesses,
+            &self.source_tokens()?.facts.variable_accesses,
             source,
             spelling,
         )?;
@@ -290,8 +291,7 @@ impl<'a> SsaSourceView<'a> {
             .get(*write_index)?;
         let writer = SsaSourceView::at_statement(self.ssa, *write_block, *write_index)
             .source_tokens()?
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .invocation_site()?;
         if writer.source != invocation.source {
             return None;
@@ -335,7 +335,7 @@ impl<'a> SsaSourceView<'a> {
             return false;
         };
         let Some(access) = crate::command_binding::SourceVariableAccess::find_at_source(
-            &tokens.variable_accesses,
+            &tokens.facts.variable_accesses,
             source,
             original_spelling,
         ) else {
@@ -370,7 +370,7 @@ impl<'a> SsaSourceView<'a> {
     ) -> Option<SsaReadReference> {
         let tokens = self.source_tokens()?;
         let access = crate::command_binding::SourceVariableAccess::find_at_source(
-            &tokens.variable_accesses,
+            &tokens.facts.variable_accesses,
             source,
             original_spelling,
         )?;
@@ -470,7 +470,7 @@ impl<'a> SsaSourceView<'a> {
 
         let Some(reads) = self
             .source_tokens()
-            .and_then(|tokens| tokens.source_binding.as_ref())
+            .and_then(|tokens| tokens.source_binding())
             .and_then(|binding| binding.invocation_variable_reads.as_ref())
             .filter(|reads| reads.residual == SourceVariableReadResidual::Closed)
         else {
@@ -516,7 +516,7 @@ impl<'a> SsaSourceView<'a> {
         registry: FactView<'_>,
     ) -> Option<SsaReadContents> {
         let access = crate::command_binding::SourceVariableAccess::find_at_source(
-            &self.source_tokens()?.variable_accesses,
+            &self.source_tokens()?.facts.variable_accesses,
             source,
             spelling,
         )?;
@@ -588,7 +588,7 @@ impl<'a> SsaSourceView<'a> {
     #[must_use]
     pub fn read_spelling(self, name: &str) -> Option<SsaReadReference> {
         let mut selected = None;
-        for access in &self.source_tokens()?.variable_accesses {
+        for access in &self.source_tokens()?.facts.variable_accesses {
             let dialect = access.variable_context.invocation_dialect?;
             let reference = tcl_syntax::naming::var_reference_for_style(
                 &access.original_spelling,
@@ -616,7 +616,7 @@ impl<'a> SsaSourceView<'a> {
         registry: FactView<'_>,
     ) -> Option<SsaReadContents> {
         let mut selected = None;
-        for access in &self.source_tokens()?.variable_accesses {
+        for access in &self.source_tokens()?.facts.variable_accesses {
             let dialect = access.variable_context.invocation_dialect?;
             if tcl_syntax::naming::var_reference_for_style(
                 &access.original_spelling,

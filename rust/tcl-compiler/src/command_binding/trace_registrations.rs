@@ -27,7 +27,7 @@ use tcl_registry::facts::FactView;
 
 use tcl_registry::{StateTransition, TraceTarget, TraceTransition, Traits};
 
-use crate::ir::{Module, Script, Statement};
+use crate::command_binding::ir::{Module, Script, Statement};
 use crate::registry_invocation::InvocationMetadataContext;
 
 /// One trace registration (or removal) a statement may make.
@@ -215,7 +215,7 @@ impl ModuleTraceRegistrations {
         registry: FactView<'_>,
         context: Option<InvocationMetadataContext<'_>>,
     ) {
-        crate::ir::for_each_statement(script, &mut |stmt| {
+        crate::command_binding::ir::for_each_statement(script, &mut |stmt| {
             for registration in statement_trace_registrations(stmt, registry, context) {
                 self.record(registration);
             }

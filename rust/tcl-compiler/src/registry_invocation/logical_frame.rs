@@ -19,6 +19,7 @@
 //! Conditional frame layout under an exact original Logical source input.
 
 use super::{CommandTokens, InvocationMetadataContext, ResolvedStatementInvocation};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameArgumentResolution};
 
@@ -120,7 +121,7 @@ impl OriginalLogicalFrameInvocation {
     /// cannot establish which command a future caller actually binds.
     pub(crate) fn unknown_caller_variable_candidates(
         &self,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: FactView<'_>,
         tokens: &CommandTokens,
     ) -> Option<tcl_registry::source_name_ownership::SourceVariableNameOwnership> {
@@ -208,11 +209,11 @@ impl OriginalLogicalFrameInvocation {
     /// borrow another command's child source or a selected execution frame.
     pub(crate) fn source_body(
         &self,
-        module: &crate::ir::Module,
+        module: &crate::command_binding::ir::Module,
         registry: FactView<'_>,
         tokens: &CommandTokens,
         argument: usize,
-    ) -> Option<crate::ir::Script> {
+    ) -> Option<crate::command_binding::ir::Script> {
         self.literal(argument)?;
         let written = self.written_argument(argument)?;
         crate::lowering::Lowerer::original_logical_body_for_module(
@@ -224,7 +225,7 @@ impl OriginalLogicalFrameInvocation {
 /// Genuine whole written Logical body under the unchanged full Module owner.
 /// Its lexical geometry grants no child lookup namespace or entered frame.
 pub(crate) fn original_logical_body_geometry_for_module(
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     registry: FactView<'_>,
     parent: &CommandTokens,
     argument: usize,
@@ -253,7 +254,7 @@ pub(crate) fn original_logical_body_geometry_for_module(
 
 /// Frame grammar under this exact current Module's readonly source owner.
 pub(crate) fn original_logical_frame_invocation_for_module(
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<OriginalLogicalFrameInvocation> {
@@ -297,13 +298,12 @@ pub(crate) fn original_logical_frame_invocation_with_metadata_context(
     if context.matches_registry(registry)
         && let Some(input) = context.source_analysis_input()
         && let Some(words) = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_logical_source_words(tokens, input, registry)
     {
         return logical_source_frame_invocation(words, input, tokens);
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let context = binding.original_invocation_metadata_for_input(
         tokens,
         context.source_analysis_input()?,

@@ -18,7 +18,8 @@
 
 //! Original Logical variable operands shared by source effect producers.
 
-use crate::ir::{CommandTokens, Module, Script};
+use crate::command_binding::ir::{CommandTokens, Module, Script};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::{InvocationMetadataContext, ResolvedStatementInvocation};
 use tcl_registry::facts::FactView;
 
@@ -50,12 +51,10 @@ impl<'a> OriginalLogicalVariableOperands<'a> {
         'a: 'w,
     {
         let metadata = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_metadata_for_module(tokens, self.module, self.registry)?;
         (tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_source_purpose(tokens, metadata, self.registry)?
             == crate::command_binding::OriginalInvocationSourcePurpose::Logical)
             .then_some(metadata)
@@ -76,7 +75,7 @@ impl<'a> OriginalLogicalVariableOperands<'a> {
     ) -> Option<tcl_lexer::NativeWord> {
         self.metadata(tokens)?;
         let input = self.module.source_metadata_input.as_ref()?;
-        let site = tokens.source_binding.as_ref()?.invocation_site()?;
+        let site = tokens.source_binding()?.invocation_site()?;
         let candidate = self
             .realm
             .original_logical_navigation_candidates(input, site.offset)?;
@@ -245,9 +244,7 @@ impl<'a> OriginalLogicalVariableOperands<'a> {
                 }
                 let tokens = script.retained_source_tokens_for_statement(statement)?;
                 self.metadata(tokens)?;
-                if tokens.source_binding.as_ref()?.invocation_site()?.offset
-                    != statement.span().start()
-                {
+                if tokens.source_binding()?.invocation_site()?.offset != statement.span().start() {
                     return None;
                 }
                 Self::retain_command(&mut commands, &mut sites, tokens.clone())?;
@@ -295,7 +292,7 @@ impl<'a> OriginalLogicalVariableOperands<'a> {
         sites: &mut std::collections::HashMap<(usize, u32), Vec<usize>>,
         tokens: CommandTokens,
     ) -> Option<()> {
-        let site = tokens.source_binding.as_ref()?.invocation_site()?;
+        let site = tokens.source_binding()?.invocation_site()?;
         let key = (std::sync::Arc::as_ptr(&site.source) as usize, site.offset);
         let same_site = sites.entry(key).or_default();
         for &index in same_site.iter() {
@@ -304,8 +301,8 @@ impl<'a> OriginalLogicalVariableOperands<'a> {
             }
             let mut held = commands[index].clone();
             let mut incoming = tokens.clone();
-            held.source_binding = None;
-            incoming.source_binding = None;
+            held.facts.source_binding = None;
+            incoming.facts.source_binding = None;
             if held != incoming {
                 return None;
             }
@@ -327,7 +324,7 @@ impl<'a> OriginalLogicalVariableOperands<'a> {
         )>,
     > {
         let operation = self.operation(tokens)?;
-        let realm = tokens.source_binding.as_ref()?.invocation_realm()?;
+        let realm = tokens.source_binding()?.invocation_realm()?;
         operation.with_metadata_schema(self.registry, self.metadata(tokens)?, realm, |schema| {
             let (roles, complete) = schema.authored_source_argument_roles();
             if !complete {

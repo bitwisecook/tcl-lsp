@@ -16,6 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::collections::HashSet;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::object_types::*;
 use tcl_core_types::BodyFrameId;
@@ -363,7 +364,7 @@ fn normal_callable_return_types_do_not_require_a_tcloo_class() {
                     .top_level
                     .retained_source_tokens_for_statement(statement)
             })
-            .and_then(|tokens| tokens.source_binding.as_ref())
+            .and_then(|tokens| tokens.source_binding())
             .and_then(
                 tcl_compiler::command_binding::SourceInvocationBinding::proved_execution_target,
             )
@@ -410,7 +411,7 @@ fn normal_return_type_receipts_do_not_follow_a_reused_proc_name() {
                 .ir_module
                 .top_level
                 .retained_source_tokens_for_statement(statement)?;
-            let target = tokens.source_binding.as_ref()?.proved_execution_target()?;
+            let target = tokens.source_binding()?.proved_execution_target()?;
             (target.kind == tcl_names::command::BindingKind::Proc).then(|| {
                 facts
                     .normal_procedure_result(target)

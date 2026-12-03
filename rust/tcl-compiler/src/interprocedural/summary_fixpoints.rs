@@ -22,7 +22,8 @@ use super::body_scan::scan_proc;
 use super::call_facts::is_plain_local_name;
 use super::return_summaries::{SeedlessAnswer, summarise_returns};
 use super::{LocalFacts, ProcArgTrait, ProcScan, ProcSummary, SummaryBodyInputs, arity_from_names};
-use crate::ir::ProcedureId;
+use crate::command_binding::ir::ProcedureId;
+use crate::command_binding::ir_facts::ModuleBinding;
 use std::collections::{HashMap, HashSet};
 use tcl_model::side_effects::EffectRegion;
 use tcl_registry::value_transfer::ExactValue;
@@ -30,20 +31,21 @@ use tcl_registry::value_transfer::ExactValue;
 /// Conditional source summaries retain genuine declaration IDs independently
 /// of callable publication, completed definition reach and Native admission.
 pub(super) fn summary_procedure_bodies<'a>(
-    module: &'a crate::ir::Module,
+    module: &'a crate::command_binding::ir::Module,
     registry: tcl_registry::facts::FactView<'_>,
-) -> HashMap<ProcedureId, &'a crate::ir::Procedure> {
+) -> HashMap<ProcedureId, &'a crate::command_binding::ir::Procedure> {
     let mut procedures: HashMap<_, _> = module
         .procedures
         .iter()
         .filter(|(id, _)| module.procedure_ids.owns(**id))
         .map(|(id, procedure)| (*id, procedure))
         .collect();
-    if let Some(owner) = module.retained_source_bindings.as_ref()
+    if let Some(owner) = module.facts.retained_source_bindings.as_ref()
         && owner.positioned_for_module(module, registry).is_some()
     {
         for (id, procedure) in module.original_source_procedure_bodies() {
-            if procedure.body_kind == crate::ir::ProcedureBodyKind::OriginalDeclaration
+            if procedure.body_kind
+                == crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
                 && owner.matches_original_procedure_summary(*id, procedure)
             {
                 procedures.insert(*id, procedure);
@@ -54,7 +56,7 @@ pub(super) fn summary_procedure_bodies<'a>(
 }
 
 pub(super) fn scan_all_procs(
-    ir_module: &crate::ir::Module,
+    ir_module: &crate::command_binding::ir::Module,
     source: SummaryBodyInputs<'_>,
     registry: tcl_registry::facts::FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
@@ -213,8 +215,8 @@ pub(super) fn fixpoint_effects(
 }
 
 pub(super) fn materialise_summaries(
-    ir_module: &crate::ir::Module,
-    bodies: &HashMap<ProcedureId, &crate::ir::Procedure>,
+    ir_module: &crate::command_binding::ir::Module,
+    bodies: &HashMap<ProcedureId, &crate::command_binding::ir::Procedure>,
     local: &HashMap<ProcedureId, LocalFacts>,
     transitive_calls: &HashMap<ProcedureId, HashSet<ProcedureId>>,
     (pure, completes): (&HashMap<ProcedureId, bool>, &HashMap<ProcedureId, bool>),
@@ -231,7 +233,9 @@ pub(super) fn materialise_summaries(
         let Some(proc) = bodies.get(qname) else {
             continue;
         };
-        let report_label = if proc.body_kind == crate::ir::ProcedureBodyKind::OriginalDeclaration {
+        let report_label = if proc.body_kind
+            == crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
+        {
             let Some(label) =
                 ir_module.original_procedure_report_label(*qname, ir_module.resolved_registry())
             else {

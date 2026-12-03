@@ -22,6 +22,7 @@ use super::{
     Arc, ModuleCommandBindings, SourceCommandBindings, SourceExecutionContext, SourceOutcomes,
 };
 use crate::command_binding::SourceOriginLexical;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::origin::ExecutedScriptSource;
 use tcl_registry::runtime_expr_validation::{
@@ -923,7 +924,7 @@ impl super::SourceInvocationBinding {
     pub(crate) fn nested_expression_normalisation_source(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         parser: &tcl_syntax::expr::parser::ExprParseContext,
         expected: Option<&crate::expr_ast::ExprNode>,
     ) -> Option<(String, String)> {
@@ -946,7 +947,7 @@ impl super::SourceInvocationBinding {
         let mut inner = calls.iter().filter(|call| {
             call.tokens
                 .as_ref()
-                .and_then(|tokens| tokens.source_binding.as_ref())
+                .and_then(|tokens| tokens.source_binding())
                 .and_then(super::SourceInvocationBinding::invocation_site)
                 .is_some_and(|site| {
                     site.source == outer.invocation.source
@@ -958,7 +959,7 @@ impl super::SourceInvocationBinding {
         if inner.next().is_some() {
             return None;
         }
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let inner = binding.normalisation_expression(registry, tokens)?;
         (outer.frame == inner.frame
             && outer.namespace_key == inner.namespace_key
@@ -985,7 +986,7 @@ impl super::SourceInvocationBinding {
         &self,
         registry: tcl_registry::facts::FactView<'_>,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         expression: (&crate::expr_ast::ExprNode, &str, u32),
         child: (
             &crate::expr_ast::ExprNode,
@@ -1045,7 +1046,7 @@ impl super::SourceInvocationBinding {
         if calls.next().is_some() {
             return None;
         }
-        let binding = child.source_binding.as_ref()?;
+        let binding = child.source_binding()?;
         let site = binding.invocation_site()?;
         if site.source != expression.source.origin {
             return None;
@@ -1080,9 +1081,9 @@ impl super::SourceInvocationBinding {
     fn normalisation_expression(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<SourceConditionalExpressionEvaluation> {
-        if tokens.source_binding.as_ref() != Some(self) {
+        if tokens.source_binding() != Some(self) {
             return None;
         }
         let target = if self.runtime_reachability == super::SourceRuntimeReachability::Conditional {
@@ -1101,7 +1102,7 @@ impl super::SourceInvocationBinding {
     pub(super) fn conditional_expression_evaluation_for_original_word(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         written: usize,
     ) -> Option<SourceConditionalExpressionEvaluation> {
         let advice = crate::registry_invocation::original_expression_operand_advice_for_word(
@@ -1130,7 +1131,7 @@ impl super::SourceInvocationBinding {
     pub(crate) fn conditional_expression_evaluation(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<SourceConditionalExpressionEvaluation> {
         let advice =
             crate::registry_invocation::original_expression_operand_advice(registry, tokens)?;
@@ -1181,7 +1182,10 @@ impl super::SourceInvocationBinding {
     /// invocation, conditional on its retained entry. This is independent of
     /// successful handler dispatch, SSA definitions and a concrete result.
     #[must_use]
-    pub fn original_arguments_complete_normally(&self, tokens: &crate::ir::CommandTokens) -> bool {
+    pub fn original_arguments_complete_normally(
+        &self,
+        tokens: &crate::command_binding::ir::CommandTokens,
+    ) -> bool {
         if self.runtime_reachability == super::SourceRuntimeReachability::Conditional
             || !self.original_argument_completion.is_normal()
             || tokens.synthetic.is_some()
@@ -1215,7 +1219,7 @@ impl super::SourceInvocationBinding {
         let [segment] = segments.as_slice() else {
             return false;
         };
-        let original_tokens = crate::ir::CommandTokens::from_segmented(
+        let original_tokens = crate::command_binding::ir::CommandTokens::from_segmented(
             &site.source.source_image().source_map(),
             config,
             segment,

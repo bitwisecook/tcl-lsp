@@ -33,7 +33,8 @@ use super::word_resolution::{
     resolve_registry_words_in_realm_with_metadata_context,
 };
 use super::{EffectiveCommandWords, ResolvedStatementInvocation};
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::InvocationWords;
 use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
@@ -79,7 +80,7 @@ pub(crate) fn possible_body_invocation_with_metadata_context(
     {
         return None;
     }
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let target = binding
         .proved_handler_target()
         .filter(|target| target.registry_backed)?;
@@ -138,8 +139,7 @@ pub(crate) fn conditional_body_topology_advice_with_metadata_context(
     bindings: &crate::command_binding::SourceCommandBindings,
 ) -> Option<PossibleBodyInvocation> {
     let logical_source = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_source_advice_purpose(tokens, context, registry)?
         == crate::command_binding::OriginalInvocationSourcePurpose::Logical;
     if !context.matches_registry(registry) {
@@ -147,8 +147,7 @@ pub(crate) fn conditional_body_topology_advice_with_metadata_context(
     }
     let context = if logical_source {
         tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_metadata_for_input(
                 tokens,
                 context.source_analysis_input()?,
@@ -175,7 +174,7 @@ fn conditional_runtime_body_topology_advice(
     tokens: &CommandTokens,
     bindings: &crate::command_binding::SourceCommandBindings,
 ) -> Option<PossibleBodyInvocation> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let invocation = if let Some(owned) =
         owned_body_layout_invocation(registry, context, tokens, bindings)
     {
@@ -187,9 +186,9 @@ fn conditional_runtime_body_topology_advice(
         native_compiler_replay_source(tokens, site)?;
         let entry = bindings.conditional_body_entry_at(&site.source, site.offset)?;
         let mut conditional = tokens.clone();
-        conditional.source_binding =
+        conditional.facts.source_binding =
             Some(bindings.conditional_invocation_at_source(&entry, site.offset));
-        if !entry.owns_invocation(conditional.source_binding.as_ref()?) {
+        if !entry.owns_invocation(conditional.source_binding()?) {
             return None;
         }
         let prepared = prepare_body_candidates(registry, context, &conditional)?;
@@ -246,15 +245,14 @@ fn original_compilation_body_topology_advice<'a>(
 ) -> Option<PossibleBodyInvocation> {
     let context = context.into();
     let logical_source = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_source_advice_purpose(tokens, context, registry)?
         == crate::command_binding::OriginalInvocationSourcePurpose::Logical;
     if !context.matches_registry(registry) {
         return None;
     }
 
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let advice = if logical_source {
         binding.original_conditional_operand_layout_advice(tokens, registry)?
     } else {
@@ -307,8 +305,7 @@ fn original_layout_body_topology_advice<'a>(
                 .with_dialect(dialect);
         let frame = if advice.alias_frame() == tcl_registry::VariableAliasFrame::Unknown {
             tokens
-                .source_binding
-                .as_ref()?
+                .source_binding()?
                 .declaration_alias_frame_advice(tokens)?
         } else {
             advice.alias_frame()

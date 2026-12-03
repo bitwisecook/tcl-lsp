@@ -274,7 +274,7 @@ pub(super) fn scan_call_statement(
     command: &str,
     args: &[String],
     defs: &[String],
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) {
@@ -369,7 +369,7 @@ pub(super) fn scan_call_statement(
 pub(super) fn scan_role_code_arguments(
     command: &str,
     args: &[String],
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
     ctx: ScanCtx<'_>,
     facts: &mut LocalFacts,
 ) {

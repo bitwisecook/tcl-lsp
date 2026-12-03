@@ -24,8 +24,8 @@ mod src_scope {
     pub use tcl_core_types::DiagCode;
 }
 use std::sync::Arc;
+use tcl_compiler::command_binding::ir::Statement;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
-use tcl_compiler::ir::Statement;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn supplied(
@@ -175,7 +175,7 @@ fn getter_source_refuses_missing_foreign_and_changed_actual_owners() {
         let mut cu = original.clone();
         match change {
             0 => cu.ir_module.source_metadata_input = None,
-            1 => cu.ir_module.retained_source_bindings = None,
+            1 => cu.ir_module.facts.retained_source_bindings = None,
             2 => cu.ir_module.source = tcl_lexer::SourceImage::document("foreign source"),
             _ => cu.ir_module.lexer_config.leading_bom = tcl_lexer::LeadingBom::Skip,
         }

@@ -20,12 +20,12 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p10-parent-use
-use tcl_compiler::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 // p10-parent-use
-use tcl_compiler::cfg::Function as CfgFunction; // p10-parent-use
-use tcl_compiler::cfg::Terminator; // p10-parent-use
 use tcl_compiler::cfg_builder::build_cfg_function_with_upvars_and_config;
 use tcl_compiler::cfg_builder::prepare_cfg_context_with_registry;
+use tcl_compiler::command_binding::cfg::Function as CfgFunction; // p10-parent-use
+use tcl_compiler::command_binding::cfg::Terminator; // p10-parent-use
 use tcl_compiler::expr_ast::ExprNode; // p10-parent-use
 use tcl_compiler::lowering::lower_to_ir;
 // p10-parent-use

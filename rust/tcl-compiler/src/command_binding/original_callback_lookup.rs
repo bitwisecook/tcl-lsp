@@ -19,6 +19,7 @@
 //! Callback operands retained separately from their receiving command head.
 
 use super::{OriginalCommandLookup, SourceInvocationBinding};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::{InvocationWordOrigin, ResolvedStatementInvocation};
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use std::sync::Arc;
@@ -170,7 +171,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn original_callback_prefix(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         written: usize,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<OriginalCallbackPrefix> {
@@ -184,7 +185,7 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn original_callback_prefix_in_context(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         written: usize,
         context: &tcl_registry::model::ContextRegistry,
     ) -> Option<OriginalCallbackPrefix> {
@@ -204,12 +205,12 @@ impl SourceInvocationBinding {
 
     fn original_callback_prefix_from_invocation(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         written: usize,
         registry: tcl_registry::facts::FactView<'_>,
         invocation: &crate::registry_invocation::ResolvedStatementInvocation,
     ) -> Option<OriginalCallbackPrefix> {
-        if tokens.source_binding.as_ref() != Some(self) {
+        if tokens.source_binding() != Some(self) {
             return None;
         }
         let config = self.original_lexer_config_for_tokens(tokens)?;
@@ -299,7 +300,7 @@ fn original_callback_words(
 
 fn original_callback_input(
     binding: &SourceInvocationBinding,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     invocation: &ResolvedStatementInvocation,
     argument: usize,
 ) -> Option<SignatureSourceNameInput> {

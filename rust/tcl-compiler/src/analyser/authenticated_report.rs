@@ -290,7 +290,7 @@ impl ActualReportCapture {
             trace_capture_option(bindings.original_analysis_owner(), "capture.realm-owner")?;
         let module = &unit.ir_module;
         let positioned = trace_capture_option(
-            module.retained_source_bindings.as_ref(),
+            module.facts.retained_source_bindings.as_ref(),
             "capture.retained-module",
         )?;
         let module_bindings = trace_capture_option(

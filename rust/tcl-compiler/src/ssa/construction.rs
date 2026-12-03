@@ -27,9 +27,9 @@ use super::{
     Phi, RegistryClobberNames, SourceCfgBlockSnapshot, SourceMaySsaCall, SsaBlock, SsaFunction,
     SsaInvocationContext, SsaStatement, Symbol, ValueClobbers, Version, is_complexity_guarded,
 };
-use crate::cfg;
-use crate::cfg::BlockId;
-use crate::ir::Statement;
+use crate::command_binding::cfg;
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir::Statement;
 use crate::var_refs::VarReferenceScanner;
 use crate::var_resolve::{ResolveContext, canonical_variable_key};
 use crate::variable_bindings::PointResolveContexts;

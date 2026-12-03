@@ -25,6 +25,7 @@ use tcl_compiler::analyser::AnalysisResult;
 use super::source_rewrite::{RewriteObligation, select};
 use super::{RefactorEdit, Refactoring};
 use crate::code_actions::ActionKind;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 
 /// Convert the `expr` command at `cursor` to braced form, or `None` when the
 /// cursor is not on an `expr` command, the expr has no arguments, or it is
@@ -63,7 +64,7 @@ pub fn brace_expr(source: &str, cursor: u32, analysis: &AnalysisResult) -> Optio
 
     if let Some(obligation) = obligation {
         let tokens = walk.tokens(source, &cmd);
-        let permission = tokens.source_binding.as_ref().and_then(|binding| {
+        let permission = tokens.source_binding().and_then(|binding| {
             binding.original_literal_expression_bracing(&tokens, analysis.resolved_registry()?)
         });
         let Some(permission) = permission else {

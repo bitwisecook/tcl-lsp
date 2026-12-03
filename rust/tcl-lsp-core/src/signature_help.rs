@@ -352,7 +352,7 @@ fn command_context_with_args(
         let segment = segments.iter().find(|segment| {
             segment.span.start() == head_offset && segment.span.end() <= cursor.command_span().end()
         })?;
-        let mut original = tcl_compiler::ir::CommandTokens::from_segmented(
+        let mut original = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             segment,

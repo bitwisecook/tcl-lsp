@@ -22,6 +22,7 @@ use super::{OriginalOperandSource, effective_operand_sources};
 use crate::analyser::types::LogicalSourceProcedureDeclaration;
 use crate::analyser::{AnalysisResult, ProcDef};
 use crate::command_binding::SourceOriginLexical;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::EffectiveInvocationWord;
 use crate::signature_scan::formal_parameters::SignatureSourceFormalParameters;
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
@@ -214,7 +215,7 @@ fn project_procedure_geometry_matches(
 fn project_procedure_argument_values(
     input: &ResolvedAnalysisInput,
     binding: &crate::command_binding::SourceInvocationBinding,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     native: &[tcl_lexer::NativeWord],
 ) -> Vec<EffectiveInvocationWord> {
     native
@@ -275,13 +276,13 @@ pub fn original_project_procedure_arguments<'a>(
     realm.matches_resolved_analysis_input(input).then_some(())?;
     analysis.resolved_registry()?;
     let offset = segment.argv.first()?.span.start();
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         config,
         segment,
     );
     realm.stamp_original_tokens(&mut tokens);
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let projection = if input.has_logical_source_name_context() {
         // Nested Logical bodies retain their actual complete source vector in
         // the tape even when no invocation/declaration point exists. Geometry
@@ -368,14 +369,14 @@ pub fn original_project_procedure_arguments<'a>(
 
 fn select_project_procedure_header<'a>(
     call: (&str, &AnalysisResult, u32),
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     native: &[tcl_lexer::NativeWord],
     providers: &'a [OriginalProjectProcedureRoles],
 ) -> Option<&'a ProcedureHeader> {
     let (source, analysis, offset) = call;
     let input = analysis.resolved_input.as_ref()?;
     let registry = analysis.resolved_registry()?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     if providers
         .iter()
         .any(|provider| !provider.matches_declaring_owner())

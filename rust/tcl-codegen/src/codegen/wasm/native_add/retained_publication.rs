@@ -25,11 +25,14 @@ use tcl_registry::NativeLowering;
 use tcl_registry::facts::FactView;
 use tcl_syntax::expr::{BinOp, ExprNode};
 
+use tcl_compiler::command_binding::ModuleInvocationSource;
+use tcl_compiler::command_binding::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::Procedure;
+use tcl_compiler::command_binding::ir::ProcedureId;
+use tcl_compiler::command_binding::ir::Statement;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::ir::CommandTokens;
-use tcl_compiler::ir::Procedure;
-use tcl_compiler::ir::ProcedureId;
-use tcl_compiler::ir::Statement;
 use tcl_compiler::registry_invocation::InvocationMetadataContext;
 use tcl_source::words::WordExpr;
 
@@ -48,7 +51,7 @@ pub(super) fn candidate(
     registry: FactView<'_>,
 ) -> Option<RetainedI64Publication> {
     let module = &unit.ir_module;
-    let retained = module.retained_source_bindings.as_ref()?;
+    let retained = module.facts.retained_source_bindings.as_ref()?;
     retained.positioned_for_module(module, registry)?;
     let mut procedures = module.procedures.iter();
     let (id, procedure) = procedures.next()?;
@@ -71,7 +74,7 @@ pub(super) fn candidate(
         else {
             return None;
         };
-        (tokens.source_binding.as_ref()?.invocation_site()? == site).then_some((*span, tokens))
+        (tokens.source_binding()?.invocation_site()? == site).then_some((*span, tokens))
     });
     let (span, tokens) = matching.next()?;
     if matching.next().is_some() || tokens.synthetic.is_some() {
@@ -152,7 +155,7 @@ fn plain_scalar(text: &str, expected: &str, config: tcl_lexer::LexerConfig) -> b
 // Same actual global definition guard as the existing guarded native definition path.
 // It authorizes only original dispatch; the runtime actual artifact decides the body.
 fn publication_guard(
-    module: &tcl_compiler::ir::Module,
+    module: &tcl_compiler::command_binding::ir::Module,
     registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<tcl_runtime_api::guard::GuardIdentity> {
@@ -160,7 +163,7 @@ fn publication_guard(
     {
         return None;
     }
-    let entry = module.source_entry.native_entry.as_deref()?;
+    let entry = module.source_entry().native_entry.as_deref()?;
     let profile = module.dialect_profile?;
     let dialect = tcl_native_model::InvocationDialect::of_point(entry.execution_point?);
     if entry.frame != tcl_runtime_api::native_compilation::NativeCompilationFrame::Global

@@ -33,8 +33,8 @@ pub(crate) use original_read_source::{ArgumentReadInput, argument_calls, evaluat
 use tcl_registry::facts::FactView;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
-use crate::cfg::{Function, Terminator};
-use crate::ir::{CommandTokens, Statement};
+use crate::command_binding::cfg::{Function, Terminator};
+use crate::command_binding::ir::{CommandTokens, Statement};
 use crate::ssa::structural_body_indices;
 use crate::var_refs::{
     command_subst_texts_with_config, scan_var_ref_forms_braced_with_config, vars_in_expr,
@@ -43,6 +43,7 @@ use crate::var_resolve::ResolveContext;
 use tcl_names::place;
 use tcl_names::place::{Place, PlaceKind, overlap, places_read_to_form};
 
+use crate::command_binding::ir_facts::CommandTokensBinding;
 pub use crate::variable_bindings::{
     PointResolveContexts, build_point_resolve_contexts, build_point_resolve_contexts_with_entry,
 };
@@ -121,12 +122,12 @@ fn statement_mutation_places_with_metadata_context(
     let Some(tokens) = statement.tokens() else {
         return def_places(statement, context, registry);
     };
-    if tokens.synthetic == Some(crate::ir::SyntheticMarker::EvaluatedArguments) {
+    if tokens.synthetic == Some(crate::command_binding::ir::SyntheticMarker::EvaluatedArguments) {
         return Vec::new();
     }
     if matches!(
         tokens.synthetic,
-        Some(crate::ir::SyntheticMarker::IterationBindings(_))
+        Some(crate::command_binding::ir::SyntheticMarker::IterationBindings(_))
     ) {
         return def_places(statement, context, registry);
     }
@@ -307,7 +308,7 @@ pub(crate) fn ssa_destruction_keys(
     if !metadata.is_some_and(|metadata| {
         metadata.context().is_none_or(|metadata| {
             metadata.is_standalone()
-                || tokens.source_binding.as_ref().is_some_and(|binding| {
+                || tokens.source_binding().is_some_and(|binding| {
                     binding
                         .original_source_advice_purpose(tokens, metadata, registry)
                         .is_some()
@@ -317,8 +318,7 @@ pub(crate) fn ssa_destruction_keys(
         return actual;
     }
     let Some(advice) = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.declaration_operand_layout_advice(tokens))
     else {
         return actual;
@@ -339,8 +339,7 @@ pub(crate) fn ssa_destruction_keys(
         return actual;
     };
     tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| {
             binding.declaration_variable_argument_keys(tokens, &flow.removal_arguments, registry)
         })
@@ -354,7 +353,7 @@ pub(crate) fn ssa_destruction_keys(
 #[must_use]
 pub(crate) fn statement_destruction_places_at(
     statement: &Statement,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     index: usize,
     points: &PointResolveContexts,
     registry: FactView<'_>,
@@ -378,18 +377,17 @@ pub fn def_places(stmt: &Statement, ctx: &ResolveContext, registry: FactView<'_>
         return effects.writes;
     }
     if stmt.tokens().is_some_and(|tokens| {
-        tokens.synthetic == Some(crate::ir::SyntheticMarker::EvaluatedArguments)
+        tokens.synthetic == Some(crate::command_binding::ir::SyntheticMarker::EvaluatedArguments)
     }) {
         return Vec::new();
     }
     if let Some(tokens) = stmt.tokens()
         && tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .is_some_and(|binding| binding.variable_context.execution_name_policy.is_some())
         && !matches!(
             tokens.synthetic,
-            Some(crate::ir::SyntheticMarker::IterationBindings(_))
+            Some(crate::command_binding::ir::SyntheticMarker::IterationBindings(_))
         )
     {
         return invocation_def_places(stmt, ctx, registry);
@@ -587,7 +585,7 @@ fn def_places_with_continuation_with_metadata_context(
 #[must_use]
 pub fn def_places_at(
     statement: &Statement,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     index: usize,
     points: &PointResolveContexts,
     registry: FactView<'_>,
@@ -621,7 +619,7 @@ pub fn def_places_at(
     // projection under the same naming policy.
     if statement
         .tokens()
-        .is_some_and(crate::ir::CommandTokens::carries_proved_names)
+        .is_some_and(crate::command_binding::ir::CommandTokens::carries_proved_names)
     {
         return def_places_with_continuation_with_metadata_context(
             statement, before, after, registry, metadata,
@@ -648,8 +646,7 @@ pub fn def_places_at(
     match invocation.variable_binding_phase() {
         VariableOperandBindingPhase::NormalContinuation => invocation.definition_places(
             tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(|binding| binding.normal_variable_continuation())
                 .unwrap_or(after),
             registry,
@@ -887,7 +884,7 @@ fn invocation_reads(
         .map(|invocation| invocation.facts.as_ref());
     let effective = invocation.as_ref().map(|invocation| &invocation.effective);
     let arguments_only = tokens.as_ref().is_some_and(|tokens| {
-        tokens.synthetic == Some(crate::ir::SyntheticMarker::EvaluatedArguments)
+        tokens.synthetic == Some(crate::command_binding::ir::SyntheticMarker::EvaluatedArguments)
     });
     let mut evaluated = std::collections::HashSet::new();
     if !arguments_only && let (Some(facts), Some(effective)) = (facts, effective) {
@@ -1040,7 +1037,7 @@ pub fn read_places(stmt: &Statement, ctx: &ResolveContext, registry: FactView<'_
 #[must_use]
 pub fn read_places_at(
     stmt: &Statement,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     index: usize,
     points: &PointResolveContexts,
     registry: FactView<'_>,
@@ -1079,7 +1076,7 @@ pub fn read_places_at(
 #[must_use]
 pub fn terminator_read_places_at(
     term: &Terminator,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     points: &PointResolveContexts,
     registry: FactView<'_>,
 ) -> Vec<Place> {
@@ -1177,7 +1174,7 @@ pub fn invocation_argument_execution_read_places(
 /// Actual point consumers preserve their retained input; refusal stays unknown.
 pub(crate) fn invocation_argument_execution_read_places_at(
     points: &PointResolveContexts,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     index: usize,
     registry: FactView<'_>,
 ) -> Vec<Place> {
@@ -1215,8 +1212,7 @@ pub(crate) fn invocation_read_grammar(
     registry: FactView<'_>,
 ) -> tcl_lexer::LexerConfig {
     tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.variable_context.invocation_dialect)
         .map_or_else(
             || tcl_lexer::LexerConfig::for_profile(registry.profile()),
@@ -1234,7 +1230,7 @@ pub fn invocation_execution_read_contexts<'a>(
     if tokens.synthetic.is_some() {
         return Vec::new();
     }
-    let Some(binding) = &tokens.source_binding else {
+    let Some(binding) = &tokens.facts.source_binding else {
         return Vec::new();
     };
     let Some(reads) = &binding.invocation_variable_reads else {
@@ -1277,8 +1273,7 @@ fn named_invocation_reads(
         return;
     };
     let selected = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .map_or(fallback, |binding| binding.variable_context.as_ref());
     for place in invocation.read_places(selected, registry) {
         if !out.contains(&place) {
@@ -1385,10 +1380,10 @@ fn same_literal_element(a: &Place, b: &Place) -> bool {
 /// element — the must-alias kill overrides the over-approximating
 /// element-observed suppression.
 fn must_alias_killed_in_block(
-    block: &crate::cfg::Block,
+    block: &crate::command_binding::cfg::Block,
     def_idx: usize,
     def_place: &Place,
-    block_id: crate::cfg::BlockId,
+    block_id: crate::command_binding::cfg::BlockId,
     points: &PointResolveContexts,
     registry: FactView<'_>,
 ) -> bool {
@@ -1529,7 +1524,7 @@ pub fn element_writes_observed_with_contexts(
 #[must_use]
 pub fn write_observed_by_unknown_access(
     cfg: &Function,
-    block: crate::cfg::BlockId,
+    block: crate::command_binding::cfg::BlockId,
     statement_index: usize,
     written: &Place,
     points: &PointResolveContexts,

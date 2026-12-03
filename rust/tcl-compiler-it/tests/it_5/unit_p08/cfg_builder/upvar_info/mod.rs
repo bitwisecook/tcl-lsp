@@ -22,7 +22,9 @@
 pub(crate) use std::collections::{BTreeMap, BTreeSet};
 pub(crate) use tcl_compiler::cfg_builder::upvar_info::*;
 pub(crate) use tcl_compiler::command_binding::ModuleCommandBindings;
-pub(crate) use tcl_compiler::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
+pub(crate) use tcl_compiler::command_binding::ir::{
+    CommandTokens, ExecutionNamespace, Script, Statement,
+};
 pub(crate) use tcl_registry::{
     CommandRegistry, InvocationArgument, InvocationArguments, InvocationWord,
 };

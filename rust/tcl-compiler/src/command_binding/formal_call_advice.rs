@@ -22,6 +22,7 @@
 //! remain separate from an actual activation or a closed caller set.
 
 use super::{SourceCommandBindings, SourceConditionalBodyEntry};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::{EffectiveInvocationWord, InvocationWordOrigin};
 use tcl_names::command::{BindingKind, CommandAllocationSite};
 
@@ -115,15 +116,14 @@ impl SourceCommandBindings {
     /// to one immutable realm, so its inventories cannot change underneath it.
     pub(crate) fn declaration_caller_alias_arguments_with(
         &self,
-        invocation: &crate::ir::CommandTokens,
+        invocation: &crate::command_binding::ir::CommandTokens,
         registry: tcl_registry::facts::FactView<'_>,
         owner: &crate::registry_invocation::OwnedInvocationMetadataContext,
         memo: Option<&super::original_name_value::OriginalRealmQueryMemo>,
     ) -> Option<Vec<String>> {
         let memo = memo.map(|memo| &memo.caller_alias);
         invocation
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_metadata_for_owner(invocation, owner, registry)
             .ok()?;
         let advice = self.declaration_call_layout_advice(invocation)?;
@@ -246,8 +246,7 @@ impl SourceCommandBindings {
         let entry = self.conditional_body_entry_at(origin, offset)?;
         let tokens = self.declaration_original_tokens_at(&entry, offset)?;
         tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_metadata_for_owner(&tokens, owner, registry)
             .ok()?;
         let head = tokens.words().first()?;
@@ -296,7 +295,7 @@ impl SourceCommandBindings {
             let Some(caller) = self.diagnostic_original_tokens_at(&first.entry, site.offset) else {
                 continue;
             };
-            let Some(binding) = caller.source_binding.as_ref() else {
+            let Some(binding) = caller.source_binding() else {
                 continue;
             };
             if binding
@@ -321,7 +320,7 @@ impl SourceCommandBindings {
 
 fn original_formal_argument(
     bindings: &SourceCommandBindings,
-    invocation: &crate::ir::CommandTokens,
+    invocation: &crate::command_binding::ir::CommandTokens,
     callee: &SourceConditionalBodyEntry,
     parameter: usize,
 ) -> Option<(InvocationWordOrigin, String)> {

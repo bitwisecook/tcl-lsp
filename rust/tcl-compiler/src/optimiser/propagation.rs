@@ -60,8 +60,8 @@
 //! conditions) and [`super::expr_simplify::run`] (for standalone
 //! `expr` commands).
 
+use crate::command_binding::ir::{CommandTokens, Script, Statement};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::{CommandTokens, Script, Statement};
 use tcl_core_types::DiagCode;
 use tcl_values::expr::FoldPolicy;
 use tcl_values::lattice::{ConstValue, LatticeValue};
@@ -69,6 +69,7 @@ use tcl_values::lattice::{ConstValue, LatticeValue};
 use super::helpers::expr_simplify::{NumericCtx, operand_types};
 use super::helpers::literals::is_safe_word;
 use super::{Optimisation, PassContext};
+use crate::command_binding::ir_facts::ModuleBinding;
 #[cfg(test)]
 use tcl_syntax::naming::whole_scalar_variable_reference_name;
 

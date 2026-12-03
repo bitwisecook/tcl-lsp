@@ -38,7 +38,7 @@ use std::hash::{Hash as _, Hasher as _};
 use std::rc::Rc;
 use tcl_registry::facts::FactView;
 
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
 use tcl_core_types::RecursionLimit;
 use tcl_registry::completion::{CompletionCode, CompletionCodeDomain};
 use tcl_registry::frame_effect::FrameLevel;
@@ -105,7 +105,9 @@ pub(crate) struct TransferSummary {
 /// Each procedure's transfer summary, by qualified name; a procedure a call
 /// to which is a barrier has none.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct TransferSummaries(pub(crate) HashMap<crate::ir::ProcedureId, TransferSummary>);
+pub struct TransferSummaries(
+    pub(crate) HashMap<crate::command_binding::ir::ProcedureId, TransferSummary>,
+);
 
 impl TransferSummaries {
     /// `qname`'s summary as the Explorer prints it, its parameters named
@@ -113,7 +115,11 @@ impl TransferSummaries {
     /// how a call may complete. `None` for a procedure with none, a call to
     /// which is a barrier.
     #[must_use]
-    pub fn describe(&self, qname: &crate::ir::ProcedureId, params: &[String]) -> Option<String> {
+    pub fn describe(
+        &self,
+        qname: &crate::command_binding::ir::ProcedureId,
+        params: &[String],
+    ) -> Option<String> {
         let summary = self.0.get(qname)?;
         let mut parts: Vec<String> = summary
             .params
@@ -235,9 +241,9 @@ const ANY_OUTCOME: [ExistenceOutcome; 2] = [
 #[derive(Clone, Copy)]
 pub(crate) struct ModuleInputs<'a> {
     /// The lowered module.
-    pub(crate) ir: &'a crate::ir::Module,
+    pub(crate) ir: &'a crate::command_binding::ir::Module,
     /// Its flow graphs.
-    pub(crate) cfg: &'a crate::cfg::CfgModule,
+    pub(crate) cfg: &'a crate::command_binding::cfg::CfgModule,
     /// Each procedure's caller-frame effects, keyed by every spelling.
     /// Each procedure's writes to global and namespace places.
     /// The registry the module resolved against.
@@ -260,8 +266,8 @@ impl<'a> ModuleInputs<'a> {
     /// a caller, else the module's.
     pub(crate) fn summary_cfg(
         &self,
-        id: &crate::ir::ProcedureId,
-    ) -> Option<&'a crate::cfg::Function> {
+        id: &crate::command_binding::ir::ProcedureId,
+    ) -> Option<&'a crate::command_binding::cfg::Function> {
         self.cfg
             .declared_frame_procedures
             .get(id)
@@ -274,27 +280,27 @@ impl<'a> ModuleInputs<'a> {
 /// summaries.
 pub(crate) struct ModuleProcedures<'a> {
     /// Actual lowered source owner for fresh CFGs and procedure reruns.
-    ir: &'a crate::ir::Module,
-    procedures: &'a crate::ir::ProcedureInventory,
-    frame_facts: HashMap<crate::ir::ProcedureId, UpvarInfo>,
-    outer_facts: HashMap<crate::ir::ProcedureId, GlobalWriteInfo>,
+    ir: &'a crate::command_binding::ir::Module,
+    procedures: &'a crate::command_binding::ir::ProcedureInventory,
+    frame_facts: HashMap<crate::command_binding::ir::ProcedureId, UpvarInfo>,
+    outer_facts: HashMap<crate::command_binding::ir::ProcedureId, GlobalWriteInfo>,
     redefined: &'a HashSet<String>,
     mutations: &'a ModuleCommandMutations,
     projection: &'a ProcBindingTrustProjection,
     source: Option<SourceSummaryContext<'a>>,
     native_source: Option<NativeSummaryContext<'a>>,
     /// The finished summaries, by qualified name.
-    summaries: RefCell<HashMap<crate::ir::ProcedureId, TransferSummary>>,
+    summaries: RefCell<HashMap<crate::command_binding::ir::ProcedureId, TransferSummary>>,
     /// The roles of the procedures of a cycle being solved: `None` while a
     /// procedure is not yet known to complete normally.
-    provisional: RefCell<HashMap<crate::ir::ProcedureId, Option<Vec<ParamRole>>>>,
+    provisional: RefCell<HashMap<crate::command_binding::ir::ProcedureId, Option<Vec<ParamRole>>>>,
     /// The procedures of a cycle being solved whose component writes no
     /// place outside its frames.
-    provisional_closed: RefCell<HashSet<crate::ir::ProcedureId>>,
+    provisional_closed: RefCell<HashSet<crate::command_binding::ir::ProcedureId>>,
     /// The revision every summary rides on.
     revision: u64,
     /// The module's flow graphs.
-    cfg: &'a crate::cfg::CfgModule,
+    cfg: &'a crate::command_binding::cfg::CfgModule,
     /// The registry the module resolved against.
     registry: FactView<'a>,
     /// The document's lexer configuration.
@@ -306,9 +312,11 @@ pub(crate) struct ModuleProcedures<'a> {
     analysis_context: Option<&'a crate::value_transfer::AnalysisContextKey>,
     /// The built unit's procedures, once there is a unit: their flow graphs
     /// and SSA are what a re-run solves.
-    units: Option<&'a HashMap<crate::ir::ProcedureId, crate::compilation_unit::FunctionUnit>>,
+    units: Option<
+        &'a HashMap<crate::command_binding::ir::ProcedureId, crate::compilation_unit::FunctionUnit>,
+    >,
     /// Each procedure's SSA, built or borrowed once for its re-runs.
-    ssa: RefCell<HashMap<crate::ir::ProcedureId, Rc<SsaFunction>>>,
+    ssa: RefCell<HashMap<crate::command_binding::ir::ProcedureId, Rc<SsaFunction>>>,
     /// Each re-run made: by callee, seeds and whole-module trust.
     reruns: RefCell<HashMap<RerunKey, Option<Rc<Rerun>>>>,
     /// The re-runs under way, innermost last.
@@ -459,7 +467,7 @@ impl<'a> ModuleProcedures<'a> {
     /// names an element or names the place another one does.
     pub(crate) fn call_transfer(
         &self,
-        callee: &crate::ir::ProcedureId,
+        callee: &crate::command_binding::ir::ProcedureId,
         words: &[Option<&str>],
     ) -> Option<CallTransfer> {
         let (formals, grammar) = self.formals(callee)?;
@@ -528,7 +536,7 @@ impl<'a> ModuleProcedures<'a> {
     /// may write, by the place's name.
     pub(crate) fn outer_steps(
         &self,
-        callee: &crate::ir::ProcedureId,
+        callee: &crate::command_binding::ir::ProcedureId,
     ) -> Option<Vec<(String, ExistenceStep)>> {
         if self.provisional_closed.borrow().contains(callee) {
             return Some(Vec::new());
@@ -542,7 +550,10 @@ impl<'a> ModuleProcedures<'a> {
 
     /// The parameters of the procedure `qname` names, where it is one of
     /// the module's.
-    pub(crate) fn params_of(&self, qname: &crate::ir::ProcedureId) -> Option<&'a [String]> {
+    pub(crate) fn params_of(
+        &self,
+        qname: &crate::command_binding::ir::ProcedureId,
+    ) -> Option<&'a [String]> {
         self.source
             .as_ref()?
             .procedure(qname)
@@ -551,7 +562,10 @@ impl<'a> ModuleProcedures<'a> {
 
     /// `callee`'s `Name` links: each such parameter's index and the local
     /// its body links to the place it names.
-    pub(crate) fn links(&self, callee: &crate::ir::ProcedureId) -> Option<Vec<(usize, String)>> {
+    pub(crate) fn links(
+        &self,
+        callee: &crate::command_binding::ir::ProcedureId,
+    ) -> Option<Vec<(usize, String)>> {
         Some(self.summaries.borrow().get(callee)?.links.clone())
     }
 
@@ -562,7 +576,7 @@ impl<'a> ModuleProcedures<'a> {
     /// parameters do not accept the call.
     pub(crate) fn parameter_values(
         &self,
-        callee: &crate::ir::ProcedureId,
+        callee: &crate::command_binding::ir::ProcedureId,
         arguments: &[Option<ExactValue>],
     ) -> Option<Vec<Option<ExactValue>>> {
         let (parameters, grammar) = self.formals(callee)?;
@@ -618,7 +632,7 @@ impl<'a> ModuleProcedures<'a> {
     /// omitted argument to.
     fn formals(
         &self,
-        callee: &crate::ir::ProcedureId,
+        callee: &crate::command_binding::ir::ProcedureId,
     ) -> Option<(Vec<FormalParameter>, tcl_dialect::ParameterGrammar)> {
         let declared = self.source.as_ref()?.procedure(callee)?;
         crate::registry_invocation::original_procedure_parameters(self.ir, declared, self.registry)
@@ -636,12 +650,13 @@ fn step_of(outcomes: &[ExistenceOutcome]) -> ExistenceStep {
 
 /// The revision of a module's summaries: its procedures' names, parameter
 /// lists, bodies and redefinitions, and its command bindings.
-fn revision_of(ir: &crate::ir::Module, mutations: &ModuleCommandMutations) -> u64 {
+fn revision_of(ir: &crate::command_binding::ir::Module, mutations: &ModuleCommandMutations) -> u64 {
     let mut hasher = rustc_hash::FxHasher::default();
     mutations.snapshot().hash(&mut hasher);
     // A procedure's ID is issued per build; its name and declaration are
     // what the source states.
-    let mut declared: Vec<&crate::ir::Procedure> = ir.procedures.values().collect();
+    let mut declared: Vec<&crate::command_binding::ir::Procedure> =
+        ir.procedures.values().collect();
     declared.sort_unstable_by_key(|procedure| (&procedure.qualified_name, procedure.span.start()));
     for procedure in declared {
         procedure.qualified_name.hash(&mut hasher);

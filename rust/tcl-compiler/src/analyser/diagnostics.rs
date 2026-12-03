@@ -79,12 +79,13 @@ use helpers::{
 
 use super::state::Analyser;
 use super::types::Severity;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 
 /// Normal-reachable blocks used by diagnostic consumers. An unavailable
 /// projection preserves the existing all-blocks analysis fallback.
 fn semantic_diagnostic_blocks(
     function_unit: &crate::compilation_unit::FunctionUnit,
-) -> HashSet<crate::cfg::BlockId> {
+) -> HashSet<crate::command_binding::cfg::BlockId> {
     let facts = function_unit.diagnostic_value_facts();
     if facts.executable_blocks().is_empty() {
         function_unit.ssa.blocks.keys().copied().collect()
@@ -157,10 +158,10 @@ struct UnitCommandResolver<'a> {
 }
 
 impl UnitCommandResolver<'_> {
-    fn resolves(&self, statement: &crate::ir::Statement) -> bool {
+    fn resolves(&self, statement: &crate::command_binding::ir::Statement) -> bool {
         let binding = statement
             .tokens()
-            .and_then(|tokens| tokens.source_binding.as_ref());
+            .and_then(|tokens| tokens.source_binding());
         if let Some(target) = binding
             .and_then(crate::command_binding::SourceInvocationBinding::proved_execution_target)
         {
@@ -189,7 +190,7 @@ impl UnitCommandResolver<'_> {
         let Some(tokens) = statement.tokens() else {
             return false;
         };
-        let Some(binding) = &tokens.source_binding else {
+        let Some(binding) = &tokens.facts.source_binding else {
             return false;
         };
         let Some(site) = binding.invocation_site() else {
@@ -259,10 +260,10 @@ impl UnitCommandResolver<'_> {
 
     fn projected_site_target(
         &self,
-        statement: &crate::ir::Statement,
+        statement: &crate::command_binding::ir::Statement,
         binding: Option<&crate::command_binding::SourceInvocationBinding>,
     ) -> Option<crate::command_binding::SourceCommandTarget> {
-        let crate::ir::Statement::Call { command, .. } = statement else {
+        let crate::command_binding::ir::Statement::Call { command, .. } = statement else {
             return None;
         };
         let site = binding?.invocation_site()?;
@@ -339,10 +340,10 @@ pub enum BodyFrame<'a> {
     TopLevel,
     /// A named procedure, an `apply` lambda body, or a `namespace eval` body:
     /// a fresh frame whose bound-at-entry names are its formal parameters.
-    Procedure(&'a crate::ir::Procedure),
+    Procedure(&'a crate::command_binding::ir::Procedure),
     /// A `TclOO` method body: its own parameters *plus* the class's instance
     /// variables, which the runtime links into the frame at entry.
-    Method(&'a crate::ir::MethodDef),
+    Method(&'a crate::command_binding::ir::MethodDef),
 }
 
 struct FunctionDiagnosticSetup<'a> {
@@ -350,14 +351,14 @@ struct FunctionDiagnosticSetup<'a> {
     scope_aliases: HashSet<String>,
     global_aliases: HashSet<String>,
     textually_referenced: HashSet<String>,
-    ir_proc: Option<&'a crate::ir::Procedure>,
+    ir_proc: Option<&'a crate::command_binding::ir::Procedure>,
     initial_global: bool,
 }
 
 /// Source protection sets selected by this exact retained event body.
 fn when_proc_cross_event_names(
     cu: &crate::compilation_unit::CompilationUnit,
-    body_id: &crate::ir::ProcedureId,
+    body_id: &crate::command_binding::ir::ProcedureId,
 ) -> (HashSet<String>, HashSet<String>) {
     let Some(scope) = cu.connection_scope.as_ref() else {
         return (HashSet::new(), HashSet::new());
@@ -377,12 +378,12 @@ impl<'a> BodyFrame<'a> {
         matches!(self, Self::TopLevel)
     }
 
-    /// The [`crate::ir::Procedure`] backing this frame, or `None` when the
+    /// The [`crate::command_binding::ir::Procedure`] backing this frame, or `None` when the
     /// body is not a procedure-shaped one.  The parameter-specific emitters
     /// (W214 unused-parameter, and the W210 read-before-set parameter
     /// suppression) key off this.
     #[must_use]
-    fn procedure(self) -> Option<&'a crate::ir::Procedure> {
+    fn procedure(self) -> Option<&'a crate::command_binding::ir::Procedure> {
         match self {
             Self::Procedure(p) => Some(p),
             Self::TopLevel | Self::Method(_) => None,
@@ -763,7 +764,7 @@ impl Analyser {
             self.emit_channel_diagnostics(fu);
             self.emit_irules_cell_diagnostics(
                 fu,
-                event.map(crate::ir::SourceIrulesEventBody::event),
+                event.map(crate::command_binding::ir::SourceIrulesEventBody::event),
                 registry,
             );
             if let Some(event) = event
@@ -939,7 +940,7 @@ impl Analyser {
     fn emit_original_native_declaration_reads(
         &mut self,
         function: &crate::compilation_unit::FunctionUnit,
-        procedure: &crate::ir::Procedure,
+        procedure: &crate::command_binding::ir::Procedure,
         known_bound: &HashSet<String>,
         module: &crate::interprocedural::ModuleProcedures<'_>,
         cu: &crate::compilation_unit::CompilationUnit,
@@ -1000,7 +1001,7 @@ impl Analyser {
     /// literal out of the caller's frame would trade a false positive on the
     /// lambda's parameters for a false negative on its body.
     ///
-    /// Restricted to [`crate::ir::Module::lambda_body_units`]: a
+    /// Restricted to [`crate::command_binding::ir::Module::lambda_body_units`]: a
     /// `namespace eval` body unit shares its namespace's variables with every
     /// other body that opens it, so it has no closed-frame guarantee to read
     /// this family against.
@@ -1448,7 +1449,7 @@ mod tests;
 /// facts reach: a call in a block that never runs binds nothing.
 fn executable_opaque_callee_name_args(
     function: &crate::compilation_unit::FunctionUnit,
-    resolvable: &dyn Fn(&crate::ir::Statement) -> bool,
+    resolvable: &dyn Fn(&crate::command_binding::ir::Statement) -> bool,
 ) -> HashSet<String> {
     let executable = function.diagnostic_value_facts().executable_blocks();
     crate::interprocedural::collect_executable_opaque_callee_name_args(

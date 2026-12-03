@@ -22,9 +22,10 @@ use super::closed_program_coverage::{
     ClosedProgramCoverageDecision, ClosedProgramStatementEvidence,
 };
 use super::{CommonAotEnvironment, SsaValueIdentity};
+use crate::command_binding::ir::Procedure;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::intervals::{Interval, compute_intervals_with};
-use crate::ir::Procedure;
 use crate::representation_plan::{SharingState, VarStorage};
 use crate::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use crate::ssa::ValueKey;
@@ -188,7 +189,7 @@ fn ssa_value_keys(function: &FunctionUnit, proc_def: Option<&Procedure>) -> BTre
 pub(super) fn collect_materialisable_slots(
     unit: &CompilationUnit,
     escape: &HashMap<tcl_core_types::BodyFrameId, ProcEscapeSummary>,
-    propagated: &HashMap<(crate::ir::ProcedureId, usize), Option<TypeLattice>>,
+    propagated: &HashMap<(crate::command_binding::ir::ProcedureId, usize), Option<TypeLattice>>,
     config: SemanticOptimisationConfig,
     environment: CommonAotEnvironment,
     closed_program_coverage: &ClosedProgramCoverageDecision,
@@ -280,7 +281,8 @@ struct MaterialisableInputs<'a> {
     pub(super) summary: Option<&'a ProcEscapeSummary>,
     local_slots: &'a BTreeMap<String, u32>,
     sealed_cells: Option<&'a [tcl_names::variable::VariableCellKey]>,
-    pub(super) propagated: &'a HashMap<(crate::ir::ProcedureId, usize), Option<TypeLattice>>,
+    pub(super) propagated:
+        &'a HashMap<(crate::command_binding::ir::ProcedureId, usize), Option<TypeLattice>>,
     intervals: &'a HashMap<ValueKey, Interval>,
     pub(super) enabled: bool,
     pub(super) environment: CommonAotEnvironment,
@@ -335,7 +337,7 @@ fn materialisable_slot_allocation(
     use tcl_names::variable::VariableCellKey;
     let cell = input.function.ssa.cell_key(input.key.0)?;
     if std::ptr::eq(input.function, std::ptr::from_ref(&input.unit.top_level))
-        && input.unit.ir_module.source_entry.native_entry.is_some()
+        && input.unit.ir_module.source_entry().native_entry.is_some()
     {
         return native_frame_slot_allocation(input, cell);
     }

@@ -21,7 +21,7 @@
 use super::super::SsaInvocationContext;
 use super::super::defs::collapsed_extra_defs;
 use super::{ClassifiedUses, expr_vars_for, uses_of_classified_in_context};
-use crate::ir::Statement;
+use crate::command_binding::ir::Statement;
 use crate::var_refs::VarReferenceScanner;
 use std::collections::{BTreeSet, HashSet};
 
@@ -37,8 +37,8 @@ use std::collections::{BTreeSet, HashSet};
 /// read-before-set skips it while liveness still honours it.
 pub(super) fn switch_reads(
     subject: &str,
-    arms: &[crate::ir::SwitchArm],
-    default_body: Option<&crate::ir::Script>,
+    arms: &[crate::command_binding::ir::SwitchArm],
+    default_body: Option<&crate::command_binding::ir::Script>,
     patterns_braced: bool,
     scanner: &mut VarReferenceScanner,
     selection: SsaInvocationContext<'_>,
@@ -76,7 +76,7 @@ pub(super) fn switch_reads(
 /// outer reads). The def set is completed with the `for`-init/next and
 /// if/while/for condition command-sub defs that `defs_from_ir_script` omits.
 pub(in super::super) fn free_reads_in_script(
-    script: &crate::ir::Script,
+    script: &crate::command_binding::ir::Script,
     scanner: &mut VarReferenceScanner,
     selection: SsaInvocationContext<'_>,
 ) -> ClassifiedUses {
@@ -94,7 +94,7 @@ pub(in super::super) fn free_reads_in_script(
 
 /// Recursively collect classified variable reads from an un-lowered IR script.
 fn reads_in_script(
-    script: &crate::ir::Script,
+    script: &crate::command_binding::ir::Script,
     scanner: &mut VarReferenceScanner,
     selection: SsaInvocationContext<'_>,
 ) -> ClassifiedUses {

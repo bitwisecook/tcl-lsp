@@ -21,6 +21,7 @@
 use super::source_registry_words::source_registry_words;
 use super::{OriginalRegistrySource, OriginalRegistryWords, retained_document_image};
 use crate::analyser::AnalysisResult;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 /// Pure original expression gap compaction through the existing Native rewrite
@@ -42,16 +43,17 @@ pub fn original_expression_gap_compaction(
     {
         return None;
     }
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         config,
         segment,
     );
     realm.stamp_original_tokens(&mut tokens);
-    tokens
-        .source_binding
-        .as_ref()?
-        .original_expression_gap_compaction(&tokens, analysis.resolved_registry()?, candidate)
+    tokens.source_binding()?.original_expression_gap_compaction(
+        &tokens,
+        analysis.resolved_registry()?,
+        candidate,
+    )
 }
 
 /// Syntax-only whitespace gaps in one whole selected braced Expr operand.
@@ -157,7 +159,7 @@ pub fn original_expression_boolean_comparison_inversion(
     let original = words.original_argument_word(argument)?.clone();
     let image = tcl_lexer::SourceImage::document(source);
     let config = input.lexer_config();
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         config,
         segment,
@@ -166,8 +168,7 @@ pub fn original_expression_boolean_comparison_inversion(
         .retained_command_realm()?
         .stamp_original_tokens(&mut tokens);
     let replacement = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_expression_boolean_inversion(
             &tokens,
             context.commands().facts(),
@@ -448,7 +449,7 @@ pub fn original_expression_operator_rewrite(
     }
     let original = words.original_argument_word(argument)?.clone();
     let image = tcl_lexer::SourceImage::document(source);
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         input.lexer_config(),
         segment,
@@ -457,8 +458,7 @@ pub fn original_expression_operator_rewrite(
         .retained_command_realm()?
         .stamp_original_tokens(&mut tokens);
     let replacement = tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_expression_operator_rewrite(
             &tokens,
             context.commands().facts(),
@@ -499,7 +499,7 @@ pub fn original_expression_syntax_gap_compaction(
     let original = words.original_argument_word(argument)?.clone();
     let image = tcl_lexer::SourceImage::document(source);
     let config = input.lexer_config();
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         config,
         segment,
@@ -507,16 +507,13 @@ pub fn original_expression_syntax_gap_compaction(
     analysis
         .retained_command_realm()?
         .stamp_original_tokens(&mut tokens);
-    let gaps = tokens
-        .source_binding
-        .as_ref()?
-        .original_expression_syntax_gaps(
-            &tokens,
-            context.commands().facts(),
-            input,
-            &original,
-            candidate,
-        )?;
+    let gaps = tokens.source_binding()?.original_expression_syntax_gaps(
+        &tokens,
+        context.commands().facts(),
+        input,
+        &original,
+        candidate,
+    )?;
     Some(OriginalExpressionSyntaxGapCompaction {
         original,
         gaps,

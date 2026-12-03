@@ -92,7 +92,7 @@ pub(in super::super) struct OriginalDeclarationSourceOperation {
 impl OriginalDeclarationSourceOperandLayout {
     pub(in super::super) fn metadata_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<super::super::OriginalCompilationLookupAdvice> {
         if !self.source_operations.is_empty() {
             return None;
@@ -102,7 +102,7 @@ impl OriginalDeclarationSourceOperandLayout {
 
     pub(in super::super) fn conditional_source_advice(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<super::super::OriginalCompilationLookupAdvice> {
         if tokens.synthetic.is_some()
             || !tokens.original_words_match_argv_text()
@@ -126,7 +126,7 @@ impl OriginalDeclarationSourceOperandLayout {
     pub(in super::super) fn source_metadata_context(
         &self,
         registry: tcl_registry::facts::FactView<'_>,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Result<
         Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
         crate::registry_invocation::RegistryInvocationDecline,
@@ -250,7 +250,9 @@ impl OriginalDeclarationSourceOperandLayout {
             body,
             registry,
             &self.snapshot.state,
-            &crate::ir::ExecutionNamespace::SourceContext(self.header.namespace.clone()),
+            &crate::command_binding::ir::ExecutionNamespace::SourceContext(
+                self.header.namespace.clone(),
+            ),
             metadata,
             self.config,
             crate::script_binds::Ownership::ScopeAliasesAndTraceRegistrations,
@@ -262,7 +264,7 @@ impl OriginalDeclarationSourceOperandLayout {
 impl SourceCommandBindings {
     pub(in super::super) fn original_declaration_source_operand_attachment(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
     ) -> Option<OriginalDeclarationSourceOperandAttachment> {
         let owner = self.original_analysis_owner.as_ref()?;
         let cache = owner
@@ -400,7 +402,7 @@ struct PreparedOriginalOperandSource {
 
 fn prepare_original_operand_source(
     site: &CommandAllocationSite,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     row: &DeclarationLayoutObservation,
     target: &super::super::SourceCommandTarget,
     effective: &crate::registry_invocation::EffectiveCommandWords,
@@ -706,7 +708,7 @@ fn original_source_operand_layout_for_declaration(
 
 fn original_source_operation_continuation(
     layout: &OriginalDeclarationSourceOperandLayout,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<OriginalDeclarationSourceOperation> {
     let advice = layout.conditional_source_advice(tokens)?;

@@ -55,7 +55,9 @@ impl Analyser {
         let context = self.analysis_context();
         for (&bn, block) in &fu.ssa.blocks {
             for (statement_index, ssa_stmt) in block.statements.iter().enumerate() {
-                let crate::ir::Statement::Call { command, .. } = &ssa_stmt.statement else {
+                let crate::command_binding::ir::Statement::Call { command, .. } =
+                    &ssa_stmt.statement
+                else {
                     continue;
                 };
                 let Some(tokens) =
@@ -75,6 +77,7 @@ impl Analyser {
                         super::super::original_roles::scalar_variable_reference(&argument.word)
                     {
                         let mut reads = tokens
+                            .facts
                             .variable_accesses
                             .iter()
                             .filter(|access| access.source.span == reference_span)
@@ -171,7 +174,7 @@ impl Analyser {
         // The block set SCCP proved reachable; fall back to every SSA block
         // when SCCP produced nothing (e.g. a trivial function) so the check
         // still runs.
-        let executable: HashSet<crate::cfg::BlockId> =
+        let executable: HashSet<crate::command_binding::cfg::BlockId> =
             if fu.diagnostic_value_facts().executable_blocks().is_empty() {
                 fu.ssa.blocks.keys().copied().collect()
             } else {
@@ -220,7 +223,7 @@ impl Analyser {
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
     ) {
-        let executable: HashSet<crate::cfg::BlockId> =
+        let executable: HashSet<crate::command_binding::cfg::BlockId> =
             if fu.diagnostic_value_facts().executable_blocks().is_empty() {
                 fu.ssa.blocks.keys().copied().collect()
             } else {

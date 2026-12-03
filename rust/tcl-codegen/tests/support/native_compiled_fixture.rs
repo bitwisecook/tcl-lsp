@@ -19,7 +19,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use tcl_codegen::compile_service::{BytecodeCompileService, NativeCompiledProcedure};
-use tcl_compiler::ir::{Module, Procedure, ProcedureId};
+use tcl_compiler::command_binding::ir::{Module, Procedure, ProcedureId};
 use tcl_runtime_api::{CompileError, CompileService, NativeCompilationEntry, ProcedureDispatch};
 
 type Captured = (NativeCompiledProcedure, NativeCompilationEntry);

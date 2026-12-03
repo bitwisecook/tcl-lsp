@@ -29,7 +29,7 @@ pub(crate) struct OriginalBodyNameCandidates {
 }
 
 pub(crate) fn original_authored_body_name_candidates(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     registry: FactView<'_>,
 ) -> Option<OriginalBodyNameCandidates> {
     let source = super::original_authored_source_structure(tokens, registry)?;

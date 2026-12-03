@@ -22,12 +22,14 @@
 pub(crate) use super::Lowerer;
 pub(crate) use super::*;
 pub(crate) use tcl_compiler::command_binding::ExecutedScriptWords;
+pub(crate) use tcl_compiler::command_binding::ir::CommandTokens;
+pub(crate) use tcl_compiler::command_binding::ir::Script;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 pub(crate) use tcl_compiler::execution_region::{
     EvaluatedBodyRegion, ExecutionRegionDependency, RegionSelection,
 };
-pub(crate) use tcl_compiler::ir::CommandTokens;
-pub(crate) use tcl_compiler::ir::Script;
 pub(crate) use tcl_compiler::registry_invocation::effective_command_words;
+use tcl_compiler::variable_bindings::FunctionSourceTokens;
 pub(crate) use tcl_registry::InvocationArguments;
 pub(crate) use tcl_registry::body_execution::{
     BodyExecutionSelection, BodyExecutionSpec, BodyOperand,
@@ -42,7 +44,7 @@ mod tests {
 
     use super::*;
     use tcl_compiler::command_binding::SourceAnalysisOptions;
-    use tcl_compiler::ir::Statement;
+    use tcl_compiler::command_binding::ir::Statement;
     use tcl_compiler::lowering::lower_to_ir_with;
     use tcl_registry::CommandRegistry;
 
@@ -79,9 +81,10 @@ mod tests {
             .blocks
             .iter()
             .filter_map(|(block, data)| match &data.terminator {
-                Some(tcl_compiler::cfg::Terminator::Branch { condition_base, .. }) => {
-                    Some((*block, *condition_base))
-                }
+                Some(tcl_compiler::command_binding::cfg::Terminator::Branch {
+                    condition_base,
+                    ..
+                }) => Some((*block, *condition_base)),
                 _ => None,
             })
             .collect();
@@ -91,7 +94,7 @@ mod tests {
         assert!(
             matches!(
                 function.cfg.blocks[&block].terminator.as_ref(),
-                Some(tcl_compiler::cfg::Terminator::Branch {
+                Some(tcl_compiler::command_binding::cfg::Terminator::Branch {
                     condition: tcl_compiler::expr_ast::ExprNode::Binary {
                         op: tcl_compiler::expr_ast::BinOp::Contains,
                         ..
@@ -106,7 +109,7 @@ mod tests {
             .source_tokens_at(block, usize::MAX)
             .expect("original conditional input carrier");
         let nested: Vec<_> = tokens
-            .nested_bindings
+            .nested_bindings()
             .iter()
             .map(|(offset, binding)| {
                 (
@@ -129,11 +132,15 @@ mod tests {
         );
     }
 
-    fn lower(source: &str, trust: bool) -> tcl_compiler::ir::Module {
+    fn lower(source: &str, trust: bool) -> tcl_compiler::command_binding::ir::Module {
         lower_stock_version(source, trust, "2.5.11")
     }
 
-    fn lower_stock_version(source: &str, trust: bool, version: &str) -> tcl_compiler::ir::Module {
+    fn lower_stock_version(
+        source: &str,
+        trust: bool,
+        version: &str,
+    ) -> tcl_compiler::command_binding::ir::Module {
         let profile = tcl_dialect::DialectProfile::find("tcl8.6").expect("C Tcl profile");
         let registry = CommandRegistry::build_default().project_for_profile(profile);
         let provider = stock_body_provider_loader(
@@ -153,7 +160,7 @@ mod tests {
         lower_to_ir_with(lowerer, source)
     }
 
-    fn region(module: &tcl_compiler::ir::Module) -> Option<&EvaluatedBodyRegion> {
+    fn region(module: &tcl_compiler::command_binding::ir::Module) -> Option<&EvaluatedBodyRegion> {
         fixture_id_if_present(&module.procedures, "::p")
             .and_then(|id| module.procedures.get(&id))?
             .body
@@ -196,8 +203,7 @@ mod tests {
         let tokens = first.tokens().expect("original invocation");
         assert!(
             tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .unwrap()
                 .proved_execution_target()
                 .is_none()
@@ -215,7 +221,10 @@ mod tests {
             tcl_compiler::cfg_builder::build_cfg_with_registry(&module, false, registry.facts());
         assert_ne!(
             cfg.top_level.analysis_edges,
-            [] as [(tcl_compiler::cfg::BlockId, tcl_compiler::cfg::BlockId); 0]
+            [] as [(
+                tcl_compiler::command_binding::cfg::BlockId,
+                tcl_compiler::command_binding::cfg::BlockId
+            ); 0]
         );
     }
 
@@ -322,7 +331,10 @@ mod tests {
             tcl_compiler::cfg_builder::build_cfg_with_registry(&module, false, registry.facts());
         assert_ne!(
             cfg.top_level.analysis_edges,
-            [] as [(tcl_compiler::cfg::BlockId, tcl_compiler::cfg::BlockId); 0]
+            [] as [(
+                tcl_compiler::command_binding::cfg::BlockId,
+                tcl_compiler::command_binding::cfg::BlockId
+            ); 0]
         );
     }
 

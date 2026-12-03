@@ -20,7 +20,9 @@
 
 use super::{OriginalExpressionSyntaxGapCompaction, OriginalRegistrySource, OriginalRegistryWords};
 use crate::analyser::AnalysisResult;
-use crate::ir::{CommandTokens, Script};
+use crate::command_binding::ir::{CommandTokens, Script};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use std::sync::Arc;
 use tcl_lexer::SourceImage;
 use tcl_model::input::ResolvedAnalysisInput;
@@ -143,7 +145,7 @@ impl OriginalBodySyntaxInventory {
             "capture.retained",
             None,
             None,
-            module.retained_source_bindings.as_ref(),
+            module.facts.retained_source_bindings.as_ref(),
         )?;
         if !analysis.matches_original_source_image(&image, input.lexer_config())
             || !retained.matches_module(module, registry)
@@ -217,7 +219,7 @@ impl OriginalBodySyntaxInventory {
             .filter_map(|statement| script.retained_source_tokens_for_statement(statement));
         for tokens in sites.chain(statements) {
             self.retain_nested_source_commands(tokens, retained, registry);
-            let Some(binding) = tokens.source_binding.as_ref() else {
+            let Some(binding) = tokens.source_binding() else {
                 continue;
             };
             #[cfg(debug_assertions)]
@@ -236,7 +238,7 @@ impl OriginalBodySyntaxInventory {
                         .first()
                         .map(|word| word.source().span.start()),
                     tokens
-                        .nested_bindings
+                        .nested_bindings()
                         .iter()
                         .map(|(offset, _)| *offset)
                         .collect::<Vec<_>>(),
@@ -248,7 +250,7 @@ impl OriginalBodySyntaxInventory {
                     retained.owns_original_analysis_attachment(tokens)
                         && syntax.image() == &self.image
                         && syntax.config() == self.input.lexer_config()
-                        && tokens.evaluated_body.is_none()
+                        && tokens.facts.evaluated_body.is_none()
                         && binding.original_registry_syntax_is_closed(tokens, registry)
                 });
             let source = !native
@@ -286,7 +288,7 @@ impl OriginalBodySyntaxInventory {
         ) {
             return;
         }
-        for (offset, proof) in parent.nested_bindings.iter() {
+        for (offset, proof) in parent.nested_bindings() {
             if self.commands.len() + self.source_commands.len() > 65_536 {
                 return;
             }
@@ -308,7 +310,7 @@ impl OriginalBodySyntaxInventory {
             ) {
                 continue;
             }
-            tokens.source_binding = Some(proof.clone());
+            tokens.facts.source_binding = Some(proof.clone());
             // Every direct and parent-authenticated compiler visit must still
             // have the original complete vector, input, registry and owner.
             let closed = retained
@@ -418,11 +420,11 @@ impl OriginalBodySyntaxInventory {
         segment: &tcl_source::segment::SegmentedCommand,
     ) -> Option<OriginalRegistryWords> {
         let tokens = self.tokens(source, analysis, segment)?;
-        if tokens.evaluated_body.is_some() {
+        if tokens.facts.evaluated_body.is_some() {
             return None;
         }
         let registry = analysis.resolved_registry()?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let syntax = binding.original_compiler_argument_syntax(tokens, &self.input, registry)?;
         if syntax.image() != &self.image || syntax.config() != self.input.lexer_config() {
             return None;
@@ -595,16 +597,13 @@ impl OriginalBodySyntaxInventory {
         words.with_source_schema(&context, |_| ())?;
         let original = words.original_argument_word(argument)?.clone();
         let tokens = self.tokens(source, analysis, segment)?;
-        let gaps = tokens
-            .source_binding
-            .as_ref()?
-            .original_expression_syntax_gaps(
-                tokens,
-                context.commands().facts(),
-                &self.input,
-                &original,
-                candidate,
-            )?;
+        let gaps = tokens.source_binding()?.original_expression_syntax_gaps(
+            tokens,
+            context.commands().facts(),
+            &self.input,
+            &original,
+            candidate,
+        )?;
         Some(OriginalExpressionSyntaxGapCompaction {
             original,
             gaps,

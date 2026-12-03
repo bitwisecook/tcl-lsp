@@ -19,6 +19,7 @@
 //! Original source increment layout for conditional numeric diagnostics.
 
 use super::{CommandTokens, EffectiveInvocationWord, InvocationWordOrigin};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
 
 #[derive(PartialEq, Eq)]
@@ -33,7 +34,7 @@ pub(crate) fn declaration_increment_advice(
     registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<DeclarationIncrementAdvice> {
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let source = binding.declaration_source_operand_layout_advice(registry, tokens)?;
     source.with_conditional_registry_facts(registry, tokens, |facts, effective, values| {
         if facts.operation

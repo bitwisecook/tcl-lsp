@@ -20,6 +20,7 @@
 
 use super::call_recording::{record_call_site_evidence, record_unenumerable_targets};
 use super::{CallSiteEvidence, CallSiteScanCtx, CallerFrame};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::value_shapes::{is_pure_var_ref, parse_command_substitution_with_config};
 use tcl_registry::{ArgRole, Traits};
 
@@ -42,7 +43,7 @@ pub(super) fn record_invocation_body_evidence(
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
     caller: &CallerFrame<'_>,
     invocation: &crate::registry_invocation::ResolvedStatementInvocation,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
     depth: u32,
 ) {
@@ -119,7 +120,7 @@ fn record_nested_body_invocation_evidence(
     out: &mut CallSiteEvidence,
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
     caller: &CallerFrame<'_>,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     body: &crate::registry_invocation::OriginalSourceScriptBody,
     context: &tcl_registry::model::ContextRegistry,
     depth: u32,
@@ -171,11 +172,11 @@ fn record_nested_body_invocation_evidence(
 }
 
 fn unique_nested_binding(
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     offset: u32,
 ) -> Option<&crate::command_binding::SourceInvocationBinding> {
     let mut children = tokens
-        .nested_bindings
+        .nested_bindings()
         .iter()
         .filter(|(nested_offset, _)| *nested_offset == offset)
         .map(|(_, binding)| binding);
@@ -189,7 +190,7 @@ fn record_standalone_invocation_body_evidence(
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
     caller: &CallerFrame<'_>,
     invocation: &crate::registry_invocation::ResolvedStatementInvocation,
-    tokens: Option<&crate::ir::CommandTokens>,
+    tokens: Option<&crate::command_binding::ir::CommandTokens>,
     depth: u32,
 ) {
     let args = invocation.arguments.as_slice();
@@ -317,7 +318,7 @@ fn record_standalone_invocation_body_evidence(
                 continue;
             }
             let mut nested_tokens =
-                crate::ir::CommandTokens::from_segmented(&source_map, config, cmd);
+                crate::command_binding::ir::CommandTokens::from_segmented(&source_map, config, cmd);
             if let Some(parent) = tokens {
                 nested_tokens.inherit_nested_bindings(parent);
             }

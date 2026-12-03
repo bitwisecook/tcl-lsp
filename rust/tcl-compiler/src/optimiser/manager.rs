@@ -42,6 +42,8 @@ use super::helpers::select::select_non_overlapping;
 use super::helpers::spans::{line_delete_span, original_statement_rewrite_span_in};
 use super::helpers::var_refs::{bareword_occurrences, count_var_refs};
 use super::{Optimisation, PassContext, PassId, run_passes};
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::variable_bindings::FunctionSourceTokens;
 
 /// Build a [`CompilationUnit`] for `source`, run every
 /// optimiser pass in canonical order, and return the overlap-
@@ -201,6 +203,7 @@ pub fn finalise_optimisations(
     // when a representation observer is present and its producers are unknown.
     if cu
         .ir_module
+        .facts
         .retained_source_bindings
         .as_ref()
         .is_some_and(|bindings| bindings.observes_value_representation(&cu.ir_module, registry))
@@ -326,7 +329,7 @@ fn elim_target_vars(
         return Some(Vec::new());
     };
     let tokens = unit.cfg.source_tokens_at(block, index)?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     let origin = binding.source_origin()?;
     if !matches!(
         origin.kind(),
@@ -589,7 +592,7 @@ fn couple_propagated_const_dead_stores_once(
 /// borrowed across each def-use chain.
 struct CoupleCtx<'a> {
     fu: &'a crate::compilation_unit::FunctionUnit,
-    module: &'a crate::ir::Module,
+    module: &'a crate::command_binding::ir::Module,
     registry: FactView<'a>,
     source: &'a str,
     selected: &'a [Optimisation],
@@ -598,14 +601,14 @@ struct CoupleCtx<'a> {
     rmw_hidden: std::collections::HashSet<String>,
     /// Absolute spans of the selected dead-store deletions.
     deleted: Vec<tcl_lexer::Span>,
-    /// [`crate::ir::Module::traced_variables`] — canonical (`::`-stripped)
+    /// [`crate::command_binding::ir::Module::traced_variables`] — canonical (`::`-stripped)
     /// names under an active variable trace anywhere in the module.
     traced: &'a std::collections::BTreeSet<String>,
 }
 
 fn couple_const_dead_stores_in_function(
     fu: &crate::compilation_unit::FunctionUnit,
-    module: &crate::ir::Module,
+    module: &crate::command_binding::ir::Module,
     registry: FactView<'_>,
     source: &str,
     selected: &[Optimisation],
@@ -780,7 +783,8 @@ fn couple_const_dead_store_chain(
     // Pure constant assignment — removing it loses no observable effect.
     let purity = super::elimination::PurityCtx {
         registry: Some(*registry),
-        interproc_pure: &std::collections::HashSet::<crate::ir::ProcedureId>::new(),
+        interproc_pure: &std::collections::HashSet::<crate::command_binding::ir::ProcedureId>::new(
+        ),
         config: fu.source_lexer_config(),
         metadata: fu.invocation_metadata_context_for_module(*registry, module),
         module: Some(module),
@@ -841,13 +845,14 @@ fn use_is_deleted(
 
 fn coupled_constant_value(
     function: &crate::compilation_unit::FunctionUnit,
-    statement: &crate::ir::Statement,
+    statement: &crate::command_binding::ir::Statement,
     value: (crate::ssa::Symbol, u32),
     registry: FactView<'_>,
 ) -> Option<String> {
     Some(match statement {
-        crate::ir::Statement::AssignConst { value, .. } => value.clone(),
-        crate::ir::Statement::AssignExpr { .. } | crate::ir::Statement::AssignValue { .. } => {
+        crate::command_binding::ir::Statement::AssignConst { value, .. } => value.clone(),
+        crate::command_binding::ir::Statement::AssignExpr { .. }
+        | crate::command_binding::ir::Statement::AssignValue { .. } => {
             let Some(tcl_values::lattice::LatticeValue::Const(c)) =
                 function.sccp.values.get(&value)
             else {
@@ -942,7 +947,7 @@ fn function_source_span(fu: &crate::compilation_unit::FunctionUnit) -> (usize, u
         if let Some(t) = block
             .terminator
             .as_ref()
-            .and_then(crate::cfg::Terminator::span)
+            .and_then(crate::command_binding::cfg::Terminator::span)
         {
             if t.start() < lo {
                 lo = t.start();

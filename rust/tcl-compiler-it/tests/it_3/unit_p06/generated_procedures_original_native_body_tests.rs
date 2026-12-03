@@ -27,5 +27,10 @@ fn original_native_source_cards_require_complete_original_header_grammar() {
         tcl_compiler::lowering::Lowerer::with_config(context.commands().facts(), config),
         "proc f {} {return VALUE}",
     );
-    assert!(missing.original_native_declaration_body_units.is_empty());
+    assert!(
+        missing
+            .facts
+            .original_native_declaration_body_units
+            .is_empty()
+    );
 }

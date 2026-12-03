@@ -18,8 +18,11 @@
 
 //! Retained metadata for source lattice projection, independently of execution.
 
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::ModuleBinding;
 use crate::compilation_unit::FunctionUnit;
 use crate::registry_invocation::InvocationMetadataContext;
+use crate::variable_bindings::FunctionSourceTokens;
 use tcl_dialect::DialectProfile;
 use tcl_lexer::LexerConfig;
 use tcl_model::input::ResolvedAnalysisInput;
@@ -38,11 +41,11 @@ pub struct TaintSinkSource {
 
 impl TaintSinkSource {
     pub(super) fn for_original_invocation(
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         source: TaintSourceContext<'_>,
     ) -> Option<Self> {
         let input = source.metadata?.source_analysis_input()?;
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let config = binding.original_lexer_config_for_tokens(tokens)?;
         if config != input.lexer_config() || config != source.config {
             return None;
@@ -98,15 +101,17 @@ pub(crate) struct TaintSourceContext<'a> {
     pub(super) config: LexerConfig,
     pub(super) dialect: Option<&'static DialectProfile>,
     standalone: bool,
-    module: Option<&'a crate::ir::Module>,
-    body_id: Option<crate::ir::ProcedureId>,
+    module: Option<&'a crate::command_binding::ir::Module>,
+    body_id: Option<crate::command_binding::ir::ProcedureId>,
     module_owner: Option<&'a crate::command_binding::RetainedSourceModuleBindings>,
     authored_body: Option<authored_body::AuthoredBodyTaintContext<'a>>,
     procedure_summaries: Option<&'a ProcedureSummaries>,
 }
 
-pub(crate) type ProcedureSummaries =
-    std::collections::HashMap<crate::ir::ProcedureId, crate::taint_interproc::ProcTaintSummary>;
+pub(crate) type ProcedureSummaries = std::collections::HashMap<
+    crate::command_binding::ir::ProcedureId,
+    crate::taint_interproc::ProcTaintSummary,
+>;
 
 impl<'a> TaintSourceContext<'a> {
     pub(crate) const fn metadata_context(self) -> Option<InvocationMetadataContext<'a>> {
@@ -131,10 +136,10 @@ impl<'a> TaintSourceContext<'a> {
     )> {
         let input = self.metadata?.source_analysis_input()?;
         let module = self.module?;
-        if module.source_entry.unknown_entry {
+        if module.source_entry().unknown_entry {
             return None;
         }
-        let entry = module.source_entry.native_entry.as_deref()?;
+        let entry = module.source_entry().native_entry.as_deref()?;
         let profile = input.unit_profile();
         (entry.profile == profile.cache_key()).then_some((entry, profile))
     }
@@ -175,8 +180,8 @@ impl<'a> TaintSourceContext<'a> {
         let source = Self::for_module_function(registry, &unit.ir_module, function);
         let module = &unit.ir_module;
         if function.body_id.is_some()
-            || !module.source_entry.metadata_context.is_standalone()
-            || !function.cfg.metadata_context.is_standalone()
+            || !module.source_entry().metadata_context.is_standalone()
+            || !function.cfg.facts.metadata_context.is_standalone()
             || module.dialect_profile != registry.profile()
             || !crate::ssa::current_authored_analysis_function(unit, function, registry)
             || !function.has_original_semantic_value_owner()
@@ -191,7 +196,7 @@ impl<'a> TaintSourceContext<'a> {
             return source;
         }
         let Some(selection) = module
-            .source_entry
+            .source_entry()
             .metadata_context
             .metadata_context(registry)
         else {
@@ -222,7 +227,7 @@ impl<'a> TaintSourceContext<'a> {
         Self {
             authored_body: Some(body),
             module: Some(&unit.ir_module),
-            module_owner: unit.ir_module.retained_source_bindings.as_deref(),
+            module_owner: unit.ir_module.facts.retained_source_bindings.as_deref(),
             ..source
         }
     }
@@ -238,7 +243,7 @@ impl<'a> TaintSourceContext<'a> {
 
     pub(super) fn authored_body_sink(
         self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         registry: FactView<'_>,
     ) -> Option<crate::registry_invocation::AuthoredSourceTaintInvocation> {
         self.authored_body?.sink_invocation(tokens, registry)
@@ -246,12 +251,13 @@ impl<'a> TaintSourceContext<'a> {
 
     pub(crate) fn formals_for_unit_body(
         unit: &'a crate::compilation_unit::CompilationUnit,
-        body: crate::ir::ProcedureId,
+        body: crate::command_binding::ir::ProcedureId,
         registry: FactView<'_>,
     ) -> Option<crate::signature_scan::formal_parameters::SourceProcedureFormalTopology> {
         use crate::signature_scan::formal_parameters::SourceProcedureFormalTopology;
         if unit
             .ir_module
+            .facts
             .original_authored_declaration_body_units
             .contains_key(&body)
         {
@@ -273,8 +279,12 @@ impl<'a> TaintSourceContext<'a> {
             .original_source_formal_topology(body, registry)
     }
 
-    pub(crate) fn for_module(registry: FactView<'_>, module: &'a crate::ir::Module) -> Self {
+    pub(crate) fn for_module(
+        registry: FactView<'_>,
+        module: &'a crate::command_binding::ir::Module,
+    ) -> Self {
         let module_owner = module
+            .facts
             .retained_source_bindings
             .as_deref()
             .filter(|owner| owner.matches_module(module, registry));
@@ -302,7 +312,7 @@ impl<'a> TaintSourceContext<'a> {
 
     pub(crate) fn for_module_function(
         registry: FactView<'_>,
-        module: &'a crate::ir::Module,
+        module: &'a crate::command_binding::ir::Module,
         function: &'a FunctionUnit,
     ) -> Self {
         let source = Self::for_module(registry, module);
@@ -353,18 +363,18 @@ impl<'a> TaintSourceContext<'a> {
         self.procedure_summaries
     }
 
-    pub(crate) const fn module(self) -> Option<&'a crate::ir::Module> {
+    pub(crate) const fn module(self) -> Option<&'a crate::command_binding::ir::Module> {
         self.module
     }
-    pub(crate) const fn body_id(self) -> Option<crate::ir::ProcedureId> {
+    pub(crate) const fn body_id(self) -> Option<crate::command_binding::ir::ProcedureId> {
         self.body_id
     }
     pub(crate) fn procedure_ids(
         self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         word: &str,
         registry: FactView<'_>,
-    ) -> Option<Vec<crate::ir::ProcedureId>> {
+    ) -> Option<Vec<crate::command_binding::ir::ProcedureId>> {
         crate::registry_invocation::original_source_procedure_ids_for_word_for_module(
             tokens,
             word,
@@ -442,7 +452,7 @@ pub(crate) struct TaintPropagationInputs<'a> {
     pub(crate) param_taints: Option<&'a std::collections::HashMap<String, super::TaintLattice>>,
     pub(crate) taint_summaries: Option<
         &'a std::collections::HashMap<
-            crate::ir::ProcedureId,
+            crate::command_binding::ir::ProcedureId,
             crate::taint_interproc::ProcTaintSummary,
         >,
     >,

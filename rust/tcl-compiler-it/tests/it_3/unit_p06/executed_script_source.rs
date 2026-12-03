@@ -34,7 +34,7 @@ fn operand(source: &str, config: LexerConfig) -> (CommandAllocationSite, WordExp
         .into_iter()
         .next()
         .unwrap();
-    let tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &command,

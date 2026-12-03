@@ -19,6 +19,7 @@
 //! Immutable original native bytes, independently of display and cache state.
 
 use crate::command_binding::SourceOriginLexical;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use crate::var_resolve::ResolveContext;
 use std::sync::Arc;
@@ -77,19 +78,23 @@ enum OriginalRecordedNamePurpose {
 }
 
 impl OriginalWordSourcePurpose {
-    pub(crate) fn accepts(self, tokens: &crate::ir::CommandTokens) -> bool {
+    pub(crate) fn accepts(self, tokens: &crate::command_binding::ir::CommandTokens) -> bool {
         match self {
             Self::Invocation => tokens.synthetic.is_none(),
             Self::ArgumentEvaluation => matches!(
                 tokens.synthetic,
-                None | Some(crate::ir::SyntheticMarker::EvaluatedArguments)
+                None | Some(crate::command_binding::ir::SyntheticMarker::EvaluatedArguments)
             ),
         }
     }
 }
 
 #[cfg(test)]
-fn trace_original_word_config(stage: &str, tokens: &crate::ir::CommandTokens, passed: bool) {
+fn trace_original_word_config(
+    stage: &str,
+    tokens: &crate::command_binding::ir::CommandTokens,
+    passed: bool,
+) {
     if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ORIGINAL_CHILD_GUARDS").is_some() {
         let offset = tokens
             .words()
@@ -621,11 +626,11 @@ impl super::SourceInvocationBinding {
     /// This readonly schema supplies no live receiver, store or Normal grant.
     pub(crate) fn original_registered_instance_source_for_tokens(
         &self,
-        tokens: &crate::ir::CommandTokens,
+        tokens: &crate::command_binding::ir::CommandTokens,
         metadata: crate::registry_invocation::InvocationMetadataContext<'_>,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> Option<std::sync::Arc<super::OriginalSourceRegisteredInstanceWords>> {
-        if tokens.source_binding.as_ref() != Some(self) || !metadata.matches_registry(registry) {
+        if tokens.source_binding() != Some(self) || !metadata.matches_registry(registry) {
             return None;
         }
         self.original_source_advice_purpose(tokens, metadata, registry)?;
@@ -708,7 +713,7 @@ impl super::SourceCommandBindings {
         config: tcl_lexer::LexerConfig,
         registry: tcl_registry::facts::FactView<'_>,
         input: &tcl_model::input::ResolvedAnalysisInput,
-        parent: &crate::ir::CommandTokens,
+        parent: &crate::command_binding::ir::CommandTokens,
     ) -> Option<OriginalBodyWrittenWordOwner> {
         if self.root_origin.as_ref() == Some(&body.origin) {
             return self.original_body_written_word_owner(body, config, registry, input);
@@ -726,7 +731,7 @@ impl super::SourceCommandBindings {
             return None;
         };
         let point = self.source_metadata_owner().source_analysis_input()?;
-        let binding = parent.source_binding.as_ref()?;
+        let binding = parent.source_binding()?;
         if (point != input && point != &input.for_nested_source())
             || self.lexer_config != Some(config)
             || self.root_origin.as_ref() != Some(&site.source)
@@ -769,7 +774,7 @@ impl OriginalBodyWrittenWordOwner {
         &self,
         registry: tcl_registry::facts::FactView<'_>,
         input: &tcl_model::input::ResolvedAnalysisInput,
-        tokens: &mut crate::ir::CommandTokens,
+        tokens: &mut crate::command_binding::ir::CommandTokens,
     ) -> Option<()> {
         if input != &self.input
             || tokens.synthetic.is_some()
@@ -800,7 +805,7 @@ impl OriginalBodyWrittenWordOwner {
             self.config,
             None,
         )?;
-        let binding = tokens.source_binding.as_mut()?;
+        let binding = tokens.facts.source_binding.as_mut()?;
         if binding.invocation_site().is_some()
             || binding.lookup_state.is_some()
             || binding.compiler_lookup_state.is_some()

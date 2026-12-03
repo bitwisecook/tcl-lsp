@@ -261,6 +261,7 @@ fn closed_known_list_schedule_can_erase_only_the_redundant_read() {
             "{profile}: {candidate:?}; preparations={:?}; reads={:?}",
             cu.ir_module
                 .top_level
+                .facts
                 .expression_preparations
                 .iter()
                 .map(|proof| {
@@ -279,6 +280,7 @@ fn closed_known_list_schedule_can_erase_only_the_redundant_read() {
                 .unwrap()
                 .tokens()
                 .unwrap()
+                .facts
                 .variable_accesses
                 .iter()
                 .map(|read| {

@@ -19,6 +19,7 @@
 //! Original source-build inputs and exact prepared analysis states.
 
 use super::{CompilationUnit, UnitBuildOptions};
+use crate::command_binding::ir_facts::ModuleBinding;
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
@@ -95,7 +96,7 @@ impl OriginalOptimiserPreparedUnit {
             ingress,
             image: unit.ir_module.source.clone(),
             input: input.clone(),
-            entry: unit.ir_module.source_entry.clone(),
+            entry: unit.ir_module.source_entry().clone(),
             registry: options.registry.snapshot(),
             analysis_context: analysis_context.clone(),
             defer_top_level: options.defer_top_level,
@@ -336,7 +337,7 @@ impl OriginalInterproceduralTaintRequest {
     #[must_use]
     pub fn body_capsule(
         &self,
-        body: crate::ir::ProcedureId,
+        body: crate::command_binding::ir::ProcedureId,
         registry: FactView<'_>,
     ) -> Option<crate::body_analysis_capsule::BodyAnalysisCapsule> {
         crate::body_analysis_capsule::BodyAnalysisCapsule::retain(
@@ -347,7 +348,7 @@ impl OriginalInterproceduralTaintRequest {
     }
     pub(super) fn accepts(
         &self,
-        body: crate::ir::ProcedureId,
+        body: crate::command_binding::ir::ProcedureId,
         registry: FactView<'_>,
         report: &crate::body_analysis_capsule::OriginalInterproceduralTaintReport,
     ) -> bool {

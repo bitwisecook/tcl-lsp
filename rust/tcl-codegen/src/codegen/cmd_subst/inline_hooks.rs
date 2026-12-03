@@ -22,7 +22,8 @@ use super::super::{CodegenCtx, Op};
 use super::{
     NestedLocalName, names_builtin, nested_local_name_value, source_direct_local_name_value,
 };
-use tcl_compiler::ir::CommandTokens;
+use tcl_compiler::command_binding::ir::CommandTokens;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::hooks::InlineCodegenHookId;
 
 impl CodegenCtx<'_> {
@@ -36,7 +37,7 @@ impl CodegenCtx<'_> {
             return None;
         }
         if let Some(tokens) = self.invocation_tokens.as_deref()
-            && tokens.source_binding.is_some()
+            && tokens.facts.source_binding.is_some()
         {
             if !tokens.words_align_with_argv_text()
                 || tokens.argv_texts.first().is_none_or(|head| head != command)
@@ -101,7 +102,7 @@ impl CodegenCtx<'_> {
             return None;
         }
         if let Some(tokens) = self.invocation_tokens.as_deref()
-            && tokens.source_binding.is_some()
+            && tokens.facts.source_binding.is_some()
         {
             return tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
                 self.registry,
@@ -190,7 +191,7 @@ impl CodegenCtx<'_> {
             return None;
         }
         if let Some(tokens) = self.invocation_tokens.as_deref()
-            && tokens.source_binding.is_some()
+            && tokens.facts.source_binding.is_some()
         {
             let admitted = tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
                 self.registry,
@@ -223,7 +224,7 @@ impl CodegenCtx<'_> {
             && !self
                 .invocation_tokens
                 .as_deref()
-                .and_then(|tokens| tokens.source_binding.as_ref())
+                .and_then(|tokens| tokens.source_binding())
                 .is_some_and(|binding| {
                     matches!(
                         binding.native_compilation_admission_selection(),

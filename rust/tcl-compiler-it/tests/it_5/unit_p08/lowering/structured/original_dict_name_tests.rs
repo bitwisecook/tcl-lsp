@@ -18,9 +18,9 @@
 
 //! Moved from `rust/tcl-compiler/src/lowering/structured/original_dict_name_tests.rs` (item 264a, package P08).
 
-use tcl_compiler::ir::Statement;
+use tcl_compiler::command_binding::ir::Statement;
 
-fn module(source: &str) -> tcl_compiler::ir::Module {
+fn module(source: &str) -> tcl_compiler::command_binding::ir::Module {
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();

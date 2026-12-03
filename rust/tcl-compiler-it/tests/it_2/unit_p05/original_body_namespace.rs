@@ -32,8 +32,9 @@ use tcl_names::namespace::SourceNamespaceKey;
 // p05-parent-use
 use std::sync::Arc;
 use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_compiler::command_binding::ir::CommandTokens;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::command_binding::*;
-use tcl_compiler::ir::CommandTokens;
 use tcl_compiler::registry_invocation::OwnedInvocationMetadataContext;
 use tcl_model::input::ResolvedAnalysisInput;
 
@@ -128,14 +129,13 @@ fn original_immediate_body_namespace_keeps_actual_native_conditional_and_error_p
             assert_eq!(tokens.words().len(), 3);
             assert_eq!(
                 tokens
-                    .source_binding
-                    .as_ref()
+                    .source_binding()
                     .unwrap()
                     .original_lexer_config_for_tokens(tokens),
                 Some(config)
             );
             assert!(
-                !matches!(&child.statements[0], tcl_compiler::ir::Statement::Barrier { reason, .. }
+                !matches!(&child.statements[0], tcl_compiler::command_binding::ir::Statement::Barrier { reason, .. }
                 if reason == "original body namespace context is unavailable")
             );
         }

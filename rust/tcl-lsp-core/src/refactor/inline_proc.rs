@@ -72,6 +72,7 @@
 //! ```
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 #[cfg(test)]
 use tcl_dialect::BracedVarStyle;
 use tcl_dialect::NumberSyntax;
@@ -315,7 +316,7 @@ fn original_inline_body(
         return Err(unavailable());
     }
     let tokens = walk.tokens(source, call);
-    let binding = tokens.source_binding.as_ref().ok_or_else(unavailable)?;
+    let binding = tokens.source_binding().ok_or_else(unavailable)?;
     let effective = effective_command_words(&tokens).ok_or_else(unavailable)?;
     let frozen = frozen_argument_words(&tokens, &effective);
     let mut arguments = Vec::with_capacity(frozen.len());
@@ -981,7 +982,7 @@ fn is_expr_literal(value: &str, numbers: NumberSyntax) -> bool {
 fn validate_inline_argument_origin(
     origin: &tcl_compiler::registry_invocation::InvocationWordOrigin,
     bytes: &[u8],
-    tokens: &tcl_compiler::ir::CommandTokens,
+    tokens: &tcl_compiler::command_binding::ir::CommandTokens,
     binding: &tcl_compiler::command_binding::SourceInvocationBinding,
     unavailable: &impl Fn() -> String,
 ) -> Result<(), String> {
@@ -1035,7 +1036,7 @@ fn collect_inline_body_references(
     command: &tcl_source::segment::SegmentedCommand,
     walk: &super::FrameWalk<'_>,
     call: (
-        &tcl_compiler::ir::CommandTokens,
+        &tcl_compiler::command_binding::ir::CommandTokens,
         &tcl_compiler::command_binding::SourceInvocationBinding,
         tcl_registry::facts::FactView<'_>,
     ),
@@ -1051,8 +1052,7 @@ fn collect_inline_body_references(
         .ok_or_else(|| "the original body command structure is unavailable".to_owned())?;
     let body_tokens = walk.tokens(source, command);
     let head = body_tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.original_written_name_input(&body_tokens, 0))
         .and_then(|input| input.original_word_key().cloned())
         .ok_or_else(|| "the copied command head has no original static producer".to_owned())?;

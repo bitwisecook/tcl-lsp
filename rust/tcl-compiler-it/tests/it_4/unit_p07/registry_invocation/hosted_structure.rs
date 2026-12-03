@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
-fn module(source: &str) -> tcl_compiler::ir::Module {
+fn module(source: &str) -> tcl_compiler::command_binding::ir::Module {
     let context =
         tcl_registry::model::ingress::resolve_environment("f5-irules").default_context_registry();
     let profile = tcl_dialect::DialectProfile::irules();
@@ -63,7 +63,8 @@ fn hosted_source_grammar_cannot_supply_bytecode_hook_admission() {
     let statement = module.top_level.statements.first().unwrap();
     assert!(matches!(
         statement,
-        tcl_compiler::ir::Statement::Call { .. } | tcl_compiler::ir::Statement::Barrier { .. }
+        tcl_compiler::command_binding::ir::Statement::Call { .. }
+            | tcl_compiler::command_binding::ir::Statement::Barrier { .. }
     ));
     let tokens = module
         .top_level
@@ -84,17 +85,20 @@ fn hosted_source_grammar_cannot_supply_bytecode_hook_admission() {
         .is_some()
     );
     assert!(module.procedures.values().all(|procedure| {
-        procedure
-            .body
-            .statements
-            .iter()
-            .all(|statement| !matches!(statement, tcl_compiler::ir::Statement::If { .. }))
+        procedure.body.statements.iter().all(|statement| {
+            !matches!(
+                statement,
+                tcl_compiler::command_binding::ir::Statement::If { .. }
+            )
+        })
     }));
     assert!(module.body_units.values().all(|unit| {
-        unit.body
-            .statements
-            .iter()
-            .all(|statement| !matches!(statement, tcl_compiler::ir::Statement::If { .. }))
+        unit.body.statements.iter().all(|statement| {
+            !matches!(
+                statement,
+                tcl_compiler::command_binding::ir::Statement::If { .. }
+            )
+        })
     }));
 }
 
@@ -112,12 +116,9 @@ fn hosted_source_control_grammar_refuses_shadowed_heads_and_dynamic_bodies() {
             .find(|(id, _)| module.irules_event_bodies.contains_key(id))
             .unwrap()
             .1;
-        assert!(
-            procedure
-                .body
-                .statements
-                .iter()
-                .all(|statement| !matches!(statement, tcl_compiler::ir::Statement::If { .. }))
-        );
+        assert!(procedure.body.statements.iter().all(|statement| !matches!(
+            statement,
+            tcl_compiler::command_binding::ir::Statement::If { .. }
+        )));
     }
 }

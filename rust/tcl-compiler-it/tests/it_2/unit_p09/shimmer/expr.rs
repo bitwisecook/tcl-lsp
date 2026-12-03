@@ -341,7 +341,7 @@ mod tests {
                         Some((
                             statement.statement.span(),
                             tokens
-                                .variable_accesses
+                                .facts.variable_accesses
                                 .iter()
                                 .map(|access| {
                                     let read = view

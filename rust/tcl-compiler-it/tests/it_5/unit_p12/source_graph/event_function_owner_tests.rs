@@ -19,8 +19,9 @@
 //! Moved from `tcl-compiler/src/source_graph.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::Module;
-use tcl_compiler::Procedure;
+use tcl_compiler::command_binding::ir::Module;
+use tcl_compiler::command_binding::ir::Procedure;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_compiler::source_graph::*;
@@ -68,7 +69,7 @@ fn genuine_rule_loader_events_retain_only_their_current_original_operands() {
     let unit = build_unit(source, context.clone());
     let module = &unit.ir_module;
     assert_eq!(module.irules_event_bodies.len(), 2);
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
     let foreign =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let stale =
@@ -316,6 +317,7 @@ fn event_function_owner_uses_actual_body_identity_and_ignores_report_names() {
         .iter()
         .find(|(id, _)| {
             unit.ir_module
+                .facts
                 .original_hosted_declaration_body_units
                 .contains_key(id)
         })
@@ -329,7 +331,7 @@ fn event_function_owner_uses_actual_body_identity_and_ignores_report_names() {
     );
     assert!(event_body_for_function(&unit.ir_module, ordinary_id, &ordinary, facts).is_none());
     let mut wrong_entry = unit.ir_module.clone();
-    wrong_entry.source_entry.invocation_realm =
+    wrong_entry.facts.source_entry.invocation_realm =
         tcl_dialect::model::InvocationRealm::InterpreterRuntime;
     assert_wrong_entry(&wrong_entry, ordinary_id, &ordinary, &context);
     let saved_procedure = unit.ir_module.body_units.get(ordinary_id).unwrap();
@@ -356,7 +358,7 @@ fn event_function_owner_uses_actual_body_identity_and_ignores_report_names() {
         .body_units
         .get_mut(ordinary_id)
         .unwrap()
-        .body_kind = tcl_compiler::ir::ProcedureBodyKind::Named;
+        .body_kind = tcl_compiler::command_binding::ir::ProcedureBodyKind::Named;
     assert_wrong_kind(&wrong_kind, ordinary_id, &ordinary, &context);
     assert!(hosted_procedure_body_for_function(&unit.ir_module, id, &ordinary, facts).is_none());
     assert_foreign_registry_body(&unit, ordinary_id, &ordinary);

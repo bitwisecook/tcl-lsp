@@ -23,7 +23,8 @@ mod physical_condition;
 
 pub use closed_expression::OpenExpression;
 
-use crate::ir::Script;
+use crate::command_binding::ir::Script;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 
 /// Whether two consumed native fixed-table prerequisites can hold together.
 /// Missing prerequisites describe independent command-based expressions;
@@ -76,7 +77,7 @@ pub struct ExpressionMathBindings<'a> {
     base: Option<u32>,
     preparations: &'a [crate::command_binding::SourceExpressionPreparation],
     reads: &'a [crate::command_binding::SourceVariableAccess],
-    tokens: Option<&'a crate::ir::CommandTokens>,
+    tokens: Option<&'a crate::command_binding::ir::CommandTokens>,
 }
 
 /// Artifact guard for an actual implicit call consumed by a successful fold.
@@ -126,11 +127,11 @@ impl<'a> ExpressionMathBindings<'a> {
     #[must_use]
     pub fn new(script: &'a Script, base: Option<u32>) -> Self {
         Self::for_origin(
-            &script.implicit_math_invocations,
+            &script.facts.implicit_math_invocations,
             script.executed_source.as_deref(),
             base,
         )
-        .with_preparations(&script.expression_preparations)
+        .with_preparations(&script.facts.expression_preparations)
     }
 
     /// Use the retained inventory and original mapping of an IR/CFG expression.
@@ -309,9 +310,10 @@ impl<'a> ExpressionMathBindings<'a> {
             return false;
         };
         let mut bindings = tokens
+            .facts
             .source_binding
             .iter()
-            .chain(tokens.nested_bindings.iter().map(|(_, binding)| binding))
+            .chain(tokens.nested_bindings().iter().map(|(_, binding)| binding))
             .filter(|binding| binding.invocation_site() == Some(&preparation.invocation));
         let Some(first) = bindings.next() else {
             return false;
@@ -381,7 +383,7 @@ impl<'a> ExpressionMathBindings<'a> {
     /// text. Conflicting source occurrences or mappings remain unproved.
     #[must_use]
     pub fn for_module_statement(
-        module: &'a crate::ir::Module,
+        module: &'a crate::command_binding::ir::Module,
         span: tcl_lexer::Span,
     ) -> Option<Self> {
         let mut pending = vec![&module.top_level];
@@ -397,32 +399,32 @@ impl<'a> ExpressionMathBindings<'a> {
         while let Some(script) = pending.pop() {
             for statement in &script.statements {
                 let candidate = match statement {
-                    crate::ir::Statement::AssignExpr {
+                    crate::command_binding::ir::Statement::AssignExpr {
                         span: actual,
                         expr_base,
                         ..
                     }
-                    | crate::ir::Statement::ExprEval {
+                    | crate::command_binding::ir::Statement::ExprEval {
                         span: actual,
                         expr_base,
                         ..
                     }
-                    | crate::ir::Statement::Return {
+                    | crate::command_binding::ir::Statement::Return {
                         span: actual,
                         expr: Some(_),
                         expr_base,
                         ..
                     } if *actual == span => Some(Self::new(script, *expr_base)),
-                    crate::ir::Statement::If { clauses, .. } => clauses
+                    crate::command_binding::ir::Statement::If { clauses, .. } => clauses
                         .iter()
                         .find(|clause| clause.condition_span == span)
                         .map(|clause| Self::new(script, clause.condition_base)),
-                    crate::ir::Statement::While {
+                    crate::command_binding::ir::Statement::While {
                         condition_span,
                         condition_base,
                         ..
                     }
-                    | crate::ir::Statement::For {
+                    | crate::command_binding::ir::Statement::For {
                         condition_span,
                         condition_base,
                         ..
@@ -439,7 +441,7 @@ impl<'a> ExpressionMathBindings<'a> {
                     }
                     let tokens = script.retained_source_tokens_for_statement(statement)?;
                     tokens
-                        .nested_bindings
+                        .nested_bindings()
                         .iter()
                         .any(|(offset, _)| *offset == site)
                         .then_some(())?;
@@ -458,7 +460,7 @@ impl<'a> ExpressionMathBindings<'a> {
                         tokens: script.retained_source_tokens_for_statement(statement),
                         reads: script
                             .retained_source_tokens_for_statement(statement)
-                            .map_or(&[], |tokens| &tokens.variable_accesses),
+                            .map_or(&[], |tokens| &tokens.facts.variable_accesses),
                         ..candidate
                     };
                     let candidate = candidate.at_retained_preparation();
@@ -488,9 +490,10 @@ impl<'a> ExpressionMathBindings<'a> {
             return self;
         };
         let selects_parent = tokens
+            .facts
             .source_binding
             .iter()
-            .chain(tokens.nested_bindings.iter().map(|(_, binding)| binding))
+            .chain(tokens.nested_bindings().iter().map(|(_, binding)| binding))
             .any(|binding| binding.invocation_site() == Some(&proof.invocation));
         if !selects_parent {
             return self;
@@ -512,8 +515,7 @@ impl<'a> ExpressionMathBindings<'a> {
     ) -> Option<String> {
         let tokens = self.tokens?;
         tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .nested_expression_normalisation_source(registry, tokens, context, Some(expected))
             .map(|(expression, _)| expression)
     }
@@ -531,16 +533,13 @@ impl<'a> ExpressionMathBindings<'a> {
         ),
     ) -> Option<tcl_lexer::NativeWord> {
         let tokens = self.tokens?;
-        tokens
-            .source_binding
-            .as_ref()?
-            .original_expression_child_word(
-                registry,
-                metadata,
-                tokens,
-                (original.0, original.1, self.base?),
-                child,
-            )
+        tokens.source_binding()?.original_expression_child_word(
+            registry,
+            metadata,
+            tokens,
+            (original.0, original.1, self.base?),
+            child,
+        )
     }
 
     /// Prove the actual native implementation after reached operand evaluations.

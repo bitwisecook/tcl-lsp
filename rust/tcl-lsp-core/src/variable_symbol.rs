@@ -25,6 +25,7 @@
 
 use std::ops::ControlFlow;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_compiler::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compiler::signature_scan::variable_symbol::{
     OriginalVariableAliasTemplate, SignatureSourceVariableOccurrence, SignatureSourceVariableSymbol,
 };
@@ -512,7 +513,7 @@ fn native_root_source_reference<'a>(
         .iter()
         .find(|command| command.span == span)?;
     let image = tcl_lexer::SourceImage::document(source);
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_compiler::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::from_image(&image),
         current.config(),
         command,

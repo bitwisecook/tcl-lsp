@@ -21,7 +21,8 @@
 use super::effective_words::{effective_command_words, frozen_argument_words};
 use super::metadata_context::InvocationMetadataContext;
 use super::{AuthoredSourceCaseBodySelection, EffectiveCommandWords};
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use tcl_dialect::EscapeSyntax;
 use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
@@ -384,8 +385,7 @@ pub fn effective_command_arguments(
             let value = effective_invocation_word(word, escapes, word_rules);
             if value == EffectiveInvocationWord::Dynamic {
                 tokens
-                    .source_binding
-                    .as_ref()
+                    .source_binding()
                     .and_then(|binding| {
                         binding.original_compound_array_argument(
                             tokens,
@@ -690,7 +690,7 @@ pub(super) fn resolve_command_tokens_with_metadata_context_and_case(
     ),
     RegistryInvocationDecline,
 > {
-    let Some(binding) = &tokens.source_binding else {
+    let Some(binding) = &tokens.facts.source_binding else {
         let dialect = context
             .and_then(|context| context.context().environment.point())
             .map(tcl_native_model::InvocationDialect::of_point)
@@ -813,8 +813,7 @@ pub(super) fn resolve_effective_tokens_with_metadata_context_and_case(
         .map(EffectiveInvocationWord::as_registry_word)
         .collect();
     let realm = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(crate::command_binding::SourceInvocationBinding::invocation_realm)
         .unwrap_or_default();
     let (resolution, case_selection) =
@@ -830,7 +829,7 @@ pub(super) fn resolve_effective_tokens_with_metadata_context_and_case(
         crate::command_binding::object_callbacks::refine_facts(
             resolved,
             arguments,
-            tokens.source_binding.as_ref(),
+            tokens.source_binding(),
         );
     }
     let case_selection = if matches!(resolution, RegistryInvocationResolution::Resolved(_)) {
@@ -851,8 +850,7 @@ fn require_native_implementation_lookup(
     dialect: Option<tcl_native_model::InvocationDialect>,
 ) -> RegistryInvocationResolution {
     if tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .is_some_and(|binding| binding.named_invocation().is_some())
     {
         return resolution;
@@ -869,8 +867,7 @@ fn require_native_implementation_lookup(
             }),
         }
         && !tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .is_some_and(|binding| binding.proves_native_implementation_lookup(&lookup))
     {
         return RegistryInvocationResolution::Unresolved(

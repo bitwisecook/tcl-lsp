@@ -19,8 +19,9 @@
 //! Moved from `tcl-compiler/src/specialise_factories.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_compiler::command_binding::ir::Module;
+use tcl_compiler::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::ir::Module;
 use tcl_compiler::lowering::lower_to_ir;
 use tcl_compiler::specialise_factories::*;
 use tcl_registry::CommandRegistry;
@@ -33,7 +34,7 @@ fn factory(source: &str) -> Module {
     lower_to_ir(source, registry().facts())
 }
 
-fn installed(module: &Module) -> Vec<&tcl_compiler::ir::Procedure> {
+fn installed(module: &Module) -> Vec<&tcl_compiler::command_binding::ir::Procedure> {
     module
         .installed_procedure_body_units
         .keys()

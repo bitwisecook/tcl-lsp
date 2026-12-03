@@ -19,7 +19,8 @@
 //! Definite-assignment and completion facts over un-lowered IR scripts, shared with SSA for opaque `switch`.
 
 use super::{CfgCommandClasses, MAX_LOWER_DEPTH};
-use crate::ir::{Script, Statement};
+use crate::command_binding::ir::{Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::BTreeSet;
 use tcl_registry::facts::FactView;
 
@@ -98,8 +99,7 @@ pub(super) fn exact_statement_completion(
     };
     let tokens = tokens.as_ref()?;
     let dialect = tokens
-        .source_binding
-        .as_ref()
+        .source_binding()
         .and_then(|binding| binding.variable_context.invocation_dialect)
         .or_else(|| {
             registry
@@ -123,12 +123,8 @@ pub(super) fn exact_statement_completion(
         .iter()
         .map(literal)
         .collect::<Option<Vec<_>>>()?;
-    let (target, values) = if tokens.source_binding.is_some() {
-        let target = tokens
-            .source_binding
-            .as_ref()?
-            .proved_execution_target()?
-            .clone();
+    let (target, values) = if tokens.facts.source_binding.is_some() {
+        let target = tokens.source_binding()?.proved_execution_target()?.clone();
         if !target.registry_backed {
             return None;
         }

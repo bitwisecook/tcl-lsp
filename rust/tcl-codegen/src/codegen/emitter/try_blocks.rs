@@ -32,7 +32,7 @@
 
 use std::collections::HashMap;
 
-use tcl_compiler::cfg::{Function as CfgFunction, Terminator};
+use tcl_compiler::command_binding::cfg::{Function as CfgFunction, Terminator};
 
 /// Links identified by a try/finally block chain.
 #[derive(Debug, Clone)]
@@ -98,7 +98,7 @@ pub struct CatchRegionInfo {
     /// `catch`'s options-dict variable, if the source named one.
     pub options_var: Option<String>,
     /// Original invocation proof used to select its compiler output protocol.
-    pub tokens: Option<tcl_compiler::ir::CommandTokens>,
+    pub tokens: Option<tcl_compiler::command_binding::ir::CommandTokens>,
 }
 
 /// Detect `catch` regions in the CFG.
@@ -152,7 +152,11 @@ fn catch_region_outputs(
             .then(|| statement.tokens())
             .flatten()
     })?;
-    let context = cfg.metadata_context.metadata_context(registry)?.context();
+    let context = cfg
+        .facts
+        .metadata_context
+        .metadata_context(registry)?
+        .context();
     let normal =
         tcl_compiler::registry_invocation::normal_transfer_invocation_with_metadata_context(
             registry, context, tokens,
@@ -180,9 +184,10 @@ fn catch_region_outputs(
 
 /// Whether this boundary stores captured catch outputs without invoking again.
 #[must_use]
-pub fn is_catch_defs_marker(statement: &tcl_compiler::ir::Statement) -> bool {
+pub fn is_catch_defs_marker(statement: &tcl_compiler::command_binding::ir::Statement) -> bool {
     statement.tokens().is_some_and(|tokens| {
-        tokens.synthetic == Some(tcl_compiler::ir::SyntheticMarker::CapturedCatchOutputs)
+        tokens.synthetic
+            == Some(tcl_compiler::command_binding::ir::SyntheticMarker::CapturedCatchOutputs)
     })
 }
 

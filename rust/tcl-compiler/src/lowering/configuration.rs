@@ -25,7 +25,7 @@ use super::{
 };
 use crate::alias::CommandAliasMap;
 use crate::command_binding::SourceAnalysisOptions;
-use crate::ir::Module;
+use crate::command_binding::ir::Module;
 use std::collections::{HashMap, HashSet};
 use tcl_registry::CommandRegistry;
 use tcl_registry::events::IrulesExecutionContext;

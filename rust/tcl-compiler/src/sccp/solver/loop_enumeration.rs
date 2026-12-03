@@ -23,7 +23,7 @@ use super::super::{EdgeRefinement, EnumeratedLoop};
 use super::CatchBodies;
 use super::refinements::{Narrowing, restore_values};
 use super::statements::held_value;
-use crate::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction};
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
@@ -54,7 +54,7 @@ pub(super) fn enumerate_loops(
     existence_exits: Option<&HashMap<BlockId, Vec<Existence>>>,
     (driver, external): (&LatticeDriver<'_>, &dyn Fn(&str) -> bool),
 ) -> (Vec<EnumeratedLoop>, Vec<EdgeRefinement>) {
-    let mut loops: Vec<(BlockId, &crate::cfg::LoopNode)> = cfg
+    let mut loops: Vec<(BlockId, &crate::command_binding::cfg::LoopNode)> = cfg
         .loop_nodes
         .iter()
         .map(|(&end, node)| (end, node))

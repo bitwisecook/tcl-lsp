@@ -49,4 +49,4 @@ fn bare_ssa() -> SsaFunction {
 
 // find_redundancies driver.
 
-use crate::cfg::Function;
+use crate::command_binding::cfg::Function;

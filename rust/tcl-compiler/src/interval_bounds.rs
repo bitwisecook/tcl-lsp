@@ -42,11 +42,12 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::Span;
 use tcl_syntax::expr::ast::ExprNode;
 
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::intervals::{
     Interval, build_guard_index, compute_intervals_with, refine_interval_for_value,
 };
-use crate::ir::Statement;
 use crate::registry_invocation::{
     InvocationMetadataContext, resolved_statement_invocation_with_metadata_context,
     resolved_tokens_invocation_with_metadata_context,
@@ -408,7 +409,7 @@ fn list_length_map(ssa: &SsaFunction, semantics: BoundsSemantics<'_>) -> HashMap
 /// observer closure supplies no literal-length evidence.
 fn normal_stored_literal(statement: &Statement, semantics: BoundsSemantics<'_>) -> Option<String> {
     let tokens = statement.tokens()?;
-    let binding = tokens.source_binding.as_ref()?;
+    let binding = tokens.source_binding()?;
     crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
         semantics.registry,
         semantics.context,
@@ -930,8 +931,7 @@ fn declaration_lset_input(
         return None;
     }
     tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .declaration_variable_operand_advice(semantics.registry, tokens, &access.container_word)?
         .diagnostic_version(ssa, block, index, semantics.registry)
 }
@@ -971,7 +971,7 @@ struct BoundsCtx<'a, T> {
 /// The single index-access call site `process` evaluates: the versions
 /// reaching it and where in the block it sits.
 struct CandidateSite<'a> {
-    bn: crate::cfg::BlockId,
+    bn: crate::command_binding::cfg::BlockId,
     span: Span,
     entry_versions: &'a HashMap<Symbol, Version>,
     block_stmts: &'a [crate::ssa::SsaStatement],
@@ -1050,8 +1050,7 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
                     let view = site.source_view(ssa);
                     let tokens = view.source_tokens()?;
                     let operand = tokens
-                        .source_binding
-                        .as_ref()?
+                        .source_binding()?
                         .declaration_variable_operand_advice(
                             self.semantics.registry,
                             tokens,
@@ -1091,8 +1090,7 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
                 let (spelling, source) = cand.index_word.as_ref()?.sole_variable_substitution()?;
                 let tokens = site.source_view(ssa).source_tokens()?;
                 let occurrences = tokens
-                    .source_binding
-                    .as_ref()?
+                    .source_binding()?
                     .declaration_read_occurrences(self.semantics.registry, tokens)?;
                 let occurrence = occurrences
                     .iter()
@@ -1215,9 +1213,9 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
     /// versions are the block's exit versions; anchor on the terminator.
     fn process_terminator(
         &self,
-        block: &crate::cfg::Block,
+        block: &crate::command_binding::cfg::Block,
         sb: &crate::ssa::SsaBlock,
-        bn: crate::cfg::BlockId,
+        bn: crate::command_binding::cfg::BlockId,
         findings: &mut Vec<BoundsFinding>,
     ) {
         let exit_site = |span: Span, operand_versions| CandidateSite {

@@ -26,7 +26,8 @@
 
 use super::{SourceCommandBindings, SourceVariableAccess};
 use crate::command_binding::conditional_body::SourceConditionalBodyEntry;
-use crate::ir::CommandTokens;
+use crate::command_binding::ir::CommandTokens;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::registry_invocation::OwnedInvocationMetadataContext;
 use crate::var_resolve::ContentsOrigin;
 use crate::var_resolve::ResolveContext;
@@ -313,7 +314,7 @@ impl SourceCommandBindings {
                 if !binding.original_operands_preserve_lookup(&tokens, registry, observation, 0) {
                     return None;
                 }
-                tokens.source_binding = Some(self.attach_declaration_operand_layout(
+                tokens.facts.source_binding = Some(self.attach_declaration_operand_layout(
                     binding,
                     Some(origin),
                     site.offset,
@@ -324,10 +325,7 @@ impl SourceCommandBindings {
                 // effects were independently closed above, so unavailable
                 // dispatch cannot erase the incoming formal fetch; prior
                 // writers/aliases/observers still withdraw the report facet.
-                let report = tokens
-                    .source_binding
-                    .as_ref()?
-                    .declaration_flow_report(registry)?;
+                let report = tokens.source_binding()?.declaration_flow_report(registry)?;
                 trace_formal!(
                     source,
                     "incoming-argument-entry",
@@ -558,8 +556,7 @@ impl SourceCommandBindings {
         }
         let tokens = self.declaration_original_tokens_at(entry, offset)?;
         let metadata = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .original_invocation_metadata_for_owner(&tokens, owner, registry)
             .ok()?;
         let selected =
@@ -616,7 +613,7 @@ impl SourceCommandBindings {
         let mut tokens =
             CommandTokens::from_segmented(&tcl_lexer::SourceMap::new(text), config, &segmented);
         self.stamp_original_tokens(&mut tokens);
-        tokens.source_binding = Some(self.attach_declaration_operand_layout(
+        tokens.facts.source_binding = Some(self.attach_declaration_operand_layout(
             self.attach_invocation_reads(binding, Some(origin), offset),
             Some(origin),
             offset,
@@ -658,7 +655,7 @@ impl SourceCommandBindings {
         let mut tokens =
             CommandTokens::from_segmented(&tcl_lexer::SourceMap::new(text), config, &segmented);
         self.stamp_original_tokens(&mut tokens);
-        tokens.source_binding = Some(self.attach_declaration_operand_layout(
+        tokens.facts.source_binding = Some(self.attach_declaration_operand_layout(
             self.attach_invocation_reads(binding, Some(origin), offset),
             Some(origin),
             offset,
@@ -703,7 +700,7 @@ impl SourceCommandBindings {
         binding.unknown = true;
         binding.runtime_reachability = super::SourceRuntimeReachability::Conditional;
         binding = self.attach_declaration_operand_layout(binding, Some(&site.source), offset);
-        tokens.source_binding = Some(binding);
+        tokens.facts.source_binding = Some(binding);
         Some(tokens)
     }
 }

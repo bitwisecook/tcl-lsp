@@ -18,18 +18,21 @@
 
 //! The exact cells original reads and definitions select, and the namespace cells procedures read and write.
 
-use crate::cfg::BlockId;
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::HashSet;
 
 /// Collect every variable name defined anywhere in `cfg`.
 ///
 /// Walks every block and pulls
-/// the `defs` field off each [`crate::ir::Statement`] that has
+/// the `defs` field off each [`crate::command_binding::ir::Statement`] that has
 /// one (assignments, ``incr``, ``Call`` statements with explicit
 /// defs).  Used for the "did you mean…?" case-mismatch
 /// suggestion in W210 / W211 / W220 messages.
-pub(in super::super) fn collect_defined_vars(cfg: &crate::cfg::Function) -> HashSet<String> {
-    use crate::ir::Statement;
+pub(in super::super) fn collect_defined_vars(
+    cfg: &crate::command_binding::cfg::Function,
+) -> HashSet<String> {
+    use crate::command_binding::ir::Statement;
     let mut names: HashSet<String> = HashSet::new();
     for block in cfg.blocks.values() {
         for stmt in &block.statements {
@@ -78,7 +81,7 @@ pub(in super::super) fn original_definition_places(
     else {
         return Vec::new();
     };
-    let Some(binding) = &tokens.source_binding else {
+    let Some(binding) = &tokens.facts.source_binding else {
         return Vec::new();
     };
     let Some(normal) = crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
@@ -175,7 +178,7 @@ pub(in super::super) fn original_read_cannot_be_undefined_at_span(
             let Some(tokens) = view.source_tokens() else {
                 continue;
             };
-            for access in &tokens.variable_accesses {
+            for access in &tokens.facts.variable_accesses {
                 let original = fu.abs_span(access.source.span);
                 if original.start() <= span.start() && span.end() <= original.end() {
                     found = true;
@@ -214,7 +217,7 @@ pub(in super::super) fn original_read_occurrence_at_span(
             let Some(tokens) = view.source_tokens() else {
                 continue;
             };
-            for access in &tokens.variable_accesses {
+            for access in &tokens.facts.variable_accesses {
                 let original = fu.abs_span(access.source.span);
                 if original.start() > span.start() || span.end() > original.end() {
                     continue;
@@ -242,7 +245,7 @@ pub(in super::super) fn original_read_cells_at(
     crate::ssa::SsaSourceView::at_statement(fu, point.0, point.1)
         .source_tokens()
         .into_iter()
-        .flat_map(|tokens| &tokens.variable_accesses)
+        .flat_map(|tokens| &tokens.facts.variable_accesses)
         .filter(|access| {
             fu.read_reference_at(point.0, point.1, &access.source, &access.original_spelling)
                 .is_some_and(|read| fu.cell_key(read.symbol) == Some(value_cell))
@@ -293,7 +296,7 @@ pub(in super::super) fn special_variable_definition_at_span(
             if !tokens.words().iter().skip(1).any(contains) {
                 return None;
             }
-            let binding = tokens.source_binding.as_ref()?;
+            let binding = tokens.source_binding()?;
             let normal =
                 crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
                     registry,
@@ -337,7 +340,7 @@ pub(in super::super) fn globals_written_by_procs(
                 (0..data.statements.len()).flat_map(move |index| {
                     let entered = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
                         .source_tokens()
-                        .and_then(|tokens| tokens.source_binding.as_ref())
+                        .and_then(|tokens| tokens.source_binding())
                         .is_some_and(|binding| {
                             binding.runtime_reachability()
                                 == crate::command_binding::SourceRuntimeReachability::Reached
@@ -391,7 +394,7 @@ pub(in super::super) fn read_has_cell_fact(
         return false;
     };
     let mut seen = false;
-    for access in &tokens.variable_accesses {
+    for access in &tokens.facts.variable_accesses {
         let place = access.place_in_context(&access.variable_context, registry);
         if crate::var_resolve::canonical_binding_value_key(&place).as_ref() != Some(value_cell) {
             continue;
@@ -410,7 +413,7 @@ pub(in super::super) fn read_has_cell_fact(
 /// original continuation and read inventory determine whether it is a read.
 pub(in super::super) fn original_argument_use_has_no_read(
     fu: &crate::compilation_unit::FunctionUnit,
-    statement: &crate::ir::Statement,
+    statement: &crate::command_binding::ir::Statement,
     point: (BlockId, usize),
     cell: &tcl_names::variable::VariableCellKey,
     registry: tcl_registry::facts::FactView<'_>,
@@ -421,7 +424,7 @@ pub(in super::super) fn original_argument_use_has_no_read(
     };
     let Some(binding) = points
         .source_tokens_at(point.0, point.1)
-        .and_then(|tokens| tokens.source_binding.as_ref())
+        .and_then(|tokens| tokens.source_binding())
     else {
         return false;
     };
@@ -450,15 +453,14 @@ pub(in super::super) fn globals_read_by_procs(
                 else {
                     continue;
                 };
-                cells.extend(tokens.variable_accesses.iter().filter_map(|access| {
+                cells.extend(tokens.facts.variable_accesses.iter().filter_map(|access| {
                     let cell = original_read_cell(access, registry)?;
                     cell.namespace_membership_for_advice()
                         .is_some()
                         .then_some(cell)
                 }));
                 for place in tokens
-                    .source_binding
-                    .as_ref()
+                    .source_binding()
                     .and_then(|binding| binding.invocation_variable_reads.as_ref())
                     .into_iter()
                     .flat_map(|reads| &reads.native_reads)

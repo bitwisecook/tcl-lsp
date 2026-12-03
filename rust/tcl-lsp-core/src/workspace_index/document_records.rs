@@ -32,7 +32,7 @@ use super::{
 };
 use std::sync::Arc;
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::ir::MethodKind;
+use tcl_compiler::command_binding::ir::MethodKind;
 use tcl_lexer::Span;
 use tcl_registry::definer::DeclaredMemberVisibility;
 

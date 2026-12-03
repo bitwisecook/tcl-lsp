@@ -21,7 +21,7 @@
 use super::super::state::Analyser;
 use super::super::types::{ClassDef, MethodDef};
 use super::{MemberLanding, MemberStatement, default_visibility, unwrap_wrapper_member};
-use crate::ir::MethodKind;
+use crate::command_binding::ir::MethodKind;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::arg_role::ArgRole;

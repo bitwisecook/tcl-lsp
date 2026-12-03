@@ -24,7 +24,8 @@
 
 use std::collections::HashSet;
 
-use crate::ir::{Script, Statement};
+use crate::command_binding::ir::{Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 
 /// Collect every variable name written, read, declared, or
 /// otherwise mentioned by *body*. The result seeds
@@ -77,8 +78,7 @@ fn visit(
         if let Some(tokens) = body.retained_source_tokens_for_statement(statement)
             && let Some(registry) = registry.or_else(|| {
                 tokens
-                    .source_binding
-                    .as_ref()
+                    .source_binding()
                     .and_then(|binding| binding.retained_registry_for_tokens(tokens))
             })
             && let Some(source) =
@@ -120,8 +120,7 @@ fn visit(
         if let Some(tokens) = body.retained_source_tokens_for_statement(statement)
             && let Some(registry) = registry.or_else(|| {
                 tokens
-                    .source_binding
-                    .as_ref()
+                    .source_binding()
                     .and_then(|binding| binding.retained_registry_for_tokens(tokens))
             })
             && let Some(candidates) =

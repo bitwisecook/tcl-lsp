@@ -19,9 +19,9 @@
 //! The `build_cfg_function*` family: the CFG of one script body in a given scope.
 
 use super::{CfgBuilder, CfgCommandClasses, CfgContext, PreparedCfgContext};
-use crate::cfg::Function;
 use crate::command_binding::ModuleCommandBindings;
-use crate::ir::{Module, Script};
+use crate::command_binding::cfg::Function;
+use crate::command_binding::ir::{Module, Script};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
@@ -60,7 +60,7 @@ pub fn build_cfg_function_with_config(
         .with_lexer_config(config)
         .with_command_surface(plain_command_dispatch)
         .with_invocation_namespace(script.execution_namespace(
-            crate::ir::ExecutionNamespace::exact(command_namespace(name)),
+            crate::command_binding::ir::ExecutionNamespace::exact(command_namespace(name)),
         ));
     builder.build_function(name, script)
 }
@@ -80,7 +80,7 @@ pub fn build_cfg_function_in_runtime_selected_scope(
     CfgBuilder::new(inline_loops, registry)
         .with_lexer_config(config)
         .with_command_surface(plain_command_dispatch)
-        .with_invocation_namespace(crate::ir::ExecutionNamespace::RuntimeSelected)
+        .with_invocation_namespace(crate::command_binding::ir::ExecutionNamespace::RuntimeSelected)
         .build_function(name, script)
 }
 
@@ -93,16 +93,17 @@ pub fn build_cfg_function_in_bpf_selected_scope(
     module: &Module,
     registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
-    effects: &crate::ir::SourceBpfClosedEffects,
+    effects: &crate::command_binding::ir::SourceBpfClosedEffects,
 ) -> Option<Function> {
     effects
         .matches(module, registry, script, config)
         .then_some(())?;
-    let mut builder = CfgBuilder::new(false, registry)
-        .with_lexer_config(config)
-        .with_invocation_namespace(
-            script.execution_namespace(crate::ir::ExecutionNamespace::RuntimeSelected),
-        );
+    let mut builder =
+        CfgBuilder::new(false, registry)
+            .with_lexer_config(config)
+            .with_invocation_namespace(script.execution_namespace(
+                crate::command_binding::ir::ExecutionNamespace::RuntimeSelected,
+            ));
     builder.bpf_closed_effects = Some(Arc::new(effects.clone()));
     Some(builder.build_function(name, script))
 }
@@ -113,7 +114,7 @@ pub fn build_cfg_function_in_bpf_selected_scope(
 pub(crate) fn build_analysis_body(
     name: &str,
     script: &Script,
-    namespace: crate::ir::ExecutionNamespace,
+    namespace: crate::command_binding::ir::ExecutionNamespace,
     registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     metadata: Arc<tcl_registry::model::ContextRegistry>,
@@ -138,7 +139,7 @@ pub(crate) fn build_analysis_body(
 pub(crate) fn build_analysis_body_for_input(
     name: &str,
     script: &Script,
-    namespace: crate::ir::ExecutionNamespace,
+    namespace: crate::command_binding::ir::ExecutionNamespace,
     registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
     input: &tcl_model::input::ResolvedAnalysisInput,
@@ -195,7 +196,7 @@ pub fn build_cfg_function_with_upvars_and_config(
     build_cfg_function_with_upvars_inner(
         name,
         script,
-        crate::ir::ExecutionNamespace::exact(command_namespace(name)),
+        crate::command_binding::ir::ExecutionNamespace::exact(command_namespace(name)),
         inline_loops,
         registry,
         plain_command_dispatch,
@@ -221,7 +222,7 @@ pub fn build_cfg_function_with_prepared_context(
     build_cfg_function_with_upvars_inner(
         name,
         script,
-        crate::ir::ExecutionNamespace::exact(command_namespace(name)),
+        crate::command_binding::ir::ExecutionNamespace::exact(command_namespace(name)),
         inline_loops,
         registry,
         plain_command_dispatch,
@@ -237,7 +238,7 @@ pub fn build_cfg_function_with_prepared_context(
 pub(crate) fn build_cfg_method_function_with_prepared_context(
     name: &str,
     script: &Script,
-    execution_namespace: crate::ir::ExecutionNamespace,
+    execution_namespace: crate::command_binding::ir::ExecutionNamespace,
     inline_loops: bool,
     registry: FactView<'_>,
     plain_command_dispatch: bool,
@@ -263,7 +264,7 @@ pub(crate) fn build_cfg_method_function_with_prepared_context(
 fn build_cfg_function_with_upvars_inner(
     name: &str,
     script: &Script,
-    execution_namespace: crate::ir::ExecutionNamespace,
+    execution_namespace: crate::command_binding::ir::ExecutionNamespace,
     inline_loops: bool,
     registry: FactView<'_>,
     plain_command_dispatch: bool,

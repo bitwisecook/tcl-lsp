@@ -44,7 +44,7 @@ mod optimisation_solve;
 pub(crate) fn original_test_body_id(
     unit: &CompilationUnit,
     offset: usize,
-) -> tcl_compiler::ir::ProcedureId {
+) -> tcl_compiler::command_binding::ir::ProcedureId {
     let offset = u32::try_from(offset).expect("finite original fixture offset");
     let mut bodies = unit
         .ir_module

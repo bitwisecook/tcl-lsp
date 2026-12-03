@@ -396,7 +396,7 @@ pub struct CodegenCtx<'r> {
     exact_command_source: Option<tcl_lexer::SourceImage>,
     /// The spans of the commands the release evaluates without compiling
     /// them: the top level's own commands where the module says so
-    /// ([`tcl_compiler::ir::Module::top_level_evaluation`]), and none elsewhere.
+    /// ([`tcl_compiler::command_binding::ir::Module::top_level_evaluation`]), and none elsewhere.
     pub(crate) direct_commands: Vec<Span>,
     /// Whether the block being emitted runs a script body the release
     /// evaluates without compiling it (8.4's `eval` and `uplevel`).
@@ -436,7 +436,7 @@ pub struct CodegenCtx<'r> {
     /// Inert logical selectors currently scoped to a private backend hook.
     native_hook_layout: Option<(String, usize)>,
     /// Original invocation proof scoped to the current emitter entry.
-    invocation_tokens: Option<Box<tcl_compiler::ir::CommandTokens>>,
+    invocation_tokens: Option<Box<tcl_compiler::command_binding::ir::CommandTokens>>,
     /// Derived lexical words belong only to the immutable invocation scope.
     original_lexical_words: std::cell::RefCell<Option<values::OriginalLexicalWords>>,
     /// Actual authored carriers for inline script commands, shared by the module.

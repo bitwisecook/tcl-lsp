@@ -19,8 +19,10 @@
 //! IRULE4004: a per-request literal assignment that could run once per connection.
 
 use super::{IrulesCheckPayload, IrulesCheckWarning, IrulesSourceQuery, is_irules};
+use crate::command_binding::ir::Statement;
+use crate::command_binding::ir_facts::CommandTokensBinding;
+use crate::command_binding::ir_facts::IrulesEventBodyBinding;
 use crate::compilation_unit::CompilationUnit;
-use crate::ir::Statement;
 use std::collections::HashMap;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
@@ -162,8 +164,7 @@ fn hoistable_literal_assignment(
             crate::registry_invocation::normal_representation_invocation(registry, None, tokens)?;
         let assignment = normal.value_assignment()?;
         let dialect = tokens
-            .source_binding
-            .as_ref()?
+            .source_binding()?
             .variable_context
             .invocation_dialect?;
         let value = crate::registry_invocation::effective_invocation_word(

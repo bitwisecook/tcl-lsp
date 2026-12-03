@@ -40,6 +40,7 @@ mod signed_scans;
 mod unused_bindings;
 mod value_domains;
 
+use crate::command_binding::ir_facts::CommandTokensBinding;
 #[cfg(test)]
 use value_domains::collect_expr_command_texts;
 #[cfg(test)]
@@ -118,7 +119,7 @@ pub(super) struct ReturnUndefCtx<'a> {
     pub extra_known_defined: &'a HashSet<String>,
     pub cell_facts: &'a super::helpers::DiagnosticCellFacts,
     pub defined_vars: &'a HashSet<String>,
-    pub considered: &'a HashSet<crate::cfg::BlockId>,
+    pub considered: &'a HashSet<crate::command_binding::cfg::BlockId>,
     pub supp: &'a UndefSuppression,
 }
 
@@ -203,7 +204,7 @@ impl Analyser {
         cu: &crate::compilation_unit::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
-        use crate::ir::Statement;
+        use crate::command_binding::ir::Statement;
 
         let Some(context) = crate::command_binding::OriginalMissingCommandContext::for_module(
             &cu.ir_module,
@@ -407,7 +408,7 @@ fn find_case_mismatch<'a>(variable: &str, defined_vars: &'a HashSet<String>) -> 
 
 fn function_declaration_flow(
     fu: &crate::compilation_unit::FunctionUnit,
-    procedure: &crate::ir::Procedure,
+    procedure: &crate::command_binding::ir::Procedure,
     image: &tcl_lexer::SourceImage,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<std::sync::Arc<crate::command_binding::DeclarationFlowReport>> {
@@ -417,10 +418,7 @@ fn function_declaration_flow(
             .find_map(|index| {
                 let tokens = crate::ssa::SsaSourceView::at_statement(&fu.ssa, block, index)
                     .source_tokens()?;
-                let report = tokens
-                    .source_binding
-                    .as_ref()?
-                    .declaration_flow_report(registry)?;
+                let report = tokens.source_binding()?.declaration_flow_report(registry)?;
                 report
                     .owns_original_procedure(procedure, image)
                     .then_some(report)

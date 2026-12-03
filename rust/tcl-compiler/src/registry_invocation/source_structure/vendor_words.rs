@@ -27,7 +27,7 @@ use crate::analyser::AnalysisResult;
 /// the authentic token carrier must agree; no handler or body entry follows.
 pub(crate) fn original_vendor_registry_words(
     context: &tcl_registry::model::ContextRegistry,
-    tokens: &crate::ir::CommandTokens,
+    tokens: &crate::command_binding::ir::CommandTokens,
     metadata: crate::registry_invocation::OriginalConditionalVendorRegistryMetadata,
 ) -> Option<OriginalRegistryWords> {
     use crate::registry_invocation::{EffectiveInvocationWord, InvocationWordOrigin};
@@ -186,7 +186,7 @@ pub fn selected_vendor_registry_words_at(
         return None;
     }
     let command = commands.pop()?;
-    let mut tokens = crate::ir::CommandTokens::from_segmented(
+    let mut tokens = crate::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &command,

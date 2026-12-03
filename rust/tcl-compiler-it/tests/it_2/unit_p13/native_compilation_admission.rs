@@ -38,6 +38,7 @@ fn lowered_and_cfg_entries_retain_the_same_compiler_obligation() {
         direct
             .ir_module
             .top_level
+            .facts
             .native_compilation_admission
             .is_none()
     );
@@ -67,6 +68,7 @@ fn lowered_and_cfg_entries_retain_the_same_compiler_obligation() {
     let admission = unit
         .ir_module
         .top_level
+        .facts
         .native_compilation_admission
         .as_ref()
         .expect("C8.4 rejects unreachable bad set at chunk entry");
@@ -78,6 +80,7 @@ fn lowered_and_cfg_entries_retain_the_same_compiler_obligation() {
     let retained = unit
         .top_level
         .cfg
+        .facts
         .native_compilation_admission
         .as_ref()
         .unwrap();
@@ -87,7 +90,7 @@ fn lowered_and_cfg_entries_retain_the_same_compiler_obligation() {
         retained.failure.as_ref().unwrap().dependencies
     );
     let mut legacy = unit.ir_module.top_level.clone();
-    legacy.native_compilation_admission = None;
+    legacy.facts.native_compilation_admission = None;
     assert_eq!(
         script_admission_plan(&legacy, NativeCompilationAdmissionScope::Script),
         NativeCompilationAdmissionPlan::RefuseMissingSource

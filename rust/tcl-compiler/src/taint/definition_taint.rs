@@ -22,8 +22,9 @@ use super::registry_colours::{instance_taints_var_write, source_colour, unique_i
 use super::substitution_taint::{expr_command_taint, expr_yields_boolean};
 use super::word_taint::{word_taint, word_taint_at};
 use super::{TaintColour, TaintCtx, TaintLattice, dialect_to_point, is_sanitiser};
-use crate::cfg::BlockId;
-use crate::ir::{CommandTokens, Statement};
+use crate::command_binding::cfg::BlockId;
+use crate::command_binding::ir::{CommandTokens, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::rendered_properties::{RenderedProperties, RenderedValueProps};
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use std::collections::HashMap;
@@ -356,7 +357,7 @@ fn call_definition_taint<S: std::hash::BuildHasher>(
         ctx.source.metadata,
         stmt,
     );
-    if (tokens.is_some_and(|tokens| tokens.source_binding.is_some())
+    if (tokens.is_some_and(|tokens| tokens.facts.source_binding.is_some())
         || !ctx.source.allows_nominal_metadata())
         && resolved.is_none()
     {
@@ -503,8 +504,7 @@ pub(super) fn withdrawn_world_writes<S: std::hash::BuildHasher>(
                 continue;
             };
             let Some(head) = tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .filter(|binding| binding.unknown)
                 .and_then(|binding| binding.withdrawn_world_head.as_deref())
                 .map(tcl_syntax::naming::without_leading_colons)

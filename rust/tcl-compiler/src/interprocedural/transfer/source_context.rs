@@ -18,9 +18,11 @@
 
 //! Conditional transfer queries over one unchanged original Logical source world.
 
+use crate::command_binding::ModuleInvocationSource;
 use crate::command_binding::OriginalInvocationSourcePurpose;
+use crate::command_binding::ir::{CommandTokens, Module, Procedure, Script, Statement};
+use crate::command_binding::ir_facts::CommandTokensBinding;
 use crate::command_binding::{ExecutedScriptWords, SourceOriginLexical};
-use crate::ir::{CommandTokens, Module, Procedure, Script, Statement};
 use crate::registry_invocation::{
     EffectiveCommandWords, InvocationMetadataContext, ResolvedStatementInvocation,
 };
@@ -34,7 +36,7 @@ pub(crate) use native::NativeValueRefusal;
 /// A selected source call and its same-owner effective operands. Neither the
 /// declaration nor this conditional join establishes Native Normal completion.
 pub(crate) struct ProcedureCall<'a> {
-    pub(crate) id: crate::ir::ProcedureId,
+    pub(crate) id: crate::command_binding::ir::ProcedureId,
     pub(crate) procedure: &'a Procedure,
     pub(crate) arguments: EffectiveCommandWords,
 }
@@ -83,8 +85,7 @@ impl OriginalSummaryScript {
     pub(crate) fn command_at(&self, offset: u32) -> Option<&CommandTokens> {
         let mut found = self.commands.iter().filter(|tokens| {
             tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .and_then(|binding| binding.invocation_site())
                 .is_some_and(|site| site.offset == offset)
         });
@@ -149,6 +150,7 @@ impl<'a> SourceSummaryContext<'a> {
             || module.has_dynamic_trace
             || !module.traced_commands.is_empty()
             || !module
+                .facts
                 .retained_source_bindings
                 .as_ref()?
                 .matches_module(module, registry)
@@ -160,6 +162,7 @@ impl<'a> SourceSummaryContext<'a> {
             InvocationMetadataContext::for_module(registry, module)?,
         )?;
         let bindings = module
+            .facts
             .retained_source_bindings
             .as_deref()?
             .positioned_for_module(module, registry)?;
@@ -188,7 +191,10 @@ impl<'a> SourceSummaryContext<'a> {
     /// frame a summary describes: under the Logical survey always; for a
     /// release unit, only where every command of the body carries the
     /// declaration's frame, not a caller's activation or a join of several.
-    pub(super) fn walked_in_declared_frame(&self, id: &crate::ir::ProcedureId) -> bool {
+    pub(super) fn walked_in_declared_frame(
+        &self,
+        id: &crate::command_binding::ir::ProcedureId,
+    ) -> bool {
         if self.logical() {
             return true;
         }
@@ -204,8 +210,7 @@ impl<'a> SourceSummaryContext<'a> {
                 .iter()
                 .all(|tokens| {
                     tokens
-                        .source_binding
-                        .as_ref()
+                        .source_binding()
                         .is_some_and(|binding| &binding.variable_frame == frame.frame())
                 })
                 .then_some(())
@@ -223,11 +228,15 @@ impl<'a> SourceSummaryContext<'a> {
         self.registry
     }
 
-    pub(super) fn procedure(&self, id: &crate::ir::ProcedureId) -> Option<&'a Procedure> {
+    pub(super) fn procedure(
+        &self,
+        id: &crate::command_binding::ir::ProcedureId,
+    ) -> Option<&'a Procedure> {
         self.module.procedure_ids.owns(*id).then_some(())?;
         let procedure = self.module.procedures.get(id)?;
         (self
             .module
+            .facts
             .retained_source_bindings
             .as_ref()?
             .matches_original_procedure_summary(*id, procedure))
@@ -238,7 +247,7 @@ impl<'a> SourceSummaryContext<'a> {
     /// also entered it from a caller, as its declared frame runs it: a
     /// statement of either is the procedure's. The lattice reads the first,
     /// the summary the second.
-    fn bodies(&self, id: &crate::ir::ProcedureId) -> Option<Vec<&'a Script>> {
+    fn bodies(&self, id: &crate::command_binding::ir::ProcedureId) -> Option<Vec<&'a Script>> {
         let procedure = self.procedure(id)?;
         let mut bodies = vec![&procedure.body];
         if let Some(declared) = self.module.declared_frame_bodies.get(id) {
@@ -252,7 +261,7 @@ impl<'a> SourceSummaryContext<'a> {
     /// else the module's. Its declaration is the module's procedure.
     pub(super) fn declared_frame_procedure(
         &self,
-        id: &crate::ir::ProcedureId,
+        id: &crate::command_binding::ir::ProcedureId,
     ) -> Option<&'a Procedure> {
         let procedure = self.procedure(id)?;
         Some(
@@ -270,7 +279,7 @@ impl<'a> SourceSummaryContext<'a> {
         if self.logical() {
             return self.variable_operands().metadata(tokens);
         }
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let metadata =
             binding.original_invocation_metadata_for_module(tokens, self.module, self.registry)?;
         (binding.original_invocation_source_purpose(tokens, metadata, self.registry)?
@@ -320,7 +329,7 @@ impl<'a> SourceSummaryContext<'a> {
         ) -> Option<T>,
     ) -> Option<T> {
         let operation = self.operation(tokens)?;
-        let realm = tokens.source_binding.as_ref()?.invocation_realm()?;
+        let realm = tokens.source_binding()?.invocation_realm()?;
         operation.with_metadata_schema(self.registry, self.metadata(tokens)?, realm, |schema| {
             apply(&operation, schema)
         })
@@ -382,7 +391,7 @@ impl<'a> SourceSummaryContext<'a> {
                 .variable_operands()
                 .original_argument_word(tokens, written);
         }
-        let binding = tokens.source_binding.as_ref()?;
+        let binding = tokens.source_binding()?;
         let site = binding.invocation_site()?;
         let config = binding.original_lexer_config_for_tokens(tokens)?;
         let original = site
@@ -492,7 +501,7 @@ impl<'a> SourceSummaryContext<'a> {
     /// frame (an `uplevel` body, a `namespace eval` block), have none.
     pub(super) fn authored_outer_writes(
         &self,
-        id: &crate::ir::ProcedureId,
+        id: &crate::command_binding::ir::ProcedureId,
     ) -> Option<Vec<crate::signature_scan::variable_symbol::SignatureSourceVariableOccurrence>>
     {
         use crate::cfg_builder::global_write_info::{
@@ -886,7 +895,7 @@ impl<'a> SourceSummaryContext<'a> {
         if site.provenance != tcl_source::words::Provenance::Source {
             return None;
         }
-        let original = &parent.source_binding.as_ref()?.invocation_site()?.source;
+        let original = &parent.source_binding()?.invocation_site()?.source;
         let spelling = original
             .source_image()
             .try_text()
@@ -934,7 +943,7 @@ impl<'a> SourceSummaryContext<'a> {
         if !matches!(word, tcl_source::words::WordExpr::BracedLiteral { .. }) {
             return None;
         }
-        let source = &parent.source_binding.as_ref()?.invocation_site()?.source;
+        let source = &parent.source_binding()?.invocation_site()?.source;
         let base = tcl_names::origin::ExecutedScriptSource::literal_word_base(
             source.source_image().try_text().ok()?,
             word,
@@ -962,7 +971,7 @@ impl<'a> SourceSummaryContext<'a> {
                                 let tokens =
                                     child.retained_source_tokens_for_statement(statement)?;
                                 self.metadata(tokens)?;
-                                let site = tokens.source_binding.as_ref()?.invocation_site()?;
+                                let site = tokens.source_binding()?.invocation_site()?;
                                 if &site.source != source
                                     || site.offset < base
                                     || site.offset >= end
@@ -1014,7 +1023,7 @@ impl<'a> SourceSummaryContext<'a> {
     /// statement cannot manufacture that owner from its reporting head or span.
     pub(super) fn statement_tokens(
         &self,
-        body_id: Option<crate::ir::ProcedureId>,
+        body_id: Option<crate::command_binding::ir::ProcedureId>,
         statement: &Statement,
     ) -> Option<CommandTokens> {
         let Some(id) = body_id else {
@@ -1036,7 +1045,7 @@ impl<'a> SourceSummaryContext<'a> {
                     && let Some(tokens) = script.retained_source_tokens_for_statement(original)
                 {
                     self.metadata(tokens)?;
-                    if tokens.source_binding.as_ref()?.invocation_site()?.offset
+                    if tokens.source_binding()?.invocation_site()?.offset
                         != statement.span().start()
                         || statement.tokens().is_some_and(|current| current != tokens)
                     {
@@ -1055,7 +1064,7 @@ impl<'a> SourceSummaryContext<'a> {
 
     pub(super) fn body_commands(
         &self,
-        qname: &crate::ir::ProcedureId,
+        qname: &crate::command_binding::ir::ProcedureId,
     ) -> Option<Vec<CommandTokens>> {
         let procedure = self.declared_frame_procedure(qname)?;
         let mut commands = Vec::new();
@@ -1067,9 +1076,7 @@ impl<'a> SourceSummaryContext<'a> {
                 }
                 let tokens = script.retained_source_tokens_for_statement(statement)?;
                 self.metadata(tokens)?;
-                if tokens.source_binding.as_ref()?.invocation_site()?.offset
-                    != statement.span().start()
-                {
+                if tokens.source_binding()?.invocation_site()?.offset != statement.span().start() {
                     return None;
                 }
                 commands.push(tokens.clone());

@@ -40,6 +40,7 @@ impl Lowerer<'_> {
         for card in cards {
             let retained = self
                 .module
+                .facts
                 .original_hosted_declaration_body_units
                 .values()
                 .any(|previous| previous.as_ref() == card.as_ref());
@@ -87,7 +88,7 @@ impl Lowerer<'_> {
         let card = std::sync::Arc::new(
             card.as_ref()
                 .clone()
-                .retain_lowered_body(&body, &self.module.source_entry),
+                .retain_lowered_body(&body, &self.module.facts.source_entry),
         );
         let label = format!("::original-hosted-body#{}", self.body_unit_count);
         self.body_unit_count += 1;
@@ -96,7 +97,7 @@ impl Lowerer<'_> {
             qualified_name: label,
             publication: None,
             declaration_site: Some(card.site().clone()),
-            body_kind: crate::ir::ProcedureBodyKind::OriginalDeclaration,
+            body_kind: crate::command_binding::ir::ProcedureBodyKind::OriginalDeclaration,
             params: parameters,
             span: card.span(),
             body,
@@ -107,6 +108,7 @@ impl Lowerer<'_> {
             base_priority: 500,
         });
         self.module
+            .facts
             .original_hosted_declaration_body_units
             .insert(id, card);
     }
