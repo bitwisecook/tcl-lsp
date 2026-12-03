@@ -20,6 +20,7 @@
 
 use super::{PolicyInputs, ToolResult, arg_str, registry, resolve_dialect, tool_error};
 use serde_json::{Value, json};
+use tcl_compiler::analyser::Analyser;
 use tcl_lexer::{LexerConfig, LineIndex};
 use tcl_lsp_core::diagnostic_report::optimise_under_policy;
 
@@ -39,8 +40,16 @@ pub(super) fn format_source(args: &Value) -> Value {
     if arg_str(args, "indent_style").eq_ignore_ascii_case("tabs") {
         config.indent_style = tcl_ide_format::formatting::IndentStyle::Tabs;
     }
-    let formatted =
-        tcl_ide_format::formatting::engine::format_tcl(source, &config, registry(&dialect).facts());
+    let formatted = tcl_ide_format::formatting::format_tcl(
+        source,
+        &config,
+        registry(&dialect).facts(),
+        |source, input| {
+            Analyser::new()
+                .with_resolved_input(input.clone())
+                .analyse(source, input.analyser_profile().name)
+        },
+    );
     json!({ "formatted": formatted, "changed": formatted != source })
 }
 

@@ -42,7 +42,11 @@ pub fn format_irule_source(source: &str) -> String {
     // One resolved profile carries every dialect fact the formatter needs
     // — the iRules lexer grammar included.
     let config = FormatterConfig::for_dialect("f5-irules");
-    format_tcl(source, &config, registry)
+    format_tcl(source, &config, registry.facts(), |source, input| {
+        Analyser::new()
+            .with_resolved_input(input.clone())
+            .analyse(source, input.analyser_profile().name)
+    })
 }
 
 /// One finding, flattened for the front-end.

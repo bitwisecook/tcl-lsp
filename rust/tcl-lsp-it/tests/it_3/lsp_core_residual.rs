@@ -46,6 +46,10 @@
 //!   those are asserted **structurally** against the encoder's contract (the
 //!   `legend_token_types` order), not against C-Tcl.
 
+#[path = "../common/formatting.rs"]
+mod formatting_host;
+
+use formatting_host::analyse_for_formatting;
 use tcl_compiler::analyser::Analyser;
 use tcl_ide_format::formatting::{FormatterConfig, format_tcl};
 use tcl_lexer::LineIndex;
@@ -64,11 +68,16 @@ fn reg() -> &'static CommandRegistry {
 // reflow could plausibly change meaning).
 
 fn fmt(src: &str) -> String {
-    format_tcl(src, &FormatterConfig::default(), reg().facts())
+    format_tcl(
+        src,
+        &FormatterConfig::default(),
+        reg().facts(),
+        analyse_for_formatting,
+    )
 }
 
 fn fmt_with(src: &str, cfg: &FormatterConfig) -> String {
-    format_tcl(src, cfg, reg().facts())
+    format_tcl(src, cfg, reg().facts(), analyse_for_formatting)
 }
 
 #[test]

@@ -35,6 +35,8 @@
 //!
 //! Body layout uses current Registry source roles and complete dialect grammar.
 //! Expression or keyword rewriting requires its own selected permission.
+//! Fresh-source entry points ask the host to analyse the whole LF-normalised
+//! document with the resolved input after the formatting budget check.
 //!
 //! [`range_formatting`] re-normalises just the requested line
 //! slice (extended to whole lines), selecting its script region through
@@ -62,9 +64,10 @@ pub use docstring::{
 };
 pub use engine::{format_tcl, format_tcl_with_input};
 
-use tcl_ide_model::positions::LspRange;
-use tcl_ide_model::positions::TextEdit;
+use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::positions::{LspRange, TextEdit};
 use tcl_lexer::LineIndex;
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::facts::FactView;
 
 /// Canonicalise document line endings before they reach the formatter parser.
@@ -90,8 +93,17 @@ fn normalise_document_line_endings(source: &str) -> std::borrow::Cow<'_, str> {
 /// replaces the whole document with its normalised form, or an
 /// empty `Vec` when the document is already normalised.
 #[must_use]
-pub fn formatting(source: &str, registry: FactView<'_>) -> Vec<TextEdit> {
-    formatting_with(source, &FormatterConfig::default(), registry)
+pub fn formatting(
+    source: &str,
+    registry: FactView<'_>,
+    analyse_source: impl FnOnce(&str, &ResolvedAnalysisInput) -> AnalysisResult,
+) -> Vec<TextEdit> {
+    formatting_with(
+        source,
+        &FormatterConfig::default(),
+        registry,
+        analyse_source,
+    )
 }
 
 /// Compute whole-document formatting edits with an explicit
@@ -107,8 +119,9 @@ pub fn formatting_with(
     source: &str,
     config: &FormatterConfig,
     registry: FactView<'_>,
+    analyse_source: impl FnOnce(&str, &ResolvedAnalysisInput) -> AnalysisResult,
 ) -> Vec<TextEdit> {
-    let formatted = engine::format_tcl(source, config, registry);
+    let formatted = engine::format_tcl(source, config, registry, analyse_source);
     full_document_edit(source, formatted)
 }
 
@@ -117,9 +130,13 @@ pub fn formatting_with(
 pub fn formatting_with_input(
     source: &str,
     config: &FormatterConfig,
-    input: &tcl_model::input::ResolvedAnalysisInput,
+    input: &ResolvedAnalysisInput,
+    analyse_source: impl FnOnce(&str, &ResolvedAnalysisInput) -> AnalysisResult,
 ) -> Vec<TextEdit> {
-    full_document_edit(source, engine::format_tcl_with_input(source, config, input))
+    full_document_edit(
+        source,
+        engine::format_tcl_with_input(source, config, input, analyse_source),
+    )
 }
 
 /// Format a current analysed document. Unavailable, stale or incomplete source
@@ -128,7 +145,7 @@ pub fn formatting_with_input(
 pub fn formatting_with_analysis(
     source: &str,
     config: &FormatterConfig,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &AnalysisResult,
 ) -> Vec<TextEdit> {
     let Some(input) = original_formatting_input(source, analysis) else {
         return Vec::new();
@@ -149,8 +166,8 @@ pub fn formatting_with_analysis(
 
 fn original_formatting_input<'a>(
     source: &str,
-    analysis: &'a tcl_compiler::analyser::AnalysisResult,
-) -> Option<&'a tcl_model::input::ResolvedAnalysisInput> {
+    analysis: &'a AnalysisResult,
+) -> Option<&'a ResolvedAnalysisInput> {
     // Analysis replaces lone CRs without changing source offsets. Formatter
     // output and client edit coordinates still use the original terminators.
     let analysis_source = tcl_lexer::normalise_lone_cr(source);
@@ -196,23 +213,31 @@ fn full_document_edit(source: &str, formatted: String) -> Vec<TextEdit> {
 /// edits outside it are left untouched.  Editors that
 /// invoke `textDocument/rangeFormatting` (eg. `format
 /// selection`) only need the selected slice to change.
+///
+/// The callback analyses the whole LF-normalised document with the supplied
+/// resolved input after the formatting budget check.
 #[must_use]
 pub fn range_formatting(
     source: &str,
     range: LspRange,
     config: &FormatterConfig,
     registry: FactView<'_>,
+    analyse_source: impl FnOnce(&str, &ResolvedAnalysisInput) -> AnalysisResult,
 ) -> Vec<TextEdit> {
-    range_formatting_impl(source, range, config, registry, None, None)
+    range_formatting_impl(source, range, config, registry, |source| {
+        engine::FormattingSourceLayout::new(source, config, registry, analyse_source)
+    })
 }
 
 /// Format a selection using whole-document naming under the actual context.
+/// The callback receives the whole LF-normalised document and the given input.
 #[must_use]
 pub fn range_formatting_with_input(
     source: &str,
     range: LspRange,
     config: &FormatterConfig,
-    input: &tcl_model::input::ResolvedAnalysisInput,
+    input: &ResolvedAnalysisInput,
+    analyse_source: impl FnOnce(&str, &ResolvedAnalysisInput) -> AnalysisResult,
 ) -> Vec<TextEdit> {
     let config = config.for_resolved_input(input);
     let context = input.context_registry();
@@ -221,8 +246,7 @@ pub fn range_formatting_with_input(
         range,
         &config,
         context.commands().facts(),
-        Some(input),
-        None,
+        |source| engine::FormattingSourceLayout::with_input(source, input, analyse_source),
     )
 }
 
@@ -232,7 +256,7 @@ pub fn range_formatting_with_analysis(
     source: &str,
     range: LspRange,
     config: &FormatterConfig,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &AnalysisResult,
 ) -> Vec<TextEdit> {
     let Some(input) = original_formatting_input(source, analysis) else {
         return Vec::new();
@@ -245,14 +269,9 @@ pub fn range_formatting_with_analysis(
     let Some(layout) = engine::FormattingSourceLayout::with_analysis(source, analysis) else {
         return Vec::new();
     };
-    range_formatting_impl(
-        source,
-        range,
-        &config,
-        context.commands().facts(),
-        None,
-        Some(layout),
-    )
+    range_formatting_impl(source, range, &config, context.commands().facts(), |_| {
+        layout
+    })
 }
 
 fn range_formatting_impl(
@@ -260,8 +279,7 @@ fn range_formatting_impl(
     range: LspRange,
     config: &FormatterConfig,
     registry: FactView<'_>,
-    input: Option<&tcl_model::input::ResolvedAnalysisInput>,
-    layout: Option<engine::FormattingSourceLayout>,
+    build_layout: impl FnOnce(&str) -> engine::FormattingSourceLayout,
 ) -> Vec<TextEdit> {
     // Tcl's source-channel boundary maps every document line ending to LF.
     // The normalised text is only an internal formatter input; raw spans and
@@ -301,12 +319,7 @@ fn range_formatting_impl(
     // The identity facts come from the **whole document**, not the slice: a
     // `rename` above the selection still governs what the selected commands
     // are.
-    let identities = layout.unwrap_or_else(|| {
-        input.map_or_else(
-            || engine::FormattingSourceLayout::new(&normalised, config, registry),
-            |input| engine::FormattingSourceLayout::with_input(&normalised, input),
-        )
-    });
+    let identities = build_layout(&normalised);
     let index = LineIndex::new(&normalised);
     let slice_source_offset = index.line_start(start_line);
     let slice_source_end = if slice_end < lines.len() {

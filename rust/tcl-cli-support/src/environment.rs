@@ -44,7 +44,9 @@
 //!   twin, for the readers that deliberately took the permissive fallback
 //!   for `tk` (the KCS help filter's term set).
 
+use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::DialectProfile;
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::ResolvedContext;
 
 /// Resolve a dialect **name** to the profile a CLI verb threads — the
@@ -94,6 +96,15 @@ pub fn compiled_profile_for_dialect(name: &str) -> Option<&'static DialectProfil
 #[must_use]
 pub fn context_for_dialect(name: &str) -> &'static ResolvedContext {
     tcl_registry::model::static_document_context_for(name)
+}
+
+/// Analyse a fresh document for CLI formatting with the input and source
+/// supplied by the formatter after its source budget check.
+#[must_use]
+pub fn analyse_for_formatting(source: &str, input: &ResolvedAnalysisInput) -> AnalysisResult {
+    Analyser::new()
+        .with_resolved_input(input.clone())
+        .analyse(source, input.analyser_profile().name)
 }
 
 #[cfg(test)]
