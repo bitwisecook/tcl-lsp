@@ -21,27 +21,22 @@
 //! A wire locator reselects a retained identity; it cannot manufacture an
 //! original operand, command installation, dispatch entry or edit capability.
 
-use tcl_compiler::analyser::{AnalysisResult, ClassDef};
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
-use tcl_compiler::signature_scan::scope::SignatureSourceCommand;
 #[cfg(test)]
 use tcl_ide_model::wire_session::EditorWireSession;
 use tcl_lexer::SourceImage;
 
 pub use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
 pub use tcl_ide_names::declarations::{
-    invocation_targets_declaration, literal_name_matches_publication, literal_name_matches_slot,
-    math_function_targets_declaration_in,
+    OriginalClassInventory, OriginalDeclarationDocument, invocation_targets_declaration,
+    literal_name_matches_publication, literal_name_matches_slot,
+    math_function_targets_declaration_in, original_declarations as declarations,
 };
 
-mod member_census;
 mod readonly_references;
 mod registry;
 
-pub(crate) use member_census::{
-    CommandRenameMember, class_relation_member, class_visibility_member, command_rename_member,
-    complete_member_name_census, word_member_mentions,
-};
 pub use readonly_references::{
     ReadonlyReferenceCoverage, ReadonlyReferenceReport, readonly_reference_report, reference_spans,
 };
@@ -49,89 +44,10 @@ pub use registry::{
     LogicalCallHostPublication, OriginalDeclarationHandle, OriginalDeclarationRegistry,
     OriginalSourceViewPublication,
 };
-
-/// One independently owned current document supplied to readonly source
-/// declaration, reference and hierarchy consumers. The carrier itself grants
-/// neither complete inventory coverage nor native execution authority.
-#[derive(Clone, Copy)]
-pub struct OriginalDeclarationDocument<'a> {
-    /// Owning URI, independent of an equal complete source copy.
-    pub uri: &'a str,
-    /// Complete current source text for this owner.
-    pub source: &'a str,
-    /// Its actual original declaration and consuming lookup inventories.
-    pub analysis: &'a AnalysisResult,
-}
-
-/// Checked readonly class publications and their independent current owners.
-/// Non-class command publications remain occupied relation candidates.
-pub struct OriginalClassInventory<'a> {
-    records: Vec<&'a SourceDeclarationMetadata<ClassDef>>,
-    owners: Vec<OriginalDeclarationDocument<'a>>,
-    occupied: Vec<&'a SignatureSourceCommand>,
-}
-
-impl<'a> OriginalClassInventory<'a> {
-    /// Retain only a complete current inventory. Duplicate document ownership
-    /// or stale original headers withdraws the whole relation view.
-    #[must_use]
-    pub fn from_documents(documents: &[OriginalDeclarationDocument<'a>]) -> Option<Self> {
-        let mut inventory = Self {
-            records: Vec::new(),
-            owners: Vec::new(),
-            occupied: Vec::new(),
-        };
-        let mut uris = std::collections::HashSet::new();
-        for &document in documents {
-            let config = document.analysis.body_lexer_config?;
-            if !uris.insert(document.uri)
-                || !document
-                    .analysis
-                    .matches_original_source_image(&SourceImage::document(document.source), config)
-            {
-                return None;
-            }
-            for record in document.analysis.original_class_declarations() {
-                OriginalDeclarationIdentity::for_class(
-                    document.uri,
-                    document.source,
-                    document.analysis,
-                    record,
-                )?;
-                inventory.records.push(record);
-                inventory.owners.push(document);
-            }
-            for record in document.analysis.original_procedure_declarations() {
-                OriginalDeclarationIdentity::for_procedure(
-                    document.uri,
-                    document.source,
-                    document.analysis,
-                    record,
-                )?;
-                inventory.occupied.push(record.name());
-            }
-        }
-        Some(inventory)
-    }
-
-    /// Original class records; indices preserve equal-byte independent owners.
-    #[must_use]
-    pub fn records(&self) -> &[&'a SourceDeclarationMetadata<ClassDef>] {
-        &self.records
-    }
-
-    /// Complete current document owning this class record.
-    #[must_use]
-    pub fn owner(&self, index: usize) -> Option<OriginalDeclarationDocument<'a>> {
-        self.owners.get(index).copied()
-    }
-
-    /// Other exact command publications which can block a class relation.
-    #[must_use]
-    pub fn occupied_non_classes(&self) -> &[&'a SignatureSourceCommand] {
-        &self.occupied
-    }
-}
+pub(crate) use tcl_ide_names::member_census::{
+    CommandRenameMember, class_relation_member, class_visibility_member, command_rename_member,
+    complete_member_name_census, word_member_mentions,
+};
 
 /// Issue one current readonly identity from the canonical member owner.
 #[must_use]
@@ -353,61 +269,6 @@ pub(crate) fn reference_matches_declaration<T>(
     follow_links: bool,
 ) -> bool {
     tcl_compiler::source_graph::reference_matches_declaration(reference, declaration, follow_links)
-}
-
-/// Every readonly original declaration in this current document. UI maps are
-/// not consulted, and repeated sites/receiver sides remain separate identities.
-#[must_use]
-pub fn declarations(
-    uri: &str,
-    source: &str,
-    analysis: &AnalysisResult,
-) -> Option<Vec<OriginalDeclarationIdentity>> {
-    OriginalDeclarationIdentity::current_source(source, analysis)?;
-    let mut rows = Vec::new();
-    for row in analysis.original_procedure_declarations() {
-        rows.push(OriginalDeclarationIdentity::for_procedure(
-            uri, source, analysis, row,
-        )?);
-    }
-    for class in analysis.original_class_declarations() {
-        rows.push(OriginalDeclarationIdentity::for_class(
-            uri, source, analysis, class,
-        )?);
-        for method in class
-            .metadata()
-            .original_members
-            .declarations()
-            .filter(|method| method.is_primary_source_declaration())
-        {
-            rows.push(OriginalDeclarationIdentity::for_method(
-                uri, source, analysis, class, method,
-            )?);
-        }
-        for special in class.metadata().original_special_members.declarations() {
-            rows.push(OriginalDeclarationIdentity::for_special(
-                uri, source, analysis, class, special,
-            )?);
-        }
-        for property in class.metadata().original_properties.declarations() {
-            rows.push(OriginalDeclarationIdentity::for_property(
-                uri, source, analysis, class, property,
-            )?);
-        }
-    }
-    for configuration in analysis.original_object_configurations() {
-        for method in configuration.members().declarations() {
-            rows.push(OriginalDeclarationIdentity::for_object_method(
-                uri,
-                source,
-                analysis,
-                configuration.target(),
-                method,
-            )?);
-        }
-    }
-    rows.dedup();
-    Some(rows)
 }
 
 #[cfg(test)]

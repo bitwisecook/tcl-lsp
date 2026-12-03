@@ -18,13 +18,13 @@
 
 //! Readonly source references to one declaration, and the report of how completely they were covered.
 
-use super::member_census::complete_member_source_census;
 use super::{
     OriginalDeclarationDocument, OriginalDeclarationIdentity, OriginalDeclarationRole,
     invocation_targets_declaration, math_function_targets_declaration_in,
 };
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
+use tcl_ide_names::member_census::complete_member_source_census;
 use tcl_lexer::Span;
 use tcl_model::class_members::MemberSide;
 

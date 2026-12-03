@@ -18,8 +18,8 @@
 
 //! The complete census of one class member's source occurrences, and how a command names or relates the member.
 
-use super::OriginalDeclarationIdentity;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_lexer::Span;
 use tcl_syntax::native_string::NativeStringProtocol;
 
@@ -34,11 +34,11 @@ enum MemberCensusCommand {
 
 /// Inputs shared by every command of one readonly member census.
 struct MemberCensus<'a> {
-    pub(super) source: &'a str,
-    pub(super) analysis: &'a AnalysisResult,
+    source: &'a str,
+    analysis: &'a AnalysisResult,
     context: std::sync::Arc<tcl_registry::model::ContextRegistry>,
-    syntax: crate::source_structure::SourceSyntaxStructure,
-    pub(super) name: &'a [u8],
+    syntax: tcl_ide_model::source_structure::SourceSyntaxStructure,
+    name: &'a [u8],
     protocol: NativeStringProtocol,
     /// Literal operand text naming the member, with its whole word extent.
     mentions: Vec<(Span, Span)>,
@@ -63,7 +63,7 @@ struct MemberCensus<'a> {
 ///
 /// Unknown or dynamic heads, unavailable member geometry and dynamic
 /// selectors stay incomplete. The census covers this one document only.
-pub(super) fn complete_member_source_census(
+pub fn complete_member_source_census(
     identity: &OriginalDeclarationIdentity,
     source: &str,
     analysis: &AnalysisResult,
@@ -84,7 +84,7 @@ pub(super) fn complete_member_source_census(
 
 /// [`complete_member_source_census`] for one member name, independently of
 /// the declaration that spells it.
-pub(crate) fn complete_member_name_census(
+pub fn complete_member_name_census(
     name: &[u8],
     protocol: NativeStringProtocol,
     source: &str,
@@ -98,7 +98,8 @@ pub(crate) fn complete_member_name_census(
     let Some(input) = analysis.resolved_input.as_ref() else {
         return false;
     };
-    let Some(syntax) = crate::source_structure::SourceSyntaxStructure::capture(source, analysis)
+    let Some(syntax) =
+        tcl_ide_model::source_structure::SourceSyntaxStructure::capture(source, analysis)
     else {
         return false;
     };
@@ -114,25 +115,26 @@ pub(crate) fn complete_member_name_census(
     let mut walked = Vec::new();
     let mut uncertain = false;
     let mut regions = Vec::new();
-    let status = crate::executable_regions::visit_checked_analysis_executable_commands_with_regions(
-        source,
-        analysis,
-        &mut |command, _head, execution_context| {
-            match census.classify(command) {
+    let status =
+        tcl_ide_model::executable_regions::visit_checked_analysis_executable_commands_with_regions(
+            source,
+            analysis,
+            &mut |command, _head, execution_context| {
+                match census.classify(command) {
                 Some(MemberCensusCommand::Other) => {}
                 Some(MemberCensusCommand::SelfDispatch)
                     if execution_context
-                        == crate::executable_regions::ExecutableContext::PotentialBody =>
+                        == tcl_ide_model::executable_regions::ExecutableContext::PotentialBody =>
                 {
                     walked.push(command.span);
                 }
                 Some(MemberCensusCommand::SelfDispatch) | None => uncertain = true,
             }
-            false
-        },
-        &mut regions,
-    );
-    if status != crate::executable_regions::PotentialSourceVisit::Complete || uncertain {
+                false
+            },
+            &mut regions,
+        );
+    if status != tcl_ide_model::executable_regions::PotentialSourceVisit::Complete || uncertain {
         return false;
     }
     // A mention is excused only inside a walked script nested in its own
@@ -174,8 +176,11 @@ impl MemberCensus<'_> {
             return (census_member_matches(&member, command) && census_admits_member(&member))
                 .then_some(MemberCensusCommand::Other);
         }
-        let words =
-            crate::original_invocation::source_registry_words(self.source, self.analysis, command)?;
+        let words = tcl_ide_model::original_invocation::source_registry_words(
+            self.source,
+            self.analysis,
+            command,
+        )?;
         let selected = words
             .with_source_schema(&self.context, |schema| {
                 if let Some(dispatch) = schema.authored_source_self_dispatch() {
@@ -272,7 +277,7 @@ impl MemberCensus<'_> {
     /// cannot be scanned, so the command stays unclassified.
     fn record_mentions(
         &mut self,
-        operands: &[Option<crate::original_invocation::OriginalOperandSource>],
+        operands: &[Option<tcl_ide_model::original_invocation::OriginalOperandSource>],
         skip: impl Fn(usize) -> bool,
     ) -> bool {
         for (position, operand) in operands.iter().enumerate() {
@@ -297,7 +302,7 @@ impl MemberCensus<'_> {
 /// census's conservative token scan. Substituted values are not scanned;
 /// command substitutions are separate commands. `None` when a raw part has no
 /// source text.
-pub(crate) fn word_member_mentions(
+pub fn word_member_mentions(
     source: &str,
     word: &tcl_lexer::NativeWord,
     name: &[u8],
@@ -359,7 +364,7 @@ pub(crate) fn word_member_mentions(
 /// and word tokens, without the separators a segmented command also keeps.
 /// An expanded member keeps its `Expand` token and stays unmatched.
 fn census_member_matches(
-    member: &crate::source_structure::SourceSyntaxDefinitionMember<'_>,
+    member: &tcl_ide_model::source_structure::SourceSyntaxDefinitionMember<'_>,
     command: &tcl_source::segment::SegmentedCommand,
 ) -> bool {
     let words = member.original_words();
@@ -386,7 +391,7 @@ fn census_member_matches(
 /// reference, command prefix, command name or opaque script. Routing uses
 /// the selected member row's effect, never its keyword.
 fn census_admits_member(
-    member: &crate::source_structure::SourceSyntaxDefinitionMember<'_>,
+    member: &tcl_ide_model::source_structure::SourceSyntaxDefinitionMember<'_>,
 ) -> bool {
     use tcl_registry::ArgRole;
     use tcl_registry::definer::{MemberEffect, MemberRefKind, RelationSlot};
@@ -422,8 +427,8 @@ fn census_admits_member(
 
 /// Whether `command` is exactly one selected superclass or mixin relation
 /// member naming classes only. It runs no script and dispatches no member.
-pub(crate) fn class_relation_member(
-    syntax: &crate::source_structure::SourceSyntaxStructure,
+pub fn class_relation_member(
+    syntax: &tcl_ide_model::source_structure::SourceSyntaxStructure,
     command: &tcl_source::segment::SegmentedCommand,
 ) -> bool {
     use tcl_registry::ArgRole;
@@ -464,8 +469,8 @@ pub(crate) fn class_relation_member(
 }
 
 /// An `export`/`unexport` definition member naming methods only.
-pub(crate) fn class_visibility_member(
-    syntax: &crate::source_structure::SourceSyntaxStructure,
+pub fn class_visibility_member(
+    syntax: &tcl_ide_model::source_structure::SourceSyntaxStructure,
     command: &tcl_source::segment::SegmentedCommand,
 ) -> bool {
     use tcl_registry::definer::{MemberEffect, MemberRefKind};
@@ -490,7 +495,7 @@ pub(crate) fn class_visibility_member(
 
 /// How a command rename covers one selected definition member.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum CommandRenameMember {
+pub enum CommandRenameMember {
     /// A callable or wrapper row, whose declared body the caller locates.
     Declaration,
     /// State, visibility, retraction or a superclass or mixin relation that
@@ -505,8 +510,8 @@ pub(crate) enum CommandRenameMember {
 /// opaque script operand, a command substitution in any word, or a relation
 /// operand that is substituted or whose written command tail is one of
 /// `simple_names`.
-pub(crate) fn command_rename_member(
-    syntax: &crate::source_structure::SourceSyntaxStructure,
+pub fn command_rename_member(
+    syntax: &tcl_ide_model::source_structure::SourceSyntaxStructure,
     command: &tcl_source::segment::SegmentedCommand,
     simple_names: &[&[u8]],
     policy: tcl_syntax::naming::NamePolicyProtocol,
