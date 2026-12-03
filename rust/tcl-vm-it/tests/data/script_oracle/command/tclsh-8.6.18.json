@@ -6,6 +6,7 @@
  "checked_expression_power_operator": "0 {0 8} {}",
  "checked_expression_power_operator_unbraced": "0 {0 8} {}",
  "expression_source_uses_the_release_numeral_grammar": "0 {1 {invalid bareword \"0d10\"\nin expression \"0d10\";\nshould be \"$0d10\" or \"{0d10}\" or \"0d10(...)\" or ...} 0 8 0 2 0 8} {}",
+ "fconfigure_blocking_requires_a_strict_boolean": "0 {{1 {expected boolean value but got \"bad\"} {TCL VALUE BOOLEAN}} {1 {expected boolean value but got \"2\"} {TCL VALUE BOOLEAN}} {1 {expected boolean value but got \"0.5\"} {TCL VALUE BOOLEAN}} {1 {expected boolean value but got \"0x1\"} {TCL VALUE BOOLEAN}} {1 {expected boolean value but got \"o\"} {TCL VALUE BOOLEAN}} {1 {expected boolean value but got \"no way\"} {TCL VALUE BOOLEAN}} {0 {}} {0 {}} {0 {}} {0 {}}} {}",
  "formal_list_capture_rejects_an_unbalanced_list": "0 {1 {unmatched open brace in list} {}} {}",
  "hidden_options_follow_the_release_index_table": "0 {0 {::chosen 1} 0 {:: 2} 0 {:: 3} 1 {invalid hidden command name \"-namespace\"}} {}",
  "incr_of_a_missing_array_element_follows_the_release": "0 {0 1} {}",
