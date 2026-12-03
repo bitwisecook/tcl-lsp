@@ -28,7 +28,7 @@ tcl-cli-support-it	11	1	test
 tcl-cmd-core	2	5	generic
 tcl-codegen	5	1	generic
 tcl-codegen-it	11	1	test
-tcl-compiler	4a	4	generic
+tcl-compiler	4a	5	generic
 tcl-compiler-it	11	1	test
 tcl-core-types	0	1	vocabulary
 tcl-cshim	5	1	generic
@@ -53,6 +53,7 @@ tcl-host-c-abi	2	1	generic
 tcl-host-native	2	2	generic
 tcl-irule-test	9	1	tool
 tcl-irule-test-it	11	1	test
+tcl-ir	4a	4	generic
 tcl-irules	6-domain	1	domain
 tcl-irules-it	11	1	test
 tcl-lexer	1	1	vocabulary

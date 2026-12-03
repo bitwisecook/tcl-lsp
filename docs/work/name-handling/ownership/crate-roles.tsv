@@ -318,6 +318,7 @@ tcl-explorer	generic
 tcl-f5mku	generic
 tcl-host-c-abi	generic
 tcl-host-native	generic
+tcl-ir	generic
 tcl-irule-test	generic
 tcl-irules	generic
 tcl-lsp-core	generic

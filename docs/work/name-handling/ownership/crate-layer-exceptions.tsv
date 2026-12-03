@@ -6,6 +6,7 @@ dev-feature	tcl-cli	tcl-lsp-core	dev	transport-fixtures	316
 dev-feature	tcl-cli	tcl-lsp-core	dev	truth-table	316
 dev-feature	tcl-codegen	tcl-compiler	dev	test-support	296
 dev-feature	tcl-codegen-it	tcl-compiler	dev	test-support	296
+dev-feature	tcl-compiler	tcl-ir	dev	test-support	296
 dev-feature	tcl-compiler-it	tcl-compiler	dev	test-support	296
 dev-feature	tcl-engine-tclvm	tcl-vm	dev	test-support	296
 dev-feature	tcl-engine-tclvm-it	tcl-vm	dev	test-support	296
