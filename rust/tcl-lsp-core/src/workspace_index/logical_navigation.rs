@@ -116,7 +116,7 @@ impl WorkspaceIndex {
         &self,
         declaring_uri: &str,
         provider: &WorkspaceClass,
-        target: &crate::call_hierarchy::LogicalCallTarget<'_>,
+        target: &tcl_ide_names::logical_call_target::LogicalCallTarget<'_>,
     ) -> bool {
         let Some(document) = self
             .slots

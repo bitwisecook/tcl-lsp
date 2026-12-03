@@ -21,6 +21,7 @@
 pub mod command_invocation;
 pub mod declaration_outline;
 pub mod declarations;
+pub mod logical_call_target;
 pub mod math_function_symbol;
 pub mod member_census;
 pub mod method_receivers;

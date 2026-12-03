@@ -18,6 +18,7 @@
 
 //! Source positions and editor session values shared by IDE features.
 
+pub mod call_hierarchy;
 pub mod dispatch_regions;
 pub mod document_floor;
 pub mod executable_regions;
