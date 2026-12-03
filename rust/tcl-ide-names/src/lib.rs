@@ -42,6 +42,7 @@ pub mod registered_instance;
 pub mod source_documentation;
 pub mod source_graph;
 pub mod variable_queries;
+pub mod variable_symbol;
 pub mod variable_symbols;
 pub mod vendor_declaration;
 pub mod workspace_classes;

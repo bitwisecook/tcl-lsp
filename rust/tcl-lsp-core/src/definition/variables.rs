@@ -44,9 +44,9 @@ pub(crate) fn linked_var_reference_spans(
     cursor: u32,
 ) -> Option<Vec<tcl_lexer::Span>> {
     let declaration =
-        crate::variable_symbol::declaration_at_cursor(source, analysis, var_def, cursor)?;
+        tcl_ide_names::variable_symbol::declaration_at_cursor(source, analysis, var_def, cursor)?;
     Some(
-        crate::variable_symbol::alias_template_reference_spans(
+        tcl_ide_names::variable_symbol::alias_template_reference_spans(
             source,
             analysis,
             declaration.symbol(),
@@ -91,7 +91,9 @@ pub fn qualified_variable_cell_at(
     }
     var_def_at_declaration_offset(&analysis.global_scope, cursor_off)
         .and_then(|variable| {
-            crate::variable_symbol::declaration_at_cursor(source, analysis, variable, cursor_off)
+            tcl_ide_names::variable_symbol::declaration_at_cursor(
+                source, analysis, variable, cursor_off,
+            )
         })
         .and_then(|declaration| declaration.symbol().checked_c_namespace_key())
         .or_else(|| logical_variable_write_coordinate(source, analysis, cursor_off, &scope))

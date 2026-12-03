@@ -142,9 +142,12 @@ pub(super) fn rename_var(
     {
         return Vec::new();
     }
-    let Some(declaration) =
-        crate::variable_symbol::declaration_at_cursor(source, analysis, var_def, byte_offset)
-    else {
+    let Some(declaration) = tcl_ide_names::variable_symbol::declaration_at_cursor(
+        source,
+        analysis,
+        var_def,
+        byte_offset,
+    ) else {
         return Vec::new();
     };
     // A conditional alias supplies readonly navigation, never an editable
@@ -175,9 +178,9 @@ pub fn namespace_variable_rename_edits(
     if !is_safe_symbol_name(new_name) {
         return Vec::new();
     }
-    let Some(symbol) =
-        crate::variable_symbol::namespace_symbol_for_compatibility_key(source, analysis, cell)
-    else {
+    let Some(symbol) = tcl_ide_names::variable_symbol::namespace_symbol_for_compatibility_key(
+        source, analysis, cell,
+    ) else {
         return Vec::new();
     };
     crate::variable_symbol::original_variable_rename_edits(source, analysis, symbol, new_name)
