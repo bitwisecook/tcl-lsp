@@ -22,10 +22,11 @@ use super::{
     Analyser,
     original_definer::ClassDefinerCall,
     scope::{scope_at, scope_at_mut},
-    types::{ClassDef, MetaclassProvenance},
+    types::ClassDef,
 };
 use crate::signature_scan::original_name::SourceOriginalNameOccurrence;
 use tcl_lexer::Token;
+use tcl_model::class_def::MetaclassProvenance;
 use tcl_registry::{ArgRole, definer::DefinitionBodyGrammar};
 
 struct InventoryDefinition {

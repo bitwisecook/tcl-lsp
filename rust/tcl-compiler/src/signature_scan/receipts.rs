@@ -17,13 +17,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Binding's receipts for the model records: the one [`Receipts`]
-//! implementation, and the aliases the analyser and the LSP name.
+//! implementation. The analyser's `types` module names the records'
+//! aliases.
 
 use tcl_model::procedure::{ParamDef, SourceFormalCountProjection};
-use tcl_model::receipts::{FormalCountReceipt, Receipts, SourceCommandReceipt};
+use tcl_model::receipts::{ClassReceipts, FormalCountReceipt, Receipts, SourceCommandReceipt};
 
 use super::formal_count::SourceFormalCount;
-use super::scope::SignatureSourceCommand;
+use super::scope::{SignatureSourceCommand, SignatureSourceLookup, SignatureSourceNameInput};
+use crate::analyser::types::{
+    OriginalSourceClassRelationLedger, OriginalSourceMemberLedger, OriginalSourcePropertyLedger,
+    OriginalSourceSpecialMemberLedger,
+};
 
 /// The receipts binding issues.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -32,6 +37,16 @@ pub struct BindingReceipts;
 impl Receipts for BindingReceipts {
     type Command = SignatureSourceCommand;
     type FormalCount = SourceFormalCount;
+    type Lookup = SignatureSourceLookup;
+    type NameInput = SignatureSourceNameInput;
+}
+
+/// The class ledgers are the analyser's source records, which binding reads.
+impl ClassReceipts for BindingReceipts {
+    type MemberLedger = OriginalSourceMemberLedger;
+    type SpecialMemberLedger = OriginalSourceSpecialMemberLedger;
+    type PropertyLedger = OriginalSourcePropertyLedger;
+    type RelationLedger = OriginalSourceClassRelationLedger;
 }
 
 impl SourceCommandReceipt for SignatureSourceCommand {

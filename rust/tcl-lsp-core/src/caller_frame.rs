@@ -27,7 +27,7 @@
 //! ```
 //!
 //! Nothing in the caller writes `dataset`, so the ordinary scope-chain walk
-//! finds no [`VarDef`](tcl_compiler::analyser::VarDef) for the `$dataset`
+//! finds no [`VarDef`](tcl_model::scope::VarDef) for the `$dataset`
 //! read.  Without this module the providers *fall through* to bareword
 //! resolution and answer with a coincidentally same-named `TclOO` **method**
 //! — a wrong-kind conflation, since Tcl's variable and command namespaces are

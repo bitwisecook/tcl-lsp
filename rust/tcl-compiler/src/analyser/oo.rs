@@ -44,7 +44,7 @@
 //!   side's filter slot (default ``-append``, duplicates kept);
 //! - a retraction or visibility word — the members it names, on its side;
 //! - flag-keyed accessors (``property NAME ?-get BODY? ?-set BODY? ?-kind
-//!   K?``) — a [`super::types::PropertyDef`] per name;
+//!   K?``) — a [`tcl_model::class_members::PropertyDef`] per name;
 //! - a definition-time script (``initialise`` / ``initialize``) — its body is
 //!   walked in a class-keyed scope for variable tracking.
 
@@ -62,10 +62,11 @@ use tcl_syntax::word_rules::WordValueRules;
 use super::diagnostics::helpers::has_substitution;
 #[cfg(test)]
 use super::state::Analyser;
-use super::types::{ClassDef, MemberSide, MethodDef};
-#[cfg(test)]
-use super::types::{DefinitionAbort, DefinitionAbortKind};
+use super::types::{ClassDef, MethodDef};
 use crate::ir::MethodKind;
+use tcl_model::class_members::MemberSide;
+#[cfg(test)]
+use tcl_model::class_members::{DefinitionAbort, DefinitionAbortKind};
 use tcl_model::procedure::ParamDef;
 
 mod definition_body;

@@ -34,7 +34,7 @@ fn rename_054_original_primary_member_rename_does_not_enter_string_override_fami
     assert_eq!(
         row.metadata()
             .original_members
-            .methods(tcl_compiler::analyser::types::MemberSide::Instance)
+            .methods(tcl_model::class_members::MemberSide::Instance)
             .unwrap()
             .len(),
         1

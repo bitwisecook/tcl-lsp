@@ -18,10 +18,10 @@
 
 //! Original property declaration advice, independent of method/accessor slots.
 
-use super::{MemberSide, PropertyDef};
 use crate::signature_scan::{
     original_name::SourceOriginalNameOccurrence, scope::SignatureSourceNameInput,
 };
+use tcl_model::class_members::{MemberSide, PropertyDef};
 use tcl_registry::definer::TclOoPropertyKind;
 
 /// A Registry-selected property declaration. Its counted source name and
@@ -262,27 +262,6 @@ impl OriginalSourcePropertyLedger {
             self.unavailable.push(side);
         }
     }
-    pub(crate) fn absorb(&mut self, other: &Self, other_ran_second: bool) {
-        for side in &other.unavailable {
-            self.withdraw(*side);
-        }
-        let mut declarations = if other_ran_second {
-            std::mem::take(&mut self.declarations)
-        } else {
-            other.declarations.clone()
-        };
-        let tail = if other_ran_second {
-            &other.declarations
-        } else {
-            &self.declarations
-        };
-        for declaration in tail {
-            if !declarations.contains(declaration) {
-                declarations.push(declaration.clone());
-            }
-        }
-        self.declarations = declarations;
-    }
     /// Canonical original declarations, including a subsequently redefined name.
     pub fn declarations(&self) -> impl Iterator<Item = &OriginalSourcePropertyMetadata> {
         self.declarations.iter()
@@ -347,6 +326,30 @@ impl OriginalSourcePropertyLedger {
         self.properties(side)?
             .into_iter()
             .find(|property| same_name(&property.input, input))
+    }
+}
+
+impl tcl_model::receipts::ClassLedger for OriginalSourcePropertyLedger {
+    fn absorb(&mut self, other: &Self, other_ran_second: bool) {
+        for side in &other.unavailable {
+            self.withdraw(*side);
+        }
+        let mut declarations = if other_ran_second {
+            std::mem::take(&mut self.declarations)
+        } else {
+            other.declarations.clone()
+        };
+        let tail = if other_ran_second {
+            &other.declarations
+        } else {
+            &self.declarations
+        };
+        for declaration in tail {
+            if !declarations.contains(declaration) {
+                declarations.push(declaration.clone());
+            }
+        }
+        self.declarations = declarations;
     }
 }
 

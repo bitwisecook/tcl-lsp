@@ -411,7 +411,7 @@ fn collect_namespace_ranges(
     scope: &crate::analyser::types::Scope,
     out: &mut Vec<(u32, u32, String)>,
 ) {
-    use crate::analyser::types::ScopeKind;
+    use tcl_model::scope::ScopeKind;
     if scope.kind == ScopeKind::Namespace
         && let Some(span) = scope.body_span
     {

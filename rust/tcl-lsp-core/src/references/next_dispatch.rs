@@ -149,7 +149,7 @@ pub(crate) fn original_special_next_chain_spans(
     let class_q = class.metadata().qualified_name.as_str();
     let member = SourceMemberKind::Special(special.kind());
     let hierarchy = analysis.class_hierarchy();
-    if special.side() != tcl_compiler::analyser::types::MemberSide::Instance
+    if special.side() != tcl_model::class_members::MemberSide::Instance
         || effective_special_member(class, special) != Some(special)
         || hierarchy
             .classes

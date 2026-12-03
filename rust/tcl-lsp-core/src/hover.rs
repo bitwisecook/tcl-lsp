@@ -46,7 +46,7 @@
 
 use tcl_compiler::analyser::AnalysisResult;
 #[cfg(test)]
-use tcl_compiler::analyser::VarDef;
+use tcl_model::scope::VarDef;
 use tcl_registry::facts::FactView;
 
 mod original_registry;

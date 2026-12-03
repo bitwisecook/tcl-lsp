@@ -19,11 +19,12 @@
 //! Namespace-qualified variables: lookup by qualified name, alias links, and the qualified references recorded and attached after the walk.
 
 use super::super::state::Analyser;
-use super::super::types::{Scope, ScopeKind, VarDef};
+use super::super::types::Scope;
 use super::command_namespaces::advance_command_resolution_namespace;
 use super::scope_at;
 use std::collections::HashMap;
 use tcl_lexer::Span;
+use tcl_model::scope::{ScopeKind, VarDef};
 
 /// The [`VarDef`] a `::`-qualified variable reference names — `base_name`
 /// declared directly in the namespace whose fully qualified, `::`-rooted

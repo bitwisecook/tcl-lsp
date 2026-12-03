@@ -22,10 +22,11 @@
 //! records declarations and mutations observed by the definition walker; it
 //! proves neither execution of that walker nor a live native method table.
 
-use super::{MemberSide, MethodDef};
+use super::MethodDef;
 use crate::signature_scan::original_name::SourceOriginalNameOccurrence;
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use tcl_core_types::NameBytes;
+use tcl_model::class_members::MemberSide;
 use tcl_names::command::CommandAllocationSite;
 use tcl_syntax::naming::NamePolicyProtocol;
 
@@ -888,41 +889,6 @@ impl OriginalSourceMemberLedger {
     pub(crate) fn effect(&mut self, effect: OriginalSourceMemberEffect) {
         self.operations.push(Operation::Effect(effect));
     }
-    pub(crate) fn absorb(&mut self, other: &Self, other_ran_second: bool) {
-        self.unavailable |= other.unavailable;
-        self.logical_relation_coverage_unavailable |= other.logical_relation_coverage_unavailable;
-        for visibility in &other.logical_visibility {
-            if !self.logical_visibility.contains(visibility) {
-                self.logical_visibility.push(visibility.clone());
-            }
-        }
-        for relation in &other.logical_relations {
-            if !self.logical_relations.contains(relation) {
-                self.logical_relations.push(relation.clone());
-            }
-        }
-        for name in &other.logical_names {
-            if !self.logical_names.contains(name) {
-                self.logical_names.push(name.clone());
-            }
-        }
-        let mut operations = if other_ran_second {
-            std::mem::take(&mut self.operations)
-        } else {
-            other.operations.clone()
-        };
-        let tail = if other_ran_second {
-            &other.operations
-        } else {
-            &self.operations
-        };
-        for operation in tail {
-            if !operations.contains(operation) {
-                operations.push(operation.clone());
-            }
-        }
-        self.operations = operations;
-    }
 
     /// Original declarations, including those later moved or removed. These
     /// are source candidates; this inventory is not a live dispatch table.
@@ -1111,6 +1077,44 @@ impl OriginalSourceMemberLedger {
                 .map(|method| (NameBytes::from(method.input.bytes()), method.input.policy()))
                 .collect(),
         )
+    }
+}
+
+impl tcl_model::receipts::ClassLedger for OriginalSourceMemberLedger {
+    fn absorb(&mut self, other: &Self, other_ran_second: bool) {
+        self.unavailable |= other.unavailable;
+        self.logical_relation_coverage_unavailable |= other.logical_relation_coverage_unavailable;
+        for visibility in &other.logical_visibility {
+            if !self.logical_visibility.contains(visibility) {
+                self.logical_visibility.push(visibility.clone());
+            }
+        }
+        for relation in &other.logical_relations {
+            if !self.logical_relations.contains(relation) {
+                self.logical_relations.push(relation.clone());
+            }
+        }
+        for name in &other.logical_names {
+            if !self.logical_names.contains(name) {
+                self.logical_names.push(name.clone());
+            }
+        }
+        let mut operations = if other_ran_second {
+            std::mem::take(&mut self.operations)
+        } else {
+            other.operations.clone()
+        };
+        let tail = if other_ran_second {
+            &other.operations
+        } else {
+            &self.operations
+        };
+        for operation in tail {
+            if !operations.contains(operation) {
+                operations.push(operation.clone());
+            }
+        }
+        self.operations = operations;
     }
 }
 

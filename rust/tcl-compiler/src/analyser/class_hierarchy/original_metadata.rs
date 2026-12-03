@@ -32,10 +32,11 @@ pub use source_method_reference::{
     original_source_self_method_references, original_source_self_property_references,
 };
 
-use crate::analyser::types::{MemberSide, OriginalSourceClassRelationKind};
+use crate::analyser::types::OriginalSourceClassRelationKind;
 use crate::analyser::{AnalysisResult, ClassDef};
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
 use std::collections::HashMap;
+use tcl_model::class_members::MemberSide;
 
 /// Complete source-declaration instance relation order for one retained class.
 /// Every reachable superclass and mixin must resolve to one exact source

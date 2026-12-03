@@ -256,7 +256,7 @@ impl OriginalAuthoredJimClass {
             .first()?
             .span;
         let mut matches = analysis.all_classes.values().filter(|class| {
-            class.metaclass_provenance == crate::analyser::MetaclassProvenance::Observed
+            class.metaclass_provenance == tcl_model::class_def::MetaclassProvenance::Observed
                 && class.name_span == name_span
                 && class.body_span == body_span
         });

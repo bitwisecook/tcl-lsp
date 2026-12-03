@@ -29,7 +29,7 @@ mod namespace_analysis {
         let r = Analyser::new().analyse(src, D);
         assert_eq!(r.global_scope.children.len(), 1);
         let ns = &r.global_scope.children[0];
-        assert_eq!(ns.kind, tcl_compiler::analyser::ScopeKind::Namespace);
+        assert_eq!(ns.kind, tcl_model::scope::ScopeKind::Namespace);
         assert_eq!(ns.name, "myns");
         assert!(ns.procs.contains_key("helper"));
     }

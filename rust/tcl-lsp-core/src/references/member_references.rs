@@ -182,9 +182,9 @@ pub(crate) fn method_references_for_declaration(
             class,
             method,
             if is_classmethod {
-                tcl_compiler::analyser::MemberSide::ClassObject
+                tcl_model::class_members::MemberSide::ClassObject
             } else {
-                tcl_compiler::analyser::MemberSide::Instance
+                tcl_model::class_members::MemberSide::Instance
             },
         )
         .unwrap_or_default(),

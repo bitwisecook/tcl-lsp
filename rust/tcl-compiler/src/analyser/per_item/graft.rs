@@ -79,7 +79,7 @@ impl Analyser {
 
         let proc_scope = std::mem::replace(
             &mut frag.proc_scope,
-            super::super::types::Scope::new(super::super::types::ScopeKind::Global, ""),
+            super::super::types::Scope::new(tcl_model::scope::ScopeKind::Global, ""),
         );
         if let Some(ps) =
             super::super::scope::scope_at_mut(&mut self.result.global_scope, &db.scope_path)
@@ -463,7 +463,7 @@ impl Analyser {
     /// describes.  Extracted to keep that function within the line budget.
     fn merge_body_variables(
         &mut self,
-        body_vars: std::collections::HashMap<String, super::super::types::VarDef>,
+        body_vars: std::collections::HashMap<String, tcl_model::scope::VarDef>,
         shell_var_keys: &std::collections::HashSet<String>,
     ) {
         for (k, v) in body_vars {
@@ -568,8 +568,8 @@ fn assert_no_body_object_facts(facts: &crate::object_types::ObjectHandleFacts) {
 /// add the body's reads / warn flag / array indices); a new key is a body local
 /// (insert).
 fn merge_scope_vars(
-    dst: &mut std::collections::HashMap<String, super::super::types::VarDef>,
-    src: std::collections::HashMap<String, super::super::types::VarDef>,
+    dst: &mut std::collections::HashMap<String, tcl_model::scope::VarDef>,
+    src: std::collections::HashMap<String, tcl_model::scope::VarDef>,
 ) {
     for (k, v) in src {
         merge_one_var(dst, k, v);
@@ -580,9 +580,9 @@ fn merge_scope_vars(
 /// definition span (the shell's real param span) and accumulates the body's
 /// references / warn flag / array indices; a new key is inserted.
 pub(super) fn merge_one_var(
-    dst: &mut std::collections::HashMap<String, super::super::types::VarDef>,
+    dst: &mut std::collections::HashMap<String, tcl_model::scope::VarDef>,
     k: String,
-    v: super::super::types::VarDef,
+    v: tcl_model::scope::VarDef,
 ) {
     if let Some(existing) = dst.get_mut(&k) {
         existing.references.extend(v.references);

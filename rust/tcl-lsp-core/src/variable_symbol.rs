@@ -675,7 +675,7 @@ pub(crate) fn namespace_symbol_for_compatibility_key<'a>(
 pub(crate) fn declaration_at_cursor<'a>(
     source: &str,
     analysis: &'a AnalysisResult,
-    variable: &tcl_compiler::analyser::VarDef,
+    variable: &tcl_model::scope::VarDef,
     offset: u32,
 ) -> Option<tcl_compiler::analyser::OriginalVariableSourceDeclaration<'a>> {
     let config = analysis.body_lexer_config?;

@@ -20,7 +20,6 @@
 
 use super::original_constructor_call::OriginalConstructorArityCall;
 use super::original_member_context::OriginalLexicalNextCall;
-use tcl_lexer::Span;
 
 /// One statically recorded `namespace ensemble` subcommand: the command it
 /// dispatches to, plus **how** the ensemble bound the two together.
@@ -72,41 +71,6 @@ pub struct PendingNextArity {
     pub original: std::sync::Arc<OriginalLexicalNextCall>,
     /// Reporting label used only in the eventual diagnostic.
     pub display_name: String,
-}
-
-/// Proc definition record, with binding's receipts.
-pub type ProcDef = tcl_model::procedure::ProcDef<crate::signature_scan::receipts::BindingReceipts>;
-
-/// A lightweight *named definition* introduced by a registry
-/// symbol-definer command (a `tcltest::test NAME …` case, …).
-///
-/// Unlike [`ProcDef`] / [`ClassDef`] these carry no parameter list or member
-/// table — just enough to list the name in the document / workspace outline and
-/// jump to it.  The analyser records one per call to a command whose registry
-/// spec declares a [`tcl_registry::SymbolDef`]; the argument index and category
-/// come from that descriptor, so no command name is hardcoded here.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DefinedSymbol {
-    /// Independently produced original name under positioned Registry advice.
-    /// None belongs only to explicitly logical declaration reporting; this is
-    /// neither a command publication nor an editable computed name.
-    pub original_name_input: Option<crate::signature_scan::scope::SignatureSourceNameInput>,
-    /// Definition name as resolved (constant-propagated from the name
-    /// argument).  For a test this is the test-case label (`foo-1.1`).
-    pub name: String,
-    /// Fully-qualified name with leading ``::`` (the enclosing namespace
-    /// applied), for workspace-symbol container grouping.
-    pub qualified_name: String,
-    /// The outline category, straight from the registry descriptor.
-    pub kind: tcl_registry::DefinedSymbolKind,
-    /// Source span of the name argument's token — the outline selection range.
-    pub name_span: Span,
-    /// Source span covering the whole call (name token through the last
-    /// argument), used as the outline entry's fold range.
-    pub full_span: Span,
-    /// Short description harvested from the descriptor's detail argument when
-    /// it resolves to a constant, else `None`.
-    pub detail: Option<String>,
 }
 
 /// Analysis result from a user-defined ``unknown`` proc.

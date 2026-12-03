@@ -17,6 +17,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use tcl_model::side_effects::{
+    CommandSideEffects, ConnectionSide, EffectRegion, SideEffect, StorageScope, StorageType,
+    target_to_region,
+};
+use tcl_registry::side_effects::SideEffectTarget;
 
 #[test]
 fn http_targets_map_to_http_state_region() {
@@ -118,7 +123,7 @@ fn command_side_effects_pure_constant() {
     let cse = CommandSideEffects::pure();
     assert!(cse.pure);
     assert!(cse.deterministic);
-    assert_eq!(cse.effects, [] as [crate::side_effects::SideEffect; 0]);
+    assert_eq!(cse.effects, [] as [tcl_model::side_effects::SideEffect; 0]);
     assert!(!cse.dynamic_barrier);
     assert!(!cse.reads_any());
     assert!(!cse.writes_any());

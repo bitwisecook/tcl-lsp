@@ -22,11 +22,10 @@
 use super::{
     state::Analyser,
     types::{
-        ClassDef, MemberSide, MethodDef, OriginalSourceClassRelation,
-        OriginalSourceClassRelationEffect, OriginalSourceClassRelationKind,
-        OriginalSourceMemberDeclaration, OriginalSourceMemberEffect,
-        OriginalSourceMemberEffectKind, OriginalSourceMethodMetadata,
-        OriginalSourcePropertyMetadata, OriginalSourceSpecialMemberMetadata, PropertyDef,
+        ClassDef, MethodDef, OriginalSourceClassRelation, OriginalSourceClassRelationEffect,
+        OriginalSourceClassRelationKind, OriginalSourceMemberDeclaration,
+        OriginalSourceMemberEffect, OriginalSourceMemberEffectKind, OriginalSourceMethodMetadata,
+        OriginalSourcePropertyMetadata, OriginalSourceSpecialMemberMetadata,
     },
 };
 use crate::ir::CommandTokens;
@@ -38,6 +37,8 @@ use crate::signature_scan::scope::{
 };
 use std::sync::Arc;
 use tcl_lexer::{NativeWord, SourceImage, SourceMap, Token};
+use tcl_model::class_members::{MemberSide, PropertyDef};
+use tcl_model::receipts::ClassLedger as _;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::namespace::SignatureNamespaceScope;
 use tcl_names::origin::SourceOriginId;

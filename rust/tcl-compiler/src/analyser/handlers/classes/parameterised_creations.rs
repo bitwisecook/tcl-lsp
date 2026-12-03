@@ -19,10 +19,11 @@
 //! Classes a procedure creates under a name computed from its parameters, named by the literal load-time calls that reach it.
 
 use super::super::super::state::Analyser;
-use super::super::super::types::{ClassDef, MetaclassProvenance};
+use super::super::super::types::ClassDef;
 use super::{ControlArm, MAX_UNKNOWN_BODY_DEPTH};
 use crate::signature_scan::params::bind_proc_formals;
 use tcl_lexer::{Span, TokenType};
+use tcl_model::class_def::MetaclassProvenance;
 use tcl_model::procedure::ParamDef;
 
 /// One creation call inside a proc body whose name word reads a parameter —
@@ -116,7 +117,7 @@ pub(in super::super) fn join_parameterised_class_observations(
     if joined.factory.is_none() {
         joined.factory.clone_from(&other.factory);
     }
-    if joined.class_command_fallback == super::super::super::types::ClassCommandFallback::None {
+    if joined.class_command_fallback == tcl_model::class_def::ClassCommandFallback::None {
         joined.class_command_fallback = other.class_command_fallback;
     }
     joined.inheritance_unknown |= other.inheritance_unknown;

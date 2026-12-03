@@ -43,7 +43,7 @@ mod list_quoted_script_arguments {
 
     fn scope_named(
         scope: &tcl_compiler::analyser::Scope,
-        kind: tcl_compiler::analyser::ScopeKind,
+        kind: tcl_model::scope::ScopeKind,
     ) -> Option<&tcl_compiler::analyser::Scope> {
         if scope.kind == kind {
             return Some(scope);
@@ -89,7 +89,7 @@ mod list_quoted_script_arguments {
             "the $file read at {read_off} must attach to the proc param; refs {:?}",
             file_var.references
         );
-        let up = scope_named(&r.global_scope, tcl_compiler::analyser::ScopeKind::Uplevel)
+        let up = scope_named(&r.global_scope, tcl_model::scope::ScopeKind::Uplevel)
             .expect("uplevel scope opens");
         assert!(
             up.body_span.is_none(),
@@ -140,7 +140,7 @@ mod list_quoted_script_arguments {
         // `[list $cb inner 1]` names no statically known command, and
         // `[$build …]` is not a list build at all — both keep today's
         // behaviour rather than guessing.
-        use tcl_compiler::analyser::ScopeKind;
+        use tcl_model::scope::ScopeKind;
         crate::install_surfaces();
         for src in [
             "proc f {} {\n    uplevel 1 [list $cb inner 1]\n}\n",
@@ -179,7 +179,7 @@ namespace eval :: [list source [file join $::tk_library $file.tcl]]\n\
         let ns = proc_scope
             .children
             .iter()
-            .find(|c| c.kind == tcl_compiler::analyser::ScopeKind::Namespace)
+            .find(|c| c.kind == tcl_model::scope::ScopeKind::Namespace)
             .expect("the `namespace eval ::` scope exists");
         assert!(
             ns.body_span.is_none(),

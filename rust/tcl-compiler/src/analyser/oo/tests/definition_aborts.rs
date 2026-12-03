@@ -55,7 +55,7 @@ fn original_class_abort_refuses_missing_retained_input() {
     assert!(!has_w315(&analyser.result));
     assert_eq!(
         class.definition_aborts,
-        [] as [crate::analyser::types::DefinitionAbort; 0]
+        [] as [tcl_model::class_members::DefinitionAbort; 0]
     );
     assert_eq!(class.retracted_members.len(), 1);
 }

@@ -252,7 +252,7 @@ impl Analyser {
             // *epoch*, so a deleted-and-recreated interpreter is a fresh
             // domain that never merges with its predecessor's definitions.
             let mut child = super::super::types::Scope::new(
-                super::super::types::ScopeKind::Namespace,
+                tcl_model::scope::ScopeKind::Namespace,
                 domain.clone(),
             );
             child.body_span = Some(body_tok.span);

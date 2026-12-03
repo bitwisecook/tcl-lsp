@@ -34,11 +34,14 @@ use tcl_lexer::{Token, TokenType};
 use super::ctx::{FactoryCandidate, ProcBodyInfo, ScanCtx};
 use super::params::parse_param_list;
 use super::types::{
-    SignatureAutoPathEntry, SignatureClass, SignatureNamespaceForget, SignatureNamespaceImport,
-    SignatureNamespaceImportSource, SignaturePackageRequire, SignatureProc, SignatureScanResult,
+    SignatureAutoPathEntry, SignatureClass, SignaturePackageRequire, SignatureProc,
+    SignatureScanResult,
 };
 #[cfg(test)]
 use super::types::{SignatureCommandAlias, SignatureCommandAliasTarget, SignatureSource};
+use tcl_model::declaration_records::{
+    SignatureNamespaceForget, SignatureNamespaceImport, SignatureNamespaceImportSource,
+};
 
 /// Fully qualify `name` within `ns_prefix` following Tcl scoping.
 ///
@@ -373,7 +376,7 @@ pub(super) fn handle_namespace_eval(
 ///
 /// The scanner-side twin of `Analyser::handle_namespace_forget_command`; see
 /// that function and
-/// [`crate::signature_scan::types::SignatureNamespaceForget`] for the
+/// [`tcl_model::declaration_records::SignatureNamespaceForget`] for the
 /// semantics. Dynamic patterns are skipped (revoking an alias
 /// on a guess would silently drop real references).
 pub(super) fn handle_namespace_forget_in_context(
@@ -1116,7 +1119,7 @@ mod tests {
         handle_namespace_import(&texts, &argv, "", None, &mut result);
         assert_eq!(
             result.namespace_imports,
-            [] as [crate::signature_scan::types::SignatureNamespaceImport; 0]
+            [] as [tcl_model::declaration_records::SignatureNamespaceImport; 0]
         );
     }
 
@@ -1408,7 +1411,7 @@ mod tests {
         maybe_handle_import_wrapper("foo::import", &texts, &argv, "", &mut result);
         assert_eq!(
             result.namespace_imports,
-            [] as [crate::signature_scan::types::SignatureNamespaceImport; 0]
+            [] as [tcl_model::declaration_records::SignatureNamespaceImport; 0]
         );
     }
 
@@ -1420,7 +1423,7 @@ mod tests {
         maybe_handle_import_wrapper("foo::import", &texts, &argv, "", &mut result);
         assert_eq!(
             result.namespace_imports,
-            [] as [crate::signature_scan::types::SignatureNamespaceImport; 0]
+            [] as [tcl_model::declaration_records::SignatureNamespaceImport; 0]
         );
     }
 

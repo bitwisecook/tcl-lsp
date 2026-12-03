@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use crate::analyser::types::ScopeKind;
+use tcl_model::scope::ScopeKind;
 
 mod analysis_entries;
 

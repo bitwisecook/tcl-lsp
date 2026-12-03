@@ -41,9 +41,6 @@
 //! - [`types`] — Tcl intrep type lattice:
 //!   [`TclType`](types::TclType), [`TypeLattice`](types::TypeLattice),
 //!   [`type_join`](types::type_join).
-//! - [`analyses`] — analysis result types:
-//!   [`LatticeValue`](analyses::LatticeValue),
-//!   plus diagnostic types.
 //! - [`ir_helpers`] — recursive IR/expression helpers:
 //!   [`defs_from_ir_script`](ir_helpers::defs_from_ir_script),
 //!   [`defs_from_expr`](ir_helpers::defs_from_expr) for extracting
@@ -81,7 +78,6 @@ macro_rules! eprintln {
 pub mod alias;
 pub mod allocated_instance;
 pub mod analyser;
-pub mod analyses;
 pub mod analysis_control;
 pub mod auto_path_eval;
 pub mod backend_registry;

@@ -24,8 +24,9 @@ use super::{
     nest_by_containment, span_to_range,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
-use tcl_compiler::analyser::{AnalysisResult, ScopeKind};
+use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, SourceImage};
+use tcl_model::scope::ScopeKind;
 use tcl_names::namespace::SignatureNamespaceScope;
 use tcl_syntax::naming::{NamePolicyProtocol, NativeNameProtocol};
 
@@ -411,8 +412,8 @@ fn extend_class_source_members(
 ) {
     let (source, image, config, index) = position;
     for side in [
-        tcl_compiler::analyser::types::MemberSide::ClassObject,
-        tcl_compiler::analyser::types::MemberSide::Instance,
+        tcl_model::class_members::MemberSide::ClassObject,
+        tcl_model::class_members::MemberSide::Instance,
     ] {
         let Some(methods) = metadata.original_members.methods(side) else {
             continue;
@@ -441,7 +442,7 @@ fn extend_class_source_members(
                 );
             let selection = span_to_range(source, index, name_span);
             let parameters = format_param_list(&method.params);
-            let detail = if side == tcl_compiler::analyser::types::MemberSide::ClassObject {
+            let detail = if side == tcl_model::class_members::MemberSide::ClassObject {
                 format!("classmethod {parameters}")
             } else {
                 parameters

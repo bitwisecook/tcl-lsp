@@ -50,7 +50,7 @@
 //! # The model
 //!
 //! `namespace export` records are an ordered, append-only event log —
-//! [`tcl_compiler::signature_scan::types::SignatureNamespaceExport`], one
+//! [`tcl_model::declaration_records::SignatureNamespaceExport`], one
 //! entry per pattern word plus a `clears` tombstone per `-clear`. The
 //! question this module answers is *"was NAME exported by this namespace at
 //! the point import I ran?"*, which is the export half of the same

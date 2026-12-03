@@ -18,9 +18,10 @@
 
 //! Readonly Logical member declarations from the actual completed class walk.
 
-use super::{AnalysisResult, ClassDef, MemberSide, MethodDef};
+use super::{AnalysisResult, ClassDef, MethodDef};
 use std::sync::Arc;
 use tcl_lexer::SourceImage;
+use tcl_model::class_members::MemberSide;
 use tcl_model::input::ResolvedAnalysisInput;
 
 /// A completed Logical class declaration, independent of Native name recipes.

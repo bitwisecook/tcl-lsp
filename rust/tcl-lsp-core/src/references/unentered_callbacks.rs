@@ -34,7 +34,7 @@ pub(crate) fn unentered_callback_reference_spans(
     target: &crate::method_symbol::OriginalMethodCandidate,
 ) -> Vec<tcl_lexer::Span> {
     use tcl_compiler::analyser::class_hierarchy::original_metadata::original_instance_metadata_order_for_inventory;
-    use tcl_compiler::analyser::types::MemberSide;
+    use tcl_model::class_members::MemberSide;
     use tcl_registry::definer::DefinitionMemberNamePurpose;
 
     let Some(class) = target.declaring_class_in(source, analysis) else {

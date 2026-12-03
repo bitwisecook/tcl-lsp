@@ -282,7 +282,7 @@ fn original_variable_declaration_join_refuses_changed_definitions_and_unowned_sc
     );
     let mut moved = analysis.clone();
     let (_, variable) = moved.global_scope.variables.drain().next().unwrap();
-    let mut foreign_scope = Scope::new(tcl_compiler::analyser::ScopeKind::Namespace, "REPORT_ONLY");
+    let mut foreign_scope = Scope::new(tcl_model::scope::ScopeKind::Namespace, "REPORT_ONLY");
     foreign_scope
         .variables
         .insert("REPORT_ONLY".to_owned(), variable);
@@ -326,7 +326,7 @@ fn original_variable_declaration_join_keeps_source_identity_after_reporting_scop
         .clone();
     let original = std::mem::replace(
         &mut analysis.global_scope,
-        Scope::new(tcl_compiler::analyser::ScopeKind::Namespace, "REPORT_ONLY"),
+        Scope::new(tcl_model::scope::ScopeKind::Namespace, "REPORT_ONLY"),
     );
     analysis.global_scope.children.push(original);
     let variable = analysis.global_scope.children[0]

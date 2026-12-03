@@ -305,7 +305,7 @@ impl Analyser {
     /// both `scope.procs` (keyed by simple name) and
     /// `result.all_procs` (keyed by qualified name).  When the
     /// body is a braced literal, opens a fresh
-    /// [`super::super::types::ScopeKind::Proc`] child scope, defines each parameter
+    /// [`tcl_model::scope::ScopeKind::Proc`] child scope, defines each parameter
     /// in it, and re-segments the body via
     /// [`tcl_source::segment::segment_commands_with_offset`] —
     /// every body command is dispatched through
@@ -1018,7 +1018,7 @@ impl Analyser {
         let parent = scope_at_mut(&mut self.result.global_scope, path)
             .expect("scope_path resolved when registering proc must still resolve");
         let mut child =
-            super::super::types::Scope::new(super::super::types::ScopeKind::Proc, name.to_owned());
+            super::super::types::Scope::new(tcl_model::scope::ScopeKind::Proc, name.to_owned());
         child.body_span = Some(span);
         child
             .original_interpreter_source_domain

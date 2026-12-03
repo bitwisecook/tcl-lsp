@@ -26,11 +26,38 @@ use std::hash::Hash;
 use crate::procedure::{ParamDef, SourceFormalCountProjection};
 
 /// The receipt types binding issues for the records in this crate.
-pub trait Receipts: 'static {
+///
+/// The marker itself is a plain value type, so the records' derived
+/// `Clone`, `Debug` and equality hold for every implementation.
+pub trait Receipts: 'static + Clone + Debug + PartialEq + Eq {
     /// An authored source publication with its naming coordinates.
     type Command: SourceCommandReceipt + Clone + Debug + PartialEq + Eq + Hash;
     /// A declaration's formal count contract.
     type FormalCount: FormalCountReceipt + Clone + Debug + PartialEq + Eq;
+    /// An original command lookup with its caller geometry.
+    type Lookup: Clone + Debug + PartialEq + Eq;
+    /// An independently produced original name with its naming units.
+    type NameInput: Clone + Debug + PartialEq + Eq + Hash;
+}
+
+/// The original-source ledgers a [`ClassDef`](crate::class_def::ClassDef)
+/// carries. The record reads them only to merge two records of one class.
+pub trait ClassReceipts: Receipts {
+    /// Counted member declarations and their ordered effects.
+    type MemberLedger: ClassLedger;
+    /// Nameless lifecycle declarations.
+    type SpecialMemberLedger: ClassLedger;
+    /// Property source names, kinds and accessor bodies.
+    type PropertyLedger: ClassLedger;
+    /// Relation operands and receiver effects.
+    type RelationLedger: ClassLedger;
+}
+
+/// One original-source ledger of a class record.
+pub trait ClassLedger: Default + Clone + Debug + PartialEq + Eq {
+    /// Take `other`'s declarations; `other_ran_second` says whose words ran
+    /// later, so whose declarations replace on a conflict.
+    fn absorb(&mut self, other: &Self, other_ran_second: bool);
 }
 
 /// What a record reads from an authored publication receipt.

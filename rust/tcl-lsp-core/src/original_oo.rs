@@ -19,11 +19,12 @@
 //! Original OO declaration assistance, separate from temporal dispatch.
 
 use std::ops::ControlFlow;
-use tcl_compiler::analyser::types::{MemberSide, OriginalSourceMethodMetadata};
+use tcl_compiler::analyser::types::OriginalSourceMethodMetadata;
 use tcl_compiler::analyser::{AnalysisResult, ClassDef};
 use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_compiler::signature_scan::types::SignatureCommandInvocation;
 use tcl_lexer::{SourceImage, Span};
+use tcl_model::class_members::MemberSide;
 
 pub(crate) fn counted_class_for_invocation<'a>(
     source: &str,

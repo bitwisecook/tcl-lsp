@@ -212,23 +212,23 @@ pub fn lens_qname_exists(analysis: &AnalysisResult, qname: &str) -> bool {
     analysis.all_classes.iter().any(|(class_q, class_def)| {
         class_def.methods.iter().any(|(name, member)| {
             !member.name_span.is_empty()
-                && tcl_compiler::analyser::class_member_key(class_q, name, false) == qname
+                && tcl_model::class_members::class_member_key(class_q, name, false) == qname
         }) || class_def.class_methods.iter().any(|(name, member)| {
             !member.name_span.is_empty()
-                && tcl_compiler::analyser::class_member_key(class_q, name, true) == qname
+                && tcl_model::class_members::class_member_key(class_q, name, true) == qname
         }) || class_def.properties.iter().any(|(name, member)| {
             !member.name_span.is_empty()
-                && tcl_compiler::analyser::class_property_key(class_q, name) == qname
+                && tcl_model::class_members::class_property_key(class_q, name) == qname
         }) || (class_def
             .constructors
             .last()
             .is_some_and(|member| !member.name_span.is_empty())
-            && tcl_compiler::analyser::class_constructor_key(class_q) == qname)
+            && tcl_model::class_members::class_constructor_key(class_q) == qname)
             || (class_def
                 .destructor
                 .as_ref()
                 .is_some_and(|member| !member.name_span.is_empty())
-                && tcl_compiler::analyser::class_destructor_key(class_q) == qname)
+                && tcl_model::class_members::class_destructor_key(class_q) == qname)
     })
 }
 

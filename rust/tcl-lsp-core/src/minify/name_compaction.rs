@@ -22,8 +22,9 @@ use super::symbol_map::SymbolMap;
 use super::{MinifyEnv, SourceEdit, apply_edits, lexical_metadata, original};
 use rustc_hash::FxHashSet;
 use std::collections::BTreeMap;
-use tcl_compiler::analyser::{AnalysisResult, Scope, ScopeKind};
+use tcl_compiler::analyser::{AnalysisResult, Scope};
 use tcl_lexer::{LexerConfig, Span};
+use tcl_model::scope::ScopeKind;
 use tcl_registry::{ArgRole, Traits};
 use tcl_syntax::naming::AuthoredCompactNameSequence;
 

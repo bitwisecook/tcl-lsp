@@ -19,10 +19,10 @@
 //! `define_var`, the alias link targets of a local and the W215 unreachable-name warning.
 
 use super::super::state::Analyser;
-use super::super::types::{ScopeKind, VarDef};
 use super::{scope_at, scope_at_mut};
 use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, Token, TokenType};
+use tcl_model::scope::{ScopeKind, VarDef};
 
 pub(in super::super) struct VariableLinkTarget {
     pub(in super::super) target: String,

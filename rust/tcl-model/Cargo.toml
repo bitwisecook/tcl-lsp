@@ -14,6 +14,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+bitflags = "2"
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }

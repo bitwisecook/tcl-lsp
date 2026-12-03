@@ -233,7 +233,7 @@ impl Analyser {
     /// ``package prefer`` with no argument is a query, and ``package
     /// prefer stable`` never changes anything: it is a no-op from the
     /// default and silently ineffective once ``latest`` has been set
-    /// (see [`crate::signature_scan::types::SignaturePackagePrefer`]
+    /// (see [`tcl_model::declaration_records::SignaturePackagePrefer`]
     /// for the transcript), so neither is recorded and the state is
     /// the monotone "has a raise already run".
     ///
@@ -252,7 +252,7 @@ impl Analyser {
             return;
         }
         self.result.package_prefer_latest.push(
-            crate::signature_scan::types::SignaturePackagePrefer {
+            tcl_model::declaration_records::SignaturePackagePrefer {
                 range: cmd_tok.span,
                 conditional: self.conditional_depth > 0,
             },

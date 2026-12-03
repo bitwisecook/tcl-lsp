@@ -25,7 +25,7 @@ pub(super) fn shift(s: tcl_lexer::Span, d: u32) -> tcl_lexer::Span {
     tcl_lexer::Span::new(s.start() + d, s.end() + d)
 }
 
-fn rebase_vardef(v: &mut super::super::types::VarDef, d: u32) {
+fn rebase_vardef(v: &mut tcl_model::scope::VarDef, d: u32) {
     v.definition_span = shift(v.definition_span, d);
     // The cell-naming word is a span into the same body and rebases with the
     // rest; leaving it body-relative would point a rename at the wrong bytes
@@ -305,7 +305,7 @@ fn fix_class_names(c: &mut super::super::types::ClassDef, fix: &impl Fn(&mut Str
     }
 }
 
-fn fix_var_names(v: &mut super::super::types::VarDef, fix: &impl Fn(&mut String)) {
+fn fix_var_names(v: &mut tcl_model::scope::VarDef, fix: &impl Fn(&mut String)) {
     fix(&mut v.name);
     if let Some(lt) = &mut v.link_target {
         fix(lt);

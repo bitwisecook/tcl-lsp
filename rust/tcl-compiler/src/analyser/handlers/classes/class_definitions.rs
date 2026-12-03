@@ -19,10 +19,11 @@
 //! Class creation calls and `oo::define`: the class each records and the walk of its definition body.
 
 use super::super::super::state::Analyser;
-use super::super::super::types::{ClassDef, MetaclassProvenance};
+use super::super::super::types::ClassDef;
 use super::super::qualify;
 use super::{InjectedMember, ManufacturerLayout, ResolvedClassCreation};
 use tcl_lexer::Token;
+use tcl_model::class_def::MetaclassProvenance;
 
 // Immutable original source-body query shared by the actual handler and
 // direct source-capability controls. This supplies no handler/body entry.
@@ -282,7 +283,7 @@ impl Analyser {
             .is_some_and(|factory| factory.unknown_binds_instance)
         {
             class.class_command_fallback =
-                super::super::super::types::ClassCommandFallback::ConstructsNamedInstance;
+                tcl_model::class_def::ClassCommandFallback::ConstructsNamedInstance;
         }
         // Register globally and in the current scope, the same as
         // the proc registration path: ``result.all_classes`` is keyed

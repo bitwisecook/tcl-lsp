@@ -23,8 +23,8 @@ use super::call_facts::is_plain_local_name;
 use super::return_summaries::{SeedlessAnswer, summarise_returns};
 use super::{LocalFacts, ProcArgTrait, ProcScan, ProcSummary, SummaryBodyInputs, arity_from_names};
 use crate::ir::ProcedureId;
-use crate::side_effects::EffectRegion;
 use std::collections::{HashMap, HashSet};
+use tcl_model::side_effects::EffectRegion;
 use tcl_registry::value_transfer::ExactValue;
 
 /// Conditional source summaries retain genuine declaration IDs independently

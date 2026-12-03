@@ -19,7 +19,7 @@
 //!
 //! The output structures the dataflow analyses produce for diagnostics,
 //! codegen and the optimiser. The value lattice they compute over is
-//! `tcl_values::lattice`; the algorithms live in their own modules (`sccp`,
+//! `tcl_values::lattice`; the algorithms live with the analysis (`sccp`,
 //! `type_infer`, `taint`, …).
 
 /// A branch whose condition was determined by SCCP.

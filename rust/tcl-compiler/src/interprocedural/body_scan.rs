@@ -35,8 +35,8 @@ use super::return_summaries::{classify_return, script_always_returns, walk_colle
 use super::substitution_calls::{scan_expr_for_calls, scan_value_substitutions};
 use super::{LocalFacts, MAX_INTERPROCEDURAL_WALK_DEPTH, ProcScan, ReturnKind, ScanCtx};
 use crate::ir::ProcedureId;
-use crate::side_effects::EffectRegion;
 use std::collections::HashSet;
+use tcl_model::side_effects::EffectRegion;
 
 pub(super) fn scan_proc(scan: ProcScan<'_>) -> LocalFacts {
     let parameter_body = original_parameter_observation_owner(scan);

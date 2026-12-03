@@ -19,8 +19,9 @@
 //! The namespace an unqualified command resolves in at a source offset, the implicit `namespace path` and the `TclOO` frame predicates.
 
 use super::super::state::Analyser;
-use super::super::types::{Scope, ScopeKind};
+use super::super::types::Scope;
 use tcl_lexer::Span;
+use tcl_model::scope::ScopeKind;
 
 /// Advance a command-resolution namespace accumulator across one child
 /// scope, per Tcl's command-resolution rule for the scope kinds this

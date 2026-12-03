@@ -18,9 +18,10 @@
 
 //! Constructor signature advice from a genuine original class factory call.
 
-use super::{AnalysisResult, MemberSide};
+use super::AnalysisResult;
 use crate::command_binding::{OriginalSourceConstructorCall, OriginalSourceConstructorShape};
 use tcl_lexer::{SourceImage, Span};
+use tcl_model::class_members::MemberSide;
 
 /// Complete source factory/call join with an independently retained source-order
 /// obligation. This supplies no class allocation, entered constructor or result.

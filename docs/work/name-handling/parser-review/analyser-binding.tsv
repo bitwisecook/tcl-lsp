@@ -202,8 +202,8 @@ rust/tcl-compiler/src/analyser/syntax_checks.rs::is_suspicious_str	delimiter and
 rust/tcl-compiler/src/analyser/syntax_checks.rs::is_unterminated_cmd	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/analyser/syntax_checks.rs::stray_brace_fix	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/analyser/syntax_checks.rs::stray_closer_diagnostics	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/analyser/types/class_def.rs::SourceNameAmbiguity::is_observed	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/analyser/types/class_members.rs::MethodDef::is_declared_by_keyword	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-model/src/class_def.rs::SourceNameAmbiguity::is_observed	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-model/src/class_members.rs::MethodDef::is_declared_by_keyword	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/analyser/types/definition_queries.rs::AnalysisResult::class_for_definition	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/analyser/types/definition_queries.rs::AnalysisResult::definition_tokens	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/analyser/types/definition_queries.rs::AnalysisResult::proc_for_definition	delimiter and control flow	review structural reader	awaiting site review	—	—

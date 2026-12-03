@@ -44,7 +44,9 @@ use tcl_lexer::{Span, Token, TokenType};
 
 use super::state::Analyser;
 #[cfg(test)]
-use super::types::{ClassDef, MetaclassProvenance, ProcDef};
+use super::types::{ClassDef, ProcDef};
+#[cfg(test)]
+use tcl_model::class_def::MetaclassProvenance;
 #[cfg(test)]
 use tcl_model::class_factories::{ClassFactory, FactoryMember, FactoryWord};
 

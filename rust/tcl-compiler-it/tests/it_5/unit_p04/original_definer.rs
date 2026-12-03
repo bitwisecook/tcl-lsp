@@ -190,7 +190,7 @@ fn original_class_member_metadata_refuses_known_source_command_barriers() {
 fn original_oo_configuration_updates_the_canonical_member_ledger() {
     // naming.source.original-class-constructor-call
     // docs/design/analysis/name-resolution-proofs/source-original-class-constructor-call.md
-    use tcl_compiler::analyser::types::MemberSide;
+    use tcl_model::class_members::MemberSide;
     crate::install_surfaces();
     let source =
         "oo::class create C {}; oo::define C method first {} {}; oo::define C method second {} {}";

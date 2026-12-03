@@ -148,7 +148,7 @@ impl OriginalSourceClassRelationProvider {
             return false;
         };
         !class.source_name_ambiguous.is_observed()
-            && class.metaclass_provenance == crate::analyser::MetaclassProvenance::Observed
+            && class.metaclass_provenance == tcl_model::class_def::MetaclassProvenance::Observed
             && receiver.factory().site() == self.parent.site()
             && receiver
                 .name_input()

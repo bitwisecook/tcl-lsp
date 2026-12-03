@@ -19,9 +19,9 @@
 //! Variable reads: the `$` and name-role reads of one command and of the substitutions and expressions inside it.
 
 use super::super::state::Analyser;
-use super::super::types::ScopeKind;
 use super::{ancestor_paths, scope_at, scope_at_mut};
 use tcl_lexer::{Span, Token};
+use tcl_model::scope::ScopeKind;
 
 impl Analyser {
     /// Walk every `Var` token in a segmented command and call

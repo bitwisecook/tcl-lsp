@@ -19,14 +19,14 @@
 //! Readonly lexical member identity, separately from entered receiver frames.
 
 use super::{
-    AnalysisResult, ClassDef, MemberSide, OriginalSourceMethodMetadata,
-    OriginalSourceSpecialMemberMetadata,
+    AnalysisResult, ClassDef, OriginalSourceMethodMetadata, OriginalSourceSpecialMemberMetadata,
 };
 use crate::signature_scan::original_name::SourceDeclarationMetadata;
 use crate::signature_scan::scope::{
     SignatureSourceCommand, SignatureSourceLookup, SourceCommandPublication,
 };
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Token};
+use tcl_model::class_members::MemberSide;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::word::SignatureSourceNameKey;

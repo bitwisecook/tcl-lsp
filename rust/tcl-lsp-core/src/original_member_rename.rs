@@ -24,13 +24,12 @@
 
 use std::collections::HashSet;
 
-use tcl_compiler::analyser::types::{
-    MemberSide, OriginalSourceMemberEffectKind, OriginalSourceMethodMetadata,
-};
+use tcl_compiler::analyser::types::{OriginalSourceMemberEffectKind, OriginalSourceMethodMetadata};
 use tcl_compiler::command_binding::OriginalClassInstanceMethodRoster;
 use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
 use tcl_core_types::NameBytes;
 use tcl_lexer::{SourceImage, Span};
+use tcl_model::class_members::MemberSide;
 
 use crate::original_declaration::{
     OriginalDeclarationDocument, OriginalDeclarationIdentity, OriginalDeclarationRole,

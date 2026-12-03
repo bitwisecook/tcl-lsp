@@ -95,7 +95,7 @@ use tcl_compiler::interprocedural::{
     build_interprocedural_analysis, build_proc_index_from_summaries, collect_call_by_name_reads,
 };
 use tcl_compiler::ir::{Module, Statement};
-use tcl_compiler::side_effects::EffectRegion;
+use tcl_model::side_effects::EffectRegion;
 use tcl_registry::CommandRegistry;
 
 // Shared harness

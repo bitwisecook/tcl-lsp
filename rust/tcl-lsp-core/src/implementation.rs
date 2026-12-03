@@ -172,7 +172,7 @@ pub fn logical_implementation_advice(
         .original_name_word()
         .and_then(tcl_syntax::word_rules::original_static_word_unicode_value)?;
     let (mut descendants, incomplete) = if member.side()
-        == tcl_compiler::analyser::MemberSide::Instance
+        == tcl_model::class_members::MemberSide::Instance
     {
         let classes: crate::type_hierarchy::LogicalImplementationClasses<'_> =
             crate::type_hierarchy::logical_implementation_classes(source, analysis, root, true)?;
@@ -185,8 +185,8 @@ pub fn logical_implementation_advice(
     for class in descendants {
         let owner = analysis.logical_source_class_declaration(class)?;
         let methods = match member.side() {
-            tcl_compiler::analyser::MemberSide::Instance => &class.methods,
-            tcl_compiler::analyser::MemberSide::ClassObject => &class.class_methods,
+            tcl_model::class_members::MemberSide::Instance => &class.methods,
+            tcl_model::class_members::MemberSide::ClassObject => &class.class_methods,
         };
         for method in methods.values() {
             let candidate = owner.member(member.side(), method)?;
@@ -319,18 +319,17 @@ pub fn method_implementations_in_inventory(
     };
     let mut targets = Vec::new();
     for (root, class) in records.iter().enumerate() {
-        let order =
-            if method.method().side() == tcl_compiler::analyser::types::MemberSide::ClassObject {
-                if root != *declaring_class {
-                    continue;
-                }
-                vec![root]
-            } else {
-                let Some(order) = tcl_compiler::analyser::class_hierarchy::original_metadata::
+        let order = if method.method().side() == tcl_model::class_members::MemberSide::ClassObject {
+            if root != *declaring_class {
+                continue;
+            }
+            vec![root]
+        } else {
+            let Some(order) = tcl_compiler::analyser::class_hierarchy::original_metadata::
                 original_instance_metadata_order_for_inventory(records, root, occupied)
             else { continue; };
-                order
-            };
+            order
+        };
         if !order.contains(declaring_class) {
             continue;
         }

@@ -18,8 +18,9 @@
 
 //! Nameless lifecycle source declarations, separate from named method routes.
 
-use super::{MemberSide, MethodDef};
+use super::MethodDef;
 use tcl_lexer::NativeWord;
+use tcl_model::class_members::MemberSide;
 use tcl_names::command::CommandAllocationSite;
 use tcl_registry::definer::DefinitionSpecialMemberKind;
 
@@ -118,7 +119,14 @@ impl OriginalSourceSpecialMemberLedger {
     pub(crate) fn declare(&mut self, declaration: OriginalSourceSpecialMemberMetadata) {
         self.declarations.push(declaration);
     }
-    pub(crate) fn absorb(&mut self, other: &Self, other_ran_second: bool) {
+    /// Every canonical declaration, including a later replacement/removal.
+    pub fn declarations(&self) -> impl Iterator<Item = &OriginalSourceSpecialMemberMetadata> {
+        self.declarations.iter()
+    }
+}
+
+impl tcl_model::receipts::ClassLedger for OriginalSourceSpecialMemberLedger {
+    fn absorb(&mut self, other: &Self, other_ran_second: bool) {
         let mut declarations = if other_ran_second {
             std::mem::take(&mut self.declarations)
         } else {
@@ -135,9 +143,5 @@ impl OriginalSourceSpecialMemberLedger {
             }
         }
         self.declarations = declarations;
-    }
-    /// Every canonical declaration, including a later replacement/removal.
-    pub fn declarations(&self) -> impl Iterator<Item = &OriginalSourceSpecialMemberMetadata> {
-        self.declarations.iter()
     }
 }

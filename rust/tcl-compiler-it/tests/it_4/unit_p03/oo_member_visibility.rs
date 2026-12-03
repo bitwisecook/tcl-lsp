@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::*;
+use tcl_model::class_members::MemberSide;
 
 /// The `W315` messages an analysis produced, in emission order — the
 /// "this class definition cannot run" reports.

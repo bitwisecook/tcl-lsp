@@ -66,7 +66,8 @@ fn probe_refs(r: &tcl_compiler::analyser::types::AnalysisResult) -> Vec<(String,
 
 #[test]
 fn handle_namespace_ensemble_command_option_recorded() {
-    use tcl_compiler::analyser::types::{Scope, ScopeKind};
+    use tcl_compiler::analyser::types::Scope;
+    use tcl_model::scope::ScopeKind;
     crate::install_surfaces();
     let mut a = Analyser::new();
     // `-command` recognition is registry-driven (`ENSEMBLE_CREATE_OPTIONS`).
@@ -94,7 +95,8 @@ fn handle_namespace_ensemble_command_option_recorded() {
 
 #[test]
 fn handle_namespace_ensemble_command_option_qualifies_relative_name() {
-    use tcl_compiler::analyser::types::{Scope, ScopeKind};
+    use tcl_compiler::analyser::types::Scope;
+    use tcl_model::scope::ScopeKind;
     crate::install_surfaces();
     let mut a = Analyser::new();
     // `-command` recognition is registry-driven (`ENSEMBLE_CREATE_OPTIONS`).
@@ -659,7 +661,8 @@ fn handle_namespace_ensemble_other_options_value_word_is_not_mistaken_for_comman
     // by each option's declared value arity instead correctly skips
     // `-map`'s whole value before ever looking for `-command` again,
     // so only the genuine `-command ::real::target` is recorded.
-    use tcl_compiler::analyser::types::{Scope, ScopeKind};
+    use tcl_compiler::analyser::types::Scope;
+    use tcl_model::scope::ScopeKind;
     crate::install_surfaces();
     let mut a = Analyser::new();
     a.registry = Some(std::sync::Arc::clone(

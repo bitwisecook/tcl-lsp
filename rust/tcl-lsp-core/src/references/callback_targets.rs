@@ -162,7 +162,7 @@ fn authored_callback_body_owner<'a>(
     method: &tcl_compiler::analyser::types::OriginalSourceMethodMetadata,
     issuer: &tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberScriptBody,
 ) -> Option<&'a tcl_compiler::analyser::types::OriginalSourceMethodMetadata> {
-    use tcl_compiler::analyser::types::MemberSide;
+    use tcl_model::class_members::MemberSide;
     use tcl_registry::definer::{
         CallableRole, DefinitionMemberNamePurpose, MemberEffect, MemberReceiver,
     };
@@ -208,9 +208,9 @@ pub(crate) fn list_built_self_method_target_at_cursor(
     }
     let selected = crate::receiver_identity::method_at_cursor(analysis, source, cursor_offset)?;
     let side = if selected.receiver == tcl_compiler::command_binding::SourceMethodReceiver::Class {
-        tcl_compiler::analyser::types::MemberSide::ClassObject
+        tcl_model::class_members::MemberSide::ClassObject
     } else {
-        tcl_compiler::analyser::types::MemberSide::Instance
+        tcl_model::class_members::MemberSide::Instance
     };
     let (current, member) =
         analysis

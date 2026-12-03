@@ -17,7 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_compiler::analyser::{AnalysisResult, ClassDef, MetaclassProvenance};
+use tcl_compiler::analyser::{AnalysisResult, ClassDef};
+use tcl_model::class_def::MetaclassProvenance;
 
 mod computed_names;
 mod cross_file;

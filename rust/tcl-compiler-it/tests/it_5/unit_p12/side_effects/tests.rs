@@ -18,8 +18,12 @@
 use tcl_compiler::side_effects::*;
 use tcl_dialect::model::Family;
 use tcl_dialect::model::SurfaceLayer;
+use tcl_model::side_effects::{
+    CalleeSummary, ConnectionSide, EffectRegion, StorageScope, StorageType,
+};
 use tcl_registry::CommandRegistry;
 use tcl_registry::Traits;
+use tcl_registry::side_effects::SideEffectTarget;
 
 #[test]
 fn http_uri_family_reads_http_state_region() {
@@ -86,10 +90,7 @@ fn classify_pure_expr() {
     let cse = classify_side_effects(registry.facts(), "expr", &["{1 + 2}".into()], None, None);
     assert!(cse.pure);
     assert!(cse.deterministic);
-    assert_eq!(
-        cse.effects,
-        [] as [tcl_compiler::side_effects::SideEffect; 0]
-    );
+    assert_eq!(cse.effects, [] as [tcl_model::side_effects::SideEffect; 0]);
 }
 
 #[test]
@@ -436,10 +437,7 @@ fn callee_summary_pure_bypass_registry() {
     let cse = classify_side_effects(registry.facts(), "doesnt_matter", &[], None, Some(&summary));
     assert!(cse.pure);
     assert!(cse.deterministic);
-    assert_eq!(
-        cse.effects,
-        [] as [tcl_compiler::side_effects::SideEffect; 0]
-    );
+    assert_eq!(cse.effects, [] as [tcl_model::side_effects::SideEffect; 0]);
 }
 #[test]
 fn static_namespace_effects_share_regions_across_spellings_and_aliases() {

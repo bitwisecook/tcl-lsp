@@ -232,7 +232,8 @@ impl Analyser {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::analyser::types::{ProcDef, Scope, ScopeKind, VarDef};
+    use crate::analyser::types::{ProcDef, Scope};
+    use tcl_model::scope::{ScopeKind, VarDef};
 
     fn proc(name: &str) -> ProcDef {
         ProcDef {

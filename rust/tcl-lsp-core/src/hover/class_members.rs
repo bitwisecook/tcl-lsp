@@ -36,8 +36,8 @@ pub fn declared_member_hover(
     let method = candidate.method();
     let name = crate::original_oo::method_label(method);
     let kind = match method.side() {
-        tcl_compiler::analyser::MemberSide::Instance => "method",
-        tcl_compiler::analyser::MemberSide::ClassObject => "classmethod",
+        tcl_model::class_members::MemberSide::Instance => "method",
+        tcl_model::class_members::MemberSide::ClassObject => "classmethod",
     };
     let parameters = if method.metadata().params_computed {
         "unknown parameters".to_owned()
@@ -132,7 +132,7 @@ pub(super) fn original_linked_member_hover_text(
         let class = linked.class_declaration().metadata();
         let method = linked.target().metadata();
         let qname = &class.qualified_name;
-        let kind = if linked.target().side() == tcl_compiler::analyser::MemberSide::ClassObject {
+        let kind = if linked.target().side() == tcl_model::class_members::MemberSide::ClassObject {
             "classmethod"
         } else {
             "method"
@@ -171,8 +171,8 @@ pub(super) fn class_member_hover_text(
         let class = analysis.logical_source_member_class(&selected)?;
         let method = selected.metadata();
         let side = match selected.side() {
-            tcl_compiler::analyser::MemberSide::Instance => "method",
-            tcl_compiler::analyser::MemberSide::ClassObject => "classmethod",
+            tcl_model::class_members::MemberSide::Instance => "method",
+            tcl_model::class_members::MemberSide::ClassObject => "classmethod",
         };
         let mut text = format!(
             "**{side}** `{}`",

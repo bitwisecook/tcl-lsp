@@ -20,6 +20,7 @@
 //! results are made of, below the analyser and binding. It holds no
 //! algorithms.
 //!
+//! - [`analyses`]: the dataflow analyses' result records.
 //! - [`bounded_set`]: the bounded small-set primitive behind the lattice
 //!   carriers whose dedup is plain equality.
 //! - [`completion`]: the completion-code lattice and the completion
@@ -28,14 +29,26 @@
 //!   availability and lexer configuration, the entry frame, the workspace
 //!   source modules and the analyser's naming and recovery settings.
 //! - [`procedure`]: procedure declaration records and [`procedure::ProcDef`].
+//! - [`class_def`] and [`class_members`]: class declaration records,
+//!   [`class_def::ClassDef`] and its members.
 //! - [`receipts`]: the receipt parameter binding implements for the records
 //!   that carry its proofs.
+//! - [`scope`]: scope kinds, variable records and registry-defined symbols.
+//! - [`declaration_records`]: namespace import, forget and export records
+//!   and package preference declarations.
+//! - [`side_effects`]: what a command invocation reads and writes.
 //! - [`class_factories`]: the manufacturer layouts metaclasses publish and the
 //!   workspace indices built from them.
 
+pub mod analyses;
 pub mod bounded_set;
+pub mod class_def;
 pub mod class_factories;
+pub mod class_members;
 pub mod completion;
+pub mod declaration_records;
 pub mod input;
 pub mod procedure;
 pub mod receipts;
+pub mod scope;
+pub mod side_effects;

@@ -413,7 +413,7 @@ fn lens_reports_zero_for_uncalled_method() {
 }
 
 // qname wiring: a method / classmethod lens must carry a
-// non-empty `qname` matching `tcl_compiler::analyser::class_member_key`
+// non-empty `qname` matching `tcl_model::class_members::class_member_key`
 // so the server treats it as resolvable (`has_qname` in
 // `tcl-lsp-server`'s `code_lens` handler) and attaches a clickable
 // `tcl-lsp.showReferences` command via `codeLens/resolve`, instead of
@@ -443,7 +443,7 @@ fn method_lens_carries_class_member_key_qname() {
         .expect("get lens");
     assert_eq!(
         get_lens.qname,
-        tcl_compiler::analyser::class_member_key("::Bar", "get", false),
+        tcl_model::class_members::class_member_key("::Bar", "get", false),
         "{lenses:?}"
     );
     assert!(!get_lens.qname.is_empty(), "empty qname stays inert");
@@ -467,7 +467,7 @@ fn classmethod_lens_carries_class_member_key_qname() {
         .expect("make lens");
     assert_eq!(
         make_lens.qname,
-        tcl_compiler::analyser::class_member_key("::Factory", "make", true),
+        tcl_model::class_members::class_member_key("::Factory", "make", true),
         "{lenses:?}"
     );
 }
@@ -615,7 +615,7 @@ fn property_lens_carries_class_property_key_qname() {
         .expect("size lens");
     assert_eq!(
         size_lens.qname,
-        tcl_compiler::analyser::class_property_key("::Widget", "size"),
+        tcl_model::class_members::class_property_key("::Widget", "size"),
         "{lenses:?}"
     );
     assert!(!size_lens.qname.is_empty(), "empty qname stays inert");
@@ -780,7 +780,7 @@ fn constructor_lens_carries_class_constructor_key_qname() {
         .expect("constructor lens");
     assert_eq!(
         ctor_lens.qname,
-        tcl_compiler::analyser::class_constructor_key("::Bar"),
+        tcl_model::class_members::class_constructor_key("::Bar"),
         "{lenses:?}"
     );
 }
@@ -1442,16 +1442,16 @@ fn lens_qname_exists_finds_a_method_and_classmethod_and_disambiguates() {
     let analysis = analyse(src);
     assert!(lens_qname_exists(
         &analysis,
-        &tcl_compiler::analyser::class_member_key("::C", "foo", false)
+        &tcl_model::class_members::class_member_key("::C", "foo", false)
     ));
     assert!(lens_qname_exists(
         &analysis,
-        &tcl_compiler::analyser::class_member_key("::C", "foo", true)
+        &tcl_model::class_members::class_member_key("::C", "foo", true)
     ));
     // A name neither table declares must not exist.
     assert!(!lens_qname_exists(
         &analysis,
-        &tcl_compiler::analyser::class_member_key("::C", "missing", false)
+        &tcl_model::class_members::class_member_key("::C", "missing", false)
     ));
 }
 
@@ -1462,11 +1462,11 @@ fn lens_qname_exists_finds_a_property() {
     let analysis = analyse90(src);
     assert!(lens_qname_exists(
         &analysis,
-        &tcl_compiler::analyser::class_property_key("::Widget", "size")
+        &tcl_model::class_members::class_property_key("::Widget", "size")
     ));
     assert!(!lens_qname_exists(
         &analysis,
-        &tcl_compiler::analyser::class_property_key("::Widget", "missing")
+        &tcl_model::class_members::class_property_key("::Widget", "missing")
     ));
 }
 
@@ -1477,21 +1477,21 @@ fn lens_qname_exists_finds_constructor_and_destructor() {
     let analysis = analyse(src);
     assert!(lens_qname_exists(
         &analysis,
-        &tcl_compiler::analyser::class_constructor_key("::Bar")
+        &tcl_model::class_members::class_constructor_key("::Bar")
     ));
     assert!(lens_qname_exists(
         &analysis,
-        &tcl_compiler::analyser::class_destructor_key("::Bar")
+        &tcl_model::class_members::class_destructor_key("::Bar")
     ));
     // A class with no explicit constructor/destructor gets neither.
     let plain = analyse("oo::class create Plain {\n    method use {} {}\n}\n");
     assert!(!lens_qname_exists(
         &plain,
-        &tcl_compiler::analyser::class_constructor_key("::Plain")
+        &tcl_model::class_members::class_constructor_key("::Plain")
     ));
     assert!(!lens_qname_exists(
         &plain,
-        &tcl_compiler::analyser::class_destructor_key("::Plain")
+        &tcl_model::class_members::class_destructor_key("::Plain")
     ));
 }
 
@@ -1530,18 +1530,18 @@ fn original_class_member_reporting_keys_require_current_source_without_display_m
     for class_side in [false, true] {
         assert!(lens_qname_exists(
             &analysis,
-            &tcl_compiler::analyser::class_member_key("::C", "foo", class_side),
+            &tcl_model::class_members::class_member_key("::C", "foo", class_side),
         ));
         assert!(!lens_qname_exists(
             &analysis,
-            &tcl_compiler::analyser::class_member_key("::Other", "foo", class_side),
+            &tcl_model::class_members::class_member_key("::Other", "foo", class_side),
         ));
     }
     analysis.resolved_input = None;
     for class_side in [false, true] {
         assert!(!lens_qname_exists(
             &analysis,
-            &tcl_compiler::analyser::class_member_key("::C", "foo", class_side),
+            &tcl_model::class_members::class_member_key("::C", "foo", class_side),
         ));
     }
 }

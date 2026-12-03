@@ -18,9 +18,10 @@
 
 //! Original method source bodies without an allocated class or receiver frame.
 
-use super::{ClassDef, MemberSide, OriginalSourceMethodMetadata};
+use super::{ClassDef, OriginalSourceMethodMetadata};
 use std::sync::Arc;
 use tcl_lexer::{NativeWord, SourceImage, Token};
+use tcl_model::class_members::MemberSide;
 use tcl_model::input::ResolvedAnalysisInput;
 
 /// A selected original method declaration owns its borrowed literal body.

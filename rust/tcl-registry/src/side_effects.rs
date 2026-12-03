@@ -24,10 +24,10 @@ use tcl_dialect::model::SpecSurface;
 
 /// What kind of external state a command affects.
 ///
-/// Variant names match the consumer's
-/// `tcl_compiler::side_effects::SideEffectTarget`. `Process` is
-/// registry-only, for `exec` and `open`'s pipeline form; `ChannelIo` is
-/// declared by no shipped spec.
+/// The one target vocabulary: `tcl_model`'s side-effect records name it
+/// too. `Process` is for `exec` and `open`'s pipeline form; `ChannelIo` is
+/// declared by no shipped spec. The analysis classifier reads `Process` as
+/// `Unknown` and `ChannelIo` as `FileIo`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SideEffectTarget {
     /// Tcl variable read or write.

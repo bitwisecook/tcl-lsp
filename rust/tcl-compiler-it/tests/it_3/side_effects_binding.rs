@@ -67,14 +67,15 @@ use tcl_compiler::command_binding::{
 };
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::ir::Statement;
-use tcl_compiler::side_effects::{
-    CommandSideEffects, ConnectionSide, EffectRegion, SideEffect, SideEffectTarget, StorageScope,
-    StorageType, classify_side_effects,
-};
+use tcl_compiler::side_effects::classify_side_effects;
 use tcl_dialect::model::{Family, SurfaceLayer};
+use tcl_model::side_effects::{
+    CommandSideEffects, ConnectionSide, EffectRegion, SideEffect, StorageScope, StorageType,
+};
 use tcl_names::command::BindingKind;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_registry::side_effects::SideEffectTarget;
 
 // Helpers
 
@@ -200,10 +201,7 @@ fn command_side_effects_pure() {
     assert!(!cse.reads_any());
     assert!(!cse.writes_any());
     // No effects ⇒ no targets touched.
-    assert_eq!(
-        cse.effects,
-        [] as [tcl_compiler::side_effects::SideEffect; 0]
-    );
+    assert_eq!(cse.effects, [] as [tcl_model::side_effects::SideEffect; 0]);
 }
 
 #[test]

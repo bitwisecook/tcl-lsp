@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/types/original_linked_member.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::types::MemberSide;
+use tcl_model::class_members::MemberSide;
 
 use tcl_compiler::analyser::types::*;
 

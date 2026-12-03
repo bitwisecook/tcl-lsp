@@ -19,11 +19,12 @@
 //! `AnalysisResult` queries over the original declarations it retains: symbols, namespace exports and patterns, vendor source names, procedures and their formals, classes.
 
 use super::AnalysisResult;
-use super::class_def::ClassDef;
+use super::ClassDef;
+use super::DefinedSymbol;
+use super::ProcDef;
 use super::original_configurations::{
     OriginalSourceClassConfiguration, OriginalSourceObjectConfiguration,
 };
-use super::procedures::{DefinedSymbol, ProcDef};
 use tcl_lexer::Span;
 
 impl AnalysisResult {

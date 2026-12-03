@@ -446,12 +446,11 @@ impl Backend {
                 };
                 let member = location.source_member();
                 let span = member.original_name_word()?.span();
-                let label =
-                    if member.side() == tcl_compiler::analyser::types::MemberSide::ClassObject {
-                        "classmethod"
-                    } else {
-                        "method"
-                    };
+                let label = if member.side() == tcl_model::class_members::MemberSide::ClassObject {
+                    "classmethod"
+                } else {
+                    "method"
+                };
                 Some((
                     target.uri.clone(),
                     span,

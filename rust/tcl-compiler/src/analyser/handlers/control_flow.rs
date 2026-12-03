@@ -96,10 +96,8 @@ impl Analyser {
             // The scope name carries the level word so `lookup_var_in_scope_chain`
             // can distinguish the `#0` global frame (resolve outward) from a
             // non-`#0` unknown caller frame (abstain outward).
-            let mut child = super::super::types::Scope::new(
-                super::super::types::ScopeKind::Uplevel,
-                level_word,
-            );
+            let mut child =
+                super::super::types::Scope::new(tcl_model::scope::ScopeKind::Uplevel, level_word);
             // Only a literal `{…}` block may claim the token bytes as the
             // frame's `body_span` — same rule as `namespace eval` above.  A
             // `[list …]` build substitutes its elements in the *calling*

@@ -18,13 +18,14 @@
 
 //! Original source collection associations, independently of inferred labels.
 
-use crate::analyser::{AnalysisResult, MemberSide};
+use crate::analyser::AnalysisResult;
 use crate::compilation_unit::CompilationUnit;
 use crate::registry_invocation::source_structure::{self, OriginalRegistryWords};
 use crate::signature_scan::variable_symbol::{
     SignatureSourceVariableOccurrence, SignatureSourceVariableSymbol,
 };
 use tcl_lexer::{ExecutablePart, NativeScriptCommandWords, NativeWord, SourceImage};
+use tcl_model::class_members::MemberSide;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum CollectionSourcePlace {

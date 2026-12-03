@@ -22,9 +22,9 @@
 //! actually populates. Each handler fills in the variant fields of
 //! the records it owns as it walks.
 
+use crate::signature_scan::receipts::BindingReceipts;
 use std::collections::HashMap;
-#[cfg(test)]
-use std::collections::HashSet;
+use tcl_model::scope::VarDef;
 
 mod original_configurations;
 mod original_constructor_call;
@@ -71,9 +71,11 @@ pub use original_special_members::{
 use tcl_lexer::Span;
 
 use crate::signature_scan::types::{
-    SignatureCommandAlias, SignatureCommandInvocation, SignatureNamespaceExport,
-    SignatureNamespaceForget, SignatureNamespaceImport, SignaturePackagePrefer,
-    SignaturePackageRequire, SignatureSource,
+    SignatureCommandAlias, SignatureCommandInvocation, SignaturePackageRequire, SignatureSource,
+};
+use tcl_model::declaration_records::{
+    SignatureNamespaceExport, SignatureNamespaceForget, SignatureNamespaceImport,
+    SignaturePackagePrefer,
 };
 
 pub use tcl_core_types::DiagCode;
@@ -807,27 +809,35 @@ mod stubs;
 mod variable_renames;
 
 pub use channel_handlers::ChannelHandlerUse;
-pub use class_def::{
-    ClassCommandFallback, ClassDef, MetaclassProvenance, OriginalCountedBodyMethod,
-    OriginalCountedClass, SourceNameAmbiguity,
-};
-pub use class_members::{
-    DefinitionAbort, DefinitionAbortKind, MemberRetractionRecord, MemberSide, MethodDef,
-    ObjectMemberState, ObjectMethodDef, PropertyDef, RenamedMember, class_constructor_key,
-    class_destructor_key, class_member_key, class_property_key,
-};
+pub use class_def::{OriginalCountedBodyMethod, OriginalCountedClass};
+pub use class_members::ObjectMemberState;
+
+/// A procedure declaration with binding's receipts.
+pub type ProcDef = tcl_model::procedure::ProcDef<BindingReceipts>;
+
+/// A class record with binding's receipts and the analyser's ledgers.
+pub type ClassDef = tcl_model::class_def::ClassDef<BindingReceipts>;
+
+/// A class member method with binding's receipts.
+pub type MethodDef = tcl_model::class_members::MethodDef<BindingReceipts>;
+
+/// A registry-defined symbol with binding's receipts.
+pub type DefinedSymbol = tcl_model::scope::DefinedSymbol<BindingReceipts>;
+
+/// A per-object method with binding's receipts.
+pub type ObjectMethodDef = tcl_model::class_members::ObjectMethodDef<BindingReceipts>;
 pub use diagnostic::{Diagnostic, SignedDataGroupComparison};
 pub use occurrence_records::{
     AutoPathEntry, AutoPathForm, DynamicVariableNameSite, InstanceCommandBinding, NamespaceRef,
     PackageIfneeded, PackageProvide, QualifiedVarRef, RegexPattern,
 };
 pub use procedures::{
-    DefinedSymbol, EnsembleSubcommandTarget, PendingCtorArity, PendingNextArity,
-    PendingUserCallArity, ProcDef, UnknownProcInfo,
+    EnsembleSubcommandTarget, PendingCtorArity, PendingNextArity, PendingUserCallArity,
+    UnknownProcInfo,
 };
 pub use result_caches::{HierarchyCache, SourceWordsMemo};
 pub(super) use scopes::InterpreterSourceBody;
-pub use scopes::{Scope, ScopeKind, VarDef};
+pub use scopes::Scope;
 pub use stubs::{StubArgDef, StubCommandDef, StubExprDef, build_declared_surface};
 
 #[cfg(test)]

@@ -1111,7 +1111,7 @@ fn a_list_built_body_records_its_parameter_reads_923_idx102() {
     fn find<'a>(
         scope: &'a tcl_compiler::analyser::types::Scope,
         name: &str,
-    ) -> Option<&'a tcl_compiler::analyser::types::VarDef> {
+    ) -> Option<&'a tcl_model::scope::VarDef> {
         scope
             .variables
             .get(name)

@@ -39,7 +39,7 @@ use tcl_lexer::Span;
 use super::state::Analyser;
 use super::types::Scope;
 #[cfg(test)]
-use super::types::{ScopeKind, VarDef};
+use tcl_model::scope::{ScopeKind, VarDef};
 
 mod logical_array_indices;
 pub use logical_array_indices::{LogicalArrayIndexCandidate, LogicalArrayIndexKind};

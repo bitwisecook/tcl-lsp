@@ -24,13 +24,14 @@
 #[cfg(test)]
 use crate::wire_session::EditorWireSession;
 use tcl_compiler::analyser::types::{
-    MemberSide, OriginalSourceMethodMetadata, OriginalSourcePropertyMetadata,
+    OriginalSourceMethodMetadata, OriginalSourcePropertyMetadata,
     OriginalSourceSpecialMemberMetadata,
 };
 use tcl_compiler::analyser::{AnalysisResult, ClassDef, ProcDef};
 use tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_compiler::signature_scan::scope::{SignatureSourceCommand, SignatureSourceNameInput};
 use tcl_lexer::{LexerConfig, SourceImage, Span};
+use tcl_model::class_members::MemberSide;
 use tcl_names::command::CommandAllocationSite;
 
 mod member_census;
@@ -642,20 +643,20 @@ impl OriginalDeclarationIdentity {
         );
         Some(match self.role {
             OriginalDeclarationRole::Procedure | OriginalDeclarationRole::Class => owner,
-            OriginalDeclarationRole::Method(side) => tcl_compiler::analyser::class_member_key(
+            OriginalDeclarationRole::Method(side) => tcl_model::class_members::class_member_key(
                 &owner,
                 &self.label(),
                 side == MemberSide::ClassObject,
             ),
             OriginalDeclarationRole::Property(_) => {
-                tcl_compiler::analyser::class_property_key(&owner, &self.label())
+                tcl_model::class_members::class_property_key(&owner, &self.label())
             }
             OriginalDeclarationRole::Special(_, kind) => match kind {
                 tcl_registry::definer::DefinitionSpecialMemberKind::Constructor => {
-                    tcl_compiler::analyser::class_constructor_key(&owner)
+                    tcl_model::class_members::class_constructor_key(&owner)
                 }
                 tcl_registry::definer::DefinitionSpecialMemberKind::Destructor => {
-                    tcl_compiler::analyser::class_destructor_key(&owner)
+                    tcl_model::class_members::class_destructor_key(&owner)
                 }
             },
             OriginalDeclarationRole::Document => return None,
@@ -682,23 +683,23 @@ impl OriginalDeclarationIdentity {
         let metadata = class.metadata();
         metadata.methods.values().any(|member| {
             !member.name_span.is_empty()
-                && tcl_compiler::analyser::class_member_key(&owner, &member.name, false) == key
+                && tcl_model::class_members::class_member_key(&owner, &member.name, false) == key
         }) || metadata.class_methods.values().any(|member| {
             !member.name_span.is_empty()
-                && tcl_compiler::analyser::class_member_key(&owner, &member.name, true) == key
+                && tcl_model::class_members::class_member_key(&owner, &member.name, true) == key
         }) || metadata.properties.values().any(|member| {
             !member.name_span.is_empty()
-                && tcl_compiler::analyser::class_property_key(&owner, &member.name) == key
+                && tcl_model::class_members::class_property_key(&owner, &member.name) == key
         }) || (metadata
             .constructors
             .last()
             .is_some_and(|member| !member.name_span.is_empty())
-            && tcl_compiler::analyser::class_constructor_key(&owner) == key)
+            && tcl_model::class_members::class_constructor_key(&owner) == key)
             || (metadata
                 .destructor
                 .as_ref()
                 .is_some_and(|member| !member.name_span.is_empty())
-                && tcl_compiler::analyser::class_destructor_key(&owner) == key)
+                && tcl_model::class_members::class_destructor_key(&owner) == key)
     }
 
     /// Render only after identity selection; opaque units remain distinguishable.

@@ -30,11 +30,10 @@
 mod original;
 
 use serde_json::{Value, json};
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ProcDef, Scope, ScopeKind, VarDef};
+use tcl_compiler::analyser::{Analyser, AnalysisResult, ProcDef, Scope};
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_compiler::dataflow_graph::{FunctionInputs, extract_dataflow_graph};
 use tcl_compiler::ir::{Module as IrModule, ProcedureId};
-use tcl_compiler::side_effects::EffectRegion;
 use tcl_compiler::taint::{
     TaintReplayAnalysis, find_destructive_file_warnings_for_module_function,
     find_path_concat_warnings_for_module_function,
@@ -44,6 +43,8 @@ use tcl_compiler::taint::{
 use tcl_compiler::uri_split::find_uri_split_suggestions;
 use tcl_lexer::{LineIndex, Span};
 use tcl_model::input::ResolvedAnalysisInput;
+use tcl_model::scope::{ScopeKind, VarDef};
+use tcl_model::side_effects::EffectRegion;
 use tcl_registry::facts::FactView;
 
 /// Refusal at a supplied-source graph ingress, independent of execution entry.

@@ -19,8 +19,9 @@
 //! `AnalysisResult` queries over definitions: ensembles, class factories and hierarchy, the declaration a call reaches and the body enclosing an offset.
 
 use super::AnalysisResult;
-use super::class_def::ClassDef;
-use super::procedures::{EnsembleSubcommandTarget, ProcDef};
+use super::ClassDef;
+use super::ProcDef;
+use super::procedures::EnsembleSubcommandTarget;
 use tcl_lexer::Span;
 use tcl_model::class_factories::ClassFactoryIndex;
 

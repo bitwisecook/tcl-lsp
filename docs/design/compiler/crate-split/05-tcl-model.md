@@ -15,10 +15,11 @@ it: the IR's module records name `ResolvedAnalysisInput` and `ClassDef`
 (`ir/definition_script.rs`, `ir/module.rs`). Step 7's item 250 defines its
 body-report trait over these types.
 
-**State, 3 December 2026: in progress.** 249 is built: `rust/tcl-model`
-holds the result lattices. 275 is part built (the inputs and `ProcDef<R>`;
-`ClassDef` is not yet), and 276 and 277 are not started. See *As built*
-below.
+**State, 3 December 2026: in progress.** 249, 275 and 276 are built:
+`rust/tcl-model` holds the result lattices, the analysis inputs, the
+generic `ProcDef<R>` and `ClassDef<R>` with their records, the side-effect
+and analysis-result records and the plain scope and namespace records.
+277 is not started. See *As built* below.
 
 ## Problem
 
@@ -454,7 +455,7 @@ allows only `tcl-compiler` to depend on it so far. `types.rs` stays with
 `type_infer`, as designed. The release-build measurements are CI-only and
 were not taken.
 
-### 275, part built (3 December 2026)
+### 275 (3 December 2026)
 
 The analysis inputs are in `tcl_model::input` (`ResolvedAnalysisInput`,
 `EntryProcedureFrame`, `TrustedSourceModuleLoader`,
@@ -463,16 +464,70 @@ The analysis inputs are in `tcl_model::input` (`ResolvedAnalysisInput`,
 `capture` and `apply` read the analyser's private state, so they stay in the
 compiler as functions, and the settings' fields are public.
 `tcl_model::procedure` holds `ParamDef`, the count projection, the
-parameter-use records and `ProcDef<R: Receipts>`; binding's
-`BindingReceipts` implements `Receipts`, and `analyser::ProcDef` is its alias.
+parameter-use records and `ProcDef<R: Receipts>`. `tcl_model::class_def`
+holds `ClassDef<R: ClassReceipts>` with its merge and the metaclass and
+name-provenance enums; `tcl_model::class_members` holds `MethodDef<R>`,
+`ObjectMethodDef<R>`, `PropertyDef`, `MemberSide`, the retraction, rename
+and abort records and the member keys. Binding's `BindingReceipts`
+implements the traits, and the analyser's `types` module names the aliases
+(`ProcDef`, `ClassDef`, `MethodDef`, `ObjectMethodDef`), so consumers'
+paths and struct literals are unchanged. The ledger ranks `analyser::types`
+with `tcl-model`, so binding's references through those aliases are not
+back-edges; `ObjectMemberState` and the counted-class records stay in the
+compiler, because they hold binding and `registry_invocation` types.
 
-The receipt trait departs from the design: its associated types are
-`Command` (`SignatureSourceCommand`) and `FormalCount` (`SourceFormalCount`),
-each behind a small read trait, not `NameInput` and `Lookup`. `ProcDef`
-holds no `SignatureSourceNameInput` at this base, and the two types the
-design lists as receipt-free have inherent methods over binding
-(`formal_topology`, `registry_invocation`), so they cannot move without
-binding. `Lookup` and `NameInput` join the trait with `ClassDef` and 276's
-`DefinedSymbol`. `ClassDef<R>` is not yet built; its four source ledgers
-and `MethodDef` need associated types or moves, which the item-275 handover
-lists.
+The receipt traits depart from the design:
+
+```rust
+pub trait Receipts: 'static + Clone + Debug + PartialEq + Eq {
+    type Command: SourceCommandReceipt + Clone + Debug + PartialEq + Eq + Hash; // SignatureSourceCommand
+    type FormalCount: FormalCountReceipt + Clone + Debug + PartialEq + Eq;    // SourceFormalCount
+    type Lookup: Clone + Debug + PartialEq + Eq;                              // SignatureSourceLookup
+}
+pub trait ClassReceipts: Receipts {
+    type MemberLedger: ClassLedger;        // the analyser's four original-source ledgers
+    type SpecialMemberLedger: ClassLedger;
+    type PropertyLedger: ClassLedger;
+    type RelationLedger: ClassLedger;
+}
+pub trait ClassLedger: Default + Clone + Debug + PartialEq + Eq {
+    fn absorb(&mut self, other: &Self, other_ran_second: bool);
+}
+```
+
+`ProcDef` holds no `SignatureSourceNameInput` at this base, so there is no
+`NameInput` yet; it joins with 276's `DefinedSymbol`. The two types the
+design lists as receipt-free, `SignatureSourceCommand` and
+`SourceFormalCount`, have inherent methods over binding
+(`formal_topology`, `registry_invocation`), so they stay in binding as
+receipts behind small read traits. `ClassDef`'s four source ledgers name
+binding, `registry_invocation` and `AnalysisResult`, and `ClassDef` reads
+them only to merge two records, so they are associated types of a
+sub-trait that `ProcDef` and `MethodDef` do not need. The marker's
+supertraits let the generic records derive `Clone`, `Debug` and equality.
+`module-layers.tsv` still maps `signature_scan::scope::SignatureSourceCommand`
+to `tcl-model`; that row goes with step 8's binding rows.
+
+### 276 (3 December 2026)
+
+`tcl_model::side_effects` holds `StorageType`, `StorageScope`,
+`ConnectionSide`, `EffectRegion` with `target_to_region`, `SideEffect`,
+`CommandSideEffects` and `CalleeSummary`, over the registry core's
+`SideEffectTarget`; the compiler's copy is deleted, and the classifier
+reads `Process` as `Unknown` and `ChannelIo` as `FileIo`, as before. The
+classification algorithms stay in `side_effects.rs` for step 10.
+`tcl_model::analyses` is `analyses.rs`, moved whole.
+`tcl_model::declaration_records` holds the namespace import, forget and
+export records and `SignaturePackagePrefer`; `tcl_model::scope` holds
+`ScopeKind`, `VarDef` and `DefinedSymbol<R>`, for which `Receipts` gained
+`NameInput`.
+
+Two departures. `Scope` stays in the analyser: besides `ProcDef` and
+`ClassDef` it holds the analyser's lexical and interpreter-source receipts
+and crate-private walk state, which item 250's body report separates. The
+package require, provide and ifneeded records stay too: they hold
+`SourcePackageName` and `SignatureSourceNameInput` receipts, and
+`SignaturePackageRequire` has an inherent `impl` over binding, so they wait
+for a package-name receipt. The registry's `Knowledge` and
+`tcl-core-types`' `Knowledge` still share a name until item 261.
+
