@@ -117,7 +117,7 @@ async fn unused_method_lens_remains_clickable() {
     .await[0];
     assert_eq!(command["command"], "tcl-lsp.showReferences");
     assert_eq!(command["title"], "0 references");
-    assert!(command["arguments"][2].as_array().unwrap().is_empty());
+    assert_eq!(command["arguments"][2], serde_json::json!([]));
 }
 
 #[tokio::test]

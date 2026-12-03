@@ -244,7 +244,7 @@ async fn optimise_document_uses_the_requested_profile_and_suppression() {
         full["source"].as_str().unwrap().contains("puts 3"),
         "{full}"
     );
-    assert!(!full["optimisations"].as_array().unwrap().is_empty());
+    assert_ne!(full["optimisations"].as_array().unwrap().len(), 0);
     let fallback = execute(
         &mut session,
         "tcl-lsp.optimiseDocument",
